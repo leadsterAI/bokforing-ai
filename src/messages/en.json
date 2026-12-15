@@ -769,7 +769,6 @@
     "password_label": "Password",
     "password_placeholder": "Your password",
     "login_button": "Sign in",
-    "demo_login_button": "Sign in to the demo company",
     "logging_in": "Signing in...",
     "forgot_password": "Forgot password?",
     "no_account": "Create account",

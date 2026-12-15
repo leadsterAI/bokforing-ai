@@ -404,8 +404,9 @@ function pagesPlugin(): Plugin {
         path.join(outDir, '404.html'),
         notFound.includes('name="robots"') ? notFound : notFound.replace('</title>', '</title>\n    <meta name="robots" content="noindex" />'),
       )
-      // The app stand-in (/app and everything under it) gets a page of its own, so a server that
-      // answers each address with its own file says 200 there, never 404. It is never indexed.
+      // The old demo's addresses (/app and everything under it) get a page of their own, so a server
+      // that answers each address with its own file says 200 there and the page sends the browser on
+      // to the app's sign-in (AppRedirect in App.tsx). Never indexed.
       fs.mkdirSync(path.join(outDir, 'app'), { recursive: true })
       fs.writeFileSync(
         path.join(outDir, 'app', 'index.html'),
@@ -436,8 +437,7 @@ export default defineConfig(({ command }) => ({
   define: {
     'import.meta.env.VITE_APP_URL': JSON.stringify(process.env.VITE_APP_URL ?? appUrl()),
     'import.meta.env.VITE_PAGE_BASE': JSON.stringify(base),
-    'import.meta.env.VITE_APP_LIVE': JSON.stringify(process.env.VITE_APP_LIVE ?? ''),
-    'import.meta.env.VITE_APP_DEMO_LOGIN': JSON.stringify(process.env.VITE_APP_DEMO_LOGIN ?? ''),
+    'import.meta.env.VITE_API_LIVE': JSON.stringify(process.env.VITE_API_LIVE ?? ''),
     'import.meta.env.VITE_BOOKING_URL': JSON.stringify(process.env.VITE_BOOKING_URL ?? ''),
     'import.meta.env.VITE_LEAD_URL': JSON.stringify(process.env.VITE_LEAD_URL ?? ''),
   },

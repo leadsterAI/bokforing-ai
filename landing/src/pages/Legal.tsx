@@ -65,7 +65,7 @@ export function Integritetspolicy() {
   return (
     <LegalPage
       title="Integritetspolicy"
-      updated="13 december 2026"
+      updated="15 december 2026"
       lead={<>Så hanterar vi personuppgifter när du besöker {BRAND.name}. Policyn för själva tjänsten, när du har ett konto, publiceras här innan kontona öppnar.</>}
       parts={[
         ...(company ? [{ h: 'Vem som ansvarar', body: [<>{company}, är personuppgiftsansvarig för webbplatsen. Du når oss på {mail}.</>] }] : []),
@@ -97,12 +97,9 @@ export function Integritetspolicy() {
           ],
         },
         {
-          h: 'Demoföretaget',
+          h: 'Kontot i appen',
           body: [
-            'Under Logga in finns ett påhittat demoföretag. Det du gör där sparas bara i din webbläsares lokala lagring och skickas aldrig till oss. Rensa webbplatsens data i webbläsaren, så är det borta.',
-            ...(leadHost
-              ? [`Registrerar du ett eget företag under Kom igång skickas ditt namn, din e-postadress och företagets namn och form till oss via ${leadHost}, så att vi kan höra av oss när kontona öppnar.`]
-              : []),
+            'Skapar du ett konto under Kom igång sparar appen din e-postadress och det du själv fyller i om ditt företag och din bokföring, så att du kan logga in och arbeta där. Vill du att kontot tas bort, skriv till oss.',
           ],
         },
         {
@@ -118,16 +115,12 @@ export function Villkor() {
   return (
     <LegalPage
       title="Villkor"
-      updated="11 december 2026"
+      updated="15 december 2026"
       lead={<>Villkoren för tjänsten publiceras här innan den öppnar för kunder. Tills dess gäller det här för webbplatsen.</>}
       parts={[
         {
           h: 'Information, inte rådgivning',
           body: ['Texterna, guiderna och kalkylatorn på sajten beskriver hur bokföring och systemet fungerar. De ersätter inte en redovisningskonsult eller revisor för ditt bolags egna frågor.'],
-        },
-        {
-          h: 'Demoföretaget',
-          body: ['Demoföretaget under Logga in är påhittat. Siffrorna och namnen där är exempel.'],
         },
         {
           h: 'Öppen källkod',

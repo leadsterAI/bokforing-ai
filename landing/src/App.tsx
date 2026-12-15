@@ -59,10 +59,16 @@ const Dpa = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Dpa
 // The stand-in for the app (signed in to a demo company), with its own shell and no site header.
 // Its pages beside Hem are files of their own: the demo's file says which a demo address needs (loadAt,
 // readyAt), so a first paint and a move wait for those too.
-let portalFile: typeof import('./portal/Portal') | null = null
-const Portal = lazyPage(() => import('./portal/Portal').then((m) => ((portalFile = m), m)), { background: false })
-/** The demo's own address of a site address under /app ('/app/invoices' is '/invoices'). */
-const demoPath = (path: string) => path.slice('/app'.length) || '/'
+/**
+ * The old demo's addresses (/app and everything under it, from links shared before 15 Dec) land on
+ * the app's sign-in, before the first paint, so an old link never ends on a blank page or a 404.
+ */
+function AppRedirect() {
+  useLayoutEffect(() => {
+    window.location.replace(appLink('/login'))
+  }, [])
+  return <main className="min-h-[70vh]" />
+}
 
 function Wordmark({ className = '' }: { className?: string }) {
   return (
@@ -417,7 +423,7 @@ const loadSeo = () =>
 
 function useHead(loc: string) {
   useEffect(() => {
-    // The app stand-in sets its own title and is never indexed.
+    // The old demo's addresses only pass through to the app's sign-in.
     if (isAppPath(loc)) return
     let live = true
     loadSeo()
@@ -560,8 +566,8 @@ const ROUTES: [string, ComponentType][] = [
   ['/integritetspolicy', Integritetspolicy],
   ['/villkor', Villkor],
   ['/dpa', Dpa],
-  ['/app', Portal],
-  ['/app/*', Portal],
+  ['/app', AppRedirect],
+  ['/app/*', AppRedirect],
 ]
 
 /** The page the Switch shows at an address (the patterns are plain, :name for one part, or /* for the rest). */
@@ -575,25 +581,22 @@ function pageAt(path: string): ComponentType | undefined {
 }
 
 /** The page at an address can be drawn whole now: its file (and an API resource's detail) is in. */
-export function pageReadyAt(path: string, search = ''): boolean {
+export function pageReadyAt(path: string, _search = ''): boolean {
   const page = pageAt(path) as (ComponentType & { loaded?: () => boolean }) | undefined
   const ref = /^\/docs\/api\/reference\/([a-z0-9-]+)\/?$/.exec(path)
-  const demo = !isAppPath(path) || (portalFile?.readyAt(demoPath(path), search) ?? false)
-  return (page?.loaded?.() ?? true) && demo && (!ref || refLoaded(ref[1]) !== undefined)
+  return (page?.loaded?.() ?? true) && (!ref || refLoaded(ref[1]) !== undefined)
 }
 
 /**
  * Fetches the file of the page at an address (a page's HTML already asks for it, see vite.config.ts),
  * so main.tsx can draw the page whole at once instead of the header first and the page a moment later.
  */
-export function loadPageAt(path: string, search = ''): Promise<unknown> {
+export function loadPageAt(path: string, _search = ''): Promise<unknown> {
   const page = pageAt(path) as (ComponentType & { preload?: () => Promise<unknown> }) | undefined
   // An API resource's page draws its endpoints in full from a file of its own: fetch it alongside.
   const ref = /^\/docs\/api\/reference\/([a-z0-9-]+)\/?$/.exec(path)
   const file = page?.preload?.()
-  // A demo page also needs its own files beside the demo's first one.
-  const demo = isAppPath(path) ? file?.then(() => portalFile?.loadAt(demoPath(path), search)) : undefined
-  return Promise.all([file, demo, ref ? loadRef(ref[1]).catch(() => {}) : undefined])
+  return Promise.all([file, ref ? loadRef(ref[1]).catch(() => {}) : undefined])
 }
 
 export default function App() {
@@ -604,8 +607,8 @@ export default function App() {
   useInPageAnchors()
   useHead(loc)
   useEffect(() => preloadPages(), [])
-  // Docs have their own top bar, like a separate site; the app stand-in has its own shell; the
-  // bench is a Labs page with its own header and footer, as theirs.
+  // Docs have their own top bar, like a separate site; the old demo's addresses pass straight
+  // through to the app; the bench is a Labs page with its own header and footer, as theirs.
   const isDocs = loc.startsWith('/docs') || isAppPath(loc) || loc === '/bench'
   return (
     <>
@@ -614,8 +617,6 @@ export default function App() {
       <PageTrouble resetKey={loc}>
       <Switch>
         {ROUTES.map(([path, page]) => (
-          // /app and /app/* are one demo: one key keeps it drawn when a move crosses between them
-          // (Hem and any other page), instead of drawing the whole demo anew.
           <Route key={path.replace(/\/\*$/, '')} path={path} component={page} />
         ))}
         <Route component={NotFound} />

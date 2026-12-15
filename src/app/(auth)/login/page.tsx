@@ -23,9 +23,6 @@ export default async function LoginPage() {
         initialMethod={isLoginMethod(stored) ? stored : null}
         authSettings={authSettings}
         canUseSaml={!!(process.env.NEXT_PUBLIC_SSO_DOMAIN || process.env.NEXT_PUBLIC_SSO_PROVIDER_ID)}
-        // The hidden preview (BF_PREVIEW_DEMO_LOGIN=1) cannot send sign-in mail or run BankID, so its
-        // login page leads with one button into the demo company (/api/auth/demo-login).
-        demoLogin={process.env.BF_PREVIEW_DEMO_LOGIN === '1'}
       />
     </Suspense>
   )

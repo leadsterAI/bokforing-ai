@@ -88,7 +88,7 @@ export const PAGES: Record<string, PageMeta> = {
   },
   '/villkor': {
     title: `Villkor · ${NAME}`,
-    description: 'Villkoren för webbplatsen och demoföretaget. Tjänstens villkor publiceras här innan den öppnar för kunder.',
+    description: 'Villkoren för webbplatsen. Tjänstens egna villkor publiceras här innan den öppnar för kunder.',
   },
   '/dpa': {
     title: `Personuppgiftsbiträdesavtal · ${NAME}`,

@@ -4,8 +4,7 @@
 //
 // - on the site's pages, on a reload or a Back that loads the site anew, until the visitor moves to
 //   another page inside the site (restoringLoad). A page opened from a link starts as it is drawn.
-// - in the app stand-in (always: true), whenever the address opens again in this tab, as its own
-//   scroll keeper puts the place back then too (useScrollKeeper in portal/shell.tsx).
+// - with always: true, whenever the address opens again in this tab.
 //
 // The value written is always the one on the screen, so a page that started fresh forgets what an
 // earlier visit had open.

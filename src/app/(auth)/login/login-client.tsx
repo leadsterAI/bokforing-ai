@@ -96,13 +96,10 @@ export function LoginClient({
   initialMethod,
   authSettings,
   canUseSaml,
-  demoLogin = false,
 }: {
   initialMethod: LoginMethod | null
   authSettings: GoTrueAuthSettings
   canUseSaml?: boolean
-  /** The hidden preview: one button signs in to the seeded demo company. */
-  demoLogin?: boolean
 }) {
   const { providers, passwordLoginEnabled, registrationEnabled, samlEnabled } = authSettings
   const [email, setEmail] = useState('')
@@ -753,19 +750,6 @@ export function LoginClient({
             <div className="mb-4 text-[13px] leading-5">
               <p className="font-medium">{tAuth('bankid_unavailable_title')}</p>
               <p className="mt-1 text-muted-foreground">{tAuth('bankid_unavailable_body')}</p>
-            </div>
-          )}
-
-          {demoLogin && (
-            <div className="mb-1">
-              <Button size="lg" className="h-12 w-full text-[15px]" asChild>
-                <a href={nextPath === '/' ? '/api/auth/demo-login' : `/api/auth/demo-login?next=${encodeURIComponent(nextPath)}`}>
-                  {tAuth('demo_login_button')}
-                </a>
-              </Button>
-              <div className="my-3">
-                <StandaloneOr>{tAuth('or_divider')}</StandaloneOr>
-              </div>
             </div>
           )}
 

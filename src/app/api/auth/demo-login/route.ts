@@ -12,8 +12,6 @@ import { createClient } from '@/lib/supabase/server'
  * anyone in on a real deployment.
  */
 function isLocal(): boolean {
-  // The hidden preview (aisetups box) signs visitors in to its demo company. Never set this on a real deployment.
-  if (process.env.BF_PREVIEW_DEMO_LOGIN === '1') return true
   if (process.env.NODE_ENV === 'production') return false
   try {
     const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').hostname

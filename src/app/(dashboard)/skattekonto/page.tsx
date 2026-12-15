@@ -69,6 +69,7 @@ import { SKATTEKONTO_ACCOUNT_DEFAULT, isSkattekontoLedgerAccount } from '@/lib/s
 import { isOpenSkattekontoRow, isSkattekontoRowBeforeHistory } from '@/lib/skatteverket/skattekonto-open-rows'
 import { useSkattekontoLedgerProposalCount } from '@/components/skattekonto/use-ledger-proposal-count'
 import { fetchPaymentsAvailability } from '@/components/payments/payments-client'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { BankAppQrDisclosure } from '@/components/payments/BankAppQr'
 import { skattekontoBankAppQr, skattekontoBankAppQrDay } from '@/lib/payments/bank-app-qr'
 
@@ -126,6 +127,10 @@ export default function SkattekontoPage() {
   const t = useTranslations('skattekonto')
   const errorLocale = useLocale() as ErrorLocale
   const tStart = useTranslations('start_cards')
+  const tLaunch = useTranslations('launch')
+  // Without a Skatteverket connection to offer (lib/launch) every read here
+  // answers 503: the page says when it comes and offers the file import.
+  const launch = useLaunchAvailability()
   const hasSkvCapability = useCapability(CAPABILITY.skatteverket)
   const [showPayment, setShowPayment] = useState(false)
   // Betala via banken is offered where bank payments are switched on for the
@@ -723,6 +728,23 @@ export default function SkattekontoPage() {
   // that the shortfall line needs.
   const showReconnect = needsReconnect || reconnectMessage !== null
   const reconnectBody = reconnectMessage ?? t('attn_reconnect_body')
+
+  if (launch?.skatteverket === false) {
+    return (
+      <div className="space-y-8">
+        <PageHeader title="Skattekonto" help={helpNode} />
+        <div className="animate-fade-in">
+          <StartCard
+            card="abacus"
+            layout="side-right"
+            title={tLaunch('skattekonto_title')}
+            body={tLaunch('skattekonto_body')}
+            primary={{ label: tLaunch('skattekonto_action'), href: '/import?mode=skattekonto' }}
+          />
+        </div>
+      </div>
+    )
+  }
 
   if (notConnected && !hasLocalRows) {
     return (

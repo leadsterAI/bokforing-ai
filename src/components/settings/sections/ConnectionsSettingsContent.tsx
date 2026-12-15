@@ -67,6 +67,7 @@ import { isSelfHosted } from '@/lib/env/public-flags'
 import { skvConnectionState, type SkvStatusLike } from '@/lib/notices/predicates'
 import { peppolConnectionState } from '@/lib/invoices/peppol-access'
 import { firstSentence } from '@/lib/settings/first-sentence'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 // Bank logos shipped in public/logos/banks, matched against the connected
 // bank's display name (lowercased, spaces removed).
@@ -187,6 +188,10 @@ interface Status {
  */
 export function ConnectionsSettingsContent() {
   const t = useTranslations('settings_connections')
+  const tLaunch = useTranslations('launch')
+  // Services this installation cannot run yet (lib/launch): their rows say
+  // when they come, and open the page that says it in full.
+  const launch = useLaunchAvailability()
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
   const { company, isSandbox, role, entitlementState } = useCompany()
@@ -652,7 +657,9 @@ export function ConnectionsSettingsContent() {
               logo: bankLogo ? <ImgLogo src={bankLogo} /> : <BuildingLibraryIcon className="h-4 w-4 text-foreground" aria-hidden="true" />,
               name: t('bank'),
               help: t('bank_help'),
-              state: status
+              state: launch?.bank === false
+                ? tLaunch('row')
+                : status
                 ? status.bankCount === null
                   ? t('status_unknown')
                   : status.bankCount > 0
@@ -662,7 +669,7 @@ export function ConnectionsSettingsContent() {
                     : off
                 : null,
               href: '/settings/banking',
-              connected: status?.bankCount === null ? null : (status?.bankCount ?? 0) > 0,
+              connected: launch?.bank === false || status?.bankCount === null ? null : (status?.bankCount ?? 0) > 0,
               // A cardless trial with a bank connection: the new connection
               // (Open Payments) opens once a card is in,
               // so say so where the switch would be instead of hiding it.
@@ -683,7 +690,9 @@ export function ConnectionsSettingsContent() {
               logo: <ImgLogo src="/logos/skatteverket_color.svg" />,
               name: t('skatteverket'),
               help: t('skatteverket_help'),
-              state: status
+              state: launch?.skatteverket === false
+                ? tLaunch('row')
+                : status
                 ? status.skv === 'connected'
                   ? t('connected')
                   : status.skv === 'reconnect'
@@ -693,8 +702,8 @@ export function ConnectionsSettingsContent() {
                       : off
                 : null,
               href: '/settings/skatteverket',
-              connected: status?.skv === 'unknown' ? null : status?.skv === 'connected',
-              attention: status?.skv === 'reconnect',
+              connected: launch?.skatteverket === false || status?.skv === 'unknown' ? null : status?.skv === 'connected',
+              attention: launch?.skatteverket !== false && status?.skv === 'reconnect',
             })}
           {bankPayments === 'on' &&
             row({
@@ -783,9 +792,9 @@ export function ConnectionsSettingsContent() {
           logo: <span className="text-xs font-semibold text-foreground">P</span>,
           name: t('peppol'),
           help: t('peppol_help'),
-          state: status ? { receiving: t('peppol_on'), sending: t('peppol_sending'), off }[status.peppol] : null,
+          state: launch?.peppol === false ? tLaunch('row') : status ? { receiving: t('peppol_on'), sending: t('peppol_sending'), off }[status.peppol] : null,
           href: '/settings/peppol',
-          connected: status ? status.peppol !== 'off' : false,
+          connected: launch?.peppol === false ? null : status ? status.peppol !== 'off' : false,
         })}
         {hasWhatsApp &&
           row({

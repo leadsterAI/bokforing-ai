@@ -1,0 +1,26 @@
+/**
+ * What this installation can really run of the services that go through an
+ * outside party (docs/SELF-HOSTING.md, "Connector subscription"): bank sync,
+ * Skatteverket, Peppol, company lookup and the direct moves from other
+ * programs. Read on the server (lib/launch/availability.ts), handed to the
+ * browser by GET /api/launch/availability and useLaunchAvailability().
+ *
+ * Bokföring.ai's preview runs without those credentials, and a dev server
+ * opens every capability, so without this the buttons led into errors. A
+ * place that offers one of them asks here first and shows a short note
+ * instead (LaunchNote) when it cannot run.
+ */
+export type MigrationProvider = 'fortnox' | 'visma' | 'bjornlunden' | 'bokio' | 'briox'
+
+export interface LaunchAvailability {
+  /** Reading bank accounts (Enable Banking on own credentials, or the connector on a self-host). */
+  bank: boolean
+  /** Skatteverket: BankID login, filing moms and AGI, the skattekonto feed. */
+  skatteverket: boolean
+  /** Sending and receiving e-invoices through an access point. */
+  peppol: boolean
+  /** Looking a company up by its organisationsnummer (TIC). */
+  companyLookup: boolean
+  /** The direct move from each program. Bokio and Briox use the customer's own token. */
+  migration: Record<MigrationProvider, boolean>
+}

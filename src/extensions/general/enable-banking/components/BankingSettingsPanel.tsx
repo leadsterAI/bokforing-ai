@@ -50,6 +50,8 @@ import {
 } from '../lib/connection-state'
 import { sameBankWarning } from '../lib/connection-warning'
 import { hasSelectableAccounts } from '../lib/claimed-accounts'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { isSelfHosted } from '@/lib/env/public-flags'
 import type { BankConnection } from '@/types'
 import type { StoredAccount } from '../types'
@@ -86,6 +88,10 @@ export default function BankingSettingsPanel() {
   const { dialogProps, confirm } = useDestructiveConfirm()
   const { company, companies } = useCompany()
   const hasBankSync = useCapability(CAPABILITY.bank_sync)
+  // No bank reading to offer on this installation (lib/launch): one line and
+  // the file import, instead of a bank list whose every bank fails.
+  const tLaunch = useTranslations('launch')
+  const bankOpen = useLaunchAvailability()?.bank !== false
 
   const [bankConnections, setBankConnections] = useState<BankConnection[]>([])
   const [syncingConnectionId, setSyncingConnectionId] = useState<string | null>(null)
@@ -1072,7 +1078,19 @@ export default function BankingSettingsPanel() {
           </div>
         }
       >
-        {!hasBankSync ? (
+        {!bankOpen ? (
+          <div className="px-1 pt-3">
+            <LaunchNote
+              action={
+                <Link href={BANK_FILE_IMPORT_PATH} className="text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground">
+                  {tLaunch('bank_action')}
+                </Link>
+              }
+            >
+              {tLaunch('bank')}
+            </LaunchNote>
+          </div>
+        ) : !hasBankSync ? (
           <div className="px-1 pt-3">
             <UpgradeNote>
               Automatisk banksynk kräver ett abonnemang. Du kan fortfarande importera

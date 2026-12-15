@@ -44,6 +44,7 @@ export function CollectionsSettingsContent() {
 
 function CollectionsSettingsBody({ data, reload }: { data: CollectionsSettingsData; reload: () => Promise<void> }) {
   const tCollections = useTranslations('collections')
+  const tLaunch = useTranslations('launch')
   const { t, tp, words } = useCollectionsWords(data.availability.displayName ?? data.connection?.displayName)
   const [activating, setActivating] = useState(false)
   const { availability, connection } = data
@@ -93,10 +94,15 @@ function CollectionsSettingsBody({ data, reload }: { data: CollectionsSettingsDa
   )
 
   if (availability.start === 'hidden') {
+    // Not offered on this installation yet: when it comes (lib/launch), with no support request.
     return (
       <div>
         {header}
-        {unavailableRow(t('unavailable'))}
+        <SettingsGroup>
+          <SettingsRow label={t('status_label')}>
+            <SettingsRowNote>{tLaunch('collections')}</SettingsRowNote>
+          </SettingsRow>
+        </SettingsGroup>
       </div>
     )
   }

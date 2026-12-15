@@ -41,6 +41,8 @@ import { CAPABILITY } from '@/lib/entitlements/keys'
 import { UpgradeNote } from '@/components/billing/UpgradeNote'
 import { formatAmount } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface SkatteverketStatus {
   connected: boolean
@@ -196,6 +198,9 @@ function SkatteverketPanelInner({
   // must target the FY-end year instead.
   const effectiveYear = periodType === 'yearly' && fiscalYearEnd ? fiscalYearEnd.year : year
   const hasSkvCapability = useCapability(CAPABILITY.skatteverket)
+  const tLaunch = useTranslations('launch')
+  // No Skatteverket connection to offer on this installation (lib/launch).
+  const launchClosed = useLaunchAvailability()?.skatteverket === false
   const tSigning = useTranslations('skv_signing')
   const tKontroll = useTranslations('skv_kontroll')
   const { canWrite, lockedTitle } = useViewerLock()
@@ -787,6 +792,20 @@ function SkatteverketPanelInner({
       </div>
     </div>
   ) : null
+
+  // Filing directly waits for the launch: the row keeps the manual way
+  // (Ladda ner), and one line says when the connection comes.
+  if (launchClosed) {
+    return (
+      <section className="space-y-3">
+        <ActionRow>
+          {actions}
+          {help}
+        </ActionRow>
+        <LaunchNote>{tLaunch('skatteverket')}</LaunchNote>
+      </section>
+    )
+  }
 
   if (loading) {
     // The primary action's silhouette in the row, so the row does not change

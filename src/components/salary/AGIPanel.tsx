@@ -36,6 +36,7 @@ import { AgiCompanyDataFix } from '@/components/salary/AgiCompanyDataFix'
 import { downloadFile } from '@/lib/browser/download-file'
 import { failureDescription } from '@/lib/browser/action-failure'
 import { cn, formatDateTime } from '@/lib/utils'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface AGIPanelProps {
   salaryRunId: string
@@ -162,6 +163,10 @@ export function AGIPanel(props: AGIPanelProps) {
   const errorLocale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const hasSkatteverket = useCapability(CAPABILITY.skatteverket)
+  const tLaunch = useTranslations('launch')
+  // No Skatteverket connection to offer on this installation (lib/launch):
+  // the file download only, with a plain line instead of the environment's switch name.
+  const launchClosed = useLaunchAvailability()?.skatteverket === false
 
   const [extensionDisabled, setExtensionDisabled] = useState(false)
   const [status, setStatus] = useState<ConnectionStatus | null>(null)
@@ -938,14 +943,10 @@ export function AGIPanel(props: AGIPanelProps) {
 
   // ── Render branches ─────────────────────────────────────────────
 
-  if (extensionDisabled) {
+  if (extensionDisabled || launchClosed) {
     return (
       <DetailSection kicker={t('title')}>
-        <p className="text-sm text-muted-foreground">
-          {t('disabled_before')}
-          <code className="mx-1 rounded-sm bg-muted px-1 py-0.5 text-xs">SKATTEVERKET_ENABLED</code>
-          {t('disabled_after')}
-        </p>
+        <p className="text-sm text-muted-foreground">{tLaunch('agi')}</p>
         {downloadError}
         {companyDataFix}
         {!readOnly && <div className="mt-3 flex justify-end">{downloadXmlButton}</div>}

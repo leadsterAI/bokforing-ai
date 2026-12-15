@@ -19,7 +19,6 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { getErrorEntry, loadErrorTexts } from '@/lib/errors/structured-errors'
 import { peppolReceivingOn } from '@/lib/invoices/peppol-access'
-import { isSelfHosted } from '@/lib/env/public-flags'
 import { formatCurrency } from '@/lib/utils'
 import { useLocale } from 'next-intl'
 
@@ -100,6 +99,7 @@ function registryText(code: string, locale: UiLocale): string | null {
  */
 export function PeppolReceiveSettings() {
   const t = useTranslations('settings_peppol')
+  const tLaunch = useTranslations('launch')
   const locale = useLocale()
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -286,18 +286,9 @@ export function PeppolReceiveSettings() {
           {state === null ? (
             <SettingsRowNote>{t('loading')}</SettingsRowNote>
           ) : !transportAvailable ? (
-            // Why, and the way on: on a self-hosted installation the one who
-            // runs it connects an access point; on the hosted one, support.
-            <SettingsRowNote>
-              {t('provider_required')}{' '}
-              {isSelfHosted() ? (
-                t('provider_required_self_hosted')
-              ) : (
-                <SupportLink variant="inline" className="text-xs" subject={t('provider_required_support_subject')}>
-                  {t('provider_required_support')}
-                </SupportLink>
-              )}
-            </SettingsRowNote>
+            // Bokföring.ai has no access point yet: one line on when it comes
+            // (lib/launch), not a support request that has nowhere to go.
+            <SettingsRowNote>{tLaunch('peppol')}</SettingsRowNote>
           ) : (
             <div className="space-y-1">
               {accessLine && <span className="block">{accessLine}</span>}

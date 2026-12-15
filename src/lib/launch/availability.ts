@@ -1,0 +1,31 @@
+import { getConnectorConfig } from '@/lib/connect/instance/config'
+import { hasOwnEnableBankingCredentials, hasOwnSkatteverketCredentials } from '@/lib/entitlements/own-credentials'
+import { isSelfHosted } from '@/lib/env/public-flags'
+import { getPeppolTransportAvailability } from '@/lib/invoices/peppol-transport'
+import type { LaunchAvailability } from './types'
+
+type Env = Record<string, string | undefined>
+
+/**
+ * The same tests the services themselves make before they call out: the
+ * credentials they need, or a connector key on a self-host (hosted never
+ * routes through the connector). See lib/launch/types.ts.
+ */
+export async function launchAvailability(env: Env = process.env): Promise<LaunchAvailability> {
+  const connector = isSelfHosted() && getConnectorConfig() !== null
+  const peppol = await getPeppolTransportAvailability().catch(() => ({ available: false }))
+  return {
+    bank: hasOwnEnableBankingCredentials() || connector,
+    // The extension dispatcher answers 503 EXTENSION_DISABLED unless the flag is exactly "true".
+    skatteverket: env.SKATTEVERKET_ENABLED === 'true' && (hasOwnSkatteverketCredentials() || connector),
+    peppol: peppol.available,
+    companyLookup: !!env.TIC_API_PROXY_URL,
+    migration: {
+      fortnox: !!env.FORTNOX_CLIENT_ID,
+      visma: !!env.VISMA_CLIENT_ID,
+      bjornlunden: !!(env.BJORN_LUNDEN_CLIENT_ID && env.BJORN_LUNDEN_CLIENT_SECRET),
+      bokio: true,
+      briox: true,
+    },
+  }
+}

@@ -26753,5 +26753,20 @@
     "action_start": "Starta lönekörning",
     "action_open_run": "Öppna lönekörningen",
     "calculate_auto": "Lönekörningen skapas automatiskt {date}"
+  },
+  "launch": {
+    "bank": "Bankkopplingen öppnar när Bokföring.ai lanseras. Till dess läser du in kontoutdrag som fil.",
+    "bank_action": "Läs in en bankfil",
+    "skatteverket": "Kopplingen till Skatteverket öppnar när Bokföring.ai lanseras. Till dess lämnar du in moms och AGI på Skatteverkets webbplats, med underlaget härifrån.",
+    "skattekonto_title": "Skattekontot hämtas när kopplingen öppnar",
+    "skattekonto_body": "Kopplingen till Skatteverket öppnar när Bokföring.ai lanseras. Till dess kan du läsa in ett kontoutdrag från skattekontot som fil.",
+    "skattekonto_action": "Importera kontoutdrag",
+    "agi": "Att skicka AGI direkt öppnar när Bokföring.ai lanseras. Till dess laddar du ner AGI-filen och lämnar in den på Skatteverkets webbplats.",
+    "migration": "Flytten direkt från {provider} öppnar när Bokföring.ai lanseras. Till dess exporterar du en SIE4-fil från {provider} och läser in den här.",
+    "migration_action": "Ladda upp SIE-fil",
+    "company_lookup": "Uppslaget hos Bolagsverket öppnar när Bokföring.ai lanseras. Till dess fyller du i uppgifterna själv.",
+    "peppol": "E-faktura via Peppol öppnar när Bokföring.ai lanseras.",
+    "collections": "Påminnelser och inkasso genom vår partner öppnar när Bokföring.ai lanseras.",
+    "row": "Öppnar vid lanseringen"
   }
 }

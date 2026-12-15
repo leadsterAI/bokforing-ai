@@ -35,6 +35,7 @@ import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-m
 import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { OmbudSignatoryLinkDialog } from '@/components/skatteverket/OmbudSignatoryLinkDialog'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { OmbudAppointment, OmbudRole, OmbudRoleState } from '@/lib/skatteverket/ombud-appointment'
 
 type Environment = 'test' | 'prod'
@@ -128,6 +129,24 @@ export function SkatteverketConnectPanel({
   useEffect(() => {
     void loadSystem()
   }, [loadSystem])
+
+  // An installation without a Skatteverket connection to offer (lib/launch)
+  // says so in one line instead of a BankID button that leads to an error.
+  const launch = useLaunchAvailability()
+  const tLaunch = useTranslations('launch')
+  if (launch?.skatteverket === false) {
+    return (
+      <>
+        <SettingsSectionHeader title={title} intro={t('connect_intro')} />
+        {notice}
+        <SettingsGroup>
+          <SettingsRow label={t('title')} borderless>
+            <SettingsRowNote>{tLaunch('skatteverket')}</SettingsRowNote>
+          </SettingsRow>
+        </SettingsGroup>
+      </>
+    )
+  }
 
   const ombudAvailable = system?.available === true
   // The difference between the two, behind the "?" beside the title (a

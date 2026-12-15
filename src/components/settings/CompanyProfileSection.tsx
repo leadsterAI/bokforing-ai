@@ -16,6 +16,7 @@ import {
 } from '@/components/settings/SettingsRows'
 import { formatDateLong } from '@/lib/utils'
 import { useFormat } from '@/lib/hooks/use-format'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 type Snapshot = Parameters<typeof CompanyProfileView>[0]['snapshot']
 
@@ -52,6 +53,10 @@ const RULE_ERROR_KEYS: Record<string, string> = {
 export function CompanyProfileSection() {
   const { company } = useCompany()
   const t = useTranslations('settings_company')
+  const tLaunch = useTranslations('launch')
+  // No lookup at Bolagsverket on this installation (lib/launch): the row says
+  // so instead of a Hämta that answers "Bolagsverket svarar inte" every time.
+  const lookupOpen = useLaunchAvailability()?.companyLookup !== false
   const { locale, formatDateLong: formatLocalDate } = useFormat()
   const [snapshot, setSnapshot] = useState<Snapshot>(null)
   const [fetchedAt, setFetchedAt] = useState<string | null>(null)
@@ -136,6 +141,9 @@ export function CompanyProfileSection() {
         help="Uppgifterna hämtas från Bolagsverket. För enskild firma anges personnumret."
         borderless
       >
+        {!lookupOpen ? (
+          <SettingsRowNote>{tLaunch('company_lookup')}</SettingsRowNote>
+        ) : (
         <form
           onSubmit={handleFetch}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
@@ -158,6 +166,7 @@ export function CompanyProfileSection() {
           )}
           {error && <span className="basis-full text-xs text-destructive">{error}</span>}
         </form>
+        )}
       </SettingsRow>
     </SettingsGroup>
   )

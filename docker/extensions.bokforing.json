@@ -1,0 +1,21 @@
+{
+  "extensions": [
+    "calendar",
+    "enable-banking",
+    "email",
+    "arcim-migration",
+    "tic",
+    "mcp-server",
+    "cloud-backup",
+    "skatteverket",
+    "bolagsverket",
+    "invoice-inbox",
+    "document-extraction",
+    "stripe",
+    "whatsapp-inbox",
+    "woocommerce",
+    "shopify",
+    "zettle",
+    "mail"
+  ]
+}

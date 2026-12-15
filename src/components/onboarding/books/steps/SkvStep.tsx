@@ -14,6 +14,7 @@ import type { BooksCtx } from '../context'
 import { Button } from '@/components/ui/button'
 import { openOmbudDeepLink, verifyOmbudGrantWithRetries } from '@/components/skatteverket/ombud-appoint'
 import type { ErrorLocale } from '@/lib/errors/get-error-message'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 const RETURN_TO = '/onboarding/books?station=skv'
 const AUTHORIZE_URL = `/api/extensions/ext/skatteverket/authorize?return_to=${encodeURIComponent(RETURN_TO)}`
@@ -36,6 +37,9 @@ const AUTHORIZE_URL = `/api/extensions/ext/skatteverket/authorize?return_to=${en
 export function SkvStep({ ctx }: { ctx: BooksCtx }) {
   const t = useTranslations('books')
   const tOmbud = useTranslations('skatteverket_ombud')
+  const tLaunch = useTranslations('launch')
+  // No Skatteverket connection to offer here (lib/launch): the line says when it comes; skipping goes on as usual.
+  const skvOpen = useLaunchAvailability()?.skatteverket !== false
   const errorLocale = useLocale() as ErrorLocale
   const { appName } = useBranding()
   const { state, dispatch, flags, findings, loadFindings, landedError } = ctx
@@ -279,7 +283,7 @@ export function SkvStep({ ctx }: { ctx: BooksCtx }) {
             <p className="jny-qsub">{ombudMode ? t('skv_ombud_sub', { appName }) : t(sourcesFlow ? 'skv_sub_short' : 'skv_sub')}</p>
           )}
           {attn ? <p className="jny-attn">{attn}</p> : null}
-          {flags.hasSkatteverket ? (
+          {flags.hasSkatteverket && skvOpen ? (
             <button
               type="button"
               className={`jny-bankid${flags.sourcesFlow ? ' is-primary' : ''}${phase === 'leaving' ? ' is-fold' : ''}`}
@@ -296,7 +300,7 @@ export function SkvStep({ ctx }: { ctx: BooksCtx }) {
               </span>
             </button>
           ) : (
-            <p className="jny-qsub">{t('skv_unavailable')}</p>
+            <p className="jny-qsub">{skvOpen ? t('skv_unavailable') : tLaunch('skatteverket')}</p>
           )}
         </div>
       ) : null}

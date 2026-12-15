@@ -398,6 +398,8 @@ import type { AccountMapping, ImportResult } from '@/lib/import/types'
 import { noteActiveCompanyChanged } from '@/lib/company/active-company-changed'
 import type { AccountVatTreatment } from '@/lib/vat/account-vat-treatment'
 import type { BASAccount } from '@/types'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import type { MigrationProvider } from '@/lib/launch/types'
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -1360,6 +1362,9 @@ function ConnectStep({
   onBack: () => void
 }) {
   const t = useTranslations('extensions')
+  const tLaunch = useTranslations('launch')
+  const launch = useLaunchAvailability()
+  const launchClosed = launch?.migration?.[provider as MigrationProvider] === false
   const providerName = ARCIM_PROVIDERS.find(p => p.id === provider)?.name ?? provider
   // What the provider requires before its login can succeed, shown before the
   // click instead of only after a failure. Wording follows the error registry
@@ -1422,6 +1427,26 @@ function ConnectStep({
         : `Du hittar din applikationstoken i ${providerName} under Administration \u2192 Integrationer.`
 
   const canSubmit = missingTokenCredential(provider, { apiToken, companyId }) === null
+
+  // A move this installation cannot run yet (lib/launch: no app registration
+  // with the provider): the step says when it comes and offers the SIE file
+  // instead of a login that ends on the provider's error page.
+  if (launchClosed) {
+    return (
+      <div className="stagger-enter space-y-8">
+        <StepHeading title={`Anslut till ${providerName}`} lede={tLaunch('migration', { provider: providerName })} />
+        <Button asChild>
+          <Link href="/import?mode=sie">{tLaunch('migration_action')}</Link>
+        </Button>
+        <div className="flex border-t-hairline pt-6">
+          <Button variant="outline" onClick={onBack}>
+            <ArrowLeftIcon className="h-4 w-4" />
+            Tillbaka
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="stagger-enter space-y-8">

@@ -32,6 +32,7 @@ import { commonBanks } from '@/components/bank-feed/bank-help'
 import { flowBankFromList, standsForSparbanker } from '@/components/bank-feed/bank-search-results'
 import { bankLogoUrl } from '@/lib/cash-accounts/bank-logos'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 const EB = '/api/extensions/ext/enable-banking'
 const POPULAR = ['Swedbank', 'SEB', 'Nordea', 'Handelsbanken', 'Danske Bank', 'Länsförsäkringar', 'Skandiabanken', 'ICA Banken']
@@ -64,6 +65,11 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
   const tBank = useTranslations('bank_connect')
   const { locale, formatDateLong } = useFormat()
   const { state, dispatch, flags, findings, loadingFindings, loadFindings, landedError } = ctx
+  // An installation without bank reading to offer (lib/launch) acts as one
+  // without the extension, and says when it comes.
+  const tLaunch = useTranslations('launch')
+  const bankOpen = useLaunchAvailability()?.bank !== false
+  const hasBanking = flags.hasBanking && bankOpen
   const phase = state.bankPhase
   const isMig = state.path === 'migration' || (findings?.books.entries ?? 0) > 0
   const { cashAccounts, refresh: refreshCashAccounts } = useCashAccounts()
@@ -125,7 +131,7 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
   // The Enable Banking list is shown only where Open Payments is not
   // available: it is asked for once that is the answer, never before.
   useEffect(() => {
-    if (phase !== 'pick' || banks || banksFailed || !flags.hasBanking || openPayments.status !== 'unavailable') return
+    if (phase !== 'pick' || banks || banksFailed || !hasBanking || openPayments.status !== 'unavailable') return
     let cancelled = false
     fetch(`${EB}/banks`)
       .then(async (res) => {
@@ -137,7 +143,7 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
       })
       .catch(() => { if (!cancelled) setBanksFailed(true) })
     return () => { cancelled = true }
-  }, [phase, banks, banksFailed, flags.hasBanking, openPayments.status])
+  }, [phase, banks, banksFailed, hasBanking, openPayments.status])
 
   const orderedBanks = useMemo(() => {
     if (!banks) return []
@@ -442,7 +448,7 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
         <h1 className="jny-qtitle"><InkText text={title} /></h1>
         {phase === 'authed' ? <p className="jny-qsub">{t('bank_sub_authed')}</p> : null}
         {/* What connecting gives, before the choice: the way out below says what it costs. */}
-        {phase === 'pick' && !alreadyConnected && (flags.hasBanking || openPayments.status === 'available') ? <p className="jny-qsub">{t('bank_sub')}</p> : null}
+        {phase === 'pick' && !alreadyConnected && (hasBanking || openPayments.status === 'available') ? <p className="jny-qsub">{t('bank_sub')}</p> : null}
         {attn ? <p className="jny-attn" style={{ margin: '0 0 16px' }}>{attn}</p> : null}
       </div>
 
@@ -482,8 +488,8 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
             <p className="jny-qsub" style={{ textAlign: 'center' }}>{t('bank_open_flow_hint')}</p>
             {manualDoor}
           </div>
-        ) : !flags.hasBanking ? (
-          <p className="jny-qsub" style={{ textAlign: 'center' }}>{t('bank_unavailable')}</p>
+        ) : !hasBanking ? (
+          <p className="jny-qsub" style={{ textAlign: 'center' }}>{bankOpen ? t('bank_unavailable') : tLaunch('bank')}</p>
         ) : banksFailed ? (
           <div className="jny-qactions is-stack">
             <p className="jny-qsub" style={{ textAlign: 'center' }}>{t('bank_list_failed')}</p>
@@ -688,7 +694,7 @@ export function BankStep({ ctx }: { ctx: BooksCtx }) {
           </Button>
         ) : null}
         {/* Where Open Payments is available the list is never read and its branch has its own way on. */}
-        {(phase === 'pick' && !alreadyConnected && (!flags.hasBanking || (banks === null && openPayments.status !== 'available'))) || phase === 'authed' ? (
+        {(phase === 'pick' && !alreadyConnected && (!hasBanking || (banks === null && openPayments.status !== 'available'))) || phase === 'authed' ? (
           <Button variant="ghost" className="text-muted-foreground" onClick={() => dispatch({ type: 'BANK_SKIP', flags })}>
             {t('bank_skip')}
           </Button>

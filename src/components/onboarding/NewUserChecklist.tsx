@@ -34,6 +34,7 @@ import type { ProviderName } from '@/lib/providers/types'
 import type { InitialSetupPath, InitialSetupState } from '@/types'
 import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface NewUserChecklistProps {
   initialState: InitialSetupState
@@ -148,6 +149,12 @@ export default function NewUserChecklist({
   const [sideDoor, setSideDoor] = useState<SideDoor | null>(null)
   const [serverUrlCopied, setServerUrlCopied] = useState(false)
   const tOmbud = useTranslations('skatteverket_ombud')
+  const tLaunch = useTranslations('launch')
+  // Services this installation cannot run yet (lib/launch): the step says so
+  // instead of leading into an error. Unknown (still loading) keeps the step as it was.
+  const launch = useLaunchAvailability()
+  const skvOpen = launch?.skatteverket !== false
+  const bankOpen = launch?.bank !== false
   // Every finished check re-renders: granted ticks the step, a wait shows it.
   const ombud = useOmbudAppointWithToasts(() => router.refresh())
 
@@ -308,7 +315,7 @@ export default function NewUserChecklist({
     const updated = canRecord ? await persist({ path: state.path ?? 'bank' }, 'bank') : state
     if (updated) {
       captureSetup('onboarding_setup_step_started', { step: 'bank' })
-      router.push(hasBanking ? '/import?mode=psd2' : '/import?mode=bank')
+      router.push(hasBanking && bankOpen ? '/import?mode=psd2' : '/import?mode=bank')
     }
   }
   const goReceipts = () => {
@@ -470,7 +477,7 @@ export default function NewUserChecklist({
             </Button>
           )}
           marks={
-            hasBanking ? (
+            hasBanking && bankOpen ? (
               <LogoMark src="/logos/enable-banking-icon.png" name="Enable Banking" mono />
             ) : undefined
           }
@@ -491,7 +498,7 @@ export default function NewUserChecklist({
             ) : undefined
           }
         >
-          {t('step_bank_description')}
+          {bankOpen ? t('step_bank_description') : tLaunch('bank')}
         </Step>
 
         {hasSkatteverket && (
@@ -507,7 +514,7 @@ export default function NewUserChecklist({
             doneNote={skvSkipped ? skippedNote : undefined}
             marks={<LogoMark src="/logos/skatteverket_color.svg" name="Skatteverket" />}
             action={(variant) =>
-              skvOmbudEnabled ? (
+              !skvOpen ? undefined : skvOmbudEnabled ? (
                 <Button
                   variant={variant}
                   loading={ombud.linking || ombud.checking}
@@ -532,7 +539,9 @@ export default function NewUserChecklist({
               )
             }
           >
-            {ombudWaiting
+            {!skvOpen
+              ? tLaunch('skatteverket')
+              : ombudWaiting
               ? tOmbud('waiting_hint', { appName })
               : skvOmbudEnabled
                 ? t('step_skv_description_ombud', { appName })

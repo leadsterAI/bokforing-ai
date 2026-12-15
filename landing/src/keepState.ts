@@ -1,4 +1,4 @@
-// A reload changes nothing on the screen (Rasmus's rule): the same tab is picked, the same folds and
+// A reload changes nothing on the screen (our rule): the same tab is picked, the same folds and
 // windows are open, the same search is typed and the same rows are shown. useKept is useState whose
 // value is also kept for this address for the tab's session (sessionStorage), and read back:
 //

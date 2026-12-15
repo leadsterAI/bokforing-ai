@@ -1,4 +1,5 @@
-import { Link, BRAND, Eyebrow, Container, AppWindow } from '../ui'
+import { Link, BRAND, Eyebrow, Container, AppWindow, GitHubMark } from '../ui'
+import { SOURCE_REPO } from '../brand-core'
 
 const MAIL = `mailto:${BRAND.emailHref}`
 
@@ -24,11 +25,10 @@ function Hero() {
         För alla som bokför i Sverige, oavsett vilket program du kör i dag. Ställ frågor, dela det du har byggt och berätta vad du saknar.
       </p>
       <div className="fade-up fade-d3 mt-8 flex flex-wrap items-center justify-center gap-3">
-        <a
-          href={MAIL}
-          className="press ring-ui inline-flex h-11 items-center gap-2 rounded-md bg-[rgb(28_24_18/0.88)] px-[18px] text-[14px] font-medium text-white transition hover:bg-[rgb(28_24_18/0.8)]"
-        >
-          Skriv till oss
+        {/* Theirs: Discord, then GitHub. We have no Discord, so the source leads. */}
+        <a href={SOURCE_REPO} className="press ring-ui inline-flex h-11 items-center gap-2 rounded-md bg-[rgb(28_24_18/0.88)] px-[18px] text-[14px] font-medium text-white transition hover:bg-[rgb(28_24_18/0.8)]">
+          <GitHubMark />
+          GitHub
         </a>
         <Link
           href="/community/registry"

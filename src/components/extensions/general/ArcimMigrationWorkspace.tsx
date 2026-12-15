@@ -4106,12 +4106,21 @@ export default function ArcimMigrationWorkspace({
   // The /connect request that opened the connect step: its provider window
   // repeats it, so every window carries a state of its own.
   const connectRequestRef = useRef<ArcimConnectRequest | null>(null)
+  // A move this installation cannot run yet (lib/launch): the connect step
+  // shows when it comes, and no attempt is started (a started one would sit
+  // on Hem as "Flytten väntar på inloggningen").
+  const launchForMoves = useLaunchAvailability()
 
   const handleSelectProvider = useCallback(async (provider: ArcimProvider) => {
     connectRequestRef.current = { provider }
     setSelectedProvider(provider)
     setDocumentsOnly(false)
     setStep('connect')
+    if (launchForMoves?.migration?.[provider as MigrationProvider] === false) {
+      setIsLoading(false)
+      setError(null)
+      return
+    }
     setIsLoading(true)
     setError(null)
     // Drop the previous attempt's consent and one-time URLs before asking for
@@ -4154,7 +4163,7 @@ export default function ArcimMigrationWorkspace({
     } finally {
       setIsLoading(false)
     }
-  }, [loadPreview])
+  }, [loadPreview, launchForMoves])
 
   // Re-sync with existing consent: go straight to preview
   const handleResync = useCallback(async (provider: ArcimProvider, existingConsentId: string) => {

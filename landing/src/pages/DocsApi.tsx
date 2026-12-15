@@ -4,13 +4,14 @@
 // the error registry and the handle registry.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
 import { useLocation, useRoute } from 'wouter'
-import { Link, appLink, BRAND, StartButton, copyText } from '../ui'
+import { Link, appLink, BRAND, GitHubMark, StartButton, copyText } from '../ui'
 import { REF_GROUPS, RESOURCES, refHref, resourceBySlug, API_GUIDES, apiGuideHref } from './apiResources'
 import { SUMMARIES } from './endpointSummaries'
 import { loadRef, refLoaded, type RefEndpoint, type RefRow } from './refData'
 import { keepsPlace, restoringLoad } from '../keepPlace'
 
 import { API_HOST, OPENAPI_URL } from '../brand'
+import { SOURCE_REPO } from '../brand-core'
 export { API_HOST }
 export const API_BASE = `${API_HOST}/api/v1`
 export const API_VERSION = '2026-05-12'
@@ -1070,9 +1071,12 @@ export function DocsLayout({ children }: { children: ReactNode }) {
             <Link href="/" aria-label={BRAND.name} className="tap wordmark text-[22px] leading-none text-ink">{BRAND.name}</Link>
             <DocLink href="/docs/api" className="tap border-l border-[rgb(26_20_16/0.18)] pl-3 font-mono text-[11px] uppercase leading-none tracking-[0.16em] text-muted hover:text-ink">Docs</DocLink>
           </div>
-          {/* As theirs: Produkt as a soft pill, then the two buttons. Their GitHub mark waits for our own public repository. */}
+          {/* As theirs: Produkt as a soft pill, GitHub's mark to our public source, then the two buttons. */}
           <nav className="flex items-center gap-3">
             <Link href="/" className="press hidden h-9 items-center rounded-full px-2.5 text-[13.5px] text-ink/85 transition-colors hover:bg-bg-soft hover:text-ink sm:inline-flex">Produkt</Link>
+            <a href={SOURCE_REPO} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="tap hidden h-9 items-center rounded-full px-2.5 text-ink/85 transition-colors hover:bg-bg-soft hover:text-ink sm:inline-flex">
+              <GitHubMark />
+            </a>
             {/* On a phone only Logga in, as theirs: two buttons beside the wordmark wrap onto two lines. */}
             <span className="hidden sm:inline-flex">
               <StartButton kbd={false} />

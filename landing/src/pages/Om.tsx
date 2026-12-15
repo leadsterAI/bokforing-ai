@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, Container, GhostButton, WindowBar, DarkCta, BRAND, appLink, FinalCta, Painting } from '../ui'
+import { Link, Container, GhostButton, WindowBar, DarkCta, BRAND, appLink, FinalCta, Painting, GitHubMark } from '../ui'
+import { SOURCE_REPO } from '../brand-core'
 
 /* ------------------------------------------------------------------ */
 /* Local helpers                                                        */
@@ -147,14 +148,13 @@ function YourData() {
 function OpenSource() {
   return (
     <section className="py-12 md:py-16">
-      <Head title="Öppen källkod" text="Hela systemet är öppen källkod under AGPL-3.0. Läs exakt hur det är byggt, eller kör det på en egen server." />
+      <Head title="Öppen källkod" text="Hela systemet är öppen källkod under AGPL‑3.0. Läs exakt hur det är byggt, eller kör det på en egen server." />
       <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
-        <Link
-          href="/utvecklare"
-          className="press ring-ui inline-flex h-11 items-center gap-1.5 rounded-md bg-[rgb(28_24_18/0.88)] px-[18px] text-[14px] font-medium text-white transition hover:bg-[rgb(28_24_18/0.8)]"
-        >
-          Läs om koden <span aria-hidden>→</span>
-        </Link>
+        {/* As theirs: the code itself, on GitHub, now that ours is public. */}
+        <a href={SOURCE_REPO} className="press ring-ui inline-flex h-11 items-center gap-2 rounded-md bg-[rgb(28_24_18/0.88)] px-[18px] text-[14px] font-medium text-white transition hover:bg-[rgb(28_24_18/0.8)]">
+          <GitHubMark />
+          Läs koden på GitHub
+        </a>
         <GhostButton label="Community" href="/community" big />
       </div>
     </section>

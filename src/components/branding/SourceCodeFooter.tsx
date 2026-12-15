@@ -6,12 +6,14 @@ import { cn } from '@/lib/utils'
  *
  * AGPL-3.0 section 13 compliance: the running service must offer its source
  * to everyone who interacts with it over the network, so this renders on BOTH
- * default and branded hosts; never gate it on a brand. It links the canonical
- * repo. Dual-use component: works as a server component (privacy/dpa) and
- * inside client pages (login); next-intl supports useTranslations in both.
+ * default and branded hosts; never gate it on a brand. It links the source of
+ * the service as it runs: Bokföring.ai's public repository, published from
+ * this tree after every deploy. Dual-use component: works as a server
+ * component (privacy/dpa) and inside client pages (login); next-intl supports
+ * useTranslations in both.
  */
 
-const SOURCE_REPO_URL = 'https://github.com/erp-mafia/accounted'
+const SOURCE_REPO_URL = 'https://github.com/leadsterAI/bokforing-ai'
 
 export function SourceCodeFooter({ className }: { className?: string }) {
   const t = useTranslations('common')

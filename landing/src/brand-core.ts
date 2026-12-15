@@ -8,6 +8,9 @@ export const API_HOST = 'https://app.bokföring.ai'
 // The app's MCP server (the same path as the app's own connect dialog).
 // tool_namespace=bokforing gives the tools our names (bokforing_*); the app hands out the same.
 export const MCP_URL = `${API_HOST}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`
+// Our public source (AGPL), published from the code that runs after every deploy. As theirs, the
+// header, the footer and the docs link it with GitHub's mark.
+export const SOURCE_REPO = 'https://github.com/leadsterAI/bokforing-ai'
 
 // The company behind the site. A Swedish site that sells a service must say who runs it: name,
 // organisation number, address and e-mail (lagen om elektronisk handel, 8 §), and the privacy policy

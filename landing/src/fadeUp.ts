@@ -4,7 +4,7 @@
 // The CSS is in index.css; this only marks an element data-shown when it comes into view, once.
 // React does not own that attribute, so a re-render never hides a shown element again.
 //
-// A reload or Back changes nothing on the screen (Rasmus's rule, stricter than theirs): what is in
+// A reload or Back changes nothing on the screen (our rule, stricter than theirs): what is in
 // the window when the page is drawn again is there at once (data-instant, no fade); only what the
 // visitor scrolls to afterwards fades up.
 //

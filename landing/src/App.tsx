@@ -1,8 +1,8 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { Route, Switch, useLocation } from 'wouter'
 import { BRAND, appLink, COMPANY } from './brand'
-import { SITE_ORIGIN } from './brand-core'
-import { Link, StartButton } from './ui'
+import { SITE_ORIGIN, SOURCE_REPO } from './brand-core'
+import { GitHubMark, Link, StartButton } from './ui'
 import { loadRef, refLoaded } from './pages/refData'
 import { lazyPage, preloadPages } from './lazyPage'
 import { keepsPlace, placeDone, rememberPlace, restorePlace } from './keepPlace'
@@ -114,6 +114,7 @@ const FOOTER: { title: string; links: L[] }[] = [
       ['AI-assistenter', '/ai-assistenter'],
       ['Webhooks', '/docs/api/webhooks'],
       ['Felkoder', '/docs/api/errors'],
+      ['GitHub', SOURCE_REPO],
     ],
   },
   {
@@ -225,6 +226,16 @@ function Header() {
           ))}
         </nav>
         <div className="relative z-10 flex items-center gap-3">
+          {/* As theirs: GitHub's mark before Kom igång, from sm up, to our public source. */}
+          <a
+            href={SOURCE_REPO}
+            aria-label="GitHub"
+            className={`tap hidden h-8 items-center rounded-md px-2 text-[13px] transition-colors sm:inline-flex ${
+              dark ? 'text-paper/85 hover:bg-white/[0.08] hover:text-paper' : 'text-ink/85 hover:bg-bg-soft hover:text-ink'
+            }`}
+          >
+            <GitHubMark />
+          </a>
           <span className="hidden sm:inline-flex"><StartButton onPanel={dark} /></span>
           <a
             href={appLink('/login')}
@@ -299,6 +310,18 @@ function Footer() {
           <div>
             <Wordmark className="text-paper" />
             <p className="mt-6 max-w-[34ch] text-[14.5px] leading-[1.6] text-panel-muted">Ekonomisystemet för bolag som jobbar med AI.</p>
+            {/* As theirs, the source under the line (their LinkedIn and Instagram are theirs alone). */}
+            <div className="mt-6 flex items-center gap-2">
+              <a
+                href={SOURCE_REPO}
+                aria-label="GitHub"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap inline-flex h-9 w-9 items-center justify-center rounded-md border border-panel-rule text-panel-muted transition-colors hover:border-paper hover:text-paper"
+              >
+                <GitHubMark size={14} />
+              </a>
+            </div>
             <p className="mt-10 text-[13px] font-medium text-panel-muted">Kontakt</p>
             <address className="mt-5 text-[13.5px] not-italic leading-[1.7] text-paper/85">
               {/* Who runs the site, as the law asks and as theirs: only once COMPANY is filled in (brand-core.ts). */}

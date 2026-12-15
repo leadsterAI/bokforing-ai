@@ -1,6 +1,7 @@
 // Developers page: REST API, MCP server and webhooks for teams that build their
 // own systems, services or agents on top of the bookkeeping.
-import { Link, appLink, BRAND, StartButton, GhostButton, Eyebrow, WindowBar, SectionHead } from '../ui'
+import { Link, appLink, BRAND, GhostButton, Eyebrow, WindowBar, SectionHead, GitHubMark } from '../ui'
+import { SOURCE_REPO } from '../brand-core'
 import { OPENAPI_URL } from '../brand'
 import { BuildDiagram, type BuildItem } from '../builders'
 import { CountUp, useProgress } from './motion'
@@ -199,7 +200,11 @@ function Hero() {
           REST-API, MCP-server och webhooks för er som bygger själva. Ett eget affärssystem, en tjänst till era kunder eller egna agenter.
         </p>
         <div className="fade-up fade-d3 mt-8 flex flex-wrap items-center justify-center gap-3">
-          <StartButton big kbd={false} />
+          {/* As theirs: the code first, then the docs. */}
+          <a href={SOURCE_REPO} className="press ring-ui inline-flex h-11 items-center gap-2 rounded-md bg-[rgb(28_24_18/0.88)] px-[18px] text-[14px] font-medium text-white transition hover:bg-[rgb(28_24_18/0.8)]">
+            <GitHubMark />
+            Läs koden på GitHub
+          </a>
           <GhostButton big label="Läs API-dokumentationen" href="/docs/api" />
         </div>
         <p className="fade-up fade-d3 mt-6 text-[15px]">
@@ -272,6 +277,7 @@ function Build() {
 /* ------------------------------------------------------------------ */
 
 const START: { t: string; d: string; href: string }[] = [
+  { t: 'Koden på GitHub', d: 'Hela systemet, öppet under AGPL-3.0.', href: SOURCE_REPO },
   { t: 'API-dokumentationen', d: 'Alla endpoints, med nycklar, dry-run, guider och felkoder.', href: '/docs/api' },
   { t: 'OpenAPI-specen', d: 'OpenAPI 3.1 med varje endpoint, att generera en klient från.', href: OPENAPI_URL },
   { t: 'MCP-servern', d: 'Fler än 200 verktyg för Claude, Cursor eller er egen agent.', href: '/docs/api/connect-claude' },

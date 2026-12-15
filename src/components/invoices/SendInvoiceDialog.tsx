@@ -36,7 +36,7 @@ import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { lineBalance, storedLineAmount } from '@/lib/bookkeeping/line-balance'
 import { createClient } from '@/lib/supabase/client'
 import { getResponseErrorMessage } from '@/lib/errors/get-error-message'
-import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
+import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { isInvoicerRole } from '@/lib/auth/invoicer-role'
 import { creditBooksOriginalFirst, creditNoteNeedsJournalEntry, invoiceBookingMoment, issueBooksDocument } from '@/lib/bookkeeping/booking-mode'
 import { getDeductionShareBookedByPayout } from '@/lib/invoices/rot-rut-payout-recognition'
@@ -142,6 +142,10 @@ export default function SendInvoiceDialog({
   const { company, role, isSandbox } = useCompany()
   const canCustomizeRecipients = role === 'owner' || role === 'admin'
   const canEmail = useEmailSending()
+  // No mail provider on this installation yet (lib/launch): the note says
+  // when sending opens, not that the month's free emails are used up.
+  const mailClosed = useEmailClosedForLaunch()
+  const tLaunch = useTranslations('launch')
   const t = useTranslations('invoice_send_dialog')
   const tCommon = useTranslations('common')
   const tVat = useTranslations('vat_treatment_notice')
@@ -1010,7 +1014,10 @@ export default function SendInvoiceDialog({
                 flödet.
               </AttnLine>
             )}
-            {!isSandbox && !canEmail && mode === 'email' && (
+            {!isSandbox && mailClosed && mode === 'email' && (
+              <AttnLine tone="info">{tLaunch('mail_invoice')}</AttnLine>
+            )}
+            {!isSandbox && !mailClosed && !canEmail && mode === 'email' && (
               <AttnLine tone="info">
                 Månadens mejl som ingår utan abonnemang är skickade.{' '}
                 <a href="/settings/billing" className="font-medium text-strong underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground/60">
@@ -1361,9 +1368,11 @@ export default function SendInvoiceDialog({
             title={
               mode === 'email' && isSandbox
                 ? 'E-postutskick är avstängt i sandlådan'
-                : mode === 'email' && !canEmail
-                  ? 'Månadens mejl som ingår utan abonnemang är skickade'
-                  : undefined
+                : mode === 'email' && mailClosed
+                  ? tLaunch('mail')
+                  : mode === 'email' && !canEmail
+                    ? 'Månadens mejl som ingår utan abonnemang är skickade'
+                    : undefined
             }
           >
             {t(

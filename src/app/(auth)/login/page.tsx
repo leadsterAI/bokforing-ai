@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { AuthPageSkeleton } from '@/components/auth/AuthPageSkeleton'
 import { LOGIN_METHOD_COOKIE, isLoginMethod } from '@/lib/auth/login-method'
 import { fetchAuthSettings, type GoTrueAuthSettings } from '@/lib/auth/gotrue-providers'
+import { getEmailService } from '@/lib/email/service'
 import { LoginClient } from './login-client'
 
 // Server component: reads the method-hint cookie so the panel opens in the
@@ -16,6 +17,9 @@ export default async function LoginPage() {
   // Fetch auth settings from GoTrue: enabled providers, password login,
   // and registration status. Lightweight GET, cached for 60 seconds.
   const authSettings: GoTrueAuthSettings = await fetchAuthSettings()
+  // No mail provider on this installation yet (lib/launch, `mail`): a reset
+  // link could not reach anyone, so the reset form says when it opens.
+  const mailClosed = !(await getEmailService().then((svc) => svc.isConfigured()).catch(() => false))
 
   return (
     <Suspense fallback={<AuthPageSkeleton />}>
@@ -23,6 +27,7 @@ export default async function LoginPage() {
         initialMethod={isLoginMethod(stored) ? stored : null}
         authSettings={authSettings}
         canUseSaml={!!(process.env.NEXT_PUBLIC_SSO_DOMAIN || process.env.NEXT_PUBLIC_SSO_PROVIDER_ID)}
+        mailClosed={mailClosed}
       />
     </Suspense>
   )

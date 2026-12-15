@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/components/ui/use-toast'
-import { useFreeEmails } from '@/contexts/CompanyContext'
+import { useEmailClosedForLaunch, useFreeEmails } from '@/contexts/CompanyContext'
 import { UpgradeNote } from '@/components/billing/UpgradeNote'
 import { Bars3BottomLeftIcon, HashtagIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { CURRENCIES, type Currency, type RecurringInvoiceSchedule } from '@/types'
@@ -494,7 +494,11 @@ function NewRecurringScheduleForm({
   // Every plan sends automatically: without email_send within the month's
   // free emails, past them the invoice is created as a draft (the cron asks).
   const freeEmails = useFreeEmails()
-  const autoSendBlocked = customerMissingEmail
+  // No mail provider on the installation yet (lib/launch): nothing could go
+  // out, so the switch stays off and says when it opens.
+  const mailClosed = useEmailClosedForLaunch()
+  const tLaunch = useTranslations('launch')
+  const autoSendBlocked = customerMissingEmail || mailClosed
 
   // The onValueChange guard on the customer select only fires on a manual
   // change. In edit mode a schedule can load with auto_send=true against a
@@ -851,7 +855,10 @@ function NewRecurringScheduleForm({
                     {t('auto_send_missing_email')}
                   </p>
                 )}
-                {freeEmails && (
+                {mailClosed && (
+                  <p className="text-sm text-muted-foreground mt-1">{tLaunch('mail')}</p>
+                )}
+                {freeEmails && !mailClosed && (
                   <UpgradeNote className="mt-2">
                     {t('auto_send_free_emails', { included: freeEmails.included })}
                   </UpgradeNote>

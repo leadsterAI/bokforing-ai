@@ -797,6 +797,7 @@
     "session_absolute": "Sessionen har upphört av säkerhetsskäl.",
     "reset_title": "Återställ lösenord",
     "reset_subtitle": "Ange din e-postadress så skickar vi en återställningslänk",
+    "reset_mail_launch": "Återställning av lösenordet med e-post öppnar när Bokföring.ai lanseras.",
     "reset_button": "Skicka återställningslänk",
     "reset_sending": "Skickar...",
     "reset_cooldown": "Vänta {seconds}s",
@@ -8495,6 +8496,7 @@
     "email_block_not_emailable": "Följesedlar skickas inte med e-post.",
     "email_block_sandbox": "E-post är avstängt i sandlådan.",
     "email_block_free_emails_sent": "Månadens mejl som ingår utan abonnemang är skickade.",
+    "email_block_mail_launch": "E-postutskick öppnar när Bokföring.ai lanseras.",
     "email_block_no_customer_email": "Kunden saknar e-postadress.",
     "peppol_block_send_limit": "Månadens e-fakturor är slut. Gränsen nollställs den 1:a.",
     "peppol_block_no_participant": "Kunden behöver vara ett svenskt företag med organisationsnummer.",
@@ -26840,6 +26842,8 @@
     "company_lookup": "Uppslaget hos Bolagsverket öppnar när Bokföring.ai lanseras. Till dess fyller du i uppgifterna själv.",
     "peppol": "E-faktura via Peppol öppnar när Bokföring.ai lanseras.",
     "collections": "Påminnelser och inkasso genom vår partner öppnar när Bokföring.ai lanseras.",
-    "row": "Öppnar vid lanseringen"
+    "row": "Öppnar vid lanseringen",
+    "mail": "E-postutskick öppnar när Bokföring.ai lanseras.",
+    "mail_invoice": "E-postutskick öppnar när Bokföring.ai lanseras. Till dess laddar du ner pdf:en, skickar den själv och väljer Markera som skickad."
   }
 }

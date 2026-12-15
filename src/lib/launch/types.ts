@@ -2,7 +2,7 @@
  * What this installation can really run of the services that go through an
  * outside party (docs/SELF-HOSTING.md, "Connector subscription"): bank sync,
  * Skatteverket, Peppol, company lookup and the direct moves from other
- * programs. Read on the server (lib/launch/availability.ts), handed to the
+ * programs, and whether it has a mail provider at all. Read on the server (lib/launch/availability.ts), handed to the
  * browser by GET /api/launch/availability and useLaunchAvailability().
  *
  * Bokföring.ai's preview runs without those credentials, and a dev server
@@ -23,4 +23,11 @@ export interface LaunchAvailability {
   companyLookup: boolean
   /** The direct move from each program. Bokio and Briox use the customer's own token. */
   migration: Record<MigrationProvider, boolean>
+  /**
+   * Sending e-mail: invoices, reminders, payslips, confirmations and the
+   * sign-in mails (password reset). The app's own mail service (Resend or
+   * SMTP); the auth server sends through the same provider, directly or
+   * through /api/auth/email-hook, so one answer covers both.
+   */
+  mail: boolean
 }

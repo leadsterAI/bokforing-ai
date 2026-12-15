@@ -40,6 +40,8 @@ export type DraftSendMode = EditorChannel | 'create'
 export interface DraftChannelFacts {
   /** Email can go now (useEmailSending): every plan, without email_send while the month's free emails last. */
   canEmail: boolean
+  /** No mail provider on the installation yet (useEmailClosedForLaunch). */
+  mailClosed?: boolean
   isSandbox: boolean
   isCreditNote: boolean
   currency: string | null | undefined
@@ -70,6 +72,7 @@ export function draftChannelContext(facts: DraftChannelFacts): ChannelContext {
   return {
     documentType: 'invoice',
     canEmail: facts.canEmail,
+    mailClosed: facts.mailClosed,
     isSandbox: facts.isSandbox,
     customerEmail: facts.customer?.email ?? null,
     customerSelected: !!facts.customer,

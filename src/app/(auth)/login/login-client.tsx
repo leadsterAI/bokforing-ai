@@ -96,10 +96,13 @@ export function LoginClient({
   initialMethod,
   authSettings,
   canUseSaml,
+  mailClosed = false,
 }: {
   initialMethod: LoginMethod | null
   authSettings: GoTrueAuthSettings
   canUseSaml?: boolean
+  /** No mail provider on the installation yet (lib/launch): no reset link can be sent. */
+  mailClosed?: boolean
 }) {
   const { providers, passwordLoginEnabled, registrationEnabled, samlEnabled } = authSettings
   const [email, setEmail] = useState('')
@@ -576,6 +579,21 @@ export function LoginClient({
               setShowResetPassword(false)
             }}
           >
+            {tAuth('back_to_login')}
+          </Button>
+        </StandaloneStack>
+      </StandalonePage>
+    )
+  }
+
+  // No mail provider yet: the reset says when it opens instead of asking for
+  // an address and answering "sent" for a mail that never leaves.
+  if (showResetPassword && mailClosed) {
+    return (
+      <StandalonePage>
+        <StandaloneHeading title={tAuth('reset_title')} sub={tAuth('reset_mail_launch')} />
+        <StandaloneStack>
+          <Button variant="ghost" size="lg" className="w-full" onClick={closeResetForm}>
             {tAuth('back_to_login')}
           </Button>
         </StandaloneStack>

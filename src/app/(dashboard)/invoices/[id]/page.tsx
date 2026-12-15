@@ -104,7 +104,7 @@ import {
 } from '@/components/icons'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
-import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
+import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import PaymentBookingDialog from '@/components/invoices/PaymentBookingDialog'
@@ -291,6 +291,9 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   // mailbox status, underlag, bilagor) are left out instead of failing.
   const isInvoicer = useIsInvoicer()
   const canEmail = useEmailSending()
+  // No mail provider on the installation yet (lib/launch): the email ways say
+  // when they open instead of pointing at the plan.
+  const mailClosed = useEmailClosedForLaunch()
   const { id } = use(params)
   const router = useRouter()
   const { toast } = useToast()
@@ -2306,6 +2309,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
     ? resolveDraftSendFace({
         context: draftChannelContext({
           canEmail,
+          mailClosed,
           isSandbox,
           isCreditNote,
           currency: invoice.currency,
@@ -2807,7 +2811,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                         leads to the plan, instead of a dead entry with the
                         normal hint. */}
                     {canResend &&
-                      (canWrite && customerHasEmail && !canEmail ? (
+                      (canWrite && customerHasEmail && !canEmail && !mailClosed ? (
                         <DropdownMenuItem asChild className="items-start">
                           <Link href="/settings/billing">
                             <EnvelopeIcon className="mt-0.5 h-4 w-4" />
@@ -2829,9 +2833,11 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                           <span className="min-w-0">
                             <span className="block">{t(resendFresh ? 'resend_fresh_action' : 'resend_action')}</span>
                             <span className="block text-xs leading-snug text-muted-foreground">
-                              {customerHasEmail
-                                ? t(resendFresh ? 'resend_fresh_hint' : 'resend_hint')
-                                : t('resend_no_email')}
+                              {!customerHasEmail
+                                ? t('resend_no_email')
+                                : mailClosed
+                                  ? tShell('email_block_mail_launch')
+                                  : t(resendFresh ? 'resend_fresh_hint' : 'resend_hint')}
                             </span>
                           </span>
                         </DropdownMenuItem>
@@ -3775,15 +3781,20 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                           ? t('viewer_disabled_tooltip')
                           : !customerHasEmail
                             ? t('payment_confirmation_no_email')
-                            : !canEmail
-                              ? tShell('email_block_free_emails_sent')
-                              : t('payment_confirmation_hint')
+                            : mailClosed
+                              ? tShell('email_block_mail_launch')
+                              : !canEmail
+                                ? tShell('email_block_free_emails_sent')
+                                : t('payment_confirmation_hint')
                       }
                       className={ROW_ACTION_CLASS}
                     >
                       {t('payment_confirmation_send_short')}
                     </button>
-                    {canWrite && customerHasEmail && !canEmail && (
+                    {canWrite && customerHasEmail && mailClosed && (
+                      <span className="text-xs text-muted-foreground">{tShell('email_block_mail_launch')}</span>
+                    )}
+                    {canWrite && customerHasEmail && !canEmail && !mailClosed && (
                       <span className="text-xs text-muted-foreground">
                         {tShell('email_block_free_emails_sent')}{' '}
                         <Link href="/settings/billing" className={ROW_ACTION_CLASS}>

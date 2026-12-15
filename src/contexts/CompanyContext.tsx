@@ -6,6 +6,7 @@ import { CAPABILITY, type CapabilityKey } from '@/lib/entitlements/keys'
 import type { EntitlementState } from '@/lib/entitlements/has-capability'
 import type { OfferedCompany } from '@/lib/company-lookup/engagements'
 import { inboxHref } from '@/lib/inkorg/flag'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /** The user's byrå team membership (teams.kind = 'byra'), when any (WL-08). */
 export interface ByraTeamRef {
@@ -216,11 +217,22 @@ export function useFreeEmails(): { included: number; left: number } | null {
  * Whether the active company can email now: every plan can, one without
  * email_send while the month's free emails last. Controls UI affordances
  * only; every send path asks again (lib/usage/free-email.ts). Fail-open
- * outside a CompanyProvider, like useCapability.
+ * outside a CompanyProvider, like useCapability. Never while the installation
+ * has no mail provider (useEmailClosedForLaunch).
  */
 export function useEmailSending(): boolean {
   const free = useFreeEmails()
-  return free === null || free.left > 0
+  const closed = useEmailClosedForLaunch()
+  return !closed && (free === null || free.left > 0)
+}
+
+/**
+ * The installation has no mail provider yet (lib/launch, `mail`): nothing can
+ * be emailed, whatever the plan. Where useEmailSending() is false for this
+ * reason the place says so (launch.mail) instead of pointing at the plan.
+ */
+export function useEmailClosedForLaunch(): boolean {
+  return useLaunchAvailability()?.mail === false
 }
 
 /**

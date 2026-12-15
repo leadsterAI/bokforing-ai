@@ -797,6 +797,7 @@
     "session_absolute": "Your session expired for security reasons.",
     "reset_title": "Reset password",
     "reset_subtitle": "Enter your email and we'll send you a reset link",
+    "reset_mail_launch": "Resetting your password by email opens when Bokföring.ai launches.",
     "reset_button": "Send reset link",
     "reset_sending": "Sending...",
     "reset_cooldown": "Wait {seconds}s",
@@ -8495,6 +8496,7 @@
     "email_block_not_emailable": "Delivery notes are not sent by email.",
     "email_block_sandbox": "Email is off in the sandbox.",
     "email_block_free_emails_sent": "This month's emails included without a subscription are sent.",
+    "email_block_mail_launch": "Sending by email opens when Bokföring.ai launches.",
     "email_block_no_customer_email": "The customer has no email address.",
     "peppol_block_send_limit": "This month's e-invoices are used up. The limit resets on the 1st.",
     "peppol_block_no_participant": "The customer must be a Swedish business with an organisation number.",
@@ -26840,6 +26842,8 @@
     "company_lookup": "Lookup at Bolagsverket opens when Bokföring.ai launches. Until then, fill in the details yourself.",
     "peppol": "E-invoicing via Peppol opens when Bokföring.ai launches.",
     "collections": "Reminders and debt collection through our partner open when Bokföring.ai launches.",
-    "row": "Opens at launch"
+    "row": "Opens at launch",
+    "mail": "Sending by email opens when Bokföring.ai launches.",
+    "mail_invoice": "Sending by email opens when Bokföring.ai launches. Until then, download the PDF, send it yourself and choose Mark as sent."
   }
 }

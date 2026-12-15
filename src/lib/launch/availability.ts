@@ -2,6 +2,7 @@ import { getConnectorConfig } from '@/lib/connect/instance/config'
 import { hasOwnEnableBankingCredentials, hasOwnSkatteverketCredentials } from '@/lib/entitlements/own-credentials'
 import { isSelfHosted } from '@/lib/env/public-flags'
 import { getPeppolTransportAvailability } from '@/lib/invoices/peppol-transport'
+import { getEmailService } from '@/lib/email/service'
 import type { LaunchAvailability } from './types'
 
 type Env = Record<string, string | undefined>
@@ -14,6 +15,7 @@ type Env = Record<string, string | undefined>
 export async function launchAvailability(env: Env = process.env): Promise<LaunchAvailability> {
   const connector = isSelfHosted() && getConnectorConfig() !== null
   const peppol = await getPeppolTransportAvailability().catch(() => ({ available: false }))
+  const mail = await getEmailService().then((svc) => svc.isConfigured()).catch(() => false)
   return {
     bank: hasOwnEnableBankingCredentials() || connector,
     // The extension dispatcher answers 503 EXTENSION_DISABLED unless the flag is exactly "true".
@@ -27,5 +29,6 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
       bokio: true,
       briox: true,
     },
+    mail,
   }
 }

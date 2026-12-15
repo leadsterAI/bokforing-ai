@@ -102,7 +102,7 @@ import { EditCustomerDialog } from '@/components/customers/EditCustomerDialog'
 import { BankDetailsSetupForm } from '@/components/invoices/BankDetailsSetupForm'
 import { InvoicePaymentDetailsPanel } from '@/components/invoices/InvoicePaymentDetailsPanel'
 import { FirstInvoiceLogoPrompt } from '@/components/invoices/FirstInvoiceLogoPrompt'
-import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
+import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { isInvoicerRole } from '@/lib/auth/invoicer-role'
 import { useAccounts, useArticles, useCompanySettings, useCustomers, useFiscalPeriods, usePaymentBankLedger } from '@/lib/reference-data/hooks'
 import { isInvoiceTypeEnabled } from '@/lib/invoices/invoice-type-toggles'
@@ -469,6 +469,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // when such a read fails (for #206).
   const isInvoicer = isInvoicerRole(role)
   const hasEmailSend = useEmailSending()
+  const mailClosed = useEmailClosedForLaunch()
   const supabase = createClient()
   const locale = useLocale() as ErrorLocale
   const t = useTranslations('invoice_editor')
@@ -3572,6 +3573,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   const channelContext: ChannelContext = {
     documentType: watchDocumentType,
     canEmail: hasEmailSend,
+    mailClosed,
     isSandbox,
     customerSelected: Boolean(selectedCustomer),
     customerEmail: selectedCustomer?.email ?? null,

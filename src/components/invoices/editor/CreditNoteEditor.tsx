@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/ui/use-toast'
 import { Badge } from '@/components/ui/badge'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
-import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
+import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { isInvoicerRole } from '@/lib/auth/invoicer-role'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
 import { AutoGrowTextarea } from '@/components/invoices/AutoGrowTextarea'
@@ -83,6 +83,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const { canWrite } = useCanWrite()
   const { company, role, isSandbox } = useCompany()
   const canEmail = useEmailSending()
+  const mailClosed = useEmailClosedForLaunch()
   const { settings: companySettings } = useCompanySettings()
   const locale = useLocale() as ErrorLocale
   const t = useTranslations('invoice_credit')
@@ -220,6 +221,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const channelContext: ChannelContext = {
     documentType: 'invoice',
     canEmail,
+    mailClosed,
     isSandbox,
     customerSelected: Boolean(customer),
     customerEmail: customer?.email ?? null,

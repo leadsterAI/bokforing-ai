@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/use-toast'
 import { EmailTextRows, type EmailTextOverride } from '@/components/invoices/editor/EmailTextRows'
 import { useNoMailDomains } from '@/components/invoices/use-no-mail-domains'
-import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
+import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { resolveInvoiceEmailRecipients } from '@/lib/invoices/email-recipients'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
@@ -55,6 +55,9 @@ export default function SendOrderConfirmationDialog({
 }: SendOrderConfirmationDialogProps) {
   const t = useTranslations('sales_order_detail')
   const tSend = useTranslations('invoice_send_dialog')
+  const tLaunch = useTranslations('launch')
+  // No mail provider on the installation yet (lib/launch): said instead of the plan note.
+  const mailClosed = useEmailClosedForLaunch()
   const errorLocale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const { role, isSandbox } = useCompany()
@@ -173,6 +176,8 @@ export default function SendOrderConfirmationDialog({
           <div className="space-y-5">
             {isSandbox ? (
               <AttnLine tone="info">{t('confirmation_sandbox')}</AttnLine>
+            ) : mailClosed ? (
+              <AttnLine tone="info">{tLaunch('mail')}</AttnLine>
             ) : !canEmail ? (
               <AttnLine tone="info" action={{ label: t('confirmation_upgrade'), href: '/settings/billing' }}>
                 {t('confirmation_free_emails_sent')}

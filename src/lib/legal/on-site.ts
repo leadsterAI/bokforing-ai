@@ -17,3 +17,18 @@ export const LEGAL_PAGES_ON_SITE: ReadonlyArray<readonly [appPath: string, siteP
   // A part of the DPA: the site's DPA page says which sub-processors we use.
   ['/subprocessors', 'dpa'],
 ]
+
+/** The website on its own domain, where the forwards above lead. */
+export const SITE_ORIGIN = 'https://xn--bokfring-q4a.ai'
+
+/**
+ * bokföring.ai has no address yet (DNS pending), so a link to it leads
+ * nowhere. Until it answers, the preview app (served on an sslip.io host)
+ * sends the legal pages to where the website runs today. Drop this once
+ * bokföring.ai answers: every host then goes to SITE_ORIGIN.
+ */
+export const SITE_WHILE_DOMAIN_PENDING = {
+  /** The preview app's host, as the `has` host matcher of a Next.js redirect reads it. */
+  host: '(?:.+\\.)?sslip\\.io',
+  origin: 'https://aisetups.ai/bokf%C3%B6ring.ai',
+} as const

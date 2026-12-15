@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { ERROR_CODE_SEGMENT } from "./src/lib/api/v1/error-docs";
 import { LEGACY_HOST_REDIRECT_EXCLUSIONS } from "./src/lib/domains/legacy-redirect";
-import { LEGAL_PAGES_ON_SITE } from "./src/lib/legal/on-site";
+import { LEGAL_PAGES_ON_SITE, SITE_ORIGIN, SITE_WHILE_DOMAIN_PENDING } from "./src/lib/legal/on-site";
 import {
   STATIC_POLICY_SOURCE,
   buildContentSecurityPolicy,
@@ -282,10 +282,17 @@ const nextConfig: NextConfig = {
       },
       // The legal pages in app/(public) are the original publisher's
       // (lib/legal/on-site.ts): each address forwards to the website's page
-      // until the app has its own. Temporary, so they can come back.
+      // until the app has its own. Temporary, so they can come back. The
+      // preview host goes where the website runs until its domain answers.
       ...LEGAL_PAGES_ON_SITE.map(([source, page]) => ({
         source,
-        destination: `https://xn--bokfring-q4a.ai/${page}`,
+        has: [{ type: "host" as const, value: SITE_WHILE_DOMAIN_PENDING.host }],
+        destination: `${SITE_WHILE_DOMAIN_PENDING.origin}/${page}`,
+        permanent: false,
+      })),
+      ...LEGAL_PAGES_ON_SITE.map(([source, page]) => ({
+        source,
+        destination: `${SITE_ORIGIN}/${page}`,
         permanent: false,
       })),
       // The skills catalogue lives at /.well-known/skills/index.json. Agents

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import nextConfig from '../../../../next.config'
 import { LEGAL_DOCUMENTS } from '../documents'
-import { LEGAL_PAGES_ON_SITE } from '../on-site'
+import { LEGAL_PAGES_ON_SITE, SITE_WHILE_DOMAIN_PENDING } from '../on-site'
 
 const SITE = 'https://xn--bokfring-q4a.ai/'
 
@@ -18,11 +18,26 @@ describe('legal pages on the website', () => {
     const rules = (await nextConfig.redirects!()).filter((rule) =>
       LEGAL_PAGES_ON_SITE.some(([source]) => source === rule.source),
     )
-    expect(rules).toHaveLength(LEGAL_PAGES_ON_SITE.length)
+    const plain = rules.filter((rule) => !('has' in rule && rule.has))
+    expect(plain).toHaveLength(LEGAL_PAGES_ON_SITE.length)
     for (const [source, page] of LEGAL_PAGES_ON_SITE) {
-      const rule = rules.find((r) => r.source === source)
+      const rule = plain.find((r) => r.source === source)
       expect(rule).toMatchObject({ destination: SITE + page, permanent: false })
-      expect('has' in rule! && rule!.has).toBeFalsy()
+    }
+  })
+
+  it('sends the preview host to where the website runs while the domain is pending, before the plain rule', async () => {
+    const all = await nextConfig.redirects!()
+    const host = new RegExp(`^${SITE_WHILE_DOMAIN_PENDING.host}$`)
+    expect(host.test('app-bsxekktc.116-203-5-206.sslip.io')).toBe(true)
+    expect(host.test('app.xn--bokfring-q4a.ai')).toBe(false)
+    for (const [source, page] of LEGAL_PAGES_ON_SITE) {
+      const first = all.find((r) => r.source === source)
+      expect(first).toMatchObject({
+        has: [{ type: 'host', value: SITE_WHILE_DOMAIN_PENDING.host }],
+        destination: `${SITE_WHILE_DOMAIN_PENDING.origin}/${page}`,
+        permanent: false,
+      })
     }
   })
 

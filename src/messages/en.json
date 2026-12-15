@@ -3699,6 +3699,7 @@
     "bankid_already_linked_description": "This BankID is already linked to an account. Try signing in instead.",
     "account_exists_title": "Account already exists",
     "account_exists_description": "An account with this email already exists. Sign in and link BankID in settings.",
+    "account_exists_email_description": "An account with this email address already exists. Sign in with it instead.",
     "register_failed_default": "An unexpected error occurred.",
     "weak_password_title": "Password too weak",
     "weak_password_description": "Password must be at least 8 characters and include uppercase, lowercase, digits, and a special character.",

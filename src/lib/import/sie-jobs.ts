@@ -314,9 +314,12 @@ export async function offerMigrationRestart(error: SIEJobDatabaseError, supabase
 /**
  * Whether new SIE imports are admitted (SIE_IMPORT_JOBS).
  *
- * Hosted: off unless the flag is 'true'. It was the last step of the
- * production cutover to the job backbone and stays the hosted kill switch
- * (docs/operations/sie-import-backbone.md).
+ * Hosted (upstream): off unless the flag is 'true'. It was the last step of
+ * the original's production cutover to the job backbone and stays the hosted
+ * kill switch (docs/operations/sie-import-backbone.md). Bokföring.ai had no
+ * such cutover: moving the books in by SIE file is the first thing a new
+ * customer does, so here it is on unless the flag is 'false', hosted as on a
+ * self-host. 'false' still pauses new imports, with the hosted sentence.
  *
  * Self-hosted: on unless the operator sets the flag to 'false'. An install has
  * no cutover to stage: the migrations, the after() fast path and the worker
@@ -326,8 +329,7 @@ export async function offerMigrationRestart(error: SIEJobDatabaseError, supabase
  * someone found a variable no file mentioned.
  */
 export function acceptsSIEJobs(): boolean {
-  const flag = process.env.SIE_IMPORT_JOBS
-  return isSelfHosted() ? flag !== 'false' : flag === 'true'
+  return process.env.SIE_IMPORT_JOBS !== 'false'
 }
 
 /**

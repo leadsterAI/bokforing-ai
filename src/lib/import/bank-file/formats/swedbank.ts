@@ -101,12 +101,16 @@ export const swedbankFormat: BankFileFormat = {
     )
 
     // Find column indices: support both abbreviated and full header names
+    // The full-name export (Radnummer, Clearingnummer, ... Bokföringsdag,
+    // Transaktionsdag, Valutadag, Referens, Beskrivning, Belopp, Bokfört
+    // saldo) names the booking date Bokföringsdag: it is the date the saldo
+    // follows, as Bokfdag in the abbreviated export.
     const dateIdx = headers.findIndex((h) =>
-      matchesHeader(h, ['bokfdag', 'bokföringsdatum', 'datum'])
+      matchesHeader(h, ['bokfdag', 'bokföringsdatum', 'bokföringsdag', 'datum'])
     )
     const descIdx = headers.findIndex((h) => h === 'text' || h.includes('beskrivning'))
     const amountIdx = headers.findIndex((h) => h === 'belopp')
-    const balanceIdx = headers.findIndex((h) => h === 'saldo')
+    const balanceIdx = headers.findIndex((h) => h === 'saldo' || h === 'bokfört saldo')
     const referenceIdx = headers.findIndex((h) => h === 'referens')
     // Every row names the account it belongs to: the statement's own identity
     // (crm#1204), matched to a cash account by lib/cash-accounts/file-account.

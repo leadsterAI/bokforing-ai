@@ -3699,6 +3699,7 @@
     "bankid_already_linked_description": "Detta BankID är redan kopplat till ett konto. Försök logga in istället.",
     "account_exists_title": "Kontot finns redan",
     "account_exists_description": "Ett konto med den här e-postadressen finns redan. Logga in och koppla BankID i inställningarna.",
+    "account_exists_email_description": "Ett konto med den här e-postadressen finns redan. Logga in med den i stället.",
     "register_failed_default": "Ett oväntat fel uppstod.",
     "weak_password_title": "Lösenordet är för svagt",
     "weak_password_description": "Lösenordet måste vara minst 8 tecken och innehålla versaler, gemener, siffror och specialtecken.",

@@ -4,9 +4,9 @@ import { userFacingCode } from '@/lib/errors/user-facing'
 import { acceptsSIEJobs, SIEJobValidationError, submitSIEJob } from '../sie-jobs'
 import type { AccountMapping } from '../types'
 
-// Admission of new SIE imports (SIE_IMPORT_JOBS). Hosted keeps the cutover
-// contract: off unless switched on. A self-hosted install has no cutover to
-// stage and ships the worker cron, so there it is on unless switched off.
+// Admission of new SIE imports (SIE_IMPORT_JOBS). Bokföring.ai admits them
+// unless switched off, hosted as on a self-host (upstream's hosted cutover
+// contract, off unless switched on, is no step of ours).
 
 const options = { filename: 'ledger.se', createFiscalPeriod: false, importOpeningBalances: false, importTransactions: true }
 const mappings: AccountMapping[] = ['1930', '3001'].map((number) => ({
@@ -35,10 +35,10 @@ function deployment(selfHosted: boolean, flag: string | undefined) {
 describe('SIE import admission', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  describe('hosted (unchanged)', () => {
+  describe('hosted', () => {
     it.each<[string | undefined, boolean]>([
-      [undefined, false],
-      ['', false],
+      [undefined, true],
+      ['', true],
       ['false', false],
       ['true', true],
     ])('SIE_IMPORT_JOBS=%s admits: %s', (flag, admitted) => {
@@ -46,8 +46,8 @@ describe('SIE import admission', () => {
       expect(acceptsSIEJobs()).toBe(admitted)
     })
 
-    it('refuses with the same sentence as before, naming no setting, before any database read', async () => {
-      deployment(false, undefined)
+    it('refuses with the same sentence as before once switched off, naming no setting, before any database read', async () => {
+      deployment(false, 'false')
       const database = untouchedDatabase()
 
       const error = await submit(database).catch((thrown: unknown) => thrown)

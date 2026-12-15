@@ -444,7 +444,10 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
           setPasswordError(t('password_error_requirements'))
         } else {
           const messageByKind: Partial<Record<AuthErrorKind, string>> = {
-            email_exists: t('account_exists_description'),
+            // A password sign-up for an address that has an account: sign in
+            // with it. The BankID wording (account_exists_description) is for
+            // the BankID path above, where linking it is the next step.
+            email_exists: t('account_exists_email_description'),
             email_invalid: t('error_email_invalid'),
             rate_limited: t('error_rate_limited'),
             signup_disabled: t('error_signup_disabled'),

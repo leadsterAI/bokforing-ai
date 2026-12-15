@@ -1112,6 +1112,24 @@ describe('parseBankFile: Swedbank format', () => {
     expect(result.transactions[0].date).toBe('2024-01-15')
     expect(result.transactions[2].date).toBe('2024-01-13')
   })
+
+  // Swedbank's full-name export: the booking date is Bokföringsdag and the
+  // running balance Bokfört saldo, every cell quoted.
+  it('reads the full-name export (Bokföringsdag, Beskrivning, Bokfört saldo)', () => {
+    const csv = [
+      '* Transaktioner Period 2026-12-01 – 2026-12-15 Skapad 2026-12-15 09:41 CET',
+      'Radnummer,Clearingnummer,Kontonummer,Produkt,Valuta,Bokföringsdag,Transaktionsdag,Valutadag,Referens,Beskrivning,Belopp,Bokfört saldo',
+      '1,"8327-9","912 345 678-0","Företagskonto","SEK","2026-12-14","2026-12-13","2026-12-14","Bankavgift","Avgift","-125.00","532177.80"',
+      '2,"8327-9","912 345 678-0","Företagskonto","SEK","2026-12-04","2026-12-04","2026-12-04","Nordljus Media AB","Insättning","93750.00","532302.80"',
+    ].join('\n')
+    const result = parseBankFile(csv, 'swedbank.csv')
+
+    expect(result.format).toBe('swedbank')
+    expect(result.issues.filter((i) => i.severity === 'error')).toEqual([])
+    expect(result.transactions).toHaveLength(2)
+    expect(result.transactions[0]).toMatchObject({ date: '2026-12-14', amount: -125, balance: 532177.8 })
+    expect(result.transactions[1]).toMatchObject({ date: '2026-12-04', amount: 93750, balance: 532302.8 })
+  })
 })
 
 describe('parseBankFile: Handelsbanken format', () => {

@@ -1,6 +1,6 @@
 # Architecture
 
-Accounted is a multi-tenant double-entry bookkeeping system built for Swedish
+Bokföring.ai is a multi-tenant double-entry bookkeeping system built for Swedish
 accounting law. This document explains how the system is put together and why
 some parts are deliberately rigid. For contribution workflow, see
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md).
@@ -105,8 +105,8 @@ The boundary is strict and CI-enforced:
 - Provider integrations (banks, Skatteverket, Peppol, migration sources) are
   Connect adapters behind a port. A self-hosted instance with a connector key
   and no credentials of its own for an upstream reaches that upstream through
-  the Accounted Connect service (`connect.accounted.se`, operated by
-  Accounted); an instance running on its own registered credentials calls
+  the Connect service (`connect.accounted.se`, operated by the original
+  project); an instance running on its own registered credentials calls
   the provider directly (see `docs/SELF-HOSTING.md`). The open ledger keeps
   the contract plus the manual file paths. `npm run check:guards` lists the
   files that name a provider API host directly and fails when a new file

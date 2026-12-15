@@ -1,8 +1,8 @@
-# Self-Hosting Accounted
+# Self-Hosting Bokföring.ai
 
-This guide walks you through deploying Accounted on your own infrastructure using Docker.
+This guide walks you through deploying Bokföring.ai on your own infrastructure using Docker.
 
-To try Accounted on your own machine, or to develop it, you need neither this guide nor a Supabase account: `npm run local:up` starts everything locally (see [Development Setup](../README.md#development-setup)).
+To try Bokföring.ai on your own machine, or to develop it, you need neither this guide nor a Supabase account: `npm run local:up` starts everything locally (see [Development Setup](../README.md#development-setup)).
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ In the Supabase dashboard under **Authentication > URL Configuration**:
 1. Set **Site URL** to your deployment URL (e.g., `https://accounted.example.com`).
 2. Add `https://accounted.example.com/auth/callback` to the **Redirect URLs** allowlist.
 
-Accounted uses email + password authentication with magic link as a fallback. The default Supabase email auth settings work out of the box. For production, configure a custom SMTP provider under **Authentication > SMTP Settings** to avoid Supabase's built-in rate limits. Keep **Secure email change** enabled (Authentication > Settings, on by default): a login-email change also removes social logins tied to the old address, so the old mailbox must confirm the change before it can lose its access.
+Bokföring.ai uses email + password authentication with magic link as a fallback. The default Supabase email auth settings work out of the box. For production, configure a custom SMTP provider under **Authentication > SMTP Settings** to avoid Supabase's built-in rate limits. Keep **Secure email change** enabled (Authentication > Settings, on by default): a login-email change also removes social logins tied to the old address, so the old mailbox must confirm the change before it can lose its access.
 
 MFA (two-factor authentication via TOTP) is **not enforced** for self-hosted deployments: the Docker image sets `NEXT_PUBLIC_SELF_HOSTED=true` by default, which disables MFA enforcement. Users can still optionally enable 2FA in Settings > Säkerhet if they wish. Idle and absolute session timeouts are also off by default for self-hosted installs; operators can opt in with the variables below.
 
@@ -75,8 +75,8 @@ These are all available on Supabase hosted. `pg_cron` is needed by two migration
 **Option A: Setup script (recommended):**
 
 ```bash
-git clone https://github.com/erp-mafia/accounted.git
-cd accounted
+git clone https://github.com/leadsterAI/bokforing-ai.git
+cd bokforing-ai
 ./docker/setup.sh
 ```
 
@@ -85,8 +85,8 @@ The script checks prerequisites, prompts for your Supabase credentials, auto-gen
 **Option B: Manual:**
 
 ```bash
-git clone https://github.com/erp-mafia/accounted.git
-cd accounted
+git clone https://github.com/leadsterAI/bokforing-ai.git
+cd bokforing-ai
 cp docker/.env.example .env
 ```
 
@@ -109,7 +109,7 @@ PERSONNUMMER_ENCRYPTION_KEY=<generate with: openssl rand -hex 32>
 Automatic logout is opt-in per user: sessions only expire for users who have
 enabled "Automatic logout" in Settings > Security (stored on
 `user_preferences.auto_logout`, default off). For opted-in users, hosted
-Accounted defaults to a 30-minute idle limit, a 12-hour absolute limit, and a
+Bokföring.ai defaults to a 30-minute idle limit, a 12-hour absolute limit, and a
 warning 2 minutes before expiry. Self-hosted installations leave both limits
 disabled unless you opt in (values are milliseconds):
 
@@ -423,7 +423,7 @@ Set this when you have turned public signup off in GoTrue (`disable_signup`). Th
 
 ### Connector subscription (self-hosted instances)
 
-Everything a self-hosted instance runs itself is free (AGPL). Six capabilities depend on services only Accounted operates and are therefore gated on a self-host: bank sync (our PSD2/AISP credentials), Skatteverket API submission and skattekonto sync (our API client registration), Peppol e-invoicing (our contracted access point), company lookup (TIC), migration from Fortnox/Visma/Bokio/Björn Lundén (the migration gateway) and reminders, debt collection and invoice delivery (a provider reached only through the connector service, see below). A **connector key** unlocks them for the companies on its list; it is priced per active company and issued by Accounted on request: write to support@accounted.se with the companies the instance runs (name and organisationsnummer of each) and we set it up with you.
+Everything a self-hosted instance runs itself is free (AGPL). Six capabilities depend on services only the original project operates and are therefore gated on a self-host: bank sync (the original project's PSD2/AISP credentials), Skatteverket API submission and skattekonto sync (its API client registration), Peppol e-invoicing (its contracted access point), company lookup (TIC), migration from Fortnox/Visma/Bokio/Björn Lundén (the migration gateway) and reminders, debt collection and invoice delivery (a provider reached only through the connector service, see below). A **connector key** unlocks them for the companies on its list; it is priced per active company and issued by the original project on request: write to support@accounted.se with the companies the instance runs (name and organisationsnummer of each) and we set it up with you.
 
 ```bash
 GNUBOK_CONNECTOR_KEY=gnubok_ck_...            # issued by Accounted, shown once
@@ -438,13 +438,13 @@ The cron sidecar calls `/api/connector/sync/cron` hourly (it is listed in `docke
 curl -sf -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/connector/sync/cron
 ```
 
-**The key's company list.** A connector key acts for the companies Accounted holds on its list, by organisationsnummer (for an enskild firma, the owner's personnummer), and for no other. The list is yours to send and ours to keep: tell us when a company joins or leaves, and we add or remove it; nothing changes on the key without that. The connector service checks every request against the list itself (the bank consent's organisationsnummer, the company a Skatteverket login is for and the number in every Skatteverket call, the paying company, the Peppol sender), so a company that is not listed gets `CONNECTOR_COMPANY_NOT_LISTED` whatever the instance holds; the hourly sync brings the list down, and the instance offers the connector features to the listed companies only. The instance's own company is listed like any other when its books are in the instance. Each company's organisationsnummer must be filled in under Inställningar → Företagsuppgifter. Limits on a key, all enforced by the connector service: 120 requests a minute for the key; one bank connection and one Peppol address at a time per company, and up to five people logged in at Skatteverket for it at once; and a daily number of requests per company and service (50 for bank reading, 200 for Skatteverket, 250 for payments, 200 for Peppol; status checks are not counted), answered with `CONNECTOR_COMPANY_DAILY_LIMIT` and a Retry-After until the next day. Tell us if a company needs more. When a company is removed, or the paid period ends (three days of grace, then `CONNECTOR_PERIOD_ENDED`), its bank and Skatteverket connections stop working through the key; the books stay where they are, in your database.
+**The key's company list.** A connector key acts for the companies the original project holds on its list, by organisationsnummer (for an enskild firma, the owner's personnummer), and for no other. The list is yours to send and the original project's to keep: tell it when a company joins or leaves, and it adds or removes the company; nothing changes on the key without that. The connector service checks every request against the list itself (the bank consent's organisationsnummer, the company a Skatteverket login is for and the number in every Skatteverket call, the paying company, the Peppol sender), so a company that is not listed gets `CONNECTOR_COMPANY_NOT_LISTED` whatever the instance holds; the hourly sync brings the list down, and the instance offers the connector features to the listed companies only. The instance's own company is listed like any other when its books are in the instance. Each company's organisationsnummer must be filled in under Inställningar → Företagsuppgifter. Limits on a key, all enforced by the connector service: 120 requests a minute for the key; one bank connection and one Peppol address at a time per company, and up to five people logged in at Skatteverket for it at once; and a daily number of requests per company and service (50 for bank reading, 200 for Skatteverket, 250 for payments, 200 for Peppol; status checks are not counted), answered with `CONNECTOR_COMPANY_DAILY_LIMIT` and a Retry-After until the next day. Tell us if a company needs more. When a company is removed, or the paid period ends (three days of grace, then `CONNECTOR_PERIOD_ENDED`), its bank and Skatteverket connections stop working through the key; the books stay where they are, in your database.
 
 The **bank** and **Skatteverket** connector routes are live on the connector service (`connect.accounted.se/api/connect/ais/*` and `/api/connect/skv/*`): with `bank_sync` / `skatteverket` in your key's scopes, a listed company connects its bank through Arcim's Open Payments registration (Koppla bank: BankID at the bank, then accounts, balances and booked transactions; on by default on a self-hosted instance that has no Enable Banking credentials of its own, and `OPENPAYMENTS_READING_COMPANY_IDS` narrows it to listed company ids, or opens it with `*` beside your own Enable Banking) and files VAT/AGI + syncs skattekonto through Arcim's registered Skatteverket client, while all tokens (the bank consent id, the SKV BankID tokens) stay encrypted in the instance's own database. A Skatteverket login made through the key is for the company it was started from: it cannot be used for another company, even one the same person represents. The connector's Enable Banking proxy (`/api/connect/bank/*`) is not offered to a self-hosted key: Enable Banking runs on your own credentials only (below). Company lookup and migration are not carried by the connector. The instance-side client wiring is merged for both upstreams: in connector mode (key set, no own credentials for that upstream) bank sync and Skatteverket carry traffic through the hosted proxy. Every key carries bank sync and Skatteverket. On the instance, Skatteverket still needs `SKATTEVERKET_ENABLED=true` and `SKATTEVERKET_TOKEN_ENCRYPTION_KEY` (the tokens are stored there, so the encryption key is the operator's).
 
 **Peppol** through the connector works the same way once your key carries the `peppol` scope: leave every `QVALIA_*` variable and `PEPPOL_TRANSPORT_PROVIDER` unset, and the instance sends and receives e-invoices through Arcim's contracted access point (`connect.accounted.se/api/connect/peppol/*`). The hosted side enforces one receiving registration per company (`peppol_connections_per_company` on the key), a shared cap on registrations at the access point, and ownership: an instance can only poll status, fetch evidence and receive documents for registrations and submissions made through its own key. Delivery status arrives by polling (`/api/peppol/outbound/status/cron`), not by webhook. A company registers and sends as its own organisationsnummer (Peppol scheme 0007), and only when it is on the key's company list; another identifier scheme (a GLN) is refused with `CONNECTOR_PEPPOL_PARTICIPANT_NOT_ALLOWED`. Setting `QVALIA_API_KEY` or `QVALIA_PARTNER_REG_NO` switches Peppol out of connector mode onto your own access-point account. Brokered Peppol registers your companies under Arcim's access point, so the `peppol` scope is issued on request.
 
-**Bank payments** (Betala via banken: paying supplier invoices from the company's bank account with BankID) run only through the connector, for hosted and self-hosted alike: the payment initiation provider's credentials and client certificate live in Connect and nowhere else, so there is no own-credentials form. Your key needs the `payments` scope; every company the key entitles to bank sync sees the feature. `OPENPAYMENTS_COMPANY_IDS` narrows it to a pilot (comma-separated company ids: only those) or opens it to everyone (`*`). Payments abroad (a supplier invoice in another currency, paid from the SEK account under the provider's exchange quote, one payment per BankID, at banks that offer it, up to 150 000 kr) are off unless `OPENPAYMENTS_CROSS_BORDER_COMPANY_IDS` names the company or is `*`. Each paying company also completes the provider's company verification once (a BankID-signed form reached from Inställningar, Betalningar) before its first payment. A self-hosted key's `payments` scope comes with a monthly payment cap, set by Accounted when the key is issued, and pays only as the companies on the key's company list; both are enforced by the connector service (a payment over the cap or for another company is refused before it reaches the bank); the instance's own monthly allowance applies on top. Bankgiro lookups (the payee name and OCR check) are not offered through a self-hosted key.
+**Bank payments** (Betala via banken: paying supplier invoices from the company's bank account with BankID) run only through the connector, for hosted and self-hosted alike: the payment initiation provider's credentials and client certificate live in Connect and nowhere else, so there is no own-credentials form. Your key needs the `payments` scope; every company the key entitles to bank sync sees the feature. `OPENPAYMENTS_COMPANY_IDS` narrows it to a pilot (comma-separated company ids: only those) or opens it to everyone (`*`). Payments abroad (a supplier invoice in another currency, paid from the SEK account under the provider's exchange quote, one payment per BankID, at banks that offer it, up to 150 000 kr) are off unless `OPENPAYMENTS_CROSS_BORDER_COMPANY_IDS` names the company or is `*`. Each paying company also completes the provider's company verification once (a BankID-signed form reached from Inställningar, Betalningar) before its first payment. A self-hosted key's `payments` scope comes with a monthly payment cap, set by the original project when the key is issued, and pays only as the companies on the key's company list; both are enforced by the connector service (a payment over the cap or for another company is refused before it reaches the bank); the instance's own monthly allowance applies on top. Bankgiro lookups (the payee name and OCR check) are not offered through a self-hosted key.
 
 **Reminders, debt collection and invoice delivery** run through a provider a company activates itself, and the provider integration lives only in the connector service: there is no own-credentials form. Two optional key scopes carry it, `collections` (reminders, collection cases, the provider's payouts) and `delivery` (sending an invoice by post, digital mailbox or e-invoice). They are not issued to self-hosted keys yet; until they are, the feature stays hidden on a self-host. Installation flags (`COLLECTIONS_ENABLED`, `COLLECTIONS_PILOT_COMPANIES`, see `.env.example`) only ever stop new work: duties toward a case already handed over keep running.
 
@@ -482,9 +482,9 @@ SKATTEVERKET_AGD_PERIOD_API_BASE_URL=https://api.skatteverket.se/arbetsgivardekl
 SKATTEVERKET_SKATTEKONTO_API_BASE_URL=https://api.skatteverket.se/beskattning/skattekonto/v2
 ```
 
-Set all five base URLs: every default points at Skatteverket's test environment, which only accepts a test BankID, so a production client with a missing URL fails at login. Sending an INK2 or INK3 through Skatteverket's Inkomstdeklaration 2-4 API stays off until you also set `SKATTEVERKET_INKOMSTDEKLARATION_API_BASE_URL=https://api.skatteverket.se/foretag/inkomstdeklaration/v1`: it has no default, and it needs Skatteverket's agreement for that API and the `inkforetag` scope on your client. Without it the return is filed with the SRU files through Skatteverket's Filöverföring, as before; it is not offered in connector mode. `SKATTEVERKET_DISABLED=true` is the emergency kill switch: every Skatteverket API call fails closed until you remove it (the BankID login itself is not blocked, only what follows it). There is no dual-key rotation for the token encryption key: changing it makes every stored token undecryptable, and every user reconnects with BankID. The `SKATTEVERKET_SYSTEM_*` variables and `SKATTEVERKET_OMBUD_ORG_NUMBER` belong to Accounted's hosted ombud certificate and stay unset on a self-host. Setting either `SKATTEVERKET_OAUTH2_CLIENT_ID` or `SKATTEVERKET_APIGW_CLIENT_ID` switches the Skatteverket upstream out of connector mode.
+Set all five base URLs: every default points at Skatteverket's test environment, which only accepts a test BankID, so a production client with a missing URL fails at login. Sending an INK2 or INK3 through Skatteverket's Inkomstdeklaration 2-4 API stays off until you also set `SKATTEVERKET_INKOMSTDEKLARATION_API_BASE_URL=https://api.skatteverket.se/foretag/inkomstdeklaration/v1`: it has no default, and it needs Skatteverket's agreement for that API and the `inkforetag` scope on your client. Without it the return is filed with the SRU files through Skatteverket's Filöverföring, as before; it is not offered in connector mode. `SKATTEVERKET_DISABLED=true` is the emergency kill switch: every Skatteverket API call fails closed until you remove it (the BankID login itself is not blocked, only what follows it). There is no dual-key rotation for the token encryption key: changing it makes every stored token undecryptable, and every user reconnects with BankID. The `SKATTEVERKET_SYSTEM_*` variables and `SKATTEVERKET_OMBUD_ORG_NUMBER` belong to the original project's hosted ombud certificate and stay unset on a self-host. Setting either `SKATTEVERKET_OAUTH2_CLIENT_ID` or `SKATTEVERKET_APIGW_CLIENT_ID` switches the Skatteverket upstream out of connector mode.
 
-**Bank sync as a connector operation (hosted Accounted).** Where the Enable Banking feed runs through the connector (hosted Accounted only: a self-hosted key is not offered that proxy) the bank paging, the booked-only filter and the normalization run on the hosted service (`POST /api/connect/bank/sync`); the instance sends the session id it holds and receives the rows plus the raw provider pages it archives, and keeps computing its own stored transaction keys, so nothing about dedup changes. `CONNECT_BANK_CANARY_COMPANIES` (comma-separated company ids) routes only those companies through the connector while own credentials remain set, which is how an installation moves a few companies at a time. `CONNECT_SKV_CANARY_COMPANIES` does the same for Skatteverket: the listed companies' user-token data calls (skattekonto, moms, AGI) go through the connector's data proxy while the installation's own OAuth client still refreshes the tokens.
+**Bank sync as a connector operation (the original project's hosted app).** Where the Enable Banking feed runs through the connector (the original project's hosted app only: a self-hosted key is not offered that proxy) the bank paging, the booked-only filter and the normalization run on the hosted service (`POST /api/connect/bank/sync`); the instance sends the session id it holds and receives the rows plus the raw provider pages it archives, and keeps computing its own stored transaction keys, so nothing about dedup changes. `CONNECT_BANK_CANARY_COMPANIES` (comma-separated company ids) routes only those companies through the connector while own credentials remain set, which is how an installation moves a few companies at a time. `CONNECT_SKV_CANARY_COMPANIES` does the same for Skatteverket: the listed companies' user-token data calls (skattekonto, moms, AGI) go through the connector's data proxy while the installation's own OAuth client still refreshes the tokens.
 
 **Connector mode, for comparison.** With a key you set `GNUBOK_CONNECTOR_KEY` and, if you are not on the default hosted origin, `GNUBOK_CONNECT_URL` (https only; plain http is accepted for loopback only, and an invalid URL disables the connector with a warning in the log). Skatteverket in connector mode still needs `SKATTEVERKET_ENABLED=true` and `SKATTEVERKET_TOKEN_ENCRYPTION_KEY`: the BankID tokens are stored in your database, so the encryption key stays operator-side. Leave every other Skatteverket variable unset. Bank reading through the key needs no variable at all; set the Enable Banking variables only if you also run Enable Banking on your own credentials.
 
@@ -564,7 +564,7 @@ The Next.js app is stateless: all data lives in Supabase. The Docker entrypoint 
 
 ## Fully Self-Hosted (No Supabase Cloud)
 
-The setup above relies on a Supabase project at supabase.com. If you also want to host the database, auth, and storage yourself (to keep all data on-premises, avoid the SaaS dependency, or run air-gapped) you can pair Accounted with [Supabase's official Docker self-hosting stack](https://supabase.com/docs/guides/self-hosting/docker) instead. For the fully Swedish variant of this (Swedish hosting, Swedish object storage with retention locks for the 7-year archive, AI on Swedish GPUs, backup/restore runbook) see [SOVEREIGN.md](SOVEREIGN.md); the mechanics below apply there too.
+The setup above relies on a Supabase project at supabase.com. If you also want to host the database, auth, and storage yourself (to keep all data on-premises, avoid the SaaS dependency, or run air-gapped) you can pair Bokföring.ai with [Supabase's official Docker self-hosting stack](https://supabase.com/docs/guides/self-hosting/docker) instead. For the fully Swedish variant of this (Swedish hosting, Swedish object storage with retention locks for the 7-year archive, AI on Swedish GPUs, backup/restore runbook) see [SOVEREIGN.md](SOVEREIGN.md); the mechanics below apply there too.
 
 This is a more involved path. You take responsibility for backups, TLS certificates, image upgrades, and Postgres operations. It is intended for operators already running Docker services who are comfortable with PostgreSQL.
 
@@ -607,7 +607,7 @@ flowchart LR
 
 1. **Bring up Supabase** following [supabase.com/docs/guides/self-hosting/docker](https://supabase.com/docs/guides/self-hosting/docker). Generate your own `JWT_SECRET`, `ANON_KEY`, and `SERVICE_ROLE_KEY` (Supabase ships `sh utils/generate-keys.sh`). Pick a hostname for the API gateway (e.g. `supabase.example.com`) and point `SUPABASE_PUBLIC_URL` at it and `API_EXTERNAL_URL` at it **including the `/auth/v1` path** (upstream docker 0.7.0, July 2026, changed this). The API gateway depends on the upstream release you check out: `self-hosted/v0.7.x` runs Kong by default and offers Envoy through the `docker-compose.envoy.yml` overlay; `self-hosted/v0.8.0` and later run Envoy by default and keep Kong available through `docker-compose.kong.yml`. The diagram above says `kong`; the role is the same, the container name follows your release and overlays.
 
-2. **Apply the Accounted migrations** directly via `psql`: the Supabase CLI (`db push`) assumes a cloud project, so run the SQL files against the self-hosted database container:
+2. **Apply the Bokföring.ai migrations** directly via `psql`: the Supabase CLI (`db push`) assumes a cloud project, so run the SQL files against the self-hosted database container:
 
    ```bash
    # From the repo root, stream the bootstrap (see section 3) and then each
@@ -645,17 +645,17 @@ flowchart LR
 
 ### Synology DSM and Xpenology notes
 
-Run Accounted and Supabase as two separate Container Manager Projects with two
-separate project directories. Accounted owns the Compose files in this
+Run Bokföring.ai and Supabase as two separate Container Manager Projects with two
+separate project directories. Bokföring.ai owns the Compose files in this
 repository. Supabase owns its database, Auth, Realtime, Storage, and pooler
 configuration. Choose one upstream release tag or full commit and copy the
 complete `docker/` directory from that immutable revision, following the
 [official Supabase Docker guide](https://supabase.com/docs/guides/self-hosting/docker).
-Do not copy individual snippets into Accounted's Compose file or mix files from
+Do not copy individual snippets into Bokföring.ai's Compose file or mix files from
 different upstream revisions.
 
-For the **Accounted project**, follow the
-[Accounted Container Manager file layout](DOCKER.md#synology-dsm-and-xpenology).
+For the **Bokföring.ai project**, follow the
+[Bokföring.ai Container Manager file layout](DOCKER.md#synology-dsm-and-xpenology).
 For the **Supabase project**:
 
 1. Copy the entire upstream `supabase/docker/` directory into the project
@@ -679,13 +679,13 @@ For the **Supabase project**:
    `POSTGRES_PORT=5433` for session mode and
    `POOLER_PROXY_PORT_TRANSACTION=6544` for transaction mode. Changing only
    `POSTGRES_PORT` does not resolve a conflict on the transaction port.
-   Accounted's `PORT` only changes the web app port and cannot resolve either
+   Bokföring.ai's `PORT` only changes the web app port and cannot resolve either
    database conflict. Do not expose the Supabase `db` container directly just
    to solve a conflict: the official stack exposes PostgreSQL through
    Supavisor.
 
    Supabase's default Supavisor port mappings listen on every host interface.
-   Accounted does not need either database port over the network, so on a
+   Bokföring.ai does not need either database port over the network, so on a
    shared NAS bind both mappings to loopback in the version-matched Supabase
    Compose file:
 
@@ -700,7 +700,7 @@ For the **Supabase project**:
    If another trusted machine must connect, bind to a specific private NAS
    address and restrict both ports to trusted source addresses in the DSM
    firewall. Never forward either database port to the public internet.
-4. The default Accounted integration uses Supabase's legacy `ANON_KEY` and
+4. The default Bokföring.ai integration uses Supabase's legacy `ANON_KEY` and
    `SERVICE_ROLE_KEY`, so asymmetric keys and `JWT_JWKS` are optional. Leave
    the upstream JWKS lines commented when using legacy-only mode. If you enable
    Supabase's new asymmetric keys, generate them with the upstream
@@ -732,7 +732,7 @@ Do not invent an empty or placeholder JWKS for a production deployment. Either
 keep asymmetric authentication disabled or configure the generated value
 consistently for every Supabase service that verifies tokens.
 
-Accounted's base Compose file intentionally omits the optional `cpus` and
+Bokföring.ai's base Compose file intentionally omits the optional `cpus` and
 `healthcheck.start_interval` settings because older Container Manager Compose
 builds can reject them. Operators who need a CPU cap can set one through DSM's
 resource controls or a local Compose override. Existing deployments that
@@ -754,7 +754,7 @@ portable base file alone.
   ```
 - **Storage**: the included `storage-api` defaults to the local-filesystem backend. For production durability, use the `docker-compose.s3.yml` overlay and point it at S3 / MinIO.
 - **SMTP**: no built-in mailer for auth mail. Either set `ENABLE_EMAIL_AUTOCONFIRM=true` for dev/staging, or wire `SMTP_*` env vars in the Supabase stack to a provider (Resend, Postmark, etc.), the self-hosted equivalent of the **Authentication > SMTP Settings** step in [Configure Authentication](#2-configure-supabase-auth) and [Troubleshooting](#troubleshooting). If you also disable public signup in GoTrue, set `AUTH_SIGNUPS_DISABLED=true` on the app so invites provision accounts through the admin API (see [Email](#email-invoice-sending-invitations-and-reminders)). Inviting users never depends on this: the accept link is always returned in-band to the inviter.
-- **Upgrades**: you sync the `supabase/postgres` image yourself; your data lives in the DB volume, so a Postgres image bump needs no migration re-run. When you pull a newer Accounted release, apply only the **new** migration files added since your last deploy (the SQL is not idempotent, so re-running already-applied migrations will error). Track which migrations you've applied, e.g. with a checksum/version table.
+- **Upgrades**: you sync the `supabase/postgres` image yourself; your data lives in the DB volume, so a Postgres image bump needs no migration re-run. When you pull a newer Bokföring.ai release, apply only the **new** migration files added since your last deploy (the SQL is not idempotent, so re-running already-applied migrations will error). Track which migrations you've applied, e.g. with a checksum/version table.
 
 ### Notes
 

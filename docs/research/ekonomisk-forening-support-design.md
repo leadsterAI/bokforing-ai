@@ -103,7 +103,7 @@ Invariants:
 - historic member/subordinated-contribution records remain exportable for at least seven years;
 - permissions separate accounting, register administration and approval of value transfers.
 
-This module is necessary for complete legal-form support. It can be deferred from a bookkeeping MVP only if the UI explicitly says that Accounted does not maintain the statutory member register and all capital/distribution templates require an external register reference.
+This module is necessary for complete legal-form support. It can be deferred from a bookkeeping MVP only if the UI explicitly says that Bokföring.ai does not maintain the statutory member register and all capital/distribution templates require an external register reference.
 
 ### 6. Year-end closing and corporate tax
 
@@ -175,7 +175,7 @@ Unlike a small private AB, every economic association has an auditor and an audi
 - a hard filing-package blocker if the auditor's report is absent;
 - a reconciliation/export bundle for audit, including member and subordinated-contribution registers.
 
-Accounted need not author the auditor's opinion. It must manage the dependency and attach/archive the externally signed report.
+Bokföring.ai need not author the auditor's opinion. It must manage the dependency and attach/archive the externally signed report.
 
 ### 11. Migration of a misclassified existing company
 

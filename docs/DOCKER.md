@@ -1,4 +1,4 @@
-# Self-Hosting Accounted with Docker
+# Self-Hosting Bokföring.ai with Docker
 
 ## Prerequisites
 
@@ -42,7 +42,7 @@ Open `.env` and fill in the **required** values:
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase dashboard → Settings → API → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase dashboard → Settings → API → `anon` `public` key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase dashboard → Settings → API → `service_role` key |
-| `NEXT_PUBLIC_APP_URL` | The URL where you'll access Accounted (e.g. `https://accounted.example.com`) |
+| `NEXT_PUBLIC_APP_URL` | The URL where you'll access Bokföring.ai (e.g. `https://accounted.example.com`) |
 | `CRON_SECRET` | Any random string: `openssl rand -hex 32` works |
 
 Once `.env` is filled in, **restrict its permissions** so other users on the host can't read your service-role key or cron secret:
@@ -89,7 +89,7 @@ from `docker/cron.Dockerfile` and bind-mounts
 and Container Manager because it contains the Supabase service-role key.
 
 Container Manager ships its own Compose build, and supported keys vary by DSM
-release. Accounted's base Compose file avoids the optional `cpus` and
+release. Bokföring.ai's base Compose file avoids the optional `cpus` and
 `healthcheck.start_interval` keys for compatibility. Set a CPU limit through
 Container Manager's resource controls or a local override if needed. When
 updating an existing deployment that relied on the previous two-CPU cap,
@@ -98,7 +98,7 @@ reapply that limit in the host controls before restarting the project.
 If you run Docker Compose 2.20.2 or newer against Docker Engine 25.0 or newer,
 the optional resource overlay restores the previous two-CPU cap and faster
 startup health checks while keeping the base file compatible. Download the
-overlay from the same Accounted tag or full commit as the base Compose file:
+overlay from the same Bokföring.ai tag or full commit as the base Compose file:
 
 ```bash
 ACCOUNTED_REF=replace-with-the-same-tag-or-full-commit
@@ -123,7 +123,7 @@ Do not use this overlay if Container Manager rejects either key or the Docker
 Engine is older than 25.0. The memory and PID limits remain active in the base
 file either way.
 
-Accounted itself does not use PostgreSQL port 5432 and does not need a database
+Bokföring.ai itself does not use PostgreSQL port 5432 and does not need a database
 data folder when connected to Supabase Cloud. If Supabase is also running on
 the NAS, follow the [fully self-hosted notes](SELF-HOSTING.md#synology-dsm-and-xpenology-notes)
 for its separate project, bind mounts, ports, and JWKS configuration.

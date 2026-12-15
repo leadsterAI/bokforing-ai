@@ -36,7 +36,7 @@ Rule (16 a § första och andra stycket): "Semesterlön enligt sammalöneregeln 
 
 - The monthly salary runs on (nothing deducted). The derived row is the tillägg only: `paid days × round(månadslön × rate)`, one row "Semestertillägg".
 - Månadslön: the run's monthly salary × employment_degree / 100, i.e. the salary the employee actually has at the semestertillfälle. A part-timer's tillägg is on the part-time salary (the statute names the employee's månadslön; part time changes nothing else). Not prorated for a partial month: the statute names the månadslön, not the month's pay.
-- Fasta lönetillägg would raise the base (16 a § andra stycket, last sentence). Accounted refuses recurring additions (`recurring-lines.ts`), so none exist; nothing to add.
+- Fasta lönetillägg would raise the base (16 a § andra stycket, last sentence). Bokföring.ai refuses recurring additions (`recurring-lines.ts`), so none exist; nothing to add.
 - Paid days: days off × the payslip's paid-days-per-day-off factor (12 a §, nettometoden: 1,25 at four days a week). The tillägg is "för varje betald semesterdag", so it follows paid days, not days off.
 - Rate: `employees.semestertillagg_rate` (DB default 0,0043; a kollektivavtal raises it, 0,8 % is common). It is the field the monthly accrual already reads, so the payout and the provision cannot disagree. A stored rate below 0,43 % is used as stored: 2 a § andra stycket allows a central kollektivavtal to deviate from 16 a §, so it is not invalid on its face (see the open questions below).
 - Which days carry it: `paid`, `extra_paid` and `saved` (Decision 6). `advance` carries none and `unpaid` is a deduction (Decisions 5 and 7).
@@ -66,7 +66,7 @@ Inputs:
 
 When the base is not known, the line stops with a reason, never a guessed amount. It is not known when:
 
-- a month of the base year in which the employee was employed has no counted payslip in Accounted (a cutover employee whose history is in another system, a missing run), or a payslip of the year was not calculated under procentregeln;
+- a month of the base year in which the employee was employed has no counted payslip in Bokföring.ai (a cutover employee whose history is in another system, a missing run), or a payslip of the year was not calculated under procentregeln;
 - the employee earned no paid days in the base year (hired after it, a first-year employee): the days are unpaid or förskott, and the reason says so;
 - under the calendar basis, the employee was not employed the whole base year.
 
@@ -77,7 +77,7 @@ Worked example (statutory basis, vacation in July 2026): twelve payslips April 2
 Rejected:
 
 - Estimating the base from the current salary × 12, or from the cutover `opening_semester_liability`: both guess, and a liability includes saved days and avgifter rules that are not the day value.
-- 4,6 % of the månadslön per day (tjänstemannaavtal) or månadslön × 12 / 260 (Företagarna's example) as the avdrag: both are agreement or guidance conventions, not law; Accounted's tjänstledighet day is `månadslön / dagdivisor`, and two definitions of "a day's salary" in one engine is how payslips stop adding up. A company convention for it is a follow-up (open question below).
+- 4,6 % of the månadslön per day (tjänstemannaavtal) or månadslön × 12 / 260 (Företagarna's example) as the avdrag: both are agreement or guidance conventions, not law; Bokföring.ai's tjänstledighet day is `månadslön / dagdivisor`, and two definitions of "a day's salary" in one engine is how payslips stop adding up. A company convention for it is a follow-up (open question below).
 - Deriving nothing and warning (today's behaviour): the employee is paid the salary instead of the semesterlön, which is the rule for sammalöneregeln, not this one.
 
 ## Decision 4: an obetald semesterdag is a dagslön deduction
@@ -151,7 +151,7 @@ An employee reports vacation through their own login, the employer approves it i
 1. Calendar basis (sammanfallande semesterår) under procentregeln: the day value comes from the previous calendar year, and a partial previous year stops. The law has no sammanfallande year; the employer's kollektivavtal decides. Confirm the reading or name the agreement rule to follow.
 2. The avdrag per vacation day and per obetald day is the engine's dagslön (månadslön / 21 at five days a week, 4,76 %). Tjänstemannaavtal use 4,6 %. Add it as a company calculation convention (`salary_calculation_policy`, a migration and a settings option) if customers ask; until then the amount override covers it.
 3. Förskott days get no tillägg and no derived pay. If a customer's agreement pays the tillägg on förskott days, that is an amount on the line today.
-4. Procentregeln stops until a whole base year is in Accounted, and in 2026 that is nobody: the first payslips counted are from January 2026. So every procentregeln days-only line in 2026 is refused and has to be priced by hand, which is what the operator had to do before this change, now said out loud instead of paying the salary through the leave. The real fix is an opening-balance field for the previous system's semesterlönegrundande lön of the base year (and, if wanted, its earned days), set with the other cutover figures. Not built here: it widens the opening-balance doors (v1, MCP, the panel). The alternative until then, letting the salary run on with a warning, pays a monthly employee roughly 0,43 % of the salary per day too little and an hourly employee nothing for the day.
+4. Procentregeln stops until a whole base year is in Bokföring.ai, and in 2026 that is nobody: the first payslips counted are from January 2026. So every procentregeln days-only line in 2026 is refused and has to be priced by hand, which is what the operator had to do before this change, now said out loud instead of paying the salary through the leave. The real fix is an opening-balance field for the previous system's semesterlönegrundande lön of the base year (and, if wanted, its earned days), set with the other cutover figures. Not built here: it widens the opening-balance doors (v1, MCP, the panel). The alternative until then, letting the salary run on with a warning, pays a monthly employee roughly 0,43 % of the salary per day too little and an hourly employee nothing for the day.
 5. A `semestertillagg_rate` below 0,43 % is used as stored. Enforce 0,43 % as a floor (as `resolveVacationPayRate` floors 12 %) or keep allowing the 2 a § deviation.
 6. Per-payout relief of 2920/2940 (Decision 9) instead of the year-close true-up.
 

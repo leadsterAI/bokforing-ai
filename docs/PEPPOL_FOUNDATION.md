@@ -2,7 +2,7 @@
 
 Peppol support is two separable capabilities:
 
-1. Produce a correctly structured Peppol BIS Billing 3 invoice from Accounted data.
+1. Produce a correctly structured Peppol BIS Billing 3 invoice from Bokföring.ai data.
 2. Deliver and receive documents through the Peppol network.
 
 The first slice implemented the invoice profile. The second slice added an immutable staged-delivery and audit foundation. Neither of those two slices claimed network delivery; since 2026-08-21 both sending and receiving run over the Peppol network through Qvalia (see the Qvalia and Receiving (PR2) sections below). The sections up to "Access point: Qvalia" describe the foundation those slices left behind and the requirements the Qvalia work had to meet.
@@ -30,8 +30,8 @@ The export supports:
 - Swedish sellers and buyers with an organization number (every legal form whose org number is not a personnummer), identified with scheme `0007`;
 - SEK invoices with Swedish standard VAT categories at 6, 12, or 25 percent;
 - credit transfers using payment means code `30` and an OCR reference, paid to the first valid of Bankgiro, Plusgiro, or IBAN (with the BIC as `FinancialInstitutionBranch` when one is on file);
-- mixed supported VAT rates, text-line omission, and UNECE unit mappings for Accounted's invoice units;
-- Accounted's SEK rounding as `PayableRoundingAmount`;
+- mixed supported VAT rates, text-line omission, and UNECE unit mappings for Bokföring.ai's invoice units;
+- Bokföring.ai's SEK rounding as `PayableRoundingAmount`;
 - buyer reference, address, VAT, F-tax, payment, totals, and line reconciliation checks;
 - deterministic UTF-8 XML download from the invoice detail page.
 
@@ -39,7 +39,7 @@ Unsupported input is rejected with structured, field-addressable errors. The gen
 
 Sellers whose legal form uses the owner's personnummer as org number (enskild firma) and personnummer-derived `0007` identifiers are rejected. They require a separately configured `0088` GLN so the export does not publish personal identity data as a Peppol participant identifier.
 
-The local preflight is not a replacement for the official validation stack. Before network delivery, every document must pass the UBL XSD, EN 16931 Schematron rules, and the Peppol BIS Billing rules for the active release. The selected access-point provider must perform that validation as part of submission. Accounted should also run the same release-pinned artifacts before calling the provider so failures can be explained before transport.
+The local preflight is not a replacement for the official validation stack. Before network delivery, every document must pass the UBL XSD, EN 16931 Schematron rules, and the Peppol BIS Billing rules for the active release. The selected access-point provider must perform that validation as part of submission. Bokföring.ai should also run the same release-pinned artifacts before calling the provider so failures can be explained before transport.
 
 ## Remaining architecture
 
@@ -49,16 +49,16 @@ The subsections below are the requirements. Access-point delivery and the UI sen
 
 Pin and execute the official release artifacts from OpenPeppol and the EN 16931 validation artifact registry. The November 2025 release is the active production release at implementation time. The May 2026 release becomes mandatory on 17 August 2026, so provider onboarding and conformance testing must target the May 2026 validator before launch.
 
-Validation must return stable rule identifiers, severity, source path, and localized remediation. Provider validation responses are useful evidence but must not become Accounted's only explanation layer.
+Validation must return stable rule identifiers, severity, source path, and localized remediation. Provider validation responses are useful evidence but must not become Bokföring.ai's only explanation layer.
 
 ### Access-point delivery
 
-Accounted should integrate with a certified Peppol access-point provider. The provider owns AS4 transport, Peppol PKI, service metadata lookup, certificate rotation, and network conformance. Accounted should not implement an access point itself.
+Bokföring.ai should integrate with a certified Peppol access-point provider. The provider owns AS4 transport, Peppol PKI, service metadata lookup, certificate rotation, and network conformance. Bokföring.ai should not implement an access point itself.
 
 A provider adapter needs at least:
 
 - recipient capability lookup by scheme and identifier;
-- invoice submission with an Accounted idempotency key;
+- invoice submission with a Bokföring.ai idempotency key;
 - a provider document identifier;
 - synchronous rejection details;
 - authenticated webhooks or polling for final transport status;
@@ -88,7 +88,7 @@ Qvalia is a certified Swedish Access Point and SMP, used in its partner model. T
 
 - recipient lookup: `GET /partner/{partnerRegNo}/peppol/lookup/{scheme:id}?docTypeRoot=Invoice`;
 - submission: `POST /partner/{partnerRegNo}/transaction/{accountRegNo}/invoices/outgoing` with the staged UBL XML (`content-type: application/xml`); the returned `integrationId` is the provider submission id; a `409` (same document id and receiver) is recovered to the existing `integrationId` only when Qvalia's stored copy carries the same seller endpoint, otherwise it stays a duplicate error;
-- webhooks: `POST /api/webhooks/peppol/qvalia`, authenticated by Qvalia's HMAC-SHA256 signature (`X-Qvalia-Signature` over `<t>.<raw body>`, timing-safe, 5-minute window on `t`) once `QVALIA_WEBHOOK_SIGNING_SECRET` is set; until then by the shared secret Accounted configures as Qvalia's outbound auth header, with a warning logged per request (Qvalia did not sign webhooks when the adapter was built; see the September update below); the same event can arrive more than once and is deduplicated on `eventType + globalTransactionId + status.status`, the key the status poll also writes; `status.status` is declared free text, so the mapping is tolerant and unknown wording never advances beyond `submission_accepted`;
+- webhooks: `POST /api/webhooks/peppol/qvalia`, authenticated by Qvalia's HMAC-SHA256 signature (`X-Qvalia-Signature` over `<t>.<raw body>`, timing-safe, 5-minute window on `t`) once `QVALIA_WEBHOOK_SIGNING_SECRET` is set; until then by the shared secret Bokföring.ai configures as Qvalia's outbound auth header, with a warning logged per request (Qvalia did not sign webhooks when the adapter was built; see the September update below); the same event can arrive more than once and is deduplicated on `eventType + globalTransactionId + status.status`, the key the status poll also writes; `status.status` is declared free text, so the mapping is tolerant and unknown wording never advances beyond `submission_accepted`;
 - evidence: the message-log status and Qvalia's stored XML copy, recorded as `qvalia_message_record`.
 
 #### Qvalia API update (docs re-read 2026-09-21)
@@ -116,7 +116,7 @@ Configuration is environment-only (`PEPPOL_TRANSPORT_PROVIDER=qvalia` plus `QVAL
 
 `POST /api/invoices/{id}/peppol/send` performs the send: stage the exact XML, look up the recipient, record `recipient_verified` and `submitting`, submit, record `submission_accepted` with the provider submission id, and only then issue a draft with the mark-sent semantics (`issueAndBookInvoice`: F-number, status, verifikat under faktureringsmetoden, PDF archived as underlag). A synchronous rejection is recorded as a terminal `failed` event so the identical document is never re-sent; an operational failure is `retryable_failure` and a retry is allowed. Resending an exact XML that already carries a provider submission id is an idempotent replay, never a second transmission.
 
-v1 uses Qvalia's consolidated setup (every company's documents under Accounted's partner account, `accountRegNo = partnerRegNo`). The sending account is irrelevant as long as `AccountingSupplierParty` carries a valid endpoint id, so no per-company child accounts are needed.
+v1 uses Qvalia's consolidated setup (every company's documents under Bokföring.ai's partner account, `accountRegNo = partnerRegNo`). The sending account is irrelevant as long as `AccountingSupplierParty` carries a valid endpoint id, so no per-company child accounts are needed.
 
 ### Receiving
 

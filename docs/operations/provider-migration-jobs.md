@@ -27,7 +27,7 @@ register flags must adopt the job API to obtain resumable execution.
   wizard stops offering it. A review lists at most 500 records and says so;
   with more, the codes of all of them are read once the listed ones repeated,
   so a long review stops offering the retry too. A listed record that reached
-  Accounted opens its own page (`target_id`), where its payment is linked to a
+  Bokföring.ai opens its own page (`target_id`), where its payment is linked to a
   verifikat or marked by hand. A job paused mid-run is resumed, never accepted.
 - The authenticated worker cron runs every minute in the hosted and generated
   self-hosted schedules. Each invocation stops at a 210-second budget. Its
@@ -112,7 +112,7 @@ Historical invoice numbers are preserved. This worker does not change the
 company's invoice prefix or next number and does not create a separate number
 namespace. An imported number that already exists in another spelling (`012`
 next to `12`) is refused like a taken number and lands in the review list. When
-the imported numbers stand above the company's next number, Accounted refuses
+the imported numbers stand above the company's next number, Bokföring.ai refuses
 to issue the next invoice under them (`INVOICE_NUMBER_SERIES_BEHIND`, migration
 20261012161600) and the first issue asks where the series continues: the number
 after the highest imported one, or a new prefix. Nothing is used up meanwhile.
@@ -122,7 +122,7 @@ after the highest imported one, or a new prefix. Nothing is used up meanwhile.
 The import has no slot for a household deduction, and Visma's SIE keeps the
 whole invoice on 1510. An open Visma invoice issued under fakturamodellen
 therefore arrives reading as owed in full by the buyer, and cannot be requested
-from Skatteverket in Accounted. Visma's detail payload carries the deduction
+from Skatteverket in Bokföring.ai. Visma's detail payload carries the deduction
 (`RotReducedInvoicingType`, `RotReducedInvoicingAmount`, `Persons`, the property
 fields, `TaxDeductionStatus`, per row `IsWorkCost`, `WorkCostType`, `WorkHours`,
 `GreenTechnologyType`); the mapper reads it into `SalesInvoiceDto.householdDeduction`
@@ -163,9 +163,9 @@ SRU 7251: no balance sheet, INK2 or VAT figure moves. A run that stops (Visma's
 continues on the next call: applied invoices are skipped and a posted voucher
 is reused. Reversing the voucher reverts the invoice
 (`revert_migrated_invoice_deduction`); the storno is refused while a begäran
-made in Accounted holds the invoice. The preview also lists invoices applied
+made in Bokföring.ai holds the invoice. The preview also lists invoices applied
 here that Visma has since marked as requested: those must not be requested
-again from Accounted.
+again from Bokföring.ai.
 
 The new mapper also gives a part-paid sales invoice of any provider
 `partially_paid` (payment date empty, as on a native partial payment) instead

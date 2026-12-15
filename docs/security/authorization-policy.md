@@ -93,8 +93,8 @@ entity from restarting voucher numbering after a draft, migrated voucher, or
 sequence state already exists. Live integrations, bank connections, recurring
 invoice schedules, pending accrual installments, and non-terminal background
 jobs also block because they can write after the interactive session moves.
-The owner must attest that no filing was made outside Accounted and acknowledge
-that the source remains retained. Accounted cannot independently observe every
+The owner must attest that no filing was made outside Bokföring.ai and acknowledge
+that the source remains retained. Bokföring.ai cannot independently observe every
 filing made directly at an authority, so uncertainty must fail closed and be
 escalated rather than inferred from an empty internal audit log.
 

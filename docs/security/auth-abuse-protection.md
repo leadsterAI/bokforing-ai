@@ -1,6 +1,6 @@
 # Auth Bot Protection Runbook
 
-Accounted's password login, email registration, password recovery, and
+Bokföring.ai's password login, email registration, password recovery, and
 anonymous sandbox signup support Cloudflare Turnstile through Supabase Auth.
 The browser integration is dependency-free and loads Cloudflare's official
 `api.js` directly. Supabase Auth validates each token with the Turnstile
@@ -29,7 +29,7 @@ token value itself.
 This split keeps login available during rollout. It also means merging this
 code alone does not activate bot protection.
 
-The hosted rollout in this runbook is scoped to Accounted's main Supabase
+The hosted rollout in this runbook is scoped to Bokföring.ai's main Supabase
 project. A separate tenant backend needs its own reviewed widget, hostname
 allowlist, keys, test identities, and activation record. Do not copy the main
 project's secret into another project.

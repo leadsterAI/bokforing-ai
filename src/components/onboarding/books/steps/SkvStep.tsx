@@ -277,7 +277,8 @@ export function SkvStep({ ctx }: { ctx: BooksCtx }) {
       {open ? (
         <div className={`skv-body${bodyCls}`}>
           {/* The sources arrangement says nothing under the title where Accounted is appointed: the button is the step. */}
-          {ombudWaiting ? (
+          {/* Closed: only the launch line below, not "En minut med BankID" above it. */}
+          {!skvOpen ? null : ombudWaiting ? (
             <p className="jny-qsub">{tOmbud('waiting_hint', { appName })}</p>
           ) : ombudMode && sourcesFlow ? null : (
             <p className="jny-qsub">{ombudMode ? t('skv_ombud_sub', { appName }) : t(sourcesFlow ? 'skv_sub_short' : 'skv_sub')}</p>

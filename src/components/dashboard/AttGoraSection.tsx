@@ -72,6 +72,7 @@ import type {
   SupplierInvoiceAttestDue,
   WorklistCounts,
 } from '@/lib/worklist/types'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 // Loaded when a several-invoice row's "Matcha" is pressed, not with Hem.
 const MatchAllocationDialog = dynamic(() => import('@/components/transactions/MatchAllocationDialog'))
@@ -511,7 +512,10 @@ export default function AttGoraSection({
     category === 'verifikat_missing_document' ? <AiTaskAction clients={aiConnection.clients} task={{ category, count }} /> : undefined
 
   const emptyState = attGoraEmptyState({ emptyLedger, noBankFeed })
-  const hasBankingExtension = ENABLED_EXTENSION_IDS.has('enable-banking')
+  // Bank sync this installation cannot run yet (lib/launch) counts as no bank extension: Hem then
+  // leads with importing a statement instead of a Koppla banken that only says it comes later.
+  const bankOpen = useLaunchAvailability()?.bank !== false
+  const hasBankingExtension = ENABLED_EXTENSION_IDS.has('enable-banking') && bankOpen
   // Shown while anything waits for a look, or while the rules are paused (so
   // the switch to turn them back on stays in reach).
   const grantRows = !!grantReview && (grantReview.postings.length > 0 || grantReview.paused)

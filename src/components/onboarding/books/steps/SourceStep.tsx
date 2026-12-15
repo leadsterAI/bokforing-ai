@@ -1,9 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { LockClosedIcon } from '@/components/icons'
 import { BRANCH_PROVIDERS } from '@/lib/onboarding-journey/branch'
-import { isSelfHosted } from '@/lib/env/public-flags'
 import Question from '@/components/onboarding/journey/Question'
 import { Pill } from '../ui/Pills'
 import type { BooksCtx } from '../context'
@@ -14,24 +12,10 @@ import type { BooksCtx } from '../context'
  * as one quiet row below it. Visma and Bokio go SIE first (their API does
  * not hand out the ledger); the rest log in. No skip row in the list: the
  * books come in, or the business is new (the shell's "Hoppa över tills
- * vidare" is the way out). Under the list, before anything leaves the old
- * system: where the data will live, in the two facts the privacy policy and
- * the DPA already state (Stockholm, TLS 1.3 and AES-256). Nothing here that
- * is not yet true. Those facts are the hosted product's: a self-hosted
- * install keeps its data wherever its operator runs it, so the block is not
- * shown there.
+ * vidare" is the way out). The original's hosted app states its data region
+ * under the list; Bokföring.ai shows no such line until it can back one.
  */
 
-/** The Swedish flag at chip size: 16:10, the cross at 5:2:9 by 4:2:4. */
-function SwedishFlag() {
-  return (
-    <svg className="trust-flag" viewBox="0 0 16 10" aria-hidden="true">
-      <rect width="16" height="10" fill="#005293" />
-      <rect x="5" width="2" height="10" fill="#FECB00" />
-      <rect y="4" width="16" height="2" fill="#FECB00" />
-    </svg>
-  )
-}
 export function SourceStep({ ctx }: { ctx: BooksCtx }) {
   const t = useTranslations('books')
   const { dispatch, flags } = ctx
@@ -53,15 +37,8 @@ export function SourceStep({ ctx }: { ctx: BooksCtx }) {
           {t('source_fresh')}
         </Pill>
       </div>
-      {isSelfHosted() ? null : (
-        <div className="trust" aria-label={t('trust_line')}>
-          <p className="trust-line">{t('trust_line')}</p>
-          <ul className="trust-chips">
-            <li><SwedishFlag />{t('trust_region')}</li>
-            <li><LockClosedIcon className="size-3.5" aria-hidden="true" />{t('trust_encryption')}</li>
-          </ul>
-        </div>
-      )}
+      {/* The original's hosted app states its data region here (Stockholm, eu-north-1). Bokföring.ai
+          runs elsewhere and claims nothing it cannot back, so the line is left out. */}
     </Question>
   )
 }

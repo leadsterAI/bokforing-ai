@@ -135,6 +135,7 @@ import AddressFields from './AddressFields'
 import { InkText } from './ink'
 import './journey.css'
 import { Button } from '@/components/ui/button'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * The journey onboarding flow. Renders the reducer's current step,
@@ -211,7 +212,10 @@ export default function OnboardingJourney({
   const tRoles = useTranslations('settings_company')
   const { appName } = useBranding()
   const locale = useLocale()
-  const ticEnabled = ENABLED_EXTENSION_IDS.has('tic')
+  // Company lookup runs only where this installation can reach it (lib/launch): without it the step
+  // asks for the number and the details by hand, instead of a lookup that fails every time.
+  const lookupOpen = useLaunchAvailability()?.companyLookup !== false
+  const ticEnabled = ENABLED_EXTENSION_IDS.has('tic') && lookupOpen
 
   const [state, dispatch] = useReducer(
     journeyReducer,

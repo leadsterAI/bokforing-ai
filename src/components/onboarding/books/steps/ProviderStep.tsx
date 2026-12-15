@@ -33,6 +33,8 @@ import type { BooksCtx } from '../context'
 import { trackMigrationConnectClicked, trackMigrationConnectFinished, type MigrationConnectOutcome } from '@/components/extensions/general/arcim-connect-track'
 import { watchArcimOAuthPopup } from '@/components/extensions/general/arcim-document-import-flow'
 import { Button } from '@/components/ui/button'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import type { MigrationProvider } from '@/lib/launch/types'
 
 type Phase = 'connect' | 'connecting' | 'token' | 'loading' | 'preview' | 'importing' | 'imported'
 type OptKey = 'kunder' | 'lev' | 'kf' | 'lf' | 'anl'
@@ -70,6 +72,10 @@ export function ProviderStep({ ctx }: { ctx: BooksCtx }) {
   const t = useTranslations('books')
   const locale = useLocale() === 'en' ? 'en' : 'sv'
   const { state, dispatch, flags, loadFindings } = ctx
+  // A move this installation cannot run yet (lib/launch): the step says when it comes and offers the
+  // SIE file instead of a login that ends on the provider's error page.
+  const tLaunch = useTranslations('launch')
+  const launchClosed = useLaunchAvailability()?.migration?.[state.provider as MigrationProvider] === false
   const { settings } = useCompanySettings()
   const providerId = state.provider
   const provName = useMemo(() => BRANCH_PROVIDERS.find((p) => p.id === providerId)?.name ?? t('provider_generic'), [providerId, t])
@@ -501,12 +507,19 @@ export function ProviderStep({ ctx }: { ctx: BooksCtx }) {
     <div className={doneView ? 'bks-host is-done' : 'bks-host'}>
       <div className="jny-qstep" style={{ textAlign: 'center' }}>
         <h1 className="jny-qtitle"><InkText text={title} /></h1>
-        {phase === 'connect' || phase === 'connecting' || phase === 'token' ? <p className="jny-qsub">{t('provider_sub')}</p> : null}
+        {launchClosed && phase === 'connect' ? null : phase === 'connect' || phase === 'connecting' || phase === 'token' ? <p className="jny-qsub">{t('provider_sub')}</p> : null}
         {error ? <p className="jny-attn">{error}</p> : null}
         {doneView ? <BooksOnward ctx={ctx} bringIntoView /> : null}
       </div>
 
-      {phase === 'connect' ? (
+      {phase === 'connect' && launchClosed ? (
+        <div className="bks-center-col">
+          <p className="jny-qsub">{tLaunch('migration', { provider: provName })}</p>
+          <Button size="lg" onClick={() => dispatch({ type: 'PICK_SIE' })}>
+            {tLaunch('migration_action')}
+          </Button>
+        </div>
+      ) : phase === 'connect' ? (
         <div className="bks-center-col">
           {requirement ? <p className="brandreq">{requirement}</p> : null}
           <Button

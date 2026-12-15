@@ -5,6 +5,8 @@ import OnboardingBackdrop from '@/components/onboarding/OnboardingBackdrop'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
 import { Button } from '@/components/ui/button'
 import { AllMessagesProvider } from '@/components/providers/AllMessagesProvider'
+import { launchAvailability } from '@/lib/launch/availability'
+import { LaunchAvailabilityProvider } from '@/lib/launch/use-launch-availability'
 import { ACCOUNT_DELETION_HREF } from '@/lib/company/no-company-routes'
 import { LegalAcceptanceGate } from '@/components/legal/LegalAcceptanceGate'
 import { readAcceptanceState } from '@/lib/legal/acceptance'
@@ -51,11 +53,14 @@ export default async function OnboardingLayout({
   // A new signup meets the acceptance prompt here, before the first company
   // exists (the dashboard layout shows it to everyone else).
   const acceptance = user && !user.is_anonymous ? await readAcceptanceState(supabase, user.id) : null
+  // What the journey's steps can offer (company lookup, bank, Skatteverket, moves), with the page (lib/launch).
+  const launch = await launchAvailability()
 
   // The onboarding journey reads most of the catalog; the root layout hands
   // client components only the public and auth namespaces.
   return (
     <AllMessagesProvider>
+    <LaunchAvailabilityProvider value={launch}>
     <div className="min-h-dvh bg-background flex items-center justify-center">
       {user && <SessionTimeoutController />}
       {/* Analytics runs for a signed-in person unless they switched it off,
@@ -91,6 +96,7 @@ export default async function OnboardingLayout({
 
       {acceptance && <LegalAcceptanceGate state={acceptance} pathname="/onboarding" company={null} role={null} />}
     </div>
+    </LaunchAvailabilityProvider>
     </AllMessagesProvider>
   )
 }

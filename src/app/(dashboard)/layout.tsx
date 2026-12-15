@@ -45,6 +45,8 @@ import {
   switchedOffPackageIds,
 } from '@/lib/modules/capabilities'
 import { getAiStatus } from '@/lib/ai'
+import { launchAvailability } from '@/lib/launch/availability'
+import { LaunchAvailabilityProvider } from '@/lib/launch/use-launch-availability'
 import { assistantChatEnabled, assistantChatEnabledFor, assistantChatUntil } from '@/lib/env/assistant-chat-switch'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { getDashboardNavFlags } from '@/lib/dashboard/nav-flags'
@@ -149,6 +151,10 @@ export default async function DashboardLayout({
   // it is switched off), and the menu row follows the same answer through
   // navRollouts.
   const assistantChatOn = assistantChatEnabled()
+  // Which outside services this installation can run (lib/launch), from its
+  // settings, no network: handed to every page below, so a card or button that would offer a
+  // closed one draws its launch note on the first paint.
+  const launch = await launchAvailability()
 
   // Resolve active company from user_preferences (authoritative). The
   // `gnubok-company-id` cookie is intentionally no longer consulted here:
@@ -314,6 +320,7 @@ export default async function DashboardLayout({
 
     return (
       <AllMessagesProvider>
+      <LaunchAvailabilityProvider value={launch}>
       <CompanyProvider
         value={{
           company: null,
@@ -366,6 +373,7 @@ export default async function DashboardLayout({
         </AgentSheetProvider>
         </FiscalScopeProvider>
       </CompanyProvider>
+      </LaunchAvailabilityProvider>
       </AllMessagesProvider>
     )
   }
@@ -523,6 +531,7 @@ export default async function DashboardLayout({
 
     return (
       <AllMessagesProvider>
+      <LaunchAvailabilityProvider value={launch}>
       <CompanyProvider value={companyContextValue}>
         <SessionTimeoutController />
         <BrowserSessionGuard />
@@ -552,6 +561,7 @@ export default async function DashboardLayout({
         </AgentSheetProvider>
         </FiscalScopeProvider>
       </CompanyProvider>
+      </LaunchAvailabilityProvider>
       </AllMessagesProvider>
     )
   }
@@ -761,6 +771,7 @@ export default async function DashboardLayout({
 
   return (
     <AllMessagesProvider>
+    <LaunchAvailabilityProvider value={launch}>
     <CompanyProvider value={companyContextValue}>
       <ReferenceDataSeed
         companyId={companyId}
@@ -915,6 +926,7 @@ export default async function DashboardLayout({
       </FiscalScopeProvider>
       </ReferenceDataSeed>
     </CompanyProvider>
+    </LaunchAvailabilityProvider>
     </AllMessagesProvider>
   )
 }

@@ -17642,6 +17642,8 @@
     "transactions_body": "New transactions arrive every night and are matched to invoices and receipts; you approve with one click.",
     "transactions_primary": "Connect bank account",
     "transactions_secondary": "Import bank file",
+    "transactions_file_title": "Import your bank statement and the rows land here.",
+    "transactions_file_body": "Download a file from your online bank and import it. The rows are matched to invoices and receipts, and you approve with one click.",
     "inbox_title": "Drop the receipt here, and it's done.",
     "inbox_body": "Snap a photo, email it or drop the file here: the amount is read and matched to the right transaction.",
     "inbox_secondary": "Upload document",

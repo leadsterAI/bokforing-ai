@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { LaunchAvailability } from './types'
 
 let cached: LaunchAvailability | null = null
@@ -21,15 +21,30 @@ function load(): Promise<LaunchAvailability | null> {
   return inflight
 }
 
+const Seeded = createContext<LaunchAvailability | null>(null)
+
 /**
- * What this installation can run (lib/launch/types.ts), asked once per page
+ * The server's answer, handed down with the page: the dashboard and onboarding
+ * layouts read lib/launch/availability.ts and wrap their pages in this. A place
+ * that offers a service the installation cannot run then draws its launch note
+ * on the first paint, instead of first offering the service and swapping the
+ * note in when GET /api/launch/availability answers.
+ */
+export function LaunchAvailabilityProvider({ value, children }: { value: LaunchAvailability; children: ReactNode }) {
+  return createElement(Seeded.Provider, { value }, children)
+}
+
+/**
+ * What this installation can run (lib/launch/types.ts): the layout's answer
+ * when there is one (LaunchAvailabilityProvider), else asked once per page
  * load. Null until the answer is in, or when it cannot be read: callers then
  * keep their usual behaviour.
  */
 export function useLaunchAvailability(): LaunchAvailability | null {
+  const seeded = useContext(Seeded)
   const [value, setValue] = useState<LaunchAvailability | null>(cached)
   useEffect(() => {
-    if (cached) return
+    if (seeded || cached) return
     let live = true
     void load().then((v) => {
       if (live) setValue(v)
@@ -37,6 +52,6 @@ export function useLaunchAvailability(): LaunchAvailability | null {
     return () => {
       live = false
     }
-  }, [])
-  return value
+  }, [seeded])
+  return seeded ?? value
 }

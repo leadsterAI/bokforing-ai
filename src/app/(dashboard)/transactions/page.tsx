@@ -188,6 +188,7 @@ import { withLivePointer } from '@/lib/transactions/is-booked'
 import { isWithinBounds, resolvePeriodBounds } from '@/lib/transactions/period-filter'
 import { bankRowMatchesSearch, readSearchPages, rowSearchQuery, skattekontoRowMatchesSearch } from '@/lib/transactions/row-search'
 import { bankRowInSource, countInboxScope, skattekontoInSource } from '@/lib/transactions/inbox-scope'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 // Every list fetch embeds the junction so a row split over several verifikat
 // (journal_entry_id NULL, #1553) renders as booked with its verifikat instead
@@ -1213,8 +1214,16 @@ export default function TransactionsPage() {
   // the new company's inbox, and overlapping refreshes resolve last-write-
   // correct instead of last-resolved-wins.
   const skvFetchSeqRef = useRef(0)
+  // Skatteverket this installation cannot run yet (lib/launch): there is no
+  // skattekonto feed to read, so neither call is made (both would answer 503).
+  const skvClosed = useLaunchAvailability()?.skatteverket === false
   const loadSkvRows = useCallback(async () => {
     const seq = ++skvFetchSeqRef.current
+    if (skvClosed) {
+      setSkvNeedsReconnect(false)
+      setSkvRows([])
+      return
+    }
     // Connection health, fetched alongside the rows: any failure (extension
     // disabled, capability gate, not connected) just hides the banner.
     void (async () => {
@@ -1260,7 +1269,7 @@ export default function TransactionsPage() {
       if (skvFetchSeqRef.current !== seq) return
       setSkvRows([])
     }
-  }, [])
+  }, [skvClosed])
 
   // Rows were linked from the skattekonto cover answer or the line above.
   const handleSkvLinked = useCallback(() => {

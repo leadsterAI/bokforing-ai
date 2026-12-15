@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>bokföring.ai · Ekonomisystemet för AI-agenter</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f6f5f3" />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/petrona-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/hedvig-letters-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Painting (ui.tsx) at the top of / and /byraer: fetched once the page's script is in, so the two
+      // do not share the line, and before the script has drawn the page.
+      ;(function () {
+        try {
+          var d = decodeURIComponent, p = d(location.pathname), bases = [d('%VITE_PAGE_BASE%'), d('%BASE_URL%')]
+          for (var i = 0; i < bases.length; i++) if (p.indexOf(bases[i]) === 0) { p = '/' + p.slice(bases[i].length); break }
+          p = p.replace(/\/+$/, '') || '/'
+          var crop = p === '/' ? 'molnet-himmel' : p === '/byraer' ? 'molnet' : ''
+          if (crop) document.addEventListener('DOMContentLoaded', function () {
+            var f = '%BASE_URL%konst/' + crop, l = document.createElement('link')
+            l.rel = 'preload'
+            l.as = 'image'
+            l.setAttribute('imagesrcset', f + '-1000.webp 1000w, ' + f + '-1920.webp 1920w')
+            l.setAttribute('imagesizes', '(max-width: 1440px) 100vw, 1440px')
+            document.head.appendChild(l)
+          })
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

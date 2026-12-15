@@ -1,0 +1,6 @@
+/* /priser only. Shared styles live in index.css. */
+
+/* The highlighted plan column: a faint blue wash, measured on their page
+   (company table 4.235 %, agency table 3.5 % of #2563eb). */
+.plan-tint { background-color: rgb(37 99 235 / 0.04235); }
+.plan-tint-byra { background-color: rgb(37 99 235 / 0.035); }

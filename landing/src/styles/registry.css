@@ -1,0 +1,82 @@
+/* One registry entry's text (/community/registry/<slug>) and an author's (/byggt-av/<id>), measured
+   to theirs at 985 px: 17.5 px text at 1.7, 68 characters wide, serif section heads underlined as
+   links to themselves, blue numbers and dashes in lists, code as soft chips, dark code blocks. */
+.reg-prose { font-size: 17.5px; line-height: 1.7; color: var(--color-ink); max-width: 68ch; }
+.reg-prose > * + *, .reg-prose .md > * + * { margin-top: 1.25em; }
+.reg-prose p { margin: 0; overflow-wrap: break-word; }
+.reg-prose > * + p { margin-top: 1.25em; }
+.reg-prose h2 {
+  margin-top: 2.4em; margin-bottom: .6em; scroll-margin-top: 96px;
+  font-family: var(--font-serif); font-weight: 600; color: var(--color-ink);
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance;
+}
+.reg-prose h3 {
+  margin-top: 1.8em; margin-bottom: .4em; scroll-margin-top: 96px;
+  font-family: var(--font-serif); font-weight: 600; color: var(--color-ink);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem); line-height: 1.2; letter-spacing: -0.005em;
+}
+.reg-prose h4 { margin-top: 1.6em; margin-bottom: .3em; font-size: 1.1rem; font-weight: 600; }
+/* A section head keeps its own space above it, also where the rule above sets 1.25em. */
+.reg-prose .md > h2 { margin-top: 2.4em; }
+.reg-prose .md > h3 { margin-top: 1.8em; }
+.reg-prose .md > h4 { margin-top: 1.6em; }
+.reg-prose .md > pre { margin-top: 1.6em; }
+.reg-prose .md > hr { margin-top: 2.4em; }
+.reg-prose .md > .md-table { margin-top: 1.8em; }
+.reg-prose :where(h2, h3) > a,
+.reg-prose a:not([class]) {
+  color: var(--color-ink);
+  background-image: linear-gradient(currentColor, currentColor); background-position: 0 100%;
+  background-repeat: no-repeat; background-size: 100% 1px; transition: background-size .2s;
+}
+.reg-prose :where(h2, h3) > a:hover, .reg-prose a:not([class]):hover { background-size: 100% 2px; }
+.reg-prose strong { font-weight: 600; color: var(--color-ink); }
+.reg-prose em { font-style: italic; }
+.reg-prose ul, .reg-prose ol { margin: 0; padding-left: 1.2em; }
+.reg-prose ul { list-style: none; }
+.reg-prose ul > li { position: relative; padding-left: .2em; }
+.reg-prose ul > li::before { content: "─"; position: absolute; left: -1.2em; font-family: var(--font-mono); color: var(--color-accent); }
+.reg-prose ol { list-style: decimal; }
+.reg-prose ol > li::marker { color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.reg-prose li + li { margin-top: .35em; }
+.reg-prose li, .reg-prose td { overflow-wrap: break-word; }
+.reg-prose blockquote { border-left: 2px solid var(--color-accent); color: var(--color-ink-2); padding-left: 1.2em; font-style: italic; }
+.reg-prose hr { border: 0; border-top: 1px solid var(--color-line); margin: 2.4em 0; }
+.reg-prose pre {
+  margin: 1.6em 0; padding: 1.1em 1.25em; overflow-x: auto;
+  background: var(--color-ink); color: #e9e5dd; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6;
+  /* A long address wraps inside the block instead of running off its edge. */
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.reg-prose pre code { color: inherit; font-size: inherit; background: none; padding: 0; }
+.reg-prose code:not(pre code) {
+  font-family: var(--font-mono); font-size: .9em; color: var(--color-ink);
+  background: var(--color-bg-soft); border-radius: 4px; padding: .12em .4em; overflow-wrap: anywhere;
+}
+.reg-prose .md-table { margin: 1.8em 0; }
+.reg-prose table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.reg-prose thead th {
+  text-align: left; padding: 12px 14px; border-bottom: 1px solid rgb(26 20 16 / 0.2);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted);
+}
+.reg-prose tbody td { padding: 14px; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+/* A name in a table cell stays whole (skatteverket:write); a narrow table scrolls on a phone. */
+.reg-prose :where(td, th) code { overflow-wrap: normal; }
+@media (max-width: 767px) { .reg-prose .md-table { overflow-x: auto; } }
+.reg-prose .tldr {
+  display: block; margin: 0 0 2em; padding: 18px 22px;
+  background: var(--color-bg-soft); border-left: 3px solid var(--color-accent); color: var(--color-ink);
+  font-size: 17px; line-height: 1.55;
+}
+.reg-prose .tldr-label {
+  display: block; margin-bottom: 8px;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--color-muted);
+}
+/* The live badge's dot breathes, as theirs. */
+@keyframes reg-live { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.reg-live-dot { animation: reg-live 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .reg-live-dot { animation: none; } }
+/* The scopes and tools are chips in a row, not a list with dashes. */
+.reg-prose ul.reg-chips { padding-left: 0; }
+.reg-prose ul.reg-chips > li { padding: 0 10px; margin-top: 0; }
+.reg-prose ul.reg-chips > li::before { content: none; }

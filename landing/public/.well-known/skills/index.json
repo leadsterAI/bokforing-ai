@@ -1,0 +1,294 @@
+{
+  "schema_version": "1",
+  "api_version": "2026-05-12",
+  "docs_url": "https://app.bokföring.ai/docs/api",
+  "mcp_endpoint": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing",
+  "skills": [
+    {
+      "slug": "bookkeep",
+      "name": "Bokför transaktioner",
+      "summary": "Book bank transactions: suggest, categorize or match, use existing underlag, handle private, representation, reverse charge and duplicates, stage for approval.",
+      "tags": [
+        "bookkeeping",
+        "transactions",
+        "daily",
+        "categorize",
+        "underlag"
+      ]
+    },
+    {
+      "slug": "month-end-close",
+      "name": "Month-End Close (Månadsavslut)",
+      "summary": "Close a month: everything booked with underlag, accounts reconciled, voucher gaps explained, monthly VAT ready, then the user sets the lock date.",
+      "tags": [
+        "monthly",
+        "close",
+        "reconciliation",
+        "vat",
+        "lock",
+        "voucher-gaps"
+      ]
+    },
+    {
+      "slug": "quarterly-vat-review",
+      "name": "Momsdeklaration",
+      "summary": "Review and file the momsdeklaration for a monthly, quarterly or annual period: cadence, readiness, ruta-by-ruta review, reverse charge, momsredovisning, validation, BankID filing, payment.",
+      "tags": [
+        "vat",
+        "moms",
+        "momsdeklaration",
+        "monthly",
+        "quarterly",
+        "yearly",
+        "compliance",
+        "skatteverket"
+      ]
+    },
+    {
+      "slug": "year-end-close",
+      "name": "Year-End Close (Årsbokslut)",
+      "summary": "AB årsbokslut: clear readiness blockers, book periodiseringar, avskrivningar and the owner's dispositioner, then bokforing_run_year_end on the OPEN period after an explicit yes. Irreversible.",
+      "tags": [
+        "yearly",
+        "close",
+        "bokslut",
+        "arsbokslut",
+        "arsredovisning",
+        "dispositioner",
+        "compliance"
+      ]
+    },
+    {
+      "slug": "arsredovisning",
+      "name": "Årsredovisning to Bolagsverket",
+      "summary": "AB årsredovisning from a closed year to registered at Bolagsverket: texts, board, lock, BankID signing, årsstämma, booking the decision, filing. Follows bokforing_get_arsredovisning_status.",
+      "tags": [
+        "yearly",
+        "arsredovisning",
+        "bolagsverket",
+        "arsstamma",
+        "signing",
+        "filing",
+        "compliance"
+      ]
+    },
+    {
+      "slug": "invoicing-rules",
+      "name": "Fakturera rätt",
+      "summary": "Invoice or quote end to end: what to ask, VAT and VIES, ROT/RUT, drafts, send, kontant vs faktureringsmetoden, Peppol (gated per company).",
+      "tags": [
+        "invoicing",
+        "vat",
+        "compliance",
+        "eu",
+        "rot-rut",
+        "quotes"
+      ]
+    },
+    {
+      "slug": "payroll-monthly",
+      "name": "Lön och AGI",
+      "summary": "Monthly salary run and AGI: check employees and legal form, register absence and changes, calculate, review, approve, pay, book on payday, then generate or file the AGI before the deadline.",
+      "tags": [
+        "monthly",
+        "payroll",
+        "lön",
+        "agi",
+        "arbetsgivardeklaration",
+        "compliance"
+      ]
+    },
+    {
+      "slug": "bank-reconciliation",
+      "name": "Bank Reconciliation",
+      "summary": "Stämma av banken: pick the right match/link tool, categorize PSD2 rows, handle kontant- vs faktureringsmetoden, resolve duplicates, verify with ledger reports.",
+      "tags": [
+        "monthly",
+        "reconciliation",
+        "bank",
+        "verification",
+        "matching"
+      ]
+    },
+    {
+      "slug": "kreditfaktura-process",
+      "name": "Kreditfaktura",
+      "summary": "Fix a wrong invoice legally: edit a draft, kreditfaktura plus reissue, refund and bank row, supplier credit notes, or rättelse when only the booking is wrong.",
+      "tags": [
+        "invoicing",
+        "kreditfaktura",
+        "credit-note",
+        "refund",
+        "rattelse",
+        "vat",
+        "compliance"
+      ]
+    },
+    {
+      "slug": "customer-onboarding",
+      "name": "Customer Onboarding",
+      "summary": "Decision tree for customer_type (individual/swedish_business/eu_business/non_eu_business), VIES validation, ROT/RUT setup.",
+      "tags": [
+        "onboarding",
+        "customer",
+        "vat",
+        "eu",
+        "rot-rut"
+      ]
+    },
+    {
+      "slug": "reconcile-month",
+      "name": "Stäm av månaden",
+      "summary": "Stäm av månaden per konto: explain every difference on bank, skattekonto and other balance accounts, then stage an \"avstämt t.o.m.\" sign-off per account.",
+      "tags": [
+        "monthly",
+        "reconciliation",
+        "bank",
+        "skattekonto",
+        "sign-off",
+        "avstämning"
+      ]
+    },
+    {
+      "slug": "onboarding",
+      "name": "Onboarding: New Company Setup",
+      "summary": "Set up a company in chat: orgnr + previous system first, prefill via bokforing_lookup_company, one confirm to create, SIE history via preflight + staged import, then bank/Skatteverket cards.",
+      "tags": [
+        "onboarding",
+        "setup",
+        "company",
+        "bank",
+        "skatteverket",
+        "sie",
+        "migration",
+        "agent-first"
+      ]
+    },
+    {
+      "slug": "start-company",
+      "name": "Start an Aktiebolag",
+      "summary": "Start a new aktiebolag from the chat: interview the founder one decision at a time, make the documents, guide bank and verksamt.se, then set the company up in Bokföring.ai after registration.",
+      "tags": [
+        "formation",
+        "starta bolag",
+        "aktiebolag",
+        "bolagsbildning",
+        "verksamt",
+        "agent-first"
+      ]
+    },
+    {
+      "slug": "tax-planning",
+      "name": "Skatteplanering",
+      "summary": "Before year-end: estimate the owner's tax options (periodiseringsfond, överavskrivningar, lön vs utdelning, EF egenavgifter and räntefördelning). Read-only; the owner decides.",
+      "tags": [
+        "yearly",
+        "tax",
+        "skatteplanering",
+        "periodiseringsfond",
+        "3:12",
+        "planning"
+      ]
+    },
+    {
+      "slug": "create-skill",
+      "name": "Skapa instruktion",
+      "summary": "Turn what the user describes into their own workflow, knowledge or analysis: a few follow-up questions, a summary to confirm, then save it with bokforing_create_skill.",
+      "tags": [
+        "skills",
+        "own-skill",
+        "create"
+      ]
+    },
+    {
+      "slug": "company-facts-import",
+      "name": "Company Facts Import",
+      "summary": "Tell Bokföring.ai what you already remember about the business: list it, show the user, save what they confirm with bokforing_remember_fact (origin onboarding_import).",
+      "tags": [
+        "onboarding",
+        "memory",
+        "facts",
+        "company",
+        "agent-first"
+      ]
+    },
+    {
+      "slug": "analys-manadsoversikt",
+      "name": "Månadsöversikt",
+      "summary": "Intäkter, kostnader och resultat månad för månad, med nyckeltal mot året innan, som en dashboard.",
+      "tags": [
+        "analysis",
+        "dashboard",
+        "resultat"
+      ]
+    },
+    {
+      "slug": "analys-kassaprognos",
+      "name": "Kassaprognos 30 dagar",
+      "summary": "Saldot på företagskontot dag för dag de kommande 30 dagarna, med en varning om det blir för lite.",
+      "tags": [
+        "analysis",
+        "dashboard",
+        "likviditet"
+      ]
+    },
+    {
+      "slug": "analys-kostnadskoll",
+      "name": "Kostnadskoll",
+      "summary": "Prenumerationer och återkommande kostnader: vad de kostar per år, vad som ökat och vad som är värt att se över.",
+      "tags": [
+        "analysis",
+        "dashboard",
+        "kostnader"
+      ]
+    },
+    {
+      "slug": "kvittojakten",
+      "name": "Kvittojakten (local agents)",
+      "summary": "Find missing underlag in the user's own mailbox, bring them into Bokföring.ai and stage the links for approval. Instructions for local agents.",
+      "tags": [
+        "kvitto",
+        "underlag",
+        "documents",
+        "mail",
+        "receipt-hunt"
+      ]
+    },
+    {
+      "slug": "kvittojakten-claude",
+      "name": "Kvittojakten (Claude)",
+      "summary": "Find missing underlag in the user's own mailbox, bring them into Bokföring.ai and stage the links for approval. Instructions for Claude.",
+      "tags": [
+        "kvitto",
+        "underlag",
+        "documents",
+        "mail",
+        "receipt-hunt"
+      ]
+    },
+    {
+      "slug": "kvittojakten-chatgpt",
+      "name": "Kvittojakten (ChatGPT)",
+      "summary": "Find missing underlag in the user's own mailbox, bring them into Bokföring.ai and stage the links for approval. Instructions for ChatGPT.",
+      "tags": [
+        "kvitto",
+        "underlag",
+        "documents",
+        "mail",
+        "receipt-hunt"
+      ]
+    },
+    {
+      "slug": "kvittojakten-grok",
+      "name": "Kvittojakten (Grok)",
+      "summary": "Find missing underlag in the user's own mailbox, bring them into Bokföring.ai and stage the links for approval. Instructions for Grok.",
+      "tags": [
+        "kvitto",
+        "underlag",
+        "documents",
+        "mail",
+        "receipt-hunt"
+      ]
+    }
+  ]
+}

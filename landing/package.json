@@ -1,0 +1,28 @@
+{
+  "name": "bokfor-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5310 --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node scripts/prerender.mjs && node scripts/og.mjs",
+    "build:app": "tsc --noEmit && vite build",
+    "prerender": "node scripts/prerender.mjs",
+    "og": "node scripts/og.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "wouter": "^3.7.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  }
+}

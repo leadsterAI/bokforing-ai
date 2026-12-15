@@ -1,0 +1,4 @@
+Contact: mailto:hej@xn--bokfring-q4a.ai
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: sv, en
+Canonical: https://app.xn--bokfring-q4a.ai/.well-known/security.txt

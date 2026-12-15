@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import {
+  generateEmployeeLoginInviteEmailHtml,
+  generateEmployeeLoginInviteEmailSubject,
+  generateEmployeeLoginInviteEmailText,
+} from '../employee-login-invite-templates'
+import { INVITE_TTL_HOURS } from '@/lib/auth/invite-ttl'
+
+const data = {
+  companyName: 'Bolaget & Co AB',
+  email: 'anna@example.se',
+  inviteUrl: 'https://app.accounted.se/anstalld/inbjudan/gnubok_inv_abc',
+  appName: 'Bokföring.ai',
+}
+
+describe('employee login invite mail', () => {
+  it('names the employer, what the login is for, the email to use, the link and its lifetime', () => {
+    expect(generateEmployeeLoginInviteEmailSubject(data)).toBe('Bolaget & Co AB bjuder in dig att rapportera tid och frånvaro')
+    const text = generateEmployeeLoginInviteEmailText(data)
+    expect(text).toContain('Bolaget & Co AB sköter lönen i Bokföring.ai')
+    expect(text).toContain('Din arbetsgivare godkänner det du rapporterar innan det kommer med i lönen.')
+    expect(text).toContain('Du ser bara det du själv rapporterar, inget annat i företaget.')
+    expect(text).toContain('e-postadressen anna@example.se')
+    expect(text).toContain(`Öppna inbjudan: ${data.inviteUrl}`)
+    expect(text).toContain(`giltig i ${INVITE_TTL_HOURS} timmar`)
+  })
+
+  it('names BankID beside the email only where BankID sign-in is offered', () => {
+    const withBankId = { ...data, bankIdEnabled: true }
+    expect(generateEmployeeLoginInviteEmailText(withBankId)).toContain(
+      'Logga in med BankID, eller logga in eller skapa ett konto med e-postadressen anna@example.se.',
+    )
+    expect(generateEmployeeLoginInviteEmailHtml(withBankId)).toContain(
+      'Logga in med BankID, eller logga in eller skapa ett konto med e-postadressen anna@example.se.',
+    )
+    // Whatever the sign-in, the mail still says it can be ignored.
+    expect(generateEmployeeLoginInviteEmailText(withBankId)).toContain(
+      'Om du inte väntade dig det här mejlet kan du bortse från det.',
+    )
+    for (const without of [data, { ...data, bankIdEnabled: false }]) {
+      expect(generateEmployeeLoginInviteEmailText(without)).toContain(
+        'Logga in eller skapa ett konto med e-postadressen anna@example.se.',
+      )
+      expect(generateEmployeeLoginInviteEmailText(without)).not.toContain('BankID')
+      expect(generateEmployeeLoginInviteEmailHtml(without)).not.toContain('BankID')
+    }
+  })
+
+  it('escapes the company name in the HTML and shows the URL beside the button', () => {
+    const html = generateEmployeeLoginInviteEmailHtml({ ...data, companyName: '<b>Bolaget</b>' })
+    expect(html).not.toContain('<b>Bolaget</b>')
+    expect(html).toContain('&lt;b&gt;Bolaget&lt;/b&gt;')
+    expect(html).toContain(`href="${data.inviteUrl}"`)
+    expect(html).toContain(`Länken går till: <a href="${data.inviteUrl}"`)
+  })
+})

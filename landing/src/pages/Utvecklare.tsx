@@ -253,7 +253,7 @@ const CORE: BuildItem[] = [
 ]
 
 const POINTS: [string, string][] = [
-  ['Reglerna ligger i databasen.', 'Balans, periodlås och låsta verifikat kontrolleras av databasen själv, oavsett vilket system som skriver.'],
+  ['Reglerna ligger i databasen.', 'Balans, periodlås och loggade rättelser kontrolleras av databasen själv, oavsett vilket system som skriver.'],
   ['Prova utan att bokföra.', 'En testnyckel kör varje skrivning som dry-run, och felkoden säger vad som behöver rättas.'],
   ['Era kunder, ert namn.', 'Skapa bolag via API. Vill ni slippa bygga gränssnittet kan kunderna använda appen under ert varumärke.'],
 ]

@@ -21,8 +21,8 @@ keepPlace()
 loadAnewWhenFilesAreGone()
 
 // A link the pointer rests on, a finger touches or the keyboard reaches starts fetching its page's
-// file then, before the click: the pages that are not fetched ahead (the demo behind Logga in and Kom
-// igång, the docs) are then in sooner, or at once. Not when the visitor asks to save data.
+// file then, before the click: the pages that are not fetched ahead (the docs, the articles) are then
+// in sooner, or at once. Not when the visitor asks to save data.
 function loadOnIntent() {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   if (conn?.saveData) return
@@ -43,7 +43,7 @@ loadOnIntent()
 
 // A move inside the site keeps the page on the screen until the next one can be drawn whole (its
 // file is in), as a page from a server does, at most 2.5 s; meanwhile the pointer shows it is on its
-// way. Without this the screen stood empty while the file came (the demo behind Logga in, the docs).
+// way. Without this the screen stood empty while the file came (the docs, the articles).
 let moves = 0
 function holdUntilDrawn(nav: (to: string, opts?: NavigateOptions) => void, to: string, opts?: NavigateOptions) {
   const move = ++moves

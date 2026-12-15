@@ -56,9 +56,6 @@ const Bench = lazyPage(() => import('./pages/Bench'))
 const Integritetspolicy = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Integritetspolicy })))
 const Villkor = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Villkor })))
 const Dpa = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Dpa })))
-// The stand-in for the app (signed in to a demo company), with its own shell and no site header.
-// Its pages beside Hem are files of their own: the demo's file says which a demo address needs (loadAt,
-// readyAt), so a first paint and a move wait for those too.
 /**
  * The old demo's addresses (/app and everything under it, from links shared before 15 Dec) land on
  * the app's sign-in, before the first paint, so an old link never ends on a blank page or a 404.

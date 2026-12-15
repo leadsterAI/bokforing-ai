@@ -45,7 +45,7 @@ const ROWS: { title: string; body: ReactNode[] }[] = [
   {
     title: 'Lagen inbyggd i databasen',
     body: [
-      'Bokföringslagen säger att ett bokfört verifikat inte får ändras eller tas bort. Hos oss stoppas det av databasen själv, inte av appen.',
+      'Bokföringslagen låter en bokföringspost rättas, om det syns när och av vem (5 kap. 5 §). Hos oss vaktar databasen själv det, inte appen. Ett bokfört verifikat går bara att rätta på två sätt: med en rättelsepost, eller direkt i verifikatet med en logg över vem, när och vad som stod där innan.',
       'Ett verifikat som inte balanserar kan inte bokföras, och en låst period kan inte ändras. Det gäller lika för en användare som för en AI-agent.',
     ],
   },

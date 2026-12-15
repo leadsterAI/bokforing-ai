@@ -876,7 +876,7 @@ function Trust() {
           ),
           more: <TrustLink href="/sakerhet">Läs om säkerheten</TrustLink>,
         },
-        { label: 'Bokföringen', title: 'Låst när den är bokförd', text: 'Verifikat får löpande nummer och kan inte ändras i efterhand. Fel rättas med ett nytt verifikat, som lagen kräver.' },
+        { label: 'Bokföringen', title: 'Låst när den är bokförd', text: 'Verifikat får löpande nummer och ändras aldrig utan spår. Varje rättelse loggas med vem och när, som lagen kräver.' },
         { label: 'Klienternas data', title: 'Ut när ni vill', text: 'SIE-fil och hela arkivet för varje klient, när som helst och utan avgift.' },
       ]}
     />

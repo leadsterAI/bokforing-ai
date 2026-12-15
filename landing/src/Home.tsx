@@ -267,7 +267,7 @@ function Controls() {
             <rect x="5" y="10.5" width="14" height="10" rx="2" />
             <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
           </svg>
-          Ett bokfört verifikat kan inte ändras. Databasen stoppar det.
+          Inget bokfört verifikat ändras i smyg. Rättelser loggas med vem, när och hur det såg ut innan.
         </p>
       </AppFrame>
     </div>
@@ -572,7 +572,7 @@ function Trust() {
       <>Hela systemet är öppet under <span className="whitespace-nowrap">AGPL-3.0</span>. Ni kan läsa varje rad och köra det själva.</>,
       <Link href="/sakerhet" className="tap mt-3 inline-block text-[14px] text-ink underline underline-offset-4 transition-colors hover:text-muted">Läs om säkerheten</Link>,
     ],
-    ['Bokföringen', 'Låst när den är bokförd', 'Verifikat får löpande nummer och går inte att ändra. Rättelser görs med nya verifikat, som lagen kräver.'],
+    ['Bokföringen', 'Låst när den är bokförd', 'Verifikat får löpande nummer och ändras aldrig utan spår. Varje rättelse loggas med vem och när, som lagen kräver.'],
     ['Er data', 'Ut när ni vill', 'SIE-export och hela arkivet som en fil, när som helst och utan kostnad.'],
   ]
   return (

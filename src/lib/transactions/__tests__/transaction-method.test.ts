@@ -27,6 +27,17 @@ describe('classifyTransactionMethod', () => {
     expect(r.displayTitle).toBe('Inbetalning skat BG 0000050501055')
   })
 
+  // Swedbank's file export joins Referens and Text with a colon.
+  it('takes the separator before the phrase with it ("Telia Sverige AB: Autogiro")', () => {
+    const autogiro = classifyTransactionMethod({ description: 'Telia Sverige AB: Autogiro' })
+    expect(autogiro.method).toBe('autogiro')
+    expect(autogiro.displayTitle).toBe('Telia Sverige AB')
+    const bg = classifyTransactionMethod({ description: 'Svea Material AB: Bg-bet. via internet' })
+    expect(bg.displayTitle).toBe('Svea Material AB')
+    const card = classifyTransactionMethod({ description: 'Clas Ohlson 112 - Kortköp' })
+    expect(card.displayTitle).toBe('Clas Ohlson 112')
+  })
+
   it('classifies and strips "Europabetalning" and its fee sibling "Pris betalning"', () => {
     const eu = classifyTransactionMethod({ description: '1260624917587 Europabetalning' })
     expect(eu.method).toBe('international')

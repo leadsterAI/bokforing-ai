@@ -217,7 +217,10 @@ export function classifyTransactionMethod(
   for (const rule of TRAILING_PHRASE_RULES) {
     if (rule.regex.test(description)) {
       phraseMethod = rule.method
-      const stripped = description.replace(rule.regex, '').trim()
+      // A separator left before the phrase goes with it: Swedbank's export
+      // reads "Telia Sverige AB: Autogiro" (Referens: Text), and the title
+      // must not end in "Telia Sverige AB:".
+      const stripped = description.replace(rule.regex, '').trim().replace(/\s*[:;,|/\-–—]+$/u, '').trim()
       const lastWord = stripped.toLowerCase().split(/\s+/).filter(Boolean).at(-1)
       if (stripped.length > 0 && (!lastWord || !ADJECTIVE_GUARD.has(lastWord))) {
         displayTitle = stripped

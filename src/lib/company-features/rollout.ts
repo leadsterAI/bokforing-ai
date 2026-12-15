@@ -49,8 +49,10 @@ export function parseCompanyAllowlist(raw: string | undefined, allTokens: readon
 
 /** What the feature's environment variable alone says. */
 export function envCompanyRollout(key: CompanyFeatureKey, env: Env = process.env): CompanyRollout {
-  const feature: { env: string; allTokens?: readonly string[] } = COMPANY_FEATURES[key]
-  return parseCompanyAllowlist(env[feature.env], feature.allTokens)
+  const feature: { env: string; allTokens?: readonly string[]; unsetMeans?: 'all' } = COMPANY_FEATURES[key]
+  const raw = env[feature.env]
+  if (raw === undefined && feature.unsetMeans === 'all') return 'all'
+  return parseCompanyAllowlist(raw, feature.allTokens)
 }
 
 // ---------------------------------------------------------------------------

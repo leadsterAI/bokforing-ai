@@ -72,7 +72,8 @@ afterEach(() => {
 describe('getWorklistCounts: Att bokföra\'s figures', () => {
   const before = process.env.BOOKING_SCREEN_COMPANY_IDS
   beforeEach(() => {
-    delete process.env.BOOKING_SCREEN_COMPANY_IDS
+    // Set blank: off for every company (unset now means every company, registry.ts unsetMeans).
+    process.env.BOOKING_SCREEN_COMPANY_IDS = ''
   })
   afterEach(() => {
     if (before === undefined) delete process.env.BOOKING_SCREEN_COMPANY_IDS

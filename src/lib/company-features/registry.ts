@@ -22,6 +22,12 @@ export interface CompanyFeature {
   readonly env: string
   /** The values of the variable that open the feature for every company. Default `*`. */
   readonly allTokens?: readonly string[]
+  /**
+   * What the variable means when it is not set at all: nobody (the default),
+   * or every company, for a feature Bokföring.ai offers everyone, as the
+   * original's own service does. Set to an empty value, it is off again.
+   */
+  readonly unsetMeans?: 'all'
   /** What the feature opens, for the operators who flip it. */
   readonly gates: string
 }
@@ -75,6 +81,8 @@ export const COMPANY_FEATURES = {
   },
   booking_screen: {
     env: 'BOOKING_SCREEN_COMPANY_IDS',
+    // A new company on the original's service has Att bokföra in its menu.
+    unsetMeans: 'all',
     gates: 'Att bokföra and the booking screen (/bokfor)',
   },
   booking_precedent: {

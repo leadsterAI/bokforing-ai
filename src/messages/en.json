@@ -26847,6 +26847,7 @@
     "mail": "Sending by email opens when Bokföring.ai launches.",
     "mail_invoice": "Sending by email opens when Bokföring.ai launches. Until then, download the PDF, send it yourself and choose Mark as sent.",
     "inbox_mail": "The company's inbox address opens when Bokföring.ai launches. Until then, upload receipts and invoices here.",
-    "inbox_mail_short": "The inbox address opens when Bokföring.ai launches."
+    "inbox_mail_short": "The inbox address opens when Bokföring.ai launches.",
+    "support": "Support in the app opens when Bokföring.ai launches."
   }
 }

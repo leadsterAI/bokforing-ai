@@ -61,10 +61,26 @@ function isDevBypass(): boolean {
   // exactly as a non-payer would. Fail-safe: it can only make gating stricter, so
   // it is harmless if it ever leaks into a hosted env. Wins over the dev bypass.
   if (process.env.FORCE_PAYWALL === 'true') return false
-  return (
-    process.env.NODE_ENV === 'development' ||
-    process.env.DISABLE_PAYWALL === 'true'
-  )
+  if (process.env.DISABLE_PAYWALL === 'true') return true
+  return process.env.NODE_ENV === 'development' && !isPublishedDevServer(process.env.NEXT_PUBLIC_APP_URL)
+}
+
+/**
+ * A development server published for customers at a public https address,
+ * not a developer's own machine: Bokföring.ai's preview runs `next dev` while
+ * its box has no room for a production build. It gates as production does,
+ * so a new company is on its 30-day trial (the sidebar's "Provperiod: N dagar
+ * kvar"), and the trial's grants decide what it holds. DISABLE_PAYWALL still
+ * opens everything there.
+ */
+export function isPublishedDevServer(appUrl: string | undefined): boolean {
+  if (!appUrl) return false
+  try {
+    const url = new URL(appUrl)
+    return url.protocol === 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)
+  } catch {
+    return false
+  }
 }
 
 /**

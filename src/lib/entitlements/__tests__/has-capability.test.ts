@@ -141,6 +141,25 @@ describe('hasCapability', () => {
     expect(await hasCapability(supabase, '11111111-1111-4111-8111-111111111111', CAPABILITY.ai)).toBe(false)
   })
 
+  it('a development server published at a public https address gates as production (the trial decides)', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.se')
+    const supabase = makeSupabase({
+      companies: { data: { team_id: null } },
+      capability_grants: { data: [{ expires_at: iso(-60_000) }] }, // expired
+    })
+    expect(await hasCapability(supabase, '11111111-1111-4111-8111-111111111111', CAPABILITY.ai)).toBe(false)
+  })
+
+  it('a developer on localhost keeps the all-on bypass, and DISABLE_PAYWALL opens a published one', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
+    expect(await hasCapability(makeSupabase({}), '11111111-1111-4111-8111-111111111111', CAPABILITY.ai)).toBe(true)
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.se')
+    vi.stubEnv('DISABLE_PAYWALL', 'true')
+    expect(await hasCapability(makeSupabase({}), '11111111-1111-4111-8111-111111111111', CAPABILITY.ai)).toBe(true)
+  })
+
   it('FORCE_PAYWALL never overrides self-hosted (stays all-on)', async () => {
     vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true')
     vi.stubEnv('FORCE_PAYWALL', 'true')

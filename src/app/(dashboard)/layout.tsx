@@ -895,9 +895,15 @@ export default async function DashboardLayout({
             Where the company has no chat, the corner is the support's: the
             panel every door to the AI assistant opens, and its floating
             button. */}
-        {companyChatOn ? (
+        {companyChatOn && agentProfileIdentity?.verified_at ? (
           <AgentTrigger hidden={userPrefs?.hide_assistant_fab === true} />
-        ) : companyContextValue.supportAssistant ? (
+        ) : !isSandbox ? (
+          // The chat's button shows only for a company with a built assistant
+          // (AgentTrigger), so without one the corner is the support's, as
+          // where the chat is off. Without the support assistant (no AI
+          // provider, or the company is not in its rollout) the button opens
+          // the support's form, or the note that says when support opens
+          // (support-link.tsx).
           <SupportDock pillHidden={uiState.support_fab_hidden === true} />
         ) : null}
         {!isSandbox && (

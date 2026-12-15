@@ -24,7 +24,8 @@ const originalRollout = process.env.BOOKING_SCREEN_COMPANY_IDS
 beforeEach(() => {
   vi.clearAllMocks()
   reset()
-  delete process.env.BOOKING_SCREEN_COMPANY_IDS
+  // Set blank: off for every company (unset now means every company, registry.ts unsetMeans).
+  process.env.BOOKING_SCREEN_COMPANY_IDS = ''
   getActiveCompanyIdMock.mockImplementation(async (_s: unknown, _u: unknown, facts?: { role?: string }) => {
     if (facts) facts.role = 'owner'
     return COMPANY_A

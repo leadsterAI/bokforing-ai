@@ -5,9 +5,13 @@ const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
 
 describe('bookingScreenRollout', () => {
-  it('is nobody when the variable is unset or blank', () => {
-    expect(bookingScreenRollout({})).toEqual([])
+  // Bokföring.ai offers Att bokföra to every company, as the original's own
+  // service does (company-features/registry.ts, unsetMeans).
+  it('is every company when the variable is unset, and nobody when it is set blank', () => {
+    expect(bookingScreenRollout({})).toBe('all')
+    expect(isBookingScreenEnabled(A, {})).toBe(true)
     expect(bookingScreenRollout({ BOOKING_SCREEN_COMPANY_IDS: '   ' })).toEqual([])
+    expect(bookingScreenRollout({ BOOKING_SCREEN_COMPANY_IDS: '' })).toEqual([])
   })
 
   it('is everyone for a star', () => {
@@ -25,8 +29,8 @@ describe('isBookingScreenEnabled', () => {
     expect(isBookingScreenEnabled(undefined, { BOOKING_SCREEN_COMPANY_IDS: '*' })).toBe(false)
   })
 
-  it('is off for everyone while the variable is unset', () => {
-    expect(isBookingScreenEnabled(A, {})).toBe(false)
+  it('is off for everyone while the variable is set blank', () => {
+    expect(isBookingScreenEnabled(A, { BOOKING_SCREEN_COMPANY_IDS: '' })).toBe(false)
   })
 
   it('is on for a listed company, whatever the case of its id', () => {

@@ -65,6 +65,7 @@ import { dialogViewportStyle, useVisualViewport } from '@/components/ui/visual-v
 import { mergeIntoDraft } from '@/lib/support/assistant-handoff'
 import { openSupportDock } from '@/lib/support/dock'
 import { stockholmYearMonth } from '@/lib/dates/iso'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 // The AI assistant's panel is fetched when the dialog first shows it: this
 // dialog is part of every page's shell (the user menu), and a page should not
@@ -157,6 +158,7 @@ export function SupportLink({
 }: SupportLinkProps) {
   const t = useTranslations('support_link')
   const tCommon = useTranslations('common')
+  const tLaunch = useTranslations('launch')
   const titleId = useId()
   const locale = useLocale()
   const { toast } = useToast()
@@ -174,6 +176,10 @@ export function SupportLink({
   const [ticketsAvailable, setTicketsAvailable] = useState(false)
   // The AI assistant: where the layout says this company and user have it.
   const assistantOn = assistant && companyCtx?.supportAssistant === true && Boolean(companyCtx.company?.id)
+  // No mail provider on this installation yet (lib/launch) and no staff
+  // conversation either: a written message would reach nobody, so the form
+  // gives way to a note that says when support opens.
+  const writeClosed = useLaunchAvailability()?.mail === false && !ticketsAvailable
   const [message, setMessage] = useState('')
   const [attachments, setAttachments] = useState<File[]>([])
   const [isPreparing, setIsPreparing] = useState(false)
@@ -753,7 +759,9 @@ export function SupportLink({
       ? t('ask_description')
       : view === 'thread' || view === 'list'
         ? t('thread_description')
-        : t('dialog_description')
+        : writeClosed && (view === 'compose' || view === 'email')
+          ? tLaunch('support')
+          : t('dialog_description')
 
   // Everything under the header: the same in the dialog and in the panel.
   const views = (
@@ -828,7 +836,7 @@ export function SupportLink({
           </div>
         )}
 
-        {(view === 'compose' || view === 'email') && composeForm}
+        {(view === 'compose' || view === 'email') && !writeClosed && composeForm}
 
         {view === 'thread' && (
           <div>

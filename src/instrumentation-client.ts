@@ -3,6 +3,7 @@ import { bufferEarlyErrors } from '@/lib/analytics/early-errors'
 import { purgeLegacyAnalyticsStorage } from '@/lib/analytics/purge-legacy-storage'
 import { installStaleDeployListener } from '@/lib/browser/stale-deploy'
 import { toleratePageTranslation } from '@/lib/browser/page-translation'
+import { keepRemoteDevPagesStill } from '@/lib/browser/preview-dev-socket'
 
 // Clear anything Recapt left on the device. Runs unconditionally, BEFORE the
 // analytics gate: a browser carrying `__recapt_record_engine` must get cleaned
@@ -35,3 +36,9 @@ installStaleDeployListener(window)
 // replaced the page (lib/browser/page-translation.ts). Before hydration, so
 // every update React makes goes through it.
 toleratePageTranslation(window.Node)
+
+// A development server reached from another machine (the public preview)
+// ordered every page to reload on each load, so pages reloaded twice a
+// second. Before Next opens its socket, so the orders never reach it
+// (lib/browser/preview-dev-socket.ts). Does nothing on localhost or in a build.
+keepRemoteDevPagesStill(window)

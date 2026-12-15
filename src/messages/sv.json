@@ -26847,6 +26847,7 @@
     "mail": "E-postutskick öppnar när Bokföring.ai lanseras.",
     "mail_invoice": "E-postutskick öppnar när Bokföring.ai lanseras. Till dess laddar du ner pdf:en, skickar den själv och väljer Markera som skickad.",
     "inbox_mail": "Bolagets inkorgsadress öppnar när Bokföring.ai lanseras. Till dess laddar du upp kvitton och fakturor här.",
-    "inbox_mail_short": "Inkorgsadressen öppnar när Bokföring.ai lanseras."
+    "inbox_mail_short": "Inkorgsadressen öppnar när Bokföring.ai lanseras.",
+    "support": "Supporten i appen öppnar när Bokföring.ai lanseras."
   }
 }

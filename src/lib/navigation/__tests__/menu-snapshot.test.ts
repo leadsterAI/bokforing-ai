@@ -31,6 +31,10 @@ beforeEach(() => {
   vi.stubEnv('AGENTS_PAGE_COMPANY_IDS', FIRST)
   vi.stubEnv('INKORG_V2_COMPANY_IDS', '')
   vi.stubEnv('AGENT_PICTURE_COMPANY_IDS', '')
+  // Set blank, the booking screen is off: unset it is on for every company
+  // (company-features/registry.ts, unsetMeans), and the snapshot keeps the
+  // menu without Att bokföra.
+  vi.stubEnv('BOOKING_SCREEN_COMPANY_IDS', '')
   vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '')
 })
 

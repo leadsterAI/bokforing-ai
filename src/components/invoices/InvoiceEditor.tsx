@@ -95,6 +95,7 @@ import {
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useFiledVatPeriod } from '@/lib/hooks/use-filed-vat-period'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
+import { loadErrorTexts } from '@/lib/errors/structured-errors'
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
 import CustomerForm from '@/components/customers/CustomerForm'
 import CustomerCombobox from '@/components/customers/CustomerCombobox'
@@ -2927,6 +2928,10 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     // already have numbered it: stop here and say why (the status line
     // carries the fix).
     if (refusal?.kind === 'refused') {
+      // The registry's sentences reach the browser after the page: without
+      // them the first refusal read "Kunde inte hantera fakturan. Försök
+      // igen." instead of what is missing (the company's address, say).
+      await loadErrorTexts()
       toast({
         title: tShell('toast_cannot_send_title'),
         description: getErrorMessage({ error: { code: refusal.code } }, { locale, context: 'invoice' }),
@@ -3355,6 +3360,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   }
 
   function onInvalidSubmit(errs: FieldErrors<FormData>) {
+    // Which fields refused, for whoever looks into a click that seems to do
+    // nothing: field names only, never their values.
+    console.warn('[invoice-editor] the form refused the submit', { nextStep: nextStep.kind, fields: Object.keys(errs) })
     if (nextStep.kind !== 'ready') {
       focusStep(nextStep)
       return
@@ -3396,6 +3404,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     else if (errs.invoice_date) focusSettingsField('invoice_date')
     else if (errs.valid_until) focusSettingsField('valid_until')
     else if (errs.due_date) focusSettingsField('due_date')
+    // A field none of the cases above points at: say so rather than leave a
+    // click that does nothing.
+    else toast({ title: tShell('toast_cannot_send_title'), description: tShell('toast_invalid_other'), variant: 'destructive' })
   }
 
   // "Spara som utkast": save an unnumbered draft (save_as_draft) without the

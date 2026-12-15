@@ -26836,6 +26836,7 @@
     "skattekonto_title": "The tax account arrives when the connection opens",
     "skattekonto_body": "The Skatteverket connection opens when Bokföring.ai launches. Until then, you can import a statement from the tax account as a file.",
     "skattekonto_action": "Import statement",
+    "skattekonto_imported": "Showing the account events from the file you imported. Balance and sync come with the Skatteverket connection, which opens when Bokföring.ai launches.",
     "agi": "Sending the employer return directly opens when Bokföring.ai launches. Until then, download the AGI file and file it on Skatteverket's website.",
     "migration": "The direct move from {provider} opens when Bokföring.ai launches. Until then, export an SIE4 file from {provider} and import it here.",
     "migration_action": "Upload SIE file",
@@ -26844,6 +26845,8 @@
     "collections": "Reminders and debt collection through our partner open when Bokföring.ai launches.",
     "row": "Opens at launch",
     "mail": "Sending by email opens when Bokföring.ai launches.",
-    "mail_invoice": "Sending by email opens when Bokföring.ai launches. Until then, download the PDF, send it yourself and choose Mark as sent."
+    "mail_invoice": "Sending by email opens when Bokföring.ai launches. Until then, download the PDF, send it yourself and choose Mark as sent.",
+    "inbox_mail": "The company's inbox address opens when Bokföring.ai launches. Until then, upload receipts and invoices here.",
+    "inbox_mail_short": "The inbox address opens when Bokföring.ai launches."
   }
 }

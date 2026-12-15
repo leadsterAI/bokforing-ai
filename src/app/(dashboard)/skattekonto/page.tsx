@@ -128,9 +128,12 @@ export default function SkattekontoPage() {
   const errorLocale = useLocale() as ErrorLocale
   const tStart = useTranslations('start_cards')
   const tLaunch = useTranslations('launch')
-  // Without a Skatteverket connection to offer (lib/launch) every read here
-  // answers 503: the page says when it comes and offers the file import.
+  // Without a Skatteverket connection to offer (lib/launch) the page says
+  // when it comes and offers the file import; the rows a statement file
+  // brought in are listed and booked as usual (the dispatcher keeps those
+  // routes open), with no saldo, status or sync, which would answer 503.
   const launch = useLaunchAvailability()
+  const skvClosed = launch?.skatteverket === false
   const hasSkvCapability = useCapability(CAPABILITY.skatteverket)
   const [showPayment, setShowPayment] = useState(false)
   // Betala via banken is offered where bank payments are switched on for the
@@ -184,7 +187,7 @@ export default function SkattekontoPage() {
   const [bookTarget, setBookTarget] = useState<SkattekontoTransactionWithSuggestion | null>(
     null,
   )
-  const [notConnected, setNotConnected] = useState(false)
+  const [notConnected, setNotConnected] = useState(skvClosed)
   const [loadError, setLoadError] = useState(false)
   // Open rows a verifikat already holds (imported history, PH 171), linked
   // in one action from the page's attention line.
@@ -230,6 +233,18 @@ export default function SkattekontoPage() {
   const reload = useCallback(async () => {
     setLoading(true)
     setLoadError(false)
+    if (skvClosed) {
+      setNotConnected(true)
+      try {
+        const txRes = await fetch('/api/extensions/ext/skatteverket/skattekonto/transaktioner?include_ignored=1')
+        if (txRes.ok) setTx(((await txRes.json()) as TransaktionerEnvelope).data)
+      } catch {
+        // Unread: the launch card and its file import stay.
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
     // /skattekonto/saldo answers 200 for a token flagged needs_reconsent (it
     // keeps the stale snapshot visible on purpose), so nothing in the payload
     // below reveals a dead session. Probe /status for it. Any failure just
@@ -300,7 +315,7 @@ export default function SkattekontoPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [skvClosed])
 
   useEffect(() => {
     void reload()
@@ -729,7 +744,7 @@ export default function SkattekontoPage() {
   const showReconnect = needsReconnect || reconnectMessage !== null
   const reconnectBody = reconnectMessage ?? t('attn_reconnect_body')
 
-  if (launch?.skatteverket === false) {
+  if (skvClosed && !hasLocalRows) {
     return (
       <div className="space-y-8">
         <PageHeader title="Skattekonto" help={helpNode} />
@@ -852,6 +867,10 @@ export default function SkattekontoPage() {
             {t('ledger_attn_body', { count: ledgerProposals ?? 0, skattekonto: skattekontoAccount })}
           </AttnLine>
         )
+      ) : notConnected && skvClosed ? (
+        // The same rows while the connection is not offered yet: a fact, not
+        // a task, so the blue glyph and no connect action.
+        <AttnLine tone="info">{tLaunch('skattekonto_imported')}</AttnLine>
       ) : notConnected ? (
         // File-imported rows without a connection: no saldo to show, but the
         // booking/matching flows below work on the local table. One ochre

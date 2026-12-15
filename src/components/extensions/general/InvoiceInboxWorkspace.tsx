@@ -123,6 +123,7 @@ import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
 import { parseAmountInput } from '@/lib/money'
 import { lineBalance } from '@/lib/bookkeeping/line-balance'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * A failure whose message is already the sentence to show the user, resolved
@@ -456,6 +457,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const tNav = useTranslations('nav')
   const tStart = useTranslations('start_cards')
   const tCommon = useTranslations('common')
+  const tLaunch = useTranslations('launch')
+  const inboxMailClosed = useLaunchAvailability()?.inboxMail === false
   const locale = useLocale()
   const companyContext = useCompanyOptional()
   const companyId = companyContext?.company?.id ?? null
@@ -617,6 +620,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   }, [])
 
   const fetchInboxAddress = useCallback(async () => {
+    // No inbound mail domain on this installation yet (lib/launch): there is
+    // no address to read or make, and the header says when mailing in opens.
+    if (inboxMailClosed) {
+      setInboxAddress(null)
+      setAddressLoadFailed(false)
+      return
+    }
     try {
       const res = await fetch('/api/extensions/ext/invoice-inbox/inbox/address')
       if (res.ok) {
@@ -637,7 +647,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     } catch {
       setAddressLoadFailed(true)
     }
-  }, [])
+  }, [inboxMailClosed])
 
   useEffect(() => {
     fetchItems()
@@ -1518,6 +1528,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   : t('sources_many', { count: sourceCount })}
               <ChevronDownIcon className="h-3 w-3 opacity-60" />
             </Button>
+          ) : inboxMailClosed ? (
+            <div role="status" className="min-w-0">
+              <AttnLine tone="info">{tLaunch('inbox_mail_short')}</AttnLine>
+            </div>
           ) : addressLoadFailed ? (
             // We do not know whether an address exists, so we offer a retry
             // rather than an activate button that would rotate a live address.
@@ -1976,7 +1990,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               onUploadClick={() => fileInputRef.current?.click()}
               // Only offer activation when we know there is nothing to retire:
               // a failed address read is not a "you have no address yet".
-              onActivateInbox={inboxAddress || addressLoadFailed ? null : handleRotateAddress}
+              onActivateInbox={inboxAddress || addressLoadFailed || inboxMailClosed ? null : handleRotateAddress}
               isActivating={isRotating}
             />
           )}

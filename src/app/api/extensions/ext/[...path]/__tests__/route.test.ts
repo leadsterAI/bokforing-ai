@@ -290,6 +290,55 @@ describe('Extension Catch-All Route', () => {
     }
   })
 
+  // A skattekonto statement read in from a file lives in the company's own
+  // table: listing, booking, matching and ignoring those rows needs no
+  // Skatteverket, so they stay open with the integration switched off.
+  it('keeps the skattekonto rows read from a file open while Skatteverket is switched off', async () => {
+    vi.stubEnv('SKATTEVERKET_ENABLED', '')
+    const list = vi.fn().mockResolvedValue(NextResponse.json({ data: { booked: [] } }))
+    const book = vi.fn().mockResolvedValue(NextResponse.json({ data: { ok: true } }))
+    const sync = vi.fn()
+    extensionRegistry.register({
+      id: 'skatteverket',
+      name: 'Skatteverket',
+      version: '1.0.0',
+      apiRoutes: [
+        { method: 'GET', path: '/skattekonto/transaktioner', handler: list },
+        { method: 'POST', path: '/skattekonto/transaktioner/:id/bokfor', handler: book },
+        { method: 'POST', path: '/skattekonto/sync', handler: sync },
+      ],
+    })
+    const { supabase } = createQueuedMockSupabase()
+    supabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null })
+    mockCreateClient.mockResolvedValue(supabase as never)
+
+    try {
+      const listed = await GET(
+        createMockRequest('/api/extensions/ext/skatteverket/skattekonto/transaktioner'),
+        createPathParams(['skatteverket', 'skattekonto', 'transaktioner']),
+      )
+      expect(listed.status).toBe(200)
+      expect(list).toHaveBeenCalled()
+
+      const booked = await POST(
+        createMockRequest('/api/extensions/ext/skatteverket/skattekonto/transaktioner/row-1/bokfor', { method: 'POST', body: {} }),
+        createPathParams(['skatteverket', 'skattekonto', 'transaktioner', 'row-1', 'bokfor']),
+      )
+      expect(booked.status).toBe(200)
+      expect(book).toHaveBeenCalled()
+
+      // Anything that talks to Skatteverket still answers the disabled envelope.
+      const synced = await POST(
+        createMockRequest('/api/extensions/ext/skatteverket/skattekonto/sync', { method: 'POST', body: {} }),
+        createPathParams(['skatteverket', 'skattekonto', 'sync']),
+      )
+      expect(synced.status).toBe(503)
+      expect(sync).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('declares the charset on the error envelope it rebuilds with a requestId', async () => {
     const handler = vi.fn().mockResolvedValue(
       NextResponse.json({ error: { code: 'NOT_FOUND', message: 'Hittades inte' } }, { status: 404 })

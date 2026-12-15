@@ -35,6 +35,7 @@ import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { DoorMark } from './door-icon'
 import { useKivraActivation, type KivraActivationEvent, type KivraAsk, type KivraMoment } from './use-kivra-activation'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 type AddressState =
   | { status: 'loading' }
@@ -174,6 +175,7 @@ function MailboxRow({
 function IntakeAddressRow() {
   const t = useTranslations('inkorg')
   const tCommon = useTranslations('common')
+  const tLaunch = useTranslations('launch')
   const locale = useLocale()
   const { toast } = useToast()
   const { dialogProps, confirm } = useDestructiveConfirm()
@@ -181,8 +183,12 @@ function IntakeAddressRow() {
   const [copy, setCopy] = useState<AddressCopyState>('idle')
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  // No inbound mail domain on this installation yet (lib/launch): no address
+  // to read or make; the row says when mailing in opens.
+  const closed = useLaunchAvailability()?.inboxMail === false
 
   const load = useCallback(async () => {
+    if (closed) return
     try {
       const res = await fetch('/api/extensions/ext/invoice-inbox/inbox/address')
       if (res.ok) {
@@ -206,7 +212,7 @@ function IntakeAddressRow() {
     } catch {
       setState({ status: 'failed' })
     }
-  }, [])
+  }, [closed])
 
   useEffect(() => {
     void load()
@@ -285,6 +291,9 @@ function IntakeAddressRow() {
     await load()
   }
 
+  if (closed) {
+    return <MailboxRow door="intake_email" muted detail={tLaunch('inbox_mail')} />
+  }
   if (state.status === 'loading') {
     return (
       <MailboxRow door="intake_email" detail={<Skeleton className="mt-1 h-4 w-48 rounded-sm" />} />

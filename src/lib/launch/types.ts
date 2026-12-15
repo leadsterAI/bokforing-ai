@@ -30,4 +30,9 @@ export interface LaunchAvailability {
    * through /api/auth/email-hook, so one answer covers both.
    */
   mail: boolean
+  /**
+   * Receiving underlag by e-mail at the company's own address (Mejla in
+   * underlag): an inbound mail domain, RESEND_INBOUND_DOMAIN.
+   */
+  inboxMail: boolean
 }

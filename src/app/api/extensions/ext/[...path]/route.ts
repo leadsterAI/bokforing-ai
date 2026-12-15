@@ -131,10 +131,34 @@ export const maxDuration = 800
  * client still renders the enabled flow). UI panels detect the 503 by
  * response code, not by reading the flag directly.
  */
-const EXTENSION_FEATURE_FLAGS: Record<string, { envVar: string; disabledMessage: string }> = {
+const EXTENSION_FEATURE_FLAGS: Record<
+  string,
+  {
+    envVar: string
+    disabledMessage: string
+    /**
+     * Routes that stay open with the flag off: they read and book only what
+     * the company's own tables hold, never the integration. A skattekonto
+     * statement read in from a file (POST /api/import/skattekonto-file) lands
+     * in skattekonto_transactions, and these list, book, match and ignore
+     * those rows, so the file import is a whole way while the connection is
+     * not offered (lib/launch).
+     */
+    localRoutes?: ReadonlyArray<{ method: string; path: string }>
+  }
+> = {
   skatteverket: {
     envVar: 'SKATTEVERKET_ENABLED',
     disabledMessage: 'Skatteverket-integrationen är inte aktiverad i denna miljö.',
+    localRoutes: [
+      { method: 'GET', path: '/skattekonto/transaktioner' },
+      { method: 'POST', path: '/skattekonto/transaktioner/bokfor-batch' },
+      { method: 'POST', path: '/skattekonto/transaktioner/:id/bokfor' },
+      { method: 'GET', path: '/skattekonto/transaktioner/:id/match-candidates' },
+      { method: 'POST', path: '/skattekonto/transaktioner/group-match-candidates' },
+      { method: 'POST', path: '/skattekonto/transaktioner/:id/match' },
+      { method: 'PATCH', path: '/skattekonto/transaktioner/:id/ignore' },
+    ],
   },
 }
 
@@ -229,7 +253,11 @@ async function dispatchRequest(
   // The frontend (SkatteverketPanel, AGIPanel) inspects the 503 + code to
   // render an "extension disabled" empty state.
   const flag = EXTENSION_FEATURE_FLAGS[extensionId]
-  if (flag && process.env[flag.envVar] !== 'true') {
+  if (
+    flag &&
+    process.env[flag.envVar] !== 'true' &&
+    !flag.localRoutes?.some((r) => r.method === method && matchPath(r.path, routePath) !== null)
+  ) {
     return decorateResponse(
       NextResponse.json(
         { error: flag.disabledMessage, code: 'EXTENSION_DISABLED' },

@@ -30,5 +30,6 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
       briox: true,
     },
     mail,
+    inboxMail: !!env.RESEND_INBOUND_DOMAIN,
   }
 }

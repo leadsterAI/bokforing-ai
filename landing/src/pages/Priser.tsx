@@ -49,6 +49,8 @@ const NOT_HERE = 'Finns inte här än'
 /** Where the figures are made here but the filing is done on Skatteverket's or Bolagsverket's own site. */
 const FILING_NOT_HERE = 'Inlämningen finns inte här än'
 const BANK_NOTE = 'Bankkopplingen finns inte här än. Till dess läser ni in kontoutdrag som fil.'
+const PEPPOL_IN_NOTE = 'E-faktura via Peppol finns inte här än. Till dess tar ni emot leverantörsfakturor som pdf och laddar upp dem under Dokument › Inkommande.'
+const PEPPOL_OUT_NOTE = 'E-faktura via Peppol finns inte här än. Till dess skickar ni fakturan som pdf.'
 const BANKID_LOGIN_NOTE = 'Inloggning med BankID finns inte här än. Till dess loggar ni in med e-post och lösenord, med tvåstegsverifiering om ni vill.'
 
 // ---------------------------------------------------------------------------
@@ -152,7 +154,7 @@ const COMPANY_TOP: TopRow[] = [
         key="a"
         center
         intro="Allt i Open, och:"
-        items={[['Bankkoppling via PSD2', NOT_HERE], ['Betala via banken', NOT_HERE], 'AI-kontering med motivering', 'Kvittojakten', ['Momsdeklarationen', FILING_NOT_HERE], 'Prioriterad support']}
+        items={[['Bankkoppling via PSD2', NOT_HERE], ['Betala via banken', NOT_HERE], 'AI-kontering med motivering', ['Kvittojakten', NOT_HERE], ['Momsdeklarationen', FILING_NOT_HERE], ['Prioriterad support', NOT_HERE]]}
       />,
       <KeyList
         key="b"
@@ -177,11 +179,11 @@ const COMPANY_TOP: TopRow[] = [
       </>
     ),
     cells: [
-      <Marks key="1" items={['Kivra', 'Billo', 'Google Drive', 'Dropbox']} extra={['BankID finns inte här än']} />,
+      <Marks key="1" items={['Google Drive', 'Dropbox']} extra={['BankID, Kivra och Billo finns inte här än']} />,
       <Marks
         key="2"
-        items={['Stripe', 'Shopify', 'WooCommerce', 'Zettle', 'Gmail', 'Kivra', 'Billo', 'WhatsApp']}
-        extra={['Banken och Skatteverket finns inte här än']}
+        items={['Shopify', 'WooCommerce']}
+        extra={['Banken, Skatteverket, Stripe, Zettle, Gmail, Kivra, Billo och WhatsApp finns inte här än']}
       />,
       <p key="3" className="text-[12.5px] leading-[1.45] text-muted">Allt i Auto</p>,
     ],
@@ -205,18 +207,22 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Fakturering',
+        desc: 'E-postutskick finns inte här än. Till dess laddar ni ner pdf:en, skickar den själva och väljer Markera som skickad.',
+        notHere: 'E-postutskick finns inte här än',
         cells: [{ v: '25 mejl i månaden', note: 'Fakturor, påminnelser och lönebesked delar på mejlen. Efter det laddar ni ner PDF:en och skickar den själva. Auto har ingen gräns.' }, true, true],
       },
       { name: 'Offerter', desc: 'Blir en faktura när kunden säger ja.', cells: all(3) },
       { name: 'Proformafaktura och följesedel', desc: 'Proforman blir en riktig faktura när kunden godkänner den.', cells: all(3) },
       {
         name: 'Ta emot e-faktura via Peppol',
-        desc: 'Leverantörerna skickar fakturan till ert organisationsnummer. Del av Peppol-tillägget, 49 kr i månaden.',
+        desc: PEPPOL_IN_NOTE,
+        notHere: NOT_HERE,
         cells: [false, { v: 'Tillägg', note: 'Ingår i Peppol-tillägget, 49 kr/mån.' }, { v: 'Tillägg', note: 'Ingår i Peppol-tillägget, 49 kr/mån.' }],
       },
       {
         name: 'Skicka e-faktura via Peppol',
-        desc: 'Del av Peppol-tillägget, 49 kr i månaden. Därefter kostar varje e-faktura 2 kr.',
+        desc: PEPPOL_OUT_NOTE,
+        notHere: NOT_HERE,
         cells: [
           false,
           { v: 'Tillägg, 10 i månaden', note: 'Ingår i Peppol-tillägget, 49 kr/mån. Fler än 10 kostar 2 kr styck.' },
@@ -225,7 +231,8 @@ const COMPANY_GROUPS: Group[] = [
       },
       {
         name: 'Faktura till Kivra eller Billo',
-        desc: 'Fakturan hamnar i kundens digitala brevlåda. Till Kivra kostar det 3 kr per faktura, till Billo ingenting.',
+        desc: 'Fakturor till Kivra och Billo finns inte här än. Till dess skickar ni fakturan som pdf.',
+        notHere: NOT_HERE,
         cells: ['till Billo', true, true],
       },
       { name: 'Inbetalningar matchas automatiskt', cells: [false, true, true] },
@@ -242,14 +249,15 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Vi läser av underlagen',
-        desc: 'AI:n läser av leverantör, belopp, moms och rader. Hur många underlag som helst, inget pris per styck.',
+        desc: 'Automatisk avläsning av underlag finns inte här än. Till dess fyller ni i fälten själva, eller låter er egen agent läsa underlaget.',
+        notHere: NOT_HERE,
         cells: [false, 'Obegränsat', 'Obegränsat'],
       },
       { name: 'Er agent läser underlagen', desc: 'Er agent läser av underlaget och skickar in fälten via API eller MCP, gratis.', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
-      { name: 'Egen inkorgsadress', desc: 'Mejla in underlagen, så läser AI:n av dem.', cells: [false, true, true] },
-      { name: 'Kvittojakten', desc: 'Koppla Gmail och tryck på Leta. Kvittot föreslås till rätt köp.', cells: [false, true, true] },
-      { name: 'Kvitton via WhatsApp', desc: 'Koppla mobilen en gång. Sedan fotar du och skickar.', cells: [false, true, true] },
-      { name: 'Brevlådan hos Kivra och Billo', desc: 'Fakturor och brev till bolagets digitala brevlåda kommer in av sig själva, utan kostnad.', cells: all(3) },
+      { name: 'Egen inkorgsadress', desc: 'Bolagets inkorgsadress finns inte här än. Till dess laddar ni upp kvitton och fakturor här.', notHere: NOT_HERE, cells: [false, true, true] },
+      { name: 'Kvittojakten', desc: 'Kopplingen till Gmail finns inte här än. Till dess laddar ni upp kvittona själva.', notHere: NOT_HERE, cells: [false, true, true] },
+      { name: 'Kvitton via WhatsApp', desc: 'Kopplingen till WhatsApp finns inte här än. Till dess fotar ni kvittot med mobilen och laddar upp det under Dokument › Inkommande.', notHere: NOT_HERE, cells: [false, true, true] },
+      { name: 'Brevlådan hos Kivra och Billo', desc: 'Kivra och Billo finns inte här än. Till dess laddar ni upp det som kommer dit under Dokument › Inkommande.', notHere: NOT_HERE, cells: all(3) },
       { name: 'Köp som saknar underlag', desc: 'Listas, och för vanliga leverantörer med en länk dit fakturan finns.', cells: [false, true, true] },
       { name: 'Ladda upp kvitton själv', cells: all(3) },
       { name: 'Attest', desc: 'Fakturan måste godkännas innan den kan markeras som betald.', cells: all(3) },
@@ -288,7 +296,7 @@ const COMPANY_GROUPS: Group[] = [
       { name: 'Valutakonton', desc: 'Med kurser från Riksbanken.', cells: all(3) },
       { name: 'Import av bankfiler', cells: all(3) },
       { name: 'Bankavstämning', cells: ['manuell', true, true] },
-      { name: 'Stripe', desc: 'Utbetalningar och avgifter bokförs, resten går till granskning.', cells: [false, true, true] },
+      { name: 'Stripe', desc: 'Betallänkar och Stripe finns inte här än.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Shopify och WooCommerce', desc: 'Betalda ordrar och återbetalningar kommer in per butik och betalsätt.', cells: [false, true, true] },
     ],
   },
@@ -309,10 +317,11 @@ const COMPANY_GROUPS: Group[] = [
       { name: 'AGI till Skatteverket', desc: 'Räknas fram här. Att skicka AGI direkt härifrån går inte än, så till dess laddar ni ner AGI-filen och lämnar in den på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: ['underlag, ni lämnar in', true, true] },
       { name: 'Ersättningar och förmåner', desc: 'Milersättning, traktamente och friskvård.', cells: all(3) },
       { name: 'Semesterskuld', desc: 'Räknas löpande och stängs när semesteråret är slut.', cells: all(3) },
-      { name: 'Lönebesked med e-post', cells: ['Ingår i de 25 mejlen', true, true] },
+      { name: 'Lönebesked med e-post', desc: 'E-postutskick finns inte här än. Till dess laddar ni ner lönebeskeden som pdf.', notHere: NOT_HERE, cells: ['Ingår i de 25 mejlen', true, true] },
       {
         name: 'Lönebesked till Kivra eller Billo',
-        desc: 'Till den anställdes digitala brevlåda, och med e-post till den som inte har någon. 3 kr per lönebesked till Kivra, inget till Billo.',
+        desc: 'Kivra och Billo finns inte här än. Till dess laddar ni ner lönebeskeden som pdf.',
+        notHere: NOT_HERE,
         cells: [false, true, true],
       },
     ],
@@ -401,17 +410,17 @@ const COMPANY_GROUPS: Group[] = [
     title: 'Support',
     rows: [
       { name: 'Community', desc: 'Öppen för alla.', cells: all(3) },
-      { name: 'Prioriterad support', cells: [false, true, true] },
+      { name: 'Prioriterad support', desc: 'Supporten i appen finns inte här än.', notHere: NOT_HERE, cells: [false, true, true] },
     ],
   },
 ]
 
 const EXTRAS: [string, string, string?][] = [
-  ['Underlag som vi läser av, hur många som helst', '0 kr'],
+  ['Underlag som vi läser av, hur många som helst', '0 kr', NOT_HERE],
   ['Underlag som er egen agent läser av', '0 kr'],
-  ['Peppol-tillägget, med 10 skickade e-fakturor i månaden', '49 kr i månaden'],
-  ['Varje skickad e-faktura utöver 10', '2 kr st'],
-  ['Faktura eller lönebesked till Kivra', '3 kr st'],
+  ['Peppol-tillägget, med 10 skickade e-fakturor i månaden', '49 kr i månaden', NOT_HERE],
+  ['Varje skickad e-faktura utöver 10', '2 kr st', NOT_HERE],
+  ['Faktura eller lönebesked till Kivra', '3 kr st', NOT_HERE],
   ['Betalning via banken', '2 kr st', NOT_HERE],
   ['Varje BankID-signering utöver 3', '10 kr st', NOT_HERE],
   ['Fler bankkonton', '20 kr st i månaden', NOT_HERE],
@@ -575,10 +584,10 @@ const CLIENT_GROUPS: Group[] = [
     rows: [
       { name: 'Bankkoppling', desc: BANK_NOTE, notHere: NOT_HERE, cells: ['2 konton', false, 'Offert'] },
       { name: 'AI-kontering och kvittojakt', cells: all(3) },
-      { name: 'Underlag som vi läser av', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
+      { name: 'Underlag som vi läser av', notHere: NOT_HERE, cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Underlag som er egen agent läser', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
-      { name: 'Skicka e-faktura via Peppol', cells: ['Tillägg, 10 i månaden', false, 'Offert'] },
-      { name: 'Ta emot e-faktura via Peppol', cells: ['Tillägg', false, true] },
+      { name: 'Skicka e-faktura via Peppol', desc: PEPPOL_OUT_NOTE, notHere: NOT_HERE, cells: ['Tillägg, 10 i månaden', false, 'Offert'] },
+      { name: 'Ta emot e-faktura via Peppol', desc: PEPPOL_IN_NOTE, notHere: NOT_HERE, cells: ['Tillägg', false, true] },
       { name: 'Betala via banken', notHere: NOT_HERE, cells: ['10 i månaden', false, 'Offert'] },
       { name: 'Signera dokument med BankID', notHere: NOT_HERE, cells: ['3 dokument ingår', false, 'Offert'] },
       { name: 'Moms och AGI till Skatteverket', desc: 'Räknas fram här. Kopplingen till Skatteverket finns inte här än, så till dess lämnar ni in på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: [true, false, true] },
@@ -593,8 +602,8 @@ const CLIENT_GROUPS: Group[] = [
   {
     title: 'Kan tillkomma',
     rows: [
-      { name: 'E-faktura via Peppol, per klient', cells: ['49 kr i månaden', false, 'Offert'] },
-      { name: 'Fler skickade e-fakturor än som ingår', cells: ['2 kr styck', false, 'Offert'] },
+      { name: 'E-faktura via Peppol, per klient', notHere: NOT_HERE, cells: ['49 kr i månaden', false, 'Offert'] },
+      { name: 'Fler skickade e-fakturor än som ingår', notHere: NOT_HERE, cells: ['2 kr styck', false, 'Offert'] },
       { name: 'Fler betalningar än som ingår', notHere: NOT_HERE, cells: ['2 kr styck', false, 'Offert'] },
       { name: 'Fler signerade dokument än som ingår', notHere: NOT_HERE, cells: ['10 kr styck', false, 'Offert'] },
       { name: 'Fler bankkonton', notHere: NOT_HERE, cells: ['20 kr per konto och månad', false, 'Offert'] },
@@ -874,12 +883,14 @@ function Matrix({
                 </th>
               </tr>
               {g.rows.map((r) => (
+                // The hint belongs to its own row (group/row): the per-client list sits in a <details> that is
+                // a group too, and a plain group-hover there lit every row's hint at once.
                 <tr key={r.name} hidden={!isOpen && same(r)} className={`border-t border-line/70 ${rowCls}`}>
-                  <th className={`group relative px-3 py-3 text-left font-normal max-md:w-[148px] max-md:hyphens-auto sm:px-6 ${stick}`}>
+                  <th className={`group/row relative px-3 py-3 text-left font-normal max-md:w-[148px] max-md:hyphens-auto sm:px-6 ${stick}`}>
                     <span className="block text-[14px] leading-[1.4]">{r.name}</span>
-                    {r.notHere && <span className="mt-0.5 block text-[12px] font-medium leading-[1.35] text-muted">{r.notHere}</span>}
+                    {r.notHere && <span className="mt-0.5 block text-pretty text-[12px] font-medium leading-[1.35] text-muted">{r.notHere}</span>}
                     {r.desc && (
-                      <span className="pointer-events-none absolute bottom-full left-4 z-30 mb-1 w-max max-w-[300px] rounded-[10px] border border-line bg-white px-3 py-2 text-[12.5px] leading-[1.45] text-muted opacity-0 shadow-[0_1px_0_rgb(15_16_17/0.04),0_24px_60px_-24px_rgb(15_16_17/0.22)] transition-opacity duration-150 group-hover:opacity-100 sm:left-6">
+                      <span className="pointer-events-none absolute bottom-full left-4 z-30 mb-1 w-max max-w-[300px] rounded-[10px] border border-line bg-white px-3 py-2 text-[12.5px] leading-[1.45] text-muted opacity-0 shadow-[0_1px_0_rgb(15_16_17/0.04),0_24px_60px_-24px_rgb(15_16_17/0.22)] transition-opacity duration-150 group-hover/row:opacity-100 sm:left-6">
                         {r.desc}
                       </span>
                     )}

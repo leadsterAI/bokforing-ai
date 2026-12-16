@@ -399,10 +399,10 @@ export const BODIES: Record<string, GuideBody> = {
     related: ['flytta-fran-fortnox', 'flytta-fran-bokio', 'flytta-fran-visma-eller-sie'],
   },
   'kvitton-och-underlag': {
-    needs: ['Kvitton och fakturor som PDF eller foto', 'Abonnemang, för inkorgsadressen och WhatsApp'],
+    needs: ['Kvitton och fakturor som PDF eller foto'],
     blocks: [
       {
-        p: 'Allt kommer in på ett och samma ställe, **Dokument › Inkommande**. Där läses det av och paras ihop med bankraden det hör till.',
+        p: 'Allt kommer in på ett och samma ställe, **Dokument › Inkommande**, och där kopplar ni det till bankraden det hör till.',
       },
       { h: 'Ladda upp' },
       {
@@ -413,29 +413,15 @@ export const BODIES: Record<string, GuideBody> = {
       {
         p: 'PDF och bilder går bra, upp till 10 MB per fil. På mobilen fungerar samma sida i webbläsaren, och där kan ni fota kvittot direkt.',
       },
-      { h: 'Skicka med mejl' },
+      { h: 'Mejl, WhatsApp och Kivra' },
       {
-        ol: [
-          '**Lägg till brevlåda.** På raden **Inkorgsadress** står bolagets egen adress. Tryck **Kopiera**, eller **Skapa adress** om den inte finns än.',
-          '**Mejla eller vidarebefordra** kvitton och fakturor dit. Ange gärna adressen som fakturamottagare hos leverantörerna.',
-        ],
-      },
-      {
-        p: 'Med **+lev** före @ hamnar mejlet bland leverantörsfakturorna, och med **+ver** bland övriga underlag. Ett mejl utan bilaga, som ett kvitto från en app, sparas som underlag i sig.',
-      },
-      { h: 'Via WhatsApp eller Kivra' },
-      {
-        ul: [
-          '**WhatsApp:** under **Lägg till brevlåda** trycker ni **Koppla** på WhatsApp-raden och följer stegen. Sedan skickar ni bilder och PDF:er i chatten.',
-          '**Kivra:** tryck **Anslut** på Kivra-raden och aktivera bokföring.ai i Kivra. Fakturor till företagets Kivra hämtas sedan av sig själva.',
-        ],
+        p: 'Bolagets inkorgsadress, WhatsApp och Kivra finns inte här än, och inte heller automatisk avläsning. Till dess laddar ni upp kvitton och fakturor här och fyller i beloppet och kontot själva, eller låter er egen agent läsa dem.',
       },
     ],
     tips: [
       '**Behöver dig** visar det som väntar på ett svar från er, till exempel vem som betalade.',
       '**Saknar underlag** visar köp på företagskontot som inte har något kvitto. Släpp kvittot på raden det hör till.',
       'Något som inte ska vara här tar ni bort med **Ta bort ur Inkorgen** på dokumentet. Det sparas i arkivet och finns under **Senast borttagna**.',
-      'Foton i HEIC tas emot men kan inte läsas av än. Skicka dem som JPEG eller PDF.',
       'Någon import från Google Drive finns inte. Markera filerna i mappen och dra in alla på en gång i stället.',
     ],
     related: ['godkann-forslag', 'koppla-banken', 'koppla-din-ai'],
@@ -502,7 +488,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Skicka och bokför** överst på sidan skickar fakturan med e-post; med kontantmetoden heter knappen **Skicka**. I menyn intill väljer ni andra sätt, som **Skicka som e-faktura (Peppol)**, **Kivra**, **Billo** eller **Markera som skickad och ladda ner**.',
+          '**Markera som skickad och ladda ner**, i menyn intill **Skicka och bokför**, ger er pdf:en att skicka själva och bokför fakturan. E-postutskick, e-faktura via Peppol, Kivra och Billo finns inte här än.',
           '**Bilagor** finns i rutan som kommer upp innan något skickas. Där följer en tidrapport eller specifikation med via **Bifoga filer** eller **Välj från arkivet**.',
         ],
         start: 3,
@@ -510,18 +496,14 @@ export const BODIES: Record<string, GuideBody> = {
       {
         p: 'Fakturans status, historiken och **Skapa kreditfaktura** finns sedan på fakturans egen sida.',
       },
-      { h: 'E-faktura till kommuner, regioner och företag' },
+      { h: 'Kommuner, regioner och företag som kräver e-faktura' },
       {
-        ol: [
-          '**Försäljning › Inställningar › E-faktura via Peppol.** Tryck **Beställ Peppol**. När tillägget är öppnat kan ni välja Peppol när ni skickar.',
-          '**Er referens**, eller märkningen, behöver vara ifylld. Offentliga kunder kräver en referens, och utan den kommer e-fakturan inte fram.',
-        ],
+        p: 'E-faktura via Peppol finns inte här än. Till dess skickar ni fakturan som pdf, med kundens referens ifylld under **Er referens**.',
       },
     ],
     tips: [
-      'En faktura kan få högst 10 bilagor och 25 MB totalt. Med e-post går PDF, bilder och Office-filer, men via Peppol bara PDF.',
+      'En faktura kan få högst 10 bilagor och 25 MB totalt.',
       'Dokument under **Underlag** på fakturan, som grossistens faktura för materialet, stannar hos er och följer inte med till kunden.',
-      'Har kommunen inte fått fakturan? Läs statusen under **Peppol** på fakturans sida. Står det **Levererad till mottagarens operatör** har den nått kundens system. Många kommuner tar emot på ett GLN-nummer, och det lägger ni i fältet **Peppol-id** på kunden.',
       'En felaktig faktura krediterar ni med **Skapa kreditfaktura** på fakturan, och gör sedan en ny.',
     ],
     related: ['godkann-forslag', 'kvitton-och-underlag', 'momsdeklaration'],

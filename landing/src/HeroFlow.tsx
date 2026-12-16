@@ -46,7 +46,7 @@ const SOURCES: Row[] = [
   {
     group: 1,
     name: 'Bolagsverket',
-    status: 'Bolagsuppgifter · vid start',
+    status: 'Årsredovisningen på papper',
     icon: (
       <IconBox bg="#fff" fg="#1d4f91" ring>
         <svg {...svg}><rect x="3.2" y="2" width="9.6" height="12" rx="1.4" /><path d="M5.6 5.4h4.8M5.6 8h4.8M5.6 10.6h2.6" /></svg>

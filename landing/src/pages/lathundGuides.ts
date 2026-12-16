@@ -84,7 +84,7 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Få in kvitton och fakturor',
     time: '2 minuter',
-    text: 'Ladda upp filer, mejla in dem eller skicka en bild på WhatsApp. Underlagen samlas under Dokument › Inkommande och paras ihop med bankraderna.',
+    text: 'Ladda upp filer eller fota kvittot med mobilen. Underlagen samlas under Dokument › Inkommande, där ni kopplar dem till bankraderna.',
   },
   {
     id: 'godkann-forslag',
@@ -98,7 +98,7 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Skicka en faktura',
     time: '3 minuter',
-    text: 'Välj kund, lägg till rader och skicka, med e-post eller som e-faktura. En tidrapport eller annan bilaga kan följa med när ni skickar.',
+    text: 'Välj kund och lägg till rader. Fakturan laddar ni ner som pdf och skickar själva, eftersom e-postutskick inte finns här än.',
   },
   {
     id: 'momsdeklaration',

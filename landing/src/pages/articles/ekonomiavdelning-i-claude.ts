@@ -7,7 +7,7 @@ const body: Block[] = [
   {
     ul: [
       'En betald Claude-plan, Pro eller högre. Schemalagda uppgifter finns inte i gratisplanen.',
-      'Ett svenskt bolag i bokföring.ai med banken kopplad. Bankkopplingen ingår i Auto, som är gratis i 30 dagar.',
+      'Ett svenskt bolag i bokföring.ai med bankens kontoutdrag inlästa. Bankkopplingen finns inte här än, så raderna kommer från en fil.',
       'Mejlkorgen där kvittona hamnar, kopplad till Claude.',
     ],
   },
@@ -20,7 +20,7 @@ const body: Block[] = [
       'Koppla också din mejlkorg bland Claudes egna kopplingar.',
     ],
   },
-  { p: 'Är bolaget nytt hos oss börjar du med den här prompten. I slutet får du länkar för att koppla banken och Skatteverket. Koppla åtminstone banken, för bokföraren arbetar utifrån den.' },
+  { p: 'Är bolaget nytt hos oss börjar du med den här prompten. Läs sedan in åtminstone bankens kontoutdrag, för bokföraren arbetar utifrån bankraderna.' },
   { prompt: 'Ladda skillen onboarding från bokföring.ai och följ den för att lägga upp mitt bolag. Utgå från det du redan vet om mig och bolaget och fråga bara efter det som saknas. Håll det kort.' },
   { p: 'Berätta sedan om bolaget. Uppgifterna sparas i bokföring.ai och inte i chatten, så att alla roller kan läsa dem.' },
   { prompt: 'Ladda skillen company-facts-import från bokföring.ai och följ den. Spara det du vet om mitt bolag, men visa mig listan innan något sparas.' },
@@ -37,7 +37,7 @@ const body: Block[] = [
   { h3: 'Controllern' },
   { p: 'Allt som har ett sista datum: moms, lön och leverantörsfakturor. Den förbereder dem i god tid. Byt lönedagen i prompten mot er egen.' },
   { prompt: 'Du är min controller och sköter moms, lön och leverantörsfakturor. Lönedagen är den 25:e. Titta på mina nästa deadlines i bokföring.ai.\n\n- Ska momsen in inom 14 dagar: ladda quarterly-vat-review och förbered deklarationen så att jag kan granska den.\n- Är det högst 7 dagar till lönedagen: ladda payroll-monthly och förbered lönekörningen.\n- Ska arbetsgivardeklarationen in inom 7 dagar: säg vad som återstår.\n\nSedan leverantörsfakturorna. Kontrollera med bokforing_get_payments_availability om vi kan betala via banken. Kan vi det, ta de fakturor som är förfallna eller förfaller inom 10 dagar, hoppa över dem som redan ligger i en betalning och lägg resten med bokforing_prepare_payments, var och en på sitt förfallodatum. Är betalningsuppgifterna nya eller ändrade, eller ser fakturan konstig ut, lägg den inte utan skriv upp den. Kan vi inte betala via banken, lista vad som förfaller och när.\n\nMotivera allt du förbereder. Lämna, skicka, godkänn eller signera aldrig något. Börja med nästa deadline och dess datum, sedan det som behöver mitt ja. Är inget på gång, säg det på en rad. Jag är inte med medan du arbetar, så lista dina frågor i stället för att vänta.' },
-  { p: 'Lönen tar mer än ett varv: du godkänner lönekörningen som den föreslår och ber den sedan fortsätta. Skatten räknas ut av bokföring.ai, inte av Claude. Att betala leverantörer från appen kräver Auto och en bank som går att betala från. Betalningarna signerar du med BankID, och deklarationerna lämnar du alltid själv.' },
+  { p: 'Lönen tar mer än ett varv: du godkänner lönekörningen som den föreslår och ber den sedan fortsätta. Skatten räknas ut av bokföring.ai, inte av Claude. Leverantörer betalar du med en betalfil som du laddar upp och signerar i banken, och deklarationerna lämnar du alltid själv.' },
   { h: 'Steg 3: Lägg dem på schema' },
   { p: 'I Claude väljer du Scheduled i menyn till vänster, sedan New task och Set up manually. Ge uppgiften ett namn, klistra in prompten, välj hur ofta och spara. Gör det för alla tre:' },
   {

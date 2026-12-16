@@ -29,7 +29,7 @@ const body: Block[] = [
   { h3: '2. Skapa kontot och läs in' },
   {
     ol: [
-      '[Skapa ett konto](app:/register) med BankID eller e-post. Auto är gratis de första 30 dagarna.',
+      '[Skapa ett konto](app:/register) med e-post. Auto är gratis de första 30 dagarna.',
       'Gå till Bokföring, Import och flytt, SIE-fil och läs in filerna, det äldsta året först.',
       'Skapa en integrationstoken med alla läsbehörigheter i Bokio under Inställningar, API Tokens. Företags-ID står i webbadressen när bolagets översikt är öppen i Bokio.',
       'Tryck Öppna under Hämta från annat system, välj Bokio och fyll i token och företags-ID. Välj vad som ska med och starta, så hämtas kunder, leverantörer och fakturor.',
@@ -38,8 +38,8 @@ const body: Block[] = [
   },
   { p: 'Kopplingen kräver Bokio Plus, Premium eller Business. Har du Basic läser du in kunder och leverantörer från CSV i stället.' },
   { p: 'Jämför sedan de utgående saldona mot Bokio på 1930 (bank), 1510 (kundfordringar), 2440 (leverantörsskulder), 3001 (försäljning) och 6000-serien.' },
-  { h3: '3. Koppla banken och Skatteverket' },
-  { p: 'Banken kopplar du under Pengar, Inställningar, Bank med BankID, på någon minut. Skatteverket kopplas under Skatt, Inställningar, och sedan lämnas moms och AGI direkt härifrån. Stripe har en egen koppling, leverantörsfakturor som kommer med mejl tas emot i bolagets egen inkorg, och egna flöden pekar du om mot API:t. Färdiga recept finns i [Bokföring med n8n och Make](/blogg/bokforing-med-n8n-och-make).' },
+  { h3: '3. Läs in banken och skattekontot' },
+  { p: 'Bankkopplingen och kopplingen till Skatteverket finns inte här än. Till dess läser du in kontoutdraget och skattekontots händelser som filer under Bokföring, Import och flytt, och lämnar in moms och AGI på Skatteverkets webbplats. Stripe har en egen koppling, leverantörsfakturor som kommer med mejl tas emot i bolagets egen inkorg, och egna flöden pekar du om mot API:t. Färdiga recept finns i [Bokföring med n8n och Make](/blogg/bokforing-med-n8n-och-make).' },
   { h3: '4. Kör parallellt och säg upp' },
   { p: 'Hos Bokio binder du dig inte längre än perioden du har betalat, men planen förnyas om du inte säger upp den. Kör gärna båda resten av perioden, säg upp i god tid före nästa och ta en sista export av SIE4 för alla år innan du stänger. Räkenskapsinformationen ska sparas i sju år, även för åren du inte flyttade. Ta därefter bort Bokio-nyckeln, för den behövs bara för att läsa.' },
   { h: 'Det här vinner du, och det här förlorar du' },
@@ -47,7 +47,7 @@ const body: Block[] = [
   {
     ul: [
       '**REST och MCP från början.** Bygg en runway-dashboard på en eftermiddag, se [Runway och burn direkt ur bokföringen](/blogg/runway-och-burn), eller låt Claude stänga månaden genom [MCP-servern](/blogg/mcp-server-for-bokforing).',
-      '**Ett pris där allt ingår.** Bank, Skatteverket, AI-kontering och årsredovisning finns i Auto. Se [jämförelsen med Bokio](/byt/bokio).',
+      '**Ett pris där allt ingår.** AI-kontering, API och årsredovisning finns i Auto. Se [jämförelsen med Bokio](/byt/bokio).',
       '**Öppen källkod.** Hela huvudboken är licensierad under AGPL och går att läsa och köra själv.',
     ],
   },

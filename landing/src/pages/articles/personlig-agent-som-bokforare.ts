@@ -17,7 +17,7 @@ const body: Block[] = [
     ol: [
       'En personlig agent. dots kräver en betald ChatGPT-plan. Muse finns för vuxna i EU, i appen, på muse.ai och i WhatsApp.',
       'Adressen till ekonomisystemets MCP-server. Adresserna för bokföring.ai står här nedan.',
-      'För bokföring.ai: ett svenskt bolag med banken kopplad. Bankkopplingen ingår i Auto, som är gratis i 30 dagar. Priserna finns under Priser.',
+      'För bokföring.ai: ett svenskt bolag med bankens kontoutdrag inlästa, eftersom bankkopplingen inte finns här än. Priserna finns under Priser.',
     ],
   },
   { h: 'dots (OpenAI)' },
@@ -63,7 +63,7 @@ const body: Block[] = [
       'Läs skälet, inte bara beloppet. Varje förslag säger varför. Är skälet fel, avvisa förslaget och berätta för agenten vad som gäller.',
       'Låt agenten minnas i bokföringen, inte i chatten. Säg "kom ihåg det till nästa gång", så sparas det i bolagets minne i bokföring.ai. Nästa körning följer det, oavsett vilken agent som kör.',
       'Ett bolag per chatt. Har du flera bolag börjar du prompten med "Arbeta bara i bolaget" och bolagets namn.',
-      'Pengar och inlämningar stannar hos dig. Betalningar, moms och lön signerar du själv med BankID.',
+      'Pengar och inlämningar stannar hos dig. Betalningar signerar du i banken, och moms och AGI lämnar du in själv hos Skatteverket.',
       'Ta bort det du inte använder. Varje kopplad agent syns i bokföring.ai under Koppla en agent, och där kopplar du bort den.',
     ],
   },

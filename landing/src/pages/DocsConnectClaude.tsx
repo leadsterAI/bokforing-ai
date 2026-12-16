@@ -53,7 +53,7 @@ export default function DocsConnectClaude() {
         Länken öppnar claude.ai med namn och adress ifyllda. Du ser över dem och bekräftar. Länken fyller bara i rutan och ger ingen åtkomst i sig. Det finns ingen API-nyckel att hålla reda på.
       </P>
       <P>
-        <B>Du behöver inget konto hos oss än.</B> När kopplingen läggs till öppnas inloggningen direkt, och den som är ny skapar sitt konto där, med BankID eller e-post och tvåstegsverifiering.
+        <B>Du behöver inget konto hos oss än.</B> När kopplingen läggs till öppnas inloggningen direkt, och den som är ny skapar sitt konto där, med e-post och lösenord, och tvåstegsverifiering om du vill.
       </P>
       <Note>
         <B>Claude Team eller Enterprise?</B> Där är det bara organisationens ägare som lägger till kopplingar, och länken fungerar inte för andra medlemmar. Har en ägare redan lagt till {BRAND.name}: öppna Customize › Connectors i Claude, välj {BRAND.name} och klicka på Connect. Var och en loggar in med sitt eget konto, så flera personer i samma bolag kan vara inkopplade samtidigt.
@@ -85,7 +85,7 @@ export default function DocsConnectClaude() {
           <B>Rutan för kopplingen.</B> claude.ai öppnar <B>Add custom connector</B> med namn och adress ifyllda. Kontrollera adressen och gå vidare. Rutan ser själv att servern kräver inloggning och att Claude kan registrera sig automatiskt. Behåll det och klicka på <B>Add</B>. Claude Desktop visar samma ruta under Settings › Connectors.
         </li>
         <li>
-          <B>Inloggningen öppnas.</B> claude.ai ber dig koppla in och öppnar vår inloggning, med BankID eller e-post och tvåstegsverifiering. Sedan kommer sidan där du ger åtkomst. Den visar ditt bolag med allt utom <B>Godkänn</B> förvalt. Har du flera bolag visas alla, med det du har öppet i appen först. För varje bolag väljer du <B>Läsa och skriva</B>, <B>Bara läsa</B> eller <B>Ingen åtkomst</B>. Godkänn, så står kopplingen som klar och verktygen listas.
+          <B>Inloggningen öppnas.</B> claude.ai ber dig koppla in och öppnar vår inloggning, med e-post och lösenord, och tvåstegsverifiering om du vill. Sedan kommer sidan där du ger åtkomst. Den visar ditt bolag med allt utom <B>Godkänn</B> förvalt. Har du flera bolag visas alla, med det du har öppet i appen först. För varje bolag väljer du <B>Läsa och skriva</B>, <B>Bara läsa</B> eller <B>Ingen åtkomst</B>. Godkänn, så står kopplingen som klar och verktygen listas.
         </li>
         <li>
           <B>Ställ din första fråga</B>, till exempel ”Vilket bolag är jag kopplad till?”. Från och med nu gäller varje fråga det bolaget, och skrivningar väntar under <B>/pending</B> tills du bekräftar.

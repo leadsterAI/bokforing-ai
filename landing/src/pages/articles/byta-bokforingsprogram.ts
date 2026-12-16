@@ -32,13 +32,13 @@ const body: Block[] = [
   { h: 'Så går bytet till' },
   {
     ol: [
-      '**Skapa ett konto.** Med BankID eller e-post är du inne på några minuter.',
+      '**Skapa ett konto.** Med e-post är du inne på några minuter.',
       '**Hämta bokföringen.** Från Fortnox, Björn Lundén och Briox hämtar kopplingen räkenskapsåren åt dig, de tre senaste som förval. Från Spiris och Bokio tar du ut SIE4-filer och läser in dem.',
       '**Hämta registren.** Kopplingen tar med kunder, leverantörer och fakturor, som SIE4 inte bär. Spiris och Bokio kopplar du efter SIE-importen. Det gamla numret sparas på varje verifikat.',
-      '**Koppla banken.** Med BankID, på någon minut.',
+      '**Läs in banken.** Ta ut kontoutdraget som fil ur internetbanken och läs in det. Bankkopplingen finns inte här än.',
       '**Stäm av de utgående saldona.** Saldot på 1930 ska stämma med banken och med det gamla programmet, på öret.',
       '**Kör parallellt en månad.** Bokför i båda programmen under övergången. Alla gör inte det, men det är lugnande om något skulle ha gått snett i importen.',
-      '**Koppla Skatteverket.** Logga in med BankID under Skatt, Inställningar, så lämnas moms och AGI direkt härifrån.',
+      '**Moms och AGI.** Underlaget tas fram här och lämnas in på Skatteverkets webbplats, eftersom kopplingen dit inte finns här än.',
       '**Säg upp det gamla.** När en hel momsperiod har gått utan skillnader kan du stänga det gamla i lugn och ro.',
     ],
   },

@@ -86,7 +86,7 @@ Siffrorna blir aldrig bättre än bokföringen bakom dem. Finns obokförda bankr
     },
     {
       q: 'Vad krävs för att komma igång?',
-      a: 'En AI-assistent som klarar MCP, till exempel Claude Code, och ett konto hos bokföring.ai. Du loggar in med OAuth via `/mcp`, och den som saknar konto skapar ett i samma steg, med BankID eller e-post. Med en inloggning når du varje bolag där du är medlem, men flödet tar ett bolag och en momsperiod åt gången.',
+      a: 'En AI-assistent som klarar MCP, till exempel Claude Code, och ett konto hos bokföring.ai. Du loggar in med OAuth via `/mcp`, och den som saknar konto skapar ett i samma steg, med e-post. Med en inloggning når du varje bolag där du är medlem, men flödet tar ett bolag och en momsperiod åt gången.',
     },
   ],
 } satisfies EntryBody

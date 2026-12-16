@@ -33,7 +33,7 @@ const body: Block[] = [
   { h: 'Steg 3. Så läser du in allt' },
   {
     ol: [
-      '[Skapa ett konto](app:/register) med BankID eller e-post.',
+      '[Skapa ett konto](app:/register) med e-post.',
       'Fyll i uppgifterna om bolaget och räkenskapsåret.',
       'Gå till Bokföring, Import och flytt, SIE-fil. Börja med det äldsta året, se över hur kontona kopplas (välj kontoplanen från CSV-filen där) och starta importen.',
       'Under Hämta från annat system väljer du Visma och loggar in. Då hämtas kunder, leverantörer och fakturor, betalda som obetalda. Spiris lämnar bara ut dem när API:et är påslaget under Inställningar, Appar och tillägg, och på de mindre abonnemangen behövs tillägget Integration.',
@@ -51,8 +51,8 @@ const body: Block[] = [
     ],
   },
   { p: 'Stripe, Shopify, WooCommerce och Zettle har egna kopplingar, leverantörsfakturor skickas till bolagets egen inkorgsadress och banken ansluts med öppen bankdata. Har ni byggt egna integrationer pekar ni om dem mot [API:t](/docs/api).' },
-  { h: 'Steg 5. Koppla banken och Skatteverket' },
-  { p: 'Banken kopplar du under Pengar, Inställningar, Bank med BankID, på någon minut. Skatteverket finns under Skatt, Inställningar: där utser du appen till ombud och firmatecknaren signerar med BankID. Sedan lämnas moms och AGI direkt härifrån. Båda ingår i Auto, som är gratis de första 30 dagarna. Har en byrå redan ombudsbehörighet för bolaget gäller den tills den tas bort i Skatteverkets e-tjänst Ombud och behörigheter.' },
+  { h: 'Steg 5. Läs in banken och skattekontot' },
+  { p: 'Bankkopplingen och kopplingen till Skatteverket finns inte här än. Till dess läser du in kontoutdraget från banken och skattekontots händelser som filer under Bokföring, Import och flytt, och lämnar in moms och AGI på Skatteverkets webbplats, med underlaget härifrån. Hur det går till står i lathundarna om [banken](/lathund/koppla-banken) och [skattekontot](/lathund/koppla-skatteverket).' },
   { h: 'Steg 6. Kör parallellt en månad' },
   { p: 'Det räcker med en månad. Under den bokförs allt nytt här, och en gång i veckan för du in samma verifikat i Visma. När månaden är slut lägger du resultat- och balansräkningarna bredvid varandra. Titta extra på avskrivningar och periodiseringar, och på momsrapporten: den ska ge samma belopp i båda, på kronan.' },
   { h: 'Steg 7. Säg upp Spiris' },

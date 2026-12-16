@@ -97,7 +97,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Får vi samma automatiska kontering som i Bokio?',
-      'Ni får en egen. AI-konteringen föreslår konto på varje rad, med källan och hur säker den är, och ni godkänner. Den ingår i Auto, 199 kr i månaden med årsbetalning. Open är gratis men utan AI-kontering och bankkoppling.',
+      'Ni får en egen. AI-konteringen föreslår konto på varje rad, med källan och hur säker den är, och ni godkänner. Den ingår i Auto, 199 kr i månaden med årsbetalning. Open är gratis men utan AI-kontering.',
     ],
   ],
   'redovisningsbyra-med-ai': [
@@ -151,7 +151,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Hur färska är siffrorna?',
-      'Rapporterna räknas fram ur huvudboken varje gång någon frågar, så ett verifikat syns så fort det är bokfört. Bankraderna hämtas automatiskt varje dygn, och med Synka nu när ni vill.',
+      'Rapporterna räknas fram ur huvudboken varje gång någon frågar, så ett verifikat syns så fort det är bokfört. Bankraderna läses in från bankens kontoutdrag, eftersom bankkopplingen inte finns här än.',
     ],
   ],
   'runway-och-burn': [
@@ -169,7 +169,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Hur ofta uppdateras siffran?',
-      'Måtten räknas fram vid varje anrop, så ett verifikat syns så fort det är bokfört. Bankraderna hämtas varje dygn och med Synka nu när ni vill. Runway blir aldrig färskare än bokföringen, så håll de obokade raderna få.',
+      'Måtten räknas fram vid varje anrop, så ett verifikat syns så fort det är bokfört. Bankraderna är så färska som det senaste kontoutdraget ni har läst in, eftersom bankkopplingen inte finns här än. Runway blir aldrig färskare än bokföringen, så håll de obokade raderna få.',
     ],
   ],
   'paminnelser-med-agent': [
@@ -223,11 +223,11 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Vad krävs för att börja?',
-      'Ett konto och en SIE4-fil från det program ni har i dag, eller en koppling till Fortnox, Bokio eller Spiris. Open kostar ingenting, och i Auto ingår bankkoppling, Skatteverket och AI-kontering. Er egen assistent kopplar ni in via MCP i alla abonnemang.',
+      'Ett konto och en SIE4-fil från det program ni har i dag, eller en koppling till Fortnox, Bokio eller Spiris. Open kostar ingenting, och i Auto ingår AI-kontering. Er egen assistent kopplar ni in via MCP i alla abonnemang.',
     ],
     [
       'Vem ansvarar för bokföringen när en AI gör jobbet?',
-      'Företaget, precis som när en byrå gör det. Därför ligger besluten hos en människa: att något bokförs, bedömningarna, inlämningen med BankID, betalningarna och när en månad låses.',
+      'Företaget, precis som när en byrå gör det. Därför ligger besluten hos en människa: att något bokförs, bedömningarna, inlämningen, betalningarna och när en månad låses.',
     ],
   ],
   'mcp-server-for-bokforing': [
@@ -347,7 +347,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Vad kostar det?',
-      'dots ingår i ChatGPT:s betalda planer, och vad Muse kostar ser du hos Meta. I bokföring.ai ingår bankkopplingen i Auto, som är gratis i 30 dagar.',
+      'dots ingår i ChatGPT:s betalda planer, och vad Muse kostar ser du hos Meta. bokföring.ai är gratis att börja med, och Auto är gratis i 30 dagar.',
     ],
     [
       'Har agenten alltid rätt?',
@@ -357,11 +357,11 @@ export const FAQS: Record<string, Faq[]> = {
   'ekonomiavdelning-i-claude': [
     [
       'Kan Claude bokföra eller betala något själv?',
-      'Inte om du låter Godkänn vara urbockad när du kopplar in den. Då blir varje bokföring ett förslag som väntar på dig. Betalningar signerar du alltid själv med BankID.',
+      'Inte om du låter Godkänn vara urbockad när du kopplar in den. Då blir varje bokföring ett förslag som väntar på dig. Betalningar signerar du alltid själv, i banken.',
     ],
     [
       'Kan den lämna in momsen?',
-      'Inte utan dig. Controllern förbereder deklarationen så att du kan granska den, och den lämnas in först när du har skrivit under med BankID.',
+      'Inte utan dig. Controllern förbereder deklarationen så att du kan granska den, och du lämnar in den själv på Skatteverkets webbplats.',
     ],
     [
       'Har den alltid rätt?',
@@ -383,7 +383,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Kan vi lägga upp en ny kunds bokföring via API:t?',
-      'Ja. POST /api/v1/companies lägger upp bolaget med BAS-kontoplanen för bolagsformen, det första räkenskapsåret och skattedatumen i ett anrop. Med en Idempotency-Key ger ett nytt försök tillbaka samma bolag, aldrig ett till. Banken och Skatteverket kopplar kunden själv med BankID.',
+      'Ja. POST /api/v1/companies lägger upp bolaget med BAS-kontoplanen för bolagsformen, det första räkenskapsåret och skattedatumen i ett anrop. Med en Idempotency-Key ger ett nytt försök tillbaka samma bolag, aldrig ett till. Bankkopplingen och kopplingen till Skatteverket finns inte här än.',
     ],
     [
       'Hur hålls kundernas data isär?',
@@ -441,7 +441,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Vad kostar det?',
-      'Open är gratis, men där bokför du själv utan AI-kontering. Auto lägger till bankkoppling, betalningar, Skatteverket och AI-kontering för 199 kr i månaden med årsbetalning. Er egen assistent via MCP fungerar i båda.',
+      'Open är gratis, men där bokför du själv utan AI-kontering. Auto lägger till AI-kontering och fler kopplingar för 199 kr i månaden med årsbetalning. Banken och Skatteverket går inte att koppla här än. Er egen assistent via MCP fungerar i båda.',
     ],
   ],
 }

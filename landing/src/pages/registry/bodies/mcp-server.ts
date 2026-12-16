@@ -138,7 +138,7 @@ Hur en klient hittar inloggningen och registrerar sig bygger på tre standarder:
     },
     {
       q: 'Hur fungerar inloggningen med OAuth?',
-      a: 'Klienten läser .well-known/oauth-protected-resource för att hitta vår auktoriseringsserver och registrerar sig där av sig själv (RFC 7591, på /api/mcp-oauth/register). Därefter skickas du till /api/mcp-oauth/authorize i webbläsaren, loggar in på bokföring.ai och väljer vad kopplingen får göra. Klienten hämtar sedan sin access token från /api/mcp-oauth/token och visar med PKCE (S256) att det är samma klient som började. Den som är ny hos oss skapar ett konto mitt i inloggningen, med BankID eller e-post.',
+      a: 'Klienten läser .well-known/oauth-protected-resource för att hitta vår auktoriseringsserver och registrerar sig där av sig själv (RFC 7591, på /api/mcp-oauth/register). Därefter skickas du till /api/mcp-oauth/authorize i webbläsaren, loggar in på bokföring.ai och väljer vad kopplingen får göra. Klienten hämtar sedan sin access token från /api/mcp-oauth/token och visar med PKCE (S256) att det är samma klient som började. Den som är ny hos oss skapar ett konto mitt i inloggningen, med e-post.',
     },
     {
       q: 'Vilka AI-klienter kan använda den?',

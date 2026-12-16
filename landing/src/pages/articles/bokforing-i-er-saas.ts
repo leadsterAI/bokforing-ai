@@ -14,11 +14,11 @@ const body: Block[] = [
     ],
   },
   { h: 'Det kunden gör själv' },
-  { p: 'Några steg är knutna till en person och kan inte göras med en nyckel. Banken kopplas av den som tecknar bolaget, med BankID. Detsamma gäller Skatteverket. Användare bjuds in i appen, under Inställningar och Användare. Flödet blir därför:' },
+  { p: 'Några steg är knutna till en person och kan inte göras med en nyckel. Bankkopplingen och kopplingen till Skatteverket finns inte här än, så kontoutdragen läses in som filer och deklarationerna lämnas på Skatteverkets webbplats. Användare bjuds in i appen, under Inställningar och Användare. Flödet blir därför:' },
   {
     ol: [
       'Er tjänst skapar bolaget via API:et.',
-      'Kunden bjuds in och kopplar bank och Skatteverket en gång, med sitt eget BankID. Med behörigheten `transactions:bank_invite` kan er tjänst ta fram länken som firmatecknaren kopplar banken med.',
+      'Kunden bjuds in och läser in sina kontoutdrag, eller så skickar er tjänst in transaktionerna via API:t.',
       'Sedan arbetar er tjänst i kundens bokföring med er nyckel, eller så ger kunden er tjänst åtkomst via OAuth 2.1.',
     ],
   },
@@ -49,9 +49,9 @@ const body: Block[] = [
   { h: 'Gränssnittet bygger ni' },
   { p: 'Det finns inga färdiga komponenter att bädda in. Ni får API:t, OpenAPI-specifikationen och `llms.txt` att ge er kodagent. Flödet för kategorisering, rapportvyn och fakturaformuläret blir era, i er design och på er domän. Det som kräver mest regelkunskap, som momsreglerna, låsta perioder, SIE och kontrollen mot BAS, behöver ni inte bygga.' },
   { h: 'Vem som ansvarar för vad' },
-  { p: 'Er kund är bokföringsskyldig, inte ni. Kunden kan när som helst ta ut hela bokföringen som SIE4, så bygg avslutet av ett kundförhållande som om kunden tar allt med sig. Deklarationer lämnas av en person som signerar med BankID. Er tjänst kan påminna om momsen, men inte lämna den från er server.' },
+  { p: 'Er kund är bokföringsskyldig, inte ni. Kunden kan när som helst ta ut hela bokföringen som SIE4, så bygg avslutet av ett kundförhållande som om kunden tar allt med sig. Deklarationer lämnas av en person på Skatteverkets webbplats. Er tjänst kan påminna om momsen, men inte lämna den från er server.' },
   { h: 'Innan ni bestämmer er' },
-  { p: 'Se till att era kunder är svenska bolag, eftersom värdet ligger i att ett land görs ordentligt. Kontrollera att aktiveringen klarar steget med BankID. Och bestäm hur ni tar betalt, för bokföring som ges bort gratis brukar ses som en liten funktion.' },
+  { p: 'Se till att era kunder är svenska bolag, eftersom värdet ligger i att ett land görs ordentligt. Kontrollera att aktiveringen fungerar för kunden från början till slut. Och bestäm hur ni tar betalt, för bokföring som ges bort gratis brukar ses som en liten funktion.' },
   { p: 'Skapa sedan en testnyckel och anropa `GET /api/v1/companies` innan ni planerar vidare. Vill ni prata villkor för en plattform kan ni boka ett samtal.' },
   { note: 'Läs också pelarsidan Bokföringen som API, om reglerna som gäller för allt du bygger mot huvudboken.' },
 ]

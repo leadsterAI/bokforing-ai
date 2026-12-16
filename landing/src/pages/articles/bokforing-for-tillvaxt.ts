@@ -46,7 +46,7 @@ const body: Block[] = [
   },
   { h: 'Börja här' },
   { p: 'Det enklaste första steget är kassaläget i Slack varje måndag. Det går att bygga på en eftermiddag, alla i kanalen ser det, och det visar snabbt vad mer ni vill ha. När det har rullat ett tag kan påminnelserna eller marginalen per kund komma härnäst.' },
-  { note: 'I bokföring.ai räknas rapporterna fram ur huvudboken varje gång du frågar, så ett verifikat syns i siffrorna så fort det är bokfört. Bankraderna hämtas automatiskt varje dygn, och med Synka nu när du vill.' },
+  { note: 'I bokföring.ai räknas rapporterna fram ur huvudboken varje gång du frågar, så ett verifikat syns i siffrorna så fort det är bokfört. Bankraderna läses in från bankens kontoutdrag, eftersom bankkopplingen inte finns här än.' },
 ]
 
 export default body

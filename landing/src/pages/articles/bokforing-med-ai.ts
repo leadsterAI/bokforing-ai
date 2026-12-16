@@ -2,7 +2,7 @@
 // Laid out as theirs (the same sections, in the same order and about as long), in our own words.
 // Checked 2026-12-13 against the app: an agent's writes wait as proposals unless it was given the
 // right to approve (the Godkänn scope); booked vouchers are never changed, a correction is a new
-// voucher; the Behandlingshistorik log; VAT and AGI are filed with BankID; Stripe's balance is 1686.
+// voucher; the Behandlingshistorik log; VAT and AGI are filed on Skatteverket's site (no connection here yet); Stripe's balance is 1686.
 import type { Block } from '../blogPosts'
 
 const body: Block[] = [
@@ -38,7 +38,7 @@ Text: Stripe-försäljning 2026-05-09 (samlat, underlag: Stripes betalningslista
   { h3: 'Avstämning mot fakturorna' },
   { p: 'En inbetalning på 8750 kr paras ihop med faktura 2026-018, som har samma belopp. Agenten föreslår 1930 mot 1510, och när du har godkänt är fakturan betald och kundreskontran uppdaterad. Har en utländsk bank tagit 50 kr på vägen föreslår agenten hur skillnaden ska bokas, skriver varför och väntar på dig. Du tittar bara på undantagen.' },
   { h3: 'Momsen' },
-  { p: 'När perioden är slut tar agenten fram rapporten, går igenom sådant som omvänd skattskyldighet och handel inom EU, gör i ordning deklarationen och lägger den för godkännande. När du har sagt ja skickas den till Skatteverket, och du skriver under med BankID.' },
+  { p: 'När perioden är slut tar agenten fram rapporten, går igenom sådant som omvänd skattskyldighet och handel inom EU, gör i ordning deklarationen och lägger den för godkännande. När du har sagt ja lämnar du in den på Skatteverkets webbplats, eftersom kopplingen dit inte finns här än.' },
   { h: 'Varför är lagkraven grunden?' },
   { p: 'Det är lätt att tro att lagkraven blir mindre viktiga när en AI bokför. Det är tvärtom: det är de som gör upplägget möjligt. Bokföringslagen (1999:1078) kräver att verifikat bara ändras på ett spårbart sätt, att numren följer på varandra utan luckor och att allt går att följa från transaktion till deklaration. Det går alldeles utmärkt, men bara om huvudboken har fasta regler och aldrig skriver över något. En språkmodell ska aldrig själv ändra en siffra. Den föreslår, och huvudboken bestämmer.' },
   { p: 'Hos oss sker det i tre lager.' },
@@ -54,7 +54,7 @@ Text: Stripe-försäljning 2026-05-09 (samlat, underlag: Stripes betalningslista
   { p: 'Huvudboken är det mest detaljerade bolaget har om sig självt. Där står vilken kund, vilken vara och vilken period varje krona hör till. Det som har fattats är ett API som agenter och dashboards kan läsa medan det händer. Med det på plats kan du bygga en [runway som räknas om varje dag](/blogg/runway-och-burn), en [agent som håller koll på förfallna fakturor](/blogg/paminnelser-med-agent) eller prova nya priser utifrån marginalen på varje leverans. Mer om det står i [Bokföringen som verktyg för tillväxt](/blogg/bokforing-for-tillvaxt).' },
   { h: 'Var börjar jag?' },
   { p: 'Du behöver ingen AI-strategi för att börja. Du behöver ett program där bokföringen är ett API från grunden, en flytt som inte tar tre månader (en SIE4-import tar oftast mindre än tio minuter, och du kan köra parallellt en månad om du vill) och ett sätt att godkänna som du litar på, med kontrollpunkter, en logg och rättelser som aldrig suddar ut historiken.' },
-  { p: 'Sedan tar du in AI:n en bit i taget: först konteringen, sedan avstämningen och momsen, och till sist egna agenter ovanpå huvudboken. bokföring.ai är öppen källkod med REST och MCP, har BankID och Skatteverket inbyggt och är gratis att börja med. Koden är licensierad under AGPL-3.0, och du kommer igång när du [skapar ett konto](app:/register).' },
+  { p: 'Sedan tar du in AI:n en bit i taget: först konteringen, sedan avstämningen och momsen, och till sist egna agenter ovanpå huvudboken. bokföring.ai är öppen källkod med REST och MCP och är gratis att börja med. Koden är licensierad under AGPL-3.0, och du kommer igång när du [skapar ett konto](app:/register).' },
 ]
 
 export default body

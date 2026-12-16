@@ -5,6 +5,43 @@ const linkCls = 'text-ink underline underline-offset-4 transition-colors duratio
 
 // Every line below is checked against the app's code: the session timeouts,
 // the read-only Gmail scope, the database triggers and the audit log.
+// Each row's mark before its title, as theirs since 16 Dec (22 px line drawings, our own).
+const ROW_ICONS: Record<string, ReactNode> = {
+  GDPR: (
+    <>
+      <path d="M10 2.75 4.5 4.9v4.35c0 3.7 2.3 6.2 5.5 7.6 3.2-1.4 5.5-3.9 5.5-7.6V4.9z" />
+      <circle cx="10" cy="8.5" r="1.5" />
+      <path d="M7.6 12.9c.45-1.2 1.3-1.85 2.4-1.85s1.95.65 2.4 1.85" />
+    </>
+  ),
+  Datalagring: (
+    <>
+      <path d="M4.5 5.5c0-1.25 2.45-2.25 5.5-2.25s5.5 1 5.5 2.25v9c0 1.25-2.45 2.25-5.5 2.25s-5.5-1-5.5-2.25z" />
+      <path d="M4.5 5.5c0 1.25 2.45 2.25 5.5 2.25s5.5-1 5.5-2.25M4.5 10c0 1.25 2.45 2.25 5.5 2.25s5.5-1 5.5-2.25" />
+    </>
+  ),
+  Kryptering: (
+    <>
+      <rect x="4.5" y="9" width="11" height="8" rx="2" />
+      <path d="M7.25 9V6.75a2.75 2.75 0 0 1 5.5 0V9" />
+    </>
+  ),
+  Åtkomst: (
+    <>
+      <circle cx="6.5" cy="10" r="3.25" />
+      <path d="M9.75 10h7.5M14.5 10v2.5M17.25 10v2" />
+    </>
+  ),
+  'Lagen inbyggd i databasen': <path d="M10 3.5v13M6.5 16.5h7M4.5 6.5h11M4.5 6.5 2.5 11h4zM15.5 6.5l-2 4.5h4z" />,
+  Revisionslogg: (
+    <>
+      <rect x="4" y="3" width="12" height="14" rx="2" />
+      <path d="M7 7h6M7 10h6M7 13h3.5" />
+    </>
+  ),
+  'Öppen källkod': <path d="M7 6.5 3.5 10 7 13.5M13 6.5l3.5 3.5-3.5 3.5M11.25 4.75l-2.5 10.5" />,
+}
+
 const ROWS: { title: string; body: ReactNode[] }[] = [
   {
     title: 'GDPR',
@@ -64,13 +101,68 @@ const ROWS: { title: string; body: ReactNode[] }[] = [
   },
 ]
 
+// The page's top, as theirs since 16 Dec: a padlock whose shackle drops shut, the title on
+// two lines and four facts in a row (a list under 640 px). Every fact is one we can stand
+// behind today: theirs name a storage city and BankID sign-in, which this installation has not.
+const FACTS: { label: string; icon: ReactNode }[] = [
+  { label: 'Öppen källkod', icon: <path d="M7 6.5 3.5 10 7 13.5M13 6.5l3.5 3.5-3.5 3.5M11.25 4.75l-2.5 10.5" /> },
+  {
+    label: 'Krypterad trafik',
+    icon: (
+      <>
+        <rect x="4.5" y="9" width="11" height="8" rx="2" />
+        <path d="M7.25 9V6.75a2.75 2.75 0 0 1 5.5 0V9" />
+      </>
+    ),
+  },
+  {
+    label: 'Tvåstegsverifiering',
+    icon: (
+      <>
+        <rect x="6" y="2.75" width="8" height="14.5" rx="2" />
+        <path d="m8.25 10 1.25 1.25 2.25-2.5" />
+      </>
+    ),
+  },
+  {
+    label: 'Alla ändringar loggas',
+    icon: (
+      <>
+        <rect x="4" y="3" width="12" height="14" rx="2" />
+        <path d="M7 7h6M7 10h6M7 13h3.5" />
+      </>
+    ),
+  },
+]
+
 export default function Sakerhet() {
   return (
     <main>
-      <section className="pb-4 pt-12 md:pt-16 lg:pt-24">
-        <Container className="text-center">
-          <h1 className="serif mx-auto mt-5 max-w-[20ch] h-display-xxl text-balance">Säkerhet och regelefterlevnad.</h1>
-          <p className="mx-auto mt-7 max-w-[60ch] text-[18px] leading-[1.55] text-muted">Öppen källkod, en logg över allt och bokföringslagen inbyggd i databasen.</p>
+      <section className="pb-6 pt-[72px] lg:pt-[104px]">
+        <Container>
+          <div className="mx-auto max-w-[860px] text-center">
+            <svg viewBox="0 0 64 72" aria-hidden="true" className="mx-auto mb-9 block h-[99px] w-[88px] overflow-visible text-ink">
+              <path className="lock-shackle" d="M17 38V22a15 15 0 0 1 30 0v12" fill="none" stroke="currentColor" strokeWidth="6.5" strokeLinecap="round" />
+              <rect x="7" y="32" width="50" height="37" rx="10" fill="currentColor" />
+              <circle cx="32" cy="47.5" r="5" fill="var(--color-paper)" />
+              <rect x="29.75" y="49" width="4.5" height="10" rx="2.25" fill="var(--color-paper)" />
+            </svg>
+            <h1 className="serif h-display-xxl text-ink">
+              Byggt för tillit.
+              <br />
+              Gjort för kontroll.
+            </h1>
+            <ul className="mx-auto mt-9 grid w-max justify-items-start gap-x-9 gap-y-3.5 text-[16px] text-ink-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center">
+              {FACTS.map((f) => (
+                <li key={f.label} className="inline-flex items-center gap-[9px]">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" className="h-5 w-5 flex-none text-ink" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    {f.icon}
+                  </svg>
+                  {f.label}
+                </li>
+              ))}
+            </ul>
+          </div>
         </Container>
       </section>
 
@@ -90,7 +182,12 @@ export default function Sakerhet() {
           <ul className="mt-10 divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
             {ROWS.map((r) => (
               <li key={r.title} className="grid grid-cols-1 gap-x-10 gap-y-3 px-6 py-7 md:grid-cols-12 md:px-8 md:py-8">
-                <h2 className="serif text-[19px] leading-[1.05] tracking-[-0.018em] text-ink md:col-span-4">{r.title}</h2>
+                <h2 className="serif flex items-start gap-3 text-[19px] leading-[1.05] tracking-[-0.018em] text-ink md:col-span-4">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" className="-mt-px h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    {ROW_ICONS[r.title]}
+                  </svg>
+                  {r.title}
+                </h2>
                 <div className="max-w-[62ch] space-y-3 text-[15px] leading-[1.6] text-muted md:col-span-8">
                   {r.body.map((b, k) => (
                     <p key={k}>{b}</p>

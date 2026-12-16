@@ -4284,7 +4284,7 @@ export default function ArcimMigrationWorkspace({
   const handleReconnect = useCallback(async (
     provider: ArcimProvider,
     existingConsentId: string,
-    options?: { onFailure?: () => void; documentScopes?: boolean },
+    options?: { onFailure?: () => void },
   ) => {
     setError(null)
     setAuthExpired(false)
@@ -4310,7 +4310,6 @@ export default function ArcimMigrationWorkspace({
         body: JSON.stringify({
           provider,
           reconnect: true,
-          documentScopes: options?.documentScopes === true,
         }),
       })
       if (!res.ok) {
@@ -4466,9 +4465,8 @@ export default function ArcimMigrationWorkspace({
     storeDocumentOAuthResume(reconnectAction, standalone)
     dispatchDocumentImport({ type: 'reconnect-started' })
     void handleReconnect('fortnox', targetConsentId, {
-      // The whole point of this reconnect is the attachment permissions, so
-      // this is the one path that asks Fortnox for them.
-      documentScopes: true,
+      // Every Fortnox login asks for the attachment permissions now; this one
+      // is for a connection made before they were part of the first login.
       onFailure: () => {
         dispatchDocumentImport(
           returnTo

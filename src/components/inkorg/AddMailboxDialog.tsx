@@ -139,7 +139,7 @@ export function MailboxList({
   )
 }
 
-function MailboxRow({
+export function MailboxRow({
   door,
   detail,
   muted = false,

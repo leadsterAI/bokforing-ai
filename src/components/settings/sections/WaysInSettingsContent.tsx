@@ -14,6 +14,7 @@ import {
   BilloRow,
   IntakeAddressRow,
   KivraRow,
+  MailboxRow,
   WhatsAppRow,
   useDigitalMailboxes,
   type DoorRowFrameProps,
@@ -30,6 +31,7 @@ import {
 import { useCompany } from '@/contexts/CompanyContext'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import { peppolConnectionState } from '@/lib/invoices/peppol-access'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { WAYS_IN_HREF } from '@/lib/navigation/settings-sections'
 import { cn } from '@/lib/utils'
 
@@ -143,6 +145,8 @@ type PeppolState = 'receiving' | 'sending' | 'off'
 function PeppolRow() {
   const tInkorg = useTranslations('inkorg')
   const tConn = useTranslations('settings_connections')
+  const tLaunch = useTranslations('launch')
+  const peppolClosed = useLaunchAvailability()?.peppol === false
   const [state, setState] = useState<PeppolState | null>(null)
 
   useEffect(() => {
@@ -167,6 +171,10 @@ function PeppolRow() {
     sending: tConn('peppol_sending'),
     off: tConn('not_connected'),
   }
+  // No Peppol access point here (lib/launch): the row says so, as WhatsApp's,
+  // instead of a Koppla whose page can only say the same. A connection made
+  // before stays open.
+  if (peppolClosed && (state === null || state === 'off')) return <MailboxRow door="peppol" detail={tLaunch('peppol_in')} />
   return (
     <WayRow door="peppol" status={state ? label[state] : undefined} connected={state !== null && state !== 'off'}>
       <Button asChild variant="outline">

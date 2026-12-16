@@ -27178,6 +27178,7 @@
     "migration_action": "Ladda upp SIE-fil",
     "company_lookup": "Uppslaget hos Bolagsverket finns inte här än. Till dess fyller du i uppgifterna själv.",
     "peppol": "E-faktura via Peppol finns inte här än. Till dess skickar du fakturan som pdf.",
+    "peppol_in": "E-faktura via Peppol finns inte här än. Till dess tar du emot leverantörsfakturor som pdf och laddar upp dem under Dokument\u00a0›\u00a0Inkommande.",
     "collections": "Påminnelser och inkasso genom vår partner finns inte här än.",
     "row": "Finns inte här än",
     "row_webshop_stripe_zettle": "Betallänkar, Stripe och Zettle finns inte här än",

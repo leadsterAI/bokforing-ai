@@ -27178,6 +27178,7 @@
     "migration_action": "Upload SIE file",
     "company_lookup": "Lookup at Bolagsverket isn't available here yet. Until then, fill in the details yourself.",
     "peppol": "E-invoicing via Peppol isn't available here yet. Until then, send the invoice as a PDF.",
+    "peppol_in": "Peppol e-invoicing isn't available here yet. Until then, receive supplier invoices as PDFs and upload them under Documents\u00a0›\u00a0Incoming.",
     "collections": "Reminders and debt collection through our partner aren't available here yet.",
     "row": "Not available here yet",
     "row_webshop_stripe_zettle": "Payment links, Stripe and Zettle are not available here yet",

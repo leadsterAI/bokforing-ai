@@ -1329,10 +1329,16 @@ input[type="number"] {
     min-width: 0;
     flex-wrap: nowrap;
   }
+  /* A title too long for its row beside the page's action wraps whole,
+     split where the language's hyphenation allows (Lönekör-ningar), never
+     cut with "..." (Safari pops its own box over a cut text). Two lines of
+     20px match the 40px action beside it. */
   .page-header-title {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
   }
   /* What follows the title (a status, a badge) gives way before the title
      does; the "?" help keeps its size. */
@@ -1394,6 +1400,24 @@ input[type="number"] {
     visibility: hidden;
   }
 }
+/* The narrowest phones (under 375px): when the title and the page's action
+   do not fit one row, the action takes a row of its own under the title, so
+   the title reads on one line (beside "Starta lönekörning 2027-01" at 360px
+   it had 52px and three lines). A title that fits keeps the one row. */
+@media (max-width: 374.98px) {
+  .page-header {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .page-header > :first-child:not(:last-child) {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+  .page-header > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+}
+
 
 /* The top bar's fold, at every width: the slot (page-header-actions.tsx)
    folds a bar's quieter actions into "more" whenever they do not fit, on a

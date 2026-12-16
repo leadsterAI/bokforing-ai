@@ -3746,10 +3746,10 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                           ? formatVoucher(p)
                           : null
                       return (
-                        <li key={p.id} className="flex items-center gap-4 py-1.5 first:pt-0 last:pb-0">
-                          <span className="tabular-nums text-muted-foreground">{formatDate(p.payment_date)}</span>
+                        <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+                          <span className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(p.payment_date)}</span>
                           {p.amount != null && (
-                            <span className="tabular-nums">{formatCurrency(p.amount, p.currency)}</span>
+                            <span className="whitespace-nowrap tabular-nums">{formatCurrency(p.amount, p.currency)}</span>
                           )}
                           {'setoff' in p && p.setoff ? (
                             <span className="text-xs text-muted-foreground">{t('payment_status_setoff')}</span>
@@ -3757,7 +3757,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                           {p.journal_entry_id && voucherLabel ? (
                             <Link
                               href={`/bookkeeping/${p.journal_entry_id}`}
-                              className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums"
+                              className="ml-auto whitespace-nowrap text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums"
                             >
                               {t('payment_status_view_voucher', { label: voucherLabel })}
                             </Link>

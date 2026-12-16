@@ -3173,6 +3173,7 @@
     "stage_paid": "Betald",
     "stage_reconciled": "Avstämd",
     "stage_credited": "Krediterad",
+    "stage_step_counter": "Steg {current} av {total}",
     "title": "Leverantörsfakturor",
     "load_failed_title": "Kunde inte ladda leverantörsfakturor",
     "history_loading": "Hämtar betalda och krediterade fakturor…",

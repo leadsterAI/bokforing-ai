@@ -60,7 +60,10 @@ export function DefRow({
     >
       {/* data-ph-unmask on the label only: values (children) are user data
           and stay masked in session replays. */}
-      <div data-ph-unmask="" className="text-muted-foreground">{label}</div>
+      {/* A label longer than its column (8rem on a phone) wraps, split by
+          the language's hyphenation, instead of running into the value
+          ("Registreringsverifikation"). */}
+      <div data-ph-unmask="" className="min-w-0 text-muted-foreground hyphens-auto [overflow-wrap:anywhere]">{label}</div>
       <div className="min-w-0">{children}</div>
     </div>
   )

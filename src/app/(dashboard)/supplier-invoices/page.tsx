@@ -1013,10 +1013,11 @@ export default function SupplierInvoicesPage() {
       {isLoading || (historyPending && activeTab === 'paid') ? (
         <TableSkeleton
           rows={6}
+          className="@container"
           columns={[
             { bar: 'w-48', cell: 'w-full' },
             { bar: 'w-16', right: true },
-            { bar: 'w-20', cell: 'hidden sm:table-cell', right: true },
+            { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell', right: true },
             { bar: 'w-20', right: true },
             { bar: 'w-16', right: true },
           ]}
@@ -1096,10 +1097,11 @@ export default function SupplierInvoicesPage() {
            where they have room; below it they live in the detail view. The
            trailing column is one slot for the row's next step: Godkänn while
            attest is pending, the I banken bock (#2220) once attested; it is
-           sized for the bock plus its label, the wider of the two. On a phone
-           (below sm) the row is Leverantör, Förfaller, Belopp and that slot,
-           sized to what it holds: Fakturanr and Status are in the detail view
-           the row opens. */
+           sized for the bock plus its label, the wider of the two. In a table
+           under 34rem (a phone, or an iPad beside both menus) the row is
+           Leverantör, Förfaller and Belopp, with the next step under the
+           supplier's name: Fakturanr and Status are in the detail view the
+           row opens. */
         <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
@@ -1113,7 +1115,7 @@ export default function SupplierInvoicesPage() {
                 />
                 <SortableTh
                   label={t('th_invoice_number')}
-                  className="hidden sm:table-cell"
+                  className="hidden @min-[34rem]:table-cell"
                   direction={sort?.column === 'number' ? sort.direction : null}
                   onSort={() => updateSort('number')}
                 />
@@ -1162,11 +1164,11 @@ export default function SupplierInvoicesPage() {
                 />
                 <SortableTh
                   label={t('th_status')}
-                  className="hidden sm:table-cell"
+                  className="hidden @min-[34rem]:table-cell"
                   direction={sort?.column === 'status' ? sort.direction : null}
                   onSort={() => updateSort('status')}
                 />
-                <th className={cn(TH_CLASS, 'text-right sm:w-[108px]')}>
+                <th className={cn(TH_CLASS, 'hidden text-right @min-[34rem]:table-cell @min-[34rem]:w-[108px]')}>
                   {/* The extra columns, chosen per person. It sits on the
                       table it changes, as on Transaktioner, and only where
                       the columns have room. */}
@@ -1266,6 +1268,55 @@ export default function SupplierInvoicesPage() {
                 // Only where the page itself shows an attest step, so the
                 // status label and the attest never disagree while it loads.
                 const attestLine = attests ? listAttestLine(inv.attest, inv.status) : null
+                // The row's next step: Godkänn while attest is pending, the
+                // I banken bock once attested. In the trailing slot from a
+                // 34rem table; in a narrower one (a phone, an iPad beside both
+                // menus) under the supplier's name, shown at rest, where the
+                // slot had run past the edge and cut the name to "Svea…".
+                const nextStep = (under: boolean) =>
+                  canApprove || showBankEntered ? (
+                    <>
+                      {/* A row button, not a bare link: on a touch screen it
+                          is 40px high, so a near miss is not swallowed by
+                          the cell that stops the row's click. -my-1 keeps
+                          the row 44px with a mouse. */}
+                      {canApprove && (
+                        <span className={under ? undefined : HOVER_REVEAL_CLASS}>
+                          <Button
+                            type="button"
+                            variant="row"
+                            className={cn(!under && '-my-1', under && '-ml-2', approvingId !== null && 'pointer-events-none opacity-50')}
+                            onClick={() => handleApprove(inv.id)}
+                          >
+                            {t('approve')}
+                          </Button>
+                        </span>
+                      )}
+                      {/* The bock (#2220): hover-revealed until set, then it
+                          stays, because a set bock is the state the payer
+                          scans for. */}
+                      {showBankEntered && (
+                        <label
+                          className={cn(
+                            'inline-flex select-none items-center gap-2 text-xs text-muted-foreground',
+                            under && 'min-h-8 pointer-coarse:min-h-10',
+                            canWrite ? 'cursor-pointer' : 'cursor-default',
+                            bankEntered || under ? 'opacity-100' : HOVER_REVEAL_CLASS,
+                            bankEnteringId === inv.id && 'pointer-events-none opacity-50',
+                          )}
+                        >
+                          <Checkbox
+                            checked={bankEntered}
+                            disabled={!canWrite}
+                            onCheckedChange={(value) => handleBankEntered(inv.id, value === true)}
+                            aria-label={t('bank_entered_aria')}
+                            className="border-foreground duration-150"
+                          />
+                          {t('bank_entered_label')}
+                        </label>
+                      )}
+                    </>
+                  ) : null
                 return (
                   <Fragment key={inv.id}>
                     {showHeader && (
@@ -1316,7 +1367,7 @@ export default function SupplierInvoicesPage() {
                     )}
                     <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate" title={inv.supplier?.name || undefined}>{inv.supplier?.name || '-'}</span>
+                        <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={inv.supplier?.name || undefined}>{inv.supplier?.name || '-'}</span>
                         {payeeMarkers.has(inv.id) && (
                           <Badge variant="warning" className="shrink-0 font-normal">
                             {t('payee_alert_badge')}
@@ -1324,12 +1375,17 @@ export default function SupplierInvoicesPage() {
                         )}
                       </span>
                       {referenceHit && (
-                        <span className="block break-all text-xs text-muted-foreground tabular-nums sm:hidden">
+                        <span className="block break-all text-xs text-muted-foreground tabular-nums @min-[34rem]:hidden">
                           {referenceHit}
                         </span>
                       )}
+                      {(canApprove || showBankEntered) && (
+                        <span className="mt-1 flex items-center @min-[34rem]:hidden" onClick={(e) => e.stopPropagation()}>
+                          {nextStep(true)}
+                        </span>
+                      )}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums @min-[34rem]:table-cell')}>
                       {/* A moment's hover on the number shows the invoice's
                           first page, so the row can be checked against it. */}
                       {inv.document_id ? (
@@ -1393,7 +1449,7 @@ export default function SupplierInvoicesPage() {
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums rr-mask lg:table-cell')}>
                       {formatRowAmount(inv.remaining_amount, inv.currency)}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures @min-[34rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1">
                         {chipVariant ? (
                           <Badge variant={chipVariant} className="font-normal">
@@ -1412,7 +1468,7 @@ export default function SupplierInvoicesPage() {
                             }
                           >
                             {attestLine.waits && <AttestMark />}
-                            <span data-ph-mask="" className="min-w-0 truncate">
+                            <span data-ph-mask="" className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                               {attestText(attestLine.attest)}
                             </span>
                           </span>
@@ -1444,47 +1500,10 @@ export default function SupplierInvoicesPage() {
                     {/* Attest as a hover action on registered rows (concept):
                         approval gates payment, so it lives right on the row. */}
                     <td
-                      className={cn(TD_CLASS, 'whitespace-nowrap text-right')}
+                      className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right @min-[34rem]:table-cell')}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* A row button, not a bare link: on a touch screen it
-                          is 40px high, so a near miss is not swallowed by
-                          the cell that stops the row's click. -my-1 keeps
-                          the row 44px with a mouse. */}
-                      {canApprove && (
-                        <span className={HOVER_REVEAL_CLASS}>
-                          <Button
-                            type="button"
-                            variant="row"
-                            className={cn('-my-1', approvingId !== null && 'pointer-events-none opacity-50')}
-                            onClick={() => handleApprove(inv.id)}
-                          >
-                            {t('approve')}
-                          </Button>
-                        </span>
-                      )}
-                      {/* The bock (#2220): hover-revealed until set, then it
-                          stays, because a set bock is the state the payer
-                          scans for. */}
-                      {showBankEntered && (
-                        <label
-                          className={cn(
-                            'inline-flex select-none items-center gap-2 text-xs text-muted-foreground',
-                            canWrite ? 'cursor-pointer' : 'cursor-default',
-                            bankEntered ? 'opacity-100' : HOVER_REVEAL_CLASS,
-                            bankEnteringId === inv.id && 'pointer-events-none opacity-50',
-                          )}
-                        >
-                          <Checkbox
-                            checked={bankEntered}
-                            disabled={!canWrite}
-                            onCheckedChange={(value) => handleBankEntered(inv.id, value === true)}
-                            aria-label={t('bank_entered_aria')}
-                            className="border-foreground duration-150"
-                          />
-                          {t('bank_entered_label')}
-                        </label>
-                      )}
+                      {nextStep(false)}
                     </td>
                   </tr>
                   </Fragment>

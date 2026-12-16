@@ -22,6 +22,8 @@ const COMPACT_ATTR = 'data-topbar-compact'
 const GONE_ATTR = 'data-topbar-gone'
 /** On the slot once it has measured itself; until then CSS keeps a phone's bar to the primary. */
 const READY_ATTR = 'data-topbar-ready'
+/** On the bar when, beside both menus, the way back gives up its label for the phone's chevron. */
+const SHORT_ATTR = 'data-topbar-short'
 /** Below this the title says nothing, and the primary gives up its label. */
 const MIN_TITLE_WIDTH = 40
 
@@ -114,7 +116,10 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   const header = root.closest<HTMLElement>('.page-header')
   clearMarks(root, FOLDED_ATTR)
   clearMarks(root, COMPACT_ATTR)
-  if (header) clearMarks(header, GONE_ATTR)
+  if (header) {
+    clearMarks(header, GONE_ATTR)
+    header.removeAttribute(SHORT_ATTR)
+  }
   // From here the slot answers for the bar; the CSS that held a phone's bar
   // to its primary before this first measure lets go.
   root.setAttribute(READY_ATTR, '')
@@ -212,11 +217,30 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // box: its row runs on under the primary instead (Likviditetsprognos at
   // 768 px), inside the bar, so the bar never measures as spilling. A title
   // whose end reaches past the start of the actions counts as no room too.
-  const titleRunsUnder = !!title && title.getBoundingClientRect().right > root.getBoundingClientRect().left + 1
-  if (title && (title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth) || titleRunsUnder)) {
+  // Only on the same row: under 375 px the actions take a row of their own
+  // below the title, where the title's end passing their start is no overlap.
+  const runsUnder = () => {
+    if (!title) return false
+    const a = title.getBoundingClientRect()
+    const b = root.getBoundingClientRect()
+    return a.top < b.bottom && b.top < a.bottom && a.right > b.left + 1
+  }
+  // On a phone the title wraps whole beside the actions; past two lines (two
+  // match the 40 px action, three made "Leveran- / törsfaktura / 70533" beside
+  // "Lägg i betalfil") it has no room either.
+  const pastTwoLines = () => {
+    if (!title) return false
+    const lineHeight = parseFloat(getComputedStyle(title).lineHeight) || 20
+    return title.getBoundingClientRect().height > lineHeight * 2 + 4
+  }
+  if (title && (title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth) || runsUnder() || (phone && pastTwoLines()))) {
     const primary = controls.find((el) => !foldedSet.has(el) && !staysInBar(el) && isFilled(el))
     if (primary && iconOf(primary)) primary.setAttribute(COMPACT_ATTR, '')
   }
+  // Still under the actions beside both menus (a plain "Pausa" has no symbol
+  // to give up its label for): the way back becomes the chevron a phone
+  // always shows, its label still the link's name.
+  if (!phone && runsUnder() && header.querySelector('.page-header-parent')) header.setAttribute(SHORT_ATTR, '')
 
   const host = root.querySelector<HTMLElement>('[data-topbar-overflow-host]')
   return { folded, hosted: !!host && host.getClientRects().length > 0 }
@@ -327,7 +351,10 @@ export function PageHeaderActions({ className, children }: { className?: string;
       media.removeEventListener('change', run)
       clearMarks(root, FOLDED_ATTR)
       clearMarks(root, COMPACT_ATTR)
-      if (header) clearMarks(header, GONE_ATTR)
+      if (header) {
+        clearMarks(header, GONE_ATTR)
+        header.removeAttribute(SHORT_ATTR)
+      }
     }
   }, [])
 

@@ -154,10 +154,28 @@ export default function RuleDetail({ id }: { id: string }) {
     outcome: booksOnItsOwn ? t('read_outcome_auto') : t('read_outcome_propose'),
   })
 
-  const stepText = [
-    t(`origin_${ruleOrigin(rule.source)}`) + (rule.created_at ? ` · ${formatDate(rule.created_at)}` : ''),
+  // The ladder's texts wrap in a narrow column; a date stays whole there
+  // (a break after its hyphens read as "2026-" / "12-15").
+  const wholeDate = (date: string) => <span className="whitespace-nowrap">{date}</span>
+  const pausedLine = (() => {
+    const date = rule.paused_at ? formatDate(rule.paused_at) : ''
+    if (!date) return t('step_paused', { date: '' }).trim()
+    const [before, after = ''] = t('step_paused', { date: '\u0000' }).split('\u0000')
+    return (
+      <>
+        {before}
+        {wholeDate(date)}
+        {after}
+      </>
+    )
+  })()
+  const stepText: React.ReactNode[] = [
+    <>
+      {t(`origin_${ruleOrigin(rule.source)}`)}
+      {rule.created_at ? <> · {wholeDate(formatDate(rule.created_at))}</> : null}
+    </>,
     rule.mode === 'paused'
-      ? t('step_paused', { date: rule.paused_at ? formatDate(rule.paused_at) : '' })
+      ? pausedLine
       : t('step_propose', { hits: rule.occurrence_count, corrections: rule.corrections }),
     repeatsBox ? t('one_click_always_review').toLowerCase() : booksOnItsOwn ? t('step_auto_on') : t('step_auto_soon'),
   ]
@@ -194,28 +212,33 @@ export default function RuleDetail({ id }: { id: string }) {
           <div
             key={m}
             className={cn(
-              'flex min-w-0 flex-1 flex-col justify-center gap-0.5 border-r-hairline px-3 py-2 last:border-r-0',
+              // Top-aligned: where a step's text wraps, the three names still share one line.
+              'flex min-w-0 flex-1 flex-col justify-start gap-0.5 border-r-hairline px-3 py-2 last:border-r-0',
               i === step && 'bg-secondary shadow-[inset_0_-2px_0_hsl(var(--foreground))]',
               i === step && rule.mode === 'paused' && 'shadow-[inset_0_-2px_0_hsl(var(--destructive))]',
             )}
           >
             <span
               className={cn(
-                'truncate text-xs font-semibold',
+                'text-xs font-semibold [overflow-wrap:anywhere]',
                 i < step ? 'text-success' : i === step ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
               {t(`mode_${m}`)}
               {i === step && rule.mode === 'paused' ? ` · ${t('mode_paused').toLowerCase()}` : ''}
             </span>
-            <span className={cn('truncate text-xs', i > step ? 'text-muted-foreground' : 'text-foreground/80')}>
+            <span className={cn('text-xs [overflow-wrap:anywhere]', i > step ? 'text-muted-foreground' : 'text-foreground/80')}>
               {stepText[i]}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
+      {/* Side by side by the page's own width, not the window's: beside both
+          menus a 985 px window leaves ~570 px, where the aside's 300 px ran
+          the matches table under it. */}
+      <div className="@container">
+      <div className="grid gap-6 @[46rem]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <div className="rounded-lg px-4 py-3 text-[13px] bg-control shadow-raised">
             <div className="flex flex-wrap items-center gap-2 py-1">
@@ -267,8 +290,8 @@ export default function RuleDetail({ id }: { id: string }) {
                 matches.map((m) => (
                   <tr key={m.id}>
                     <td className={cn(TD_CLASS, '!pl-0 whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(m.date)}</td>
-                    <td className={cn(TD_CLASS, 'max-w-0 truncate')} data-ph-mask>
-                      {m.description}
+                    <td className={cn(TD_CLASS, 'max-w-0')} data-ph-mask>
+                      <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{m.description}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums', m.amount > 0 && 'text-success')}>
                       {formatRowAmount(m.amount, m.currency)}
@@ -342,6 +365,7 @@ export default function RuleDetail({ id }: { id: string }) {
             <Kv k={t('linked_agents')} v={<span className="text-muted-foreground">{t('agents_same_rule')}</span>} />
           </Section>
         </aside>
+      </div>
       </div>
     </>
   )

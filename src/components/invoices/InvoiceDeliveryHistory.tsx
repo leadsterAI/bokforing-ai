@@ -131,8 +131,8 @@ export function InvoiceDeliveryHistory({
               return (
                 <div key={`mailbox-${dispatch.id}`} className="flex min-h-11 items-center gap-3 py-2 text-sm">
                   <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="tabular-nums text-muted-foreground">{formatTimestamp(entry.at)}</span>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{formatTimestamp(entry.at)}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {t('delivery_channel_mailbox', { provider: DIGITAL_MAILBOX_PROVIDER_NAMES[dispatch.provider] })}
                   </span>
                   {dispatch.status === 'failed' ? (
@@ -187,8 +187,8 @@ export function InvoiceDeliveryHistory({
               <details key={delivery.id} className="group">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-2 text-sm transition-colors duration-150 hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-90" />
-                  <span className="tabular-nums text-muted-foreground">{formatTimestamp(occurredAt)}</span>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{formatTimestamp(occurredAt)}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {isImport
                       ? t('delivery_channel_import', { provider: importProvider })
                       : isManual ? t('delivery_channel_manual') : t('delivery_channel_email')}
@@ -219,7 +219,7 @@ export function InvoiceDeliveryHistory({
                           rel="noreferrer"
                           className="inline-flex max-w-full items-center gap-1 hover:underline"
                         >
-                          <span className="truncate">
+                          <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                             {delivery.attachment_filename || t('delivery_pdf_fallback')}
                           </span>
                           <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -323,7 +323,7 @@ export function InvoiceDeliveryHistory({
                               rel="noreferrer"
                               className="inline-flex max-w-full items-center gap-1 hover:underline"
                             >
-                              <span className="truncate">
+                              <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                                 {delivery.attachment_filename || t('delivery_pdf_fallback')}
                               </span>
                               <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 text-muted-foreground" />

@@ -3173,6 +3173,7 @@
     "stage_paid": "Paid",
     "stage_reconciled": "Reconciled",
     "stage_credited": "Credited",
+    "stage_step_counter": "Step {current} of {total}",
     "title": "Supplier invoices",
     "load_failed_title": "Could not load supplier invoices",
     "history_loading": "Loading paid and credited invoices…",

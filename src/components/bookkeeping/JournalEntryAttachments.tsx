@@ -526,7 +526,7 @@ export default function JournalEntryAttachments({
                       ) : (
                         <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                       )}
-                      <span className={cn('truncate flex-1', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </button>
                   ) : previewable ? (
                     // The chevron, the icon and the file name are one toggle:
@@ -550,12 +550,12 @@ export default function JournalEntryAttachments({
                           <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                         )
                       )}
-                      <span className={cn('truncate flex-1', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </button>
                   ) : (
                     <>
                       <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className={cn('truncate flex-1', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </>
                   )}
                   {struck && (

@@ -1336,15 +1336,20 @@ export default function SupplierInvoiceDetailPage() {
           {/* Invoice lines: the list-page table idiom straight on the panel, with
               the totals as a right-aligned block and the total in the serif. */}
           <DetailSection kicker={t('rows_title')}>
-            {/* overflow-x-auto: from md the eight columns can outgrow the panel (768 px
-                with the sidebar leaves ~480 px); the row scrolls instead of the page. */}
-            <div className="hidden overflow-x-auto md:block">
+            {/* By the section's own width, not the window's: beside both menus a
+                985 px window leaves ~570 px, and from 1280 px the section is the
+                page's left column (~440 px); there the eight columns scrolled and
+                cut Moms. The table from a 34rem section (the unit beside the
+                quantity until 44rem, its own column after), the flat rows below.
+                overflow-x-auto stays for a line too long for any width. */}
+            <div className="@container">
+            <div className="hidden overflow-x-auto @[34rem]:block">
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
                     <th className={cn(TH_CLASS, 'pl-0')}>{t('col_description')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_quantity')}</th>
-                    <th className={TH_CLASS}>{t('col_unit')}</th>
+                    <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('col_unit')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_unit_price')}</th>
                     <th className={TH_CLASS}>{t('col_account')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_vat_rate')}</th>
@@ -1359,8 +1364,11 @@ export default function SupplierInvoiceDetailPage() {
                         {item.description}
                         {accrualInfo(item)}
                       </td>
-                      <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{item.quantity}</td>
-                      <td className={cn(TD_CLASS, 'text-muted-foreground')}>{item.unit}</td>
+                      <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
+                        {item.quantity}
+                        {item.unit ? <span className="text-muted-foreground @[44rem]:hidden"> {item.unit}</span> : null}
+                      </td>
+                      <td className={cn(TD_CLASS, 'hidden text-muted-foreground @[44rem]:table-cell')}>{item.unit}</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
                         {formatRowAmount(item.unit_price, invoice.currency)}
                       </td>
@@ -1380,8 +1388,8 @@ export default function SupplierInvoiceDetailPage() {
               </table>
             </div>
 
-            {/* Narrow screens: one flat row per line, no numeric columns to cram. */}
-            <div className="divide-y divide-border text-sm md:hidden">
+            {/* Narrow: one flat row per line, no numeric columns to cram. */}
+            <div className="divide-y divide-border text-sm @[34rem]:hidden">
               {items.map((item) => (
                 <div key={item.id} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0">
@@ -1389,9 +1397,21 @@ export default function SupplierInvoiceDetailPage() {
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {item.quantity} {item.unit} × {formatCurrency(item.unit_price, invoice.currency)}
                     </p>
+                    {/* Where the line's account can still change, the table's
+                        chip and picker, so a narrow page loses no step. */}
+                    {lineAccountEditable && (
+                      <div className="mt-1">
+                        <InlineAccountCell item={item} editable entityType={(company?.entity_type ?? 'aktiebolag') as EntityType} accounts={accounts} label={t('line_account_edit')} onCommit={changeLineAccount} />
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      <AccountNumber number={item.account_number} />
-                      {' · '}{t('vat_inline', { rate: Math.round(item.vat_rate * 100) })}
+                      {!lineAccountEditable && (
+                        <>
+                          <AccountNumber number={item.account_number} />
+                          {' · '}
+                        </>
+                      )}
+                      {t('vat_inline', { rate: Math.round(item.vat_rate * 100) })}
                       {' · '}{t('vat_amount_inline', { amount: formatCurrency(item.vat_amount, invoice.currency) })}
                     </p>
                     {accrualInfo(item)}
@@ -1401,6 +1421,7 @@ export default function SupplierInvoiceDetailPage() {
                   </span>
                 </div>
               ))}
+            </div>
             </div>
 
             <div className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm tabular-nums">

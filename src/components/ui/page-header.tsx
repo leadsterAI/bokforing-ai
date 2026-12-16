@@ -47,7 +47,9 @@ export function PageHeaderParent({ label, href, onClick }: { label: string; href
   // On a phone the way back is a chevron (the label is its name), so the
   // title and the page's action share one row; from md up it is the label.
   return (
-    <span className="flex shrink-0 items-center gap-1">
+    // page-header-parent: beside both menus, a bar whose title has no room
+    // shows the phone's chevron here too (data-topbar-short, globals.css).
+    <span className="page-header-parent flex shrink-0 items-center gap-1">
       <Link
         href={href}
         onClick={onClick}

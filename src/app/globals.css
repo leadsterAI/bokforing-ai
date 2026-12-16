@@ -1341,12 +1341,16 @@ input[type="number"] {
     hyphenate-limit-chars: 10 4 4;
   }
   /* What follows the title (a status, a badge) gives way before the title
-     does; the "?" help keeps its size. */
+     does; the "?" help keeps its size (beside a two-line title at 414 px it
+     was squeezed to an oval). */
   .page-header > :first-child:not(:last-child) > .flex > .page-header-title ~ :not(button) {
     flex-shrink: 9999;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
+  }
+  .page-header > :first-child:not(:last-child) > .flex > .page-header-title ~ button {
+    flex-shrink: 0;
   }
   /* The facts line gives way before the title does. */
   .page-header-lead:has(.page-header-meta) > :first-child {
@@ -1437,6 +1441,28 @@ input[type="number"] {
 [data-topbar-compact] {
   font-size: 0 !important;
   gap: 0 !important;
+}
+
+/* Beside both menus, a title that still runs on under the actions once the
+   primary shows its symbol (or has none, as "Pausa"): the way back is the
+   chevron a phone shows, the label still the link's name, so the title gets
+   the label's room. Set by the slot's measure only. */
+@media (min-width: 768px) {
+  .page-header[data-topbar-short] .page-header-parent > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-left: -0.5rem;
+  }
+  .page-header[data-topbar-short] .page-header-parent > a > [data-icon] {
+    display: block;
+  }
+  .page-header[data-topbar-short] .page-header-parent > a > :not([data-icon]),
+  .page-header[data-topbar-short] .page-header-parent > [data-icon] {
+    display: none;
+  }
 }
 
 /* A folded menu button: unseen at the bar's end, where its menu opens. */

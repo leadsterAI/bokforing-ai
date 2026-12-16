@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { domainToUnicode as nodeDomainToUnicode } from 'node:url'
-import { decodePunycodeLabel, displayEmail, displayEmailsIn, domainToUnicode } from '../display'
+import { asciiEmail, decodePunycodeLabel, displayEmail, displayEmailsIn, domainToUnicode } from '../display'
 
 // The auth server keeps addresses in ASCII: test@xn--bokfring-q4a.ai is
 // what a person typed as test@bokföring.ai, and the sidebar showed the former.
@@ -36,5 +36,19 @@ describe('displayEmailsIn', () => {
     expect(displayEmailsIn('SIE-import')).toBe('SIE-import')
     expect(displayEmailsIn('anna@example.se')).toBe('anna@example.se')
     expect(displayEmailsIn(null)).toBeNull()
+  })
+})
+
+describe('asciiEmail', () => {
+  it('writes a domain with å, ä or ö in punycode, as the auth server keeps it', () => {
+    expect(asciiEmail('rasmus@bokföring.ai')).toBe('rasmus@xn--bokfring-q4a.ai')
+    // A round trip: what the form shows comes back as what is stored.
+    expect(asciiEmail(displayEmail('test-4@xn--bokfring-q4a.ai'))).toBe('test-4@xn--bokfring-q4a.ai')
+  })
+
+  it('leaves an ASCII address and a non-address alone', () => {
+    expect(asciiEmail('anna@example.se')).toBe('anna@example.se')
+    expect(asciiEmail('test-4@xn--bokfring-q4a.ai')).toBe('test-4@xn--bokfring-q4a.ai')
+    expect(asciiEmail('not an address')).toBe('not an address')
   })
 })

@@ -36,6 +36,7 @@ import { PalettePicker } from '@/components/settings/PalettePicker'
 import { usePalette } from '@/components/providers/PaletteProvider'
 import { useAssistantChatEnabled, useCompanyOptional } from '@/contexts/CompanyContext'
 import type { Palette } from '@/lib/theme/palettes'
+import { asciiEmail, displayEmail } from '@/lib/email/display'
 
 export function AccountSettingsContent() {
   const router = useRouter()
@@ -75,7 +76,8 @@ export function AccountSettingsContent() {
       const user = await fetchSessionUser()
       if (!user) { if (active) setNameLoading(false); return }
       if (active && user.email) {
-        setEmail(user.email)
+        // Shown as typed (bokföring.ai), compared and sent as stored (xn--).
+        setEmail(displayEmail(user.email))
         setCurrentEmail(user.email)
       }
       // A change already awaiting confirmation survives a page reload.
@@ -117,7 +119,7 @@ export function AccountSettingsContent() {
   }
 
   async function handleSaveEmail() {
-    const trimmed = email.trim().toLowerCase()
+    const trimmed = asciiEmail(email.trim().toLowerCase())
     if (!trimmed || trimmed === currentEmail.toLowerCase() || savingEmail) return
     setSavingEmail(true)
     try {
@@ -238,7 +240,7 @@ export function AccountSettingsContent() {
           htmlFor="account_email"
           help={
             pendingEmail
-              ? tSettings('email_change_pending', { email: pendingEmail })
+              ? tSettings('email_change_pending', { email: displayEmail(pendingEmail) })
               : tSettings('email_description')
           }
           align="baseline"
@@ -259,12 +261,12 @@ export function AccountSettingsContent() {
                 !currentEmail ||
                 savingEmail ||
                 !email.trim() ||
-                email.trim().toLowerCase() === currentEmail.toLowerCase()
+                asciiEmail(email.trim().toLowerCase()) === currentEmail.toLowerCase()
               }
             >
               {savingEmail
                 ? tCommon('saving')
-                : email.trim().toLowerCase() === pendingEmail
+                : asciiEmail(email.trim().toLowerCase()) === pendingEmail
                   ? tSettings('email_resend')
                   : tCommon('save')}
             </Button>

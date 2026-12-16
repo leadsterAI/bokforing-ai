@@ -89,6 +89,24 @@ export function displayEmail<T extends string | null | undefined>(email: T): T {
 }
 
 /**
+ * The address as the auth server keeps it: a domain with letters outside
+ * ASCII in punycode ("bokföring.ai" as "xn--bokfring-q4a.ai"), the local part
+ * as typed. What a form compares with the stored address and sends, while it
+ * shows displayEmail's form. An address that will not parse passes through.
+ */
+export function asciiEmail(email: string): string {
+  const at = email.lastIndexOf('@')
+  if (at < 0) return email
+  const domain = email.slice(at + 1)
+  if (/^[\x00-\x7f]*$/.test(domain)) return email
+  try {
+    return `${email.slice(0, at + 1)}${new URL(`http://${domain}`).hostname}`
+  } catch {
+    return email
+  }
+}
+
+/**
  * Every address inside a sentence ("Claude åt test-4@xn--…", a report's
  * actor or detail line) with its domain as typed. Words around it are kept.
  */

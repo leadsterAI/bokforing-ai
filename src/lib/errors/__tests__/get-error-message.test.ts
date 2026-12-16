@@ -1269,3 +1269,21 @@ describe('AGI_INCOMPLETE_DATA names only what is missing (details.missing_fields
     expect(structured.message_en).toBe(PHONE_EN)
   })
 })
+
+// The invoice editor decides some refusals itself, before any request, and
+// passes the code alone: it must read the registry's sentence, not the
+// context's "Försök igen" (a new enskild firma's first invoice, 16 Dec).
+describe('getErrorMessage: a registered code without a message', () => {
+  it("answers with the registry's sentence in either language", () => {
+    const sv = getErrorMessage({ error: { code: 'INVOICE_SEND_SELLER_ADDRESS_MISSING' } }, { locale: 'sv', context: 'invoice' })
+    const en = getErrorMessage({ error: { code: 'INVOICE_SEND_SELLER_ADDRESS_MISSING' } }, { locale: 'en', context: 'invoice' })
+    expect(sv).toMatch(/^Företagets namn eller adress saknas/)
+    expect(en).toMatch(/^The company name or address is missing/)
+  })
+
+  it('keeps the context fallback for a code the registry does not know', () => {
+    expect(getErrorMessage({ error: { code: 'NOT_A_REGISTERED_CODE' } }, { locale: 'sv', context: 'invoice' })).toBe(
+      'Kunde inte hantera fakturan. Försök igen.',
+    )
+  })
+})

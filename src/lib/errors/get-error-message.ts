@@ -1119,6 +1119,18 @@ function mapErrorMessage(error: unknown, options: GetErrorMessageOptions): strin
         }
         return structured.message
       }
+
+      // A registered code alone, no message: a refusal the browser decides
+      // before any request (the invoice editor's pre-issue checks, a settings
+      // card) passes just { error: { code } }. It read the context's "Försök
+      // igen" line instead of what is missing (the company's address, say).
+      // A code whose sentence is composed where it is thrown has no static one.
+      if (typeof structured.code === 'string' && hasErrorEntry(structured.code)) {
+        if (awaitingRegistryText(structured.code)) return fallbackMessage(options)
+        const entry = getErrorEntry(structured.code)
+        const text = entry && !entry.thrown_message_sv ? (locale === 'en' ? entry.message_en : entry.message_sv) : null
+        if (text) return text
+      }
     }
 
     // Accumulated per-item validation list from routes that collect several

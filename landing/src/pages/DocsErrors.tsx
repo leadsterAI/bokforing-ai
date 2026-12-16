@@ -1699,6 +1699,7 @@ const ERROR_DATA: string[] = [
   "REPORT_NOT_READY|503|r|Rapporten är inte tillgänglig än. Försök igen om en stund.",
   "REPORT_PDF_TOO_LARGE|413||Rapporten är för stor för PDF. Ladda ner den som CSV eller Excel i stället.",
   "REPORT_PERIOD_REQUIRED|400||period_id krävs.",
+  "REQUEST_FORM_UNREADABLE|400||Det som skickades kunde inte läsas, till exempel för att uppladdningen avbröts. Försök igen.",
   "REVERSAL_HOOK_MISSING|500||Verifikationen kan inte stornas: den hör till ett register som måste följa med i stornot, och den kopplingen saknas i den här installationen. Inget har bokförts. Kontakta supporten.",
   "ROT_RUT_BESLUT_WRONG_COMPANY|400||Beslutsfilens utförare matchar inte företagets organisationsnummer. Kontrollera att filen laddades ner för rätt företag.",
   "ROT_RUT_COMPANY_ORG_NUMBER_INVALID|400||Företagets organisationsnummer saknas eller är ogiltigt. Filen för grön teknik anger företaget som utförare: komplettera organisationsnumret i företagsinställningarna.",

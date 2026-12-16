@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { registryLookupKey, type RegistryLookup, type RegistryLookupFound } from '@/lib/parties/registry-form-fill'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 export type RegistryAutofillState =
   | { status: 'idle' }
@@ -50,7 +51,10 @@ export function useRegistryAutofill({
   /** The key the current state describes; null while idle. */
   const shown = useRef<string | null>(null)
 
-  const key = enabled ? registryLookupKey(orgNumber) : null
+  // An installation known to have no company lookup (lib/launch) never asks:
+  // "Söker i SCB:s företagsregister…" would flash and give way to nothing.
+  const lookupClosed = useLaunchAvailability()?.companyLookup === false
+  const key = enabled && !lookupClosed ? registryLookupKey(orgNumber) : null
 
   useEffect(() => {
     if (key === shown.current) return

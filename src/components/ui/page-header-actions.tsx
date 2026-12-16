@@ -208,7 +208,12 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // symbol shows only that. Its label stays in the markup as its name. The
   // symbol must be on screen: every Button carries a hidden spinner, and a
   // primary compacted on that showed an empty box.
-  if (title && title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth)) {
+  // Beside both menus (768 px and up) the title does not shrink in its own
+  // box: its row runs on under the primary instead (Likviditetsprognos at
+  // 768 px), inside the bar, so the bar never measures as spilling. A title
+  // whose end reaches past the start of the actions counts as no room too.
+  const titleRunsUnder = !!title && title.getBoundingClientRect().right > root.getBoundingClientRect().left + 1
+  if (title && (title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth) || titleRunsUnder)) {
     const primary = controls.find((el) => !foldedSet.has(el) && !staysInBar(el) && isFilled(el))
     if (primary && iconOf(primary)) primary.setAttribute(COMPACT_ATTR, '')
   }

@@ -166,26 +166,33 @@ export function SemesterskuldReport({
 
       <Card>
         <CardContent>
-          <div className="overflow-x-auto stagger-enter">
-            <Table className="min-w-[640px]">
+          {/* A query container: the six columns held 640 px, so the skuld,
+              the report's own figure, was cut at 985 px beside both menus
+              (571). Below a 40rem table Uttagna (Dagar less Kvar) and Sparade
+              give way, below 28rem Dagar too, so Kvar and the skuld stay in
+              view; from 40rem it is as before. */}
+          <div className="@container overflow-x-auto stagger-enter">
+            <Table className="@[40rem]:min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('ss_col_employee')}</TableHead>
-                  <TableHead className="w-20 text-right">{t('ss_col_days')}</TableHead>
-                  <TableHead className="w-20 text-right">{t('ss_col_taken')}</TableHead>
+                  <TableHead className="hidden w-20 text-right @[28rem]:table-cell">{t('ss_col_days')}</TableHead>
+                  <TableHead className="hidden w-20 text-right @[40rem]:table-cell">{t('ss_col_taken')}</TableHead>
                   <TableHead className="w-20 text-right">{t('ss_col_remaining')}</TableHead>
-                  <TableHead className="w-20 text-right">{t('ss_col_saved')}</TableHead>
+                  <TableHead className="hidden w-20 text-right @[40rem]:table-cell">{t('ss_col_saved')}</TableHead>
                   <TableHead className="w-36 text-right">{t('ss_col_liability')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.rows.map((row) => (
                   <TableRow key={row.employeeId}>
-                    <TableCell className="max-w-0 truncate">{row.employeeName}</TableCell>
-                    <TableCell className={NUM}>{DAYS.format(row.vacationDaysEntitled)}</TableCell>
-                    <TableCell className={NUM}>{DAYS.format(row.vacationDaysTaken)}</TableCell>
+                    <TableCell className="max-w-0">
+                      <span className="line-clamp-1 [overflow-wrap:anywhere]">{row.employeeName}</span>
+                    </TableCell>
+                    <TableCell className={`${NUM} hidden @[28rem]:table-cell`}>{DAYS.format(row.vacationDaysEntitled)}</TableCell>
+                    <TableCell className={`${NUM} hidden @[40rem]:table-cell`}>{DAYS.format(row.vacationDaysTaken)}</TableCell>
                     <TableCell className={NUM}>{DAYS.format(row.vacationDaysRemaining)}</TableCell>
-                    <TableCell className={NUM}>{DAYS.format(row.vacationDaysSaved)}</TableCell>
+                    <TableCell className={`${NUM} hidden @[40rem]:table-cell`}>{DAYS.format(row.vacationDaysSaved)}</TableCell>
                     <TableCell className={NUM}>
                       <InfoTooltip content={<LiabilityDetail row={row} />} side="left">
                         <span className="cursor-help underline decoration-dotted decoration-muted-foreground underline-offset-4">
@@ -198,7 +205,11 @@ export function SemesterskuldReport({
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell colSpan={5} className="font-medium">{t('ss_total')}</TableCell>
+                  <TableCell className="font-medium">{t('ss_total')}</TableCell>
+                  <TableCell className="hidden @[28rem]:table-cell" />
+                  <TableCell className="hidden @[40rem]:table-cell" />
+                  <TableCell />
+                  <TableCell className="hidden @[40rem]:table-cell" />
                   <TableCell className={`${NUM} font-medium`}>{formatAmount(computedTotal)}</TableCell>
                 </TableRow>
               </TableFooter>

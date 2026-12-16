@@ -155,8 +155,8 @@ export function LikviditetsprognosView() {
 
 function ForecastSkeleton() {
   return (
-    <LateReveal className="space-y-8">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <LateReveal className="@container space-y-8">
+      <div className="grid grid-cols-1 gap-4 @[34rem]:grid-cols-3">
         {[1, 2, 3].map((i) => (
           <Card key={i}>
             <CardContent className="space-y-2">
@@ -268,8 +268,11 @@ export function LikviditetsprognosReport({
   const caveats = forecast.caveats.filter((c) => c !== unavailable || breach !== null)
 
   return (
-    <div className="space-y-8 stagger-enter">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    // A query container: the three figures go side by side from a 34rem
+    // page, not from the window's sm, which beside both menus at 768 px put
+    // "561 234,80 kr" three abreast in ~110 px each, running into each other.
+    <div className="@container space-y-8 stagger-enter">
+      <div className="grid grid-cols-1 gap-4 @[34rem]:grid-cols-3">
         <Card>
           <CardContent className="space-y-1">
             <div className="text-xs text-muted-foreground">{t('opening_label')}</div>
@@ -386,14 +389,19 @@ export function LikviditetsprognosReport({
 
       <Card>
         <CardContent>
+          {/* A query container: the columns follow the table's own width, not
+              the window's sm, which beside both menus showed all six in 571 px
+              at 985 (Utgående cut) and in 354 at 768. Ingående, In and Ut from
+              34rem, the week's dates from 44rem; Vecka and Utgående always. */}
+          <div className="@container">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('col_week')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('col_period')}</TableHead>
-                <TableHead className={cn(NUM, 'hidden sm:table-cell')}>{t('col_opening')}</TableHead>
-                <TableHead className={cn(NUM, 'hidden sm:table-cell')}>{t('col_in')}</TableHead>
-                <TableHead className={cn(NUM, 'hidden sm:table-cell')}>{t('col_out')}</TableHead>
+                <TableHead className="hidden @[44rem]:table-cell">{t('col_period')}</TableHead>
+                <TableHead className={cn(NUM, 'hidden @[34rem]:table-cell')}>{t('col_opening')}</TableHead>
+                <TableHead className={cn(NUM, 'hidden @[34rem]:table-cell')}>{t('col_in')}</TableHead>
+                <TableHead className={cn(NUM, 'hidden @[34rem]:table-cell')}>{t('col_out')}</TableHead>
                 <TableHead className={NUM}>{t('col_closing')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -427,12 +435,12 @@ export function LikviditetsprognosReport({
                           </Badge>
                         ) : null}
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap date-figures text-muted-foreground sm:table-cell">
+                      <TableCell className="hidden whitespace-nowrap date-figures text-muted-foreground @[44rem]:table-cell">
                         {formatDate(s.start)} - {formatDate(s.end)}
                       </TableCell>
-                      <TableCell className={cn(NUM, 'hidden sm:table-cell')}>{formatWholeKr(s.opening)}</TableCell>
-                      <TableCell className={cn(NUM, 'hidden sm:table-cell')}>{s.inflow === 0 ? '' : formatWholeKr(s.inflow)}</TableCell>
-                      <TableCell className={cn(NUM, 'hidden sm:table-cell')}>{s.outflow === 0 ? '' : formatWholeKr(s.outflow)}</TableCell>
+                      <TableCell className={cn(NUM, 'hidden @[34rem]:table-cell')}>{formatWholeKr(s.opening)}</TableCell>
+                      <TableCell className={cn(NUM, 'hidden @[34rem]:table-cell')}>{s.inflow === 0 ? '' : formatWholeKr(s.inflow)}</TableCell>
+                      <TableCell className={cn(NUM, 'hidden @[34rem]:table-cell')}>{s.outflow === 0 ? '' : formatWholeKr(s.outflow)}</TableCell>
                       <TableCell className={cn(NUM, s.closing < 0 && 'text-destructive')}>{formatWholeKr(s.closing)}</TableCell>
                     </TableRow>
                     {expanded && (
@@ -459,6 +467,7 @@ export function LikviditetsprognosReport({
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -502,7 +511,7 @@ export function LikviditetsprognosReport({
             {pastRows.map((row) => (
               <li key={row.cash_forecast_row_id} className="flex items-center gap-3 py-2">
                 <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(row.expected_date)}</span>
-                <span className="min-w-0 flex-1 truncate">
+                <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {row.note ?? t(`category_${row.category}`)}
                   {row.external_source && <span className="text-muted-foreground"> · {row.external_source}</span>}
                 </span>
@@ -551,7 +560,7 @@ function FlowLine({ flow, onCancel }: { flow: CashFlow; onCancel?: () => void })
   return (
     <li className="flex items-center gap-3 text-[13px]">
       <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(flow.date)}</span>
-      <span className="min-w-0 flex-1 truncate">
+      <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
         {href ? (
           <Link href={href} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
             {title}
@@ -601,7 +610,7 @@ function OverdueList({ title, total, items }: { title: string; total: number; it
         <ul className="space-y-1 text-[13px]">
           {shown.map((item) => (
             <li key={item.key} className="flex items-center gap-3">
-              <span className="min-w-0 flex-1 truncate">
+              <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <Link href={item.href} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
                   {item.name}
                 </Link>

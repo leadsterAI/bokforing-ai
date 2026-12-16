@@ -85,6 +85,10 @@ export const COMPANY_FEATURES = {
     unsetMeans: 'all',
     gates: 'Att bokföra and the booking screen (/bokfor)',
   },
+  att_gora_list: {
+    env: 'ATT_GORA_LIST_COMPANY_IDS',
+    gates: 'Att bokföra as one list of what needs the person, grouped by the next step (where booking_screen is on too)',
+  },
   booking_precedent: {
     env: 'BOOKING_PRECEDENT_COMPANY_IDS',
     gates: 'Bank row proposals led by how the counterparty was last booked',

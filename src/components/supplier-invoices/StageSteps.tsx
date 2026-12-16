@@ -22,10 +22,13 @@ import {
 export function StageSteps({
   stages,
   current,
+  currentLabel,
   dateOf,
 }: {
   stages: readonly SupplierInvoiceLadderStage[]
   current: SupplierInvoiceStage
+  /** What the current stage is called when the page knows it better than its name ("Betalas 20 dec"); it carries its own day. */
+  currentLabel?: string
   /** The date a done or current stage happened, or null when there is none. */
   dateOf: (stage: SupplierInvoiceLadderStage) => string | null
 }) {
@@ -40,13 +43,14 @@ export function StageSteps({
   // the attest step makes a sixth cell.
   const six = stages.length > 5
   const nowStage = stages.find((s) => stateOf(s) === 'now') ?? null
-  const nowDate = nowStage ? dateOf(nowStage) : null
+  const nowDate = nowStage && !currentLabel ? dateOf(nowStage) : null
   return (
     <div className="mb-5 @container">
       <div className={cn('hidden overflow-hidden', six ? '@[35rem]:flex' : '@[30rem]:flex')}>
         {stages.map((s) => {
           const state = stateOf(s)
-          const date = state === 'todo' ? null : dateOf(s)
+          const label = state === 'now' ? currentLabel : undefined
+          const date = state === 'todo' || label ? null : dateOf(s)
           return (
             <div
               key={s}
@@ -62,7 +66,7 @@ export function StageSteps({
                   state === 'done' ? 'text-success' : state === 'now' ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
-                {t(`stage_${s}`)}
+                {label ?? t(`stage_${s}`)}
               </span>
               {date && <span className="whitespace-nowrap text-xs tabular-nums text-foreground/80">{date}</span>}
             </div>
@@ -86,7 +90,7 @@ export function StageSteps({
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
           <p className="min-w-0">
-            <span className="font-semibold text-foreground">{t(`stage_${nowStage ?? current}`)}</span>
+            <span className="font-semibold text-foreground">{(nowStage && currentLabel) || t(`stage_${nowStage ?? current}`)}</span>
             {nowDate && <span className="ml-2 whitespace-nowrap tabular-nums text-foreground/80">{nowDate}</span>}
           </p>
           {nowStage && (

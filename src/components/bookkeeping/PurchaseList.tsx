@@ -12,6 +12,9 @@ import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table-classes'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
+import { PaymentStateChips } from '@/components/supplier-invoices/PaymentStateLabel'
+import { useSupplierInvoicePaymentFacts } from '@/components/supplier-invoices/use-payment-facts'
+import { supplierInvoicePaymentState } from '@/lib/supplier-invoices/payment-state'
 import { VoucherPeekLink } from '@/components/bookkeeping/VoucherPeekLink'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import type { PurchaseKind, PurchasePage, PurchaseRow } from '@/lib/bookkeeping/purchase-list'
@@ -60,6 +63,13 @@ export function PurchaseList() {
   const [moreFailed, setMoreFailed] = useState(false)
   // The answer that belongs to what is on screen now: an older one is dropped.
   const generation = useRef(0)
+
+  // Whether each leverantörsfaktura on screen is paid, asked once the rows are
+  // there: the list itself reads the ledger and waits for nothing more.
+  const paymentFacts = useSupplierInvoicePaymentFacts(
+    rows.filter((row) => row.kind === 'supplier_invoice').map((row) => ({ id: row.id })),
+    { by: 'verifikat' },
+  )
 
   useEffect(() => {
     const timer = setTimeout(() => setNeedle(query.trim()), SEARCH_PAUSE_MS)
@@ -219,6 +229,15 @@ export function PurchaseList() {
                       {row.missingUnderlag ? (
                         <span className="block text-xs text-muted-foreground @min-[54rem]:hidden">{t('underlag_missing_line')}</span>
                       ) : null}
+                      {/* Where the kind column is hidden, the payment state sits under the description. */}
+                      {paymentFacts[row.id] && (
+                        <span className="relative mt-1 block @min-[50rem]:hidden">
+                          <PaymentStateChips
+                            invoice={paymentFacts[row.id]}
+                            state={supplierInvoicePaymentState(paymentFacts[row.id], { proof: paymentFacts[row.id].proof })}
+                          />
+                        </span>
+                      )}
                     </td>
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[36rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">
@@ -228,7 +247,17 @@ export function PurchaseList() {
                         )}
                       </span>
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 @min-[50rem]:table-cell')}>{kindLabel[row.kind]}</td>
+                    {/* A leverantörsfaktura says whether it is paid, beside its kind. */}
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 @min-[50rem]:table-cell')}>
+                      {kindLabel[row.kind]}
+                      {paymentFacts[row.id] && (
+                        <PaymentStateChips
+                          invoice={paymentFacts[row.id]}
+                          state={supplierInvoicePaymentState(paymentFacts[row.id], { proof: paymentFacts[row.id].proof })}
+                          className="ml-2"
+                        />
+                      )}
+                    </td>
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[54rem]:table-cell')}>
                       {/* Most rows have their underlag, so only the exception is said, as muted text. */}
                       {row.missingUnderlag ? <span className="text-muted-foreground">{t('underlag_missing')}</span> : null}

@@ -285,7 +285,12 @@ export function RunEmployeesTable({
       {employees.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('no_employees_yet')}</p>
       ) : (
-        <div className="overflow-x-auto">
+        // A query container: with every figure as "35 000,00 kr" the run's
+        // eight columns were 683 px, so Semester and Kostnad were cut at 985 px
+        // beside both menus (571). Avgifter and Semester show from 46rem,
+        // Skatt and Kostnad from 30rem; Brutto and Netto always (the payslip
+        // has every figure).
+        <div className="@container overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -298,11 +303,11 @@ export function RunEmployeesTable({
                 </th>
                 {isCalculated && (
                   <>
-                    <th className={numericTh}>{t('th_tax')}</th>
+                    <th className={cn(numericTh, 'hidden @[30rem]:table-cell')}>{t('th_tax')}</th>
                     <th className={numericTh}>{t('th_net')}</th>
-                    <th className={numericTh}>{t('th_avgifter')}</th>
-                    <th className={numericTh}>{t('th_vacation')}</th>
-                    <th className={numericTh}>{t('th_employer_cost')}</th>
+                    <th className={cn(numericTh, 'hidden @[46rem]:table-cell')}>{t('th_avgifter')}</th>
+                    <th className={cn(numericTh, 'hidden @[46rem]:table-cell')}>{t('th_vacation')}</th>
+                    <th className={cn(numericTh, 'hidden @[30rem]:table-cell')}>{t('th_employer_cost')}</th>
                   </>
                 )}
                 <th className={cn(TH_CLASS, 'pr-0 text-right')}>
@@ -432,16 +437,16 @@ export function RunEmployeesTable({
                     </td>
                     {isCalculated && (
                       <>
-                        <td className={numericTd}>{formatRunAmount(taxValue)}</td>
+                        <td className={cn(numericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(taxValue)}</td>
                         <td className={numericTd}>{formatRunAmount(netValue)}</td>
                         <td
-                          className={numericTd}
+                          className={cn(numericTd, 'hidden @[46rem]:table-cell')}
                           // A tap that opens the note does not open the employee.
                           onClick={avgifterNote && !showTotals ? e => e.stopPropagation() : undefined}
                         >
                           {showTotals ? formatRunAmount(avgifterValue) : withAvgifterNote(avgifterValue)}
                         </td>
-                        <td className={numericTd}>
+                        <td className={cn(numericTd, 'hidden @[46rem]:table-cell')}>
                           <span className="inline-flex items-center justify-end gap-2">
                             <span>{formatRunAmount(vacationPaidOnly ? vacation.paidOut : vacation.accrued)}</span>
                             {vacation.paidOut !== 0 && (
@@ -453,7 +458,7 @@ export function RunEmployeesTable({
                             )}
                           </span>
                         </td>
-                        <td className={numericTd}>{formatRunAmount(figures.employer_cost)}</td>
+                        <td className={cn(numericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(figures.employer_cost)}</td>
                       </>
                     )}
                     <td className={cn(TD_CLASS, 'pr-0 text-right')}>
@@ -525,13 +530,13 @@ export function RunEmployeesTable({
                   <td className={cn(totalTd, 'pl-0')}>{t('th_total')}</td>
                   {showDiff && <td className={totalTd} />}
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_gross)}</td>
-                  <td className={totalNumericTd}>{formatRunAmount(totals.total_tax)}</td>
+                  <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(totals.total_tax)}</td>
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_net)}</td>
-                  <td className={totalNumericTd}>{withAvgifterNote(totals.total_avgifter)}</td>
-                  <td className={totalNumericTd}>
+                  <td className={cn(totalNumericTd, 'hidden @[46rem]:table-cell')}>{withAvgifterNote(totals.total_avgifter)}</td>
+                  <td className={cn(totalNumericTd, 'hidden @[46rem]:table-cell')}>
                     {anyVacationPaidOnly ? null : formatRunAmount(totals.total_vacation_accrual)}
                   </td>
-                  <td className={totalNumericTd}>{formatRunAmount(totals.total_employer_cost)}</td>
+                  <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(totals.total_employer_cost)}</td>
                   <td className={cn(totalTd, 'pr-0')} />
                 </tr>
               </tfoot>

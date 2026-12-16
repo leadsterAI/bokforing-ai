@@ -124,9 +124,13 @@ export function RunProgressBar(props: RunProgressBarProps) {
   }
 
   return (
-    <div>
+    // A query container: the per-step labels need ~65 px each, so the rail
+    // shows them from a 28rem track (985 px beside both menus as before), not
+    // from the window's md, which beside both menus at 768 px cut six labels
+    // to "Lönebe…" in 354 px. Narrower, the phone's track, step and counter.
+    <div className="@container">
       {/* Mobile: segmented track + current step + counter. */}
-      <div className="md:hidden space-y-3">
+      <div className="@[28rem]:hidden space-y-3">
         <div className="flex gap-1">
           {steps.map(step => (
             <span key={step.key} className={`h-1 flex-1 rounded-full transition-colors duration-150 ${segClass(step.state)}`} />
@@ -145,13 +149,13 @@ export function RunProgressBar(props: RunProgressBarProps) {
 
       {/* Desktop: segmented track with per-segment labels; a line beneath
           only for an exception. */}
-      <div className="hidden md:block space-y-3">
+      <div className="hidden @[28rem]:block space-y-3">
         <ol className="flex gap-2">
           {steps.map(step => (
             <li key={step.key} className="flex-1 min-w-0 space-y-2">
               <span className={`block h-1 rounded-full transition-colors duration-150 ${segClass(step.state)}`} aria-hidden />
               <p
-                className={`text-[11px] truncate ${
+                className={`text-[11px] break-words ${
                   step.state === 'active'
                     ? 'font-medium text-foreground'
                     : step.state === 'done'

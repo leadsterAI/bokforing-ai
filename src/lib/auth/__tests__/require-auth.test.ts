@@ -13,6 +13,7 @@ vi.mock('next/headers', () => ({
 import { requireAuth } from '../require-auth'
 import { createClient } from '@/lib/supabase/server'
 import { MFA_ASSURANCE_HEADER, signNoVerifiedFactor } from '../mfa-assurance'
+import { resetDeclaredAuthIssuer } from '../claims'
 
 const CLAIMS = {
   iss: 'https://test.supabase.co/auth/v1',
@@ -66,6 +67,18 @@ function noFactors() {
   return { listFactors: vi.fn().mockResolvedValue(factorList()) }
 }
 
+/** The auth server's answer for a user with a verified TOTP factor. */
+function verifiedFactor() {
+  return { listFactors: vi.fn().mockResolvedValue(factorList(VERIFIED_TOTP)) }
+}
+
+/** fetch() answering the auth server's OpenID configuration with this issuer. */
+function openidConfiguration(issuer: string) {
+  return vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+    new Response(JSON.stringify({ issuer }), { status: 200, headers: { 'content-type': 'application/json' } }),
+  )
+}
+
 function useSupabase(auth: MockAuth) {
   const supabase = { auth }
   vi.mocked(createClient).mockResolvedValue(supabase as never)
@@ -90,6 +103,8 @@ describe('requireAuth', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    resetDeclaredAuthIssuer()
   })
 
   it('uses locally verified claims without calling getUser (fast path)', async () => {
@@ -144,6 +159,8 @@ describe('requireAuth', () => {
   })
 
   it('falls back to getUser when the claims issuer does not match the project URL', async () => {
+    // The auth server names itself with the project URL, as hosted Supabase does.
+    vi.stubGlobal('fetch', openidConfiguration('https://test.supabase.co/auth/v1'))
     const claims = { ...CLAIMS, iss: 'https://evil.example.com/auth/v1' }
     const getClaims = vi.fn().mockResolvedValue({ data: { claims }, error: null })
     const getUser = vi.fn().mockResolvedValue({ data: { user: MOCK_USER }, error: null })
@@ -153,6 +170,44 @@ describe('requireAuth', () => {
 
     expect(result.error).toBeNull()
     expect(result.user?.id).toBe('user-1')
+    expect(getUser).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the claims of a self-hosted auth server that signs with the issuer it declares', async () => {
+    // The Supabase CLI signs with its internal address and says so in its
+    // OpenID configuration, served from the project URL.
+    const fetchMock = openidConfiguration('http://127.0.0.1:54321/auth/v1')
+    vi.stubGlobal('fetch', fetchMock)
+    const claims = { ...CLAIMS, iss: 'http://127.0.0.1:54321/auth/v1', aal: 'aal2' }
+    const getClaims = vi.fn().mockResolvedValue({ data: { claims }, error: null })
+    const getUser = vi.fn()
+    const mfa = verifiedFactor()
+    useSupabase({ getClaims, getUser, mfa })
+
+    const first = await requireAuth()
+    const second = await requireAuth()
+
+    expect(first.error).toBeNull()
+    expect(second.error).toBeNull()
+    expect(first.user?.id).toBe('user-1')
+    expect(getUser).not.toHaveBeenCalled()
+    expect(mfa.listFactors).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'https://test.supabase.co/auth/v1/.well-known/openid-configuration',
+    )
+  })
+
+  it('keeps the pinning strict when the OpenID configuration cannot be read', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const claims = { ...CLAIMS, iss: 'http://127.0.0.1:54321/auth/v1' }
+    const getClaims = vi.fn().mockResolvedValue({ data: { claims }, error: null })
+    const getUser = vi.fn().mockResolvedValue({ data: { user: MOCK_USER }, error: null })
+    useSupabase({ getClaims, getUser, mfa: noFactors() })
+
+    const result = await requireAuth()
+
+    expect(result.error).toBeNull()
     expect(getUser).toHaveBeenCalledTimes(1)
   })
 

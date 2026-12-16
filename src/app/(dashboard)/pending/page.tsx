@@ -1989,7 +1989,7 @@ export default function PendingOperationsPage() {
       {/* On Historik too: it is still true there, and the tabs stay where they were pressed. */}
       {!spotCheckOpen && (activeTab !== 'pending' || (!isLoading && loadError !== 'initial')) && waitingCount > 0 && (
         <div>
-          <h2 className="text-xl text-strong">{t('rutin_headline', { count: waitingCount })}</h2>
+          <h2 className="text-xl text-strong">{t(canWrite ? 'rutin_headline' : 'rutin_headline_plain', { count: waitingCount })}</h2>
           {/* Why the top bar's number is lower than the headline's. */}
           {bulkEligible.length > 0 && excludedFromBulk > 0 && (
             <p className="mt-1 text-[13px] text-muted-foreground">

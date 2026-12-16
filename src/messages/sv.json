@@ -2929,6 +2929,7 @@
     "approve_all_count": "Godkänn alla {count}",
     "approve_proposals_open": "Godkänn förslag",
     "rutin_headline": "{count, plural, one {# förslag väntar på dig.} other {# förslag väntar på dig.}}",
+    "rutin_headline_plain": "{count, plural, one {# förslag väntar.} other {# förslag väntar.}}",
     "spot_title": "Stickprov",
     "spot_headline": "Kontrollera {sample} av {count}. Sedan godkänner du alla.",
     "spot_note": "De {sample} är valda för att de har en varning, det största beloppet eller en högre risknivå. Resten är slumpvis valda.",

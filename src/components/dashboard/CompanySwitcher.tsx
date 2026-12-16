@@ -184,7 +184,9 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
       {variant === 'row' ? (
         <div
           className={cn(
-            'flex h-7.5 items-center gap-1 rounded-md pl-2 pr-1 transition-colors duration-150 hover:bg-secondary/60 focus-within:bg-secondary/60',
+            // min-h, not h: a long name wraps to a second line instead of "..."
+            // (Safari pops its own box for a cut name).
+            'flex min-h-7.5 items-center gap-1 rounded-md pl-2 pr-1 transition-colors duration-150 hover:bg-secondary/60 focus-within:bg-secondary/60',
             open && 'bg-secondary/60',
           )}
         >
@@ -195,11 +197,11 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
             aria-expanded={open}
             aria-haspopup="listbox"
             aria-label={t('switch_company_aria', { company: company?.name || t('default_company_name') })}
-            className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            className="flex min-h-7.5 min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <CompanyTile name={company?.name || t('default_company_name')} />
             {/* data-ph-mask: a company name in the shell chrome. */}
-            <span data-ph-mask className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-[13px] font-medium text-strong">
+            <span data-ph-mask className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] leading-4 font-medium text-strong">
               {company?.name || t('default_company_name')}
             </span>
           </button>
@@ -211,7 +213,7 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
             aria-hidden="true"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setOpen(!open)}
-            className="flex h-full w-4 flex-shrink-0 items-center justify-center text-muted-foreground"
+            className="flex w-4 flex-shrink-0 self-stretch items-center justify-center text-muted-foreground"
           >
             <ChevronUpDownIcon className="h-3 w-3" />
           </button>

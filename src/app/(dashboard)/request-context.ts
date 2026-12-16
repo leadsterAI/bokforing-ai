@@ -5,7 +5,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { claimsPinned, userFromClaims } from '@/lib/auth/claims'
+import { claimsPinnedToAuthServer, userFromClaims } from '@/lib/auth/claims'
 import { ACTIVE_COMPANY_HEADER, verifyActiveCompany } from '@/lib/auth/active-company-verdict'
 import { invoicerPageRedirect } from '@/lib/auth/invoicer-role'
 import { getActiveCompanyId } from '@/lib/company/context'
@@ -33,7 +33,7 @@ export const getDashboardAuthContext = cache(async () => {
   if (typeof supabase.auth.getClaims === 'function') {
     try {
       const { data } = await supabase.auth.getClaims()
-      if (data?.claims?.sub && claimsPinned(data.claims)) {
+      if (data?.claims?.sub && (await claimsPinnedToAuthServer(data.claims))) {
         user = userFromClaims(data.claims)
         sessionId = typeof data.claims.session_id === 'string' ? data.claims.session_id : null
       }

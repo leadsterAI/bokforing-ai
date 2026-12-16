@@ -253,11 +253,15 @@ function AreaSettingsRow({ label, links }: { label: string; links: { href: strin
   const content = (
     <>
       <Cog6ToothIcon className={NAV_ROW_ICON_CLASS} />
-      {/* "Inställningar" keeps its word; the page's name beside it gives way
-          (Skatt's "Moms och skatt" cut the label to "Ins..."), clamped, not
-          cut with a "..." that Safari pops its own box for. */}
-      <span className="shrink-0 whitespace-nowrap text-left">{label}</span>
-      <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal text-right text-[12px] [overflow-wrap:anywhere]">{links[0].label}</span>
+      {/* "Inställningar" keeps its word, and the page's name beside it shows
+          whole or not at all: where both do not fit on the row's one line
+          (Skatt's "Moms och skatt" cut the label to "Ins..."), the name wraps
+          to a second line the row's height hides. Nothing is cut with "...",
+          which Safari would pop its own box for. */}
+      <span className="flex h-5 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 overflow-hidden">
+        <span className="whitespace-nowrap text-left">{label}</span>
+        <span className="whitespace-nowrap text-[12px]">{links[0].label}</span>
+      </span>
       <ChevronRightIcon className="h-3 w-3 flex-shrink-0 opacity-60" />
     </>
   )

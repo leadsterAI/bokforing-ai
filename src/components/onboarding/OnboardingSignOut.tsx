@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { reloadTo, signOut } from '@/lib/auth/session-client'
 
 /**
@@ -21,7 +22,9 @@ export function OnboardingSignOut({ className }: { className?: string }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   return (
-    <div className={className}>
+    // onb-signout: journey.css moves the band down where it would reach under
+    // this corner (narrow windows).
+    <div className={cn('onb-signout', className)}>
       <Button
         variant="ghost"
         className="text-muted-foreground"

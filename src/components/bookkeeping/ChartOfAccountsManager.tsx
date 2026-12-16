@@ -663,6 +663,50 @@ export default function ChartOfAccountsManager() {
     </tr>
   )
 
+
+  // The row's actions, rendered in their own column on touch and over the
+  // name's end with a mouse (one of the two is shown).
+  const rowActions = (account: BASAccount) => (
+    <>
+      <button
+        type="button"
+        className={cn(QUIET_LINK_CLASS, 'mr-2 disabled:opacity-50')}
+        onClick={() => toggleActive(account)}
+        disabled={!canWrite || togglingAccount === account.account_number}
+        title={lockedTitle}
+        aria-label={`${account.is_active ? t('deactivate_confirm_action') : t('reactivate')} ${account.account_number}`}
+      >
+        {account.is_active ? t('deactivate_confirm_action') : t('reactivate')}
+      </button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={tCommon('edit')}
+        onClick={() => setEditAccount(account)}
+        disabled={!canWrite}
+        title={lockedTitle}
+      >
+        <PencilIcon className="h-3.5 w-3.5" />
+      </Button>
+      {!account.is_system_account && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-destructive hover:text-destructive"
+          aria-label={t('delete_confirm_action')}
+          onClick={() => deleteAccount(account)}
+          disabled={!canWrite}
+          title={lockedTitle}
+          loading={deletingAccount === account.account_number}
+        >
+          {deletingAccount !== account.account_number && (
+            <TrashIcon className="h-3.5 w-3.5" />
+          )}
+        </Button>
+      )}
+    </>
+  )
+
   return (
     <div className="space-y-8">
       {header}
@@ -820,7 +864,7 @@ export default function ChartOfAccountsManager() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </th>
-                  <th className={TH_CLASS} aria-hidden="true"></th>
+                  <th className={cn(TH_CLASS, 'pointer-fine:hidden')} aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -856,7 +900,7 @@ export default function ChartOfAccountsManager() {
                               </td>
                               {/* overflow-hidden: see #2003, the shrink-0
                                   markers cannot truncate. */}
-                              <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
+                              <td className={cn(TD_CLASS, 'relative max-w-0 w-full overflow-hidden')}>
                                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
                                   {/* The whole name, wrapped: beside both menus (985 px) the
                                       column is ~100 px and four rows read "Utgående mo...".
@@ -884,6 +928,19 @@ export default function ChartOfAccountsManager() {
                                     </Badge>
                                   )}
                                 </span>
+                                {/* With a mouse: the row's actions over the end of the name, on hover
+                                    or keyboard focus, on the row's own hover colour faded in from the
+                                    left. Unseen, they take no clicks. */}
+                                <span
+                                  className={cn(
+                                    'absolute inset-y-0 right-0 hidden items-center gap-1 pl-8 pr-2 pointer-fine:flex',
+                                    HOVER_REVEAL_CLASS,
+                                    'pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto',
+                                    '[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_35%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]',
+                                  )}
+                                >
+                                  {rowActions(account)}
+                                </span>
                               </td>
                               <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @lg:table-cell')}>
                                 {account.sru_code || ''}
@@ -897,49 +954,17 @@ export default function ChartOfAccountsManager() {
                                   count={usageCounts.get(account.account_number)}
                                 />
                               </td>
-                              <td className={cn(TD_CLASS, 'whitespace-nowrap text-right py-[5px]')}>
+                              {/* Touch: the row's actions keep their own column, always shown. With a
+                                  mouse they sit over the name cell's end on hover instead (rowActions
+                                  below the name), so the name has this width. */}
+                              <td className={cn(TD_CLASS, 'whitespace-nowrap text-right py-[5px] pointer-fine:hidden')}>
                                 {/* Row actions, hover-revealed. Active is the
                                     normal state, so the per-row switch column
                                     is gone: an inactive row carries the
                                     "Inaktiv" chip, and the toggle lives here
                                     beside edit/delete (same confirm flow). */}
                                 <span className={cn('inline-flex items-center justify-end gap-1', HOVER_REVEAL_CLASS)}>
-                                  <button
-                                    type="button"
-                                    className={cn(QUIET_LINK_CLASS, 'mr-2 disabled:opacity-50')}
-                                    onClick={() => toggleActive(account)}
-                                    disabled={!canWrite || togglingAccount === account.account_number}
-                                    title={lockedTitle}
-                                    aria-label={`${account.is_active ? t('deactivate_confirm_action') : t('reactivate')} ${account.account_number}`}
-                                  >
-                                    {account.is_active ? t('deactivate_confirm_action') : t('reactivate')}
-                                  </button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={tCommon('edit')}
-                                    onClick={() => setEditAccount(account)}
-                                    disabled={!canWrite}
-                                    title={lockedTitle}
-                                  >
-                                    <PencilIcon className="h-3.5 w-3.5" />
-                                  </Button>
-                                  {!account.is_system_account && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="text-destructive hover:text-destructive"
-                                      aria-label={t('delete_confirm_action')}
-                                      onClick={() => deleteAccount(account)}
-                                      disabled={!canWrite}
-                                      title={lockedTitle}
-                                      loading={deletingAccount === account.account_number}
-                                    >
-                                      {deletingAccount !== account.account_number && (
-                                        <TrashIcon className="h-3.5 w-3.5" />
-                                      )}
-                                    </Button>
-                                  )}
+                                  {rowActions(account)}
                                 </span>
                               </td>
                             </tr>

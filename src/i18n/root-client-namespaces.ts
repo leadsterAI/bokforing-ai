@@ -27,6 +27,7 @@ export const ROOT_CLIENT_NAMESPACES = [
   'auth',
   'common',
   'invite',
+  'launch',
   'mfa',
   'register',
   'reset_password',

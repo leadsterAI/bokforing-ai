@@ -220,6 +220,7 @@ export function HemCalm({
   const t = useTranslations('hem')
   const tCommon = useTranslations('common')
   const tPending = useTranslations('pending')
+  const { canWrite } = useViewerLock()
   const router = useRouter()
   const locale = useLocale()
   const dateLine = useClockValue((now, timeZone) => weekdayLine(now, timeZone, locale))
@@ -309,7 +310,8 @@ export function HemCalm({
         <section aria-label={t('rutin_title')}>
           <h2 className={SECTION_TITLE_CLASS}>{t('rutin_title')}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="min-w-0 flex-1 basis-64 text-[13px]">{tPending('rutin_headline', { count: pendingCount })}</p>
+            {/* "... väntar på dig" only for someone who can approve (WaitingLine's rule). */}
+            <p className="min-w-0 flex-1 basis-64 text-[13px]">{tPending(canWrite ? 'rutin_headline' : 'rutin_headline_plain', { count: pendingCount })}</p>
             {/* One way in: the queue opens on its first proposal, and a read-only member reads it there. */}
             <Button variant="outline" asChild>
               <Link href="/pending">{t('rutin_show_all')}</Link>

@@ -1850,7 +1850,10 @@ export default function JournalEntryList({
           )
         )}
 
-        <div className="-mx-2 overflow-x-auto">
+        {/* @container: the "Underlag saknas" chip keeps its words where the
+            table itself is 48rem wide, not where the window is (beside both
+            menus at 985 px it left Beskrivning 88 px). */}
+        <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -2011,7 +2014,8 @@ export default function JournalEntryList({
                           chips cannot truncate and would paint over Belopp. */}
                       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden', cellPad)}>
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className={cn('truncate', struckCell)}>{entry.description}</span>
+                          {/* The whole description, wrapped, never cut with "...". */}
+                          <span className={cn('min-w-0 [overflow-wrap:anywhere]', struckCell)}>{entry.description}</span>
                           {entry.out_of_period && (
                             <Badge
                               variant="outline"
@@ -2129,14 +2133,14 @@ export default function JournalEntryList({
                                 </span>
                               ) : (
                                 <>
-                                  <Badge variant="warning" className="hidden sm:inline-flex" title={t('missing_attachment_tooltip')}>
+                                  <Badge variant="warning" className="hidden @3xl:inline-flex" title={t('missing_attachment_tooltip')}>
                                     {t('missing_attachment_chip')}
                                   </Badge>
-                                  {/* A phone (below sm) has no room for the chip
-                                      beside the description and the amount: the
-                                      amber glyph marks the row, the chip's words
-                                      stay for screen readers. */}
-                                  <span className="inline-flex sm:hidden" title={t('missing_attachment_tooltip')}>
+                                  {/* A narrow table (a phone, or beside both menus)
+                                      has no room for the chip beside the description
+                                      and the amount: the amber glyph marks the row,
+                                      the chip's words stay for screen readers. */}
+                                  <span className="inline-flex @3xl:hidden" title={t('missing_attachment_tooltip')}>
                                     <StatusGlyph tone="warning" />
                                     <span className="sr-only">{t('missing_attachment_chip')}</span>
                                   </span>

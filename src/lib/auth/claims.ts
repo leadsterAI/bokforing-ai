@@ -17,12 +17,83 @@ import type { JwtPayload, SupabaseClient, User } from '@supabase/supabase-js'
  * server-side getUser() check, which is authoritative.
  */
 export function claimsPinned(claims: JwtPayload): boolean {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '')
+  const supabaseUrl = configuredSupabaseUrl()
   // Without a configured URL (unit tests) there is nothing to pin against.
   const issOk = !supabaseUrl || claims.iss === `${supabaseUrl}/auth/v1`
+  return issOk && audienceAuthenticated(claims)
+}
+
+function configuredSupabaseUrl(): string | undefined {
+  return process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '')
+}
+
+function audienceAuthenticated(claims: JwtPayload): boolean {
   const aud = claims.aud
-  const audOk = Array.isArray(aud) ? aud.includes('authenticated') : aud === 'authenticated'
-  return issOk && audOk
+  return Array.isArray(aud) ? aud.includes('authenticated') : aud === 'authenticated'
+}
+
+/**
+ * claimsPinned, also accepting the issuer this project's auth server names
+ * itself in its own OpenID configuration. Hosted Supabase signs with the
+ * public URL, so the first check passes there and nothing is fetched. A
+ * self-hosted auth server may sign with its internal address instead (the
+ * Supabase CLI writes http://127.0.0.1:<port>/auth/v1): every token then
+ * failed the pinning, and the MFA gates, which fail closed, sent a person who
+ * had just typed a correct code back to /mfa/verify for good. The document
+ * comes from NEXT_PUBLIC_SUPABASE_URL, the same server getClaims() takes its
+ * signing keys from, so it trusts nothing new: the token must still come from
+ * THIS project's auth server.
+ */
+export async function claimsPinnedToAuthServer(claims: JwtPayload): Promise<boolean> {
+  if (claimsPinned(claims)) return true
+  if (!audienceAuthenticated(claims) || typeof claims.iss !== 'string') return false
+  const declared = await declaredAuthIssuer()
+  return declared !== null && claims.iss.replace(/\/+$/, '') === declared
+}
+
+const DECLARED_ISSUER_TTL_MS = 10 * 60_000
+const DECLARED_ISSUER_RETRY_MS = 60_000
+let declaredIssuer: { value: string | null; until: number } | null = null
+let declaredIssuerLookup: Promise<string | null> | null = null
+
+/**
+ * The `issuer` of {NEXT_PUBLIC_SUPABASE_URL}/auth/v1/.well-known/openid-configuration,
+ * kept for ten minutes (a minute when it could not be read, so a down auth
+ * server is not asked on every request). Null without a configured URL or a
+ * readable document, which leaves the pinning as strict as before.
+ */
+export async function declaredAuthIssuer(): Promise<string | null> {
+  const supabaseUrl = configuredSupabaseUrl()
+  if (!supabaseUrl) return null
+  if (declaredIssuer && declaredIssuer.until > Date.now()) return declaredIssuer.value
+  declaredIssuerLookup ??= (async () => {
+    let value: string | null = null
+    try {
+      const response = await fetch(`${supabaseUrl}/auth/v1/.well-known/openid-configuration`, {
+        signal: AbortSignal.timeout(3000),
+      })
+      if (response.ok) {
+        const body = (await response.json()) as { issuer?: unknown }
+        if (typeof body.issuer === 'string' && body.issuer) value = body.issuer.replace(/\/+$/, '')
+      } else {
+        console.warn('[auth] the auth server\'s OpenID configuration answered', response.status)
+      }
+    } catch (error) {
+      // Unreadable: pin against the configured URL alone.
+      console.warn('[auth] the auth server\'s OpenID configuration could not be read:', String(error))
+    }
+    declaredIssuer = { value, until: Date.now() + (value ? DECLARED_ISSUER_TTL_MS : DECLARED_ISSUER_RETRY_MS) }
+    return value
+  })().finally(() => {
+    declaredIssuerLookup = null
+  })
+  return declaredIssuerLookup
+}
+
+/** Forgets the cached issuer (tests). */
+export function resetDeclaredAuthIssuer(): void {
+  declaredIssuer = null
+  declaredIssuerLookup = null
 }
 
 /**
@@ -57,7 +128,7 @@ export async function verifiedSessionAal(supabase: Pick<SupabaseClient, 'auth'>)
   try {
     const { data, error } = await supabase.auth.getClaims()
     const claims = data?.claims
-    if (error || !claims || !claimsPinned(claims)) return null
+    if (error || !claims || !(await claimsPinnedToAuthServer(claims))) return null
     return typeof claims.aal === 'string' ? claims.aal : null
   } catch {
     return null

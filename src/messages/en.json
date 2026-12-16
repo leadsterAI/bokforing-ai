@@ -2929,6 +2929,7 @@
     "approve_all_count": "Approve all {count}",
     "approve_proposals_open": "Approve proposals",
     "rutin_headline": "{count, plural, one {# proposal is waiting for you.} other {# proposals are waiting for you.}}",
+    "rutin_headline_plain": "{count, plural, one {# proposal is waiting.} other {# proposals are waiting.}}",
     "spot_title": "Spot check",
     "spot_headline": "Check {sample} of {count}. Then you approve all of them.",
     "spot_note": "The {sample} were picked because they carry a warning, the largest amount or a raised risk level. The rest were picked at random.",

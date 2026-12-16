@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { mfaStepUpApplies } from './mfa'
 import { MFA_ASSURANCE_HEADER, verifyNoVerifiedFactor } from './mfa-assurance'
 import type { JwtPayload, User, SupabaseClient } from '@supabase/supabase-js'
-import { claimsPinned, userFromClaims } from './claims'
+import { claimsPinnedToAuthServer, userFromClaims } from './claims'
 
 type AuthResult =
   | { user: User; supabase: SupabaseClient; error: null }
@@ -45,7 +45,7 @@ export async function requireAuth(): Promise<AuthResult> {
       const { data } = await supabase.auth.getClaims()
       const verified = data?.claims
       if (verified?.sub) {
-        if (claimsPinned(verified)) {
+        if (await claimsPinnedToAuthServer(verified)) {
           claims = verified
           user = userFromClaims(verified)
         } else {

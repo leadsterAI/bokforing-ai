@@ -14,7 +14,7 @@ import {
   type ProxyTimings,
 } from '@/lib/supabase/proxy-timing'
 import { mfaStepUpApplies, shouldEnforceMfa } from '@/lib/auth/mfa'
-import { claimsPinned } from '@/lib/auth/claims'
+import { claimsPinnedToAuthServer } from '@/lib/auth/claims'
 import { isMultiUserEnforced } from '@/lib/entitlements/multi-user'
 import { MULTI_USER_GRACE_DAYS } from '@/lib/entitlements/multi-user-state'
 import { apiPathSkipsMfaGate } from '@/lib/auth/api-mfa-gate'
@@ -984,7 +984,7 @@ async function resolveVerifiedAal(
       console.error('[middleware] getClaims failed; treating session as not MFA-assured', error)
       return null
     }
-    if (!claimsPinned(claims)) {
+    if (!(await claimsPinnedToAuthServer(claims))) {
       console.error('[middleware] getClaims iss/aud pinning failed; treating session as not MFA-assured', {
         iss: claims.iss,
         aud: claims.aud,

@@ -450,16 +450,23 @@ function BankHistoryRow({
             onAttach={
               showAttachItem ? () => onOpenAttachDocument!(transaction) : undefined
             }
+            wordFromWideTable
           />
           {categoryLabel && (
             <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
               {categoryLabel}
             </span>
           )}
+          {/* Like the underlag badge, the words wait for a table 48rem wide
+              (@container): beside both menus at 985 px the two markers took
+              the whole cell and the bank's text vanished. */}
           {isLinkedToInvoice && (
-            <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex">
+            <span
+              className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex"
+              title={t('linked_to_invoice')}
+            >
               <LinkIcon className="h-3 w-3" />
-              {t('linked_to_invoice')}
+              <span className="hidden @3xl:inline">{t('linked_to_invoice')}</span>
             </span>
           )}
           {hasInvoiceMatch && (

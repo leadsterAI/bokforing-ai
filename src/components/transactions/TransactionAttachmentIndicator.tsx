@@ -37,11 +37,12 @@ interface Props {
 const badgeClass = 'h-4 gap-1 px-1.5 py-0 text-xs font-normal'
 
 /**
- * The word beside the paperclip. With `wordFromWideTable` (Obokförda, whose
- * row also carries Kategori) the word waits for a table 48rem wide, the
- * @container it sits in: beside both menus at 985 px the word took the row's
- * whole description cell and the bank's text vanished, so there the
- * paperclip says it alone (its title and aria-label still name it).
+ * The word beside the paperclip. With `wordFromWideTable` (both Bankrader
+ * lists) the word waits for a table 48rem wide, the @container it sits in:
+ * beside both menus at 985 px the word, with the row's other markers, took
+ * the whole description cell and the bank's text vanished, so there the
+ * paperclip says it alone (its title and aria-label still name it). An
+ * underlag that is missing keeps its words: it asks for something.
  */
 function AttachedLabel({ children, fromWideTable }: { children: React.ReactNode; fromWideTable: boolean }) {
   return fromWideTable ? <span className="hidden @3xl:inline">{children}</span> : <>{children}</>

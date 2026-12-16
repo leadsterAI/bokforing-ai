@@ -767,7 +767,10 @@ export default function ChartOfAccountsManager() {
                 {t('deactivate_confirm_action')}
               </Button>
             </BulkSelectionBar>
-          <div className="-mx-2 overflow-x-auto">
+          {/* SRU, Typ and Verifikat follow the table's own width (@container), not
+              the window's: beside both menus a 768 px window leaves the table
+              ~390 px, where they took the name's room. */}
+          <div className="@container -mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
@@ -781,9 +784,9 @@ export default function ChartOfAccountsManager() {
                   </th>
                   <th className={cn(TH_CLASS, 'w-[96px]')}>{t('col_account')}</th>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('col_name')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>{t('col_sru')}</th>
-                  <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('col_type')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>
+                  <th className={cn(TH_CLASS, 'hidden text-right @lg:table-cell')}>{t('col_sru')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @xl:table-cell')}>{t('col_type')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @md:table-cell')}>
                     {/* The header is the filter (#2186): pick all / never
                         posted to / posted to, the way the verifikat list
                         filters from its headers. */}
@@ -854,8 +857,14 @@ export default function ChartOfAccountsManager() {
                               {/* overflow-hidden: see #2003, the shrink-0
                                   markers cannot truncate. */}
                               <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-                                <span className="flex min-w-0 items-center gap-1.5">
-                                  <span className="truncate">{account.account_name}</span>
+                                <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                                  {/* The whole name, wrapped: beside both menus (985 px) the
+                                      column is ~100 px and four rows read "Utgående mo...".
+                                      Swedish hyphenation splits a long word at a joint
+                                      (Leverantörs-skulder), never a short one (el-ler). A marker that has no room beside
+                                      the name goes under it, so the name keeps the column's
+                                      width (a phone's ~110 px, not ~65). */}
+                                  <span lang="sv" className="min-w-0 hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]">{account.account_name}</span>
                                   {account.is_system_account && (
                                     <span className="shrink-0 text-xs text-muted-foreground">
                                       {t('system_badge')}
@@ -876,13 +885,13 @@ export default function ChartOfAccountsManager() {
                                   )}
                                 </span>
                               </td>
-                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell')}>
+                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @lg:table-cell')}>
                                 {account.sru_code || ''}
                               </td>
-                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground md:table-cell')}>
+                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @xl:table-cell')}>
                                 {typeLabel(account.account_type)}
                               </td>
-                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell')}>
+                              <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @md:table-cell')}>
                                 <UsageCount
                                   accountNumber={account.account_number}
                                   count={usageCounts.get(account.account_number)}

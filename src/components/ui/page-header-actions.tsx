@@ -105,7 +105,8 @@ function sameActions(a: FoldedAction[], b: FoldedAction[]): boolean {
 }
 
 /**
- * Decides, from the rendered bar, which actions leave it on a phone. Runs
+ * Decides, from the rendered bar, which actions leave it when it does not
+ * fit (a phone, or a narrow window beside both menus). Runs
  * before paint: the marks are cleared, the bar is measured as it would be
  * with every action in it, and only a bar that does not fit folds.
  */
@@ -118,7 +119,9 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // to its primary before this first measure lets go.
   root.setAttribute(READY_ATTR, '')
   const none = { folded: [], hosted: false }
-  if (!header || !window.matchMedia(PHONE_QUERY).matches) return none
+  // At every width: a bar that fits folds nothing, and beside both menus a
+  // window of 768-1024 px (an iPad) spilled its actions past the edge.
+  if (!header) return none
   const controls = Array.from(root.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)).filter(
     (el) => !el.hasAttribute('data-topbar-more') && el.getClientRects().length > 0,
   )
@@ -127,8 +130,15 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // the facts line may truncate without folding anything.
   root.setAttribute('data-topbar-measuring', '')
   const title = header.querySelector<HTMLElement>('.page-header-title')
+  // Beyond a phone, a control beside the title is not a status: the "?"
+  // help's widened tap area (an ::after past its box) reads as cut and
+  // folded every bar that has one. A phone keeps its fold as it was.
+  const phone = window.matchMedia(PHONE_QUERY).matches
   const beside = Array.from(title?.parentElement?.children ?? []).filter(
-    (el) => !el.classList.contains('page-header-meta') && !el.classList.contains('page-header-desc'),
+    (el) =>
+      !el.classList.contains('page-header-meta') &&
+      !el.classList.contains('page-header-desc') &&
+      (phone || !el.matches(CONTROL_SELECTOR)),
   )
   const fits = header.scrollWidth <= header.clientWidth + 1 && !beside.some(isCut)
   root.removeAttribute('data-topbar-measuring')

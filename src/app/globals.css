@@ -1353,11 +1353,6 @@ input[type="number"] {
     flex-shrink: 0;
     flex-wrap: nowrap;
   }
-  [data-topbar-folded=""],
-  [data-topbar-gone],
-  [data-topbar-measuring] [data-topbar-more] {
-    display: none !important;
-  }
   /* A status that draws nothing (a posted voucher's) takes no gap in the
      line under the bar. */
   .page-header-below > :empty {
@@ -1398,30 +1393,45 @@ input[type="number"] {
     ) {
     visibility: hidden;
   }
-  /* Last resort, when the title would have no room at all: the primary shows
-     its symbol only. The label stays in the markup, so it is still the
-     button's name. */
-  [data-topbar-compact] {
-    font-size: 0 !important;
-    gap: 0 !important;
-  }
-  /* A folded menu button: unseen at the bar's end, where its menu opens. */
-  [data-topbar-actions] {
-    position: relative;
-  }
-  [data-topbar-folded="anchor"] {
-    position: absolute !important;
-    top: 0;
-    right: 0;
-    width: 2rem !important;
-    height: 100%;
-    min-width: 0;
-    padding: 0;
-    overflow: hidden;
-    visibility: hidden;
-    pointer-events: none;
-  }
 }
+
+/* The top bar's fold, at every width: the slot (page-header-actions.tsx)
+   folds a bar's quieter actions into "more" whenever they do not fit, on a
+   phone and beside both menus (an iPad's 768 px window left Kontoplan's
+   "Eget konto" past the edge). The attributes are only ever set by that
+   measure, so a bar that fits is untouched; the phone-only block above
+   keeps what a phone shows before that first measure. */
+[data-topbar-folded=""],
+[data-topbar-gone],
+[data-topbar-measuring] [data-topbar-more] {
+  display: none !important;
+}
+
+/* Last resort, when the title would have no room at all: the primary shows
+   its symbol only. The label stays in the markup, so it is still the
+   button's name. */
+[data-topbar-compact] {
+  font-size: 0 !important;
+  gap: 0 !important;
+}
+
+/* A folded menu button: unseen at the bar's end, where its menu opens. */
+[data-topbar-actions] {
+  position: relative;
+}
+[data-topbar-folded="anchor"] {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  width: 2rem !important;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 
 /* A visually hidden label sits at its static position, which inside a
    horizontally scrolled table can lie far past the panel's edge and widen the

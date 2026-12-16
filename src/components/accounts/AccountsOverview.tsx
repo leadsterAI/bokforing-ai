@@ -110,7 +110,7 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
             {/* One line (convention 4): number, currency and the superseded
                 marker ride muted beside the name; the source stays in the tooltip. */}
             <span className="flex min-w-0 items-baseline gap-2" title={t(`source_${a.source.type}`)}>
-              <span className="truncate font-medium" data-ph-mask>
+              <span className="line-clamp-1 whitespace-normal font-medium [overflow-wrap:anywhere]" data-ph-mask>
                 {a.name}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

@@ -253,8 +253,11 @@ function AreaSettingsRow({ label, links }: { label: string; links: { href: strin
   const content = (
     <>
       <Cog6ToothIcon className={NAV_ROW_ICON_CLASS} />
-      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <span className="min-w-0 flex-shrink truncate text-[12px]">{links[0].label}</span>
+      {/* "Inställningar" keeps its word; the page's name beside it gives way
+          (Skatt's "Moms och skatt" cut the label to "Ins..."), clamped, not
+          cut with a "..." that Safari pops its own box for. */}
+      <span className="shrink-0 whitespace-nowrap text-left">{label}</span>
+      <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal text-right text-[12px] [overflow-wrap:anywhere]">{links[0].label}</span>
       <ChevronRightIcon className="h-3 w-3 flex-shrink-0 opacity-60" />
     </>
   )

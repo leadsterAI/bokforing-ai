@@ -126,7 +126,7 @@ export function PayrollCycleSection({
           return (
             <li key={step.key} className="flex items-center gap-3 border-b-hairline py-2.5 text-[13px] leading-5 last:border-b-0">
               <Glyph state={step.state} />
-              <span className={cn('min-w-0 flex-1 truncate', step.state === 'upcoming' && 'text-foreground/80', step.state === 'done' && 'text-muted-foreground')}>
+              <span className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', step.state === 'upcoming' && 'text-foreground/80', step.state === 'done' && 'text-muted-foreground')}>
                 <span className={cn(step.state !== 'done' && 'text-strong font-medium')}>{t(`step_${step.key}`)}</span>
                 <span className="text-muted-foreground"> · </span>
                 <span className="date-figures">{sentence(step)}</span>

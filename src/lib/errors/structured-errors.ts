@@ -4990,12 +4990,12 @@ const SUPPLIER_INVOICE: Record<string, StructuredErrorEntry> = {
   SI_AUTO_DEBIT_PAYMENT_UNDER_WAY: {
     httpStatus: 409,
     message_sv:
-      'Fakturan ligger redan i en betalfil eller en betalning via banken. Markeras den som Dras automatiskt betalas den två gånger. Avbryt betalningen under Betalningar först, eller låt den betala fakturan.',
+      'Fakturan ligger redan i en betalfil, en betalning via banken eller hos en betaltjänst. Markeras den som Dras automatiskt betalas den två gånger. Avbryt betalningen under Betalningar först, eller låt den betala fakturan.',
     message_en:
-      'The invoice is already in a payment file or a bank payment. Marked auto_debit, it would be paid twice. Cancel that payment first, or let it pay the invoice.',
+      'The invoice is already in a payment file, a bank payment or with a payment provider. Marked auto_debit, it would be paid twice. Cancel that payment first, or let it pay the invoice.',
     remediation: {
       description:
-        'details.reason says what carries the invoice: bank_payment (details.payment_order_id) or payment_file (details.batch_id); race when a payment made in the same instant was refused without being named. Cancel that payment, then set auto_debit; or leave the mark off and let the payment settle the invoice. On a supplier (auto_debit on the supplier), its invoices that a payment carries are skipped; this answer comes only when payments are made in the same instant twice, and then the supplier is saved with the mark but some of its open invoices may not have taken it: set auto_debit on those one by one.',
+        'details.reason says what carries the invoice: bank_payment (details.payment_order_id), payment_file (details.batch_id) or payment_provider (details.handoff_id: a person takes it back in Bokföring.ai); race when a payment made in the same instant was refused without being named. Cancel that payment, then set auto_debit; or leave the mark off and let the payment settle the invoice. On a supplier (auto_debit on the supplier), its invoices that a payment carries are skipped; this answer comes only when payments are made in the same instant twice, and then the supplier is saved with the mark but some of its open invoices may not have taken it: set auto_debit on those one by one.',
     },
   },
   SI_APPROVE_UPDATE_FAILED: {
@@ -8947,6 +8947,11 @@ const SUPPLIER_INVOICE_WAVE4: Record<string, StructuredErrorEntry> = {
   },
   // crm#1243: a payment made another way beside a bank payment the bank will
   // still execute (lib/payments/orders/signed-payment.ts).
+  SI_BANK_ENTERED_AT_PAYMENT_PROVIDER: {
+    httpStatus: 409,
+    message_sv: 'Fakturan ligger hos en betaltjänst för betalning. Ta tillbaka den från betaltjänsten innan du markerar den som inlagd i banken.',
+    message_en: 'The invoice is with a payment provider to be paid. Take it back from the provider before you mark it as entered at the bank.',
+  },
   SI_BANK_PAYMENT_UNDER_WAY: {
     httpStatus: 409,
     message_sv:
@@ -9159,6 +9164,13 @@ const SUPPLIER_INVOICE_WAVE4: Record<string, StructuredErrorEntry> = {
       'Leverantörsfakturan ingår i en betalfil och kan inte tas bort: betalfilens rader är underlag för betalningsinstruktionen, även om filen makulerats.',
     message_en:
       'The supplier invoice is part of a payment batch and cannot be deleted: the batch rows document the payment instruction, even if the batch was cancelled.',
+  },
+  SI_DELETE_AT_PAYMENT_PROVIDER: {
+    httpStatus: 409,
+    message_sv:
+      'Leverantörsfakturan har lämnats över till en betaltjänst och kan inte tas bort: överlämningen är underlag för betalningsinstruktionen, även om fakturan tagits tillbaka.',
+    message_en:
+      'The supplier invoice was handed over to a payment provider and cannot be deleted: the hand-over documents the payment instruction, even if the invoice was taken back.',
   },
   SI_DELETE_HAS_MATCH_HISTORY: {
     httpStatus: 409,
@@ -14605,6 +14617,32 @@ const PAYMENT_FEEDS: Record<string, StructuredErrorEntry> = {
     message_en: 'The settings could not be saved. Try again.',
     retryable: true,
   },
+  PAYMENT_FEED_TAKES_NO_INVOICES: {
+    httpStatus: 409,
+    message_sv: 'Betaltjänsten tar inte emot leverantörsfakturor.',
+    message_en: 'The payment provider does not take supplier invoices.',
+  },
+  PAYMENT_FEED_HOLDS_INVOICES: {
+    httpStatus: 409,
+    message_sv: 'Betaltjänsten har leverantörsfakturor kvar att betala. Ta tillbaka dem under Leverantörsfakturor, eller betala dem, innan du kopplar från.',
+    message_en: 'The payment provider still holds supplier invoices to pay. Take them back under Supplier invoices, or pay them, before you disconnect.',
+  },
+  SI_HANDOFF_NOT_FOUND: {
+    httpStatus: 404,
+    message_sv: 'Fakturan ligger inte hos någon betaltjänst.',
+    message_en: 'The invoice is not with a payment provider.',
+  },
+  SI_HANDOFF_TAKE_BACK_FAILED: {
+    httpStatus: 500,
+    message_sv: 'Fakturan kunde inte tas tillbaka. Försök igen.',
+    message_en: 'The invoice could not be taken back. Try again.',
+    retryable: true,
+  },
+  SI_HANDOFF_PAYMENT_UNDER_WAY: {
+    httpStatus: 409,
+    message_sv: 'Fakturan kunde inte tas tillbaka: betalningen är redan påbörjad hos betaltjänsten.',
+    message_en: 'The invoice could not be taken back: its payment has already begun at the payment provider.',
+  },
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -16218,8 +16256,8 @@ const PAYMENT_ORDERS: Record<string, StructuredErrorEntry> = {
   // remaining, requested } for the screen.
   BANK_PAYMENTS_ALLOWANCE_EXCEEDED: {
     httpStatus: 409,
-    message_sv: 'Månadens bankbetalningar som ingår är använda. Välj färre betalningar, eller öppna fler under Inställningar, Kopplingar, Betalningar via banken.',
-    message_en: 'The bank payments included this month are used up. Choose fewer payments, or open more under Settings, Connections, Bank payments.',
+    message_sv: 'Månadens bankbetalningar som ingår är använda. Välj färre betalningar, eller slå på fler under Inställningar, Kopplingar, Betalningar via banken.',
+    message_en: 'The bank payments included this month are used up. Choose fewer payments, or turn on more under Settings, Connections, Bank payments.',
     remediation: {
       description:
         'Sign at most details.remaining payments this month (details.used of details.included are used in details.period). When details.extra_offered is true and details.billed false, more cost details.unit_price_ore öre each once the charge is open: a person opens it under Settings, Connections, Bank payments (Fler betalningar), at the price stated there; an agent cannot open it. Otherwise a person asks for more there and Bokföring.ai answers. Payment files are not capped.',
@@ -16233,11 +16271,11 @@ const PAYMENT_ORDERS: Record<string, StructuredErrorEntry> = {
   // subscription refusals below carry the same).
   USAGE_LIMIT_REACHED: {
     httpStatus: 409,
-    message_sv: 'Det som ingår är använt. Fler kostar en avgift per styck. En ägare eller administratör öppnar fler under Inställningar, Abonnemang, Användning.',
-    message_en: 'The included amount is used up. More cost a fee each. An owner or administrator opens more under Settings → Company → Subscription → Usage.',
+    message_sv: 'Det som ingår är använt. Fler kostar en avgift per styck. En ägare eller administratör kan slå på fler under Inställningar, Abonnemang, Användning.',
+    message_en: 'The included amount is used up. More cost a fee each. An owner or administrator can turn on more under Settings → Company → Subscription → Usage.',
     remediation: {
       description:
-        'More than details.included of details.kind costs details.unit_price_ore öre each, and the charge is not open for this company. details.waiting, when present, is the documents out for signature: each holds a place in what is included until it is signed, and gives it back when declined, cancelled or expired. An owner or administrator of the company opens the charge under Settings → Company → Subscription → Usage, at the price stated there, and it is open at once; any other member can ask there, and Bokföring.ai support opens it. An agent cannot open it: tell the person, then retry once it is open.',
+        'More than details.included of details.kind costs details.unit_price_ore öre each, and the charge is not open for this company. details.waiting, when present, is the documents out for signature: each holds a place in what is included until it is signed, and gives it back when declined, cancelled or expired. An owner or administrator of the company opens the charge under Settings → Company → Subscription → Usage, at the price stated there, and it is open at once; any other member can ask them there. When details.byra_name is present that byrå pays for the company, and only its own people open the charge. An agent cannot open it: tell the person, then retry once it is open.',
     },
     thrown_message_sv: true,
   },

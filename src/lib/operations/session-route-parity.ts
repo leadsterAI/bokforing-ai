@@ -137,7 +137,8 @@ export const SESSION_ROUTE_PARITY: Record<string, ParityEntry> = {
   'PUT /api/formation/:id': uiOnly('company formation draft before any company exists; v1 and MCP doors are company-scoped'),
   'POST /api/formation/:id/submitted': uiOnly('the founder marks the verksamt.se filing as sent in, before the company exists'),
   'POST /api/formation/:id/setup': uiOnly('one approval that creates the company from the formation; it becomes the company door\'s first write'),
-  'POST /api/billing/usage/requests': uiOnly('more of a priced service: an owner or admin accepts the price on screen and the charge opens, anyone else asks and the operators open it by hand; never an agent'),
+  'POST /api/billing/usage/requests': uiOnly('more of a priced service: an owner or admin on the side that pays accepts the price on screen and the charge opens, anyone else asks them; never an agent'),
+  'DELETE /api/billing/usage/charges': uiOnly('the same people turn that charge off again; never an agent'),
 
   // ── Credentials, OAuth, membership (privilege) ─────────────────────
   'POST /api/settings/api-keys': uiOnly(PRIVILEGE),
@@ -833,6 +834,9 @@ export const SESSION_ROUTE_PARITY: Record<string, ParityEntry> = {
     'the cash account and first day per provider balance, the first day of payouts',
   ),
   'POST /api/webshop-orders/payment-feeds/fetch': gap('P3', 'read the payment feeds now instead of at the next scheduled run'),
+  'POST /api/webshop-orders/payment-feeds/supplier-invoices': gap('P3', 'hand supplier invoices over to a connected payment provider, to be paid there'),
+  'POST /api/webshop-orders/payment-feeds/supplier-invoices/preview': uiOnly(PREVIEW),
+  'POST /api/webshop-orders/payment-feeds/supplier-invoices/take-back': gap('P3', 'take a supplier invoice back from a payment provider'),
   // POS sales (kassasystem via Accounted Connect): lib/operations/pos-sales.ts
   'POST /api/pos-sales/connections': covered([`POST ${V}/pos-sales/connections`, 'gnubok_connect_pos_venue']),
   'POST /api/pos-sales/connections/:id/disconnect': covered([
@@ -1407,5 +1411,8 @@ export const SESSION_ROUTE_PARITY: Record<string, ParityEntry> = {
  * is saved with the attest policy, which v1 and MCP already reach.
  * 171 -> 174: the Nyehandel feed's disconnect, "Synka nu" and nightly switch,
  * the same three gaps every shop feed has (WooCommerce, Shopify, Zettle).
+ * 174 -> 176: handing supplier invoices over to a connected payment provider
+ * and taking one back (POST .../payment-feeds/supplier-invoices and
+ * .../take-back), new and dashboard first as the rest of payment feeds.
  */
-export const GAP_CEILING = 174
+export const GAP_CEILING = 176

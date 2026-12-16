@@ -77,6 +77,8 @@ export interface PaymentsAvailability {
   verification?: CompanyVerification | null
   /** What stands between the company and a signed payment (lib/payments/orders/readiness). Absent from servers before it. */
   readiness?: PaymentsReadiness
+  /** Connected payment providers supplier invoices can be handed over to. Absent from servers before it. */
+  payment_providers?: Array<{ connection_id: string; name: string }>
 }
 
 /** GET /api/payments/verification: the provider's answer and where the verification stands (lib/payments/orders/verification-state). */
@@ -356,6 +358,8 @@ export interface BankPaymentsUsage {
   subscription_required?: boolean
   /** Whether more will be offered once the company's subscription, started during the trial, has its first charge. */
   subscription_starting?: boolean
+  /** The byrå that pays for the company, when one does: its people open the charge. */
+  byra_name?: string
   /** Öre exkl. moms per payment above included_payments. */
   unit_price_ore?: number
   /** Payments the month still takes. Absent from servers before the cap. */
@@ -418,6 +422,7 @@ export function allowanceRefusalOf(error: unknown): BankPaymentsAllowanceRefusal
     subscription_required: details.subscription_required === true,
     subscription_starting: details.subscription_starting === true,
     unit_price_ore: typeof details.unit_price_ore === 'number' ? details.unit_price_ore : 0,
+    ...(typeof details.byra_name === 'string' ? { byra_name: details.byra_name } : {}),
     remaining: typeof details.remaining === 'number' ? details.remaining : Math.max(0, details.included - details.used),
     requested: typeof details.requested === 'number' ? details.requested : 0,
   }
@@ -461,6 +466,8 @@ export interface BankPaymentsMoreResult {
   created_at: string
   /** Absent from servers before the charge could open itself: read as a request. */
   opened?: boolean
+  /** Who was mailed the request when nothing opened: the byrå that pays, or support. */
+  asked?: 'deciders' | 'support'
   usage?: BankPaymentsUsage
 }
 

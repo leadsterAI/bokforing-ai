@@ -927,6 +927,7 @@ import {
   buildSkattekontoEntry,
   counterLineOf,
   DUPLICATE_REASON_MAX_LENGTH,
+  deferralNotBookedMessage,
   findSkattekontoLedgerHolding,
   findSkattekontoLedgerTwins,
   ledgerCoverMessage,
@@ -946,6 +947,7 @@ import {
   templateTouchesSkattekonto,
   type SkattekontoLedgerAccount,
 } from '@/lib/skatteverket/skattekonto-account'
+import { KRONOFOGDEN_ROW_REFUSAL, isKronofogdenOnlyRow } from '@/lib/skatteverket/skattekonto-open-rows'
 import { assertSkattekontoInBooks } from '@/lib/company/skattekonto-in-books'
 import { stagedVoucherSeries, toEntryPreview, type EntryPreview } from '@/lib/bookkeeping/entry-preview'
 import { agiReportingPeriod, formatAgiPeriodCompact, formatAgiPeriodDashed } from '@/lib/salary/agi/reporting-period'
@@ -3716,7 +3718,7 @@ async function stageSkattekontoRowIgnore(input: {
   const { args, companyId, userId, supabase, actor, rowId, restore } = input
   const { data: row, error } = await supabase
     .from('skattekonto_transactions')
-    .select('id, transaktionsdatum, transaktionstext, belopp_skatteverket, journal_entry_id, is_ignored')
+    .select('id, transaktionsdatum, transaktionstext, belopp_skatteverket, journal_entry_id, is_ignored, status')
     .eq('id', rowId)
     .eq('company_id', companyId)
     .maybeSingle<{
@@ -3726,6 +3728,7 @@ async function stageSkattekontoRowIgnore(input: {
       belopp_skatteverket: number | string
       journal_entry_id: string | null
       is_ignored: boolean | null
+      status: string
     }>()
   if (error) throw dbError(error)
   if (!row) {
@@ -3734,8 +3737,17 @@ async function stageSkattekontoRowIgnore(input: {
       'No bank transaction and no skattekonto row with this id in the company. Copy transaction_id from gnubok_list_uncategorized_transactions, or item_id from gnubok_list_reconciliation_items.',
     )
   }
-  // The rule setSkattekontoRowIgnored applies at commit: an ignored row never
-  // carries a link (DB CHECK), so a linked row is unlinked first.
+  // The rules setSkattekontoRowIgnored applies at commit. A Kronofogden-only
+  // row is on no work list, so there is nothing to ignore.
+  if (isKronofogdenOnlyRow(row)) {
+    // Both sentences name the cause: the code has no registry entry to word it in Swedish.
+    throw new OperationError('TRANSACTION_NOT_FOUND', {
+      messageSv: KRONOFOGDEN_ROW_REFUSAL,
+      messageEn: 'The skattekonto row is an event at Kronofogden, not at Skatteverket: it is on no work list and is not ignored, linked or booked.',
+    })
+  }
+  // An ignored row never carries a link (DB CHECK), so a linked row is
+  // unlinked first.
   if (!restore && row.journal_entry_id) {
     throw codedRefusal(
       'TX_IGNORE_ALREADY_BOOKED',
@@ -19297,6 +19309,20 @@ export const tools: McpTool[] = [
       }
 
       const [enriched] = await attachBookingSuggestions(supabase, companyId, [tx])
+      if (!enriched.booking_suggestion && enriched.booking_gate === 'deferral_not_booked') {
+        // The way out is ignoring the row, not the registry's "book it by
+        // hand and link it": this remediation wins over the registry's.
+        throw codedRefusal(
+          'SKATTEKONTO_ROW_NO_RULE',
+          `${deferralNotBookedMessage(tx.transaktionstext)} Ignorera den med gnubok_ignore_transaction.`,
+          {
+            description:
+              'The anstånd that ends here is not on 2852 on the event date, so its end needs no booking if the anstånd was never booked. Ignore the row with gnubok_ignore_transaction. Book it by hand with gnubok_create_voucher only if the user says the anstånd was booked on another account.',
+            tool: 'gnubok_ignore_transaction',
+            args: { transaction_id: tx.id, company_id: companyId },
+          },
+        )
+      }
       if (!enriched.booking_suggestion) {
         throw codedRefusal(
           'SKATTEKONTO_ROW_NO_RULE',

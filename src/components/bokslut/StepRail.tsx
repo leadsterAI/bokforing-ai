@@ -1,5 +1,6 @@
 'use client'
 
+import { type Ref, useLayoutEffect, useRef, useState } from 'react'
 import { CheckIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
@@ -16,6 +17,11 @@ import { cn } from '@/lib/utils'
  * many steps that should read at a glance without scrolling sideways (the
  * nine-step årsredovisning). On a phone it shows the dots only; the step's
  * own heading names it.
+ *
+ * `stackWhenNarrow` keeps the row while it fits and turns to the stacked
+ * form only when the row would not: beside both menus (985 px) the bokslut
+ * guide's six steps scrolled sideways, cut at "Förhandsgrans" with the
+ * current step out of sight.
  */
 export interface StepRailStep {
   key: string
@@ -54,6 +60,8 @@ interface StepRailProps {
   compact?: boolean
   /** Labels under the dots, in equal columns (see the component comment). */
   stacked?: boolean
+  /** The row while it fits, the stacked form when it would not. */
+  stackWhenNarrow?: boolean
   className?: string
 }
 
@@ -64,12 +72,39 @@ export function StepRail({
   canSelect,
   compact = false,
   stacked = false,
+  stackWhenNarrow = false,
   className,
 }: StepRailProps) {
-  if (stacked) return <StackedStepRail steps={steps} ariaLabel={ariaLabel} onSelect={onSelect} canSelect={canSelect} className={className} />
+  const navRef = useRef<HTMLElement>(null)
+  // The row's own width (measured when it overflowed): the stacked form gives
+  // way to the row again once the rail is at least this wide.
+  const rowWidth = useRef(0)
+  const [narrow, setNarrow] = useState(false)
+  const labels = steps.map((step) => `${step.label}|${step.sub ?? ''}`).join('\n')
+  useLayoutEffect(() => {
+    if (!stackWhenNarrow || stacked) return
+    const nav = navRef.current
+    if (!nav) return
+    const check = () => {
+      const row = nav.querySelector<HTMLOListElement>('ol[data-row]')
+      if (row) {
+        if (row.scrollWidth > row.clientWidth + 1) {
+          rowWidth.current = row.scrollWidth
+          setNarrow(true)
+        }
+      } else if (rowWidth.current > 0 && nav.clientWidth >= rowWidth.current) {
+        setNarrow(false)
+      }
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [stackWhenNarrow, stacked, narrow, labels])
+  if (stacked || narrow) return <StackedStepRail ref={navRef} labelsByRoom={narrow} steps={steps} ariaLabel={ariaLabel} onSelect={onSelect} canSelect={canSelect} className={className} />
   return (
-    <nav aria-label={ariaLabel} className={cn('w-full', className)}>
-      <ol className={cn('flex w-full items-center overflow-x-auto px-1', compact ? 'gap-2' : 'gap-3')}>
+    <nav ref={navRef} aria-label={ariaLabel} className={cn('w-full', className)}>
+      <ol data-row className={cn('flex w-full items-center overflow-x-auto px-1', compact ? 'gap-2' : 'gap-3')}>
         {steps.map((step, i) => {
           const selectable = Boolean(onSelect) && (canSelect ? canSelect(step, i) : true)
           return (
@@ -100,7 +135,10 @@ export function StepRail({
                 )}
               >
                 <StepDot step={step} index={i} />
-                <span className="leading-tight">
+                {/* One line: a label's soft hyphen or space must not count as a
+                    place to wrap, or the row takes less room than it draws
+                    (the label then ran into the next step's line). */}
+                <span className="leading-tight whitespace-nowrap">
                   <span
                     className={cn(
                       'block text-xs transition-colors duration-150',
@@ -132,20 +170,29 @@ export function StepRail({
 }
 
 function StackedStepRail({
+  ref,
+  labelsByRoom = false,
   steps,
   ariaLabel,
   onSelect,
   canSelect,
   className,
-}: Omit<StepRailProps, 'compact' | 'stacked'>) {
+}: Omit<StepRailProps, 'compact' | 'stacked' | 'stackWhenNarrow'> & {
+  ref?: Ref<HTMLElement>
+  /** Labels by each column's own width instead of the window's: a stacked
+   *  rail beside both menus on an iPad (768 px) has ~59 px a step, where the
+   *  names ran together ("Förhands-Verkställ"); there it shows the dots, as
+   *  on a phone. */
+  labelsByRoom?: boolean
+}) {
   return (
-    <nav aria-label={ariaLabel} className={cn('w-full', className)}>
+    <nav ref={ref} aria-label={ariaLabel} className={cn('w-full', className)}>
       <ol className="grid w-full" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((step, i) => {
           const selectable = Boolean(onSelect) && (canSelect ? canSelect(step, i) : true)
           const previousDone = i > 0 && steps[i - 1].state === 'done'
           return (
-            <li key={step.key} className="relative flex justify-center">
+            <li key={step.key} className={cn('relative flex justify-center', labelsByRoom && '@container')}>
               {i > 0 && (
                 <span
                   className={cn(
@@ -170,7 +217,10 @@ function StackedStepRail({
               >
                 <StepDot step={step} index={i} />
                 {/* A long name breaks only where its label puts a soft hyphen. */}
-                <span className="hidden max-w-full leading-tight hyphens-manual sm:block" aria-hidden="true">
+                <span
+                  className={cn('hidden max-w-full leading-tight hyphens-manual', labelsByRoom ? '@min-[68px]:block' : 'sm:block')}
+                  aria-hidden="true"
+                >
                   <span
                     className={cn(
                       'block text-xs leading-[15px] transition-colors duration-150',

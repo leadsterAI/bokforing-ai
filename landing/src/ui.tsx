@@ -8,7 +8,7 @@ import { useKept } from './keepState'
 export { BRAND, appLink }
 
 // The router puts the site's base in front of every path it is given. appLink, sitePath and
-// siteFile already return full paths (/bokf%C3%B6ring.ai/..., /bf-bsxekktc/llms.txt), so such a
+// siteFile already return full paths (/bokf%C3%B6ring.ai/..., /bokf%C3%B6ring.ai/llms.txt), so such a
 // path is a plain link; any other path goes through the router.
 const PAGE_BASE = ((import.meta.env.VITE_PAGE_BASE as string | undefined) ?? '').replace(/\/$/, '')
 const FILE_BASE = import.meta.env.BASE_URL.replace(/\/$/, '')

@@ -684,7 +684,7 @@ function TaxDepreciationCard({
         {saveError && <p className="text-sm text-destructive" role="alert">{saveError}</p>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            {view.eligibleAssetCount} tillgång{view.eligibleAssetCount === 1 ? '' : 'ar'} i poolen,
+            {view.eligibleAssetCount} tillgång{view.eligibleAssetCount === 1 ? '' : 'ar'} i poolen,{' '}
             {view.periodMonths} månader i räkenskapsåret.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">

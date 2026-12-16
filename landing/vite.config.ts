@@ -31,13 +31,12 @@ function appUrl(): string {
 }
 
 // The pages live at aisetups.ai/bokföring.ai (percent-encoded here, as browsers send it) until
-// bokforing.ai is hosted. The server answers every path there with the start page's HTML but serves
-// no files from it, so the files (scripts, styles, fonts, pictures) come from the old hidden path,
-// /bf-bsxekktc/, which serves the same folder. Once the server serves files under the page path,
-// build with LANDING_FILE_BASE equal to LANDING_BASE.
-// LANDING_BASE=/ builds it for the root of its own domain.
+// bokforing.ai is hosted, and since 16 Dec 2026 the server serves the files (scripts, styles, fonts,
+// pictures) from the same path. The old hidden path, /bf-bsxekktc/, serves the same folder for old
+// links (main.tsx moves such a visit to the page address). LANDING_FILE_BASE can still put the files
+// elsewhere. LANDING_BASE=/ builds it for the root of its own domain.
 const base = process.env.LANDING_BASE ?? '/bokf%C3%B6ring.ai/'
-const fileBase = process.env.LANDING_FILE_BASE ?? (base === '/' ? '/' : '/bf-bsxekktc/')
+const fileBase = process.env.LANDING_FILE_BASE ?? base
 const preview = base !== '/'
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -244,8 +243,8 @@ function ogFor(route: string): { file: string; spec: OgSpec; alt: string; hash: 
     spec = { layout: 'priser', eyebrow: 'Priser', title: 'Gratis att börja. Betala när kopplingarna behövs.', sub: 'För bolag och för byråer.', url: `${SITE_HOST}/priser` }
   }
   const hash = createHash('sha1').update(JSON.stringify(spec)).update(OG_DRAWER).digest('hex').slice(0, 12)
-  // The preview serves its files from another path than its pages (see fileBase), and the domain does
-  // not answer yet, so the preview's pictures come from where its files are.
+  // The domain does not answer yet, so the preview's pictures come from where its files are served
+  // (fileBase).
   return { file, spec, alt, hash, url: `${preview ? FILE_ORIGIN : SITE_ORIGIN}/${file}?v=${hash.slice(0, 8)}` }
 }
 

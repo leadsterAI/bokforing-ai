@@ -360,9 +360,15 @@
 /* "Logga ut och byt konto" (OnboardingSignOut) is fixed in the top right
    corner over both acts. Below ~960 px the band's last stations and the orb
    reach under it (a phone, an iPad), so there the band starts below it. The
-   link is 28 px tall with a mouse and 40 px on touch, 8 px from the top. */
-@media (max-width: 959px) {
+   link is 28 px tall with a mouse and 40 px on touch, 8 px from the top.
+   The first act's band is wider (680 px in a 640 px column), so its last
+   station sits further right: up to ~1080 px the company's initial the orb
+   draws at Klart touched the link's first letters, and up to ~1120 px it
+   stood close beside them. */
+@media (max-width: 1119px) {
   body:has(.onb-signout) .jny-center { padding-top: calc(1vh + 40px); }
+}
+@media (max-width: 959px) {
   body:has(.onb-signout) .bks-center { padding-top: 48px; }
 }
 .bks-qarea .jny-qstep { max-height: none; overflow: visible; }

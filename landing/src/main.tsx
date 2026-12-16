@@ -9,12 +9,17 @@ import { loadAnewWhenFilesAreGone } from './newVersion'
 import { startFadeUps } from './fadeUp'
 import { PageTrouble } from './PageTrouble'
 
-// Where the pages live (/bokf%C3%B6ring.ai). The files may be served from another path (BASE_URL);
-// a visit through that older address moves to the page address without a reload.
+// Where the pages live (/bokf%C3%B6ring.ai). A visit through an older address of the same folder (the
+// files' path when it differs, BASE_URL, and the old hidden path /bf-bsxekktc) moves to the page
+// address without a reload.
 const pageBase = (import.meta.env.VITE_PAGE_BASE as string).replace(/\/$/, '')
 const fileBase = import.meta.env.BASE_URL.replace(/\/$/, '')
-if (fileBase !== pageBase && fileBase && location.pathname.startsWith(fileBase + '/')) {
-  history.replaceState(history.state, '', pageBase + location.pathname.slice(fileBase.length) + location.search + location.hash)
+for (const old of [fileBase, '/bf-bsxekktc']) {
+  if (old === pageBase || !old || !pageBase) continue
+  if (location.pathname === old || location.pathname.startsWith(old + '/')) {
+    history.replaceState(history.state, '', pageBase + (location.pathname.slice(old.length) || '/') + location.search + location.hash)
+    break
+  }
 }
 
 keepPlace()

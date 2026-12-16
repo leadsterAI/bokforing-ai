@@ -4,7 +4,9 @@ import { generateIncomeStatement } from './income-statement'
 import { generateINK2Declaration } from './ink2/ink2-engine'
 import { generateNEDeclaration } from './ne-bilaga/ne-engine'
 
-import { isEntityType, usesInk2 } from '@/lib/company/entity-type'
+import { isEntityType, resultClosingAccounts, usesInk2 } from '@/lib/company/entity-type'
+import { ARETS_RESULTAT_CLOSING_ACCOUNT } from '@/lib/bookkeeping/bas-data/result-accounts'
+import { formatCurrency } from '@/lib/utils'
 /**
  * Årets resultat, as every surface reports it, side by side.
  *
@@ -55,21 +57,38 @@ function truncate(value: number): number {
 }
 
 /**
- * Read the booked årets resultat off konto 2099 in the CLOSED books. 2099 holds
- * only the current year's result under K2: the prior year's is moved to 2098 by
- * the next year's resultatdisposition.
+ * Read the booked årets resultat in the CLOSED books, off the account the
+ * year-end closes the result to. 2099 (an aktiebolag, a förening 2069) holds
+ * only the current year's result under K2: the prior year's is moved to 2098
+ * by the next year's resultatdisposition. An enskild firma closes straight
+ * into 2010, which also carries the owner's capital, so there the result is
+ * what the closing entry moved: its 8999 line (Dr for a profit). Reading 2099
+ * there found 0 and called every enskild firma's NE-bilaga wrong.
  */
 async function bookedResult(
   supabase: SupabaseClient,
   companyId: string,
   fiscalPeriodId: string,
-): Promise<number> {
+  entityType: string | null,
+): Promise<{ amount: number; account: string }> {
   const { rows } = await generateTrialBalance(supabase, companyId, fiscalPeriodId, {
     closingEntry: 'include',
   })
-  const row = rows.find((r) => r.account_number === '2099')
-  if (!row) return 0
-  return truncate((Number(row.closing_credit) || 0) - (Number(row.closing_debit) || 0))
+  const accounts = entityType !== null && isEntityType(entityType) ? resultClosingAccounts(entityType) : null
+  const account = accounts?.closing ?? '2099'
+  if (accounts && accounts.priorYearCarry === null) {
+    const row = rows.find((r) => r.account_number === ARETS_RESULTAT_CLOSING_ACCOUNT)
+    if (!row) return { amount: 0, account }
+    return { amount: truncate((Number(row.closing_debit) || 0) - (Number(row.closing_credit) || 0)), account }
+  }
+  const row = rows.find((r) => r.account_number === account)
+  if (!row) return { amount: 0, account }
+  return { amount: truncate((Number(row.closing_credit) || 0) - (Number(row.closing_debit) || 0)), account }
+}
+
+/** Whole kronor as a person reads them: "546 637 kr". */
+function kronor(value: number): string {
+  return formatCurrency(value, 'SEK', { maximumFractionDigits: 0 })
 }
 
 export async function reconcileStatements(
@@ -91,10 +110,19 @@ export async function reconcileStatements(
   const figures: ReconciliationFigure[] = []
   const disagreements: string[] = []
 
+  // The form decides both the declaration and the account the result is
+  // closed to (2099, or 2010 for an enskild firma).
+  const entityType = await resolveEntityType(supabase, companyId)
+
   // ── Ledger ────────────────────────────────────────────────────
-  const booked = await bookedResult(supabase, companyId, fiscalPeriodId)
+  const { amount: booked, account: bookedAccount } = await bookedResult(
+    supabase,
+    companyId,
+    fiscalPeriodId,
+    entityType,
+  )
   figures.push({
-    surface: 'Bokfört resultat (konto 2099)',
+    surface: `Bokfört resultat (konto ${bookedAccount})`,
     family: 'ledger',
     aretsResultat: booked,
     note: period.is_closed
@@ -109,7 +137,6 @@ export async function reconcileStatements(
   // closed period) and mapped them to a null figure, which the comparison below
   // skips, so a real bug in the declaration generator made this function report
   // isReconciled: true. That is the exact opposite of what it exists to do.
-  const entityType = await resolveEntityType(supabase, companyId)
   const filesInk2 = entityType !== null && isEntityType(entityType) && usesInk2(entityType)
 
   if (filesInk2 || entityType === 'enskild_firma') {
@@ -171,7 +198,7 @@ export async function reconcileStatements(
     && Math.abs(statutory.aretsResultat - booked) > TOLERANCE_KR
   ) {
     disagreements.push(
-      `${statutory.surface} visar ${statutySafe(statutory.aretsResultat)} kr medan bokföringen visar ${booked} kr på konto 2099. Deklarationen stämmer inte med det fastställda bokslutet.`,
+      `${statutory.surface} visar ${kronor(statutySafe(statutory.aretsResultat))} medan bokföringen visar ${kronor(booked)} på konto ${bookedAccount}. Deklarationen stämmer inte med det fastställda bokslutet.`,
     )
   }
 

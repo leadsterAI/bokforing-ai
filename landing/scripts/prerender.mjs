@@ -20,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(here, '../dist')
 const base = process.env.LANDING_BASE ?? '/bokf%C3%B6ring.ai/'
 // The files may be served from another path than the pages (see vite.config.ts); serve dist/ under both.
-const fileBase = process.env.LANDING_FILE_BASE ?? (base === '/' ? '/' : '/bf-bsxekktc/')
+const fileBase = process.env.LANDING_FILE_BASE ?? base
 const plainBases = [...new Set([decodeURIComponent(base), decodeURIComponent(fileBase)])]
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '/opt/playwright-browsers'
 

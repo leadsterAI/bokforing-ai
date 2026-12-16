@@ -46,11 +46,13 @@ import {
 type Step = 'preflight' | 'accruals' | 'dispositions' | 'preview' | 'execute' | 'result'
 
 const STEP_ORDER: Step[] = ['preflight', 'accruals', 'dispositions', 'preview', 'execute', 'result']
+// Soft hyphens (\u00AD): where a long name may break when the rail stacks
+// its labels under the dots (StepRail stackWhenNarrow).
 const STEP_LABELS: Record<Step, string> = {
   preflight: 'Kontroll',
-  accruals: 'Periodiseringar',
-  dispositions: 'Dispositioner',
-  preview: 'Förhandsgranska',
+  accruals: 'Periodi\u00ADseringar',
+  dispositions: 'Disposi\u00ADtioner',
+  preview: 'Förhands\u00ADgranska',
   execute: 'Verkställ',
   result: 'Klart',
 }
@@ -419,6 +421,7 @@ export default function YearEndPage() {
           step's own continue action. */}
       {showWizard && step !== 'result' && (
         <StepRail
+          stackWhenNarrow
           className="mx-auto max-w-4xl"
           ariaLabel="Bokslutets steg"
           steps={STEP_ORDER.map((s, i) => ({

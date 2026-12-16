@@ -56,7 +56,7 @@ const STORIES: Story[] = [
     agent: { name: 'Claude', logo: 'claude' },
     task: 'Betala leverantörsfakturorna',
     marks: [{ text: 'Serverhyra · attesterad' }, { text: 'Lokalhyra · attesterad' }, { text: 'Företagskonto 1930' }],
-    writes: { title: 'Betalning 19,240 kr', waiting: 'Väntar på BankID', done: 'Signerad' },
+    writes: { title: 'Betalfil 19,240 kr', waiting: 'Väntar på er', done: 'Godkänd' },
   },
 ]
 

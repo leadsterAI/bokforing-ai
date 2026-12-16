@@ -67,14 +67,14 @@ const ROWS: { title: string; body: ReactNode[] }[] = [
     title: 'Kryptering',
     body: [
       'All trafik till tjänsten går krypterad över HTTPS.',
-      'Nycklarna till kopplingar som Skatteverket sparas krypterade med AES-256, med en egen nyckel som inte används till något annat.',
-      'Inloggning med BankID går direkt mot BankID.',
+      'Nycklarna till era kopplingar, till exempel en webbshop, sparas krypterade med AES-256, med en egen nyckel som inte används till något annat.',
+      'Lösenord sparas bara som hash, aldrig i klartext.',
     ],
   },
   {
     title: 'Åtkomst',
     body: [
-      'Inloggning görs med BankID, som redan är tvåfaktor, eller med e-post och lösenord. Med e-post kan ni slå på tvåstegsverifiering med en autentiseringsapp.',
+      'Inloggning görs med e-post och lösenord, och ni kan slå på tvåstegsverifiering med en autentiseringsapp. Inloggning med BankID finns inte här än.',
       'Varje användare kan välja automatisk utloggning. Den loggar ut efter 30 minuter utan aktivitet, och alltid efter högst 12 timmar.',
       'Kopplingen till er Gmail har bara läsrätt, så den kan aldrig skicka, ändra eller ta bort mejl.',
     ],

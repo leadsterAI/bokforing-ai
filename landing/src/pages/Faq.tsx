@@ -12,7 +12,7 @@ const GROUPS: Group[] = [
     id: 'bank',
     title: 'Bank',
     items: [
-      ['Hämtas bankraderna automatiskt?', 'Ja. Godkänn kopplingen med BankID en gång, sedan kommer raderna in av sig själva.'],
+      ['Hämtas bankraderna automatiskt?', 'Inte än. Bankkopplingen finns inte här än, så till dess läser ni in kontoutdrag som fil.'],
       ['Matchas bankraderna mot fakturorna?', 'Ja. En osäker match väntar på er granskning i stället för att bokföras.'],
       ['Fungerar det med flera bankkonton?', 'Ja. Kontona stäms av vart och ett för sig.'],
       ['Klarar systemet valutakonton?', 'Ja. Kurserna hämtas från Riksbanken.'],
@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
       ['Fungerar utländska leverantörer och omvänd moms?', 'Ja. Momsnumret kontrolleras mot VIES, och rätt rutor fylls i.'],
       ['Kan jag skicka in ett kvitto med mobilen?', 'Ja. Koppla WhatsApp en gång och skicka sedan en bild av kvittot.'],
       ['Kan systemet hitta kvitton som jag har glömt?', 'Ja. Koppla Gmail och tryck på Leta, så föreslås kvittot till rätt köp.'],
-      ['Går det att betala leverantörsfakturor härifrån?', 'Ja, med Betala via banken. Ni signerar med BankID.'],
+      ['Går det att betala leverantörsfakturor härifrån?', 'Ja, med en betalfil som ni laddar upp och signerar i banken. Att betala direkt via banken härifrån finns inte här än.'],
     ],
   },
   {
@@ -53,9 +53,9 @@ const GROUPS: Group[] = [
     id: 'skattekonto',
     title: 'Skattekonto',
     items: [
-      ['Läses skattekontot in från Skatteverket?', 'Ja. Saldot och transaktionerna hämtas av sig själva.'],
-      ['Kan jag deklarera moms och AGI här?', 'Ja. Deklarationen tas fram ur bokföringen, och ni skriver under med BankID.'],
-      ['Kan jag betala till skattekontot?', 'Ja. Moms och AGI som ska betalas samma dag blir en betalning, som ni signerar med BankID.'],
+      ['Läses skattekontot in från Skatteverket?', 'Inte än. Kopplingen till Skatteverket finns inte här än, så till dess läser ni in ett kontoutdrag från skattekontot som fil.'],
+      ['Kan jag deklarera moms och AGI här?', 'Deklarationerna tas fram ur bokföringen här. Kopplingen till Skatteverket finns inte här än, så till dess lämnar ni in moms och AGI på Skatteverkets webbplats, med underlaget härifrån.'],
+      ['Kan jag betala till skattekontot?', 'Inte härifrån än, eftersom bankkopplingen inte finns här än. Till dess betalar ni till skattekontot från banken.'],
       ['Får jag veta om något inte stämmer?', 'Ja. Skattekontot jämförs med huvudboken, och systemet säger till om något skiljer.'],
     ],
   },
@@ -70,7 +70,7 @@ const GROUPS: Group[] = [
       ['Föreslår AI:n bokslutsposter?', 'Ja. Periodiseringar, avskrivningar och bokslutsdispositioner.'],
       [
         'Kan jag skicka årsredovisningen direkt till Bolagsverket?',
-        'Ja, för aktiebolag med K2, och det ingår i alla planer. Filen kontrolleras innan den skickas, så att ett fel syns i appen innan du skriver under. Fastställelseintyget signerar du med BankID.',
+        'Inte än. Kopplingen till Bolagsverket finns inte här än, så till dess tar du fram årsredovisningen här och lämnar in den på papper.',
       ],
     ],
   },
@@ -79,7 +79,7 @@ const GROUPS: Group[] = [
     title: 'Bolaget',
     items: [
       ['Kan jag föra aktiebok, styrelse och verkliga huvudmän här?', 'Ja, för aktiebolag. Aktieboken går att ta ut som PDF, med hela historiken.'],
-      ['Går det att hålla stämmor och styrelsemöten här?', 'Ja, med dagordning och protokoll. I Auto skriver ni under med BankID, i Open på papper.'],
+      ['Går det att hålla stämmor och styrelsemöten här?', 'Ja, med dagordning och protokoll, som ni skriver under på papper. Signering med BankID finns inte här än.'],
       ['Blir utdelningen bokförd?', 'Ja. Stämmans beslut blir verifikat, per ägare efter aktieboken, med KU31.'],
       ['Finns K10?', 'Ja. Underlaget per delägare räknas fram ur aktieboken, utdelningarna och lönerna, från inkomstår 2026. SRU-filen läser du sedan in i din egen deklaration.'],
       ['Syns mina bolag som en koncern?', 'Ja. En karta visar bolagen och vem som äger vad, ur aktieboken och offentliga register. En byrå ser den i varje klients bolag.'],

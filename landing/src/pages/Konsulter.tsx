@@ -151,7 +151,7 @@ function Ledger() {
       <SectionHead
         eyebrow="Månaden"
         title="En månad i ett konsultbolag, post för post."
-        side="Systemet tar grovjobbet. Det hämtar från banken, läser kvitton och föreslår konton."
+        side="Systemet tar grovjobbet. Det tar in kontoutdragen, läser kvitton och föreslår konton."
       />
       <div className="fade-up type-on-view mt-10 rounded-[15px] border border-line bg-white/45 p-2">
         <p className="mx-1 mb-2 mt-0.5 flex items-center gap-1.5 text-[12px] font-medium text-muted">
@@ -238,7 +238,7 @@ const TODAY: [string, string][] = [
   ['Fakturor i EUR och USD', 'Riksbankens kurs för fakturadagen.'],
   ['Omvänd moms på utländska verktyg', 'AWS och OpenAI. 2614, 2645 och rätt rutor.'],
   ['E-faktura via Peppol', 'För kunder som kräver e-faktura.'],
-  ['Lön till dig själv', 'Lönekörning, semesterskuld och AGI till Skatteverket.'],
+  ['Lön till dig själv', 'Lönekörning, semesterskuld och AGI-filen till Skatteverket.'],
   ['Milersättning, traktamente och friskvård', 'Rätt belopp, på rätt konto.'],
   ['Underlag till K10', '3:12 fylls i från aktieboken och huvudboken.'],
   ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelserna kan gå ut av sig själva.'],
@@ -365,7 +365,7 @@ export default function Konsulter() {
       <Specifics />
       <Move />
       <Price />
-      <DarkCta title="Ekonomisystemet för den som säljer sin tid." text="Koppla banken, skicka första fakturan och låt månaden rulla på.">
+      <DarkCta title="Ekonomisystemet för den som säljer sin tid." text="Läs in banken, skicka första fakturan och låt månaden rulla på.">
         <div className="flex w-full flex-col items-center">
           <a href={appLink('/register')} className="btn-on-warm">
             <MailIcon />

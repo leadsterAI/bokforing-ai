@@ -10,7 +10,8 @@ import '../styles/priser.css'
 // ---------------------------------------------------------------------------
 
 type Val = boolean | string | { v: string; note?: string }
-type Feature = { name: string; desc?: string; cells: Val[] }
+/** `notHere` is a short line under the name when the service cannot run here yet (the app's "Finns inte här än"). */
+type Feature = { name: string; desc?: string; notHere?: string; cells: Val[] }
 /** `note` is a line of small print in the table, under the group's last row. */
 type Group = { title: string; rows: Feature[]; note?: string }
 type Plan = {
@@ -42,6 +43,13 @@ const CTA_ICONS = {
 }
 
 const all = (n: number): Val[] => Array.from({ length: n }, () => true)
+
+/** As the app says on its own plan card: what is sold but cannot run here yet keeps its row, with this line. */
+const NOT_HERE = 'Finns inte här än'
+/** Where the figures are made here but the filing is done on Skatteverket's or Bolagsverket's own site. */
+const FILING_NOT_HERE = 'Inlämningen finns inte här än'
+const BANK_NOTE = 'Bankkopplingen finns inte här än. Till dess läser ni in kontoutdrag som fil.'
+const BANKID_LOGIN_NOTE = 'Inloggning med BankID finns inte här än. Till dess loggar ni in med e-post och lösenord, med tvåstegsverifiering om ni vill.'
 
 // ---------------------------------------------------------------------------
 // Companies
@@ -80,18 +88,25 @@ const COMPANY_PLANS: Plan[] = [
   },
 ]
 
-function KeyList({ intro, items, center = false, blue = false }: { intro?: string; items: string[]; center?: boolean; blue?: boolean }) {
+/** An item is its text, or its text and a note under it (what cannot run here yet). */
+function KeyList({ intro, items, center = false, blue = false }: { intro?: string; items: (string | [string, string])[]; center?: boolean; blue?: boolean }) {
   return (
     <div>
       {intro && <p className={`mb-3 text-[12.5px] leading-[1.4] text-muted ${center ? 'text-center' : ''}`}>{intro}</p>}
       <ul className="space-y-2">
-        {items.map((it) => (
-          <li key={it} className="flex items-start gap-2 text-[13px] leading-[1.4]">
-            {/* The agency plans tick their key list in blue, the company plans in ink, as theirs. */}
-            <span aria-hidden className={`mt-[2px] text-[13px] leading-none ${blue ? 'text-[#2563eb]' : 'text-ink'}`}>✓</span>
-            {it}
-          </li>
-        ))}
+        {items.map((it) => {
+          const [text, note] = typeof it === 'string' ? [it] : it
+          return (
+            <li key={text} className="flex items-start gap-2 text-[13px] leading-[1.4]">
+              {/* The agency plans tick their key list in blue, the company plans in ink, as theirs. */}
+              <span aria-hidden className={`mt-[2px] text-[13px] leading-none ${blue ? 'text-[#2563eb]' : 'text-ink'}`}>✓</span>
+              <span>
+                {text}
+                {note && <span className="mt-0.5 block text-[12px] font-medium leading-[1.35] text-muted">{note}</span>}
+              </span>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
@@ -132,12 +147,12 @@ const COMPANY_TOP: TopRow[] = [
   {
     label: 'Det viktigaste',
     cells: [
-      <KeyList key="o" items={['Dubbel bokföring enligt BAS 2026', 'Fakturering', 'Lönekörningar', 'API och MCP', 'Inloggning med BankID', 'Community']} />,
+      <KeyList key="o" items={['Dubbel bokföring enligt BAS 2026', 'Fakturering', 'Lönekörningar', 'API och MCP', ['Inloggning med BankID', NOT_HERE], 'Community']} />,
       <KeyList
         key="a"
         center
         intro="Allt i Open, och:"
-        items={['Bankkoppling via PSD2', 'Betala via banken', 'AI-kontering med motivering', 'Kvittojakten', 'Momsdeklarationen', 'Prioriterad support']}
+        items={[['Bankkoppling via PSD2', NOT_HERE], ['Betala via banken', NOT_HERE], 'AI-kontering med motivering', 'Kvittojakten', ['Momsdeklarationen', FILING_NOT_HERE], 'Prioriterad support']}
       />,
       <KeyList
         key="b"
@@ -162,11 +177,11 @@ const COMPANY_TOP: TopRow[] = [
       </>
     ),
     cells: [
-      <Marks key="1" items={['BankID', 'Kivra', 'Billo', 'Google Drive', 'Dropbox']} />,
+      <Marks key="1" items={['Kivra', 'Billo', 'Google Drive', 'Dropbox']} extra={['BankID finns inte här än']} />,
       <Marks
         key="2"
-        items={['Er bank', 'Stripe', 'Shopify', 'WooCommerce', 'Zettle', 'Gmail', 'Kivra', 'Billo', 'WhatsApp']}
-        extra={['Svenska banker via PSD2', 'Skatteverket']}
+        items={['Stripe', 'Shopify', 'WooCommerce', 'Zettle', 'Gmail', 'Kivra', 'Billo', 'WhatsApp']}
+        extra={['Banken och Skatteverket finns inte här än']}
       />,
       <p key="3" className="text-[12.5px] leading-[1.45] text-muted">Allt i Auto</p>,
     ],
@@ -249,11 +264,12 @@ const COMPANY_GROUPS: Group[] = [
       { name: 'Bankgiro, plusgiro och OCR', cells: all(3) },
       {
         name: 'Betala via banken',
-        desc: 'Betala leverantörer och skattekontot från bolagets eget konto. Signera flera betalningar på en gång med BankID.',
+        desc: 'Bankkopplingen finns inte här än. Till dess skapar ni en betalfil här och laddar upp den i banken.',
+        notHere: NOT_HERE,
         cells: [false, { v: '10 i månaden', note: 'Fler betalningar kostar 2 kr styck.' }, { v: 'Offert', note: 'Priset följer hur mycket ni använder.' }],
       },
       { name: 'Bokförs när pengarna dras', cells: [false, true, true] },
-      { name: 'Någon annan signerar', desc: 'Firmatecknaren får en länk och signerar med BankID utan att logga in.', cells: [false, true, true] },
+      { name: 'Någon annan signerar', desc: 'Signering med BankID finns inte här än. Till dess signeras betalfilen i banken.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Nya kontouppgifter stoppas', desc: 'Står det ett annat konto på fakturan än förra gången väntar betalningen tills någon har godkänt det.', cells: all(3) },
       { name: 'Ni väljer vad som betalas', desc: 'Obetalt belopp föreslås, och fakturor utan attest flaggas.', cells: all(3) },
       { name: 'Löner betalas likadant', desc: 'Lönekörningen får en egen betalfil.', cells: all(3) },
@@ -264,7 +280,8 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Bankkoppling via PSD2',
-        desc: 'Koppla banken med BankID, så kommer transaktionerna in av sig själva.',
+        desc: BANK_NOTE,
+        notHere: NOT_HERE,
         cells: [false, { v: '2 konton', note: 'Varje konto till kostar 20 kr/mån.' }, { v: 'Offert', note: 'Priset följer hur mycket ni använder.' }],
       },
       { name: 'Flera bankkonton', desc: 'Kontona stäms av vart och ett för sig.', cells: all(3) },
@@ -278,8 +295,8 @@ const COMPANY_GROUPS: Group[] = [
   {
     title: 'Moms och skatt',
     rows: [
-      { name: 'Momsdeklaration', desc: 'Rutorna räknas fram och lämnas in med BankID.', cells: ['räknas fram, ni lämnar in', true, true] },
-      { name: 'Skattekontot hämtas', desc: 'Raderna kommer in av sig själva och bokförs med ett klick.', cells: [false, true, true] },
+      { name: 'Momsdeklaration', desc: 'Rutorna räknas fram här. Kopplingen till Skatteverket finns inte här än, så till dess lämnar ni in på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: ['räknas fram, ni lämnar in', true, true] },
+      { name: 'Skattekontot hämtas', desc: 'Kopplingen till Skatteverket finns inte här än. Till dess läser ni in ett kontoutdrag från skattekontot som fil.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Skattekontot stäms av', desc: 'Jämförs med huvudboken, och skillnader flaggas.', cells: [false, true, true] },
       { name: 'Periodisk sammanställning', desc: 'Som färdig fil till Skatteverket (SKV 574008).', cells: all(3) },
       { name: 'Koll på frister', desc: 'Datumen för moms, AGI och bokslut finns i systemet.', cells: all(3) },
@@ -289,7 +306,7 @@ const COMPANY_GROUPS: Group[] = [
     title: 'Lön',
     rows: [
       { name: 'Lönekörningar', desc: 'Bruttolön, skatteavdrag, arbetsgivaravgift och lönebesked.', cells: all(3) },
-      { name: 'AGI till Skatteverket', desc: 'Räknas fram och lämnas in med BankID.', cells: ['underlag, ni lämnar in', true, true] },
+      { name: 'AGI till Skatteverket', desc: 'Räknas fram här. Att skicka AGI direkt härifrån går inte än, så till dess laddar ni ner AGI-filen och lämnar in den på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: ['underlag, ni lämnar in', true, true] },
       { name: 'Ersättningar och förmåner', desc: 'Milersättning, traktamente och friskvård.', cells: all(3) },
       { name: 'Semesterskuld', desc: 'Räknas löpande och stängs när semesteråret är slut.', cells: all(3) },
       { name: 'Lönebesked med e-post', cells: ['Ingår i de 25 mejlen', true, true] },
@@ -304,7 +321,7 @@ const COMPANY_GROUPS: Group[] = [
     title: 'Bokslut och årsredovisning',
     rows: [
       { name: 'Årsredovisning, K2 och K3', desc: 'Noter, fastställelseintyg och signering. Som iXBRL, formatet Bolagsverket tar emot.', cells: all(3) },
-      { name: 'Inlämning till Bolagsverket', desc: 'Digitalt för aktiebolag med K2. Filen kontrolleras innan den skickas, och ni skriver under med BankID.', cells: all(3) },
+      { name: 'Inlämning till Bolagsverket', desc: 'Kopplingen till Bolagsverket finns inte här än. Till dess lämnar ni in årsredovisningen på papper.', notHere: NOT_HERE, cells: all(3) },
       { name: 'INK2 och NE-bilaga', desc: 'För aktiebolag och enskild firma.', cells: all(3) },
       { name: 'Anläggningsregister', desc: 'Avskrivningar föreslås per tillgång, och en försäljning har ett eget flöde.', cells: all(3) },
       { name: 'Bokslutsdispositioner', desc: 'Periodiseringsfond, överavskrivning, bolagsskatt och särskild löneskatt.', cells: all(3) },
@@ -316,7 +333,7 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       { name: 'Aktiebok', desc: 'För aktiebolag, med all historik. Går att ta ut som PDF.', cells: all(3) },
       { name: 'Styrelse, firmatecknare och verkliga huvudmän', desc: 'Med datum, så det går att se vem som hade rollen när.', cells: all(3) },
-      { name: 'Bolagsstämmor och styrelsemöten', desc: 'Dagordning, beslut och protokoll som signeras med BankID.', cells: ['på papper', true, true] },
+      { name: 'Bolagsstämmor och styrelsemöten', desc: 'Möten med dagordning, beslut och protokoll som signeras med BankID finns inte här än.', notHere: NOT_HERE, cells: ['på papper', true, true] },
       { name: 'Utdelning och KU31', desc: 'Stämmans beslut blir verifikat, uppdelat per ägare efter aktieboken.', cells: all(3) },
       { name: 'Nyemission och aktieägartillskott', desc: 'Blir verifikat i bokföringen.', cells: all(3) },
       { name: 'K10 och 3:12', desc: 'Räknas per delägare ur aktieboken, utdelningarna och lönerna, och blir en SRU-fil till deklarationen. Från inkomstår 2026.', cells: all(3) },
@@ -374,7 +391,7 @@ const COMPANY_GROUPS: Group[] = [
   {
     title: 'Konto och behörigheter',
     rows: [
-      { name: 'Inloggning med BankID', desc: 'E-post och lösenord med tvåstegsverifiering går också.', cells: all(3) },
+      { name: 'Inloggning med BankID', desc: BANKID_LOGIN_NOTE, notHere: NOT_HERE, cells: all(3) },
       { name: 'Användare', desc: 'Så många ni vill, både hos er och hos revisorn.', cells: ['1 användare', true, true] },
       { name: 'Roller', desc: 'Ägare, admin, medlem, läsbehörighet och fakturering, med inbjudningar.', cells: [false, true, true] },
       { name: 'Öppen källkod', desc: 'AGPL-3.0. Kör hela systemet på egen server om ni vill.', cells: all(3) },
@@ -389,22 +406,22 @@ const COMPANY_GROUPS: Group[] = [
   },
 ]
 
-const EXTRAS: [string, string][] = [
+const EXTRAS: [string, string, string?][] = [
   ['Underlag som vi läser av, hur många som helst', '0 kr'],
   ['Underlag som er egen agent läser av', '0 kr'],
   ['Peppol-tillägget, med 10 skickade e-fakturor i månaden', '49 kr i månaden'],
   ['Varje skickad e-faktura utöver 10', '2 kr st'],
   ['Faktura eller lönebesked till Kivra', '3 kr st'],
-  ['Betalning via banken', '2 kr st'],
-  ['Varje BankID-signering utöver 3', '10 kr st'],
-  ['Fler bankkonton', '20 kr st i månaden'],
+  ['Betalning via banken', '2 kr st', NOT_HERE],
+  ['Varje BankID-signering utöver 3', '10 kr st', NOT_HERE],
+  ['Fler bankkonton', '20 kr st i månaden', NOT_HERE],
 ]
 
 const COMPANY_FAQ: [string, string][] = [
   ['Kan jag använda bokföring.ai gratis?', 'Ja. Open är gratis och innehåller dubbel bokföring, fakturering, lön, API och MCP. Koden är dessutom öppen, så ni kan köra systemet på en egen server.'],
   [
     'Vilken plan passar vårt bolag?',
-    'Open om ni bokför själva. Auto när banken, betalningarna, Skatteverket och AI-konteringen ska kopplas på, för 199 kr i månaden med årsbetalning. Bolag passar större bolag och koncerner, och priset sätts efter era volymer.',
+    'Open om ni bokför själva. Auto när ni vill ha AI-konteringen och fler kopplingar, för 199 kr i månaden med årsbetalning. Banken och Skatteverket går inte att koppla här än. Bolag passar större bolag och koncerner, och priset sätts efter era volymer.',
   ],
   ['Kostar varje användare extra?', 'Nej. Hela bolaget, revisorn och era agenter ingår, oavsett hur många ni är.'],
   ['Finns det gränser i planerna som kostar?', 'Det som ingår står i tabellen. Det som kostar per styck utöver det står i listan under tabellen.'],
@@ -523,7 +540,7 @@ const BYRA_GROUPS: Group[] = [
   {
     title: 'Säkerhet',
     rows: [
-      { name: 'Inloggning med BankID', cells: all(4) },
+      { name: 'Inloggning med BankID', desc: BANKID_LOGIN_NOTE, notHere: NOT_HERE, cells: all(4) },
       { name: 'Behörighet per roll', cells: all(4) },
       { name: 'Logg över allt som händer', cells: all(4) },
       { name: 'Låsta perioder', cells: all(4) },
@@ -537,7 +554,7 @@ const BYRA_GROUPS: Group[] = [
       { name: 'Bokföring', cells: all(4) },
       { name: 'Fakturor och offerter', cells: all(4) },
       { name: 'Leverantörsfakturor och attest', cells: all(4) },
-      { name: 'Betalningar via banken', cells: all(4) },
+      { name: 'Betalningar via banken', desc: 'Bankkopplingen finns inte här än. Till dess skapar ni en betalfil här och laddar upp den i banken.', notHere: NOT_HERE, cells: all(4) },
       { name: 'Lön och AGI', cells: all(4) },
       { name: 'Moms', cells: all(4) },
       { name: 'Bokslut och årsredovisning', cells: all(4) },
@@ -556,15 +573,15 @@ const CLIENT_GROUPS: Group[] = [
   {
     title: 'Ingår per klient',
     rows: [
-      { name: 'Bankkoppling', cells: ['2 konton', false, 'Offert'] },
+      { name: 'Bankkoppling', desc: BANK_NOTE, notHere: NOT_HERE, cells: ['2 konton', false, 'Offert'] },
       { name: 'AI-kontering och kvittojakt', cells: all(3) },
       { name: 'Underlag som vi läser av', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Underlag som er egen agent läser', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Skicka e-faktura via Peppol', cells: ['Tillägg, 10 i månaden', false, 'Offert'] },
       { name: 'Ta emot e-faktura via Peppol', cells: ['Tillägg', false, true] },
-      { name: 'Betala via banken', cells: ['10 i månaden', false, 'Offert'] },
-      { name: 'Signera dokument med BankID', cells: ['3 dokument ingår', false, 'Offert'] },
-      { name: 'Moms och AGI till Skatteverket', cells: [true, false, true] },
+      { name: 'Betala via banken', notHere: NOT_HERE, cells: ['10 i månaden', false, 'Offert'] },
+      { name: 'Signera dokument med BankID', notHere: NOT_HERE, cells: ['3 dokument ingår', false, 'Offert'] },
+      { name: 'Moms och AGI till Skatteverket', desc: 'Räknas fram här. Kopplingen till Skatteverket finns inte här än, så till dess lämnar ni in på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: [true, false, true] },
       { name: 'Lön, utan avgift per lönebesked', cells: [true, false, true] },
       { name: 'Bokslut och årsredovisning (K2 och K3)', cells: all(3) },
       { name: 'INK2 och NE-bilaga', cells: all(3) },
@@ -578,9 +595,9 @@ const CLIENT_GROUPS: Group[] = [
     rows: [
       { name: 'E-faktura via Peppol, per klient', cells: ['49 kr i månaden', false, 'Offert'] },
       { name: 'Fler skickade e-fakturor än som ingår', cells: ['2 kr styck', false, 'Offert'] },
-      { name: 'Fler betalningar än som ingår', cells: ['2 kr styck', false, 'Offert'] },
-      { name: 'Fler signerade dokument än som ingår', cells: ['10 kr styck', false, 'Offert'] },
-      { name: 'Fler bankkonton', cells: ['20 kr per konto och månad', false, 'Offert'] },
+      { name: 'Fler betalningar än som ingår', notHere: NOT_HERE, cells: ['2 kr styck', false, 'Offert'] },
+      { name: 'Fler signerade dokument än som ingår', notHere: NOT_HERE, cells: ['10 kr styck', false, 'Offert'] },
+      { name: 'Fler bankkonton', notHere: NOT_HERE, cells: ['20 kr per konto och månad', false, 'Offert'] },
     ],
     note: 'Innan en klient går över en gräns hör vi av oss, och inget dras utan ert ja. Alla priser är utan moms.',
   },
@@ -846,7 +863,7 @@ function Matrix({
         {groups.map((g) => {
           const isOpen = !!open[g.title]
           // Rows that are the same in every plan fold into one line, as on theirs.
-          const same = (r: Feature) => fold && r.cells.every((c) => c === true)
+          const same = (r: Feature) => fold && !r.notHere && r.cells.every((c) => c === true)
           const folded = fold ? g.rows.filter(same).length : 0
           const shown = g.rows.length - g.rows.filter(same).length
           return (
@@ -860,6 +877,7 @@ function Matrix({
                 <tr key={r.name} hidden={!isOpen && same(r)} className={`border-t border-line/70 ${rowCls}`}>
                   <th className={`group relative px-3 py-3 text-left font-normal max-md:w-[148px] max-md:hyphens-auto sm:px-6 ${stick}`}>
                     <span className="block text-[14px] leading-[1.4]">{r.name}</span>
+                    {r.notHere && <span className="mt-0.5 block text-[12px] font-medium leading-[1.35] text-muted">{r.notHere}</span>}
                     {r.desc && (
                       <span className="pointer-events-none absolute bottom-full left-4 z-30 mb-1 w-max max-w-[300px] rounded-[10px] border border-line bg-white px-3 py-2 text-[12.5px] leading-[1.45] text-muted opacity-0 shadow-[0_1px_0_rgb(15_16_17/0.04),0_24px_60px_-24px_rgb(15_16_17/0.22)] transition-opacity duration-150 group-hover:opacity-100 sm:left-6">
                         {r.desc}
@@ -1075,9 +1093,12 @@ function CompanyView() {
       <div className="mx-auto mt-10 max-w-[760px]">
         <p className="text-[13px] font-medium">Utöver det som ingår</p>
         <dl className="mt-3 grid grid-cols-1 gap-x-10 md:grid-cols-2">
-          {EXTRAS.map(([k, v]) => (
+          {EXTRAS.map(([k, v, note]) => (
             <div key={k} className="flex items-baseline justify-between gap-4 border-t border-line/70 py-2.5 text-[13px] leading-[1.45]">
-              <dt className="text-muted">{k}</dt>
+              <dt className="text-muted">
+                {k}
+                {note && <span className="mt-0.5 block text-[12px] font-medium leading-[1.35]">{note}</span>}
+              </dt>
               <dd className="shrink-0 tabular-nums">{v}</dd>
             </div>
           ))}

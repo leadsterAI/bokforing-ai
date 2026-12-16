@@ -49,7 +49,8 @@ const THEN: [string, string, string][] = [
 ]
 
 const NOW: [string, string, string][] = [
-  ['Kontoutdraget', 'Bankraderna kommer in av sig själva', 'automatiskt'],
+  // The bank connection is not here yet: statements come in as a file, then the rows are matched.
+  ['Kontoutdraget', 'Läses in som fil, sedan matchas raderna', 'från fil'],
   ['Kvittona', 'Hittas och kopplas till rätt köp', 'automatiskt'],
   ['Verifikaten', 'Agenten föreslår, ni godkänner', 'ni godkänner'],
   ['Momsen', 'Räknas fram ur bokföringen', 'automatiskt'],

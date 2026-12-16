@@ -77,7 +77,7 @@ export const BOKIO: System = {
     'Hos Bokio är API:t ett tillägg för 89 kr i månaden, gratis så länge det är i beta. Här ingår API och MCP redan från start.',
     undefined,
     'Bokio tar betalt per kvartal eller år i förskott. Här kan du betala månad för månad.',
-    'Hos Bokio görs årsredovisningen av en annan tjänst, för 1795 kr. Här ingår den, och den lämnas in till Bolagsverket.',
+    'Hos Bokio görs årsredovisningen av en annan tjänst, för 1795 kr. Här ingår den, klar att lämna in.',
   ],
   honest: 'Bokio har funnits längre, och lager har inte vi än.',
   compare: {
@@ -167,8 +167,9 @@ function SwitchTo({ sys }: { sys: System }) {
       aside: sys.asides[2],
     },
     {
-      title: 'Skatteverket ett klick bort',
-      text: 'Momsdeklarationen räknas fram ur huvudboken, signeras med BankID och skickas direkt till Skatteverket.',
+      // The figures are made here; the filing is done on Skatteverket's site until that connection is here.
+      title: 'Momsen räknas fram åt dig',
+      text: 'Momsdeklarationen räknas fram ur huvudboken. Kopplingen till Skatteverket finns inte här än, så du lämnar in den på Skatteverkets webbplats.',
       aside: sys.asides[3],
     },
   ]
@@ -280,8 +281,8 @@ const OURS = [
   'Fakturor i SEK, EUR och USD',
   'Lön, AGI och semesterskuld',
   'Årsredovisning K2 och K3',
-  'Bankkoppling och kvittoinkorg',
-  'Moms och AGI till Skatteverket',
+  'Bankfiler och underlag in',
+  'Moms och AGI klara att lämna in',
   'API, webhooks och MCP-server',
 ]
 

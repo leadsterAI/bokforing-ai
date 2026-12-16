@@ -35,14 +35,14 @@ const SOURCES: Row[] = [
   {
     group: 0,
     name: 'Banken',
-    status: 'Konto ••• 2093 · synkad 06:40',
+    status: 'Konto ••• 2093 · inläst 06:40',
     icon: (
       <IconBox bg="#0f3d2e">
         <svg {...svg} stroke="#fff"><path d="M2.5 6.2 8 3l5.5 3.2M4 7v4.6M8 7v4.6M12 7v4.6M2.4 13.2h11.2" /></svg>
       </IconBox>
     ),
   },
-  { group: 1, name: 'Skatteverket', status: 'Skattekonto · i går 22:14', icon: <IconBox><AuthorityGlyph /></IconBox> },
+  { group: 1, name: 'Skatteverket', status: 'Skattekonto från fil · i går', icon: <IconBox><AuthorityGlyph /></IconBox> },
   {
     group: 1,
     name: 'Bolagsverket',

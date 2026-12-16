@@ -246,75 +246,57 @@ export const BODIES: Record<string, GuideBody> = {
     related: ['flytta-fran-fortnox', 'flytta-fran-visma-eller-sie', 'kvitton-och-underlag'],
   },
   'koppla-banken': {
-    needs: [
-      'Någon med BankID och behörighet till kontona i banken',
-      'Abonnemang, eller ett kort inlagt under provperioden',
-    ],
+    // The bank connection is not here yet: the guide walks the way that works today, a statement
+    // read in as a file (the app's own names: Bankfil, Importera … transaktioner, Importhistorik).
+    needs: ['Kontoutdraget som fil ur internetbanken: CSV, Excel eller XML'],
     blocks: [
       {
-        ol: [
-          '**Pengar › Inställningar › Bank.** Inställningar är den sista raden i Pengar-menyn. Tryck **Koppla bank**.',
+        ol: ['**Ta ut kontoutdraget** som fil ur internetbanken, för den period ni vill bokföra.'],
+      },
+      {
+        ul: [
+          '**Swedbank:** Konton › Transaktioner › Exportera kontoutdrag (CSV).',
+          '**SEB:** Konton › Transaktioner › Exportera (CSV).',
+          '**Nordea:** Konton › välj konto › Transaktioner › Exportera (CSV).',
+          '**Handelsbanken:** Konton › Transaktioner › Ladda ner (CSV).',
         ],
       },
       {
-        fig: {
-          src: 'koppla-banken/1-bank',
-          alt: 'Inställningarna för Bank, med knappen Koppla bank',
-          caption: 'Pengar › Inställningar › Bank. Varje bank kopplas för sig här.',
-          h: 1360,
-        },
-      },
-      {
-        ol: [
-          '**Sök bank** och välj banken i listan. Har ni en sparbank väljer ni **Swedbank och sparbankerna** och sedan er bank.',
-          '**Skanna med BankID-appen**, eller tryck **Öppna BankID** på samma enhet. En del banker frågar två gånger, först vem ni är och sedan om kontona får läsas; andra skickar er till sin egen sida.',
-          '**Aktivera kopplingen** när ni har bockat i kontona som ska bokföras. Vart och ett får ett bokföringskonto, och för det första i kronor föreslås 1930.',
-          '**Pengar › Bankrader.** Historiken hämtas direkt, så långt bakåt som banken lämnar ut. Sedan kommer nya transaktioner två gånger per dygn, eller med en gång om ni trycker **Synka nu**.',
-        ],
         start: 2,
+        ol: [
+          '**Bokföring › Import och flytt.** Släpp filen i rutan överst, eller tryck **Bankfil** under den och välj filen. Banken känns igen av sig själv.',
+          '**Se över raderna** och vilket bokföringskonto de hör till, vanligtvis 1930, och tryck **Importera … transaktioner**. Rader som redan finns hoppas över.',
+          '**Pengar › Bankrader.** Här väntar raderna på konto, och en rad som stämmer med en faktura får den föreslagen.',
+        ],
+      },
+      {
+        p: 'Läs in ett nytt utdrag när ni vill bokföra nästa period. En rad som redan är inläst läses inte in igen.',
       },
     ],
     tips: [
-      'Varje bank är en egen koppling, med en egen BankID-signering. Två bankkonton ingår i abonnemanget, och varje konto därutöver kostar 20 kr i månaden.',
-      'Har någon annan behörigheten i banken finns **Skicka länk till firmatecknare** i menyn på bankraden under **Inställningar › Kopplingar**. Länken fungerar en gång under 7 dagar, utan inloggning.',
-      'Kopplingen gäller i högst 180 dagar. Två veckor före slutet kommer ett mejl, och **Förnya** finns på bankens rad under **Pengar › Inställningar › Bank**.',
-      'Bankerna har egna krav: Handelsbanken vill att tredjepartsåtkomst redan är påslagen i internetbanken, i Swedbank väljer ni bolaget i BankID-frågan så att det inte blir privatkontona, och hos Nordea måste den som godkänner vara en företagsanvändare med den rätten.',
-      'Saknas banken i listan går kontoutdrag att läsa in som fil under **Bokföring › Import och flytt**: släpp filen i rutan, eller tryck **Bankfil**. Där finns också format för PayPal, Pleo och Wise.',
+      'Filer från bland andra SEB, Swedbank och sparbankerna, Handelsbanken, Nordea, Länsförsäkringar, ICA Banken, Skandia, Avanza, Lunar, Northmill och Wise känns igen, liksom standardformatet camt.053. Andra CSV-filer läser ni in genom att välja kolumnerna själva.',
+      'PayPal, Pleo och Mynt läses in som filer på samma sätt.',
+      'Blev det fel fil? Under **Importhistorik** tar **Ångra** bort importens obokade rader, och sedan går filen att läsa in igen.',
     ],
     related: ['koppla-skatteverket', 'godkann-forslag', 'kvitton-och-underlag'],
   },
   'koppla-skatteverket': {
-    needs: ['BankID för den som tecknar firman, i enskild firma ägaren', 'Abonnemang eller provperiod'],
+    // The Skatteverket connection is not here yet: the skattekonto comes in as a file, as the app's
+    // own import page says (Mina sidor › Skattekonto › Kontohändelser › Ladda ner).
+    needs: ['E-legitimation för att logga in på Skatteverkets Mina sidor'],
     blocks: [
       {
         ol: [
-          '**Skatt › Inställningar › Skatteverket.** Inställningar är den sista raden i Skatt-menyn.',
-          '**Ombud för företaget.** Tryck på knappen som utser appen till ombud. Skatteverkets e-tjänst öppnas med bolaget och rollerna förvalda, och firmatecknaren signerar där med BankID.',
+          '**Hos Skatteverket:** logga in på skatteverket.se och gå till **Mina sidor › Skattekonto › Kontohändelser › Ladda ner**.',
+          '**Bokföring › Import och flytt.** Släpp filen i rutan; den känns igen som ett skattekontoutdrag. Första gången finns också **Importera kontoutdrag** direkt på **Skatt › Skattekonto**.',
+          '**Importera** händelserna. De som redan finns på skattekontot hoppas över, så nästa gång räcker det att läsa in en ny fil.',
+          '**Skatt › Skattekonto** visar sedan händelserna från filen.',
         ],
-      },
-      {
-        fig: {
-          src: 'koppla-skatteverket/1-skatteverket',
-          alt: 'Inställningarna för Skatteverket med avsnitten Ombud för företaget och Signera deklarationer',
-          caption: 'Som ombud hämtar appen skattekontot själv. Deklarationer skickas med BankID, under Signera deklarationer.',
-          h: 1360,
-        },
-      },
-      {
-        ol: [
-          '**Klart** eller **Väntar på Skatteverket** står det när ni kommer tillbaka. Väntar det kontrollerar appen själv varje timme, och **Öppna länken igen** finns om signeringen inte blev klar.',
-          '**Signera deklarationer.** Ska moms och AGI kunna skickas härifrån trycker ni **Anslut med BankID** och godkänner alla behörigheter på Skatteverkets sida.',
-          '**Skatt › Skattekonto** visar sedan saldo och transaktioner, som hämtas varje timme.',
-        ],
-        start: 3,
       },
     ],
     tips: [
-      'Står det **Saknar en behörighet** behöver signeringen göras om. Länken har då båda rollerna ifyllda.',
-      'Inloggningen under **Signera deklarationer** håller i ungefär tio timmar, så räkna med en ny BankID-inloggning vid varje deklaration.',
-      'Med **Koppla från** slutar appen hämta, men hos Skatteverket står den kvar som ombud tills ni tar bort den i e-tjänsten Ombud och behörigheter.',
-      'INK2 och NE lämnar ni som SRU-filer hos Skatteverket; de går inte genom kopplingen.',
-      'Ett nystartat bolag har ibland inget skattekonto än. Appen frågar då Skatteverket igen av sig själv.',
+      'Moms och AGI lämnar ni in på Skatteverkets webbplats, med underlaget härifrån. Hur det går till står i **Lämna momsdeklarationen** och **Kör lönen och lämna AGI**.',
+      'INK2 och NE lämnar ni som SRU-filer hos Skatteverket.',
     ],
     related: ['momsdeklaration', 'kor-lonen', 'koppla-banken'],
   },
@@ -423,7 +405,6 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Inställningar › Kopplingar.** Ta först bort banken med **Koppla bort** och Skatteverket med **Koppla från**. Med en aktiv bankkoppling eller ombudet kvar stoppas omstarten.',
           '**Inställningar › Företagsuppgifter › Riskzon.** Raden **Gör om migrering** har knappen **Starta om**. Riskzonen syns bara för ägaren.',
         ],
       },
@@ -439,10 +420,9 @@ export const BODIES: Record<string, GuideBody> = {
         ol: [
           '**Självservice är blockerad** följs av skälen. När de är åtgärdade går det att försöka igen.',
           '**Varför behöver migreringen göras om?** Svara med minst 20 tecken, kryssa i de två bekräftelserna och skriv in bolagets namn innan ni trycker **Arkivera och börja om**.',
-          '**Import och flytt** visas i den nya kopian, och kopplingen till det gamla systemet följer med. Med Fortnox tar ni **Fortsätt importen**; med Bokio eller Spiris läser ni först in SIE-filerna och väljer sedan **Kör migreringen igen**.',
-          '**Pengar › Inställningar › Bank** och **Skatt › Inställningar › Skatteverket**: koppla banken och Skatteverket på nytt.',
+          '**Import och flytt** visas i den nya kopian. Läs in SIE-filerna igen, ett år i taget och det äldsta först, och sedan kontoutdragen.',
         ],
-        start: 3,
+        start: 2,
       },
     ],
     tips: [
@@ -582,10 +562,7 @@ export const BODIES: Record<string, GuideBody> = {
     related: ['godkann-forslag', 'kvitton-och-underlag', 'momsdeklaration'],
   },
   'momsdeklaration': {
-    needs: [
-      'BankID för den som får företräda bolaget hos Skatteverket',
-      'För direkt inlämning: abonnemang eller provperiod',
-    ],
+    needs: ['E-legitimation för den som får företräda bolaget hos Skatteverket'],
     blocks: [
       {
         ol: [
@@ -605,21 +582,11 @@ export const BODIES: Record<string, GuideBody> = {
       {
         ol: [
           '**Bokför** gör momsredovisningen till ett verifikat: tryck **Skapa verifikat**, så förs periodens moms över till 2650.',
-          '**Lämna in › Skicka till Skatteverket.** Är appen inte ansluten än börjar ni med **Anslut med BankID**.',
-          '**Signera med BankID hos Skatteverket.** Fram till signaturen ligger deklarationen låst som utkast hos Skatteverket. Kvittensen hämtas sedan in automatiskt.',
+          '**Lämna in › Ladda ner › Fil för uppladdning (XML).** Kopplingen till Skatteverket finns inte här än, så deklarationen skickas inte härifrån.',
+          '**Hos Skatteverket:** logga in på skatteverket.se och ladda upp filen under Deklarera via fil, i e-tjänsten Lämna momsdeklaration. Där skriver ni under med er e-legitimation.',
+          '**Markera som inlämnad** tar sedan sidan vidare till nästa period.',
         ],
         start: 4,
-      },
-      {
-        fig: {
-          src: 'momsdeklaration/2-lamna-in',
-          alt: 'Steget Lämna in på momssidan, med knapparna Skicka till Skatteverket, Ladda ner och Markera som inlämnad',
-          caption: 'Lämna in skickar deklarationen. Under Ladda ner finns filen om ni hellre lämnar in själva.',
-          h: 1000,
-        },
-      },
-      {
-        p: 'Utan abonnemang går deklarationen in som fil. Välj **Ladda ner › Fil för uppladdning (XML)** och ladda upp den under Deklarera via fil på skatteverket.se; **Markera som inlämnad** tar sedan sidan vidare till nästa period.',
       },
     ],
     tips: [
@@ -627,7 +594,7 @@ export const BODIES: Record<string, GuideBody> = {
       '**Momsredovisningsperiod** ställer ni in under **Inställningar › Moms och skatt**, enligt Skatteverkets beslut.',
       'Ändras bokföringen efter inlämningen säger sidan det. Ändringen når inte Skatteverket av sig själv.',
       'En varning som är markerad som granskad kommer tillbaka om underlaget ändras.',
-      'Med betalningar via banken betalar ni in momsen till skattekontot direkt från sidan, med **Betala via banken**.',
+      'Momsen betalar ni in till skattekontot från banken.',
     ],
     related: ['koppla-skatteverket', 'koppla-banken', 'kor-lonen'],
   },
@@ -674,15 +641,12 @@ export const BODIES: Record<string, GuideBody> = {
       {
         ol: [
           '**Till granskning** när siffrorna stämmer. Därefter godkänner någon körningen med **Godkänn**.',
-          '**Betala via banken** skickar lönerna för signering med BankID. Utan den funktionen tar ni **Ladda ner betalfil** och lägger in filen i internetbanken.',
+          '**Ladda ner betalfil** och lägg in filen i internetbanken, där ni signerar utbetalningen. Att betala via banken direkt härifrån finns inte här än.',
           '**Bokför** körningen när pengarna har gått ut.',
-          '**Lämna in AGI › Lämna in till Skatteverket.** Saknas anslutning tar ni **Anslut med BankID** först. Deklarationen signeras sedan med BankID på Skatteverkets Mina sidor.',
-          '**Inbetalning till Skattekontot.** Skatt och arbetsgivaravgifter betalar ni med **Betala via banken** eller en betalfil.',
+          '**Ladda ner AGI-fil** och lämna in den hos Skatteverket, där ni skriver under med er e-legitimation. Att skicka AGI direkt härifrån går inte än.',
+          '**Inbetalning till Skattekontot.** Skatt och arbetsgivaravgifter betalar ni från banken, med betalfilen eller direkt i internetbanken.',
         ],
         start: 3,
-      },
-      {
-        p: 'Utan abonnemang skickas AGI:n inte härifrån. Ta **Ladda ner AGI-fil** och lämna filen själva hos Skatteverket.',
       },
     ],
     tips: [
@@ -695,30 +659,27 @@ export const BODIES: Record<string, GuideBody> = {
     related: ['koppla-skatteverket', 'koppla-banken', 'momsdeklaration'],
   },
   'arsredovisning-till-bolagsverket': {
-    needs: [
-      'Ett färdigt bokslut',
-      'Datum och beslut från årsstämman',
-      'En ledamot eller VD med BankID, som skriver under intyget',
-    ],
+    // The Bolagsverket connection and BankID signing are not here yet: the guide follows the app's
+    // own paper steps (Så lämnar du in på papper on the årsredovisning's Inlämning step).
+    needs: ['Ett färdigt bokslut', 'Datum och beslut från årsstämman', 'Underskrifter från styrelsen, och VD om bolaget har en'],
     blocks: [
       {
         ol: [
           '**Bokföring › Bokslut.** När bokslutet är klart leder **Skapa årsredovisning** vidare, och därefter nås årsredovisningen också från **Rapporter › Fler rapporter › Årsredovisning**.',
           '**Företaget** till **Förvaltningsberättelse.** Gå igenom stegen i ordning och tryck **Godkänn och fortsätt** i vart och ett.',
-          '**Underskrifter.** Lägg till styrelsen och VD. **Skicka för underskrift** låser versionen och ger var och en en länk för att skriva under med BankID; det går också att skriva under på papper.',
-          '**Lämna in › Årsstämma.** Ange vilken dag stämman hölls och vad den beslutade om vinsten eller förlusten, och spara med **Spara stämman**. Saknas datumet stoppas inlämningen.',
-          '**Skicka in till Bolagsverket.** Här anges avsändarens personnummer och uppgifterna om undertecknaren: personnummer, namn, roll och e-post.',
-          '**Kontrollera och skicka in**, första gången **Godkänn villkoren och skicka in**, låter Bolagsverket kontrollera filen innan den laddas upp.',
-          '**Fastställelseintyget skrivs under.** Bolagsverket mejlar den som ska skriva under, som signerar med BankID i deras e-tjänst. Inlämningen räknas från den signaturen.',
+          '**Underskrifter.** Lägg till styrelsen och VD och välj **Skriv under på papper**. Signering med BankID finns inte här än.',
+          '**Granska och lås** en version. Under **Inlämning** laddar ni sedan ner den för underskrift som PDF.',
+          '**Skriv ut och skriv under.** Alla styrelseledamöter, och VD om bolaget har en, skriver under och daterar. Det underskrivna exemplaret är originalet och sparas hos bolaget.',
+          '**Årsstämman** fastställer resultat- och balansräkningen och beslutar om resultatet. Fyll sedan i datum och beslut under **Årsstämma** och spara med **Spara stämman**.',
+          '**Fastställelseintyget.** Kopiera den underskrivna årsredovisningen. På kopian fyller en ledamot eller VD i fastställelseintyget och skriver under.',
+          '**Skicka kopian** till Bolagsverket, Årsredovisningar, 851 98 Sundsvall, med en kopia av revisionsberättelsen om bolaget har revisor.',
         ],
       },
     ],
     tips: [
-      'Revisionsberättelsen, om bolaget har revisor, går in på egen hand: revisorn lämnar den från sitt program, eller så laddar ni upp revisorns iXBRL-fil med **Ladda upp revisionsberättelsen**.',
-      'Bolagsverkets kontroll kan ge varningar eller fel. Varningar går att skicka förbi med **Skicka in trots varningar**; fel måste rättas först.',
+      'Årsredovisningen ska vara framme hos Bolagsverket inom en månad efter stämman, annars tar Bolagsverket ut en förseningsavgift.',
+      'Stegen står också på sidan under **Så lämnar du in på papper**, med datumen för ert räkenskapsår.',
       'Ändras något efter låsningen behövs **Lås ny version**, och styrelsen skriver under på nytt.',
-      'Digitalt går det för aktiebolag med K2. K3 och ekonomiska föreningar lämnar in på papper, och appen visar hur.',
-      'Står det **Oklar status** vid inlämningen, skicka inte igen förrän det är utrett.',
     ],
     related: ['momsdeklaration', 'bjud-in-redovisningskonsult', 'koppla-skatteverket'],
   },

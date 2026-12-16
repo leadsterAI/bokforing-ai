@@ -36,7 +36,7 @@ export const PAGES: Record<string, PageMeta> = {
   },
   '/sakerhet': {
     title: `Säkerhet och regelefterlevnad · ${NAME}`,
-    description: 'GDPR, kryptering, inloggning med BankID och bokföringslagen inbyggd i databasen. Så skyddas bokföringen, från inloggningen till verifikatet.',
+    description: 'GDPR, kryptering, tvåstegsverifiering och bokföringslagen inbyggd i databasen. Så skyddas bokföringen, från inloggningen till verifikatet.',
   },
   '/byraer': {
     title: `Bokföringsprogram för byråer, med white label · ${NAME}`,

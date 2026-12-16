@@ -43,7 +43,7 @@ function Hero() {
 
 const MODULES = [
   'Bokföring', 'Kvitton och underlag', 'Bankavstämning', 'Fakturor och offerter', 'Leverantörsfakturor och attest', 'Betalningar',
-  'Lön och AGI', 'Moms', 'Bokslut och årsredovisning', 'Rapporter', 'Aktiebok, styrelse och stämmor', 'Koncern', 'K10 och 3:12', 'Signeringar',
+  'Lön och AGI', 'Moms', 'Bokslut och årsredovisning', 'Rapporter', 'Aktiebok, styrelse och stämmor', 'Koncern', 'K10 och 3:12',
 ]
 
 /** The grey picture area that fills the rest of a card: the window sits in the middle, with the same space on every side. */
@@ -522,8 +522,8 @@ function Builders() {
   const core: BuildItem[] = [
     ['bok', 'Huvudboken', 'Verifikat och rapporter'],
     ['faktura', 'Fakturor och lön', 'Skapa, skicka och räkna'],
-    ['betal', 'Betalningar', 'Läggs upp via API, godkänns med BankID'],
-    ['sign', 'Signering', 'Dokument till BankID'],
+    ['betal', 'Betalningar', 'Läggs upp via API, ut som betalfil'],
+    ['moms', 'Moms och AGI', 'Räknas fram ur huvudboken'],
     ['dok', 'Dokument', 'Kvitton och fakturor, tolkade och kopplade'],
     ['kontroll', 'Kontroller', 'Mot banken och Skatteverket'],
     ['minne', 'Minne', 'Det ni har berättat'],

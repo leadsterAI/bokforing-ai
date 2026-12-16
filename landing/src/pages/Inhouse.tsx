@@ -374,7 +374,7 @@ const REMOVE: [string, string][] = [
   ['Kontering av allt som kommer in', 'Bankrader, kort, kvitton och leverantörsfakturor får konto och matchas.'],
   ['Avstämningar', 'Banken, reskontrorna, skattekontot och interimskontona stäms av löpande.'],
   ['Saknade underlag', 'Varje natt letas kvitton till kortköpen upp, även i mejlen, och läggs fram.'],
-  ['Moms, AGI och skattekonto', 'Räknas fram och kontrolleras före inlämning. Skattekontot hämtas av sig självt.'],
+  ['Moms, AGI och skattekonto', 'Räknas fram och kontrolleras före inlämning. Skattekontot läses in som fil tills kopplingen till Skatteverket finns här.'],
   ['Periodiseringar och återkommande verifikat', 'Scheman som går av sig själva, med samma kontering varje gång.'],
   ['Påminnelser och uppföljning', 'Förfallna fakturor bevakas, och påminnelser kan gå ut av sig själva.'],
   ['Lönekörningen', 'Underlag, lönebesked och AGI i samma ordning varje månad.'],

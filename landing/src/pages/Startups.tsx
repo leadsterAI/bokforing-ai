@@ -56,12 +56,12 @@ type NodeT = { glyph?: GlyphName; title: string; text: string; short: string; hr
 
 const IN: NodeT[] = [
   { glyph: 'stripe', title: 'Stripe', text: 'Utbetalningar, avgifter och återköp. Hämtas av sig själv.', short: 'Utbetalningar och avgifter' },
-  { glyph: 'bank', title: 'Banken', text: 'Svenska banker via PSD2. Raderna på 1930 kommer in automatiskt.', short: 'Svenska banker, direkt på 1930' },
+  { glyph: 'bank', title: 'Banken', text: 'Kontoutdraget läses in som fil och hamnar på 1930. Bankkopplingen finns inte här än.', short: 'Kontoutdrag som fil, på 1930' },
 ]
 
 const OUT: NodeT[] = [
   { glyph: 'skatteverket', title: 'Skatteverket', text: 'Momsdeklarationen räknas fram, ruta för ruta.', short: 'Momsen uträknad ruta för ruta' },
-  { glyph: 'bolagsverket', title: 'Bolagsverket', text: 'Årsredovisningen lämnas in digitalt, med samma siffror.', short: 'Årsredovisningen, digitalt' },
+  { glyph: 'bolagsverket', title: 'Bolagsverket', text: 'Årsredovisningen tas fram med samma siffror och lämnas in på papper tills kopplingen finns här.', short: 'Årsredovisningen, på papper' },
   { glyph: 'sie', title: 'Er revisor', text: 'SIE4 ut när ni vill, med hela historiken. Ingen inlåsning.', short: 'SIE4 när ni vill, inget inlåst' },
 ]
 
@@ -132,7 +132,7 @@ function WideMap() {
       viewBox="0 0 1200 620"
       className="h-auto w-full"
       role="group"
-      aria-label={`Stripe och banken kommer in, Skatteverket, Bolagsverket och er revisor får det de ska ha, och allt går genom huvudboken i ${BRAND.name}. Claude, ChatGPT och Gemini arbetar i den via MCP.`}
+      aria-label={`Stripe kommer in och banken läses in som fil, Skatteverket, Bolagsverket och er revisor får sitt underlag, och allt går genom huvudboken i ${BRAND.name}. Claude, ChatGPT och Gemini arbetar i den via MCP.`}
     >
       {WIRES.map(([d, delay]) => (
         <g key={d}>
@@ -174,7 +174,7 @@ function Node({ n }: { n: NodeT }) {
       )}
       <span className="min-w-0">
         <span className="block text-[15px] font-medium leading-tight">{n.title}</span>
-        <span className="mt-1 block text-[13px] leading-[1.45] text-muted">{n.text}</span>
+        <span className="mt-1 block text-pretty text-[13px] leading-[1.45] text-muted">{n.text}</span>
       </span>
     </>
   )
@@ -215,7 +215,7 @@ function Connections() {
       <SectionHead
         eyebrow="Kopplingar"
         title="Hela flödet i ett system."
-        side="Stripe och banken kommer in. Skatteverket, Bolagsverket och revisorn får det de ska ha. Claude, ChatGPT och Gemini läser och bokför via MCP."
+        side="Stripe kommer in och banken läses in som fil. Skatteverket, Bolagsverket och revisorn får sitt underlag härifrån. Claude, ChatGPT och Gemini läser och bokför via MCP."
         link={['Alla kopplingar', '/kopplingar']}
       />
       <div className="fade-up mt-10 rounded-[18px] border border-line bg-[#fbfaf8] p-2">
@@ -394,7 +394,7 @@ export default function Startups() {
       <Specifics />
       <Api />
       <Price />
-      <DarkCta title="Ekonomisystemet för startups och techbolag." text="Koppla Stripe och banken på några minuter. Resten godkänner ni.">
+      <DarkCta title="Ekonomisystemet för startups och techbolag." text="Koppla Stripe och läs in banken på några minuter. Resten godkänner ni.">
         <div className="flex w-full flex-col items-center">
           <a href={appLink('/register')} className="btn-on-warm">
             <MailIcon />

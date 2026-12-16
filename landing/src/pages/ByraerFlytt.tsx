@@ -207,7 +207,7 @@ function Built() {
   const cols: { title: string; text: string; ill: React.ReactNode }[] = [
     {
       title: 'Allt i ett system',
-      text: 'En översikt över alla klienter, och bokföring, lön, bokslut, årsredovisning och signeringar i samma system.',
+      text: 'En översikt över alla klienter, och bokföring, lön, bokslut och årsredovisning i samma system.',
       ill: <Well><Overview cols={2} more="Resten bygger ni via API och MCP" /></Well>,
     },
     {

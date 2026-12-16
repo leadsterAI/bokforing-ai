@@ -351,8 +351,8 @@ const PATHS: { t: string; who: string; items: string[] }[] = [
     who: 'För banker, betalbolag och branschorganisationer.',
     items: [
       'Er domän och er logga.',
-      'Inloggning med BankID och koppling till banken ingår.',
-      'Moms och AGI räknas fram ur huvudboken. AGI signeras med BankID.',
+      'Inloggning med e-post och tvåstegsverifiering. BankID och bankkopplingen finns inte här än.',
+      'Moms och AGI räknas fram ur huvudboken, klara att lämna in.',
       'Vi kör driften. Ni behöver inga egna servrar.',
     ],
   },

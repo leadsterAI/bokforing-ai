@@ -391,15 +391,8 @@ function LoginMock() {
           <p className="mb-0.5 text-[17px] font-semibold">Logga in</p>
           <LoginField label="E-postadress" value="namn@exempel.se" />
           <LoginField label="Lösenord" value="••••••••••" />
+          {/* E-mail and password, as the sign-in here is today: BankID is not here yet. */}
           <span className="inline-flex items-center justify-center rounded-[7px] bg-[#2f5d4a] px-3 py-2 text-[12.5px] font-medium text-white">Logga in</span>
-          <span className="flex items-center gap-2.5 text-[11px] text-muted before:h-px before:flex-1 before:bg-[rgb(26_20_16/0.1)] after:h-px after:flex-1 after:bg-[rgb(26_20_16/0.1)]">eller</span>
-          <span className="inline-flex items-center justify-center gap-[7px] rounded-[7px] bg-white px-3 py-2 text-[12.5px] font-medium shadow-[inset_0_0_0_1px_rgb(26_20_16/0.12)]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="6.5" y="3" width="11" height="18" rx="2.5" />
-              <path d="M10.5 17.5h3" />
-            </svg>
-            Logga in med BankID
-          </span>
         </div>
         <div
           className="relative hidden flex-col items-center justify-center gap-1 overflow-hidden p-5 text-center text-[#e9f2ea] min-[480px]:flex"
@@ -828,8 +821,8 @@ function Build() {
   const core: BuildItem[] = [
     ['oversikt', 'Klientöversikten', 'Hela portföljen i ett anrop'],
     ['bok', 'Huvudboken', 'Varje klients bokföring'],
-    ['betal', 'Betalningar', 'Läggs upp via API, godkänns med BankID'],
-    ['sign', 'Signering', 'Dokument till BankID'],
+    ['betal', 'Betalningar', 'Läggs upp via API, ut som betalfil'],
+    ['moms', 'Moms och AGI', 'Räknas fram ur huvudboken'],
     ['dok', 'Dokument', 'Avlästa och kopplade kvitton och fakturor'],
     ['kontroll', 'Kontroller', 'Mot banken och Skatteverket'],
     ['minne', 'Minne', 'Per klient'],

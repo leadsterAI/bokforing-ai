@@ -79,8 +79,8 @@ type GNode = {
 
 const G_NODES: GNode[] = [
   { id: 'agent', x: 200, y: 100, kind: 'agent', name: 'Agenten', short: 'Agenten', below: true, what: 'Agenten', text: 'Er AI, genom kopplingen' },
-  { id: 'bank', x: 200, y: 22, kind: 'books', name: 'Banken', short: 'Banken', what: 'Banken', text: 'Kontot hämtades senast i morse 06:40' },
-  { id: 'skv', x: 268, y: 30, kind: 'books', name: 'Skatteverket', short: 'Skatteverket', what: 'Skatteverket', text: 'Kopplat, skattekontot hämtat i går 22:14' },
+  { id: 'bank', x: 200, y: 22, kind: 'books', name: 'Banken', short: 'Banken', what: 'Banken', text: 'Kontoutdraget lästes in i morse 06:40' },
+  { id: 'skv', x: 268, y: 30, kind: 'books', name: 'Skatteverket', short: 'Skatteverket', what: 'Skatteverket', text: 'Skattekontot lästes in från fil i går 22:14' },
   { id: 'inkorg', x: 132, y: 30, kind: 'books', name: 'Inkorgen', short: 'Inkorgen', what: 'Inkorgen', text: 'Kvitton och fakturor som mejlats till bolagets adress' },
   { id: 'lev1', x: 318, y: 70, kind: 'books', name: 'Molnhallen AB', short: 'Molnhallen AB', what: 'Leverantör', text: 'Molnhallen AB bokförs på 5420 Programvaror' },
   { id: 'k5420', x: 398, y: 74, kind: 'books', name: '5420', short: '5420 Programvaror', account: true, what: 'Konto', text: '5420 Programvaror, där en leverantör bokförs' },

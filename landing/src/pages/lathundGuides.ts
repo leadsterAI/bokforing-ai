@@ -47,16 +47,16 @@ export const GUIDES: Guide[] = [
   {
     id: 'koppla-banken',
     category: 'kom-igang',
-    title: 'Koppla banken',
+    title: 'Läs in kontoutdrag från banken',
     time: '5 minuter',
-    text: 'Godkänn med BankID, så dyker transaktionerna upp under Pengar › Bankrader. Kopplingen har bara läsrätt och kan inte röra pengarna.',
+    text: 'Bankkopplingen finns inte här än. Till dess tar ni ut kontoutdraget som fil ur internetbanken och läser in det, så hamnar raderna under Pengar › Bankrader.',
   },
   {
     id: 'koppla-skatteverket',
     category: 'kom-igang',
-    title: 'Koppla Skatteverket',
+    title: 'Läs in skattekontot',
     time: '5 minuter',
-    text: 'En inloggning med BankID räcker. Efter det uppdateras skattekontot utan att någon behöver göra något.',
+    text: 'Kopplingen till Skatteverket finns inte här än. Till dess laddar ni ner skattekontots händelser hos Skatteverket och läser in dem här.',
   },
   {
     id: 'koppla-din-ai',
@@ -105,21 +105,21 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Lämna momsdeklarationen',
     time: '10 minuter',
-    text: 'Systemet fyller i rutorna utifrån bokföringen. Ni går igenom dem, skickar till Skatteverket och skriver under med BankID.',
+    text: 'Systemet fyller i rutorna utifrån bokföringen. Ni går igenom dem och lämnar in deklarationen som fil på Skatteverkets webbplats.',
   },
   {
     id: 'kor-lonen',
     category: 'lopande',
     title: 'Kör lönen och lämna AGI',
     time: '10 minuter',
-    text: 'De anställda läggs in en gång. Sedan startar ni lönen varje månad, godkänner den, betalar, bokför och skickar AGI.',
+    text: 'De anställda läggs in en gång. Sedan startar ni lönen varje månad, godkänner, betalar och bokför den, och lämnar AGI-filen hos Skatteverket.',
   },
   {
     id: 'arsredovisning-till-bolagsverket',
     category: 'bokslut',
     title: 'Lämna in årsredovisningen till Bolagsverket',
     time: '15 minuter',
-    text: 'Aktiebolag med K2 kan skicka in direkt från appen, i alla planer. Fastställelseintyget skrivs sedan under hos Bolagsverket av den som ska signera.',
+    text: 'Kopplingen till Bolagsverket finns inte här än. Till dess tar ni fram årsredovisningen här, skriver under den på papper och skickar den till Bolagsverket.',
   },
 ]
 

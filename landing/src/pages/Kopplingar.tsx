@@ -10,7 +10,9 @@ type Row = { title: string; text: string; items: ServiceName[]; more?: string; l
 const BUILT_IN: Row[] = [
   {
     title: 'Bank',
-    text: 'Kontoutdragen hämtas in och betalningarna går ut.',
+    // What runs here today: statements read from a file, payments out as a payment file. The live
+    // connection is not here yet, said in the app's words.
+    text: 'Kontoutdragen läses in som fil och betalningarna går ut som betalfil. Bankkopplingen finns inte här än.',
     more: '+ många fler banker',
     items: ['SEB', 'Lunar', 'Swedbank', 'Handelsbanken', 'Nordea', 'Länsförsäkringar', 'Svea Bank', 'Danske Bank', 'Revolut', 'Wise', 'Northmill', 'Sparbankerna'],
   },
@@ -26,7 +28,7 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Myndigheter',
-    text: 'Deklarationer, årsredovisning och inloggning utan omvägar.',
+    text: 'Kopplingarna till Skatteverket, Bolagsverket och BankID finns inte här än. Till dess lämnar ni in på deras webbplatser, med underlaget härifrån.',
     items: ['Skatteverket', 'Bolagsverket', 'BankID', 'SCB'],
   },
   {
@@ -91,7 +93,7 @@ function BuiltIn() {
             <li key={r.title} className="grid gap-[18px] border-b border-line py-[26px] last:border-b-0 min-[900px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)] min-[900px]:gap-x-12 min-[900px]:gap-y-4">
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold leading-[1.3] tracking-[-0.006em] text-[#17140f]">{r.title}</p>
-                <p className="mt-1 max-w-[34ch] text-[14px] leading-[1.5] text-muted">{r.text}</p>
+                <p className="mt-1 max-w-[34ch] text-pretty text-[14px] leading-[1.5] text-muted">{r.text}</p>
                 {r.link && (
                   <Link href={r.link[1]} className="mt-2.5 inline-block text-[13.5px] text-ink underline decoration-[rgb(26_20_16/0.25)] underline-offset-[3px] hover:decoration-ink">
                     {r.link[0]}

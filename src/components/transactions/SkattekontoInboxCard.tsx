@@ -159,7 +159,7 @@ export default function SkattekontoInboxCard({
         </td>
       )}
       {columns.has('account') && (
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground sm:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @3xl:table-cell')}>
           <span className="inline-flex items-center gap-2">
             {accountLogo && (
               // eslint-disable-next-line @next/next/no-img-element

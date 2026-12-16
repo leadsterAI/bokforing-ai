@@ -74,9 +74,21 @@ describe('Att bokföra rows on a phone', () => {
       for (const column of ['date', 'category', 'account']) {
         const cell = cellOf(src, column)
         expect(cell).toContain('hidden')
-        expect(cell).toContain('sm:table-cell')
+        expect(cell).toMatch(column === 'account' ? /@3xl:table-cell/ : /\bsm:table-cell/)
       }
     }
+  })
+
+  // At 985 px, beside both menus, the table had about 620 px: Konto (the
+  // same bank account on every row) pushed Belopp and Status out of view.
+  // Konto asks the table's own width (the @container around it), not the window.
+  it('shows Konto only where the table is 48rem wide, in the head and in both kinds of row', () => {
+    for (const src of [page, bankRow, skvRow]) {
+      const cell = cellOf(src, 'account')
+      expect(cell).toContain('@3xl:table-cell')
+      expect(cell).not.toMatch(/\bsm:table-cell/)
+    }
+    expect(page).toContain('<div className="@container overflow-x-auto')
   })
 
   it('keeps the description, Belopp and the row action on every width', () => {

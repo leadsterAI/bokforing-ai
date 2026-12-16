@@ -241,11 +241,17 @@ export function useEmailClosedForLaunch(): boolean {
  * callers hide the refusal, so asking anyway only spends a request: 480 of
  * them from many companies in the week to 2026-11-12, nearly all on an expired
  * trial. Fail-open outside a CompanyProvider, like useCapability.
+ *
+ * It also answers 503 on an installation with no AI provider
+ * (getAiStatus().configured, which lib/launch hands the browser as
+ * documentReading): the trial grants the capability all the same, so every
+ * bank row would ask in vain.
  */
 export function useAssistantReadsAvailable(): boolean {
   const ctx = useContext(CompanyContext)
+  const aiProvider = useLaunchAvailability()?.documentReading !== false
   if (!ctx) return true
-  return !ctx.isSandbox && ctx.capabilities.includes(CAPABILITY.ai)
+  return aiProvider && !ctx.isSandbox && ctx.capabilities.includes(CAPABILITY.ai)
 }
 
 /**

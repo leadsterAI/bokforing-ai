@@ -313,7 +313,7 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
           }}
         >
           <PlusIcon className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">Skapa konto &quot;{search.trim()}&quot;</span>
+          <span className="line-clamp-1 [overflow-wrap:anywhere]">Skapa konto &quot;{search.trim()}&quot;</span>
         </button>
       )}
     </>
@@ -353,10 +353,12 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
           invisible copy of the number in the field's font keeps it aligned. */}
       {showInlineName ? (
         <span className="pointer-events-none absolute inset-x-0 top-0 flex h-8 items-center overflow-hidden px-2.5 text-[13px] pointer-coarse:h-10">
-          <span aria-hidden="true" className="invisible shrink-0 whitespace-pre font-mono">
+          {/* The field's own size: on a touch screen inputs get a 16px floor
+              (globals.css), and a 13px copy put the name against the number. */}
+          <span aria-hidden="true" className="invisible shrink-0 whitespace-pre font-mono pointer-coarse:text-base">
             {search}
           </span>
-          <span id={selectedNameId} className="ml-2 min-w-0 truncate text-muted-foreground">
+          <span id={selectedNameId} className="ml-2 min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground">
             {inlineName}
           </span>
         </span>

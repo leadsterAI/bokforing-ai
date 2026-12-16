@@ -314,7 +314,7 @@ export default function DocumentViewerPane({
       }}
     >
       <div className="flex shrink-0 items-center gap-0.5 border-b-hairline py-1 pl-3 pr-1">
-        <span className="mr-auto min-w-0 truncate text-xs text-muted-foreground" data-ph-mask="">
+        <span className="mr-auto min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
           {label}
         </span>
         {viewable && (

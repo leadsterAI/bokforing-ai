@@ -10,10 +10,10 @@ import {
   type KonteringGridVariant,
 } from '@/components/bookkeeping/kontering-grid'
 
-/** The tracks of a template's `sm:` (or `@3xl:`) `grid-cols-[...]` class, as CSS would read them. */
-function tracks(template: string, prefix: 'sm' | '@3xl' = 'sm'): string[] {
+/** The tracks of a template's `@min-[34rem]:` (or `@3xl:`) `grid-cols-[...]` class, as CSS would read them. */
+function tracks(template: string, prefix: '@min-[34rem]' | '@3xl' = '@min-[34rem]'): string[] {
   const part = template.split(' ').find((p) => p.startsWith(`${prefix}:grid-cols-[`))
-  const match = part ? /^[^:]+:grid-cols-\[(.+)\]$/.exec(part) : null
+  const match = part ? /^(?:@min-\[34rem\]|@3xl):grid-cols-\[(.+)\]$/.exec(part) : null
   if (!match) throw new Error(`no ${prefix}: column template in ${template}`)
   return match[1].split('_')
 }
@@ -21,7 +21,7 @@ function tracks(template: string, prefix: 'sm' | '@3xl' = 'sm'): string[] {
 /** Every column template a variant lays out with: an extra column's narrow one, and its wide one. */
 function layouts(variant: KonteringGridVariant): string[][] {
   const template = KONTERING_GRID_COLUMNS[variant]
-  return variant.includes('Extra') ? [tracks(template, 'sm'), tracks(template, '@3xl')] : [tracks(template)]
+  return variant.includes('Extra') ? [tracks(template, '@min-[34rem]'), tracks(template, '@3xl')] : [tracks(template)]
 }
 
 const ONE_ICON = 'var(--kontering-icon)'
@@ -71,7 +71,7 @@ describe('KONTERING_GRID_COLUMNS', () => {
     // JournalEntryForm: description, saldo column and row actions (dimension
     // tag, momskod menu). Before crm#1309 its last track was `auto`.
     expect(konteringGridColumns(true, true, true)).toBe(
-      'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_104px_104px_calc(var(--kontering-icon)*3)] @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_120px_112px_calc(var(--kontering-icon)*3)]',
+      '@min-[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_104px_104px_calc(var(--kontering-icon)*3)] @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_120px_112px_calc(var(--kontering-icon)*3)]',
     )
   })
 })
@@ -82,14 +82,21 @@ describe('KonteringLinesEditor', () => {
   it('takes its wide-screen columns only from these templates', () => {
     expect(src).toContain('konteringGridColumns(')
     expect(src).not.toContain('sm:grid-cols-[')
+    expect(src).not.toContain('@min-[34rem]:grid-cols-[')
+  })
+
+  it('lays its rows out by its own width, never the window\'s', () => {
+    // Beside both menus an iPad (768px) is a wide window and a 354px editor:
+    // window breakpoints shrank the account and description to slivers.
+    expect(src).not.toMatch(/(?<![\w-])(sm|md|lg):/)
   })
 
   it('sets the icon width the last column is counted in', () => {
     expect(src).toContain('KONTERING_ICON_WIDTH_CLASS')
   })
 
-  it('is a query container only with an extra column, so the other editors lay out as before', () => {
-    expect(src).toContain('extraColumn && KONTERING_EXTRA_CONTAINER_CLASS')
+  it('is always a query container: its columns follow its own width', () => {
+    expect(src).toContain("cn('space-y-2', KONTERING_ICON_WIDTH_CLASS, KONTERING_EXTRA_CONTAINER_CLASS)")
     expect(KONTERING_EXTRA_CONTAINER_CLASS).toBe('@container')
   })
 })

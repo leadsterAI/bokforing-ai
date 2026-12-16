@@ -530,7 +530,7 @@ function TransactionBooking({
           <span className="date-figures text-muted-foreground" data-booking-figure="date">
             {formatDate(transaction.date)}
           </span>
-          <span className="min-w-0 truncate text-muted-foreground" data-ph-mask="">
+          <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask="">
             {transaction.description}
           </span>
           <span className="ml-auto tabular-nums text-strong" data-ph-mask="" data-booking-figure="total">

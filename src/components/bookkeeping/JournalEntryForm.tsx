@@ -209,11 +209,17 @@ interface Props {
 
 const BLANK_LINE: FormLine = { account_number: '', debit_amount: '', credit_amount: '', line_description: '' }
 
-/** The header's columns: date (when shown), description, series (when shown). Literal classes for Tailwind. */
+/**
+ * The header's columns: date (when shown), description, series (when shown).
+ * Literal classes for Tailwind. Side by side from a 34rem header (a container
+ * query on its bar), as the konteringsrader below: beside both menus an iPad
+ * (768px) passed the window breakpoint with a ~354px form, and the 14rem
+ * series left the description ~120px.
+ */
 function headerColumns(date: boolean, series: boolean): string {
-  if (date && series) return 'sm:grid-cols-[9.5rem_minmax(0,1fr)_14rem]'
-  if (date) return 'sm:grid-cols-[9.5rem_minmax(0,1fr)]'
-  if (series) return 'sm:grid-cols-[minmax(0,1fr)_14rem]'
+  if (date && series) return '@min-[34rem]:grid-cols-[9.5rem_minmax(0,1fr)_14rem]'
+  if (date) return '@min-[34rem]:grid-cols-[9.5rem_minmax(0,1fr)]'
+  if (series) return '@min-[34rem]:grid-cols-[minmax(0,1fr)_14rem]'
   return ''
 }
 
@@ -1903,7 +1909,7 @@ export default function JournalEntryForm({
       {/* Verifikat metadata: compact bar on top (Fortnox-style). Date, series
           and period are pre-filled; the period derives from the date. The
           konteringsrader below are the focus. */}
-      <div className={onPage ? 'space-y-3 border-b-hairline pb-4' : 'rounded-lg p-3 space-y-3 bg-control shadow-raised'}>
+      <div className={cn('@container', onPage ? 'space-y-3 border-b-hairline pb-4' : 'rounded-lg p-3 space-y-3 bg-control shadow-raised')}>
         {/* The description takes the width; the date and the series are as
             wide as what they hold. A bank row's date is the row's and is not
             shown, and the series then sits beside the description. */}

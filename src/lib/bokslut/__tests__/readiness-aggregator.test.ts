@@ -477,7 +477,8 @@ describe('buildBokslutReadinessReport', () => {
 
     const ar = report.reminders.find((r) => r.code === 'ar_reconciliation_mismatch')
     expect(ar?.severity).toBe('warning')
-    expect(ar?.message).toContain('5000.00 kr')
+    // In Swedish, as every amount on the page: "5 000 kr", never "5000.00 kr".
+    expect(ar?.message).toMatch(/differens 5\s000\skr\./)
     expect(ar?.href).toBe('/reports/kundreskontra')
     const ap = report.reminders.find((r) => r.code === 'ap_reconciliation_mismatch')
     expect(ap?.severity).toBe('warning')

@@ -485,7 +485,7 @@ export async function buildBokslutReadinessReport(
       message:
         reconciliation.unmatched_transaction_count > 0
           ? `${reconciliation.unmatched_transaction_count} banktransaktioner är inte matchade. Avstäm banken innan bokslut.`
-          : `Bankavstämningen visar en differens på ${reconciliation.difference.toFixed(2)} kr.`,
+          : `Bankavstämningen visar en differens på ${formatCurrency(reconciliation.difference)}.`,
       href: '/reconciliation',
     })
   }
@@ -512,7 +512,7 @@ export async function buildBokslutReadinessReport(
         message:
           arResult.value.unconverted_fx_count > 0
             ? `Kundreskontran kan inte stämmas av mot konto 1510: ${arResult.value.unconverted_fx_count} fakturor i utländsk valuta saknar valutakurs.`
-            : `Kundreskontran stämmer inte mot konto 1510: differens ${arResult.value.difference.toFixed(2)} kr. Kontrollera obetalda kundfakturor innan bokslut.`,
+            : `Kundreskontran stämmer inte mot konto 1510: differens ${formatCurrency(arResult.value.difference)}. Kontrollera obetalda kundfakturor innan bokslut.`,
         href: '/reports/kundreskontra',
       })
     }
@@ -523,7 +523,7 @@ export async function buildBokslutReadinessReport(
         message:
           apResult.value.unconverted_fx_count > 0
             ? `Leverantörsreskontran kan inte stämmas av mot konto 2440: ${apResult.value.unconverted_fx_count} fakturor i utländsk valuta saknar valutakurs.`
-            : `Leverantörsreskontran stämmer inte mot konto 2440: differens ${apResult.value.difference.toFixed(2)} kr. Kontrollera obetalda leverantörsfakturor innan bokslut.`,
+            : `Leverantörsreskontran stämmer inte mot konto 2440: differens ${formatCurrency(apResult.value.difference)}. Kontrollera obetalda leverantörsfakturor innan bokslut.`,
         href: '/reports/supplier-ledger',
       })
     }

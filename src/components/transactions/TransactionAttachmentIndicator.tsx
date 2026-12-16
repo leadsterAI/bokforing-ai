@@ -30,9 +30,22 @@ interface Props {
    *  the badge then renders non-interactive. */
   onAttach?: () => void
   className?: string
+  /** Show the word "Underlag" only where the @container table is 48rem wide (AttachedLabel). */
+  wordFromWideTable?: boolean
 }
 
 const badgeClass = 'h-4 gap-1 px-1.5 py-0 text-xs font-normal'
+
+/**
+ * The word beside the paperclip. With `wordFromWideTable` (Obokförda, whose
+ * row also carries Kategori) the word waits for a table 48rem wide, the
+ * @container it sits in: beside both menus at 985 px the word took the row's
+ * whole description cell and the bank's text vanished, so there the
+ * paperclip says it alone (its title and aria-label still name it).
+ */
+function AttachedLabel({ children, fromWideTable }: { children: React.ReactNode; fromWideTable: boolean }) {
+  return fromWideTable ? <span className="hidden @3xl:inline">{children}</span> : <>{children}</>
+}
 // Enlarges the hit area beyond the 16px badge without shifting layout.
 const hitAreaClass = 'shrink-0 p-1 -m-1'
 
@@ -56,6 +69,7 @@ export function TransactionAttachmentIndicator({
   earlierSystem,
   onAttach,
   className,
+  wordFromWideTable = false,
 }: Props) {
   const t = useTranslations('tx_underlag')
   const tCommon = useTranslations('common')
@@ -110,7 +124,7 @@ export function TransactionAttachmentIndicator({
           ) : (
             <PaperClipIcon className="h-3 w-3" />
           )}
-          {t('attached_label')}
+          <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>
         </Badge>
       </button>
     )
@@ -127,7 +141,7 @@ export function TransactionAttachmentIndicator({
       >
         <Badge variant="secondary" className={badgeClass}>
           <PaperClipIcon className="h-3 w-3" />
-          {t('attached_label')}
+          <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>
         </Badge>
       </Link>
     )

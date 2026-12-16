@@ -483,7 +483,7 @@ export default function TransactionInboxCard({
                 {giroText.short(giroCounterparty)}
               </span>
             )}
-            <TransactionAttachmentIndicator documentId={attachedDocumentId} />
+            <TransactionAttachmentIndicator documentId={attachedDocumentId} wordFromWideTable />
             {/* The markers below are desktop-only (hidden md:*): on mobile
                 they overflowed the cell into Belopp; their info stays
                 reachable in the drawer (TransactionHistoryList gates its

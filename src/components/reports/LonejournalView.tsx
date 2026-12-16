@@ -149,51 +149,65 @@ export function LonejournalView() {
       ) : (
         <Card>
           <CardContent>
-            <Table>
+            {/* A query container: nine columns with 32 px of padding each
+                were 953 px, past 985 px beside both menus (571) and 1280
+                (866). Cells pad 8 px a side; below a 52rem table Kategori and
+                Period go under the name and Semesterlöneskuld gives way (the
+                total kostnad keeps it); 768 px and phones scroll inside. */}
+            <div className="@container">
+            <Table className="[&_td]:px-2 [&_th]:px-2">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('col_employee')}</TableHead>
-                  <TableHead>{t('col_category')}</TableHead>
-                  <TableHead>{t('col_period')}</TableHead>
+                  <TableHead className="hidden @[52rem]:table-cell">{t('col_category')}</TableHead>
+                  <TableHead className="hidden @[52rem]:table-cell">{t('col_period')}</TableHead>
                   <TableHead className="text-right">{t('col_gross')}</TableHead>
                   <TableHead className="text-right">{t('col_tax')}</TableHead>
                   <TableHead className="text-right">{t('col_net')}</TableHead>
                   <TableHead className="text-right">{t('col_avgifter')}</TableHead>
-                  <TableHead className="text-right">{t('col_vacation')}</TableHead>
+                  <TableHead className="hidden text-right @[52rem]:table-cell">{t('col_vacation')}</TableHead>
                   <TableHead className="text-right">{t('col_total')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="stagger-enter">
                 {report.rows.map((row, i) => (
                   <TableRow key={`${row.employeeId}-${row.periodYear}-${row.periodMonth}-${i}`}>
-                    <TableCell data-ph-mask>{row.employeeName}</TableCell>
-                    <TableCell className="text-muted-foreground">{t(categoryKey(row))}</TableCell>
-                    <TableCell className="tabular-nums">
+                    <TableCell>
+                      <div data-ph-mask>{row.employeeName}</div>
+                      <div className="text-xs tabular-nums text-muted-foreground @[52rem]:hidden">
+                        {t(categoryKey(row))}{'\u00a0·'} <span className="whitespace-nowrap">{row.periodYear}-{String(row.periodMonth).padStart(2, '0')}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground @[52rem]:table-cell">{t(categoryKey(row))}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap tabular-nums @[52rem]:table-cell">
                       {row.periodYear}-{String(row.periodMonth).padStart(2, '0')}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.grossSalary)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.taxWithheld)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.netSalary)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.avgifterAmount)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.vacationAccrual)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRowAmount(row.totalEmployerCost)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.grossSalary)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.taxWithheld)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.netSalary)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.avgifterAmount)}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-right tabular-nums @[52rem]:table-cell">{formatRowAmount(row.vacationAccrual)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.totalEmployerCost)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell colSpan={3} className="font-medium">
+                  <TableCell className="font-medium">
                     {t('total')}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.grossSalary)}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.taxWithheld)}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.netSalary)}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.avgifterAmount)}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.vacationAccrual)}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium">{formatCurrency(report.totals.totalEmployerCost)}</TableCell>
+                  <TableCell className="hidden @[52rem]:table-cell" />
+                  <TableCell className="hidden @[52rem]:table-cell" />
+                  <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.grossSalary)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.taxWithheld)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.netSalary)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.avgifterAmount)}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap text-right tabular-nums font-medium @[52rem]:table-cell">{formatCurrency(report.totals.vacationAccrual)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.totalEmployerCost)}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>
+            </div>
           </CardContent>
         </Card>
       )}

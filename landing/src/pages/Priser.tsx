@@ -227,8 +227,8 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Vi läser av underlagen',
-        desc: 'AI:n läser av leverantör, belopp, moms och rader. Därefter 1 kr per underlag.',
-        cells: [false, { v: '25 i månaden', note: 'Fler än 25 kostar 1 kr styck. Det som er egen agent läser av är gratis.' }, { v: 'Offert', note: 'Priset följer hur mycket ni använder.' }],
+        desc: 'AI:n läser av leverantör, belopp, moms och rader. Hur många underlag som helst, inget pris per styck.',
+        cells: [false, 'Obegränsat', 'Obegränsat'],
       },
       { name: 'Er agent läser underlagen', desc: 'Er agent läser av underlaget och skickar in fälten via API eller MCP, gratis.', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Egen inkorgsadress', desc: 'Mejla in underlagen, så läser AI:n av dem.', cells: [false, true, true] },
@@ -390,7 +390,7 @@ const COMPANY_GROUPS: Group[] = [
 ]
 
 const EXTRAS: [string, string][] = [
-  ['Underlag som vi läser av', '1 kr st'],
+  ['Underlag som vi läser av, hur många som helst', '0 kr'],
   ['Underlag som er egen agent läser av', '0 kr'],
   ['Peppol-tillägget, med 10 skickade e-fakturor i månaden', '49 kr i månaden'],
   ['Varje skickad e-faktura utöver 10', '2 kr st'],
@@ -558,7 +558,7 @@ const CLIENT_GROUPS: Group[] = [
     rows: [
       { name: 'Bankkoppling', cells: ['2 konton', false, 'Offert'] },
       { name: 'AI-kontering och kvittojakt', cells: all(3) },
-      { name: 'Underlag som vi läser av', cells: ['25 i månaden', '10 i månaden', 'Offert'] },
+      { name: 'Underlag som vi läser av', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Underlag som er egen agent läser', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Skicka e-faktura via Peppol', cells: ['Tillägg, 10 i månaden', false, 'Offert'] },
       { name: 'Ta emot e-faktura via Peppol', cells: ['Tillägg', false, true] },
@@ -576,7 +576,6 @@ const CLIENT_GROUPS: Group[] = [
   {
     title: 'Kan tillkomma',
     rows: [
-      { name: 'Fler underlag än som ingår', cells: ['1 kr styck', '1 kr styck', 'Offert'] },
       { name: 'E-faktura via Peppol, per klient', cells: ['49 kr i månaden', false, 'Offert'] },
       { name: 'Fler skickade e-fakturor än som ingår', cells: ['2 kr styck', false, 'Offert'] },
       { name: 'Fler betalningar än som ingår', cells: ['2 kr styck', false, 'Offert'] },

@@ -35,7 +35,7 @@ export type System = {
 export const FORTNOX: System = {
   name: 'Fortnox',
   asides: [
-    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här ingår 25 tolkade underlag i månaden, därefter 1 kr per styck.',
+    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här läses underlagen av utan tak och utan pris per styck.',
     undefined,
     'Hos Fortnox är API:t en egen modul, Integration, för 209 kr i månaden. Här ingår API, webhooks och MCP.',
     undefined,
@@ -66,7 +66,7 @@ export const FORTNOX: System = {
       'Källa: Fortnox prislista på fortnox.se, läst 2026-12-10. Priser utan moms, med 12 månaders avtal. Med 3 månaders avtal blir det 20 procent dyrare.',
       'Ensam i bolaget: en licens var för Bokföring och Fakturering Plus, och Enkel lön för 39 kr i månaden i stället för Lön.',
       'Inte medräknat hos Fortnox: Bokslut & Skatt för företag, 399 kr i månaden, som behövs i stället för Årsredovisning Enkel om bolaget inte ägs helt av en privatperson, har revisor eller följer K3. Inte heller introduktionsrabatter, arkivplats eller andra plustjänster.',
-      'Här ryms exemplet i det som ingår: 1000 verifikat om året, 25 avläsningar och 10 betalningar via banken i månaden. E-faktura via Peppol är räknat som tillägget för 49 kr i månaden.',
+      'Här ryms exemplet i det som ingår: 1000 verifikat om året och 10 betalningar via banken i månaden, och avläsningarna kostar inget hur många de än är. E-faktura via Peppol är räknat som tillägget för 49 kr i månaden.',
     ],
   },
 }

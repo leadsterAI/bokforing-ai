@@ -20,8 +20,8 @@ export const GUIDES: Guide[] = [
     id: 'flytta-fran-fortnox',
     category: 'kom-igang',
     title: 'Flytta från Fortnox',
-    time: '10 minuter',
-    text: 'En inloggning hos Fortnox räcker för att hämta verifikat, kunder, leverantörer och fakturor. Fortnox lämnas orört, så båda systemen kan gå parallellt en tid.',
+    time: '15 minuter per år',
+    text: 'Flytten direkt från Fortnox finns inte här än. Till dess tar ni ut en SIE4-fil för varje år ur Fortnox och läser in den här. Fortnox lämnas orört, så båda systemen kan gå parallellt en tid.',
   },
   {
     id: 'flytta-fran-bokio',
@@ -35,14 +35,14 @@ export const GUIDES: Guide[] = [
     category: 'kom-igang',
     title: 'Flytta från Spiris, Visma eller ett annat system',
     time: '15 minuter per år',
-    text: 'Ni laddar upp en SIE-fil för varje år. Med Spiris (Visma eEkonomi) följer också kunder, leverantörer och fakturor med via kopplingen.',
+    text: 'Ni laddar upp en SIE-fil för varje år, och kunder och leverantörer som filer. Flytten direkt från Spiris finns inte här än.',
   },
   {
     id: 'underlag-fran-gamla-systemet',
     category: 'kom-igang',
     title: 'Få med underlagen från det gamla systemet',
     time: '5 minuter',
-    text: 'Ge kopplingen till Fortnox tillgång till arkivet, så följer varje kvitto och faktura med till sitt verifikat. Har ni ett annat system laddar ni upp underlagen som filer.',
+    text: 'Ladda upp underlagen ur det gamla systemet som filer, så hamnar varje kvitto och faktura på sitt verifikat. Från Bokio hämtar kopplingen dem åt er.',
   },
   {
     id: 'koppla-banken',

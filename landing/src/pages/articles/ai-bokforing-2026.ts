@@ -39,7 +39,7 @@ const body: Block[] = [
   { h: 'Så börjar du' },
   {
     ol: [
-      'Flytta in historiken med SIE4-filer från ditt nuvarande program, eller med kopplingen till Fortnox, Bokio eller Spiris.',
+      'Flytta in historiken med SIE4-filer från ditt nuvarande program, eller med kopplingen till Bokio.',
       'Läs in banken och låt AI:n föreslå konteringar. Förslagen utgår från hur samma motpart har bokförts tidigare, och du godkänner.',
       'Lägg till nivå 2 där den gör mest nytta, oftast avstämningen eller momsen.',
     ],

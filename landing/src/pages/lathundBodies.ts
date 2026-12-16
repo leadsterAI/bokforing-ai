@@ -30,48 +30,34 @@ export type GuideBody = {
 
 export const BODIES: Record<string, GuideBody> = {
   'flytta-fran-fortnox': {
+    // The direct move from Fortnox is not here yet (it needs the original's partner agreement with
+    // Fortnox): the guide walks the SIE4 way, as the app's own note says (launch.migration).
     needs: [
-      'Fortnox Integration, ett tillägg ni beställer i Fortnox',
-      'Någon vars Fortnox-konto når bokföringen och fakturorna',
+      'SIE4-filer ur Fortnox, en för varje räkenskapsår',
+      'Kunder och leverantörer som filer, om de ska med',
     ],
     blocks: [
-      {
-        p: 'Lägger ni in ert första bolag frågar appen **Var fanns bokföringen innan?** direkt efteråt. Svarar ni Fortnox där leder appen er genom samma steg som nedan.',
-      },
-      { h: 'Innan ni börjar' },
-      {
-        p: 'Kopplingen kräver Fortnox Integration, som kostar extra hos Fortnox. Tillägget beställs under Tilläggsbeställning, som öppnas från företagsnamnet högst upp i Fortnox. Logga sedan in i Fortnox som någon som ser både bokföringen och fakturorna, till exempel er redovisningskonsult.',
-      },
-      { h: 'Flytta' },
+      { h: 'Ta ut filerna ur Fortnox' },
       {
         ol: [
-          '**Bokföring › Import och flytt.** På raden **Hämta från annat system** trycker ni **Fortnox**, eller **Annat system** för hela listan.',
+          '**Företagsnamnet › Export › SIE.** Välj SIE typ 4 för hela räkenskapsåret med alla serier, och ta en fil för varje år.',
+          '**Kunder och leverantörer** tar ni ut som filer från registren i Fortnox, om de ska med.',
         ],
       },
-      {
-        fig: {
-          src: 'flytta-fran-fortnox/1-hamta-fran-system',
-          alt: 'Rutan Hämta från annat system, med Fortnox överst i listan',
-          caption: 'Hämta från annat system. Fortnox står först i listan.',
-          h: 1360,
-        },
-      },
+      { h: 'Läs in dem här' },
       {
         ol: [
-          '**Fortnox › Logga in i Fortnox.** Godkänn åtkomsten i fönstret från Fortnox, så stänger det sig självt.',
-          '**Räkenskapsår att hämta.** Appen bockar i de tre senaste åren, och varje körning tar högst sex. Har Fortnox fler år än så väljer appen de äldsta först, och resten tar ni i nästa körning.',
-          '**Fortsätt till granskning** när kontona är kopplade mot kontoplanen. De flesta kopplas av sig själva, så se framför allt över de osäkra.',
-          '**Vad vill du importera?** Här väljer ni vilka register och fakturor som följer med. Tryck sedan **Starta migrering** och bekräfta.',
-          '**Hämta underlag** på Fortnox-raden lägger kvitton och fakturor på de verifikat de hör till. Ber sidan om arkivet trycker ni **Koppla om Fortnox**; i Fortnox ger ni då åtkomst till Arkiv och Koppla fil.',
+          '**Bokföring › Import och flytt.** Släpp SIE-filen för det äldsta året i rutan överst, eller tryck **SIE-fil** under den och välj filen.',
+          '**Fortsätt** efter förhandsvisningen, se över kontona och tryck **Starta import**. Ta sedan nästa år, ett i taget.',
+          '**Kunder och leverantörer:** släpp filen i samma ruta, så öppnas importen av registret.',
         ],
-        start: 2,
+        start: 3,
       },
     ],
     tips: [
-      'Ingenting skrivs tillbaka till Fortnox. Bokför ni vidare där en tid kan ni slå på **Hämta nya verifikationer från Fortnox varje natt** på Fortnox-raden; den stoppar om en redan hämtad verifikation ändras i Fortnox.',
-      'Bara obetalda leverantörsfakturor hämtas, eftersom de betalda redan finns som verifikat. Bocka i **Hämta även betalda (tar längre tid)** om ni vill ha hela registret.',
-      'En faktura från ett räkenskapsår som inte importeras hoppas över.',
-      'Trycker ni aldrig **Hämta underlag** startar hämtningen av sig själv en stund efter flytten.',
+      'Öppna kund- och leverantörsfakturor kommer med SIE-filen som saldon på 1510 och 2440, inte som enskilda fakturor.',
+      'Kvitton och fakturor ur Fortnox arkiv lägger ni på verifikaten som filer, under **Underlag till importerade verifikat**.',
+      'Fortsatte bokföringen i Fortnox en tid? Läs in en färsk SIE-fil för samma år och välj **Lägg till nya verifikat**; verifikat som redan finns hoppas över.',
     ],
     related: ['underlag-fran-gamla-systemet', 'koppla-banken', 'gor-om-migreringen'],
   },
@@ -134,7 +120,6 @@ export const BODIES: Record<string, GuideBody> = {
   'flytta-fran-visma-eller-sie': {
     needs: [
       'SIE4-filer ur det gamla systemet, en för varje år',
-      'För kopplingen till Spiris: API:et påslaget i Spiris',
     ],
     blocks: [
       {
@@ -170,20 +155,12 @@ export const BODIES: Record<string, GuideBody> = {
         ],
         start: 2,
       },
-      { h: 'Koppla Spiris, om ni vill' },
+      { h: 'Kunder, leverantörer och underlag' },
       {
-        ol: [
-          '**Bokföring › Import och flytt.** På raden **Hämta från annat system** heter Spiris Visma: tryck **Visma** och sedan **Logga in i Visma**.',
-          '**Vad vill du importera?** Bocka i det som ska med, till exempel kunder och fakturor, och starta med **Starta migrering**.',
-          '**Hämta underlag** efteråt, så kommer kundfakturornas PDF:er med.',
-        ],
-      },
-      {
-        p: 'Kvitton och andra underlag följer inte med kopplingen. Dem lägger ni på verifikaten som filer, under **Underlag till importerade verifikat**.',
+        p: 'Flytten direkt från Spiris finns inte här än. Kunder och leverantörer tar ni ut som filer ur det gamla programmet och släpper i samma ruta, så öppnas importen av registret. Kvitton och andra underlag lägger ni på verifikaten som filer, under **Underlag till importerade verifikat**.',
       },
     ],
     tips: [
-      'Spiris lämnar bara ut uppgifter när API:et är aktiverat under Inställningar, Appar och tillägg. Mindre Spiris-abonnemang behöver det extra tillägget Integration. Välj inte heller något standardföretag i menyn uppe till höger.',
       'SIE-filen saknar momskoder. Ta ut kontoplanen ur Spiris som CSV för samma år, under Inställningar, Import och export, och välj den med **Välj kontoplan** när kontona kopplas.',
       'Balanserar inte den ingående balansen? Oftast har förra årets resultat aldrig bokats om till eget kapital; SpeedLedger lägger det till exempel på 9030 eller 9031. Rätta i det gamla programmet, eller välj **Lägg in ingående balanser för hand**.',
       'Läs in åren i ordning. Har ett år redan en bokförd ingående balans används inte filens.',
@@ -197,23 +174,11 @@ export const BODIES: Record<string, GuideBody> = {
       'Från andra system: underlagen som filer, med verifikatnumret i filnamnet',
     ],
     blocks: [
-      { h: 'Fortnox' },
-      {
-        ol: [
-          '**Bokföring › Import och flytt.** På raden **Hämta från annat system** trycker ni **Annat system**; Fortnox finns i listan **Aktiva anslutningar**.',
-          '**Hämta underlag** finns på raden för Fortnox. Visar raden i stället **Koppla Fortnox igen**, börja med den.',
-          '**Koppla om Fortnox** om sidan ber om tillgång till arkivet. I Fortnox ger ni sedan åtkomst till Arkiv och Koppla fil.',
-          '**Hämta 40 underlag**, eller det antal sidan hittar, startar hämtningen. Den går vidare även om fliken stängs.',
-        ],
-      },
-      {
-        p: 'Att hämta igen ger inga dubbletter, för det som redan sitter på ett verifikat lämnas. Nya underlag i Fortnox tar ni med **Hämta igen**.',
-      },
       { h: 'Bokio' },
       {
-        p: 'Bokio-raden under **Aktiva anslutningar** har samma knapp, **Hämta underlag**. Det Bokio har sparat läggs på verifikaten som SIE-filerna skapade.',
+        p: 'Med kopplingen till Bokio finns **Hämta underlag** på Bokio-raden under **Aktiva anslutningar**. Det Bokio har sparat läggs på verifikaten som SIE-filerna skapade.',
       },
-      { h: 'Spiris och andra system' },
+      { h: 'Fortnox, Spiris och andra system' },
       {
         ol: [
           '**Bokföring › Import och flytt.** Under rutan för filer trycker ni **Underlag till importerade verifikat**.',

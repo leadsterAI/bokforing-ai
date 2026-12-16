@@ -308,18 +308,18 @@ const SYSTEM_ROWS: MoveRow[] = [
   { name: 'Leverantörer', count: 41, a: 0.28, b: 0.6 },
   { name: 'Fakturor', count: 602, a: 0.42, b: 0.96 },
 ]
-const MOVE_TABS: { name: string; href?: string; rows: MoveRow[] }[] = [
-  { name: 'Fortnox', href: '/byt/fortnox', rows: SYSTEM_ROWS },
+const SIE_ROWS: MoveRow[] = [
+  { name: 'Verifikat sedan 2019', count: 4912, a: 0.1, b: 0.94 },
+  { name: 'Kontoplan', count: 312, a: 0, b: 0.36 },
+  { name: 'Ingående balanser', count: 64, a: 0.22, b: 0.55 },
+]
+// `sie`: the move goes by SIE4 file. The direct move from Fortnox and Spiris is not here yet (the
+// app says so too), so their tabs show the file being read; Bokio's runs on the customer's own key.
+const MOVE_TABS: { name: string; href?: string; sie?: boolean; rows: MoveRow[] }[] = [
+  { name: 'Fortnox', href: '/byt/fortnox', sie: true, rows: SIE_ROWS },
   { name: 'Bokio', href: '/byt/bokio', rows: SYSTEM_ROWS },
-  { name: 'Spiris', href: '/byt/visma-eekonomi', rows: SYSTEM_ROWS },
-  {
-    name: 'SIE-fil',
-    rows: [
-      { name: 'Verifikat sedan 2019', count: 4912, a: 0.1, b: 0.94 },
-      { name: 'Kontoplan', count: 312, a: 0, b: 0.36 },
-      { name: 'Ingående balanser', count: 64, a: 0.22, b: 0.55 },
-    ],
-  },
+  { name: 'Spiris', href: '/byt/visma-eekonomi', sie: true, rows: SIE_ROWS },
+  { name: 'SIE-fil', sie: true, rows: SIE_ROWS },
 ]
 const MOVE_MS = 3200
 const fmt = num
@@ -366,7 +366,8 @@ function Move() {
     }
   }, [])
   const t = MOVE_TABS[tab]
-  const sie = t.name === 'SIE-fil'
+  const sie = Boolean(t.sie)
+  const from = t.name === 'SIE-fil' ? '' : ` från ${t.name}`
   const done = f >= 1
   const going = f > 0
   return (
@@ -396,8 +397,8 @@ function Move() {
           <div className="flex items-center justify-between gap-2.5 px-0.5">
             <div className="min-w-0">
               <p className="text-[14px] font-medium leading-[1.25]">Ditt Bolag AB</p>
-              <p className="mt-0.5 truncate text-[12.5px] leading-[1.3] text-muted">
-                {done ? (sie ? 'Allt i SIE-filen är inläst' : `Allt är flyttat från ${t.name}`) : sie ? 'Läser SIE-filen' : `Hämtar från ${t.name}`}
+              <p className="mt-0.5 text-[12.5px] leading-[1.3] text-muted">
+                {done ? (sie ? `Allt i SIE-filen${from} är inläst` : `Allt är flyttat från ${t.name}`) : sie ? `Läser SIE-filen${from}` : `Hämtar från ${t.name}`}
               </p>
             </div>
             {done ? (

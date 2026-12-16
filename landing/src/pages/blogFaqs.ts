@@ -49,19 +49,19 @@ export const FAQS: Record<string, Faq[]> = {
   'flytta-fran-fortnox': [
     [
       'Behöver jag exportera SIE-filer ur Fortnox?',
-      'Inte för flytten. Kopplingen hämtar räkenskapsåren direkt från Fortnox, de tre senaste som förval och upp till sex i en körning. En SIE4-fil per år är ändå bra att spara som en extra kopia innan Fortnox-kontot stängs.',
+      'Ja. Flytten direkt från Fortnox finns inte här än, så bokföringen kommer med en SIE4-fil per räkenskapsår, som du läser in här. Spara filerna också som en egen kopia innan Fortnox-kontot stängs.',
     ],
     [
       'Vad händer med kundfakturorna?',
-      'Kopplingen hämtar kundfakturorna från åren du tar med, och alla som fortfarande är obetalda, som riktiga fakturor. Då kan inbetalningen matchas mot rätt faktura när kunden betalar. Av leverantörsfakturorna hämtas de obetalda som förval.',
+      'De obetalda följer med SIE-filen som ett saldo på 1510, inte som enskilda fakturor, och de obetalda leverantörsfakturorna som ett saldo på 2440. Kunderna och leverantörerna läser du in som filer.',
     ],
     [
       'Följer kvittona och underlagen med?',
-      'Ja, om kopplingen får läsa Fortnox arkiv. Då läggs kvitton och fakturor på de verifikat de hör till. Utan den behörigheten tar du ut filerna ur Fortnox och laddar upp dem själv.',
+      'Inte av sig själva. Ta ut filerna ur Fortnox och ladda upp dem under Underlag till importerade verifikat, så hamnar de på de verifikat de hör till.',
     ],
     [
       'Kan jag byta mitt i året?',
-      'Ja. Kopplingen tar med årets verifikat fram till i dag, och du kan bokföra vidare i Fortnox under övergången: nya verifikat hämtas varje natt. Många byter vid ett kvartalsskifte så att momsperioden inte delas, men det behövs inte.',
+      'Ja. Läs in årets SIE-fil fram till i dag. Bokför du vidare i Fortnox under övergången läser du in en färsk fil för samma år och väljer Lägg till nya verifikat. Många byter vid ett kvartalsskifte så att momsperioden inte delas, men det behövs inte.',
     ],
   ],
   'flytta-fran-spiris': [
@@ -223,7 +223,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Vad krävs för att börja?',
-      'Ett konto och en SIE4-fil från det program ni har i dag, eller en koppling till Fortnox, Bokio eller Spiris. Open kostar ingenting, och i Auto ingår AI-kontering. Er egen assistent kopplar ni in via MCP i alla abonnemang.',
+      'Ett konto och en SIE4-fil från det program ni har i dag, eller kopplingen till Bokio. Open kostar ingenting, och i Auto ingår AI-kontering. Er egen assistent kopplar ni in via MCP i alla abonnemang.',
     ],
     [
       'Vem ansvarar för bokföringen när en AI gör jobbet?',

@@ -24,11 +24,13 @@ const FROM_SIE: MoveRow[] = [
   { name: 'Ingående balanser', total: 61, a: 0.22, b: 0.55 },
 ]
 
-const SOURCES: { name: string; href?: string }[] = [
-  { name: 'Fortnox', href: '/byt/fortnox' },
+// `sie`: the move goes by SIE4 file. The direct move from Fortnox and Spiris is not here yet (the app
+// says so too), so their tabs show the file being read; Bokio's runs on the customer's own key.
+const SOURCES: { name: string; href?: string; sie?: boolean }[] = [
+  { name: 'Fortnox', href: '/byt/fortnox', sie: true },
   { name: 'Bokio', href: '/byt/bokio' },
-  { name: 'Spiris', href: '/byt/visma-eekonomi' },
-  { name: 'SIE-fil' },
+  { name: 'Spiris', href: '/byt/visma-eekonomi', sie: true },
+  { name: 'SIE-fil', sie: true },
 ]
 
 const MOVE_MS = 3200
@@ -100,7 +102,8 @@ export function MoveBox({ company = 'Nytt Bolag AB', fill = false }: { company?:
   const [tab, setTab] = useKept('flytt', 0, { ok: indexBelow(SOURCES.length) })
   const { ref, p, restart } = useProgress<HTMLDivElement>(MOVE_MS)
   const src = SOURCES[tab]
-  const sie = !src.href
+  const sie = Boolean(src.sie)
+  const from = src.href ? ` från ${src.name}` : ''
   const rows = sie ? FROM_SIE : FROM_PROGRAM
   const s = stage(p)
   const initials = company
@@ -109,7 +112,7 @@ export function MoveBox({ company = 'Nytt Bolag AB', fill = false }: { company?:
     .map((w) => w[0])
     .join('')
     .slice(0, 2)
-  const note = s === 'klar' ? (sie ? 'Hela SIE-filen är inläst' : `Allt har flyttats från ${src.name}`) : sie ? 'Läser in SIE-filen' : `Hämtar från ${src.name}`
+  const note = s === 'klar' ? (sie ? `Hela SIE-filen${from} är inläst` : `Allt har flyttats från ${src.name}`) : sie ? `Läser in SIE-filen${from}` : `Hämtar från ${src.name}`
   return (
     <div ref={ref} className={`mx-auto w-full ${fill ? '' : 'max-w-[540px]'}`}>
       <div role="tablist" aria-label="Programmet ni flyttar från" className="flex gap-0.5 rounded-[10px] bg-ink/[0.06] p-[3px]">
@@ -137,7 +140,7 @@ export function MoveBox({ company = 'Nytt Bolag AB', fill = false }: { company?:
             <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-ink text-[12px] font-semibold tracking-[0.02em] text-white">{initials}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[14px] font-medium leading-[1.25] text-ink">{company.replace(/ AB$/, '\u00a0AB')}</span>
-              <span className="truncate text-[12.5px] leading-[1.3] tabular-nums text-muted">{note}</span>
+              <span className="text-[12.5px] leading-[1.3] tabular-nums text-muted">{note}</span>
             </span>
             <MovePill s={s} />
           </div>

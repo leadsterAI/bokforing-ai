@@ -44,7 +44,7 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Byta system',
-    text: 'Direkt från ert gamla system eller via SIE4, med historiken kvar.',
+    text: 'Från Bokio och Briox direkt, från andra system via SIE4, med historiken kvar.',
     link: ['Så går bytet från Fortnox till', '/byt/fortnox'],
     items: ['Fortnox', 'Visma', 'Bokio', 'Björn Lundén', 'Briox', 'SIE4'],
   },

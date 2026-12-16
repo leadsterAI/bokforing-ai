@@ -14,6 +14,8 @@ type Line = [name: string, detail: string, sum: string, per?: string]
 export type System = {
   /** Name as people say it. */
   name: string
+  /** The direct move runs here (Bokio, on the customer's own key); the others move by SIE4 file until theirs does. */
+  direct?: boolean
   /** Small grey notes under the four "what you switch to" cards. */
   asides: [string?, string?, string?, string?]
   honest: string
@@ -73,6 +75,7 @@ export const FORTNOX: System = {
 
 export const BOKIO: System = {
   name: 'Bokio',
+  direct: true,
   asides: [
     'Hos Bokio är API:t ett tillägg för 89 kr i månaden, gratis så länge det är i beta. Här ingår API och MCP redan från start.',
     undefined,
@@ -393,9 +396,12 @@ function Compare({ sys }: { sys: System }) {
 /* ---------- the move ---------- */
 
 function Move({ sys }: { sys: System }) {
-  const flows = ['Verifikat', 'Fakturor', 'Kunder', 'Leverantörer', 'Huvudbok via SIE4']
+  // Where the direct move is not here yet, the first step is the SIE4 way, in the app's words.
+  const flows = sys.direct ? ['Verifikat', 'Fakturor', 'Kunder', 'Leverantörer', 'Huvudbok via SIE4'] : ['Verifikat', 'Kunder', 'Leverantörer', 'Huvudbok via SIE4']
   const steps = [
-    ['Koppla och hämta', `Logga in på ${sys.name} och ge oss tillgång, så hämtas kunder, leverantörer och fakturor. Huvudboken kommer via SIE.`],
+    sys.direct
+      ? ['Koppla och hämta', `Logga in på ${sys.name} och ge oss tillgång, så hämtas kunder, leverantörer och fakturor. Huvudboken kommer via SIE.`]
+      : ['Exportera och läs in', `Ta ut en SIE4-fil för varje år ur ${sys.name} och läs in den här, och kunder och leverantörer som filer. Flytten direkt från ${sys.name} finns inte här än.`],
     ['Stäm av', 'Gå igenom att allt finns på plats innan du säger upp det gamla systemet.'],
     ['Klart, utan kostnad', 'Importen kostar 0 kr.'],
   ]
@@ -468,7 +474,7 @@ function Closing({ sys }: { sys: System }) {
       <div className="fade-up site-container text-center">
         <h2 id="slut-rubrik" className="h-headline mx-auto max-w-[20ch]">Byt redan i dag.</h2>
         <p className="mx-auto mt-7 max-w-[52ch] text-[18px] leading-[1.65] text-panel-muted">
-          Skapa ett konto, koppla {sys.name} och låt importen jobba. Vill du ha sällskap bokar du ett kort samtal, så gör vi flytten ihop.
+          Skapa ett konto, {sys.direct ? <>koppla {sys.name}</> : <>läs in SIE-filen från {sys.name}</>} och låt importen jobba. Vill du ha sällskap bokar du ett kort samtal, så gör vi flytten ihop.
         </p>
         <div className="mt-11 flex flex-wrap justify-center gap-3">
           <a href={appLink('/register')} className="btn-on-warm">

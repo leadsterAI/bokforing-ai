@@ -33,8 +33,8 @@ const body: Block[] = [
   {
     ol: [
       '**Skapa ett konto.** Med e-post är du inne på några minuter.',
-      '**Hämta bokföringen.** Från Fortnox, Björn Lundén och Briox hämtar kopplingen räkenskapsåren åt dig, de tre senaste som förval. Från Spiris och Bokio tar du ut SIE4-filer och läser in dem.',
-      '**Hämta registren.** Kopplingen tar med kunder, leverantörer och fakturor, som SIE4 inte bär. Spiris och Bokio kopplar du efter SIE-importen. Det gamla numret sparas på varje verifikat.',
+      '**Hämta bokföringen.** Från Briox hämtar kopplingen räkenskapsåren åt dig, de tre senaste som förval. Från andra program tar du ut SIE4-filer och läser in dem.',
+      '**Hämta registren.** Kopplingen till Bokio eller Briox tar med kunder, leverantörer och fakturor, som SIE4 inte bär; Bokio kopplar du efter SIE-importen. Från andra program läser du in registren som filer. Det gamla numret sparas på varje verifikat.',
       '**Läs in banken.** Ta ut kontoutdraget som fil ur internetbanken och läs in det. Bankkopplingen finns inte här än.',
       '**Stäm av de utgående saldona.** Saldot på 1930 ska stämma med banken och med det gamla programmet, på öret.',
       '**Kör parallellt en månad.** Bokför i båda programmen under övergången. Alla gör inte det, men det är lugnande om något skulle ha gått snett i importen.',

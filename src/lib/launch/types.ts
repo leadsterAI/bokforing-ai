@@ -48,4 +48,12 @@ export interface LaunchAvailability {
   whatsapp: boolean
   /** Reading a Gmail mailbox for underlag: a Google OAuth client (GOOGLE_MAIL_CLIENT_ID and _SECRET). */
   gmail: boolean
+  /**
+   * Stripe for the company's own sales (payouts, payment links): the
+   * platform's Connect keys (STRIPE_SECRET_KEY and STRIPE_CONNECT_CLIENT_ID,
+   * extensions/general/stripe/lib/connect.ts).
+   */
+  stripe: boolean
+  /** Zettle card sales: an OAuth client and its credential key (extensions/general/zettle/lib/credentials.ts). */
+  zettle: boolean
 }

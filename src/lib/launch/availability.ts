@@ -37,5 +37,7 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     // whatsAppConfigured, mail isGoogleMailConfigured).
     whatsapp: !!(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
     gmail: !!(env.GOOGLE_MAIL_CLIENT_ID && env.GOOGLE_MAIL_CLIENT_SECRET),
+    stripe: !!(env.STRIPE_SECRET_KEY && env.STRIPE_CONNECT_CLIENT_ID),
+    zettle: !!(env.ZETTLE_CLIENT_ID && env.ZETTLE_CLIENT_SECRET && env.ZETTLE_CREDENTIALS_ENCRYPTION_KEY),
   }
 }

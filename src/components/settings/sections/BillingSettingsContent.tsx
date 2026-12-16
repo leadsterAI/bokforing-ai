@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { CheckIcon, ChevronDownIcon } from '@/components/icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon } from '@/components/icons'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,8 @@ import { FREE_EMAILS_PER_MONTH } from '@/lib/usage/kinds'
 import { useCapability } from '@/contexts/CompanyContext'
 import { isSelfHosted } from '@/lib/env/public-flags'
 import { UPGRADE_REASONS, type UpgradeReason } from '@/lib/entitlements/upgrade-reason'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import type { LaunchAvailability } from '@/lib/launch/types'
 
 // What the paid tier unlocks: the external connections. One item per PAID
 // capability in lib/entitlements/keys.ts (bank_sync, skatteverket,
@@ -156,16 +158,47 @@ export function BillingSettingsContent({ reason = null }: { reason?: UpgradeReas
   )
 }
 
-function CheckItem({ label, gloss }: { label: string; gloss?: string }) {
+/**
+ * One row of a plan's list. `notHere` marks a service this installation
+ * cannot run yet (lib/launch): the clock of the launch notes instead of the
+ * check, and the short note under the row, so the list never promises it.
+ */
+function CheckItem({ label, gloss, notHere }: { label: string; gloss?: string; notHere?: string | null }) {
+  const Icon = notHere ? ClockIcon : CheckIcon
   return (
     <li className="flex items-start gap-2 text-[13px]">
-      <CheckIcon aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-foreground" />
+      <Icon aria-hidden="true" className={cn('mt-1 h-3.5 w-3.5 shrink-0', notHere ? 'text-muted-foreground' : 'text-foreground')} />
       <span>
         <span>{label}</span>
         {gloss && <span className="block text-xs text-muted-foreground">{gloss}</span>}
+        {notHere && <span className="mt-0.5 block text-xs font-medium text-muted-foreground">{notHere}</span>}
       </span>
     </li>
   )
+}
+
+/** Which of the paid list's services cannot run here yet, as the note its row carries (null: it runs, or not known yet). */
+function unlockNotHere(
+  key: (typeof UNLOCK_KEYS)[number],
+  launch: LaunchAvailability | null,
+  tLaunch: (key: string) => string,
+): string | null {
+  if (!launch) return null
+  switch (key) {
+    case 'unlock_bank':
+    case 'unlock_bank_payments':
+      return launch.bank ? null : tLaunch('row')
+    case 'unlock_skv':
+      return launch.skatteverket ? null : tLaunch('row')
+    case 'unlock_email':
+      return launch.mail ? null : tLaunch('row')
+    case 'unlock_payments_webshop':
+      // WooCommerce and Shopify run on their own keys; payment links go through Stripe.
+      if (!launch.stripe && !launch.zettle) return tLaunch('row_webshop_stripe_zettle')
+      if (!launch.stripe) return tLaunch('row_webshop_stripe')
+      if (!launch.zettle) return tLaunch('row_webshop_zettle')
+      return null
+  }
 }
 
 function PlanCard({
@@ -262,6 +295,9 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
   // Whether BankID signing is switched on for this company (its rollout and
   // a wired provider), whatever its plan: the paid list names it only then.
   const signingOffered = useSigningAvailability().offered
+  // The paid list marks what this installation cannot run yet (lib/launch).
+  const launch = useLaunchAvailability()
+  const tLaunch = useTranslations('launch')
 
   useEffect(() => {
     let active = true
@@ -446,9 +482,9 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
           )}
         </div>
         {!loadError && (
-          <div className="mt-6 space-y-6">
+          <div className="mt-6 space-y-6 @container">
             <Skeleton className="h-8 w-40" />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @[34rem]:grid-cols-2">
               <Skeleton className="h-80 w-full" />
               <Skeleton className="h-80 w-full" />
             </div>
@@ -541,18 +577,25 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
           priceExVat={byraClientPrice?.amountExVat}
           className="sm:w-full"
         />
-        <p className="text-center text-xs text-muted-foreground">
-          {chargeDeferred && chargeFrom
-            ? t('first_charge_on', { date: formatDateLong(chargeFrom) })
-            : t('terms_now')}
-        </p>
+        {/* The terms of a purchase only where one can be made: without a
+            payment provider the button says the subscription is not here,
+            and a first charge date under it would promise one. */}
+        {view.configured && (
+          <p className="text-center text-xs text-muted-foreground">
+            {chargeDeferred && chargeFrom
+              ? t('first_charge_on', { date: formatDateLong(chargeFrom) })
+              : t('terms_now')}
+          </p>
+        )}
       </div>
     )
   }
 
   const comparison = (
-    <div>
-      <div className="grid gap-4 sm:grid-cols-2">
+    // The two cards side by side only where each gets ~270 px: beside both
+    // menus on an iPad (768 px) they were ~170 px and cut their lines.
+    <div className="@container">
+      <div className="grid gap-4 @[34rem]:grid-cols-2">
         <PlanCard
           title={t('free_title')}
           price={0}
@@ -601,7 +644,7 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
             <>
               <CheckItem label={t('includes_free')} gloss={t('includes_free_gloss')} />
               {UNLOCK_KEYS.map((key) => (
-                <CheckItem key={key} label={t(key)} gloss={t(`${key}_gloss`)} />
+                <CheckItem key={key} label={t(key)} gloss={t(`${key}_gloss`)} notHere={unlockNotHere(key, launch, tLaunch)} />
               ))}
               {collectionsOffered && (
                 <CheckItem label={t(UNLOCK_COLLECTIONS_KEY)} gloss={t(`${UNLOCK_COLLECTIONS_KEY}_gloss`)} />

@@ -267,8 +267,11 @@ export default async function RootLayout({
         {/* Vercel Speed Insights is hosted-only telemetry: a self-hosted
             (AGPL) instance must not report its users' page timings to our
             Vercel project. Read through lib/env/public-flags, never compared
-            in place (the Docker build folds in-place NEXT_PUBLIC_* reads). */}
-        {!isSelfHosted() && <SpeedInsights />}
+            in place (the Docker build folds in-place NEXT_PUBLIC_* reads).
+            Only where the app runs on Vercel (VERCEL=1, server-side): hosted
+            anywhere else the script came from Vercel's servers and reported
+            to an address that is not there. */}
+        {!isSelfHosted() && process.env.VERCEL === '1' && <SpeedInsights />}
         <Script src="/sw-register.js" strategy="afterInteractive" nonce={nonce} />
       </body>
     </html>

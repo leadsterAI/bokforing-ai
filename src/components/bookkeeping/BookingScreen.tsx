@@ -130,8 +130,12 @@ export function BookingScreen({ transaction, account, found, foundFailed = false
   }, [walking, touched, walk.nextHref, walk.previousHref, backHref, router])
 
   return (
-    // A keystroke in the form is work the keys must not throw away.
-    <div className="space-y-6" onInputCapture={() => setTouched(true)}>
+    // A keystroke in the form is work the keys must not throw away. Marked as
+    // the input event bubbles, in the same batch as the field's own onChange:
+    // marked on the way down (onInputCapture), the re-render ran before the
+    // field had read its keystroke and wrote the old value back, so the first
+    // character typed on the screen was lost ("6110" became "110").
+    <div className="space-y-6" onInput={() => setTouched(true)}>
       <PageHeader
         title={t('title')}
         parent={{ label: backLabel, href: backHref }}

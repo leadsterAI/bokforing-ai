@@ -7,7 +7,7 @@ import { FolderIcon } from '@/components/icons'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ReportExportMenu } from '@/components/reports/ReportExportMenu'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -99,33 +99,52 @@ export function BokslutsbilagorView({ periodId }: BokslutsbilagorViewProps) {
 
       <Card>
         <CardContent>
-          <div className="-mx-2 overflow-x-auto">
-            <table className="w-full min-w-[820px] text-[13px]">
+          {/* A query container: six columns held 820 px, so Differens,
+              Signering and Filer were out of view at 985 px beside both menus
+              (587). Below a 52rem table the signature and the file count go
+              under the account and the amounts keep their columns; below 30rem
+              (a phone) Enligt underlag gives way too, Bokfört less Differens.
+              From 52rem it is as before. Texts wrap whole instead of a "…". */}
+          <div className="@container -mx-2 overflow-x-auto">
+            <table className="w-full text-[13px] @[52rem]:min-w-[820px]">
               <thead>
                 <tr>
                   <th className={cn(TH_CLASS, 'w-[240px]')}>{t('col_account')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('col_booked')}</th>
-                  <th className={cn(TH_CLASS, 'text-right')}>{t('col_external')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[30rem]:table-cell')}>{t('col_external')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('col_difference')}</th>
-                  <th className={TH_CLASS}>{t('col_signoff')}</th>
-                  <th className={cn(TH_CLASS, 'text-right w-[70px]')}>{t('col_files')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[52rem]:table-cell')}>{t('col_signoff')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right w-[70px] @[52rem]:table-cell')}>{t('col_files')}</th>
                 </tr>
               </thead>
               <tbody>
                 {report.accounts.map((a) => {
                   const files = a.attachments.filter((f) => !f.removed_at).length
+                  const signoff = a.signoff ? (
+                    <span className={cn(!a.signoff.on_balansdag && 'text-warning')} data-ph-mask>
+                      {a.signoff.on_balansdag
+                        ? t('signed', { who: a.signoff.signed_by_label, when: formatDate(a.signoff.signed_at) })
+                        : t('signed_other_date', { date: formatDate(a.signoff.through_date), who: a.signoff.signed_by_label })}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">{t('unsigned')}</span>
+                  )
                   return (
                     <tr key={a.account_key} className="border-b-hairline last:border-b-0 align-top">
                       <td className={cn(TD_CLASS, 'max-w-0')}>
-                        <Link href={`/reconciliation?account=${encodeURIComponent(a.account_key)}`} className={QUIET_LINK_CLASS} data-ph-mask>
+                        <Link href={`/reconciliation?account=${encodeURIComponent(a.account_key)}`} className={cn(QUIET_LINK_CLASS, WRAP_WHOLE_CLASS)} lang="sv" data-ph-mask>
                           <span className="tabular-nums">{a.account_number}</span> {a.name}
                         </Link>
-                        <div className="truncate text-xs text-muted-foreground">{externalLabel(a)}</div>
+                        <div className={cn('text-xs text-muted-foreground', WRAP_WHOLE_CLASS)} lang="sv">{externalLabel(a)}</div>
+                        <div className="mt-0.5 text-xs date-figures @[52rem]:hidden">
+                          {signoff}
+                          {files > 0 && <span className="text-muted-foreground"> · {t('files_count', { count: files })}</span>}
+                        </div>
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')} data-ph-mask>
                         {money(a.closing_balance)}
                       </td>
-                      <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')} data-ph-mask>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[30rem]:table-cell')} data-ph-mask>
                         {money(a.external_balance)}
                       </td>
                       <td
@@ -138,18 +157,10 @@ export function BokslutsbilagorView({ periodId }: BokslutsbilagorViewProps) {
                       >
                         {money(a.difference)}
                       </td>
-                      <td className={cn(TD_CLASS, 'text-xs date-figures')}>
-                        {a.signoff ? (
-                          <span className={cn(!a.signoff.on_balansdag && 'text-warning')} data-ph-mask>
-                            {a.signoff.on_balansdag
-                              ? t('signed', { who: a.signoff.signed_by_label, when: formatDate(a.signoff.signed_at) })
-                              : t('signed_other_date', { date: formatDate(a.signoff.through_date), who: a.signoff.signed_by_label })}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">{t('unsigned')}</span>
-                        )}
+                      <td className={cn(TD_CLASS, 'hidden text-xs date-figures @[52rem]:table-cell')}>
+                        {signoff}
                       </td>
-                      <td className={cn(TD_CLASS, 'text-right tabular-nums')} data-ph-mask>
+                      <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[52rem]:table-cell')} data-ph-mask>
                         {files}
                       </td>
                     </tr>

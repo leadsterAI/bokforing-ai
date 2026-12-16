@@ -18695,6 +18695,7 @@
     "col_difference": "Difference",
     "col_signoff": "Sign-off",
     "col_files": "Files",
+    "files_count": "{count, plural, one {# file} other {# files}}",
     "signed": "{who}, {when}",
     "signed_other_date": "through {date} ({who}), not the balance sheet date",
     "unsigned": "Not signed off"

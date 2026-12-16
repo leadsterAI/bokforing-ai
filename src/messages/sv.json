@@ -18695,6 +18695,7 @@
     "col_difference": "Differens",
     "col_signoff": "Signering",
     "col_files": "Filer",
+    "files_count": "{count, plural, one {# fil} other {# filer}}",
     "signed": "{who}, {when}",
     "signed_other_date": "t.o.m. {date} ({who}), inte balansdagen",
     "unsigned": "Ej signerad"

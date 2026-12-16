@@ -797,7 +797,7 @@
     "session_absolute": "Sessionen har upphört av säkerhetsskäl.",
     "reset_title": "Återställ lösenord",
     "reset_subtitle": "Ange din e-postadress så skickar vi en återställningslänk",
-    "reset_mail_launch": "Återställning av lösenordet med e-post finns inte här än. Är du inloggad på en annan enhet, till exempel mobilen, byter du lösenordet där under Inställningar › Säkerhet.",
+    "reset_mail_launch": "Återställning av lösenordet med e-post finns inte här än. Är du inloggad på en annan enhet, till exempel mobilen, byter du lösenordet där under Inställningar\u00a0›\u00a0Säkerhet.",
     "reset_button": "Skicka återställningslänk",
     "reset_sending": "Skickar...",
     "reset_cooldown": "Vänta {seconds}s",

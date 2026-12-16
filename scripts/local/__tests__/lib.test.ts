@@ -75,6 +75,10 @@ describe('renderSupabaseConfig', () => {
     expect(config).toContain('enable_confirmations = false')
   })
 
+  it('lets a person turn on two-factor with an authenticator app (the CLI leaves TOTP off)', () => {
+    expect(config).toMatch(/\[auth\.mfa\.totp\]\nenroll_enabled = true\nverify_enabled = true/)
+  })
+
   it('puts every service on its own port of the block', () => {
     expect(config).toMatch(/\[api\]\nenabled = true\nport = 64500/)
     expect(config).toMatch(/\[db\]\nport = 64501\nshadow_port = 64502/)

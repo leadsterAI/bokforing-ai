@@ -152,6 +152,13 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = false
 
+# Two-factor with an authenticator app (Inställningar > Säkerhet). The CLI's
+# default leaves TOTP off, and enrolment then answers
+# mfa_totp_enroll_not_enabled.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [edge_runtime]
 enabled = false
 inspector_port = ${ports.inspector}

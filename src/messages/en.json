@@ -797,7 +797,7 @@
     "session_absolute": "Your session expired for security reasons.",
     "reset_title": "Reset password",
     "reset_subtitle": "Enter your email and we'll send you a reset link",
-    "reset_mail_launch": "Resetting your password by email isn't available here yet. If you're signed in on another device, such as your phone, change the password there under Settings › Security.",
+    "reset_mail_launch": "Resetting your password by email isn't available here yet. If you're signed in on another device, such as your phone, change the password there under Settings\u00a0›\u00a0Security.",
     "reset_button": "Send reset link",
     "reset_sending": "Sending...",
     "reset_cooldown": "Wait {seconds}s",

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { validateBody } from '@/lib/api/validate'
 import { createLogger } from '@/lib/logger'
 import {
+  authError,
   authOk,
   authRateLimit,
   gotrueErrorResponse,
@@ -54,6 +55,16 @@ export async function POST(request: Request) {
   })
   if (error || !data) {
     log.warn('mfa.enroll rejected', { status: error?.status, code: error?.code })
+    // The auth server has app codes (TOTP) switched off: nothing the person
+    // can retry, so say that instead of the generic "Försök igen".
+    if (error?.code === 'mfa_totp_enroll_not_enabled') {
+      return authError(
+        422,
+        error.code,
+        'Tvåfaktorsautentisering med app går inte att slå på här än.',
+        "Two-factor authentication with an app can't be turned on here yet.",
+      )
+    }
     return gotrueErrorResponse(error ?? { code: 'mfa_enroll_failed', status: 400 })
   }
 

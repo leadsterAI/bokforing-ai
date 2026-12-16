@@ -137,6 +137,7 @@ export function DigitalInlamning({ periodId }: { periodId: string }) {
   const tStudio = useTranslations('annualReportStudio')
   const tFlow = useTranslations('annualReportFlow')
   const tCommon = useTranslations('common')
+  const tLaunch = useTranslations('launch')
   const ixbrlUrl = `/api/bookkeeping/fiscal-periods/${periodId}/arsredovisning/ixbrl`
 
   const [showPreview, setShowPreview] = useState(false)
@@ -1072,11 +1073,10 @@ export function DigitalInlamning({ periodId }: { periodId: string }) {
       {INLAMNING_COMING_SOON && (
         <div className="absolute inset-0 z-10 flex items-center justify-center">
           <div className="rounded-lg px-8 py-6 text-center bg-control shadow-raised">
-            <p className="text-[15px] font-medium leading-[22px] text-strong">Kommer snart</p>
-            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-              Digital inlämning till Bolagsverket öppnar så snart integrationen
-              är godkänd. Tills dess: ladda ner PDF-utkastet ovan.
-            </p>
+            {/* What is true, as the other launch notes: the connection is not
+                here yet, and the paper way the page explains above this. */}
+            <p className="text-[15px] font-medium leading-[22px] text-strong">{tLaunch('bolagsverket_title')}</p>
+            <p className="mt-2 max-w-xs text-balance text-sm text-muted-foreground">{tLaunch('bolagsverket')}</p>
           </div>
         </div>
       )}

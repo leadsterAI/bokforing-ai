@@ -1144,8 +1144,13 @@ export default function ArsredovisningPage() {
           next and what blocks (crm#1172). Each step scrolls to its section. */}
       {workflow ? (
         <div className="space-y-3">
+          {/* stackWhenNarrow: the eight steps' row needs ~1000 px; beside both
+              menus it scrolled sideways (985 px: cut after Låsning, 768: after
+              Innehåll). The stacked form shows them all, names where each
+              column has room, the dots alone where not. */}
           <StepRail
             compact
+            stackWhenNarrow
             ariaLabel={tSteps('rail_label')}
             steps={workflow.steps.map((step) => ({
               key: step.key,
@@ -1462,7 +1467,10 @@ export default function ArsredovisningPage() {
                     <p className="text-xs text-muted-foreground">{tCommitments('ar_register_parent_hint')}</p>
                   )}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Two fields to a row by the section's own width, not the
+                    window's (beside both menus at 768 px each had ~165 px). */}
+                <div className="@container">
+                <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label htmlFor="ar-parent-orgnr">Moderföretagets org.nr</Label>
                     <Input
@@ -1481,6 +1489,7 @@ export default function ArsredovisningPage() {
                       placeholder="Stockholm eller Zug, Schweiz"
                     />
                   </div>
+                </div>
                 </div>
                 <label className="flex cursor-pointer items-center gap-3 text-sm">
                   <Checkbox
@@ -1807,8 +1816,8 @@ export default function ArsredovisningPage() {
             </HelpPopover>
           }
         />
-        <div className="max-w-[760px] space-y-4 px-1 pt-2">
-          <div className="grid gap-4 md:grid-cols-2">
+        <div className="max-w-[760px] space-y-4 px-1 pt-2 @container">
+          <div className="grid gap-4 @[34rem]:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="signature-version">Låst version</Label>
               <Select
@@ -1869,7 +1878,7 @@ export default function ArsredovisningPage() {
               )}
               {!manualFolded && (
                 <>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 @[34rem]:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="signature-method">Underskriftsmetod</Label>
               <Select

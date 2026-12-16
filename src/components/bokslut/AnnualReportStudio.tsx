@@ -424,9 +424,9 @@ export function AnnualReportStudio({
   // 16px label over the control). The K2 and K3 questions are known up front.
   const scopeFields = 6 + (framework === 'k3' ? 2 : 0) + (framework === 'k2' && showNewK2Questions ? 6 : 0)
   const scopeSkeleton = (
-    <LateReveal className="px-1" aria-label={t('loading')}>
+    <LateReveal className="px-1 @container" aria-label={t('loading')}>
       <Skeleton className="h-5 w-2/3" />
-      <div className="grid max-w-[760px] gap-4 pt-4 md:grid-cols-2">
+      <div className="grid max-w-[760px] gap-4 pt-4 @[34rem]:grid-cols-2">
         {Array.from({ length: scopeFields }, (_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-4 w-40" />
@@ -468,8 +468,11 @@ export function AnnualReportStudio({
         ) : (
           <>
             <p className="px-1 text-sm text-muted-foreground">{t('scope_description', { appName })}</p>
-            <div className="max-w-[760px] space-y-6 px-1 pt-4">
-              <div className="grid gap-4 md:grid-cols-2">
+            {/* Two questions to a row by the section's own width, not the
+                window's: beside both menus at 768 px each had ~165 px and
+                the longest ran to six lines. */}
+            <div className="max-w-[760px] space-y-6 px-1 pt-4 @container">
+              <div className="grid gap-4 @[34rem]:grid-cols-2">
                 <BooleanQuestion
                   id="ar-public"
                   label={t('public_company')}
@@ -568,7 +571,7 @@ export function AnnualReportStudio({
               </div>
 
               {profile.is_parent_company && (
-                <div className="grid gap-4 border-t-hairline pt-4 md:grid-cols-2">
+                <div className="grid gap-4 border-t-hairline pt-4 @[34rem]:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="ar-group-size">{t('group_size')}</Label>
                     <Select
@@ -601,7 +604,7 @@ export function AnnualReportStudio({
               {framework === 'k3' && (
                 <div className="space-y-4 border-t-hairline pt-4">
                   <p className="text-sm font-medium">{t('k3_scope_title')}</p>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 @[34rem]:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="ar-previous-framework">{t('previous_year_framework')}</Label>
                       <Select
@@ -636,7 +639,7 @@ export function AnnualReportStudio({
               {framework === 'k2' && showNewK2Questions && (
                 <div className="space-y-4 border-t-hairline pt-4">
                   <p className="text-sm font-medium">{t('k2_2026_title')}</p>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 @[34rem]:grid-cols-2">
                     <BooleanQuestion id="ar-foreign-branch" label={t('foreign_branch')} value={profile.has_foreign_branch} onChange={(value) => updateProfile('has_foreign_branch', value)} />
                     <BooleanQuestion id="ar-crypto" label={t('crypto_assets')} value={profile.has_crypto_assets} onChange={(value) => updateProfile('has_crypto_assets', value)} />
                     <BooleanQuestion id="ar-share-payments" label={t('share_payments')} value={profile.has_share_based_payments} onChange={(value) => updateProfile('has_share_based_payments', value)} />

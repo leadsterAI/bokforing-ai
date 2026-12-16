@@ -165,18 +165,24 @@ export function PurchaseList() {
       ) : yearEmpty ? (
         <EmptyState title={t('empty_title')} description={t('empty_description')} />
       ) : (
-        <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
-          {/* On a phone (below sm) the row is Datum, Vad and Belopp. */}
-          <table className="w-full border-collapse text-sm sm:min-w-[820px]">
+        <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto @container')}>
+          {/* Columns by the table's own width, not the window's: from sm the
+              table was 820 px wide and scrolled beside both menus (985 px left
+              it 587, Konto cut and Typ out of view; 768 px 370). Under 36rem
+              the row is Datum, Vad and Belopp, as on a phone; Konto from
+              36rem, Verifikat and Typ from 50rem, Underlag from 54rem (a
+              1280 px window keeps all seven). Where Underlag has no column a
+              missing underlag is said under the description. */}
+          <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('col_date')}</th>
-                <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('col_voucher')}</th>
-                {/* w-full: the description takes the width the other columns leave, and truncates only past it. */}
+                <th className={cn(TH_CLASS, 'hidden @min-[50rem]:table-cell')}>{t('col_voucher')}</th>
+                {/* w-full: the description takes the width the other columns leave, and clamps only past it. */}
                 <th className={cn(TH_CLASS, 'w-full')}>{t('col_what')}</th>
-                <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('col_account')}</th>
-                <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('col_kind')}</th>
-                <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('col_underlag')}</th>
+                <th className={cn(TH_CLASS, 'hidden @min-[36rem]:table-cell')}>{t('col_account')}</th>
+                <th className={cn(TH_CLASS, 'hidden @min-[50rem]:table-cell')}>{t('col_kind')}</th>
+                <th className={cn(TH_CLASS, 'hidden @min-[54rem]:table-cell')}>{t('col_underlag')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('col_amount')}</th>
               </tr>
             </thead>
@@ -202,16 +208,19 @@ export function PurchaseList() {
                 rows.map((row) => (
                   <tr key={row.id} className="group relative hover:bg-secondary/35">
                     <td className={cn(TD_CLASS, 'date-figures whitespace-nowrap text-muted-foreground')}>{formatDate(row.date)}</td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap font-mono text-sm tabular-nums text-muted-foreground sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap font-mono text-sm tabular-nums text-muted-foreground @min-[50rem]:table-cell')}>
                       {formatVoucher({ voucher_series: row.voucherSeries, voucher_number: row.voucherNumber })}
                     </td>
                     <td className={cn(TD_CLASS, 'max-w-0')}>
                       {/* The whole row opens the verifikat: the description carries the link, stretched over the row. */}
-                      <VoucherPeekLink entryId={row.id} className="block min-w-0 truncate text-strong after:absolute after:inset-0" data-ph-mask="">
+                      <VoucherPeekLink entryId={row.id} className="line-clamp-1 min-w-0 whitespace-normal text-strong [overflow-wrap:anywhere] after:absolute after:inset-0" data-ph-mask="">
                         {row.description || t('unnamed')}
                       </VoucherPeekLink>
+                      {row.missingUnderlag ? (
+                        <span className="block text-xs text-muted-foreground @min-[54rem]:hidden">{t('underlag_missing_line')}</span>
+                      ) : null}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[36rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">
                         <AccountChip account={row.account} name={row.accountName} />
                         {row.otherAccounts > 0 && (
@@ -219,8 +228,8 @@ export function PurchaseList() {
                         )}
                       </span>
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 sm:table-cell')}>{kindLabel[row.kind]}</td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 @min-[50rem]:table-cell')}>{kindLabel[row.kind]}</td>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[54rem]:table-cell')}>
                       {/* Most rows have their underlag, so only the exception is said, as muted text. */}
                       {row.missingUnderlag ? <span className="text-muted-foreground">{t('underlag_missing')}</span> : null}
                     </td>
@@ -234,14 +243,14 @@ export function PurchaseList() {
             {rows.length > 0 && (
               <tfoot>
                 {/* One cell per body column, hidden where the body's are, so a
-                    phone's three columns stay three; the label sits under Vad. */}
+                    narrow table's three columns stay three; the label sits under Vad. */}
                 <tr className="border-t-total">
                   <td className={TD_CLASS} />
-                  <td className={cn(TD_CLASS, 'hidden sm:table-cell')} />
-                  <td className={cn(TD_CLASS, 'max-w-0 truncate font-medium text-strong')}>{t('total', { count: total.count })}</td>
-                  <td className={cn(TD_CLASS, 'hidden sm:table-cell')} />
-                  <td className={cn(TD_CLASS, 'hidden sm:table-cell')} />
-                  <td className={cn(TD_CLASS, 'hidden sm:table-cell')} />
+                  <td className={cn(TD_CLASS, 'hidden @min-[50rem]:table-cell')} />
+                  <td className={cn(TD_CLASS, 'max-w-0 font-medium text-strong [overflow-wrap:anywhere]')}>{t('total', { count: total.count })}</td>
+                  <td className={cn(TD_CLASS, 'hidden @min-[36rem]:table-cell')} />
+                  <td className={cn(TD_CLASS, 'hidden @min-[50rem]:table-cell')} />
+                  <td className={cn(TD_CLASS, 'hidden @min-[54rem]:table-cell')} />
                   <td className={cn(TD_CLASS, 'whitespace-nowrap text-right font-medium tabular-nums text-strong')} data-ph-mask="">
                     {formatCurrency(total.amount)}
                   </td>

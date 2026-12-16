@@ -374,35 +374,42 @@ function CatalogList({ kind, items }: { kind: ItemKind; items: Item[] }) {
   const t = useTranslations('skills_registry')
   const { appName } = useBranding()
   return (
-    <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+    // Columns by the table's own width, not the window's: beside both menus
+    // (985 px leaves ~590, 768 px ~370) the fixed shares cut Källa to
+    // "Bokförin…" and ran Status past the edge ("Behöver B"). Name and Status
+    // always (Status wraps rather than being cut), Kopplingar from 44rem,
+    // Källa from 54rem: a 1280 px window keeps all four as before.
+    <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto @container')}>
       <table className="w-full table-fixed border-collapse text-sm">
         <thead>
           <tr>
             <th className={TH_CLASS}>{t(`col_name_${kind}`)}</th>
-            <th className={cn(TH_CLASS, 'hidden w-[22%] md:table-cell')}>{t(kind === 'workflow' ? 'col_connections' : 'col_usage')}</th>
-            <th className={cn(TH_CLASS, 'hidden w-[14%] sm:table-cell')}>{t('col_source')}</th>
-            <th className={cn(TH_CLASS, 'w-[30%] sm:w-[18%]')}>{t('col_status')}</th>
+            <th className={cn(TH_CLASS, 'hidden w-[22%] @min-[44rem]:table-cell')}>{t(kind === 'workflow' ? 'col_connections' : 'col_usage')}</th>
+            <th className={cn(TH_CLASS, 'hidden w-[14%] @min-[54rem]:table-cell')}>{t('col_source')}</th>
+            <th className={cn(TH_CLASS, 'w-[30%] @min-[54rem]:w-[18%]')}>{t('col_status')}</th>
           </tr>
         </thead>
         <tbody className="stagger-enter">
           {items.map((item) => (
             <tr key={item.key} className="group relative hover:bg-secondary/35">
-              <td className={cn(TD_CLASS, 'truncate py-0 align-middle')}>
-                {/* The link covers the row, so a click anywhere on it opens the item. */}
-                <Link href={item.href} className="font-medium text-strong after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/70" data-ph-mask={item.source === 'own' ? '' : undefined}>{item.title}</Link>
-                {item.desc && <span className="text-muted-foreground" data-ph-mask={item.source === 'own' ? '' : undefined}> · {item.desc}</span>}
+              <td className={cn(TD_CLASS, 'py-0 align-middle')}>
+                {/* One line, clamped rather than cut with a CSS "…". The link covers the row, so a click anywhere on it opens the item. */}
+                <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">
+                  <Link href={item.href} className="font-medium text-strong after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/70" data-ph-mask={item.source === 'own' ? '' : undefined}>{item.title}</Link>
+                  {item.desc && <span className="text-muted-foreground" data-ph-mask={item.source === 'own' ? '' : undefined}> · {item.desc}</span>}
+                </span>
               </td>
-              <td className={cn(TD_CLASS, 'hidden truncate py-0 align-middle text-muted-foreground md:table-cell')}>
+              <td className={cn(TD_CLASS, 'hidden py-0 align-middle text-muted-foreground @min-[44rem]:table-cell')}>
                 {item.connections && item.connections.length > 0
-                  ? <span className="flex items-center gap-2"><SourceMarks connections={item.connections} /><span className="truncate">{item.connections.map((c) => t(`conn_${c}`)).join(', ')}</span></span>
+                  ? <span className="flex min-w-0 items-center gap-2"><SourceMarks connections={item.connections} /><span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">{item.connections.map((c) => t(`conn_${c}`)).join(', ')}</span></span>
                   : item.meta ? <CommunityFoot meta={item.meta} />
                   : item.usedByFlows ? t('used_by', { count: item.usedByFlows })
                   : kind === 'workflow' ? t('no_connections') : null}
               </td>
-              <td className={cn(TD_CLASS, 'hidden truncate py-0 align-middle text-muted-foreground sm:table-cell')}>
-                {item.source === 'accounted' ? appName : t(`source_${item.source}`)}
+              <td className={cn(TD_CLASS, 'hidden py-0 align-middle text-muted-foreground @min-[54rem]:table-cell')}>
+                <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{item.source === 'accounted' ? appName : t(`source_${item.source}`)}</span>
               </td>
-              <td className={cn(TD_CLASS, 'truncate py-0 align-middle')}>
+              <td className={cn(TD_CLASS, 'py-1.5 align-middle')}>
                 {item.status
                   ? <span className={styles.status} data-presence={item.status.presence}>{item.status.text}</span>
                   : <span className="text-muted-foreground">{t('open_hint')}</span>}

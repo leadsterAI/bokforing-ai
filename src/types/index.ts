@@ -2988,6 +2988,11 @@ export interface CategorizationTemplate {
   vat_treatment: TemplateVatTreatment | null
   vat_account: string | null
   category: TransactionCategory | null
+  // The box a single reverse-charge pair was last booked in (migration
+  // 20261216161000): eu_goods ruta 20, eu_services ruta 21, non_eu_services
+  // ruta 22. Null books the EU-service default, as every pair learned before
+  // the column. Read through lib/bookkeeping/learned-reverse-charge-box.ts.
+  reverse_charge_kind?: ReverseChargeKind | null
   line_pattern: LinePatternEntry[] | null
   // Bag {sie_dim_no: code} learned from the latest tagged booking; applied to
   // the business line on the legacy single-line template path (line_pattern
@@ -3202,6 +3207,7 @@ export interface ResultatrapportRow {
 }
 
 import type { Class8GroupKey } from '@/lib/reports/class-8-groups'
+import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 
 /**
  * One block of class 8 in the resultatrapport, as the resultaträkning's
@@ -5593,6 +5599,12 @@ export interface InvoiceExtractionResult {
   // (lib/documents/inbox-kind.ts), which stops counting it once a person
   // names a seller or types the document.
   sellerIsOwnCompany?: boolean
+  // On such a reading: whether it was read as a credit note before it became
+  // the company's own (ownSalesReading), which documentKind 'other' no longer
+  // says. Read through ownInvoiceIsCredit and ownInvoiceIsSale. Absent on
+  // everything else, and on a reading made the company's own before it was
+  // written down (then not known either way).
+  ownCreditNote?: boolean
   confidence: number
   suggestedTemplateId?: string
   // Set by the caller (not the model) when a long PDF was sliced before

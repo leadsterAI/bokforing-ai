@@ -164,6 +164,7 @@ import { ABSENCE_TYPES } from '@/lib/salary/absence-types'
 import type { SIEAppendPlan } from '@/lib/import/sie-append'
 import { ACCOUNTS_NOT_IN_CHART } from '@/lib/bookkeeping/errors'
 import { UnusableAccountsError } from '@/lib/bookkeeping/unusable-accounts'
+import { accountsOutsideChart, withAccountsAddedOnApproval } from '@/lib/bookkeeping/accounts-on-approval'
 import { readRecentRefusals, RECENT_REFUSALS_HOW } from '@/lib/pending-operations/recent-refusals'
 import { dbError, errorCauseTag } from '@/lib/errors/db-error'
 import { errorResponseFromCode, getStructuredError } from '@/lib/errors/get-structured-error'
@@ -214,6 +215,7 @@ import { invoicePayableRefusal } from '@/lib/invoices/invoice-payable'
 import { resolveInvoicePaymentAccount, resolveInvoiceSettlementAccount } from '@/lib/invoices/invoice-payee'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
 import { paidAtIssueAccountRefusal } from '@/lib/invoices/paid-at-issue-accounts'
+import { learnedReverseChargeKind } from '@/lib/bookkeeping/learned-reverse-charge-box'
 import { supplierInvoiceReference } from '@/lib/bookkeeping/supplier-invoice-description'
 import { contradictsLearnedDirection, findCounterpartyTemplatesBatch, formatCounterpartyName, readSwitchedOffRulesByName, type SwitchedOffCounterpartyRule } from '@/lib/bookkeeping/counterparty-templates'
 import { counterpartyTemplateKey } from '@/lib/rules/service'
@@ -955,7 +957,7 @@ import { appendProcessingHistory } from '@/lib/processing-history/append'
 import { getUserCompanies } from '@/lib/company/context'
 import { CURRENCIES, INVOICE_QR_MODES, SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS } from '@/types'
 import { InvoiceDeliveryAddressSchema, type InvoiceDeliveryAddress } from '@/lib/invoices/delivery-address'
-import type { Transaction, TransactionCategory, EntityType, VatTreatment, MappingRule, Invoice, InvoiceQrMode, Currency, Customer, PendingOperation, YearEndBlockerCode, SalesOrder, SalesOrderItem, SalesOrderStatus } from '@/types'
+import type { Transaction, TransactionCategory, EntityType, VatTreatment, CategorizationTemplate, MappingRule, Invoice, InvoiceQrMode, Currency, Customer, PendingOperation, YearEndBlockerCode, SalesOrder, SalesOrderItem, SalesOrderStatus } from '@/types'
 import type { ArticleType, InvoiceExtractionResult, SupplierInvoiceReverseChargeKind } from '@/types'
 import { isMatchableInvoiceStatus, isMatchableSupplierInvoiceStatus } from '@/lib/bookkeeping/matchable-statuses'
 import { creditNoteRefusal } from '@/lib/invoices/credit-invoice'
@@ -10570,7 +10572,7 @@ export const tools: McpTool[] = [
           description: 'Optional check: receipt moms per rate, as read.',
           items: { type: 'object', properties: { vat_rate: { type: 'number' }, vat_amount: { type: 'number' } } },
         },
-        account_override: { type: 'string', pattern: '^\\d{4}$', description: 'Books the business side (debit when money goes out, credit when money comes in) on this kontoplan account instead of the category default: the ONLY way to reach company-custom accounts (e.g. VMB). category still decides direction and VAT. Must be active in the chart (gnubok_list_accounts; a missing BAS account: gnubok_activate_accounts). VMB carries no deductible moms: vat_treatment "exempt". Without an explicit vat_treatment (or vat_amount) it books GROSS, no moms line. Class-2 overrides outside 2610-2649 drop auto-VAT. Not with category "private". State the affärshändelse in notes (BFL 5 kap).' },
+        account_override: { type: 'string', pattern: '^\\d{4}$', description: 'Books the business side (debit when money goes out, credit when money comes in) on this kontoplan account instead of the category default: the ONLY way to reach company-custom accounts (e.g. VMB). category still decides direction and VAT. Active in the chart (gnubok_list_accounts), or a BAS account it lacks: approval adds it. VMB carries no deductible moms: vat_treatment "exempt". Without an explicit vat_treatment (or vat_amount) it books GROSS, no moms line. Class-2 overrides outside 2610-2649 drop auto-VAT. Not with category "private". State the affärshändelse in notes (BFL 5 kap).' },
         notes: { type: 'string', description: 'Appended to the verifikat text, under 200 chars: deltagare (namn, företag) and syfte for representation, the project ref for project work.' },
         dimensions: {
           type: 'object',
@@ -10721,6 +10723,7 @@ export const tools: McpTool[] = [
         }),
         {
           dryRun: true,
+          forApproval: true,
           onBooked: 'refuse',
           invoiceMatchIntercept: false,
           reverseChargeBoxParam: 'vat_treatment',
@@ -10799,6 +10802,9 @@ export const tools: McpTool[] = [
         reverse_charge: reverseCharge,
         underlag: preview.underlag,
       }
+      // Standard BAS accounts the chart lacks: the approval adds them, and
+      // the card names them, as for gnubok_create_voucher.
+      const staged = withAccountsAddedOnApproval(result.lines, preview.accounts_added_on_approval ?? [])
 
       const txName = tx.merchant_name || tx.description || stagedTitle('transaction')`Transaktion`
       // A reverse charge booked on the caller's word that the underlag's VAT
@@ -10892,7 +10898,7 @@ export const tools: McpTool[] = [
           // line, gross bank line, SEK). The summary fields above pair the
           // GROSS amount with the cost account - read alone they misled
           // users and agents into seeing an unbalanced entry.
-          lines: result.lines ?? [],
+          ...staged,
           vat_lines: result.vat_lines || [],
           // How the moms line of a representation meal was held to the rule:
           // the head count, the rule, the deductible and non-deductible moms.
@@ -15115,24 +15121,33 @@ export const tools: McpTool[] = [
     async execute(args, companyId, userId, supabase) {
       const limit = Math.min(Math.max(1, Number(args.limit) || 100), 200)
 
-      let query = supabase
-        .from('categorization_templates')
-        .select('id, counterparty_name, counterparty_aliases, debit_account, credit_account, vat_treatment, vat_account, category, line_pattern, occurrence_count, confidence, last_seen_date, source, mode, always_review')
-        .eq('company_id', companyId)
-      if (args.include_paused !== true) query = query.eq('is_active', true)
-      // Ranked by occurrence and capped at 200, a rare rule (often a paused
-      // one) can sit past the limit: the name filter reaches it.
-      const needle = typeof args.query === 'string' ? counterpartyTemplateKey(args.query) : ''
-      if (needle) query = query.ilike('counterparty_name', `%${escapeLikePattern(needle)}%`)
-      const { data, error } = await query
-        .order('occurrence_count', { ascending: false })
-        .limit(limit)
+      const read = (withBox: boolean) => {
+        let query = supabase
+          .from('categorization_templates')
+          .select(
+            withBox
+              ? 'id, counterparty_name, counterparty_aliases, debit_account, credit_account, vat_treatment, vat_account, reverse_charge_kind, category, line_pattern, occurrence_count, confidence, last_seen_date, source, mode, always_review'
+              : 'id, counterparty_name, counterparty_aliases, debit_account, credit_account, vat_treatment, vat_account, category, line_pattern, occurrence_count, confidence, last_seen_date, source, mode, always_review',
+          )
+          .eq('company_id', companyId)
+        if (args.include_paused !== true) query = query.eq('is_active', true)
+        // Ranked by occurrence and capped at 200, a rare rule (often a paused
+        // one) can sit past the limit: the name filter reaches it.
+        const needle = typeof args.query === 'string' ? counterpartyTemplateKey(args.query) : ''
+        if (needle) query = query.ilike('counterparty_name', `%${escapeLikePattern(needle)}%`)
+        return query.order('occurrence_count', { ascending: false }).limit(limit)
+      }
+      // Before migration 20261216161000 there is no reverse_charge_kind to list.
+      let { data, error } = await read(true)
+      if (error && isMissingColumnError(error)) ({ data, error } = await read(false))
 
       if (error) throw dbError(error)
 
       return {
-        templates: (data ?? []).map((t) => ({
+        templates: ((data ?? []) as unknown as CategorizationTemplate[]).map((t) => ({
           ...t,
+          // The box a reverse-charge rule was last booked in; null when it holds none.
+          reverse_charge_kind: learnedReverseChargeKind(t),
           counterparty_name_display: formatCounterpartyName(t.counterparty_name),
         })),
         count: data?.length ?? 0,
@@ -29509,7 +29524,7 @@ export const tools: McpTool[] = [
       // bare numbers. Also gate: refuse to stage when a line references an
       // account the ENGINE could not resolve either (same semantics as
       // findUnresolvableAccounts): a BAS 2026 number merely absent from the
-      // chart passes, because createDraftEntry seeds it at commit; only
+      // chart passes, because the approval adds it (accountsOutsideChart); only
       // numbers outside both the chart and the BAS catalog, plus rows a user
       // deliberately deactivated (the backfill never resurrects those), are
       // rejected here.
@@ -29526,12 +29541,8 @@ export const tools: McpTool[] = [
           active: Boolean(a.is_active),
         })
       }
-      const unknownAccounts = accountNumbers.filter((n) => !accountInfo.has(n))
-      const unseedableAccounts = unknownAccounts.filter((n) => !getBASReference(n))
-      const seedableAccounts = unknownAccounts.filter((n) => Boolean(getBASReference(n)))
-      const inactiveAccounts = accountNumbers.filter(
-        (n) => accountInfo.has(n) && !accountInfo.get(n)!.active,
-      )
+      const { addable: seedableAccounts, unknown: unseedableAccounts, inactive: inactiveAccounts } =
+        accountsOutsideChart(accountNumbers, new Map([...accountInfo].map(([n, info]) => [n, info.active])))
       if (unseedableAccounts.length > 0 || inactiveAccounts.length > 0) {
         const parts: string[] = []
         if (unseedableAccounts.length > 0) {
@@ -29713,8 +29724,8 @@ export const tools: McpTool[] = [
           total_credit: bookedTotals.totalCredit,
           line_count: bookedLines.length,
           lines: previewLines,
-          // BAS accounts not yet in the chart: the engine activates them at
-          // commit. Surfaced so the approver sees the side-effect up front.
+          // BAS accounts not yet in the chart: the approval adds them
+          // (addStagedAccounts), and the approval card says so.
           ...(seedableAccounts.length > 0 ? { will_activate_accounts: seedableAccounts } : {}),
           // Echoed for every non-exact dimension resolution (resolve-don't-
           // select) so the agent can verify what a name attached to.

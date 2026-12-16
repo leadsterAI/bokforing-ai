@@ -603,6 +603,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "GET /companies/{companyId}/invoices/{id}/peppol/deliveries invoices:read -",
     "POST /companies/{companyId}/invoices/{id}/quote-status invoices:write d",
     "POST /companies/{companyId}/invoices/{id}/send invoices:write d",
+    "POST /companies/{companyId}/invoices/{id}/send-digital-mailbox invoices:write d",
     "POST /companies/{companyId}/invoices/{id}/send-payment-confirmation invoices:write d",
     "POST /companies/{companyId}/invoices/{id}/send-peppol invoices:write ds",
     "GET /companies/{companyId}/invoices/{id}/underlag invoices:read -",

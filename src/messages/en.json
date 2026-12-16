@@ -147,7 +147,7 @@
     "badge_beta": "Beta",
     "needs_company_tooltip": "Add a company to enable",
     "logout_sandbox": "Exit sandbox",
-    "trial_days_left": "Trial: {days, plural, =1 {1 day} other {# days}} left",
+    "trial_days_left": "Trial: {days, plural, =1 {1\u00a0day} other {#\u00a0days}}\u00a0left",
     "trial_then_free": "Then free, nothing is charged automatically",
     "ext_invoice_inbox": "Document inbox",
     "members_roles": "The team",

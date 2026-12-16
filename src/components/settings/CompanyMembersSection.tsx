@@ -24,6 +24,7 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import { GRANTABLE_COMPANY_ROLES } from '@/lib/company/member-roles'
 import { cn, formatDateLong } from '@/lib/utils'
 import { ArrowPathIcon, EnvelopeIcon, PlusIcon, TrashIcon } from '@/components/icons'
+import { displayEmail } from '@/lib/email/display'
 
 interface CompanyMemberItem {
   id: string
@@ -468,8 +469,8 @@ export function CompanyMembersSection() {
               {member.email.charAt(0).toUpperCase()}
             </span>
           </div>
-          <p className="min-w-0 flex-1 truncate text-sm">
-            {member.email}
+          <p className="line-clamp-1 min-w-0 flex-1 break-all text-sm">
+            {displayEmail(member.email)}
             {member.is_current_user && (
               <span className="ml-1 text-muted-foreground">{t('members_you')}</span>
             )}
@@ -508,8 +509,8 @@ export function CompanyMembersSection() {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
             <EnvelopeIcon className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
-          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {inv.email}
+          <p className="line-clamp-1 min-w-0 flex-1 break-all text-sm text-muted-foreground">
+            {displayEmail(inv.email)}
             <span className="ml-1 text-xs">
               ·{' '}
               {isInviteExpired(inv.expires_at)
@@ -561,7 +562,7 @@ export function CompanyMembersSection() {
           {shareInvite &&
             (shareInvite.sent || shareInvite.provisioned ? (
               <p className="text-xs leading-5 text-muted-foreground">
-                {t('members_invite_link_sent', { email: shareInvite.email })}{' '}
+                {t('members_invite_link_sent', { email: displayEmail(shareInvite.email) })}{' '}
                 <button
                   type="button"
                   onClick={() => void handleCopyInviteLink(shareInvite.url)}
@@ -577,7 +578,7 @@ export function CompanyMembersSection() {
                   onClick: () => void handleCopyInviteLink(shareInvite.url),
                 }}
               >
-                {t('members_invite_link_not_sent', { email: shareInvite.email })}
+                {t('members_invite_link_not_sent', { email: displayEmail(shareInvite.email) })}
               </AttnLine>
             ))}
         </div>

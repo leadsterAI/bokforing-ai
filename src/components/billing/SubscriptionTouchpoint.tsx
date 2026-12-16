@@ -99,8 +99,10 @@ export function SubscriptionTouchpoint({
       >
         <Icon className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate">{label}</span>
-          {sublabel && <span className="block truncate text-xs opacity-80">{sublabel}</span>}
+          {/* Both lines wrap in full: a "..." cut ("Provperiod: 30 dag...")
+              makes Safari pop its own box with the whole sentence. */}
+          <span className="block">{label}</span>
+          {sublabel && <span className="block text-xs opacity-80">{sublabel}</span>}
         </span>
         <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 opacity-50" />
       </Link>

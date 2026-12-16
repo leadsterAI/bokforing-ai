@@ -1,3 +1,4 @@
+import { displayEmail } from '@/lib/email/display'
 /**
  * Who did something, in words: the agent and the person it acted for
  * ("Claude åt Jonas Ek"), never the credential it came through ("API-nyckel:
@@ -187,7 +188,8 @@ export function formatActorAttribution(
   words: AttributionWords = SV_ATTRIBUTION_WORDS,
   options: AttributionOptions = {},
 ): string {
-  const person = text(input.personName)
+  // A person known only by an address reads with its domain in Unicode (test@bokföring.ai).
+  const person = displayEmail(text(input.personName))
   const finish = (value: string, generic: boolean) => (generic && !options.inline ? upperFirst(value) : value)
   switch (input.actorType) {
     case 'cron':

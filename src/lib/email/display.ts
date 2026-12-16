@@ -1,0 +1,89 @@
+/**
+ * An e-mail address as a person reads it: an internationalised domain in
+ * Unicode (test@xn--bokfring-q4a.ai is test@bokföring.ai). The auth server
+ * stores and compares addresses in their ASCII (punycode) form, so only what
+ * is shown goes through this; inputs, links and comparisons keep the stored
+ * address. Anything that does not decode is shown as it is.
+ */
+
+const BASE = 36
+const T_MIN = 1
+const T_MAX = 26
+const SKEW = 38
+const DAMP = 700
+const INITIAL_BIAS = 72
+const INITIAL_N = 128
+
+function adapt(delta: number, numPoints: number, firstTime: boolean): number {
+  let d = firstTime ? Math.floor(delta / DAMP) : delta >> 1
+  d += Math.floor(d / numPoints)
+  let k = 0
+  while (d > ((BASE - T_MIN) * T_MAX) >> 1) {
+    d = Math.floor(d / (BASE - T_MIN))
+    k += BASE
+  }
+  return k + Math.floor(((BASE - T_MIN + 1) * d) / (d + SKEW))
+}
+
+function digitOf(code: number): number {
+  if (code >= 48 && code <= 57) return code - 22 // 0-9 are 26-35
+  if (code >= 65 && code <= 90) return code - 65 // A-Z
+  if (code >= 97 && code <= 122) return code - 97 // a-z
+  return BASE
+}
+
+/** RFC 3492 decoding of one label's part after "xn--". Throws on input that is not punycode. */
+export function decodePunycodeLabel(input: string): string {
+  const output: number[] = []
+  const basicEnd = Math.max(0, input.lastIndexOf('-'))
+  for (let j = 0; j < basicEnd; j++) {
+    const code = input.charCodeAt(j)
+    if (code >= 0x80) throw new Error('not punycode')
+    output.push(code)
+  }
+  let n = INITIAL_N
+  let bias = INITIAL_BIAS
+  let i = 0
+  for (let index = basicEnd > 0 ? basicEnd + 1 : 0; index < input.length; ) {
+    const oldI = i
+    let w = 1
+    for (let k = BASE; ; k += BASE) {
+      if (index >= input.length) throw new Error('not punycode')
+      const digit = digitOf(input.charCodeAt(index++))
+      if (digit >= BASE) throw new Error('not punycode')
+      i += digit * w
+      const t = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias
+      if (digit < t) break
+      w *= BASE - t
+    }
+    const length = output.length + 1
+    bias = adapt(i - oldI, length, oldI === 0)
+    n += Math.floor(i / length)
+    i %= length
+    output.splice(i++, 0, n)
+  }
+  return String.fromCodePoint(...output)
+}
+
+/** A domain with each "xn--" label in Unicode. */
+export function domainToUnicode(domain: string): string {
+  return domain
+    .split('.')
+    .map((label) => {
+      if (!/^xn--/i.test(label)) return label
+      try {
+        return decodePunycodeLabel(label.slice(4).toLowerCase())
+      } catch {
+        return label
+      }
+    })
+    .join('.')
+}
+
+/** An e-mail address with its domain in Unicode, for display only. Null and empty pass through. */
+export function displayEmail<T extends string | null | undefined>(email: T): T {
+  if (!email) return email
+  const at = email.lastIndexOf('@')
+  if (at < 0 || !/xn--/i.test(email.slice(at + 1))) return email
+  return `${email.slice(0, at + 1)}${domainToUnicode(email.slice(at + 1))}` as T
+}

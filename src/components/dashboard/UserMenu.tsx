@@ -27,6 +27,7 @@ import {
   UserIcon,
   UsersIcon,
 } from '@/components/icons'
+import { displayEmail } from '@/lib/email/display'
 
 interface UserMenuProps {
   userName: string | null
@@ -220,8 +221,11 @@ export default function UserMenu({
           {accountInitial(userName, userEmail)}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block truncate text-[13px] leading-5 text-strong">
-            {userName?.trim() || userEmail || tNav('mitt_konto')}
+          {/* line-clamp, not truncate: a "..." cut makes Safari pop its own
+              box with the whole text. break-all lets one long address wrap,
+              so the clamp can hold it to a line. */}
+          <span className="line-clamp-1 break-all text-[13px] leading-5 text-strong">
+            {userName?.trim() || displayEmail(userEmail) || tNav('mitt_konto')}
           </span>
         </span>
         <ChevronUpDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground opacity-50 group-hover:opacity-100" />
@@ -239,10 +243,10 @@ export default function UserMenu({
             {(userName || userEmail) && (
               <div className="-mx-1 -mt-1 mb-1 border-b-hairline px-3.5 py-2.5">
                 {userName && (
-                  <p className="truncate text-[13px] font-medium text-foreground">{userName}</p>
+                  <p className="line-clamp-1 break-all text-[13px] font-medium text-foreground">{userName}</p>
                 )}
                 {userEmail && (
-                  <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
+                  <p className="line-clamp-1 break-all text-xs text-muted-foreground">{displayEmail(userEmail)}</p>
                 )}
               </div>
             )}

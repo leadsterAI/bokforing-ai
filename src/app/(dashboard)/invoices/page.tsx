@@ -1573,10 +1573,11 @@ export default function InvoicesPage() {
       {isLoading ? (
         <TableSkeleton
           rows={6}
+          className="@container"
           columns={[
             { bar: 'w-12' },
             { bar: 'w-48', cell: 'w-full' },
-            { bar: 'w-20', cell: 'hidden sm:table-cell', right: true },
+            { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell', right: true },
             { bar: 'w-20', right: true },
             { bar: 'w-16', right: true },
           ]}
@@ -1659,7 +1660,9 @@ export default function InvoicesPage() {
           />
         )
       ) : (
-        // @container: Status may wrap only where the table itself is narrow.
+        // @container: Status may wrap only where the table itself is narrow, and
+        // Förfaller shows from a 34rem table (beside both menus on an iPad the
+        // window passed sm with a ~354 px table, and Status was cut).
         <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
@@ -1680,7 +1683,7 @@ export default function InvoicesPage() {
                 />
                 <SortableTh
                   label={t(isQuotesList ? 'th_valid_until' : 'th_due')}
-                  className="hidden text-right sm:table-cell"
+                  className="hidden text-right @min-[34rem]:table-cell"
                   align="right"
                   direction={sort?.column === 'due' ? sort.direction : null}
                   onSort={() => updateSort('due')}
@@ -1763,7 +1766,7 @@ export default function InvoicesPage() {
                           </span>
                         </button>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden sm:table-cell')} />
+                      <td className={cn(TD_CLASS, 'hidden @min-[34rem]:table-cell')} />
                       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right font-medium tabular-nums rr-mask')}>
                         {totals
                           .map((total) =>
@@ -1883,7 +1886,7 @@ export default function InvoicesPage() {
                         </span>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground @min-[34rem]:table-cell')}>
                       {docType === 'quote'
                         ? invoice.valid_until
                           ? formatDate(invoice.valid_until)

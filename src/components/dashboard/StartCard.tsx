@@ -236,7 +236,9 @@ export function StartCard({
           <div
             key={i}
             aria-hidden="true"
-            className="absolute z-[2] flex items-center justify-center rounded-full border border-white/15 backdrop-blur-[3px] [&>svg]:h-[46%] [&>svg]:w-[46%]"
+            // Placed for a text column of 66 % (sm and up): below sm the
+            // text takes 80 % and the badges lay over the heading.
+            className="absolute z-[2] hidden items-center justify-center rounded-full border border-white/15 backdrop-blur-[3px] sm:flex [&>svg]:h-[46%] [&>svg]:w-[46%]"
             style={{ ...badge.style, backgroundColor: 'rgba(30, 36, 52, 0.55)' }}
           >
             {badge.icon}

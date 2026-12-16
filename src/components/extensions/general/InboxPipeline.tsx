@@ -28,7 +28,10 @@ export function InboxPipeline({
 }) {
   const t = useTranslations('inbox_workspace')
   return (
-    <div className="flex min-w-0 flex-1 overflow-hidden" role="tablist" aria-label={t('pipe_aria')}>
+    // On a phone five equal cells left each label ~17 px ("S..", "M.."):
+    // below sm the cells keep their words and the strip scrolls sideways,
+    // as Att bokföra's tabs do; from sm they share the width as before.
+    <div className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] sm:overflow-hidden" role="tablist" aria-label={t('pipe_aria')}>
       {INBOX_PIPE_STAGES.map((s) => {
         const on = active === s
         return (
@@ -40,11 +43,11 @@ export function InboxPipeline({
             title={t(`pipe_${s}_help`)}
             onClick={() => onSelect(s)}
             className={cn(
-              'flex h-10 min-w-0 flex-1 items-center justify-center gap-2 border-r-hairline px-2 text-xs transition-colors duration-150 last:border-r-0',
+              'flex h-10 flex-none items-center justify-center gap-2 whitespace-nowrap border-r-hairline px-3 text-xs transition-colors duration-150 last:border-r-0 sm:min-w-0 sm:flex-1 sm:px-2',
               on ? 'bg-secondary text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
             )}
           >
-            <span className="truncate">{t(`pipe_${s}`)}</span>
+            <span className="sm:truncate">{t(`pipe_${s}`)}</span>
             {AUTO.has(s) && <span className="text-xs text-muted-foreground">{t('pipe_auto')}</span>}
             <span
               className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}

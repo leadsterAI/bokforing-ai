@@ -243,52 +243,67 @@ export function BehandlingshistorikView({
       ) : (
         <Card>
           <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[760px]">
+            {/* A query container: the four columns need 760 px and scrolled
+                Detaljer out of view at 985 px beside both menus (925 px in 571).
+                Below a 52rem table Utförd av goes under the time, below 34rem
+                the details go under the event; from 52rem it is as before. */}
+            <div className="@container overflow-x-auto">
+              <table className="w-full text-sm @[52rem]:min-w-[760px]">
                 <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
                   <tr className="border-b text-left">
-                    <th className="px-4 py-2 w-40">{t('bh_col_time')}</th>
+                    <th className="px-4 py-2 w-44 @[52rem]:w-40">{t('bh_col_time')}</th>
                     <th className="px-4 py-2">{t('bh_col_event')}</th>
-                    <th className="px-4 py-2 w-56">{t('bh_col_actor')}</th>
-                    <th className="px-4 py-2">{t('bh_col_details')}</th>
+                    <th className="hidden px-4 py-2 w-56 @[52rem]:table-cell">{t('bh_col_actor')}</th>
+                    <th className="hidden px-4 py-2 @[34rem]:table-cell">{t('bh_col_details')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.rows.map(({ event: e, kind: rowKind }) => (
-                    <tr key={e.id} className="border-b last:border-0 align-top">
-                      <td className="px-4 py-2 tabular-nums whitespace-nowrap text-muted-foreground">
-                        {formatDateTime(e.occurred_at)}
-                      </td>
-                      <td className="px-4 py-2">
-                        <div>{e.event}</div>
-                        {e.object && (
-                          <div className="font-mono text-xs text-muted-foreground">{e.object}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground break-words">
-                        <div className="flex items-start gap-1.5">
-                          <ActorKindGlyph kind={rowKind} label={t(`bh_actor_kind_${rowKind}`)} />
-                          <div className="min-w-0">
-                            {e.actor.label}
-                            {e.verified && (
-                              <div className="mt-0.5 text-xs">
-                                {t('bh_verified_by_database')}: {e.verified.label}
-                              </div>
-                            )}
-                          </div>
+                  {filtered.rows.map(({ event: e, kind: rowKind }) => {
+                    const actor = (
+                      <div className="flex items-start gap-1.5">
+                        <ActorKindGlyph kind={rowKind} label={t(`bh_actor_kind_${rowKind}`)} />
+                        <div className="min-w-0">
+                          {e.actor.label}
+                          {e.verified && (
+                            <div className="mt-0.5 text-xs">
+                              {t('bh_verified_by_database')}: {e.verified.label}
+                            </div>
+                          )}
                         </div>
-                      </td>
-                      <td className="px-4 py-2">
-                        {e.details.length > 0 && (
-                          <ul className="space-y-0.5 text-xs text-muted-foreground">
-                            {e.details.map((d, i) => (
-                              <li key={i}>{d}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                      </div>
+                    )
+                    // A detail may be one long token (an agent's policy trace,
+                    // "direct-booking.6;assistant_sure=0.8;…"): it wraps
+                    // anywhere instead of holding the column open.
+                    const details = e.details.length > 0 && (
+                      <ul className="space-y-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {e.details.map((d, i) => (
+                          <li key={i}><DatesWhole text={d} /></li>
+                        ))}
+                      </ul>
+                    )
+                    return (
+                      <tr key={e.id} className="border-b last:border-0 align-top">
+                        <td className="px-4 py-2 text-muted-foreground">
+                          <div className="tabular-nums whitespace-nowrap">{formatDateTime(e.occurred_at)}</div>
+                          <div className="mt-1 break-words text-xs @[52rem]:hidden">{actor}</div>
+                        </td>
+                        <td className="px-4 py-2">
+                          <div>{e.event}</div>
+                          {e.object && (
+                            <div className="font-mono text-xs text-muted-foreground">{e.object}</div>
+                          )}
+                          {details && <div className="mt-1 @[34rem]:hidden">{details}</div>}
+                        </td>
+                        <td className="hidden px-4 py-2 text-muted-foreground break-words @[52rem]:table-cell">
+                          {actor}
+                        </td>
+                        <td className="hidden px-4 py-2 @[34rem]:table-cell">
+                          {details}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -297,4 +312,13 @@ export function BehandlingshistorikView({
       )}
     </div>
   )
+}
+
+/**
+ * A detail line with its dates kept whole: in a narrow Detaljer column
+ * "2026-01-01 till 2026-12-31" broke inside the second date at a hyphen.
+ */
+function DatesWhole({ text }: { text: string }) {
+  const parts = text.split(/(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)/)
+  return <>{parts.map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}</>
 }

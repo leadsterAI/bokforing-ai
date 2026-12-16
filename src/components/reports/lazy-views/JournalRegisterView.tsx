@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AccountNumber } from '@/components/ui/account-number'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ReportExportMenu } from '@/components/reports/ReportExportMenu'
 import {
   ReportEmptyState,
@@ -16,6 +17,10 @@ import {
 import { useReportPages } from '@/lib/hooks/use-report-pages'
 import { formatAmount, formatDate } from '@/lib/utils'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
+import { SOURCE_TYPE_LABELS_SV } from '@/lib/reports/source-type-labels'
+
+/** The verifikat's source in words ("Banktransaktion"), its code where it has none. */
+const sourceTypeLabel = (type: string) => (SOURCE_TYPE_LABELS_SV as Readonly<Record<string, string | undefined>>)[type] ?? type
 
 // --- Journal Register (Grundbok) ---
 
@@ -115,14 +120,19 @@ export default function JournalRegisterView({ periodId }: { periodId: string }) 
           <CardTitle>Grundbok (registreringsordning)</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto -mx-2 px-2"><table className="w-full text-sm tabular-nums min-w-[500px]">
+          {/* A query container, as Huvudbok: the cells keep 12 px between
+              them (dates ran into the descriptions, "2026-02-05Kundfaktura"),
+              amounts never wrap, descriptions wrap by whole words, and Typ
+              shows from a 48rem table in words, not its code. 985 px beside
+              both menus fits without scrolling (it was 639 px in 587). */}
+          <div className="@container overflow-x-auto -mx-2 px-2"><table className="w-full text-sm tabular-nums min-w-[500px] [&_th]:pr-3 [&_td]:pr-3 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0">
             <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:tracking-wider [&_th]:text-muted-foreground">
               <tr className="border-b text-left">
                 <th className="py-2 w-8"></th>
-                <th className="py-2 w-16">Ver.nr</th>
+                <th className="py-2 w-16 whitespace-nowrap">Ver.nr</th>
                 <th className="py-2 w-24">Datum</th>
                 <th className="py-2">Beskrivning</th>
-                <th className="py-2 w-24">Typ</th>
+                <th className="hidden py-2 @[48rem]:table-cell">Typ</th>
                 <th className="py-2 w-24 text-right">Debet</th>
                 <th className="py-2 w-24 text-right">Kredit</th>
               </tr>
@@ -145,31 +155,31 @@ export default function JournalRegisterView({ periodId }: { periodId: string }) 
                           <ChevronRightIcon className="h-4 w-4" />
                         )}
                       </td>
-                      <td className="py-2 font-mono text-xs">
+                      <td className="py-2 whitespace-nowrap font-mono text-xs">
                         {formatVoucher(entry)}
                       </td>
-                      <td className="py-2 date-figures">{formatDate(entry.date)}</td>
-                      <td className="py-2">
+                      <td className="py-2 whitespace-nowrap date-figures">{formatDate(entry.date)}</td>
+                      <td className={`py-2 ${WRAP_WHOLE_CLASS}`} lang="sv">
                         {entry.description}
                         {isReversed && (
                           <Badge variant="outline" className="ml-2 text-xs">Makulerad</Badge>
                         )}
                       </td>
-                      <td className="py-2 text-xs text-muted-foreground">{entry.source_type}</td>
-                      <td className="py-2 text-right tabular-nums">{formatAmount(entry.total_debit)}</td>
-                      <td className="py-2 text-right tabular-nums">{formatAmount(entry.total_credit)}</td>
+                      <td className="hidden py-2 text-xs text-muted-foreground @[48rem]:table-cell">{sourceTypeLabel(entry.source_type)}</td>
+                      <td className="py-2 whitespace-nowrap text-right tabular-nums">{formatAmount(entry.total_debit)}</td>
+                      <td className="py-2 whitespace-nowrap text-right tabular-nums">{formatAmount(entry.total_credit)}</td>
                     </tr>
                     {isExpanded && entry.lines.map((line, lineIndex) => (
                       <tr key={`${index}-${lineIndex}`} className="bg-muted/30 border-b last:border-0">
                         <td></td>
                         <td></td>
                         <td className="py-1"><AccountNumber number={line.account_number} name={line.account_name} size="sm" /></td>
-                        <td className="py-1 text-muted-foreground">{line.account_name}</td>
-                        <td></td>
-                        <td className="py-1 text-right">
+                        <td className={`py-1 text-muted-foreground ${WRAP_WHOLE_CLASS}`} lang="sv">{line.account_name}</td>
+                        <td className="hidden @[48rem]:table-cell"></td>
+                        <td className="py-1 whitespace-nowrap text-right">
                           {line.debit > 0 ? formatAmount(line.debit) : ''}
                         </td>
-                        <td className="py-1 text-right">
+                        <td className="py-1 whitespace-nowrap text-right">
                           {line.credit > 0 ? formatAmount(line.credit) : ''}
                         </td>
                       </tr>
@@ -180,9 +190,10 @@ export default function JournalRegisterView({ periodId }: { periodId: string }) 
             </tbody>
             <tfoot>
               <tr className="font-semibold border-t-2">
-                <td colSpan={5} className="py-2">Summa</td>
-                <td className="py-2 text-right">{formatAmount(totals.total_debit)}</td>
-                <td className="py-2 text-right">{formatAmount(totals.total_credit)}</td>
+                <td colSpan={4} className="py-2">Summa</td>
+                <td className="hidden @[48rem]:table-cell"></td>
+                <td className="py-2 whitespace-nowrap text-right">{formatAmount(totals.total_debit)}</td>
+                <td className="py-2 whitespace-nowrap text-right">{formatAmount(totals.total_credit)}</td>
               </tr>
             </tfoot>
           </table></div>

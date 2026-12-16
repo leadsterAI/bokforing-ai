@@ -28,6 +28,8 @@ import {
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { Switch } from '@/components/ui/switch'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { useToast } from '@/components/ui/use-toast'
@@ -82,6 +84,8 @@ interface MintedCode {
 
 export function WhatsAppLinkPanel() {
   const t = useTranslations('settings_whatsapp')
+  const tLaunch = useTranslations('launch')
+  const whatsAppClosed = useLaunchAvailability()?.whatsapp === false
   const { toast } = useToast()
   // Linking, unmuting and the default company are refused for a read-only member; revoking is not.
   const { canWrite, lockedTitle } = useViewerLock()
@@ -358,6 +362,10 @@ export function WhatsAppLinkPanel() {
                   : t('expires_hint')}
             </p>
           </div>
+        ) : whatsAppClosed ? (
+          // No WhatsApp number on this installation (lib/launch): the code
+          // could never be sent anywhere, so the note says what to do instead.
+          <LaunchNote>{tLaunch('whatsapp')}</LaunchNote>
         ) : (
           <Button type="button" loading={isMinting} disabled={!canWrite} title={lockedTitle} onClick={() => void startLinking()}>
             {t('connect_button')}

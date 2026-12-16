@@ -55,7 +55,7 @@ import { cn, formatCurrency, formatDate, formatDateTime } from '@/lib/utils'
 import { QUIET_LINK_CLASS, CHECKBOX_REVEAL_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { GoogleMark, MicrosoftMark } from '@/components/ui/provider-marks'
-import { StartCard } from '@/components/dashboard/StartCard'
+import { StartCard, type FloatBadgeName } from '@/components/dashboard/StartCard'
 import EditKonteringDialog from '@/components/extensions/general/EditKonteringDialog'
 import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
@@ -79,6 +79,7 @@ import type { WorkspaceComponentProps } from '@/lib/extensions/workspace-registr
 import type { AccountingMethod, InboxChannelContext, InvoiceExtractionResult, InboxItemSource } from '@/types'
 import { renderChannelParticipant } from '@/lib/documents/channel-context-notes'
 import { isUnderlagDivergent, itemStage, removalCanBePutBack } from '@/lib/documents/inbox-item-state'
+import { nothingRead } from '@/lib/inkorg/decision'
 import { selectInboxFields } from '@/lib/documents/inbox-field-visibility'
 import {
   inboxKindLabelKey,
@@ -189,6 +190,16 @@ function reportUploadFailure(report: {
 // when the server could not read the document row. Anything but 'anchored'
 // keeps the item out of the booked bucket.
 type UnderlagStatus = 'anchored' | 'unlinked' | 'unlinked_locked' | 'anchored_elsewhere' | 'unknown'
+
+/**
+ * Nothing has been read off the row, by the AI or by hand: the empty reading
+ * an upload gets where no model could read it (no AI provider here, a HEIC, a
+ * skipped reading). It came in but is not Tolkat. Rows still being read or
+ * whose reading failed are their own states.
+ */
+function isUnreadItem(item: Pick<InboxItem, 'status' | 'extracted_data'>): boolean {
+  return item.status !== 'processing' && item.status !== 'error' && nothingRead(item.extracted_data)
+}
 
 interface InboxItem {
   id: string
@@ -458,7 +469,19 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const tStart = useTranslations('start_cards')
   const tCommon = useTranslations('common')
   const tLaunch = useTranslations('launch')
-  const inboxMailClosed = useLaunchAvailability()?.inboxMail === false
+  const launchAvailability = useLaunchAvailability()
+  const inboxMailClosed = launchAvailability?.inboxMail === false
+  // The start card's channel badges promise ways in: only the ones this
+  // installation runs are drawn (all of them while the answer is unknown).
+  const cardBadges: FloatBadgeName[] | undefined = launchAvailability
+    ? [
+        ...(launchAvailability.inboxMail ? (['mail'] as const) : []),
+        ...(launchAvailability.gmail ? (['gmail'] as const) : []),
+        ...(launchAvailability.whatsapp ? (['whatsapp'] as const) : []),
+        'upload',
+        'camera',
+      ]
+    : undefined
   // Without an AI provider (lib/launch) the start card must not promise that
   // the amount is read off the underlag.
   const readingClosedForCard = useLaunchAvailability()?.documentReading === false
@@ -511,8 +534,14 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // ones stay visible.
   // 'missing' is the odd one out: it lists bank purchases, not inbox items, so
   // the list and both panes branch on it.
+  //
+  // 'parsed' is Tolkat's own list: the open rows something has been read off.
+  // A row nothing has read (no AI provider here, a HEIC, a skipped reading)
+  // came in but is not Tolkat; it stays under Inkommet until a field is
+  // filled in. 'todo' still holds both, and the flow bar marks it Inkommet
+  // while such a row waits, Tolkat otherwise.
   const [filter, setFilter] = useState<
-    'todo' | 'linked' | 'booked' | 'error' | 'all' | 'missing' | 'portal'
+    'todo' | 'parsed' | 'linked' | 'booked' | 'error' | 'all' | 'missing' | 'portal'
   >('todo')
   const [searchTerm, setSearchTerm] = useState('')
   // Bulk selection (useBulkSelection below). Items linked to a supplier
@@ -878,16 +907,23 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   // The flow bar over the same rows (UI v2 PR 7). Each cell is a status
   // filter the workspace already has; Tolkat counts items whose fields have
-  // been read, Arkiverat follows booking.
+  // been read (by the AI or by hand: an empty reading is not one), Arkiverat
+  // follows booking.
   const pipeCounts = useMemo(
     () => ({
       missing: portalPurchases.length + otherPurchases.length,
       incoming: items.length,
-      parsed: items.filter((it) => it.extracted_data && it.status !== 'processing' && it.status !== 'error').length,
+      parsed: items.filter((it) => it.extracted_data && it.status !== 'processing' && it.status !== 'error' && !nothingRead(it.extracted_data)).length,
       matched: statusCounts.linked + statusCounts.booked,
       booked: statusCounts.booked,
     }),
     [items, statusCounts, portalPurchases.length, otherPurchases.length],
+  )
+  // An open row nothing has read: the opening list ('todo') is then marked
+  // Inkommet, where that row stands.
+  const unreadWaiting = useMemo(
+    () => items.some((it) => isUnreadItem(it) && itemStage(it) !== 'booked'),
+    [items],
   )
   // Type names are capitalised nouns ("Beslut från Skatteverket"). Only the
   // first letter folds into the sentence: lowercasing the whole name took the
@@ -914,12 +950,16 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       : filter === 'all'
         ? 'incoming'
         : filter === 'todo'
-          ? 'parsed'
-          : filter === 'linked'
-            ? 'matched'
-            : filter === 'booked'
-              ? 'booked'
-              : null
+          ? unreadWaiting
+            ? 'incoming'
+            : 'parsed'
+          : filter === 'parsed'
+            ? 'parsed'
+            : filter === 'linked'
+              ? 'matched'
+              : filter === 'booked'
+                ? 'booked'
+                : null
   const selectPipeStage = (stage: InboxPipeStage) => {
     if (stage === 'missing') {
       // One list: the portal purchases lead, the rest follow.
@@ -927,7 +967,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       setSelectedId(null)
       return
     }
-    setFilter(stage === 'incoming' ? 'all' : stage === 'parsed' ? 'todo' : stage === 'matched' ? 'linked' : 'booked')
+    setFilter(stage === 'incoming' ? 'all' : stage === 'parsed' ? 'parsed' : stage === 'matched' ? 'linked' : 'booked')
     setSelectedPurchaseId(null)
   }
 
@@ -948,6 +988,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // Status filter. "todo" is the active inbox: everything except booked.
       const status = itemStage(item)
       if (filter === 'todo' && status === 'booked') return false
+      if (filter === 'parsed' && (status === 'booked' || isUnreadItem(item))) return false
       if (filter === 'linked' && status !== 'linked') return false
       if (filter === 'booked' && status !== 'booked') return false
       if (filter === 'error' && status !== 'error') return false
@@ -1846,12 +1887,16 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   {tCommon('clear_search')}
                 </Button>
               </div>
-            ) : filter === 'todo' || filter === 'missing' ? (
+            ) : filter === 'parsed' && unreadWaiting ? (
+              <p className="px-4 py-3 text-[13px] text-muted-foreground">
+                Inget är tolkat än. Det som väntar på dig ligger under Inkommet.
+              </p>
+            ) : filter === 'todo' || filter === 'parsed' || filter === 'missing' ? (
               <EmptyState
                 className="px-4"
                 tone="done"
                 icon={CheckIcon}
-                title={filter === 'todo' ? 'Inget att åtgärda; allt är bearbetat.' : 'Varje köp har sitt underlag.'}
+                title={filter === 'missing' ? 'Varje köp har sitt underlag.' : 'Inget att åtgärda; allt är bearbetat.'}
               />
             ) : (
               <p className="px-4 py-3 text-[13px] text-muted-foreground">
@@ -1977,6 +2022,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   layout="bleed-left"
                   dense
                   floatIcons
+                  floatBadges={cardBadges}
                   title={tStart('inbox_title')}
                   body={readingClosedForCard ? tLaunch('inbox_card') : tStart('inbox_body')}
                   primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}

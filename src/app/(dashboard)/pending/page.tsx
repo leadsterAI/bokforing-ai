@@ -2431,9 +2431,9 @@ export default function PendingOperationsPage() {
                           before and after the ones around it are approved. */}
                       <ProposalNumber op={op} />
                       {!runRow && rowTitle.type && (
-                        <span className="min-w-0 shrink-[100] truncate text-muted-foreground max-sm:hidden">{rowTitle.type}</span>
+                        <span className="min-w-0 shrink-[100] line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-muted-foreground max-sm:hidden">{rowTitle.type}</span>
                       )}
-                      <span className="min-w-0 truncate text-strong">{runRow?.title ?? rowTitle.name}</span>
+                      <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-strong">{runRow?.title ?? rowTitle.name}</span>
                     </span>
                     {rowLine && (
                       <span

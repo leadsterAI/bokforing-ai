@@ -833,6 +833,8 @@ export function ConnectionsSettingsContent() {
             logo: <WhatsAppMark size={28} />,
             name: t('whatsapp'),
             help: t('whatsapp_help'),
+            // No WhatsApp number here (lib/launch): the row says so, as Bank's does.
+            ...(launch?.whatsapp === false ? { state: tLaunch('row') } : {}),
             href: '/settings/whatsapp',
             connected: null,
           })}

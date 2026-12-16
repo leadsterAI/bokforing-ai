@@ -527,7 +527,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
               cockpitMode ? (
                 <div className="flex h-7.5 items-center gap-2 px-2">
                   <CompanyTile name={byraTeam?.name ?? ''} />
-                  <span data-ph-mask className="min-w-0 flex-1 truncate text-[13px] font-medium text-strong">
+                  <span data-ph-mask className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-[13px] font-medium text-strong">
                     {byraTeam?.name ?? ''}
                   </span>
                 </div>

@@ -142,3 +142,19 @@ describe('renderTitleMessage', () => {
     expect(readTitleMessage([])).toBeNull()
   })
 })
+
+describe('amounts in a rendered title', () => {
+  it('writes an amount and its currency the Swedish way', () => {
+    const title = stagedTitle('categorize_transaction')`Kategorisera: ${'Clas Ohlson 112'} ${-1295} ${'SEK'}`
+    expect(renderTitleMessage(stored(title).title_i18n, translator('sv'), 'sv')).toBe('Kategorisera: Clas Ohlson 112 −1 295 kr')
+    const ore = stagedTitle('categorize_transaction')`Kategorisera: ${'Telia'} ${-499.5} ${'SEK'}`
+    expect(renderTitleMessage(stored(ore).title_i18n, translator('sv'), 'sv')).toBe('Kategorisera: Telia −499,50 kr')
+    const euro = stagedTitle('categorize_transaction')`Kategorisera: ${'Hetzner'} ${-120} ${'EUR'}`
+    expect(renderTitleMessage(stored(euro).title_i18n, translator('sv'), 'sv')).toBe('Kategorisera: Hetzner −120 EUR')
+  })
+
+  it('formats a number placed before "kr" and leaves counts alone', () => {
+    const run = stagedTitle('book_salary_run')`Bokför lönekörning ${'december 2026'}: ${3} anställda, netto ${31234.5} kr`
+    expect(renderTitleMessage(stored(run).title_i18n, translator('sv'), 'sv')).toBe('Bokför lönekörning december 2026: 3 anställda, netto 31 234,50 kr')
+  })
+})

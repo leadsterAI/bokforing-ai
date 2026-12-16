@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/destructive-confirm-dialog'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useToast } from '@/components/ui/use-toast'
 import { useCompany } from '@/contexts/CompanyContext'
 import { useFormat } from '@/lib/hooks/use-format'
@@ -58,6 +60,8 @@ export function WhatsAppCompanyLinkPanel() {
 
 function CompanyLinkPanel() {
   const t = useTranslations('settings_whatsapp')
+  const tLaunch = useTranslations('launch')
+  const whatsAppClosed = useLaunchAvailability()?.whatsapp === false
   const { toast } = useToast()
   const { company } = useCompany()
   const { formatDateLong } = useFormat()
@@ -180,6 +184,9 @@ function CompanyLinkPanel() {
                 {t('company_new_link')}
               </Button>
             </div>
+          ) : whatsAppClosed ? (
+            // No WhatsApp number here (lib/launch): a link would lead nowhere.
+            <LaunchNote>{tLaunch('whatsapp_company')}</LaunchNote>
           ) : (
             <Button type="button" loading={isMinting} onClick={() => void createLink()}>
               {t('company_create_link')}

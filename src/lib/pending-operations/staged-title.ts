@@ -200,7 +200,34 @@ function render(message: StagedTitleMessage, t: TitleTranslator, locale: string,
   for (const [, index] of template.matchAll(PLACEHOLDER_RE)) {
     if (!(index in values)) return null
   }
+  writeAmounts(values, template)
   return t(message.key, values)
+}
+
+const RAW_NUMBER_RE = /^-?\d+(?:\.\d+)?$/
+const CURRENCY_CODE_RE = /^[A-Z]{3}$/
+const AMOUNT_FORMATS = {
+  whole: new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }),
+  ore: new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+}
+
+/**
+ * The staging doors write an amount as JavaScript prints it, beside its
+ * currency code ("Clas Ohlson 112 -1295 SEK", "netto 31234.5 kr"). A person
+ * reads money the Swedish way: "−1 295 kr", "31 234,50 kr". An amount is a
+ * raw number followed by a currency code, or placed right before "kr" in the
+ * template; counts, years and numbers stay as they are.
+ */
+function writeAmounts(values: Record<string, string>, template: string): void {
+  for (const [key, value] of Object.entries(values)) {
+    if (!RAW_NUMBER_RE.test(value)) continue
+    const next = values[String(Number(key) + 1)]
+    const beforeCode = next !== undefined && CURRENCY_CODE_RE.test(next) && template.includes(`{${key}} {${Number(key) + 1}}`)
+    if (!beforeCode && !template.includes(`{${key}} kr`)) continue
+    const amount = Number(value)
+    values[key] = (Number.isInteger(amount) ? AMOUNT_FORMATS.whole : AMOUNT_FORMATS.ore).format(amount)
+    if (beforeCode && next === 'SEK') values[String(Number(key) + 1)] = 'kr'
+  }
 }
 
 /**

@@ -40,6 +40,11 @@ interface StartCardProps {
   secondary?: StartCardAction
   /** Floating channel badges over the right half (Underlag). */
   floatIcons?: boolean
+  /**
+   * The channels this installation runs (lib/launch): a badge promises a way
+   * in, so one whose service is not here is left out. Default: all of them.
+   */
+  floatBadges?: readonly FloatBadgeName[]
   /** Tighter type for narrow containers (the inbox preview pane). */
   dense?: boolean
   onDismiss?: () => void
@@ -97,14 +102,18 @@ function badgeSvg(paths: string) {
   )
 }
 
-const FLOAT_BADGES: Array<{ style: CSSProperties; icon: ReactNode }> = [
+export type FloatBadgeName = 'mail' | 'gmail' | 'whatsapp' | 'upload' | 'camera'
+
+const FLOAT_BADGES: Array<{ name: FloatBadgeName; style: CSSProperties; icon: ReactNode }> = [
   {
+    name: 'mail',
     style: { right: '34%', top: '8%', width: 38, height: 38 },
     icon: badgeSvg(
       '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     ),
   },
   {
+    name: 'gmail',
     style: { right: '6%', top: '14%', width: 46, height: 46 },
     icon: (
       <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -123,6 +132,7 @@ const FLOAT_BADGES: Array<{ style: CSSProperties; icon: ReactNode }> = [
     ),
   },
   {
+    name: 'whatsapp',
     style: { right: '22%', top: '46%', width: 54, height: 54 },
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -134,18 +144,35 @@ const FLOAT_BADGES: Array<{ style: CSSProperties; icon: ReactNode }> = [
     ),
   },
   {
+    name: 'upload',
     style: { right: '5%', top: '64%', width: 42, height: 42 },
     icon: badgeSvg(
       '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
     ),
   },
   {
+    name: 'camera',
     style: { right: '26%', bottom: '-8%', width: 50, height: 50 },
     icon: badgeSvg(
       '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
     ),
   },
 ]
+
+// Upload and camera alone (no mail, Gmail or WhatsApp here) take the places of
+// Gmail and WhatsApp, so the pair keeps the card's diagonal instead of sitting
+// at its foot.
+const PAIR_PLACES: Partial<Record<FloatBadgeName, CSSProperties>> = {
+  upload: { right: '6%', top: '14%', width: 46, height: 46 },
+  camera: { right: '22%', top: '46%', width: 54, height: 54 },
+}
+
+function shownBadges(names: readonly FloatBadgeName[] | undefined) {
+  if (!names) return FLOAT_BADGES
+  const shown = FLOAT_BADGES.filter((b) => names.includes(b.name))
+  const pair = shown.length === 2 && shown.every((b) => PAIR_PLACES[b.name])
+  return pair ? shown.map((b) => ({ ...b, style: PAIR_PLACES[b.name] ?? b.style })) : shown
+}
 
 /**
  * The first-time state of a page that has nothing yet: the painted start card
@@ -166,6 +193,7 @@ export function StartCard({
   primary,
   secondary,
   floatIcons = false,
+  floatBadges,
   dense = false,
   onDismiss,
   dismissLabel,
@@ -237,9 +265,9 @@ export function StartCard({
       )}
 
       {floatIcons &&
-        FLOAT_BADGES.map((badge, i) => (
+        shownBadges(floatBadges).map((badge) => (
           <div
-            key={i}
+            key={badge.name}
             aria-hidden="true"
             // Placed for a text column of 66 %, which a card 32rem wide
             // gives: in a narrower card the text takes 80 % and the badges

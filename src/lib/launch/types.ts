@@ -41,4 +41,11 @@ export interface LaunchAvailability {
    * OpenAI-compatible endpoint). Without one, uploads are kept unread.
    */
   documentReading: boolean
+  /**
+   * Sending underlag over WhatsApp: a WhatsApp Business number on the Cloud
+   * API (WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID).
+   */
+  whatsapp: boolean
+  /** Reading a Gmail mailbox for underlag: a Google OAuth client (GOOGLE_MAIL_CLIENT_ID and _SECRET). */
+  gmail: boolean
 }

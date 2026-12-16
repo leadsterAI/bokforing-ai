@@ -1009,7 +1009,7 @@
   "settings_payments": {
     "title": "Stripe",
     "description": "Connect your company Stripe account and your Stripe transactions are imported into the transactions inbox, like a bank feed for your Stripe balance. Turn on payment links and the invoices you send also get a Stripe payment link.",
-    "not_configured": "The Stripe integration is not configured on this installation. Contact your administrator.",
+    "not_configured": "The Stripe connection isn't here yet. Until then, book Stripe's payouts when they show under Money\u00a0›\u00a0Bank rows.",
     "load_failed": "Could not load the Stripe status. Check your connection and try again.",
     "action_timeout": "The action took too long. Reload the page to see whether it went through.",
     "action_network": "Could not reach the server. Check your connection and try again.",
@@ -1057,7 +1057,7 @@
   "woocommerce": {
     "title": "WooCommerce",
     "description": "Connect your WooCommerce store to fetch paid orders and refunds into the transaction inbox, as a bank-style feed for the store. You book the rows from the inbox as usual.",
-    "not_configured": "The WooCommerce integration is not configured on this installation. Contact your administrator.",
+    "not_configured": "The WooCommerce connection isn't here yet. Until then, book the sales when the payouts show under Money\u00a0›\u00a0Bank rows.",
     "load_failed": "Could not read the WooCommerce status. Check your connection and try again.",
     "action_timeout": "The action took too long. Reload the page to see whether it went through.",
     "action_network": "No contact with the server. Check your connection and try again.",
@@ -1136,7 +1136,7 @@
   "shopify": {
     "title": "Shopify",
     "description": "Connect your Shopify store to fetch paid orders and refunds to the Orders page every night, with amounts, payment methods and VAT per rate. You book the orders from there.",
-    "not_configured": "The Shopify integration is not configured on this installation. Contact your administrator.",
+    "not_configured": "The Shopify connection isn't here yet. Until then, book the sales when the payouts show under Money\u00a0›\u00a0Bank rows.",
     "load_failed": "Could not read the Shopify status. Check your connection and try again.",
     "action_timeout": "The action took too long. Reload the page to see whether it went through.",
     "action_network": "No contact with the server. Check your connection and try again.",
@@ -1171,7 +1171,7 @@
   "zettle": {
     "title": "Zettle",
     "description": "Connect your Zettle account to fetch paid purchases and refunds to the Orders page every night, with amounts, payment method, per-rate VAT and line underlag. You book them from there.",
-    "not_configured": "The Zettle integration is not configured on this installation. Contact an administrator.",
+    "not_configured": "The Zettle connection isn't here yet. Until then, book the sales when the payouts show under Money\u00a0›\u00a0Bank rows.",
     "load_failed": "Could not read Zettle status. Check your connection and try again.",
     "action_timeout": "The action took too long. Reload the page to see if it went through.",
     "action_network": "No contact with the server. Check your connection and try again.",
@@ -11928,7 +11928,7 @@
     "ext_cloud_backup_last_sync_no_documents": "Latest copy was made without document files",
     "ext_cloud_backup_legal_note": "The {provider} copy is an extra backup. The legal archive (7 years under the Swedish Bookkeeping Act) remains in {appName}.",
     "ext_cloud_backup_loading": "Loading…",
-    "ext_cloud_backup_not_configured": "{provider} is not configured in this environment.",
+    "ext_cloud_backup_not_configured": "The {provider} connection isn't here yet. Until then, download a copy under Bookkeeping\u00a0›\u00a0Export.",
     "ext_cloud_backup_account_label": "Account",
     "ext_cloud_backup_last_sync_label": "Last sync",
     "ext_cloud_backup_never": "Never",
@@ -26923,6 +26923,8 @@
     "inbox_mail_short": "The inbox address isn't available here yet.",
     "support": "Support in the app isn't available here yet.",
     "document_reading": "Reading underlag automatically isn't available here yet. Fill in the fields yourself, link the underlag to a transaction or open it in the voucher editor.",
-    "inbox_card": "Snap or drop the file here and it is kept. Automatic reading isn't available here yet: you fill in the amount and account yourself."
+    "inbox_card": "Snap or drop the file here and it is kept. Automatic reading isn't available here yet: you fill in the amount and account yourself.",
+    "whatsapp": "The WhatsApp connection isn't here yet. Until then, take a photo of the receipt with your phone and upload it under Documents\u00a0›\u00a0Incoming.",
+    "whatsapp_company": "The WhatsApp connection isn't here yet. Until then, the person sends you the documents another way, and you upload them under Documents\u00a0›\u00a0Incoming."
   }
 }

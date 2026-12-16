@@ -371,6 +371,8 @@ function IntakeAddressRow() {
 
 function WhatsAppRow() {
   const t = useTranslations('inkorg')
+  const tLaunch = useTranslations('launch')
+  const whatsAppClosed = useLaunchAvailability()?.whatsapp === false
   const [linked, setLinked] = useState<{ linked: boolean; phoneMasked?: string } | null>(null)
 
   useEffect(() => {
@@ -389,6 +391,10 @@ function WhatsAppRow() {
       cancelled = true
     }
   }, [])
+
+  // No WhatsApp number here (lib/launch): the row says so instead of linking
+  // to a page whose Koppla can only fail. A number linked before stays open.
+  if (whatsAppClosed && !linked?.linked) return <MailboxRow door="whatsapp" detail={tLaunch('whatsapp')} />
 
   return (
     <MailboxRow

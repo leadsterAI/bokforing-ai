@@ -1009,7 +1009,7 @@
   "settings_payments": {
     "title": "Stripe",
     "description": "Koppla företagets Stripe-konto så hämtas dina Stripe-transaktioner till transaktionsinkorgen, som ett bankflöde för ditt Stripe-saldo. Slår du på betalningslänkar får fakturorna du skickar dessutom en Stripe-betalningslänk.",
-    "not_configured": "Stripe-integrationen är inte konfigurerad på den här installationen. Kontakta administratören.",
+    "not_configured": "Kopplingen till Stripe finns inte här än. Till dess bokför du utbetalningarna från Stripe när de syns under Pengar\u00a0›\u00a0Bankrader.",
     "load_failed": "Kunde inte läsa Stripe-statusen. Kontrollera din uppkoppling och försök igen.",
     "action_timeout": "Åtgärden tog för lång tid. Ladda om sidan för att se om den gick igenom.",
     "action_network": "Ingen kontakt med servern. Kontrollera din uppkoppling och försök igen.",
@@ -1057,7 +1057,7 @@
   "woocommerce": {
     "title": "WooCommerce",
     "description": "Koppla din WooCommerce-butik så hämtas betalda ordrar och återbetalningar till transaktionsinkorgen, som ett bankflöde för butiken. Du bokför raderna som vanligt från inkorgen.",
-    "not_configured": "WooCommerce-integrationen är inte konfigurerad på den här installationen. Kontakta administratören.",
+    "not_configured": "Kopplingen till WooCommerce finns inte här än. Till dess bokför du försäljningen när utbetalningarna syns under Pengar\u00a0›\u00a0Bankrader.",
     "load_failed": "Kunde inte läsa WooCommerce-statusen. Kontrollera din uppkoppling och försök igen.",
     "action_timeout": "Åtgärden tog för lång tid. Ladda om sidan för att se om den gick igenom.",
     "action_network": "Ingen kontakt med servern. Kontrollera din uppkoppling och försök igen.",
@@ -1136,7 +1136,7 @@
   "shopify": {
     "title": "Shopify",
     "description": "Koppla din Shopify-butik så hämtas betalda ordrar och återbetalningar till Ordersidan varje natt, med belopp, betalsätt och moms per sats. Du bokför ordrarna därifrån.",
-    "not_configured": "Shopify-integrationen är inte konfigurerad på den här installationen. Kontakta administratören.",
+    "not_configured": "Kopplingen till Shopify finns inte här än. Till dess bokför du försäljningen när utbetalningarna syns under Pengar\u00a0›\u00a0Bankrader.",
     "load_failed": "Kunde inte läsa Shopify-statusen. Kontrollera din uppkoppling och försök igen.",
     "action_timeout": "Åtgärden tog för lång tid. Ladda om sidan för att se om den gick igenom.",
     "action_network": "Ingen kontakt med servern. Kontrollera din uppkoppling och försök igen.",
@@ -1171,7 +1171,7 @@
   "zettle": {
     "title": "Zettle",
     "description": "Koppla ditt Zettle-konto så hämtas betalda köp och återbetalningar till Ordersidan varje natt, med belopp, betalsätt, moms per sats och radunderlag. Du bokför köpen därifrån.",
-    "not_configured": "Zettle-integrationen är inte konfigurerad på den här installationen. Kontakta administratören.",
+    "not_configured": "Kopplingen till Zettle finns inte här än. Till dess bokför du försäljningen när utbetalningarna syns under Pengar\u00a0›\u00a0Bankrader.",
     "load_failed": "Kunde inte läsa Zettle-statusen. Kontrollera din uppkoppling och försök igen.",
     "action_timeout": "Åtgärden tog för lång tid. Ladda om sidan för att se om den gick igenom.",
     "action_network": "Ingen kontakt med servern. Kontrollera din uppkoppling och försök igen.",
@@ -11928,7 +11928,7 @@
     "ext_cloud_backup_last_sync_no_documents": "Senaste kopian togs utan underlagsfiler",
     "ext_cloud_backup_legal_note": "Kopian i {provider} är en extra säkerhetskopia. Det lagliga arkivet (7 år enligt bokföringslagen) finns kvar i {appName}.",
     "ext_cloud_backup_loading": "Laddar…",
-    "ext_cloud_backup_not_configured": "{provider} är inte konfigurerat i den här miljön.",
+    "ext_cloud_backup_not_configured": "Kopplingen till {provider} finns inte här än. Till dess laddar du ner en kopia under Bokföring\u00a0›\u00a0Exportera.",
     "ext_cloud_backup_account_label": "Konto",
     "ext_cloud_backup_last_sync_label": "Senaste synk",
     "ext_cloud_backup_never": "Aldrig",
@@ -26923,6 +26923,8 @@
     "inbox_mail_short": "Inkorgsadressen finns inte här än.",
     "support": "Supporten i appen finns inte här än.",
     "document_reading": "Automatisk avläsning av underlag finns inte här än. Fyll i fälten själv, koppla underlaget till en transaktion eller öppna det i verifikatredigeraren.",
-    "inbox_card": "Fota eller släpp filen här, så sparas den. Automatisk avläsning finns inte här än: belopp och konto fyller du i själv."
+    "inbox_card": "Fota eller släpp filen här, så sparas den. Automatisk avläsning finns inte här än: belopp och konto fyller du i själv.",
+    "whatsapp": "Kopplingen till WhatsApp finns inte här än. Till dess fotar du kvittot med mobilen och laddar upp det under Dokument\u00a0›\u00a0Inkommande.",
+    "whatsapp_company": "Kopplingen till WhatsApp finns inte här än. Till dess skickar personen underlagen till dig på annat sätt, och du laddar upp dem under Dokument\u00a0›\u00a0Inkommande."
   }
 }

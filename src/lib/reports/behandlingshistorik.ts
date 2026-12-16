@@ -1,3 +1,4 @@
+import { displayEmail } from '@/lib/email/display'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { predicateDef } from '@/lib/arkiv/facts/predicates'
 import type { AuditLogEntry } from '@/types'
@@ -508,6 +509,15 @@ const SETTINGS_FIELDS: Record<string, string> = {
 }
 
 const SETTINGS_VALUE_LABELS: Record<string, Record<string, string>> = {
+  // chart_of_accounts.account_type, as the Kontoplan names them (written out in full).
+  account_type: {
+    asset: 'Tillgång',
+    liability: 'Skuld',
+    equity: 'Eget kapital',
+    revenue: 'Intäkt',
+    expense: 'Kostnad',
+    untaxed_reserves: 'Obeskattade reserver',
+  },
   // company_settings CHECK allows 'accrual' | 'cash'; 'invoice' is the legacy spelling.
   accounting_method: { accrual: 'Faktureringsmetoden', invoice: 'Faktureringsmetoden', cash: 'Kontantmetoden' },
   moms_period: { monthly: 'Månad', quarterly: 'Kvartal', yearly: 'Helår', none: 'Ingen' },
@@ -768,10 +778,32 @@ function fmtValue(value: unknown, key?: string): string {
     const entries = Object.entries(value as Record<string, unknown>)
     if (entries.length === 0) return '(tomt)'
     return truncate(
-      entries.map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', '),
+      entries.map(([k, v]) => `${k}: ${typeof v === 'string' ? v : nestedValue(v)}`).join(', '),
     )
   }
   return truncate(JSON.stringify(value))
+}
+
+// The payment details a settings map carries per currency
+// ({"SEK": {"bankgiro": "5566-7786"}}), named as on an invoice.
+const NESTED_KEY_LABELS: Record<string, string> = {
+  bankgiro: 'Bankgiro',
+  plusgiro: 'Plusgiro',
+  iban: 'IBAN',
+  bic: 'BIC',
+  clearing: 'Clearingnummer',
+  account_number: 'Kontonummer',
+}
+
+/** A value one level down, as words: "Bankgiro 5566-7786", never raw JSON. */
+function nestedValue(value: unknown): string {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const parts = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => `${NESTED_KEY_LABELS[k] ?? k} ${typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v)}`)
+    return parts.length > 0 ? parts.join(', ') : '(tomt)'
+  }
+  return JSON.stringify(value)
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -1403,7 +1435,7 @@ function accountAuditEvent(row: AuditLogEntry): RawBehandlingshistorikEvent | nu
     case 'INSERT': {
       const details: string[] = []
       const type = str(state?.account_type)
-      if (type) details.push(`Typ: ${type}`)
+      if (type) details.push(`Typ: ${fmtValue(type, 'account_type')}`)
       const vat = str(state?.default_vat_code)
       if (vat) details.push(`Momskod: ${vat}`)
       return auditEvent(row, { category: 'kontoplan', code: 'account.created', event: 'Konto tillagt', object, details })
@@ -2098,8 +2130,17 @@ const MAIL_REVOCATION_LABELS: Record<string, string> = {
 
 function genericAuditEvent(
   row: AuditLogEntry,
-  opts: { category: BehandlingshistorikCategory; codePrefix: string; noun: string; fields: Record<string, string>; objectKeys: string[] },
+  opts: {
+    category: BehandlingshistorikCategory
+    codePrefix: string
+    noun: string
+    /** An ett-word (ett bankkonto): skapat, ändrat, borttaget. */
+    neuter?: boolean
+    fields: Record<string, string>
+    objectKeys: string[]
+  },
 ): RawBehandlingshistorikEvent | null {
+  const [created, changed, removed] = opts.neuter ? ['skapat', 'ändrat', 'borttaget'] : ['skapad', 'ändrad', 'borttagen']
   const state = row.new_state ?? row.old_state
   let object: string | null = null
   for (const key of opts.objectKeys) {
@@ -2110,14 +2151,14 @@ function genericAuditEvent(
   }
   switch (row.action) {
     case 'INSERT':
-      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.created`, event: `${opts.noun} skapad`, object })
+      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.created`, event: `${opts.noun} ${created}`, object })
     case 'UPDATE': {
       const { lines } = diffFields(row.old_state, row.new_state, opts.fields)
       if (lines.length === 0) return null
-      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.updated`, event: `${opts.noun} ändrad`, object, details: lines })
+      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.updated`, event: `${opts.noun} ${changed}`, object, details: lines })
     }
     case 'DELETE':
-      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.deleted`, event: `${opts.noun} borttagen`, object })
+      return auditEvent(row, { category: opts.category, code: `${opts.codePrefix}.deleted`, event: `${opts.noun} ${removed}`, object })
     default:
       return null
   }
@@ -2381,6 +2422,7 @@ export function auditRowToEvent(
         category: 'installningar',
         codePrefix: 'dimension_value',
         noun: 'Dimensionsvärde',
+        neuter: true,
         fields: DIMENSION_FIELDS,
         objectKeys: ['code', 'name'],
       })
@@ -2409,14 +2451,19 @@ export function auditRowToEvent(
         object: str(row.old_state?.file_name),
       })
     // Behandlingsregler (BFNAR 2013:2 p. 9.9 / 9.16 second paragraph).
-    case 'mapping_rules':
-      return genericAuditEvent(row, {
+    case 'mapping_rules': {
+      const event = genericAuditEvent(row, {
         category: 'installningar',
         codePrefix: 'mapping_rule',
         noun: 'Konteringsregel',
         fields: MAPPING_RULE_FIELDS,
         objectKeys: ['rule_name'],
       })
+      // A rule learned from a booking is stored as "Learned: <motpart>"
+      // (mapping-engine); this report is Swedish.
+      if (event?.object?.startsWith('Learned: ')) event.object = `Inlärd: ${event.object.slice('Learned: '.length)}`
+      return event
+    }
     case 'categorization_templates':
       return genericAuditEvent(row, {
         category: 'installningar',
@@ -2451,6 +2498,7 @@ export function auditRowToEvent(
         category: 'installningar',
         codePrefix: 'cash_account',
         noun: 'Bankkonto',
+        neuter: true,
         fields: CASH_ACCOUNT_FIELDS,
         objectKeys: ['name', 'ledger_account'],
       })
@@ -2459,10 +2507,11 @@ export function auditRowToEvent(
         category: 'installningar',
         codePrefix: 'invoice_payee_default',
         noun: 'Standardkonto för kundfakturor',
+        neuter: true,
         fields: INVOICE_PAYEE_DEFAULT_FIELDS,
-        // Both keys on every action: a created or deleted default must name
-        // the account, not just the currency.
-        objectKeys: ['currency', 'cash_account_id'],
+        // The currency only: cash_account_id is an id no person can read (it
+        // printed "SEK 939d1f27-..."); the account is the default's own field.
+        objectKeys: ['currency'],
       })
     case 'salary_payroll_config':
       return payrollConfigAuditEvent(row)
@@ -3957,9 +4006,13 @@ async function fetchCollectionDecisions(
   )
 }
 
-/** The label a person goes by in these reports: the e-mail, else the full name. */
+/**
+ * The label a person goes by in these reports: the e-mail, else the full name.
+ * The address as typed: the auth server keeps an internationalised domain in
+ * ASCII (test@xn--bokfring-q4a.ai for test@bokföring.ai).
+ */
 function personLabel(row: { email: string | null; full_name: string | null }): string | null {
-  return row.email || row.full_name || null
+  return displayEmail(row.email) || row.full_name || null
 }
 
 /**

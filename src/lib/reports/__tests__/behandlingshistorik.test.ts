@@ -572,7 +572,7 @@ describe('auditRowToEvent: system changes', () => {
       auditRow({ table_name: 'chart_of_accounts', action: 'INSERT', new_state: { account_number: '6540', account_name: 'IT-tjänster', account_type: 'expense', default_vat_code: '25' } }),
     )!
     expect(ins).toMatchObject({ category: 'kontoplan', code: 'account.created', object: '6540 IT-tjänster' })
-    expect(ins.details).toEqual(['Typ: expense', 'Momskod: 25'])
+    expect(ins.details).toEqual(['Typ: Kostnad', 'Momskod: 25'])
 
     const upd = auditRowToEvent(
       auditRow({

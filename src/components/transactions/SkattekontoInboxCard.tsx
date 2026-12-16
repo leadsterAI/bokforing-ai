@@ -132,7 +132,7 @@ export default function SkattekontoInboxCard({
           this row and the ones below never got it. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
         <span className="row-collapsible flex min-w-0 items-center gap-2">
-          <span className="truncate">{row.transaktionstext}</span>
+          <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{row.transaktionstext}</span>
           {matchSuggestion && (
             <Badge variant="warning" className="h-4 shrink-0 gap-1 px-1.5 py-0 text-xs">
               <ExclamationCircleIcon className="h-3 w-3" />
@@ -154,7 +154,7 @@ export default function SkattekontoInboxCard({
             disabled={!canWrite || processing}
             title={lockedTitle}
           >
-            <span className="truncate">{suggestionLabel ?? t('category_pick')}</span>
+            <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{suggestionLabel ?? t('category_pick')}</span>
           </button>
         </td>
       )}

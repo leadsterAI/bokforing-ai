@@ -473,7 +473,7 @@ export default function TransactionInboxCard({
             painting over the Belopp column. */}
         <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
           <span className="row-collapsible flex min-w-0 items-center gap-2">
-            <span className="truncate">{bankRowTitle(transaction)}</span>
+            <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{bankRowTitle(transaction)}</span>
             {/* Derived, beside the bank's text: whose giro the row shows. */}
             {giroCounterparty && (
               <span
@@ -554,7 +554,7 @@ export default function TransactionInboxCard({
                   : undefined)
               }
             >
-              <span className="truncate">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
+              <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
             </button>
           </td>
         )}

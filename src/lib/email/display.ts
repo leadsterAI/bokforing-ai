@@ -87,3 +87,14 @@ export function displayEmail<T extends string | null | undefined>(email: T): T {
   if (at < 0 || !/xn--/i.test(email.slice(at + 1))) return email
   return `${email.slice(0, at + 1)}${domainToUnicode(email.slice(at + 1))}` as T
 }
+
+/**
+ * Every address inside a sentence ("Claude åt test-4@xn--…", a report's
+ * actor or detail line) with its domain as typed. Words around it are kept.
+ */
+export function displayEmailsIn<T extends string | null | undefined>(text: T): T {
+  if (!text || !/xn--/i.test(text)) return text
+  return text.replace(/@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, (whole, domain: string) =>
+    /xn--/i.test(domain) ? `@${domainToUnicode(domain)}` : whole,
+  ) as T
+}

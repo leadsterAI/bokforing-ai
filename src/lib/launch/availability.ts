@@ -33,5 +33,9 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     mail,
     inboxMail: !!env.RESEND_INBOUND_DOMAIN,
     documentReading: getAiStatus().configured,
+    // The same tests the channels make before they call out (whatsapp-inbox
+    // whatsAppConfigured, mail isGoogleMailConfigured).
+    whatsapp: !!(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
+    gmail: !!(env.GOOGLE_MAIL_CLIENT_ID && env.GOOGLE_MAIL_CLIENT_SECRET),
   }
 }

@@ -25,12 +25,13 @@ function staged(withMessage: boolean): ProposalTitleSource {
 }
 
 describe('the proposal title in the queue', () => {
+  // The amount reads as money everywhere in the app (sv-SE), whatever the language.
   it('reads in English for an English viewer', () => {
-    expect(read(staged(true), 'en')).toBe('Categorize: Kontorsvaruhuset -245 SEK')
+    expect(read(staged(true), 'en')).toBe('Categorize: Kontorsvaruhuset −245 kr')
   })
 
-  it('reads exactly as stored for a Swedish viewer', () => {
-    expect(read(staged(true), 'sv')).toBe('Kategorisera: Kontorsvaruhuset -245 SEK')
+  it('reads as stored, with the amount written the Swedish way, for a Swedish viewer', () => {
+    expect(read(staged(true), 'sv')).toBe('Kategorisera: Kontorsvaruhuset −245 kr')
   })
 
   it('shows the stored title of a row staged before the message existed', () => {

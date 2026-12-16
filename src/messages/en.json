@@ -863,7 +863,7 @@
     "needs_reconnect": "Needs reconnecting before it can be read.",
     "needs_reconnect_scope": "Read access is missing. Reconnect and tick the Gmail box at Google.",
     "needs_reconnect_ended": "Access has ended at Google. Reconnect to continue.",
-    "not_configured": "Gmail is not configured in this installation.",
+    "not_configured": "The Gmail connection isn't here yet. Until then, upload receipts and invoices from your email under Documents\u00a0›\u00a0Incoming.",
     "connect_closed": "Gmail cannot be connected for this company yet.",
     "request_access": "Email us and we will open Gmail for you.",
     "request_access_action": "Email us",

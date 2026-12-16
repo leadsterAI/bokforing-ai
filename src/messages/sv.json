@@ -863,7 +863,7 @@
     "needs_reconnect": "Behöver kopplas igen innan den kan läsas.",
     "needs_reconnect_scope": "Läsbehörigheten saknas. Koppla igen och kryssa i rutan för Gmail hos Google.",
     "needs_reconnect_ended": "Åtkomsten har upphört hos Google. Koppla igen för att fortsätta.",
-    "not_configured": "Gmail är inte konfigurerat i den här installationen.",
+    "not_configured": "Kopplingen till Gmail finns inte här än. Till dess laddar du upp kvitton och fakturor från mejlen under Dokument\u00a0›\u00a0Inkommande.",
     "connect_closed": "Gmail kan inte kopplas till det här företaget än.",
     "request_access": "Mejla oss så öppnar vi Gmail för er.",
     "request_access_action": "Mejla oss",

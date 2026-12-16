@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/use-toast'
 import { copyToClipboard } from '@/lib/browser/copy-to-clipboard'
 import { tagInboxAddress } from '@/lib/documents/inbox-address'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * The address suppliers mail invoices to, in the Leverantörsfakturor top bar.
@@ -25,8 +26,12 @@ export function SupplierInboxAddress() {
   const t = useTranslations('supplier_invoices')
   const { toast } = useToast()
   const [address, setAddress] = useState<string | null>(null)
+  // No inbound mail domain on this installation (lib/launch): no address to
+  // read, so no 503 to ask for.
+  const closed = useLaunchAvailability()?.inboxMail === false
 
   useEffect(() => {
+    if (closed) return
     let cancelled = false
     fetch('/api/extensions/ext/invoice-inbox/inbox/address')
       .then((res) => (res.ok ? res.json() : null))
@@ -38,7 +43,7 @@ export function SupplierInboxAddress() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [closed])
 
   if (!address) return null
   const shown = address

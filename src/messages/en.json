@@ -9954,6 +9954,7 @@
     "underlag_preview_unsupported": "This file type cannot be shown here.",
     "underlag_caption_self_billed": "Bokföring.ai creates the self-billing invoice and archives it as the underlag on the voucher.",
     "underlag_drop_prompt": "Drop the invoice here and we fill it in for you",
+    "underlag_drop_prompt_unread": "Drop the invoice here and it is kept as underlag",
     "underlag_uploading": "Uploading…",
     "underlag_processing": "Reading…",
     "underlag_read_failed": "The document could not be read.",

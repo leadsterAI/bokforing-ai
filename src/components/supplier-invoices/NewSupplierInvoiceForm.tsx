@@ -126,6 +126,7 @@ import { CURRENCIES } from '@/types'
 import type { Supplier, InvoiceExtractionResult } from '@/types'
 import { todayIsoStockholm, invoiceDueDate } from '@/lib/dates/iso'
 import { isIsoDateShaped } from '@/lib/invariants/iso-date'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 // The form's line/field shapes live in lib/supplier-invoices/form-payload.ts
 // next to the payload builder they feed, pinned there by parity tests.
@@ -265,6 +266,8 @@ export default function NewSupplierInvoiceForm({
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
   const t = useTranslations('supplier_invoice_editor')
+  // Without an AI provider (lib/launch) nothing reads the dropped invoice.
+  const readingClosed = useLaunchAvailability()?.documentReading === false
   // Loads the BAS chart chunk after mount and re-renders once names and
   // descriptions for non-hardcoded accounts are available.
   useBasReference()
@@ -327,7 +330,10 @@ export default function NewSupplierInvoiceForm({
       fiscalYearStart: fiscalYearStartOf(invoiceDate),
       fiscalYearEnd: fiscalYearOf(invoiceDate)?.period_end ?? null,
     })
-  const underlagRoute = underlagUploadRoute({ hasAiCapability: useCapability(CAPABILITY.ai) })
+  // The reading path needs a provider too, not only the capability: without
+  // one the file goes to the plain upload instead of waiting on a reading.
+  const hasAiForUnderlag = useCapability(CAPABILITY.ai)
+  const underlagRoute = underlagUploadRoute({ hasAiCapability: hasAiForUnderlag && !readingClosed })
 
   const [defaultDims, setDefaultDims] = useState<Record<string, string>>({})
   // The invoice-level tags start as the supplier's default (accounted#144)
@@ -2298,7 +2304,7 @@ export default function NewSupplierInvoiceForm({
                     if (file) void handleUnderlagFile(file)
                   }}
                 >
-                  {t('underlag_drop_prompt')}
+                  {readingClosed ? t('underlag_drop_prompt_unread') : t('underlag_drop_prompt')}
                 </button>
                 <input
                   ref={underlagInputRef}

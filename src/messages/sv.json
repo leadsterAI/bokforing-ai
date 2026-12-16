@@ -9954,6 +9954,7 @@
     "underlag_preview_unsupported": "Filtypen kan inte visas här.",
     "underlag_caption_self_billed": "Självfakturan skapas av Bokföring.ai och arkiveras som underlag på verifikationen.",
     "underlag_drop_prompt": "Släpp fakturan här så fyller vi i den åt dig",
+    "underlag_drop_prompt_unread": "Släpp fakturan här så sparas den som underlag",
     "underlag_uploading": "Laddar upp…",
     "underlag_processing": "Tolkar…",
     "underlag_read_failed": "Underlaget kunde inte läsas.",

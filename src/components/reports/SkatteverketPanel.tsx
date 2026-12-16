@@ -248,6 +248,11 @@ function SkatteverketPanelInner({
   }, [])
 
   const fetchStatus = useCallback(async () => {
+    // Without the connection (lib/launch) the route only answers 503: no read.
+    if (launchClosed) {
+      setLoading(false)
+      return
+    }
     try {
       const res = await fetch('/api/extensions/ext/skatteverket/status')
       if (res.ok) {
@@ -259,7 +264,7 @@ function SkatteverketPanelInner({
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [launchClosed])
 
   useEffect(() => {
     fetchStatus()
@@ -637,7 +642,7 @@ function SkatteverketPanelInner({
   // on the period string: a fresh fiscalYearEnd object must not refetch.
   const storedStatePeriod = getRedovisningsperiod()
   useEffect(() => {
-    if (!hasSkvCapability) return
+    if (!hasSkvCapability || launchClosed) return
     let ignore = false
     fetch(`/api/extensions/ext/skatteverket/declaration/signing?redovisningsperiod=${storedStatePeriod}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -655,7 +660,7 @@ function SkatteverketPanelInner({
     return () => {
       ignore = true
     }
-  }, [hasSkvCapability, storedStatePeriod, tSigning])
+  }, [hasSkvCapability, launchClosed, storedStatePeriod, tSigning])
 
   const handleDeleteDraft = async () => {
     setActionLoading('delete')

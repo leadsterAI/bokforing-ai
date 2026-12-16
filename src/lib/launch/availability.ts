@@ -3,6 +3,7 @@ import { hasOwnEnableBankingCredentials, hasOwnSkatteverketCredentials } from '@
 import { isSelfHosted } from '@/lib/env/public-flags'
 import { getPeppolTransportAvailability } from '@/lib/invoices/peppol-transport'
 import { getEmailService } from '@/lib/email/service'
+import { getAiStatus } from '@/lib/ai/config'
 import type { LaunchAvailability } from './types'
 
 type Env = Record<string, string | undefined>
@@ -31,5 +32,6 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     },
     mail,
     inboxMail: !!env.RESEND_INBOUND_DOMAIN,
+    documentReading: getAiStatus().configured,
   }
 }

@@ -459,6 +459,9 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const tCommon = useTranslations('common')
   const tLaunch = useTranslations('launch')
   const inboxMailClosed = useLaunchAvailability()?.inboxMail === false
+  // Without an AI provider (lib/launch) the start card must not promise that
+  // the amount is read off the underlag.
+  const readingClosedForCard = useLaunchAvailability()?.documentReading === false
   const locale = useLocale()
   const companyContext = useCompanyOptional()
   const companyId = companyContext?.company?.id ?? null
@@ -1817,7 +1820,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                     layout="bleed-left"
                     dense
                     title={tStart('inbox_title')}
-                    body={tStart('inbox_body')}
+                    body={readingClosedForCard ? tLaunch('inbox_card') : tStart('inbox_body')}
                     primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                     onDismiss={handleDismissOnboarding}
                     dismissLabel={tStart('inbox_dismiss')}
@@ -1975,7 +1978,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   dense
                   floatIcons
                   title={tStart('inbox_title')}
-                  body={tStart('inbox_body')}
+                  body={readingClosedForCard ? tLaunch('inbox_card') : tStart('inbox_body')}
                   primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                   onDismiss={handleDismissOnboarding}
                   dismissLabel={tStart('inbox_dismiss')}
@@ -2976,7 +2979,11 @@ function FieldsRail({
 }) {
   const { toast } = useToast()
   const tArkivRail = useTranslations('arkiv')
+  const tLaunchDetail = useTranslations('launch')
   const hasAi = useCapability(CAPABILITY.ai)
+  // No AI provider on this installation (lib/launch): nothing reads the
+  // underlag, so no re-run is offered and the hint says what to do instead.
+  const readingClosed = useLaunchAvailability()?.documentReading === false
   const { appName } = useBranding()
   const data = item.extracted_data
   const resolvedKind = resolveInboxKind(item)
@@ -3323,7 +3330,7 @@ function FieldsRail({
           and unsliceable PDFs, not just page count anymore. */}
       {item.extraction_skipped && !isResolved && (
         <div className="border-b bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
-          {t('skipped_hint')}
+          {readingClosed ? tLaunchDetail('document_reading') : t('skipped_hint')}
         </div>
       )}
 
@@ -3349,6 +3356,7 @@ function FieldsRail({
         !isResolved &&
         !item.error_message &&
         hasAi &&
+        !readingClosed &&
         !!item.document_id &&
         !hasAnyExtractedField(data) &&
         docMime !== 'image/heic' &&

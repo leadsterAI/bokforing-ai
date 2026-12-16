@@ -26850,6 +26850,8 @@
     "mail_invoice": "E-postutskick finns inte här än. Till dess laddar du ner pdf:en, skickar den själv och väljer Markera som skickad.",
     "inbox_mail": "Bolagets inkorgsadress finns inte här än. Till dess laddar du upp kvitton och fakturor här.",
     "inbox_mail_short": "Inkorgsadressen finns inte här än.",
-    "support": "Supporten i appen finns inte här än."
+    "support": "Supporten i appen finns inte här än.",
+    "document_reading": "Automatisk avläsning av underlag finns inte här än. Fyll i fälten själv, koppla underlaget till en transaktion eller öppna det i verifikatredigeraren.",
+    "inbox_card": "Fota eller släpp filen här, så sparas den. Automatisk avläsning finns inte här än: belopp och konto fyller du i själv."
   }
 }

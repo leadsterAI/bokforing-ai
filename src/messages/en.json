@@ -26850,6 +26850,8 @@
     "mail_invoice": "Sending by email isn't available here yet. Until then, download the PDF, send it yourself and choose Mark as sent.",
     "inbox_mail": "The company's inbox address isn't available here yet. Until then, upload receipts and invoices here.",
     "inbox_mail_short": "The inbox address isn't available here yet.",
-    "support": "Support in the app isn't available here yet."
+    "support": "Support in the app isn't available here yet.",
+    "document_reading": "Reading underlag automatically isn't available here yet. Fill in the fields yourself, link the underlag to a transaction or open it in the voucher editor.",
+    "inbox_card": "Snap or drop the file here and it is kept. Automatic reading isn't available here yet: you fill in the amount and account yourself."
   }
 }

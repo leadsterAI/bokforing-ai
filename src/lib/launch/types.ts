@@ -35,4 +35,10 @@ export interface LaunchAvailability {
    * underlag): an inbound mail domain, RESEND_INBOUND_DOMAIN.
    */
   inboxMail: boolean
+  /**
+   * Reading underlag automatically (amount, supplier, VAT off a receipt or an
+   * invoice): an AI provider (lib/ai/config, ANTHROPIC_API_KEY, Bedrock or an
+   * OpenAI-compatible endpoint). Without one, uploads are kept unread.
+   */
+  documentReading: boolean
 }

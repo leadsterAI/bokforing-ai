@@ -1,18 +1,14 @@
 import { useState } from 'react'
-import { Link, Container, GhostButton, WindowBar, DarkCta, BRAND, appLink, FinalCta, Painting, GitHubMark, Pil } from '../ui'
+import { Link, Container, GhostButton, WindowBar, DarkCta, SectionHead, BRAND, appLink, FinalCta, Painting, GitHubMark, Pil } from '../ui'
 import { SOURCE_REPO } from '../brand-core'
 
 /* ------------------------------------------------------------------ */
 /* Local helpers                                                        */
 /* ------------------------------------------------------------------ */
 
+/** A section head with no eyebrow, as theirs on this page: the sentence beside the title from 900 px. */
 function Head({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="grid items-end gap-5 md:grid-cols-[1.15fr_1fr] md:gap-16">
-      <h2 className="serif max-w-[20ch] h-headline">{title}</h2>
-      <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">{text}</p>
-    </div>
-  )
+  return <SectionHead title={title} side={text} />
 }
 
 function Tick() {

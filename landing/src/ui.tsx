@@ -291,13 +291,13 @@ export function Section({
  * A section's head as theirs: eyebrow and H2 on the left, a muted line and a link on the right
  * (side by side from 900 px, aligned at the bottom; stacked below).
  */
-export function SectionHead({ eyebrow, title, id, side, link }: { eyebrow: string; title: string; id?: string; side?: string; link?: [string, string] }) {
+export function SectionHead({ eyebrow, title, id, side, link }: { eyebrow?: string; title: string; id?: string; side?: string; link?: [string, string] }) {
   const split = Boolean(side || link)
   return (
     <div className={split ? 'min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16' : ''}>
       <div>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 id={id} className="serif mt-3.5 max-w-[20ch] h-headline">{title}</h2>
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <h2 id={id} className={`serif max-w-[20ch] h-headline ${eyebrow ? 'mt-3.5' : ''}`}>{title}</h2>
       </div>
       {split && (
         <div className="mt-5 min-[900px]:mt-0">
@@ -426,15 +426,18 @@ export function Faq({ q, children }: { q: string; children: React.ReactNode }) {
 export function DarkCta({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
   return (
     <section data-section-theme="dark" className="bg-ink text-paper">
+      {/* As theirs: the heading's own width up to 64ch, so a one-line title stays on one line from a tablet. */}
       <div className="fade-up site-container py-28 text-center lg:py-36">
-        <h2 className="serif mx-auto max-w-[20ch] h-headline">{title}</h2>
-        {text && <p className="mx-auto mt-5 max-w-[46ch] text-[18px] leading-[1.55] text-[#b8b4ab]">{text}</p>}
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          {children ?? (
-            <a href={appLink('/register')} className="press ring-ui inline-flex h-11 items-center rounded-md bg-[rgb(250_250_250/0.94)] px-5 text-[14px] font-medium text-[#161618] transition hover:bg-white">
-              Kom igång gratis
-            </a>
-          )}
+        <div className="mx-auto max-w-[64ch]">
+          <h2 className="serif h-headline">{title}</h2>
+          {text && <p className="mx-auto mt-7 max-w-[52ch] text-[18px] leading-[1.6] text-panel-muted">{text}</p>}
+          <div className="mt-10 flex flex-wrap justify-center gap-3">
+            {children ?? (
+              <a href={appLink('/register')} className="press ring-ui inline-flex h-11 items-center rounded-md bg-[rgb(250_250_250/0.94)] px-5 text-[14px] font-medium text-[#161618] transition hover:bg-white">
+                Kom igång gratis
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </section>

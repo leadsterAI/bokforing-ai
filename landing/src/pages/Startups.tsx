@@ -1,4 +1,4 @@
-import { Link, Container, Eyebrow, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, MailIcon, Pil } from '../ui'
+import { Link, Container, SectionHead, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, MailIcon } from '../ui'
 import { Glyph, type GlyphName } from '../glyphs'
 import { CountUp } from './motion'
 import { ContactForm, Chevron } from './contact'
@@ -8,36 +8,6 @@ import '../styles/pages-motion.css'
 /* Local helpers                                                        */
 /* ------------------------------------------------------------------ */
 
-function Head({
-  eyebrow,
-  title,
-  text,
-  link,
-}: {
-  eyebrow: string
-  title: string
-  text?: string
-  link?: { href: string; label: string }
-}) {
-  return (
-    <div className={text ? 'grid items-end gap-6 md:grid-cols-[1.15fr_1fr] md:gap-16' : ''}>
-      <div>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="serif mt-4 max-w-[20ch] h-headline">{title}</h2>
-      </div>
-      {text && (
-        <div>
-          <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">{text}</p>
-          {link && (
-            <Link href={link.href} className="tap mt-3.5 inline-block text-[15.5px] font-medium text-ink underline decoration-[rgb(26_20_16/0.1)] underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
-              {link.label} <Pil />
-            </Link>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
 
 function Block({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
@@ -242,11 +212,11 @@ function Core() {
 function Connections() {
   return (
     <Block id="kopplingar">
-      <Head
+      <SectionHead
         eyebrow="Kopplingar"
         title="Hela flödet i ett system."
-        text="Stripe och banken kommer in. Skatteverket, Bolagsverket och revisorn får det de ska ha. Claude, ChatGPT och Gemini läser och bokför via MCP."
-        link={{ href: '/kopplingar', label: 'Alla kopplingar' }}
+        side="Stripe och banken kommer in. Skatteverket, Bolagsverket och revisorn får det de ska ha. Claude, ChatGPT och Gemini läser och bokför via MCP."
+        link={['Alla kopplingar', '/kopplingar']}
       />
       <div className="fade-up mt-10 rounded-[18px] border border-line bg-[#fbfaf8] p-2">
         <div className="hidden px-8 py-10 lg:block">
@@ -306,7 +276,7 @@ function List({ rows }: { rows: [string, string][] }) {
 function Specifics() {
   return (
     <Block>
-      <Head eyebrow="För startups" title="Det startups behöver finns redan med." />
+      <SectionHead eyebrow="För startups" title="Det startups behöver finns redan med." />
       <div className="mt-10 grid gap-3 md:grid-cols-2">
         <div className="fade-up rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
@@ -341,11 +311,11 @@ function Api() {
   ]
   return (
     <Block>
-      <Head
+      <SectionHead
         eyebrow="API"
         title="Bygger ni egna dashboards?"
-        text="Hela huvudboken finns i ett modernt REST-API."
-        link={{ href: '/docs/api', label: 'Läs API-referensen' }}
+        side="Hela huvudboken finns i ett modernt REST-API."
+        link={['Läs API-referensen', '/docs/api']}
       />
       <div className="mt-10 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
         <ul className="fade-up grid gap-3 lg:col-span-5">
@@ -391,7 +361,7 @@ function Api() {
 function Price() {
   return (
     <Block>
-      <Head eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
+      <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
       <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between md:px-8 md:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>

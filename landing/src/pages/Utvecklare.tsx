@@ -1,6 +1,6 @@
 // Developers page: REST API, MCP server and webhooks for teams that build their
 // own systems, services or agents on top of the bookkeeping.
-import { Link, appLink, BRAND, GhostButton, Eyebrow, WindowBar, SectionHead, GitHubMark } from '../ui'
+import { Link, appLink, BRAND, GhostButton, WindowBar, SectionHead, GitHubMark } from '../ui'
 import { SOURCE_REPO } from '../brand-core'
 import { OPENAPI_URL } from '../brand'
 import { BuildDiagram, type BuildItem } from '../builders'
@@ -288,14 +288,8 @@ const START: { t: string; d: string; href: string }[] = [
 function StartHere() {
   return (
     <section id="mcp" className="site-container scroll-mt-24 pb-[88px] pt-[72px] lg:pb-28 lg:pt-20">
-      <div className="fade-up grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-end">
-        <div>
-          <Eyebrow>Kom igång</Eyebrow>
-          <h2 className="serif mt-4 h-headline">Börja här.</h2>
-        </div>
-        <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">
-          Dokumentationen ligger öppen. Er kodagent kan läsa hela API:t på en gång.
-        </p>
+      <div className="fade-up">
+        <SectionHead eyebrow="Kom igång" title="Börja här." side="Dokumentationen ligger öppen. Er kodagent kan läsa hela API:t på en gång." />
       </div>
       <ul className="fade-up fade-d1 mt-10 overflow-hidden rounded-[18px] border border-line bg-white">
         {START.map((x) => {

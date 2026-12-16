@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Container, Eyebrow, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, num, MailIcon, Pil } from '../ui'
+import { Link, Container, SectionHead, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, num, MailIcon } from '../ui'
 import { CountUp } from './motion'
 import { ContactForm, Chevron } from './contact'
 
@@ -7,36 +7,6 @@ import { ContactForm, Chevron } from './contact'
 /* Local helpers                                                        */
 /* ------------------------------------------------------------------ */
 
-function Head({
-  eyebrow,
-  title,
-  text,
-  link,
-}: {
-  eyebrow: string
-  title: string
-  text?: string
-  link?: { href: string; label: string }
-}) {
-  return (
-    <div className={text ? 'grid items-end gap-6 md:grid-cols-[1.15fr_1fr] md:gap-16' : ''}>
-      <div>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="serif mt-4 max-w-[20ch] h-headline">{title}</h2>
-      </div>
-      {text && (
-        <div>
-          <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">{text}</p>
-          {link && (
-            <Link href={link.href} className="tap mt-3.5 inline-block text-[15.5px] font-medium text-ink underline decoration-[rgb(26_20_16/0.1)] underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
-              {link.label} <Pil />
-            </Link>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
 
 function Block({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
@@ -124,11 +94,11 @@ function Calculator() {
   const days = Math.max(1, Math.round(yearHours / 8))
   return (
     <Block>
-      <Head
+      <SectionHead
         eyebrow="Räknaren"
         title="Vad kostar bokföringen med ditt timpris?"
-        text="Timmarna försvinner på kvällar och helger. Ingen av dem går att fakturera."
-        link={{ href: '/priskalkylator', label: 'Jämför också priset med ditt nuvarande system' }}
+        side="Timmarna försvinner på kvällar och helger. Ingen av dem går att fakturera."
+        link={['Jämför också priset med ditt nuvarande system', '/priskalkylator']}
       />
       <div className="fade-up mt-10 overflow-hidden rounded-[18px] border border-line bg-white">
         <div className="border-b border-line bg-[#fbfaf8] px-6 py-4 md:px-8">
@@ -178,10 +148,10 @@ function Ledger() {
   const delay = (i: number) => 300 + i * 420
   return (
     <Block id="manaden">
-      <Head
+      <SectionHead
         eyebrow="Månaden"
         title="En månad i ett konsultbolag, post för post."
-        text="Systemet tar grovjobbet. Det hämtar från banken, läser kvitton och föreslår konton."
+        side="Systemet tar grovjobbet. Det hämtar från banken, läser kvitton och föreslår konton."
       />
       <div className="fade-up type-on-view mt-10 rounded-[15px] border border-line bg-white/45 p-2">
         <p className="mx-1 mb-2 mt-0.5 flex items-center gap-1.5 text-[12px] font-medium text-muted">
@@ -237,11 +207,11 @@ const KNOW = [
 function Knowledge() {
   return (
     <Block>
-      <Head
+      <SectionHead
         eyebrow="Branschkunskap"
         title="Agenten kan konsultbolag."
-        text="Bolagets SNI-kod hämtas när du lägger upp bolaget. Agenten använder den för att välja kunskap för just din bransch."
-        link={{ href: '/community/registry', label: 'Kunskapen är öppen, granska den själv' }}
+        side="Bolagets SNI-kod hämtas när du lägger upp bolaget. Agenten använder den för att välja kunskap för just din bransch."
+        link={['Kunskapen är öppen, granska den själv', '/community/registry']}
       />
       <div className="fade-up mt-10 rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
         <ul className="grid gap-3 sm:grid-cols-2 sm:gap-x-10">
@@ -277,7 +247,7 @@ const TODAY: [string, string][] = [
 function Specifics() {
   return (
     <Block>
-      <Head eyebrow="För konsulter" title="Det konsulter behöver finns redan med." />
+      <SectionHead eyebrow="För konsulter" title="Det konsulter behöver finns redan med." />
       <div className="mt-10 grid gap-3 md:grid-cols-2">
         <div className="fade-up rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
@@ -314,10 +284,10 @@ function Specifics() {
 function Move() {
   return (
     <Block>
-      <Head
+      <SectionHead
         eyebrow="Byta system"
         title="Ta med hela historiken."
-        text="Flytten kostar inget. Vill du ha hjälp? Boka ett samtal så gör vi den tillsammans."
+        side="Flytten kostar inget. Vill du ha hjälp? Boka ett samtal så gör vi den tillsammans."
       />
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-16">
         <div className="fade-up lg:col-span-5">
@@ -360,7 +330,7 @@ function Move() {
 function Price() {
   return (
     <Block>
-      <Head eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
+      <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
       <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between md:px-8 md:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>

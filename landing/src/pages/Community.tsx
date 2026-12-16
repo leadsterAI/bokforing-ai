@@ -1,4 +1,4 @@
-import { Link, BRAND, Eyebrow, Container, AppWindow, GitHubMark } from '../ui'
+import { Link, BRAND, SectionHead, Container, AppWindow, GitHubMark } from '../ui'
 import { SOURCE_REPO } from '../brand-core'
 
 const MAIL = `mailto:${BRAND.emailHref}`
@@ -107,12 +107,8 @@ function Open() {
   return (
     <section className="pb-[72px] pt-36 lg:pb-24 lg:pt-44">
       <Container>
-        <div className="fade-up flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-          <div>
-            <Eyebrow>Kom igång</Eyebrow>
-            <h2 className="serif mt-4 h-headline">Allt ligger öppet.</h2>
-          </div>
-          <p className="max-w-[34ch] text-[16px] leading-[1.55] text-ink-2">Börja där det passar dig.</p>
+        <div className="fade-up">
+          <SectionHead eyebrow="Kom igång" title="Allt ligger öppet." side="Börja där det passar dig." />
         </div>
         <ul className="fade-up fade-d1 mt-10 divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
           {ROWS.map((r) => (

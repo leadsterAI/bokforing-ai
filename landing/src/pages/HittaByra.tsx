@@ -324,10 +324,11 @@ function NeedForm() {
   return (
     <section id="behov" className="scroll-mt-20 border-t border-line px-5 py-8 min-[900px]:p-10">
       <div>
-        <div className="grid gap-8 md:grid-cols-2">
+        {/* As theirs: one column below 900 px, then 5 to 6 with the form on the right. */}
+        <div className="grid gap-x-14 gap-y-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div>
             <h2 id="sok-head" className="h-headline text-balance text-ink">Hittar ni ingen byrå som passar?</h2>
-            <p className="mt-3 max-w-[40ch] text-[16px] leading-[1.6] text-ink-2">Skriv vad ni behöver hjälp med, så hjälper vi er att hitta rätt.</p>
+            <p className="mt-4 max-w-[44ch] text-[16px] leading-[1.6] text-ink-2">Skriv vad ni behöver, så hör vi av oss.</p>
           </div>
           {lead.state === 'mailed' ? (
             <Thanks email={email} onReset={lead.reset} />

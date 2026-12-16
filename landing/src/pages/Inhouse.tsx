@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Container, Eyebrow, BRAND, Chevron } from '../ui'
+import { Link, Container, SectionHead, BRAND, Chevron } from '../ui'
 import { ContactBand } from './contact'
 import { useScene, type Scene } from '../scene'
 import { CountUp } from './motion'
@@ -25,8 +25,7 @@ function DarkLink({ href, label }: { href: string; label: string }) {
 function Head({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <div className="fade-up">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="serif mt-4 max-w-[20ch] h-headline">{title}</h2>
+      <SectionHead eyebrow={eyebrow} title={title} />
     </div>
   )
 }

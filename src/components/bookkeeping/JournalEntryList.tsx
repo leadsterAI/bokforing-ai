@@ -43,6 +43,7 @@ import {
   HOVER_REVEAL_CLASS,
   RowFoldout,
   SortableTh,
+  WRAP_WHOLE_CLASS,
 } from '@/components/ui/dry-table'
 import {
   AdjustmentsHorizontalIcon,
@@ -244,6 +245,16 @@ const WHO_ICONS: Record<VoucherActorKind, typeof UserIcon> = {
 // focus on or inside the mark itself, which never takes focus, so the row's
 // own keyboard focus shows them too.
 const ROW_MARKER_REVEAL_CLASS = `${HOVER_REVEAL_CLASS} group-focus-visible:opacity-100`
+
+// The copy button's backdrop over a description's end: the row's own colour
+// (hover bg-secondary/35, open /25, ticked /40) over the page, faded in from
+// the left, so the words under it fade out instead of being cut.
+const COPY_OVER_HOVER_CLASS =
+  '[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_35%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
+const COPY_OVER_OPEN_CLASS =
+  '[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_25%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
+const COPY_OVER_SELECTED_CLASS =
+  '[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_40%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
 
 // The who filter reads the direct ledger query, which has no amount order:
 // under it the list orders by its other keys (the date when none is left),
@@ -1321,6 +1332,30 @@ export default function JournalEntryList({
   const cellPad = compact ? 'h-auto py-1' : undefined
   const controlCellPad = compact ? 'h-auto py-[2px]' : 'py-[9px]'
 
+  // A row's "Kopiera verifikat": in the last column on touch, over the
+  // description's end with a mouse (the description cell renders that one).
+  const copyButton = (entry: JournalEntry, className?: string) => (
+    <button
+      type="button"
+      aria-label={t('copy_voucher_tooltip')}
+      title={t('copy_voucher_tooltip')}
+      onClick={(e) => {
+        e.stopPropagation()
+        router.push(`/bookkeeping?copy_from=${entry.id}`)
+      }}
+      className={cn(
+        // p-2 grows the tap target to 30px without changing row height (the
+        // row is ~40px from the description cell).
+        'inline-flex items-center rounded-sm p-2 text-muted-foreground hover:text-foreground',
+        // Compact rows: at 30px the button would set the row height on its own.
+        compact && 'p-1',
+        className,
+      )}
+    >
+      <Square2StackIcon className="h-3.5 w-3.5" />
+    </button>
+  )
+
   return (
     <div className="space-y-4">
       {/* Control bar: view toggle + search + filters + active fiscal-year scope
@@ -2012,10 +2047,13 @@ export default function JournalEntryList({
                       </td>
                       {/* overflow-hidden: see #2003, the shrink-0 status
                           chips cannot truncate and would paint over Belopp. */}
-                      <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden', cellPad)}>
+                      <td className={cn(TD_CLASS, 'relative max-w-0 w-full overflow-hidden', cellPad)}>
                         <span className="flex min-w-0 items-center gap-2">
-                          {/* The whole description, wrapped, never cut with "...". */}
-                          <span className={cn('min-w-0 [overflow-wrap:anywhere]', struckCell)}>{entry.description}</span>
+                          {/* The whole description, wrapped, never cut with "...". A long
+                              word splits where the browser knows Swedish hyphenation, as
+                              Kontoplan's names, only in words of 10+ letters and with 4 on
+                              each side (no "le-verantörsfaktura" on a phone). */}
+                          <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS, struckCell)}>{entry.description}</span>
                           {entry.out_of_period && (
                             <Badge
                               variant="outline"
@@ -2054,6 +2092,27 @@ export default function JournalEntryList({
                             </Badge>
                           )}
                         </span>
+                        {/* With a mouse the copy button sits over the description's end,
+                            on hover or keyboard focus, on the row's own colour faded in
+                            from the left; unseen it takes no clicks. Its ~40 px at the
+                            row's end go to the description (as Kontoplan's buttons).
+                            Touch keeps it in the last column. */}
+                        {canWrite && (
+                          <span
+                            className={cn(
+                              'absolute inset-y-0 right-0 hidden items-center pl-8 sm:pointer-fine:flex',
+                              HOVER_REVEAL_CLASS,
+                              'pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto',
+                              selectedIds.has(entry.id)
+                                ? COPY_OVER_SELECTED_CLASS
+                                : isExpanded
+                                  ? COPY_OVER_OPEN_CLASS
+                                  : COPY_OVER_HOVER_CLASS,
+                            )}
+                          >
+                            {copyButton(entry)}
+                          </span>
+                        )}
                       </td>
                       <td
                         ref={isExpanded ? expandedAmountCellRef : undefined}
@@ -2167,32 +2226,10 @@ export default function JournalEntryList({
                               {t('post')}
                             </Button>
                           )}
-                          {canWrite && (
-                            <button
-                              type="button"
-                              aria-label={t('copy_voucher_tooltip')}
-                              title={t('copy_voucher_tooltip')}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                router.push(`/bookkeeping?copy_from=${entry.id}`)
-                              }}
-                              className={cn(
-                                // p-2 grows the tap target to 30px without
-                                // changing row height (the row is ~40px from
-                                // the description cell).
-                                'inline-flex items-center rounded-sm p-2 text-muted-foreground hover:text-foreground',
-                                // Compact rows: at 30px the button would set
-                                // the row height on its own.
-                                compact && 'p-1',
-                                // Quiet at rest; coarse pointers (tablets,
-                                // phones held sideways) keep the icon visible.
-                                HOVER_REVEAL_CLASS,
-                                'hidden sm:inline-flex',
-                              )}
-                            >
-                              <Square2StackIcon className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          {/* Quiet at rest; coarse pointers (tablets, phones
+                              held sideways) keep the icon visible. With a mouse
+                              it sits over the description instead (above). */}
+                          {canWrite && copyButton(entry, cn(HOVER_REVEAL_CLASS, 'max-sm:hidden pointer-fine:hidden'))}
                           <ChevronRightIcon
                             className={cn(
                               'hidden h-3.5 w-3.5 text-muted-foreground transition-[transform,opacity] duration-150 sm:inline-flex',

@@ -33,6 +33,7 @@ import {
   SortableTh,
   SHOW_MORE_STEP,
   ShowMoreFooter,
+  WRAP_WHOLE_CLASS,
 } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
@@ -1658,7 +1659,8 @@ export default function InvoicesPage() {
           />
         )
       ) : (
-        <div className="-mx-2 overflow-x-auto">
+        // @container: Status may wrap only where the table itself is narrow.
+        <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -1864,14 +1866,19 @@ export default function InvoicesPage() {
                         {number ?? '·'}
                       </IntentLink>
                     </td>
-                    <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
-                      <span className="block truncate" title={(invoice.customer as { name: string })?.name ?? undefined}>
+                    {/* The customer and the marking read in full, wrapped, never cut
+                        with "..." (a phone, or beside both menus, leaves ~50-90 px).
+                        min-w-24: beside both menus (820 px) the column got only what
+                        Status left over, 48 px; it keeps 96 px and Status wraps its
+                        date under its word instead. */}
+                    <td className={cn(TD_CLASS, 'min-w-24 max-w-0 w-full')}>
+                      <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)}>
                         {(invoice.customer as { name: string })?.name ?? '-'}
                       </span>
                       {/* What the invoice is about, so several invoices to the
                           same customer tell apart without opening each one. */}
                       {marking && (
-                        <span className="block truncate text-xs text-muted-foreground" title={marking}>
+                        <span lang="sv" className={cn('block text-xs text-muted-foreground', WRAP_WHOLE_CLASS)}>
                           {marking}
                         </span>
                       )}
@@ -1905,7 +1912,11 @@ export default function InvoicesPage() {
                         {rotRutState && <RowStatus status={rotRutDescriptor(rotRutState)} />}
                       </td>
                     )}
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
+                    {/* One line wherever the table has room. Beside both menus with
+                        Förfaller shown (a 32rem table from sm up), the status's date
+                        goes under its word so Kund keeps its 96 px; a phone hides
+                        Förfaller and keeps the line. */}
+                    <td className={cn(TD_CLASS, 'whitespace-nowrap sm:@max-lg:whitespace-normal')}>
                       <span className="inline-flex items-center gap-1.5">
                         {typeMarker && (
                           <Badge variant="outline" className="font-normal">

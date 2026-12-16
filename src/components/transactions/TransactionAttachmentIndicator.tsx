@@ -30,7 +30,7 @@ interface Props {
    *  the badge then renders non-interactive. */
   onAttach?: () => void
   className?: string
-  /** Show the word "Underlag" only where the @container table is 48rem wide (AttachedLabel). */
+  /** Show the word "Underlag" only where the @container table is 64rem wide (AttachedLabel). */
   wordFromWideTable?: boolean
 }
 
@@ -38,14 +38,15 @@ const badgeClass = 'h-4 gap-1 px-1.5 py-0 text-xs font-normal'
 
 /**
  * The word beside the paperclip. With `wordFromWideTable` (both Bankrader
- * lists) the word waits for a table 48rem wide, the @container it sits in:
+ * lists) the word waits for a table 64rem wide, the @container it sits in:
  * beside both menus at 985 px the word, with the row's other markers, took
- * the whole description cell and the bank's text vanished, so there the
- * paperclip says it alone (its title and aria-label still name it). An
- * underlag that is missing keeps its words: it asks for something.
+ * the whole description cell and the bank's text vanished, and at 1280 px
+ * (an 882 px table with whole Kategori labels) it split "Clas Ohlso / n",
+ * so there the paperclip says it alone (its title and aria-label still name
+ * it). An underlag that is missing keeps its words: it asks for something.
  */
 function AttachedLabel({ children, fromWideTable }: { children: React.ReactNode; fromWideTable: boolean }) {
-  return fromWideTable ? <span className="hidden @3xl:inline">{children}</span> : <>{children}</>
+  return fromWideTable ? <span className="hidden @5xl:inline">{children}</span> : <>{children}</>
 }
 // Enlarges the hit area beyond the 16px badge without shifting layout.
 const hitAreaClass = 'shrink-0 p-1 -m-1'

@@ -38,8 +38,10 @@ describe('Verifikationer rows on a phone', () => {
   it('keeps the missing-underlag mark on a phone as the amber glyph, with the chip words for screen readers', () => {
     const start = LIST.indexOf("t('missing_attachment_chip')")
     const block = LIST.slice(LIST.lastIndexOf('<Badge', start), LIST.indexOf('</>', start))
-    expect(block).toContain('className="hidden sm:inline-flex"')
-    expect(block).toContain('<span className="inline-flex sm:hidden"')
+    // The table's own width decides (the @container around it): a phone, and
+    // a table beside both menus, show the glyph.
+    expect(block).toContain('className="hidden @3xl:inline-flex"')
+    expect(block).toContain('<span className="inline-flex @3xl:hidden"')
     expect(block).toContain('<StatusGlyph tone="warning" />')
     expect(block).toContain("<span className=\"sr-only\">{t('missing_attachment_chip')}</span>")
   })

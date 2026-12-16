@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popover-surface'
 import { useCompany } from '@/contexts/CompanyContext'
 import { companyInitials } from './company-initials'
@@ -200,8 +201,10 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
             className="flex min-h-7.5 min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <CompanyTile name={company?.name || t('default_company_name')} />
-            {/* data-ph-mask: a company name in the shell chrome. */}
-            <span data-ph-mask className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] leading-4 font-medium text-strong">
+            {/* data-ph-mask: a company name in the shell chrome. A long word
+                splits where Swedish hyphenation allows (Boksluts-bolaget), not
+                at any letter (Bokslutsbolag/et). */}
+            <span data-ph-mask lang="sv" className={cn('min-w-0 flex-1 text-[13px] leading-4 font-medium text-strong', WRAP_WHOLE_CLASS)}>
               {company?.name || t('default_company_name')}
             </span>
           </button>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFiscalPeriods } from '@/lib/reference-data/hooks'
-import { closableFiscalPeriods, yearEndPeriodToOpen } from '@/lib/reference-data/fiscal-scope'
+import { closableFiscalPeriods, closedFiscalPeriods, yearEndPeriodToOpen } from '@/lib/reference-data/fiscal-scope'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -133,6 +133,14 @@ export default function YearEndPage() {
       const known = all.find((p) => p.id === selectedPeriodId)
       if (!known) {
         setSelectedPeriodId(toOpen)
+      } else if (step === 'preflight' && closedFiscalPeriods([known]).length > 0) {
+        // A year whose bokslut is done, met on the first step: the address a
+        // closing leaves behind (Verkställ, then a reload) or an old link. Its
+        // Kontroll read "Inte redo / Perioden är redan stängd"; the page now
+        // opens as it does without ?period=, on the year to close, and the
+        // closed year is under Stängda år with its documents. Right after
+        // Verkställ the result step keeps it.
+        setSelectedPeriodId(toOpen)
       } else if (!eligible.some((p) => p.id === selectedPeriodId)) {
         options = [...eligible, { ...known, eligible: false }].sort((a, b) =>
           a.period_start.localeCompare(b.period_start),
@@ -142,7 +150,7 @@ export default function YearEndPage() {
       setSelectedPeriodId(toOpen)
     }
     setPeriods(options)
-  }, [selectedPeriodId, allPeriods, periodsLoading, periodsFailed])
+  }, [selectedPeriodId, allPeriods, periodsLoading, periodsFailed, step])
 
   // ---- Sync selected period to URL so users can bookmark / share ----
   useEffect(() => {

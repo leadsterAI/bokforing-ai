@@ -74,18 +74,37 @@ describe('Att bokföra rows on a phone', () => {
       for (const column of ['date', 'category', 'account']) {
         const cell = cellOf(src, column)
         expect(cell).toContain('hidden')
-        expect(cell).toMatch(column === 'account' ? /@3xl:table-cell/ : /\bsm:table-cell/)
+        // Kategori and Konto ask the table's own width (36rem and 48rem), which
+        // a phone never reaches.
+        expect(cell).toMatch(column === 'account' ? /@4xl:table-cell/ : column === 'category' ? /@xl:table-cell/ : /\bsm:table-cell/)
       }
+    }
+  })
+
+  // Beside both menus at 820 px the table had ~440 px: Kategori got 67 px and
+  // its buttons read "V..." / "In...". It shows where the table is 36rem wide,
+  // and its label keeps its one line there (w-max).
+  it('shows Kategori only where the table is 36rem wide, with whole labels', () => {
+    for (const src of [page, bankRow, skvRow]) {
+      expect(cellOf(src, 'category')).not.toMatch(/\bsm:table-cell/)
+    }
+    for (const src of [bankRow, skvRow]) {
+      const start = src.indexOf("category') && (")
+      const cell = src.slice(start, src.indexOf('</td>', start))
+      expect(cell).toContain('w-max max-w-[16rem]')
+      expect(cell).not.toContain('line-clamp-1')
     }
   })
 
   // At 985 px, beside both menus, the table had about 620 px: Konto (the
   // same bank account on every row) pushed Belopp and Status out of view.
-  // Konto asks the table's own width (the @container around it), not the window.
-  it('shows Konto only where the table is 48rem wide, in the head and in both kinds of row', () => {
+  // Konto asks the table's own width (the @container around it), not the window:
+  // 56rem since Kategori's labels are whole (at 1280 px beside both menus the
+  // 882 px table left the bank's text 149 px).
+  it('shows Konto only where the table is 56rem wide, in the head and in both kinds of row', () => {
     for (const src of [page, bankRow, skvRow]) {
       const cell = cellOf(src, 'account')
-      expect(cell).toContain('@3xl:table-cell')
+      expect(cell).toContain('@4xl:table-cell')
       expect(cell).not.toMatch(/\bsm:table-cell/)
     }
     expect(page).toContain('<div className="@container overflow-x-auto')

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Badge } from '@/components/ui/badge'
-import { TD_CLASS, RowSelectCheckbox } from '@/components/ui/dry-table'
+import { TD_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -132,7 +132,8 @@ export default function SkattekontoInboxCard({
           this row and the ones below never got it. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
         <span className="row-collapsible flex min-w-0 items-center gap-2">
-          <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{row.transaktionstext}</span>
+          {/* The whole text, wrapped, never cut with "...". */}
+          <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {matchSuggestion && (
             <Badge variant="warning" className="h-4 shrink-0 gap-1 px-1.5 py-0 text-xs">
               <ExclamationCircleIcon className="h-3 w-3" />
@@ -142,24 +143,25 @@ export default function SkattekontoInboxCard({
         </span>
       </td>
       {columns.has('category') && (
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')}>
-          {/* What Bokför will do; the dialog behind it is where the account changes. */}
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')}>
+          {/* What Bokför will do; the dialog behind it is where the account changes.
+              w-max: the label keeps its one line, as on the bank rows. */}
           <button
             type="button"
             className={cn(
-              'inline-flex max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-2.5 py-0.5 text-xs transition-colors duration-150',
+              'inline-flex w-max max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-2.5 py-0.5 text-xs transition-colors duration-150',
               suggestionLabel ? 'text-foreground hover:bg-secondary/60' : 'text-muted-foreground hover:text-foreground',
             )}
             onClick={() => onBokfor(row)}
             disabled={!canWrite || processing}
             title={lockedTitle}
           >
-            <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{suggestionLabel ?? t('category_pick')}</span>
+            <span className="whitespace-normal">{suggestionLabel ?? t('category_pick')}</span>
           </button>
         </td>
       )}
       {columns.has('account') && (
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @3xl:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @4xl:table-cell')}>
           <span className="inline-flex items-center gap-2">
             {accountLogo && (
               // eslint-disable-next-line @next/next/no-img-element

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { DataListEmpty } from '@/components/ui/data-list'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, SortableTh } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, SortableTh, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -432,7 +432,8 @@ function BankHistoryRow({
           truncate and would paint over Belopp. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
         <span className="row-collapsible flex min-w-0 items-center gap-2">
-          <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{bankRowTitle(transaction)}</span>
+          {/* The bank's whole text, wrapped, never cut with "...". */}
+          <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
           {giroCounterparty && (
             <span
               className="hidden max-w-[16rem] shrink-0 truncate text-xs text-muted-foreground md:inline-block"
@@ -647,7 +648,7 @@ function SkattekontoHistoryRow({
       {/* overflow-hidden: see the bank row above. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
         <span className="flex min-w-0 items-center gap-2">
-          <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{row.transaktionstext}</span>
+          <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {/* Source marker, not an exception: muted text instead of a chip
               that would repeat on every Skatteverket row. */}
           <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex">

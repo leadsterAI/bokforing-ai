@@ -20,6 +20,7 @@ import { CAPABILITY } from '@/lib/entitlements/keys'
 import { AI_CLIENTS, agentChipView, aiConnectAction, aiPrefilledChatLink, openAiConnector, type AiClient, type AiConnection } from '@/lib/onboarding/ai-clients'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { trackInstructions } from '@/components/skills/track'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * Kopplingar: the three things Att göra can be wired to (an AI agent, the
@@ -96,6 +97,10 @@ export function KopplingarChips({
   const showBank = canWrite && !firstTaskOnly && !hasBank
   const showSkvChip = canWrite && !firstTaskOnly && showSkv && !hasSkatteverket
   const firstTaskAgent = AI_CLIENTS.find((c) => c.id === firstTask)
+  // An installation without a Skatteverket connection (lib/launch): the pill
+  // opens Inställningar › Skatteverket, which says so and names the manual way,
+  // instead of the authorize route, whose answer there is a bare 503 JSON page.
+  const skvClosed = useLaunchAvailability()?.skatteverket === false
 
   function connect(client: AiClient) {
     const action = aiConnectAction(client, { origin: window.location.origin, appName })
@@ -206,6 +211,10 @@ export function KopplingarChips({
               >
                 {skvOmbudWaiting ? t('kopplingar_skv_reopen') : t('kopplingar_connect')}
               </button>
+            ) : skvClosed ? (
+              <Link href="/settings/skatteverket" className={pillClass} aria-label={t('kopplingar_skv_aria')}>
+                {t('kopplingar_connect')}
+              </Link>
             ) : (
               // eslint-disable-next-line @next/next/no-html-link-for-pages -- /api route, not a Next page; the authorize endpoint 302s to Skatteverket, which the client router cannot follow
               <a
@@ -223,8 +232,10 @@ export function KopplingarChips({
   )
 }
 
+// The ::after widens the hit area to 40px tall for a finger without changing
+// the 24px pill (as the "?" help does).
 const pillClass =
-  'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium text-strong transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-40'
+  'relative after:absolute after:-inset-x-1 after:-inset-y-2 inline-flex h-6 items-center rounded-md px-2 text-xs font-medium text-strong transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-40'
 
 function Chip({
   icon,

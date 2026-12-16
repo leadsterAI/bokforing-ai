@@ -6,7 +6,7 @@ import { ArrowDownIcon, ArrowUpIcon, ArrowsUpDownIcon } from '@/components/icons
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from './dry-table-classes'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from './dry-table-classes'
 
 // Dry-table (Stil v3): a borderless table straight on the panel, 12px
 // sentence-case heads over a hairline, 13px rows divided by hairlines, row
@@ -18,7 +18,7 @@ import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from './dry-table-classes'
 // reach past it, and columns stay 16px apart (boards Kundfakturor-v3,
 // Transaktioner-v3). Page-specific tweaks belong at the call site via cn(),
 // not here.
-export { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS }
+export { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS }
 export const VTH_CLASS =
   'h-8 pr-4 text-left align-middle text-[12px] font-medium leading-4 text-muted-foreground border-b-hairline'
 export const VTD_CLASS = 'h-9 py-2 pr-4 border-b-hairline align-top'
@@ -37,6 +37,7 @@ export const QUIET_LINK_CLASS =
 // transparent while a keyboard user tabbed through the controls inside it.
 export const HOVER_REVEAL_CLASS =
   'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100'
+
 
 // Row SELECTION checkboxes (Stil v3 polish P2, approved
 // 2026-10-31): hidden at rest, shown on row hover, on keyboard focus, on

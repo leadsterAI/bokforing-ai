@@ -8,7 +8,7 @@ import ExtractionStatus from '@/components/ui/extraction-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
-import { TD_CLASS, RowSelectCheckbox, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { TD_CLASS, RowSelectCheckbox, HOVER_REVEAL_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { isImportedTransaction } from '@/lib/transactions/origin'
 import { canOfferSplitMatch } from '@/lib/transactions/split-match'
@@ -473,7 +473,8 @@ export default function TransactionInboxCard({
             painting over the Belopp column. */}
         <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
           <span className="row-collapsible flex min-w-0 items-center gap-2">
-            <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{bankRowTitle(transaction)}</span>
+            {/* The bank's whole text, wrapped, never cut with "...". */}
+            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
             {/* Derived, beside the bank's text: whose giro the row shows. */}
             {giroCounterparty && (
               <span
@@ -534,11 +535,13 @@ export default function TransactionInboxCard({
           </span>
         </td>
         {columns.has('category') && (
-          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')} onClick={(e) => e.stopPropagation()}>
+          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')} onClick={(e) => e.stopPropagation()}>
+            {/* w-max: the label keeps its one line (up to 16rem, then it wraps at
+                its words), so the table never squeezes it to "V...". */}
             <button
               type="button"
               className={cn(
-                'inline-flex max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-3 py-0.5 text-xs transition-colors duration-150',
+                'inline-flex w-max max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-3 py-0.5 text-xs transition-colors duration-150',
                 categoryLabel || proposal
                   ? 'text-foreground hover:bg-secondary/60'
                   : 'text-muted-foreground hover:text-foreground',
@@ -554,12 +557,12 @@ export default function TransactionInboxCard({
                   : undefined)
               }
             >
-              <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
+              <span className="whitespace-normal">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
             </button>
           </td>
         )}
         {columns.has('account') && (
-          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @3xl:table-cell')}>
+          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @4xl:table-cell')}>
             <span className="inline-flex items-center gap-2">
               {accountLogo && (
                 // eslint-disable-next-line @next/next/no-img-element

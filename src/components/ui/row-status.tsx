@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 
 export interface RowStatusDescriptor {
@@ -21,5 +22,16 @@ export function RowStatus({ status }: { status: RowStatusDescriptor }) {
   if (status.exception) {
     return <Badge variant={status.variant ?? 'warning'}>{status.label}</Badge>
   }
-  return <span className="text-xs text-muted-foreground">{status.label}</span>
+  // Each word whole: where a cell lets the status wrap (a squeezed list), a
+  // date goes under its word and never splits at its hyphens ("2026-12-" / "04").
+  return (
+    <span className="text-xs text-muted-foreground">
+      {status.label.split(' ').map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="whitespace-nowrap">{word}</span>
+        </Fragment>
+      ))}
+    </span>
+  )
 }

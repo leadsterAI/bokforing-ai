@@ -4963,15 +4963,20 @@ export default function TransactionsPage() {
                       />
                     )}
                     <th className={cn(TH_CLASS, 'w-full')}>{t('th_description')}</th>
+                    {/* Kategori shows where the table has room for it (36rem):
+                        beside both menus at 820 px it got ~67 px and its buttons
+                        read "V...". There, as on a phone, the drawer shows it. */}
                     {txColumns.has('category') && (
-                      <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('th_category')}</th>
+                      <th className={cn(TH_CLASS, 'hidden @xl:table-cell')}>{t('th_category')}</th>
                     )}
                     {/* Konto shows where the table has room for it (a container
                         query, not the window): beside both menus at 985 px the
                         pane is about 620 px wide, and Konto pushed Belopp and
-                        Status out of view. */}
+                        Status out of view. 56rem since Kategori's labels are
+                        whole: at 1280 px beside both menus (882 px) Konto left
+                        the bank's text 149 px. */}
                     {txColumns.has('account') && (
-                      <th className={cn(TH_CLASS, 'hidden @3xl:table-cell')}>{t('th_account')}</th>
+                      <th className={cn(TH_CLASS, 'hidden @4xl:table-cell')}>{t('th_account')}</th>
                     )}
                     {txColumns.has('amount') && (
                       <SortableTh

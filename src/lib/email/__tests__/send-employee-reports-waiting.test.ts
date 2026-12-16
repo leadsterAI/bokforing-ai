@@ -28,7 +28,7 @@ describe('sendEmployeeReportsWaitingMail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isConfigured.mockReturnValue(true)
-    getSender.mockResolvedValue({ fromName: 'Bolaget AB', fromAddress: 'no-reply@example.se', replyTo: null, brand: { appName: 'Accounted' } })
+    getSender.mockResolvedValue({ fromName: 'Bolaget AB', fromAddress: 'no-reply@example.se', replyTo: null, brand: { appName: 'Bokföring.ai' } })
     sendEmail.mockResolvedValue({ success: true, messageId: 'm-1' })
   })
 

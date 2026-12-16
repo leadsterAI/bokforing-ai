@@ -253,7 +253,7 @@ describe('migrationRecordsNotImported', () => {
     expect(migrationRecordsNotImported({ total: 10, imported: 9, skipped: 1 })).toBe(0)
   })
 
-  it('counts the records that never reached Accounted', () => {
+  it('counts the records that never reached Bokföring.ai', () => {
     expect(migrationRecordsNotImported({ total: 10, imported: 6, skipped: 1 })).toBe(3)
   })
 })

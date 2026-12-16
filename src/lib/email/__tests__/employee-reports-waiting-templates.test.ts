@@ -10,7 +10,7 @@ const data = {
   waiting: { expenses: 2, absence: 1, workedHours: 4, payInputs: 0 },
   newCount: 3,
   baseUrl: 'https://app.accounted.se',
-  appName: 'Accounted',
+  appName: 'Bokföring.ai',
 }
 
 describe('employee reports waiting mail', () => {

@@ -20,7 +20,7 @@ import {
 } from '../employee-back-question-templates'
 import { sendEmployeeBackQuestionMail } from '../send-employee-back-question'
 
-const data = { companyName: 'Bolaget & Co AB', lastDay: '2026-12-11', pageUrl: 'https://app.accounted.se/anstalld', appName: 'Accounted' }
+const data = { companyName: 'Bolaget & Co AB', lastDay: '2026-12-11', pageUrl: 'https://app.accounted.se/anstalld', appName: 'Bokföring.ai' }
 
 describe('employee back question mail', () => {
   it('asks whether the person is back, says when the absence ended and what happens without an answer', () => {
@@ -51,7 +51,7 @@ describe('sendEmployeeBackQuestionMail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isConfigured.mockReturnValue(true)
-    getSender.mockResolvedValue({ fromName: 'Bolaget AB', fromAddress: 'no-reply@example.se', replyTo: null, brand: { appName: 'Accounted' } })
+    getSender.mockResolvedValue({ fromName: 'Bolaget AB', fromAddress: 'no-reply@example.se', replyTo: null, brand: { appName: 'Bokföring.ai' } })
     sendEmail.mockResolvedValue({ success: true, messageId: 'm-1' })
   })
 

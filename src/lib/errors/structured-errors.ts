@@ -2831,13 +2831,54 @@ const INVOICE: Record<string, StructuredErrorEntry> = {
   EXPENSE_BANK_PAYMENT_ATTEST_POLICY: {
     httpStatus: 403,
     message_sv:
-      'Företaget attesterar leverantörsfakturor innan de betalas, och en betalning av utlägg har inget som kan attesteras. Därför går den inte att göra här. Betala i internetbanken och bokför utbetalningen under Utlägg.',
+      'Företaget attesterar leverantörsfakturor innan de betalas, men inte utlägg. Därför går en betalning av utlägg inte att göra här. Slå på attest av utlägg under Inställningar > Attest, eller betala i internetbanken och bokför utbetalningen under Utlägg.',
     message_en:
-      'The company attests supplier invoices before they are paid, and a payment of expense claims has nothing to attest. So it cannot be made here. Pay it in the online bank and record the payout under Expenses.',
+      'The company attests supplier invoices before they are paid, but not expense claims. So a payment of expense claims cannot be made here. Turn on attest of expense claims under Settings > Attest, or pay in the online bank and record the payout under Expenses.',
     remediation: {
       description:
-        "Ny betalning's rule (MANUAL_PAYMENT_ATTEST_POLICY): a company with faktureringsmetoden and its attest policy on gets no bank payment without an invoice, since no attester sees it. A policy that cannot be read refuses too.",
+        "Ny betalning's rule (MANUAL_PAYMENT_ATTEST_POLICY): a company with faktureringsmetoden and its attest policy on gets no bank payment of claims nobody attests. With the policy's expense_claims switch on, attested claims are paid. A policy that cannot be read refuses too.",
     },
+  },
+  // Attest of utlägg (lib/supplier-invoices/expense-claim-attest.ts).
+  EXPENSE_CLAIM_AWAITS_ATTEST: {
+    httpStatus: 409,
+    message_sv: 'Ett av utläggen väntar på attest. Det kan betalas ut när det är attesterat.',
+    message_en: 'One of the expense claims waits for its attest. It can be paid out once it is attested.',
+    remediation: {
+      description: 'details.claim_id names the claim. An attester attests it on the Utlägg page; then prepare the payment again.',
+    },
+  },
+  EXPENSE_CLAIM_ATTEST_NOT_ALLOWED: {
+    httpStatus: 403,
+    message_sv:
+      'Du kan inte attestera det här utlägget. Företagets attestregler bestämmer vem som attesterar, och den som registrerade utlägget attesterar det aldrig själv, inte heller en anställd som loggar in med sin anställdinloggning sina egna utlägg.',
+    message_en:
+      "You may not attest this expense claim. The company's attest policy decides who attests, and the person who registered the claim never attests it, nor does an employee who signs in with their employee login attest their own claims.",
+  },
+  EXPENSE_CLAIM_ATTEST_ALREADY_GIVEN: {
+    httpStatus: 409,
+    message_sv: 'Du har redan attesterat utlägget. Det väntar på de andra attestanterna.',
+    message_en: 'You have already attested this expense claim. It waits for the other attesters.',
+  },
+  EXPENSE_CLAIM_ATTEST_LIMIT_EXCEEDED: {
+    httpStatus: 403,
+    message_sv: 'Din attestgräns räcker inte för utläggets belopp, och utlägget behöver nu attest av någon vars gräns gör det.',
+    message_en: 'Your attest limit does not cover the amount of the expense claim, and it now needs attest by someone whose limit does.',
+  },
+  EXPENSE_CLAIM_ATTEST_NOT_REQUIRED: {
+    httpStatus: 409,
+    message_sv: 'Utlägget behöver ingen attest.',
+    message_en: 'The expense claim needs no attest.',
+  },
+  EXPENSE_CLAIM_ALREADY_ATTESTED: {
+    httpStatus: 409,
+    message_sv: 'Utlägget är redan attesterat.',
+    message_en: 'The expense claim is already attested.',
+  },
+  EXPENSE_CLAIM_ATTEST_ALREADY_PAID: {
+    httpStatus: 409,
+    message_sv: 'Utlägget är redan utbetalt och attesteras inte längre.',
+    message_en: 'The expense claim is already paid out and takes no more attest.',
   },
   EXPENSE_BANK_PAYMENT_NOT_AN_EMPLOYEE: {
     httpStatus: 422,
@@ -4872,6 +4913,22 @@ const SUPPLIER_INVOICE: Record<string, StructuredErrorEntry> = {
       description:
         'Correct the registration verifikat through a sanctioned rättelse path, or credit the supplier invoice and register a corrected one.',
       tool: 'gnubok_correct_entry',
+    },
+  },
+  SI_AUTO_DEBIT_CREDIT_NOTE: {
+    httpStatus: 409,
+    message_sv: 'En kreditfaktura dras inte av leverantören och kan inte markeras som Dras automatiskt.',
+    message_en: 'A credit note is never debited by the supplier and cannot be marked auto_debit.',
+  },
+  SI_AUTO_DEBIT_PAYMENT_UNDER_WAY: {
+    httpStatus: 409,
+    message_sv:
+      'Fakturan ligger redan i en betalfil eller en betalning via banken. Markeras den som Dras automatiskt betalas den två gånger. Avbryt betalningen under Betalningar först, eller låt den betala fakturan.',
+    message_en:
+      'The invoice is already in a payment file or a bank payment. Marked auto_debit, it would be paid twice. Cancel that payment first, or let it pay the invoice.',
+    remediation: {
+      description:
+        'details.reason says what carries the invoice: bank_payment (details.payment_order_id) or payment_file (details.batch_id); race when a payment made in the same instant was refused without being named. Cancel that payment, then set auto_debit; or leave the mark off and let the payment settle the invoice. On a supplier (auto_debit on the supplier), its invoices that a payment carries are skipped; this answer comes only when payments are made in the same instant twice, and then the supplier is saved with the mark but some of its open invoices may not have taken it: set auto_debit on those one by one.',
     },
   },
   SI_APPROVE_UPDATE_FAILED: {
@@ -10631,6 +10688,14 @@ const SALARY: Record<string, StructuredErrorEntry> = {
     message_sv: 'Den anställda har inga öppna utlägg att lägga till.',
     message_en: 'The employee has no open expense claims to add.',
   },
+  SALARY_RUN_EXPENSE_CLAIMS_AWAIT_ATTEST: {
+    httpStatus: 409,
+    message_sv: 'Den anställdas öppna utlägg väntar på attest. De kan läggas på lönen när de är attesterade.',
+    message_en: "The employee's open expense claims wait for their attest. They can go on the payslip once attested.",
+    remediation: {
+      description: 'details.claim_count says how many. An attester attests them on the Utlägg page; then add them again.',
+    },
+  },
   EXPENSE_CLAIM_ALREADY_ON_PAYSLIP: {
     httpStatus: 409,
     message_sv: 'Utlägget ligger redan på ett lönebesked.',
@@ -13775,6 +13840,29 @@ const WEBSHOP_ORDERS: Record<string, StructuredErrorEntry> = {
       'Ordern är redan bokförd via en transaktion under Transaktioner (importerad av det tidigare orderflödet).',
     message_en:
       'The order is already booked via a transaction under Transactions (imported by the previous order feed).',
+  },
+  // One order from Kustom's settlement report and from the shop's own feed
+  // (lib/webshop-orders/same-order.ts): it books from one of them only.
+  WEBSHOP_ORDER_BOOKED_FROM_OTHER_SOURCE: {
+    httpStatus: 409,
+    message_sv:
+      'Samma ordernummer finns både från Kustom-rapporten och från butiken, och ordern är redan bokförd från den andra. Den här raden bokförs inte, så att intäkten och momsen inte bokförs två gånger. En retur som bara finns här bokför du med ett eget verifikat.',
+    message_en:
+      'The same order number comes both from the Kustom report and from the shop, and the order is already booked from the other one. This row is not booked, so the revenue and the VAT are not booked twice. A return that only this row has is booked with a verifikat of your own.',
+  },
+  WEBSHOP_ORDER_BOOKED_FROM_BOTH_SOURCES: {
+    httpStatus: 409,
+    message_sv:
+      'Samma ordernummer är redan bokfört både från Kustom-rapporten och från butiken, alltså två gånger. Inget mer av ordern bokförs förrän den ena bokföringen är borttagen: verifikatet rättat med storno, eller fakturan raderad som utkast eller makulerad.',
+    message_en:
+      'The same order number is already booked both from the Kustom report and from the shop, so twice. Nothing more of the order is booked until one of the bookings is gone: the verifikat reversed with a storno, or the invoice deleted as a draft or cancelled.',
+  },
+  WEBSHOP_ORDER_BOOKS_FROM_SHOP_FEED: {
+    httpStatus: 409,
+    message_sv:
+      'Samma ordernummer finns också från butiken, och ordern bokförs från butikens rad. Bokför den i stället, så att intäkten och momsen inte bokförs två gånger. Ska ordern bokföras från Kustom, dölj butikens rader för ordern och läs in Kustom-rapporten igen.',
+    message_en:
+      "The same order number also comes from the shop, and the order is booked from the shop's row. Book that one instead, so the revenue and the VAT are not booked twice. To book the order from Kustom, hide the shop's rows of the order and upload the Kustom report again.",
   },
   WEBSHOP_ORDER_FX_UNRESOLVED: {
     httpStatus: 422,

@@ -121,10 +121,13 @@ export const NOTICE_CATEGORIES = [
    * Pending:  the skatteverket extension's persisted reconciliation summary
    *           (extension_data key skattekonto_reconciliation_latest, written
    *           on every sync) has |unexplained_difference| above the drift
-   *           tolerance (skattekonto_drift_tolerance, default 1 SEK).
+   *           tolerance (skattekonto_drift_tolerance, default 1 SEK), its
+   *           saldo is fresh (isOutsideTruthStale) and the company is still
+   *           connected to Skatteverket (readSkatteverketConnection).
    * Done:     the next sync computes an unexplained difference within
-   *           tolerance (rows linked, booked or ignored), or the summary is
-   *           gone (extension disconnected).
+   *           tolerance (rows linked, booked or ignored), the summary grows
+   *           stale (the syncs stopped), or the company is no longer
+   *           connected.
    */
   'skv_unexplained',
   /**
@@ -138,7 +141,8 @@ export const NOTICE_CATEGORIES = [
 
 export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number]
 
-export type NoticeSeverity = 'error' | 'warning'
+/** info: nothing is broken or about to break; there is something to gain, in the person's own time. */
+export type NoticeSeverity = 'error' | 'warning' | 'info'
 
 /**
  * Fixed cross-category priority: surfaces that show a single notice show the

@@ -1496,6 +1496,8 @@ const ERROR_DATA: string[] = [
   "PAYMENT_FEED_FIRST_DAY_INVALID|400||Första dagen att hämta kan inte ligga efter dagens datum.",
   "PAYMENT_FEED_MERCHANT_UNNAMED|409||Uppgifterna stämmer, men betaltjänsten har inte gjort någon utbetalning till företaget än, och först då går kontot att koppla. Koppla igen efter den första utbetalningen.",
   "PAYMENT_FEED_ORG_NUMBER_MISSING|400||Företaget saknar organisationsnummer. Lägg till det under Inställningar innan du kopplar betaltjänsten.",
+  "PAYMENT_FEED_PAYOUTS_ACCOUNT_KIND|400||Välj ett balanskonto (klass 1 eller 2) som inte är ett bankkonto: försäljningen är redan bokförd, och bankkontot är den andra sidan av utbetalningen.",
+  "PAYMENT_FEED_PAYOUTS_ACCOUNT_UNKNOWN|400||Kontot finns varken i kontoplanen eller i BAS, eller är avstängt. Välj ett konto som finns.",
   "PAYMENT_FEED_PROVIDER_UNKNOWN|400||Betaltjänsten finns inte bland dem som går att koppla.",
   "PAYMENT_FEED_READ_FAILED|500|r|Kopplingarna till betaltjänster kunde inte läsas. Försök igen.",
   "PAYMENT_FEED_SANDBOX_BLOCKED|403||Betaltjänster kan inte kopplas i testföretaget.",

@@ -239,16 +239,17 @@ function BuildWithUs() {
   return (
     <section className="pt-14">
       <Container>
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-          <div>
+        {/* As theirs: two columns from 900 px (4 to 7), the heading side held in view while the groups scroll by. */}
+        <div className="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] min-[900px]:gap-12">
+          <div className="self-start min-[900px]:sticky min-[900px]:top-24">
             <h2 className="serif h-headline">Bygg med oss</h2>
-            <p className="mt-4 max-w-[36ch] text-[18px] leading-[1.5] text-muted">Allt ligger öppet. Det finns flera sätt att vara med och forma systemet.</p>
+            <p className="mt-3.5 max-w-[34ch] text-[18px] leading-[1.5] text-muted">Allt ligger öppet. Det finns flera sätt att vara med och forma systemet.</p>
           </div>
-          <div className="space-y-10">
+          <div>
             {GROUPS.map((g) => (
-              <div key={g.title}>
+              <div key={g.title} className="[&+&]:mt-[52px]">
                 <h3 className="serif text-[26px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{g.title}</h3>
-                <ul className="mt-2.5 border-t border-line">
+                <ul className="mt-2.5">
                   {g.rows.map((r) => (
                     <li key={r.t} className="border-b border-line">
                       <Link href={r.href} className="group flex items-center justify-between gap-6 py-4">
@@ -265,7 +266,7 @@ function BuildWithUs() {
                 </ul>
               </div>
             ))}
-            <p className="text-[15px] text-ink-2">
+            <p className="mt-7 text-[15px] text-ink-2">
               Hittar du inte det du söker?{' '}
               <Link href="/boka" className="underline underline-offset-4 hover:text-ink">
                 Hör av dig ändå

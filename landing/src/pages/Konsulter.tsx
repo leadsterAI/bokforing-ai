@@ -213,7 +213,7 @@ function Knowledge() {
         side="Bolagets SNI-kod hämtas när du lägger upp bolaget. Agenten använder den för att välja kunskap för just din bransch."
         link={['Kunskapen är öppen, granska den själv', '/community/registry']}
       />
-      <div className="fade-up mt-10 rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
+      <div className="fade-up mt-10 rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
         <ul className="grid gap-3 sm:grid-cols-2 sm:gap-x-10">
           {KNOW.map((k) => (
             <li key={k} className="flex items-start gap-2.5 text-[15.5px] leading-[1.5] text-ink-2">
@@ -248,8 +248,8 @@ function Specifics() {
   return (
     <Block>
       <SectionHead eyebrow="För konsulter" title="Det konsulter behöver finns redan med." />
-      <div className="mt-10 grid gap-3 md:grid-cols-2">
-        <div className="fade-up rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
+      <div className="mt-10 grid gap-3 min-[900px]:grid-cols-2">
+        <div className="fade-up rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
           <ul className="mt-3.5">
             {TODAY.map(([t, d]) => (
@@ -260,7 +260,7 @@ function Specifics() {
             ))}
           </ul>
         </div>
-        <div className="fade-up fade-d1 self-start rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
+        <div className="fade-up fade-d1 self-start rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">Härnäst</p>
           <ul className="mt-3.5">
             <li className="border-t border-line py-3.5">
@@ -307,7 +307,7 @@ function Move() {
             </Link>
           </div>
         </div>
-        <div className="fade-up fade-d1 rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7 lg:col-span-7">
+        <div className="fade-up fade-d1 rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7 lg:col-span-7">
           <p className="text-[13px] font-medium text-muted">Koppla och hämta från</p>
           <ul className="mt-4 grid grid-cols-3 gap-2">
             {['Fortnox', 'Bokio', 'Visma'].map((s) => (
@@ -331,7 +331,7 @@ function Price() {
   return (
     <Block>
       <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
-      <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between md:px-8 md:py-7">
+      <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between min-[900px]:px-8 min-[900px]:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>
             <span className="block text-[clamp(40px,4vw,52px)] font-medium leading-none tracking-[-0.025em] tabular-nums">0 kr</span>

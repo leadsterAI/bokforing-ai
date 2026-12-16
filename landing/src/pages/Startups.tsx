@@ -277,12 +277,12 @@ function Specifics() {
   return (
     <Block>
       <SectionHead eyebrow="För startups" title="Det startups behöver finns redan med." />
-      <div className="mt-10 grid gap-3 md:grid-cols-2">
-        <div className="fade-up rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
+      <div className="mt-10 grid gap-3 min-[900px]:grid-cols-2">
+        <div className="fade-up rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
           <List rows={TODAY} />
         </div>
-        <div className="fade-up fade-d1 rounded-[18px] border border-line bg-white p-6 md:px-8 md:py-7">
+        <div className="fade-up fade-d1 rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">På väg</p>
           <List rows={NEXT} />
           <Link href="/community" className="tap mt-4 inline-block text-[14.5px] font-medium underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
@@ -362,7 +362,7 @@ function Price() {
   return (
     <Block>
       <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
-      <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between md:px-8 md:py-7">
+      <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between min-[900px]:px-8 min-[900px]:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>
             <span className="block text-[clamp(40px,4vw,52px)] font-medium leading-none tracking-[-0.025em] tabular-nums">0 kr</span>

@@ -1,4 +1,4 @@
-import { Link, BRAND, SectionHead, Container, AppWindow, GitHubMark } from '../ui'
+import { Link, BRAND, SectionHead, Container, AppWindow, GitHubMark, MailIcon } from '../ui'
 import { SOURCE_REPO } from '../brand-core'
 
 const MAIL = `mailto:${BRAND.emailHref}`
@@ -132,19 +132,20 @@ function Open() {
 
 function Closing() {
   return (
-    <section data-section-theme="dark" className="bg-ink text-paper">
-      <div className="fade-up site-container pb-28 pt-32 text-center">
-        <h2 className="serif mx-auto max-w-[20ch] h-headline">Hör av dig.</h2>
-        <p className="mx-auto mt-5 max-w-[46ch] text-[18px] leading-[1.55] text-[#b8b4ab]">
-          Frågor om bokföring, idéer till appen eller något du har byggt. Vi läser allt.
-        </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <a
-            href={MAIL}
-            className="press ring-ui inline-flex h-11 items-center rounded-md bg-[rgb(250_250_250/0.94)] px-5 text-[14px] font-medium text-[#161618] transition hover:bg-white"
-          >
-            Skriv till {BRAND.email}
-          </a>
+    // As their closing band here: 128 px around it (160 from 768), a 64ch column, the light button.
+    <section data-section-theme="dark" className="bg-ink py-32 text-paper md:py-40">
+      <div className="site-container">
+        <div className="fade-up mx-auto max-w-[64ch] text-center">
+          <h2 className="serif h-headline">Hör av dig.</h2>
+          <p className="mx-auto mt-8 max-w-[52ch] text-[18px] leading-[1.65] text-panel-muted">
+            Frågor om bokföring, idéer till appen eller något du har byggt. Vi läser allt.
+          </p>
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+            <a href={MAIL} className="btn-on-warm">
+              <MailIcon />
+              Skriv till {BRAND.email}
+            </a>
+          </div>
         </div>
       </div>
     </section>

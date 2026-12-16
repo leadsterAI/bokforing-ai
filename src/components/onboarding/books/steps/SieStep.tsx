@@ -28,6 +28,7 @@ import {
 } from '../lib/provider'
 import type { BooksCtx } from '../context'
 import { noteActiveCompanyChanged } from '@/lib/company/active-company-changed'
+import { sieFileYears } from '@/lib/onboarding/books-years'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 
@@ -64,9 +65,7 @@ class ImportStoppedError extends Error {
 type Reg = null | 'card' | 'connecting' | 'token' | 'running' | 'done' | 'skipped'
 
 function yearsOf(files: FileEntry[]): string[] {
-  const set = new Set<string>()
-  for (const f of files) for (const y of f.parsed?.header.fiscalYears ?? []) set.add(y.start)
-  return Array.from(set)
+  return sieFileYears(files.flatMap((f) => (f.parsed ? [f.parsed.header] : [])))
 }
 
 /**

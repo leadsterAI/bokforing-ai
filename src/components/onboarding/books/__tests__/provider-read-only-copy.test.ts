@@ -26,8 +26,10 @@ describe('provider step, before the login', () => {
   })
 
   it('shows the sentence on every phase that leads to the login', () => {
+    // Where the direct move cannot run here (lib/launch), the connect phase
+    // shows the launch note instead, which says what to do: no login follows.
     expect(stepSource).toContain(
-      "{phase === 'connect' || phase === 'connecting' || phase === 'token' ? <p className=\"jny-qsub\">{t('provider_sub')}</p> : null}",
+      "{launchClosed && phase === 'connect' ? null : phase === 'connect' || phase === 'connecting' || phase === 'token' ? <p className=\"jny-qsub\">{t('provider_sub')}</p> : null}",
     )
   })
 

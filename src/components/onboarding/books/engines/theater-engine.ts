@@ -122,6 +122,21 @@ function trunc(s: string, n: number): string {
   return s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`
 }
 
+/**
+ * The label as wide as `room` allows in the context's current font: whole when
+ * it fits, else cut at a letter with "…". The stage scales its nodes to the
+ * window but not its 10 px type, so on a phone a label beside a node near the
+ * edge ran past the canvas and was cut mid-word ("2440 Leverantörsskuld").
+ */
+function fitLabel(ctx: CanvasRenderingContext2D, label: string, room: number): string {
+  if (ctx.measureText(label).width <= room) return label
+  for (let end = label.length - 1; end > 2; end--) {
+    const cut = `${label.slice(0, end).trimEnd()}…`
+    if (ctx.measureText(cut).width <= room) return cut
+  }
+  return ''
+}
+
 /** Resolve an hsl token from :root; the fallback keeps the canvas readable if a token is missing. */
 export function tokenColor(name: string, fallback: string): string {
   if (typeof document === 'undefined') return fallback
@@ -185,6 +200,8 @@ interface Node {
   showLabel?: boolean
   hit?: number
   role?: string
+  /** The label as drawn: cut to the room left before the canvas edge (fitLabel), kept per canvas width. */
+  fit?: { width: number; text: string }
 }
 
 interface Edge {
@@ -512,6 +529,7 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
       eng.timers.forEach((id) => window.clearTimeout(id))
       if (eng.raf) cancelAnimationFrame(eng.raf)
       document.removeEventListener('visibilitychange', onVisible)
+      resized?.disconnect()
     },
   }
 
@@ -529,6 +547,13 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
     }
   }
   document.addEventListener('visibilitychange', onVisible)
+  // A still picture is not drawn again by itself (the end of draw()): when its
+  // box changes size, a phone turned or a window resized after the import, it
+  // is drawn once at the new size instead of the old frame stretched over it.
+  const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (eng.alive && !eng.raf && !document.hidden) eng.raf = requestAnimationFrame(draw)
+  }) : null
+  if (canvas.parentElement) resized?.observe(canvas.parentElement)
 
   function draw() {
     if (!eng.alive || !canvas.isConnected) return
@@ -796,7 +821,15 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
       ctx.textAlign = n.side < 0 ? 'right' : 'left'
       ctx.fillStyle = isAcc ? C.ink : C.mut
       ctx.globalAlpha = a * (isAcc ? 0.88 : 0.8)
-      ctx.fillText(n.label, q.x + n.side * (rr + 6), q.y + 3.5)
+      // Fitted once per canvas width from the node's resting place, less the
+      // most its drift can add (local(): the 1.2 % breath and the sway), so
+      // the cut does not change from frame to frame.
+      if (n.fit?.width !== W) {
+        const drift = (0.012 * Math.abs(n.x) + 1.4) * k
+        const room = W / 2 - 2 - (n.side < 0 ? -n.x * k : n.x * k) - rr - 6 - drift
+        n.fit = { width: W, text: fitLabel(ctx, n.label, room) }
+      }
+      ctx.fillText(n.fit.text, q.x + n.side * (rr + 6), q.y + 3.5)
       ctx.globalAlpha = 1
       if (!isAcc) ctx.font = `10.5px ${FONT}`
     })

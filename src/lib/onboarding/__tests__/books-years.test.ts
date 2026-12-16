@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { yearsOfBooks } from '../books-years'
+import { sieFileYears, yearsOfBooks } from '../books-years'
 
 const period = (start: string) => ({ start })
 
@@ -31,5 +31,24 @@ describe('yearsOfBooks', () => {
     expect(yearsOfBooks({ periods, lastEntryDate: null })).toBe(2)
     expect(yearsOfBooks({ periods, lastEntryDate: '2019-03-01' })).toBe(2)
     expect(yearsOfBooks({ periods: [], lastEntryDate: null })).toBe(0)
+  })
+})
+
+describe('sieFileYears', () => {
+  const rar = (yearIndex: number, start: string) => ({ yearIndex, start })
+
+  it('counts each file\'s own year, not the year before it names for comparison', () => {
+    // An export of 2025 and one of 2026, each with #RAR -1, as Fortnox and Visma write them.
+    const files = [
+      { fiscalYears: [rar(0, '2025-01-01'), rar(-1, '2024-01-01')] },
+      { fiscalYears: [rar(0, '2026-01-01'), rar(-1, '2025-01-01')] },
+    ]
+    expect(sieFileYears(files)).toEqual(['2025-01-01', '2026-01-01'])
+    expect(sieFileYears(files.slice(1))).toEqual(['2026-01-01'])
+  })
+
+  it('counts a year picked twice once, and a file without #RAR 0 as no year', () => {
+    expect(sieFileYears([{ fiscalYears: [rar(0, '2026-01-01')] }, { fiscalYears: [rar(0, '2026-01-01')] }])).toEqual(['2026-01-01'])
+    expect(sieFileYears([{ fiscalYears: [rar(-1, '2025-01-01')] }])).toEqual([])
   })
 })

@@ -40,6 +40,7 @@ import EmployeeTaxCard, { type EmployeeTaxValue } from '@/components/salary/Empl
 import SemestertillaggRateInput from '@/components/salary/SemestertillaggRateInput'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
+import { expandPersonnummerTo12 } from '@/lib/invariants/personal-number-shape'
 
 function RequiredMark() {
   return <span className="text-destructive ml-0.5">*</span>
@@ -262,7 +263,9 @@ function NewEmployeeForm({ onCreated, onCancel }: { onCreated: () => void; onCan
       last_name: form.get('last_name') as string,
       // Optional: an empty field is left out, never sent as ''.
       employee_number: (form.get('employee_number') as string | null)?.trim() || undefined,
-      personnummer: personnummer.replace(/\D/g, ''),
+      // The route wants all twelve digits; "900101-1239" is how most people
+      // write it, so ten digits get their century the Skatteverket way.
+      personnummer: expandPersonnummerTo12(personnummer) ?? personnummer.replace(/\D/g, ''),
       employment_type: employmentType,
       // Owners and board members book on their own accounts: the category is
       // left at its default for them.

@@ -274,6 +274,12 @@ export function AGIPanel(props: AGIPanelProps) {
     new Date(agiGeneratedAt).getTime() > draftUpdatedAt.getTime()
 
   const fetchStatus = useCallback(async () => {
+    // Without the connection (lib/launch) the route only answers 503: the
+    // panel shows its launch note and the AGI file, no read needed.
+    if (launchClosed) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/extensions/ext/skatteverket/status')
@@ -308,7 +314,7 @@ export function AGIPanel(props: AGIPanelProps) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [launchClosed])
 
   useEffect(() => {
     fetchStatus()

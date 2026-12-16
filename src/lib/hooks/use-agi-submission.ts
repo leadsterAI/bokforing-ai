@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 import useSWR from 'swr'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { AgiSubmissionState } from '@/lib/salary/agi-submission-state'
 
 async function fetchAgiSubmission([url]: readonly [string, string | null]): Promise<AgiSubmissionState | null> {
@@ -32,8 +33,10 @@ export function useAgiSubmission(period: string | null): {
   refresh: () => void
 } {
   const companyId = useCompanyOptional()?.company?.id ?? null
+  // Without the connection (lib/launch) nothing was filed through it: no read.
+  const closed = useLaunchAvailability()?.skatteverket === false
   const { data, mutate } = useSWR(
-    period ? ([`/api/extensions/ext/skatteverket/agi/status?period=${period}`, companyId] as const) : null,
+    period && !closed ? ([`/api/extensions/ext/skatteverket/agi/status?period=${period}`, companyId] as const) : null,
     fetchAgiSubmission,
     // A 503 (extension off) is an answer, not a blip: no retry loop.
     { shouldRetryOnError: false },

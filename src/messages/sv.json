@@ -8979,7 +8979,7 @@
     "preview_peppol_xml_hint": "Fakturanummer och OCR är platshållare tills fakturan slutförs.",
     "prepare_peppol_delivery": "Förbered Peppol-leverans",
     "send_via_peppol": "Skicka via Peppol",
-    "peppol_provider_required": "En avtalad och konfigurerad Peppol-operatör krävs innan Bokföring.ai kan skicka.",
+    "peppol_provider_required": "E-faktura via Peppol finns inte här än. Till dess skickar du fakturan som pdf.",
     "preview_pdf": "Förhandsgranska",
     "viewer_disabled_tooltip": "Du har endast läsbehörighet i detta företag",
     "customer_card_title": "Kund",

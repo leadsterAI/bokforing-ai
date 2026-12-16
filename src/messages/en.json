@@ -8979,7 +8979,7 @@
     "preview_peppol_xml_hint": "Invoice number and OCR are placeholders until the invoice is finalized.",
     "prepare_peppol_delivery": "Prepare Peppol delivery",
     "send_via_peppol": "Send via Peppol",
-    "peppol_provider_required": "A contracted and configured Peppol provider is required before Bokföring.ai can send.",
+    "peppol_provider_required": "E-invoicing via Peppol isn't available here yet. Until then, send the invoice as a PDF.",
     "preview_pdf": "Preview",
     "viewer_disabled_tooltip": "You only have read-only access to this company",
     "customer_card_title": "Customer",

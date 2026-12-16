@@ -35,6 +35,10 @@ The first stable release of the public REST API. Six phases of development cover
 - **Reads**: \`GET /accounts\`, \`GET /fiscal-periods\`.
 - All write surfaces honour strict-mode (commit fully or error with no side effects).
 
+### Webshop orders: orders from Nyehandel (2026-12)
+
+- **New: \`platform\` can be \`nyehandel\`** (2026-12-16) on the rows of \`GET /webshop-orders\`, as a filter there, and in \`POST /webshop-orders/book-day\`: the orders and refunds of a connected Nyehandel store. A row has the same fields as a Shopify or WooCommerce one and books the same way. \`PUT /webshop-orders\` answers \`held_elsewhere\` for an order a connected Nyehandel store already delivered.
+
 ### Invoices: send to Kivra or Billo (2026-12)
 
 - **New: \`POST /invoices/{id}/send-digital-mailbox\`** (2026-12-16). Sends a customer invoice to the customer's Kivra or Billo mailbox, \`{ "provider": "kivra" }\` or \`"billo"\`: the send the invoice page makes, with the same checks, numbering and booking. A draft is numbered, issued and booked before the PDF is delivered; an issued, unpaid invoice is delivered as it is. The customer is found by \`org_number\` (a Swedish company) or \`personal_number\` (a private person; a sole trader by the owner's personnummer). It needs \`invoices:write\` and the company's sending through that provider switched on in the app. \`?dry_run=true\` runs the checks, the provider's match of the customer's mailbox included, and issues and sends nothing. A customer without a mailbox there answers \`422 DIGITAL_MAILBOX_RECIPIENT_NOT_REACHABLE\` with nothing issued; a delivery that fails after the issue answers \`502 DIGITAL_MAILBOX_SEND_FAILED\` with \`details.issued\`. \`POST /invoices/{id}/send\` still emails. Additive; the API version date is unchanged.
@@ -46,6 +50,10 @@ The first stable release of the public REST API. Six phases of development cover
 ### Year-end: a result already booked on in the next year stops the close (2026-12)
 
 - **Behaviour change: a close whose omföring the next year's result account cannot hold stops before anything is posted** (2026-12-16). When the next fiscal year already books part of the year's result straight off \`2099\` (a dividend debited to \`2099\` instead of \`2098\`; \`2069\` and \`2068\` for an ideell förening), \`POST /fiscal-periods/{id}/year-end\` and \`GET /compliance/check?type=year_end_readiness\` report it with both amounts. The close used to move the full result to \`2098\` and leave \`2099\` wrong by that amount. Correct the voucher so that it goes against \`2098\`, then run year-end. The MCP tool \`gnubok_year_end_readiness\` reports it as \`prior_result_left\`, and \`gnubok_run_year_end\` refuses to stage with \`YEAR_END_NEXT_YEAR_RESULT_MOVED\`. The API version date is unchanged.
+
+### Year-end: a closed or locked next year stops the close (2026-12)
+
+- **Behaviour change: a close whose next fiscal year is closed or locked stops before anything is posted** (2026-12-16). \`POST /fiscal-periods/{id}/year-end\` and \`GET /compliance/check?type=year_end_readiness\` name the year. The close used to post the closing entry, lock and close the year, and then fail on the next year's opening balances. Open the next year first (\`POST /fiscal-periods/{id}/unlock\`, or \`POST /fiscal-periods/{id}/reopen-external\` for a year marked as closed in a previous system), then run year-end. When the bokslut of the year itself was made in a previous system, use \`POST /fiscal-periods/{id}/close-external\` on it instead. A next year that an SIE import still holds stops the close the same way, until the import is finished or undone (MCP kind \`sie_import_unfinished\`, code \`PERIOD_HAS_UNFINISHED_SIE_IMPORT\`). An open or missing next year works as before. The MCP tool \`gnubok_year_end_readiness\` reports it as \`next_period_locked\`, and \`gnubok_run_year_end\` refuses to stage with \`YEAR_END_NEXT_YEAR_LOCKED\`. The API version date is unchanged.
 
 ### Skatteverket: status reads that answer what is known (2026-12)
 

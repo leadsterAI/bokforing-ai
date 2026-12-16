@@ -18,6 +18,10 @@ import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
 import type { RevaluationItem, YearEndPreview } from '@/types'
 
+/** An exchange rate as the bank writes it in Swedish: four decimals, decimal comma ("11,2345"). */
+const FX_RATE = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+const formatFxRate = (rate: number) => FX_RATE.format(rate)
+
 /** Swedish in both locales, like the rest of the wizard: a statutory surface. */
 const REVALUATION_ITEM_LABEL: Record<RevaluationItem['type'], string> = {
   receivable: 'Kundfordran',
@@ -144,7 +148,7 @@ export function PreviewStep({ preview, isLoading, error, onRetry, onBack, onCont
                       {formatRowAmount(item.amount_in_currency, item.currency)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-sm text-muted-foreground">
-                      {item.original_rate.toFixed(4)} → {item.closing_rate.toFixed(4)}
+                      {formatFxRate(item.original_rate)} → {formatFxRate(item.closing_rate)}
                     </TableCell>
                     <TableCell
                       className={`text-right tabular-nums ${item.difference_sek < 0 ? 'text-destructive' : ''}`}

@@ -36,6 +36,7 @@ import type {
   ValidationResult,
 } from './types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { formatCurrency } from '@/lib/utils'
 
 // CP437 to UTF-8 mapping: full 0x80-0x9F range
 // CP437 was the standard encoding for DOS/early Windows (used by SIE #FORMAT PC8)
@@ -642,7 +643,7 @@ export function parseSIEFile(content: string): ParsedSIEFile {
             issues,
             'error',
             lineNum,
-            `Verifikation ${formatVoucherRef(currentVoucher, vouchers.length + 1)} balanserar inte (differens: ${total.toFixed(2)} kr)`,
+            `Verifikation ${formatVoucherRef(currentVoucher, vouchers.length + 1)} balanserar inte (differens: ${formatCurrency(total)})`,
             'VER'
           )
         }
@@ -1505,7 +1506,7 @@ export function validateSIEFile(
     const total = voucher.lines.reduce((sum, l) => sum + l.amount, 0)
     if (Math.abs(total) > 0.01) {
       unbalancedVouchers.push(
-        `${formatVoucherRef(voucher, index + 1)} (${voucher.date.toISOString().split('T')[0]}, diff: ${total.toFixed(2)} kr)`
+        `${formatVoucherRef(voucher, index + 1)} (${voucher.date.toISOString().split('T')[0]}, diff: ${formatCurrency(total)})`
       )
     }
   }
@@ -1562,7 +1563,7 @@ export function validateSIEFile(
   const ibTotal = effectiveIB.balances.reduce((sum, b) => sum + b.amount, 0)
 
   if (importsOpeningBalances && Math.abs(ibTotal) > 0.01) {
-    warnings.push(`Ingående balanser balanserar inte (differens: ${ibTotal.toFixed(2)} kr). En automatisk justeringspost mot eget kapital (företagsformens konto för årets resultat) skapas vid import.`)
+    warnings.push(`Ingående balanser balanserar inte (differens: ${formatCurrency(ibTotal)}). En automatisk justeringspost mot eget kapital (företagsformens konto för årets resultat) skapas vid import.`)
   }
 
   // Completed fiscal year whose vouchers leave a residual on P&L accounts:
@@ -1585,7 +1586,7 @@ export function validateSIEFile(
     )
     if (Math.abs(plResidual) > 0.01) {
       warnings.push(
-        `Räkenskapsåret är avslutat men filen saknar omföring av årets resultat (${Math.abs(plResidual).toFixed(2)} kr ligger kvar på resultatkonton). ` +
+        `Räkenskapsåret är avslutat men filen saknar omföring av årets resultat (${formatCurrency(Math.abs(plResidual))} ligger kvar på resultatkonton). ` +
         'Året efter öppnar ändå med resultatet i eget kapital.'
       )
     }

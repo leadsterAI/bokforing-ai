@@ -216,7 +216,7 @@ export async function parseOpeningBalanceFile(
   const isBalanced = diff === 0
 
   if (!isBalanced) {
-    warnings.push(`Debet (${totalDebit.toFixed(2)}) och kredit (${totalCredit.toFixed(2)}) balanserar inte: differens: ${diff.toFixed(2)} SEK`)
+    warnings.push(`Debet (${formatCurrency(totalDebit)}) och kredit (${formatCurrency(totalCredit)}) balanserar inte: differens ${formatCurrency(diff)}`)
     notices.push(
       makeNotice('ob_unbalanced', 'action', {
         debit: formatCurrency(totalDebit, 'SEK', { minimumFractionDigits: 2 }),

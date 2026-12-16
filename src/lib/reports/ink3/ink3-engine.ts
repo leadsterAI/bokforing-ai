@@ -51,6 +51,7 @@ import type {
   Ink3Treatment,
   Ink3Underlag,
 } from './types'
+import { formatCurrency } from '@/lib/utils'
 
 /**
  * INK3 underlag (Inkomstdeklaration 3, ideell förening): per-ruta values for
@@ -543,7 +544,7 @@ export function computeInk3Underlag(input: Ink3EngineInput): Ink3EngineResult {
   const balanceDiff = Math.abs(totalAssets - adjustedEquityLiabilities)
   if (balanceDiff > ROUNDING_TOLERANCE_KR && (totalAssets > 0 || adjustedEquityLiabilities > 0)) {
     warnings.push(
-      `Balansräkningen är inte i balans. Tillgångar: ${totalAssets} kr, Eget kapital och skulder: ${adjustedEquityLiabilities} kr (differens: ${balanceDiff} kr).`,
+      `Balansräkningen är inte i balans. Tillgångar: ${formatCurrency(totalAssets)}, Eget kapital och skulder: ${formatCurrency(adjustedEquityLiabilities)} (differens: ${formatCurrency(balanceDiff)}).`,
     )
   }
   if (resultClosedIntoEquity) {

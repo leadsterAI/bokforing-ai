@@ -779,7 +779,7 @@ describe('validateSIEFile — untransferred result (omföring saknas)', () => {
 
     const warning = validation.warnings.find((w) => w.includes('omföring av årets resultat'))
     expect(warning).toBeDefined()
-    expect(warning).toContain('97.00 kr')
+    expect(warning).toMatch(/\(97\skr ligger kvar/)
     // A missing omföring is a data-quality heads-up, never an import blocker.
     expect(validation.valid).toBe(true)
   })
@@ -1709,7 +1709,7 @@ describe('getEffectiveOpeningBalances: derive IB from #UB -1 (issue #675)', () =
       const validation = validateSIEFile(parsed)
 
       expect(validation.warnings.join(' ')).toMatch(/balanserar inte/i)
-      expect(validation.warnings.join(' ')).toMatch(/37400\.78/)
+      expect(validation.warnings.join(' ')).toMatch(/37\s400,78/)
     })
 
     it('does not warn about derivation when explicit #IB 0 exists', () => {

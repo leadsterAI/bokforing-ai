@@ -374,9 +374,9 @@ describe('checkBalanceWarning', () => {
 
   it('includes amounts in warning message', () => {
     const warning = checkBalanceWarning(100000, 100005)
-    expect(warning).toContain('100000')
-    expect(warning).toContain('100005')
-    expect(warning).toContain('5')
+    expect(warning).toMatch(/Tillgångar: 100\s000\skr/)
+    expect(warning).toMatch(/skulder: 100\s005\skr/)
+    expect(warning).toMatch(/differens: 5\skr/)
   })
 })
 

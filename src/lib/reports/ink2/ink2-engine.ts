@@ -57,6 +57,7 @@ import {
   shareSaleContextFrom,
   shareSaleTaxEffect,
 } from './share-sales'
+import { formatCurrency } from '@/lib/utils'
 // Re-exported so existing importers (ne-engine, tests) keep their paths.
 export { INK2R_ACCOUNT_MAPPINGS, isAccountInMapping }
 
@@ -137,7 +138,7 @@ const ROUNDING_TOLERANCE_KR = 2
 export function checkBalanceWarning(totalAssets: number, totalEquityLiabilities: number): string | null {
   const balanceDiff = Math.abs(totalAssets - totalEquityLiabilities)
   if (balanceDiff > ROUNDING_TOLERANCE_KR && (totalAssets > 0 || totalEquityLiabilities > 0)) {
-    return `Balansräkningen är inte i balans. Tillgångar: ${totalAssets} kr, Eget kapital och skulder: ${totalEquityLiabilities} kr (differens: ${balanceDiff} kr).`
+    return `Balansräkningen är inte i balans. Tillgångar: ${formatCurrency(totalAssets)}, Eget kapital och skulder: ${formatCurrency(totalEquityLiabilities)} (differens: ${formatCurrency(balanceDiff)}).`
   }
   return null
 }

@@ -405,7 +405,7 @@ export function PayslipPDF({ data }: { data: PayslipData }) {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Arbetsgivarkostnad</Text>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Arbetsgivaravgifter ({(data.employerCost.avgifterRate * 100).toFixed(2)}%)</Text>
+              <Text style={styles.summaryLabel}>Arbetsgivaravgifter ({pdfAmount(data.employerCost.avgifterRate * 100)} %)</Text>
               <Text style={styles.summaryValue}>{pdfAmount(data.employerCost.avgifterAmount)}</Text>
             </View>
             <View style={styles.summaryRow}>

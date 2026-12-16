@@ -227,7 +227,7 @@ export default function ResultatrapportMonthsView({
           <AccountNumber number={row.account_number} name={row.account_name} />
           <span
             data-ph-mask=""
-            className={cn('truncate @max-[1120px]:hidden', selected?.account === row.account_number && 'text-strong')}
+            className={cn('line-clamp-1 [overflow-wrap:anywhere] @max-[1120px]:hidden', selected?.account === row.account_number && 'text-strong')}
           >
             {row.account_name}
           </span>
@@ -243,7 +243,7 @@ export default function ResultatrapportMonthsView({
   const sumRow = (key: string, label: string, figures: ResultatrapportMonthsFigures) => (
     <tr key={key}>
       <td className={cn(TOTAL_TD_CLASS, STICKY_COLUMN_CLASS)}>
-        <div title={label} className={cn('truncate', ACCOUNT_COL_CLASS)}>
+        <div title={label} className={cn('line-clamp-1 [overflow-wrap:anywhere]', ACCOUNT_COL_CLASS)}>
           {label}
         </div>
       </td>
@@ -433,7 +433,7 @@ function MonthCellPanel({
   return (
     <section aria-label={`${row.account_number} ${row.account_name}`} className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 data-ph-mask="" className="min-w-0 truncate text-[13px] font-medium text-strong">
+        <h2 data-ph-mask="" className="min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-[13px] font-medium text-strong">
           {row.account_number} {row.account_name} · {monthLongLabel(month.month, locale)}
         </h2>
         <Button variant="ghost" size="icon" aria-label={tCommon('close')} onClick={onClose}>
@@ -479,8 +479,11 @@ function MonthCellPanel({
                       {formatVoucher(line)}
                     </Link>
                   </td>
-                  <td className={cn(VTD_CLASS, 'max-w-0')}>
-                    <span className="block truncate">{line.description}</span>
+                  {/* The whole description, wrapped by words (no "...": Safari
+                      opens its own box over a cut text); a long word breaks
+                      where Swedish hyphenation allows. */}
+                  <td className={cn(VTD_CLASS, 'w-full')}>
+                    <span lang="sv" className="block hyphens-auto [overflow-wrap:break-word]">{line.description}</span>
                   </td>
                   <td className={cn(VTD_CLASS, 'whitespace-nowrap pr-0 text-right tabular-nums')}>
                     {formatAmount(line.amount)}

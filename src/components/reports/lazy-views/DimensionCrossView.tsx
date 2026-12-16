@@ -428,8 +428,8 @@ function CellLines({
                         </Link>
                       </TableCell>
                       <TableCell className="px-2 tabular-nums">{line.account_number}</TableCell>
-                      <TableCell data-ph-mask="" className="max-w-[160px] truncate px-2">
-                        {line.line_description || line.description || ''}
+                      <TableCell data-ph-mask="" className="max-w-[160px] px-2">
+                        <span className="line-clamp-1 [overflow-wrap:anywhere]">{line.line_description || line.description || ''}</span>
                       </TableCell>
                       <TableCell className="pl-2 pr-5 text-right tabular-nums whitespace-nowrap">
                         {formatAmount(line.credit_amount - line.debit_amount)}

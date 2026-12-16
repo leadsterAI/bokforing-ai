@@ -191,7 +191,7 @@ export function StartCard({
   return (
     <section
       data-ph-unmask=""
-      className={cn('relative flex min-h-[216px] overflow-hidden rounded-lg', className)}
+      className={cn('relative flex min-h-[216px] overflow-hidden rounded-lg', floatIcons && '@container', className)}
       style={{ backgroundColor: asset.ground }}
     >
       {layout === 'side-right' ? (
@@ -229,16 +229,22 @@ export function StartCard({
         </>
       )}
 
-      {phoneScrim && <div className="absolute inset-0 sm:hidden" style={{ background: phoneScrim }} />}
+      {/* With floating badges the card decides by its own width (@container):
+          it also sits in narrow panes on wide screens (Inkommande's middle
+          column at 1280 px). */}
+      {phoneScrim && (
+        <div className={cn('absolute inset-0', floatIcons ? '@lg:hidden' : 'sm:hidden')} style={{ background: phoneScrim }} />
+      )}
 
       {floatIcons &&
         FLOAT_BADGES.map((badge, i) => (
           <div
             key={i}
             aria-hidden="true"
-            // Placed for a text column of 66 % (sm and up): below sm the
-            // text takes 80 % and the badges lay over the heading.
-            className="absolute z-[2] hidden items-center justify-center rounded-full border border-white/15 backdrop-blur-[3px] sm:flex [&>svg]:h-[46%] [&>svg]:w-[46%]"
+            // Placed for a text column of 66 %, which a card 32rem wide
+            // gives: in a narrower card the text takes 80 % and the badges
+            // lay over the heading (a phone, or Inkommande's middle pane).
+            className="absolute z-[2] hidden items-center justify-center rounded-full border border-white/15 backdrop-blur-[3px] @lg:flex [&>svg]:h-[46%] [&>svg]:w-[46%]"
             style={{ ...badge.style, backgroundColor: 'rgba(30, 36, 52, 0.55)' }}
           >
             {badge.icon}
@@ -267,7 +273,7 @@ export function StartCard({
           layout === 'center'
             ? 'mx-auto max-w-[70%] items-center text-center'
             : floatIcons
-              ? 'max-w-[80%] items-start sm:max-w-[66%]'
+              ? 'max-w-[80%] items-start @lg:max-w-[66%]'
               : 'max-w-[80%] items-start sm:max-w-[58%]',
         )}
       >

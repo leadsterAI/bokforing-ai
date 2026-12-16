@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
@@ -27,28 +28,40 @@ export function InboxPipeline({
   onSelect: (stage: InboxPipeStage) => void
 }) {
   const t = useTranslations('inbox_workspace')
+  // Whichever cell is chosen is in view, also where the strip scrolls.
+  const activeRef = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active])
   return (
-    // On a phone five equal cells left each label ~17 px ("S..", "M.."):
-    // below sm the cells keep their words and the strip scrolls sideways,
-    // as Att bokföra's tabs do; from sm they share the width as before.
-    <div className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] sm:overflow-hidden" role="tablist" aria-label={t('pipe_aria')}>
+    // Every cell keeps its words. Beside both menus (985 px) and on a phone
+    // the equal cells left a label 17 px ("S..", "To..."): the cells now
+    // grow from their words, the strip scrolls sideways when they do not
+    // fit, and "auto" (a secondary marker) shows only where the strip itself
+    // is 40rem wide (@container).
+    <div
+      className="@container flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+      role="tablist"
+      aria-label={t('pipe_aria')}
+    >
       {INBOX_PIPE_STAGES.map((s) => {
         const on = active === s
         return (
           <button
             key={s}
+            ref={on ? activeRef : undefined}
             type="button"
             role="tab"
             aria-selected={on}
             title={t(`pipe_${s}_help`)}
             onClick={() => onSelect(s)}
             className={cn(
-              'flex h-10 flex-none items-center justify-center gap-2 whitespace-nowrap border-r-hairline px-3 text-xs transition-colors duration-150 last:border-r-0 sm:min-w-0 sm:flex-1 sm:px-2',
+              'flex h-10 shrink-0 grow items-center justify-center gap-2 whitespace-nowrap border-r-hairline px-3 text-xs transition-colors duration-150 last:border-r-0',
               on ? 'bg-secondary text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
             )}
           >
-            <span className="sm:truncate">{t(`pipe_${s}`)}</span>
-            {AUTO.has(s) && <span className="text-xs text-muted-foreground">{t('pipe_auto')}</span>}
+            <span>{t(`pipe_${s}`)}</span>
+            {AUTO.has(s) && <span className="hidden text-xs text-muted-foreground @[40rem]:inline">{t('pipe_auto')}</span>}
             <span
               className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}
               data-ph-mask

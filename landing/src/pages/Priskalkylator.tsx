@@ -945,15 +945,16 @@ function Recommendation({ rows }: { rows: Row[] }) {
 // Page
 // ---------------------------------------------------------------------------
 
-/** Section head: eyebrow and serif heading on the left, one sentence on the right. */
+/** Section head: eyebrow and serif heading on the left, one sentence on the right, as our
+ *  SectionHead (its sentence may carry links): side by side from 900 px, as theirs, stacked below. */
 function Head({ eyebrow, title, side }: { eyebrow: string; title: string; side?: ReactNode }) {
   return (
-    <div className="grid gap-6 md:grid-cols-12 md:items-end">
-      <div className="md:col-span-7">
+    <div className={side ? 'min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16' : ''}>
+      <div>
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="serif mt-4 h-headline">{title}</h2>
+        <h2 className="serif mt-3.5 max-w-[20ch] h-headline">{title}</h2>
       </div>
-      {side && <p className="text-[18px] leading-[1.5] text-muted md:col-span-5">{side}</p>}
+      {side && <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.5] text-muted min-[900px]:mt-0">{side}</p>}
     </div>
   )
 }

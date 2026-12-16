@@ -168,12 +168,14 @@ export default function Sakerhet() {
 
       <section className="pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
         <Container>
-          <div className="grid gap-6 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-7">
+          {/* SectionHead's layout (its side line carries links): side by side from 900 px,
+              as theirs, stacked below (768 px set them side by side). */}
+          <div className="min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16">
+            <div>
               <Eyebrow>Så skyddas bokföringen</Eyebrow>
-              <h2 className="serif mt-4 h-headline">Från inloggningen till verifikatet.</h2>
+              <h2 className="serif mt-3.5 max-w-[20ch] h-headline">Från inloggningen till verifikatet.</h2>
             </div>
-            <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted md:col-span-5">
+            <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.5] text-muted min-[900px]:mt-0">
               Mer finns i vår <a href={appLink('/privacy')} className={linkCls}>integritetspolicy</a>, vårt{' '}
               <a href={appLink('/dpa')} className={linkCls}>personuppgiftsbiträdesavtal</a> och våra <a href={appLink('/terms')} className={linkCls}>villkor</a>.
             </p>

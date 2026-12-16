@@ -242,15 +242,18 @@ export default function RulesList() {
         />
       </div>
 
-      <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+      {/* A query container: the six columns need ~680 px and scrolled sideways
+          at 985 px (668 in 587). Senast shows from a 44rem list, Rättad from
+          40rem, Träffar from 36rem; the rule and its Ett klick always. */}
+      <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={cn(TH_CLASS, 'w-full')}>{t('th_rule')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('th_hits')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('th_corrections')}</th>
+              <th className={cn(TH_CLASS, 'hidden text-right @[36rem]:table-cell')}>{t('th_hits')}</th>
+              <th className={cn(TH_CLASS, 'hidden text-right @[40rem]:table-cell')}>{t('th_corrections')}</th>
               <th className={TH_CLASS}>{t('th_one_click')}</th>
-              <th className={TH_CLASS}>{t('th_last')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('th_last')}</th>
               <th className={cn(TH_CLASS, 'w-10')} aria-hidden="true"></th>
             </tr>
           </thead>
@@ -261,18 +264,18 @@ export default function RulesList() {
               [1, 2, 3].map((i) => (
                 <tr key={i} aria-busy className="animate-late">
                   <td className={TD_CLASS}>
-                    <Skeleton className="h-4 w-64" />
+                    <Skeleton className="h-4 w-64 max-w-full" />
                   </td>
-                  <td className={TD_CLASS}>
+                  <td className={cn(TD_CLASS, 'hidden @[36rem]:table-cell')}>
                     <Skeleton className="ml-auto h-4 w-6" />
                   </td>
-                  <td className={TD_CLASS}>
+                  <td className={cn(TD_CLASS, 'hidden @[40rem]:table-cell')}>
                     <Skeleton className="ml-auto h-4 w-6" />
                   </td>
                   <td className={TD_CLASS}>
                     <Skeleton className="h-4 w-28" />
                   </td>
-                  <td className={TD_CLASS}>
+                  <td className={cn(TD_CLASS, 'hidden @[44rem]:table-cell')}>
                     <Skeleton className="h-4 w-20" />
                   </td>
                   <td className={TD_CLASS} />
@@ -305,10 +308,10 @@ export default function RulesList() {
               rows.map((r) => (
                 <tr key={r.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                   {/* py-2.5 keeps the 22px mark inside the 44px row. */}
-                  <td className={cn(TD_CLASS, 'max-w-0 min-w-[240px] py-2.5')}>
+                  <td className={cn(TD_CLASS, 'max-w-0 min-w-[140px] py-2.5 @[36rem]:min-w-[240px]')}>
                     <div className="flex min-w-0 items-center gap-2">
                       <BrandMark name={counterpartyTitle(r.counterparty_name)} className="shrink-0" />
-                      <Link href={`/rules/${r.id}`} title={ruleTitle(r)} className="min-w-0 truncate underline-offset-4 hover:underline">
+                      <Link href={`/rules/${r.id}`} title={ruleTitle(r)} className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-4 hover:underline">
                         <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
                         <span className="text-muted-foreground"> → {accountLabel(ruleCategoryAccount(r))}</span>
                       </Link>
@@ -321,8 +324,8 @@ export default function RulesList() {
                       )}
                     </div>
                   </td>
-                  <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{r.occurrence_count}</td>
-                  <td className={cn(TD_CLASS, 'text-right tabular-nums', r.corrections === 0 && 'text-muted-foreground')}>
+                  <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[36rem]:table-cell')}>{r.occurrence_count}</td>
+                  <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[40rem]:table-cell', r.corrections === 0 && 'text-muted-foreground')}>
                     {r.corrections || '–'}
                   </td>
                   <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
@@ -336,7 +339,7 @@ export default function RulesList() {
                       />
                     </div>
                   </td>
-                  <td className={cn(TD_CLASS, 'whitespace-nowrap text-muted-foreground date-figures')}>
+                  <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground date-figures @[44rem]:table-cell')}>
                     {r.last_seen_date ? formatDate(r.last_seen_date) : '–'}
                   </td>
                   {/* py-2 and a flex box keep the 28px menu button inside the 44px row. */}

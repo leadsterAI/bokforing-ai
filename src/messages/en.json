@@ -19068,7 +19068,7 @@
     "cp_empty_12m_title": "No counterparts in the last 12 months",
     "cp_empty_show_all": "Show all history",
     "cp_empty_search": "No counterpart matches the search.",
-    "cp_unnamed": "{count} transactions have no counterpart",
+    "cp_unnamed": "{count, plural, one {# transaction has no counterpart} other {# transactions have no counterpart}}",
     "cp_unnamed_link": "Show transactions",
     "cp_menu_open": "Open",
     "cp_menu_rename": "Rename",

@@ -127,10 +127,11 @@ export default function EmployeesPage() {
 
       {loading ? (
         <TableSkeleton
+          className="@container"
           rows={3}
           columns={[
             { bar: 'w-48', cell: 'w-full' },
-            { bar: 'w-28', cell: 'hidden md:table-cell' },
+            { bar: 'w-28', cell: 'hidden @[36rem]:table-cell' },
             { bar: 'w-20', right: true },
           ]}
         />
@@ -146,16 +147,20 @@ export default function EmployeesPage() {
         />
       ) : (
         <div>
-          <div className="-mx-2 overflow-x-auto">
+          {/* Columns by the table's own width, not the window's: beside both
+              menus at 768 px the window passed md and the table showed all six
+              columns in ~370 px. Sysselsättningsgrad from 30rem, Personnummer and
+              Skattetabell from 36rem (985 px beside both menus, 587 px, has all six). */}
+          <div className="@container -mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('th_name')}</th>
-                  <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('th_personnummer')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_personnummer')}</th>
                   <th className={TH_CLASS}>{t('th_type')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('th_salary')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>{t('th_employment_degree')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right md:table-cell')}>{t('th_tax_table')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[30rem]:table-cell')}>{t('th_employment_degree')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[36rem]:table-cell')}>{t('th_tax_table')}</th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -186,7 +191,7 @@ export default function EmployeesPage() {
                         </Badge>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @[36rem]:table-cell')}>
                       {emp.personnummer_masked}
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-muted-foreground')}>
@@ -199,10 +204,10 @@ export default function EmployeesPage() {
                         ? emp.hourly_rate ? `${formatRowAmount(emp.hourly_rate)}${t('hourly_suffix')}` : '-'
                         : emp.monthly_salary ? formatRowAmount(emp.monthly_salary) : '-'}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[30rem]:table-cell')}>
                       {emp.employment_degree} %
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[36rem]:table-cell')}>
                       {emp.tax_table_number ? t('tax_table_format', { table: emp.tax_table_number, column: emp.tax_column ?? '' }) : '-'}
                     </td>
                   </tr>

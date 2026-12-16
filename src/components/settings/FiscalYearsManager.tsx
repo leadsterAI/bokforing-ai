@@ -221,8 +221,12 @@ export function FiscalYearsManager() {
       ) : sorted.length === 0 ? (
         <p className="px-1 py-3 text-sm text-muted-foreground">{t('fy_empty')}</p>
       ) : (
-        // Period rows: flat hairline list, no cards.
-        sorted.map((p) => {
+        // Period rows: flat hairline list, no cards. A query container: a row
+        // goes side by side from a 34rem list (985 px beside both menus), not
+        // from the window's sm, which beside both menus at 768 px left the
+        // year and its dates ~40 px ("2026- / 01- / 01") next to the actions.
+        <div className="@container">
+        {sorted.map((p) => {
           const status = periodStatus(p)
           const isMutating = mutatingId === p.id
           const closedExternally = status === 'closed' && p.closed_externally === true
@@ -242,7 +246,7 @@ export function FiscalYearsManager() {
             canManage && status !== 'open' && p.id === earliestId && !p.opening_balance_entry_id
           const canDelete = p.id === earliestCandidateId && earliestPostedCount === 0
           return (
-            <div key={p.id} className="flex flex-col items-start gap-3 border-b-hairline px-1 py-3 sm:flex-row sm:items-center">
+            <div key={p.id} className="flex flex-col items-start gap-3 border-b-hairline px-1 py-3 @[34rem]:flex-row @[34rem]:items-center">
               <div className="min-w-0 flex-1">
                 <span className="text-sm font-medium">{fiscalYearShortName(p.name)}</span>
                 <span className="ml-2 text-sm text-muted-foreground tabular-nums">
@@ -355,7 +359,8 @@ export function FiscalYearsManager() {
               </div>
             </div>
           )
-        })
+        })}
+        </div>
       )}
 
       {/* Trailing quiet action: create the next fiscal year. */}

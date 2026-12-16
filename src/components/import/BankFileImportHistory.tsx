@@ -163,14 +163,17 @@ export default function BankFileImportHistory() {
           {tCommon('refresh_failed')}
         </AttnLine>
       )}
-      <div className="-mx-2 overflow-x-auto">
+      {/* A query container, as the SIE history: below a 34rem table Datum,
+          Format and the row count give way and the format goes under the
+          file's name, so Status and Ångra stay in view. */}
+      <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={TH_CLASS}>{t('bankfile_history_col_file')}</th>
-              <th className={TH_CLASS}>{t('bankfile_history_col_date')}</th>
-              <th className={TH_CLASS}>{t('bankfile_history_col_format')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>
+              <th className={cn(TH_CLASS, 'hidden @[34rem]:table-cell')}>{t('bankfile_history_col_date')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[34rem]:table-cell')}>{t('bankfile_history_col_format')}</th>
+              <th className={cn(TH_CLASS, 'hidden text-right @[34rem]:table-cell')}>
                 {t('bankfile_history_col_transactions')}
               </th>
               <th className={TH_CLASS}>{t('bankfile_history_col_status')}</th>
@@ -182,12 +185,15 @@ export default function BankFileImportHistory() {
           <tbody className="stagger-enter">
             {rows.map((row) => (
               <tr key={row.id} className="transition-colors duration-150 hover:bg-secondary/35">
-                <td className={TD_CLASS}>{row.filename}</td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
+                <td className={cn(TD_CLASS, 'break-words')}>
+                  {row.filename}
+                  <span className="block text-xs text-muted-foreground @[34rem]:hidden">{formatLabel(row)}</span>
+                </td>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures @[34rem]:table-cell')}>
                   {formatDate(row.created_at)}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap')}>{formatLabel(row)}</td>
-                <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{row.imported_count}</td>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[34rem]:table-cell')}>{formatLabel(row)}</td>
+                <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[34rem]:table-cell')}>{row.imported_count}</td>
                 <td className={TD_CLASS}>{statusCell(row.status)}</td>
                 <td className={cn(TD_CLASS, 'text-right')}>
                   {row.status === 'completed' && (

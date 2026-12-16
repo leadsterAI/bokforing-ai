@@ -111,13 +111,16 @@ export function ReportLibrary({
           </button>
         </p>
       ) : (
-        <div className="-mx-2 overflow-x-auto" role="region" aria-label={t('title')}>
+        // A query container: below a 34rem table (an iPad beside both menus, a
+        // phone) Senast öppnad gives its 130 px to the description and a name
+        // may wrap, so no description is cut at the edge; 985 px keeps all three.
+        <div className="@container -mx-2 overflow-x-auto" role="region" aria-label={t('title')}>
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
-                <th className={cn(TH_CLASS, 'w-[240px]')}>{t('col_report')}</th>
+                <th className={cn(TH_CLASS, 'w-[240px] @max-[34rem]:w-[40%]')}>{t('col_report')}</th>
                 <th className={TH_CLASS}>{t('col_description')}</th>
-                <th className={cn(TH_CLASS, 'w-[130px] text-right')}>{t('col_last_opened')}</th>
+                <th className={cn(TH_CLASS, 'w-[130px] text-right @max-[34rem]:hidden')}>{t('col_last_opened')}</th>
               </tr>
             </thead>
             {/* Stagger is the entry animation for the library as it loads. It
@@ -171,8 +174,8 @@ function SectionRows({
           className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35"
           onClick={() => (item.picksAccount ? setPickingSlug(item.slug) : onOpen(item.slug))}
         >
-          <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
-            <span className="flex items-center gap-2">
+          <td className={cn(TD_CLASS, 'whitespace-nowrap @max-[34rem]:whitespace-normal')}>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {t(item.labelKey)}
               <EntityMark item={item} />
               {item.params === 'calendar' && (
@@ -192,7 +195,7 @@ function SectionRows({
               t(item.descKey)
             )}
           </td>
-          <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
+          <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground @max-[34rem]:hidden')}>
             {lastOpenedLabel(item.slug)}
           </td>
         </tr>
@@ -227,7 +230,9 @@ function ReportAccountPick({
   }
   return (
     <div
-      className="w-72 max-w-full"
+      // In the narrow table (below 34rem) the search takes the description's
+      // own width: at 288 px it widened the table past its box.
+      className="w-72 max-w-full @max-[34rem]:w-full"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onLeave()
       }}

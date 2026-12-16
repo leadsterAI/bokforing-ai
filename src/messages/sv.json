@@ -19068,7 +19068,7 @@
     "cp_empty_12m_title": "Inga motparter de senaste 12 månaderna",
     "cp_empty_show_all": "Visa hela historiken",
     "cp_empty_search": "Ingen motpart matchar sökningen.",
-    "cp_unnamed": "{count} transaktioner saknar motpart",
+    "cp_unnamed": "{count, plural, one {# transaktion saknar motpart} other {# transaktioner saknar motpart}}",
     "cp_unnamed_link": "Visa transaktioner",
     "cp_menu_open": "Öppna",
     "cp_menu_rename": "Byt namn",

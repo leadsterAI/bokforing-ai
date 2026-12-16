@@ -62,16 +62,21 @@ export function CounterpartList({
   const mixed = confirmedCount > 0 && confirmedCount < rows.length
 
   return (
-    <div className="-mx-2 overflow-x-auto">
+    // A query container: seven columns need ~800 px. Below a 50rem list (985
+    // px beside both menus) Bokförs som and Senast give way, the account is in
+    // the dossier the row opens; below 30rem Rader too and the name may take
+    // less room. It scrolled sideways at 985 (801 px in 587) and every
+    // narrower width.
+    <div className="@container -mx-2 overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr>
             <th className={`${TH_CLASS} w-full`}>{t('cp_th_name')}</th>
-            <th className={TH_CLASS}>{t('cp_th_account')}</th>
-            <th className={`${TH_CLASS} text-right`}>{t('cp_th_count')}</th>
+            <th className={`${TH_CLASS} hidden @[50rem]:table-cell`}>{t('cp_th_account')}</th>
+            <th className={`${TH_CLASS} hidden text-right @[30rem]:table-cell`}>{t('cp_th_count')}</th>
             <th className={`${TH_CLASS} text-right`}>{t('cp_th_in')}</th>
             <th className={`${TH_CLASS} text-right`}>{t('cp_th_out')}</th>
-            <th className={TH_CLASS}>{t('cp_th_last')}</th>
+            <th className={`${TH_CLASS} hidden @[50rem]:table-cell`}>{t('cp_th_last')}</th>
             <th className={`${TH_CLASS} w-10`} aria-hidden />
           </tr>
         </thead>
@@ -116,31 +121,31 @@ export function CounterpartList({
                 {/* One line (convention 4): the name keeps its width and the
                     muted detail takes what is left, so neither wraps nor
                     widens the table (the w-full max-w-0 column trick). */}
-                <td className={`${TD_CLASS} w-full max-w-0 min-w-[260px]`}>
+                <td className={`${TD_CLASS} w-full max-w-0 min-w-[140px] @[30rem]:min-w-[220px] @[50rem]:min-w-[260px]`}>
                   <div className="flex min-w-0 items-center gap-2">
                     <BrandMark name={row.name} className="shrink-0" />
                     {row.partyId ? (
-                      <button type="button" className="min-w-0 truncate text-left text-foreground hover:underline underline-offset-4" onClick={() => onOpen(row)}>
+                      <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-4" onClick={() => onOpen(row)}>
                         {row.name}
                       </button>
                     ) : (
-                      <span className="min-w-0 truncate text-foreground">{row.name}</span>
+                      <span className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere]">{row.name}</span>
                     )}
                     {row.status === 'tentative' ? (
                       <Badge variant="warning" className="shrink-0 font-normal">
                         {t('cp_status_tentative')}
                       </Badge>
                     ) : null}
-                    {detail ? <span className="min-w-0 flex-1 basis-0 truncate text-xs text-muted-foreground">{detail}</span> : null}
+                    {detail ? <span className="line-clamp-1 min-w-0 flex-1 basis-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">{detail}</span> : null}
                   </div>
                 </td>
-                <td className={TD_CLASS}>
+                <td className={`${TD_CLASS} hidden @[50rem]:table-cell`}>
                   {row.account ? <AccountChip account={row.account} name={row.accountName} /> : null}
                 </td>
-                <td className={`${TD_CLASS} text-right tabular-nums text-muted-foreground`}>{row.count || ''}</td>
+                <td className={`${TD_CLASS} hidden text-right tabular-nums text-muted-foreground @[30rem]:table-cell`}>{row.count || ''}</td>
                 <td className={`${TD_CLASS} text-right tabular-nums`}>{money(row.inSek)}</td>
                 <td className={`${TD_CLASS} text-right tabular-nums`}>{money(row.outSek)}</td>
-                <td className={`${TD_CLASS} date-figures whitespace-nowrap text-muted-foreground`}>{row.lastSeen ? formatDate(row.lastSeen) : ''}</td>
+                <td className={`${TD_CLASS} date-figures hidden whitespace-nowrap text-muted-foreground @[50rem]:table-cell`}>{row.lastSeen ? formatDate(row.lastSeen) : ''}</td>
                 {/* py-2: the 28px menu button sits centred in the 44px row. */}
                 <td className={`${TD_CLASS} py-2 text-right`}>
                   {canWrite ? (

@@ -19,21 +19,22 @@ describe('Konton table scroller', () => {
   })
 
   it('bleeds exactly the page padding', () => {
-    expect(overview).toContain('className="-mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4"')
+    expect(overview).toContain('className="@container -mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4"')
     expect(overview).not.toMatch(/className="[^"]*-mx-5/)
   })
 })
 
-// Session replays showed Saldo cut off at a phone's right edge. Below sm the
-// row is the account and its balance; the account's reconciliation, which
-// the row opens, has the rest.
+// Session replays showed Saldo cut off at a phone's right edge. Below a 36rem
+// list (a phone, or an iPad beside both menus, where the window's sm had
+// squeezed every column in) the row is the account and its balance; the
+// account's reconciliation, which the row opens, has the rest.
 describe('Konton on a phone', () => {
-  it('hides Senast läst, Avstämt t.o.m., Att granska and Oförklarat below sm', () => {
+  it('hides Senast läst, Avstämt t.o.m., Att granska and Oförklarat below a 36rem list', () => {
     const head = overview.slice(overview.indexOf('<thead>'), overview.indexOf('</thead>'))
     for (const key of ["t('th_synced')", "t('th_signed_off')", "t('th_review')", "tRec('v2_th_unexplained')"]) {
       const th = head.slice(head.lastIndexOf('<th', head.indexOf(key)), head.indexOf(key))
       expect(th).toContain('hidden')
-      expect(th).toContain('sm:table-cell')
+      expect(th).toContain('@[36rem]:table-cell')
     }
     const balance = head.slice(head.lastIndexOf('<th', head.indexOf("t('th_balance')")), head.indexOf("t('th_balance')"))
     expect(balance).not.toContain('hidden')

@@ -121,20 +121,20 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
             </span>
           </Link>
         </td>
-        {/* On a phone (below sm) the row is the account and its balance:
+        {/* On a phone (below a 36rem list) the row is the account and its balance:
             the dates, the open rows and Oförklarat are in the account's
             reconciliation, which the row opens. */}
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground sm:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[36rem]:table-cell')}>
           {lastRead ? formatDate(lastRead) : <DefEmpty />}
         </td>
         {/* Normal states are muted text (convention 5): a date, or never. */}
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground sm:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[36rem]:table-cell')}>
           {a.signed_off_through ? formatDate(a.signed_off_through) : tRec('v2_never')}
         </td>
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground sm:table-cell')} data-ph-mask>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[36rem]:table-cell')} data-ph-mask>
           {review > 0 ? tRec('v2_rows_open', { count: review }) : <DefEmpty />}
         </td>
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums sm:table-cell', tone)} data-ph-mask>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[36rem]:table-cell', tone)} data-ph-mask>
           {unexplained == null ? <DefEmpty /> : formatRowAmount(unexplained, a.currency)}
         </td>
         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')} data-ph-mask>
@@ -175,16 +175,19 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
       )}
       {/* Bleeds exactly the panel padding (MainContainer px-4 md:px-6) less the
           8px list bleed: a wider bleed overshot a phone's 16px gutter and
-          scrolled the page sideways. */}
-      <div className="-mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
+          scrolled the page sideways. A query container: the dates, Att granska
+          and Oförklarat show from a 36rem list (985 px beside both menus), not
+          from the window's sm, which beside both menus at 768 px squeezed six
+          columns into ~370 px and drew the account number over the date. */}
+      <div className="@container -mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={cn(TH_CLASS, '!pl-0 w-full')}>{t('th_account')}</th>
-              <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('th_synced')}</th>
-              <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('th_signed_off')}</th>
-              <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('th_review')}</th>
-              <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>{tRec('v2_th_unexplained')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_synced')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_signed_off')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_review')}</th>
+              <th className={cn(TH_CLASS, 'hidden text-right @[36rem]:table-cell')}>{tRec('v2_th_unexplained')}</th>
               <th className={cn(TH_CLASS, 'text-right')}>{t('th_balance')}</th>
               {/* The row menu's width, before there is a row: without it every
                   column moved left by a button when the accounts landed. */}

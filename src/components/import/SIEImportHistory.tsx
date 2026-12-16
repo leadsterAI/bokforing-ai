@@ -187,14 +187,18 @@ export default function SIEImportHistory() {
           {tCommon('refresh_failed')}
         </AttnLine>
       )}
-      <div className="-mx-2 overflow-x-auto">
+      {/* A query container: below a 34rem table (a phone, an iPad beside both
+          menus) Datum, Räkenskapsår and Verifikat give way and the year goes
+          under the file's name, so Status and Ångra stay in view; it scrolled
+          sideways there (590 px in 370). 985 px keeps every column. */}
+      <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={TH_CLASS}>{t('sie_history_col_file')}</th>
-              <th className={TH_CLASS}>{t('sie_history_col_date')}</th>
-              <th className={TH_CLASS}>{t('sie_history_col_fiscal_year')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('sie_history_col_vouchers')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[34rem]:table-cell')}>{t('sie_history_col_date')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[34rem]:table-cell')}>{t('sie_history_col_fiscal_year')}</th>
+              <th className={cn(TH_CLASS, 'hidden text-right @[34rem]:table-cell')}>{t('sie_history_col_vouchers')}</th>
               <th className={TH_CLASS}>{t('sie_history_col_status')}</th>
               <th className={TH_CLASS}>
                 <span className="sr-only">{t('sie_history_undo_button')}</span>
@@ -204,14 +208,17 @@ export default function SIEImportHistory() {
           <tbody className="stagger-enter">
             {rows.map((row) => (
               <tr key={row.id} className="transition-colors duration-150 hover:bg-secondary/35">
-                <td className={TD_CLASS}>{row.filename}</td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
+                <td className={cn(TD_CLASS, 'break-words')}>
+                  {row.filename}
+                  <span className="block text-xs tabular-nums text-muted-foreground @[34rem]:hidden">{fiscalYearLabel(row)}</span>
+                </td>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures @[34rem]:table-cell')}>
                   {formatDate(row.imported_at ?? row.created_at)}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums')}>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums @[34rem]:table-cell')}>
                   {fiscalYearLabel(row)}
                 </td>
-                <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{row.transactions_count}</td>
+                <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[34rem]:table-cell')}>{row.transactions_count}</td>
                 <td className={TD_CLASS}>{row.repair_outcome === 'stopped' ? t('sie_job.repairStopped') : row.removed_at ? t('sie_job.removed') : row.job_state ? t(`sie_job.states.${row.job_state}`) : statusCell(row.status)}</td>
                 <td className={cn(TD_CLASS, 'text-right')}>
                   {row.job_state && !['completed','undone','failed'].includes(row.job_state) && (

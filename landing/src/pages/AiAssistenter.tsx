@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, BRAND, appLink, StartButton, Container, Faq, FinalCta, copyText, SectionHead } from '../ui'
+import { Link, BRAND, appLink, StartButton, Container, Faq, FinalCta, copyText, SectionHead, Pil } from '../ui'
 import { MCP_URL, CLAUDE_ADD } from '../brand'
 import { Glyph, type GlyphName } from '../glyphs'
 
@@ -493,7 +493,7 @@ function Assistants() {
                 ))}
                 {g.link && (
                   <Link href={g.link[1]} className="mt-4 inline-block text-[14px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-                    {g.link[0]} →
+                    {g.link[0]} <Pil />
                   </Link>
                 )}
               </div>

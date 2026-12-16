@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Link, BRAND, PauseButton } from './ui'
+import { Link, BRAND, PauseButton, Pil } from './ui'
 import HeroPanel from './HeroPanel'
 import { boxIn, clamp01, setOpacity, springEase, useScene, type Scene } from './scene'
 
@@ -311,7 +311,7 @@ export default function HeroFlow() {
           </Group>
         ))}
         <Link href="/kopplingar" className="flow-all">
-          Alla kopplingar <span aria-hidden>→</span>
+          Alla kopplingar <Pil />
         </Link>
       </div>
       <div data-k="mid" className="flow-mid">

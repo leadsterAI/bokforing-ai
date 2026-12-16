@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, BRAND, appLink, StartButton, Check, Eyebrow, Card, num, FinalCta, MailIcon, Painting } from './ui'
+import { Link, BRAND, appLink, StartButton, Check, Eyebrow, Card, num, FinalCta, MailIcon, Painting, Pil } from './ui'
 import Graph from './Graph'
 import HeroFlow from './HeroFlow'
 import { BuildDiagram, type BuildItem } from './builders'
@@ -14,7 +14,7 @@ function Hero() {
         <div className="mx-auto max-w-[860px] text-center">
           <p className="mb-[22px] text-[14px] text-muted">
             <Link href="/faq#bokslut" className="tap transition-colors hover:text-ink hover:underline hover:underline-offset-[3px]">
-              <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning till Bolagsverket <span aria-hidden>→</span>
+              <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning till Bolagsverket <Pil />
             </Link>
           </p>
           <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Ekonomisystemet som AI-agenter kan jobba i.</h1>
@@ -543,7 +543,7 @@ function Builders() {
         </div>
         <div className="mt-5 min-[900px]:mt-0">
           <Link href="/utvecklare" className="tap mt-3.5 inline-block text-[15.5px] font-medium underline decoration-ink/10 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
-            Mer för utvecklare <span aria-hidden>→</span>
+            Mer för utvecklare <Pil />
           </Link>
         </div>
       </div>

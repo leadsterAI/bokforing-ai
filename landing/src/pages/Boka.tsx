@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Container, appLink, useLead, LEAD_FAILED } from '../ui'
+import { Link, Container, appLink, useLead, LEAD_FAILED, Pil } from '../ui'
 import { BOOKING_URL, LEAD_URL } from '../brand'
 
 /*
@@ -160,7 +160,7 @@ function initial(): Saved & { preset: Step[] } {
 /* ------------------------------------------------------------------ */
 
 function Arrow({ out = false }: { out?: boolean }) {
-  return <span aria-hidden>{out ? '↗' : '→'}</span>
+  return <Pil ut={out} />
 }
 
 function CheckMark() {

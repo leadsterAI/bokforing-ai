@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Container, Eyebrow, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, num, MailIcon } from '../ui'
+import { Link, Container, Eyebrow, StartButton, GhostButton, Check, DarkCta, BRAND, appLink, num, MailIcon, Pil } from '../ui'
 import { CountUp } from './motion'
 import { ContactForm, Chevron } from './contact'
 
@@ -29,7 +29,7 @@ function Head({
           <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">{text}</p>
           {link && (
             <Link href={link.href} className="tap mt-3.5 inline-block text-[15.5px] font-medium text-ink underline decoration-[rgb(26_20_16/0.1)] underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
-              {link.label} →
+              {link.label} <Pil />
             </Link>
           )}
         </div>

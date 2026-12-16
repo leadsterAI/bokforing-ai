@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Container, BRAND, appLink } from '../ui'
+import { Link, Container, BRAND, appLink, Pil } from '../ui'
 import { ITEMS, KINDS, hueOf, type Item, type Kind } from './instruktioner/catalog'
 import { KindSymbol, Strata } from './instruktioner/symbols'
 import { useKept } from '../keepState'
@@ -132,7 +132,7 @@ export default function Instruktioner() {
               {shown.length === 0 ? (
                 <div className="ins-empty">
                   <span>{q ? 'Inget matchar.' : meta.empty}</span>
-                  {!q && <a href="#dela">Dela en egen →</a>}
+                  {!q && <a href="#dela">Dela en egen <Pil /></a>}
                 </div>
               ) : (
                 <ul className="ins-grid">

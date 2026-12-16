@@ -1,5 +1,5 @@
 import { useRoute } from 'wouter'
-import { Link } from '../ui'
+import { Link, Pil } from '../ui'
 import { AUTHORS, entriesBy, type AuthorId } from './registry/entries'
 import { BackToRegistry, EntryGrid } from './registry/Card'
 import '../styles/registry.css'
@@ -59,7 +59,7 @@ export default function RegistryAuthor() {
                 </a>
               ) : (
                 <Link href={a.link.href} className="text-ink transition-colors hover:text-accent">
-                  {a.link.label} →
+                  {a.link.label} <Pil />
                 </Link>
               ))}
             <span>

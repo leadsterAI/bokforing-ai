@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Container, GhostButton, WindowBar, DarkCta, BRAND, appLink, FinalCta, Painting, GitHubMark } from '../ui'
+import { Link, Container, GhostButton, WindowBar, DarkCta, BRAND, appLink, FinalCta, Painting, GitHubMark, Pil } from '../ui'
 import { SOURCE_REPO } from '../brand-core'
 
 /* ------------------------------------------------------------------ */
@@ -261,7 +261,7 @@ function BuildWithUs() {
                           <span className="mt-0.5 block text-[13px] text-muted">{r.meta}</span>
                         </span>
                         <span className="shrink-0 text-[14px] text-ink-2 transition group-hover:text-ink">
-                          Läs mer <span className="inline-block transition group-hover:translate-x-0.5">→</span>
+                          Läs mer <Pil />
                         </span>
                       </Link>
                     </li>

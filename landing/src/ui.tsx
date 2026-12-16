@@ -26,6 +26,16 @@ export function Link(props: ComponentProps<typeof RouterLink>) {
   return <RouterLink {...props} />
 }
 
+/** The arrow at the end of a link: a small chevron that steps on when its link is hovered (index.css .pil);
+ *  `ut` for a link that leaves the site. It follows the text with no space: the drawing has its own. */
+export function Pil({ ut = false }: { ut?: boolean }) {
+  return ut ? (
+    <svg viewBox="0 0 24 24" aria-hidden className="pil pil-ut"><path d="M7.5 16.5 16.5 7.5M9.5 7.5h7v7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  ) : (
+    <svg viewBox="0 0 24 24" aria-hidden className="pil pil-hoger"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  )
+}
+
 /** The return key chip at the end of a Kom igång button. Hidden on a touch screen, where there is no key to press. */
 export function Kbd({ big = false, onPanel = false }: { big?: boolean; onPanel?: boolean }) {
   return (
@@ -294,7 +304,7 @@ export function SectionHead({ eyebrow, title, id, side, link }: { eyebrow: strin
           {side && <p className="max-w-[46ch] text-[18px] leading-[1.5] text-muted">{side}</p>}
           {link && (
             <Link href={link[1]} className="tap mt-3.5 inline-block text-[15.5px] font-medium underline decoration-ink/10 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
-              {link[0]} <span aria-hidden>→</span>
+              {link[0]} <Pil />
             </Link>
           )}
         </div>

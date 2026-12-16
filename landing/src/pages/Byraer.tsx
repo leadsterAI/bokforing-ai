@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, BRAND, GhostButton, Check, WindowBar, Container, SectionHead, appLink, Painting } from '../ui'
+import { Link, BRAND, GhostButton, Check, WindowBar, Container, SectionHead, appLink, Painting, Pil } from '../ui'
 import { Glyph } from '../glyphs'
 import { boxIn } from '../scene'
 import { MoveBox } from './move'
@@ -484,7 +484,7 @@ function ValueCard({
               dark ? 'text-[#f4f1ea] decoration-[#f4f1ea]/25' : 'text-ink decoration-ink/25'
             }`}
           >
-            {link[0]} <span aria-hidden>→</span>
+            {link[0]} <Pil />
           </Link>
         )}
       </div>

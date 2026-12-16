@@ -111,8 +111,12 @@ describe('the text column shows only when a line has a text', () => {
 
   it('gates the head, the cells and the spans on one flag', () => {
     expect(src).toContain("const showTextColumn = rows.some(({ line, showText }) => showText || Boolean(line.extra))")
-    expect(src).toContain("{showTextColumn && <th className={VTH_CLASS}>{head('description')}</th>}")
-    expect(src).toContain('colSpan={showTextColumn ? 4 : 3}')
-    expect(src).toContain('colSpan={showTextColumn ? 2 : 1}')
+    expect(src).toContain("{showTextColumn && <th className={cn(VTH_CLASS, 'hidden @min-[30rem]:table-cell')}>{head('description')}</th>}")
+    // "More rows" and the sum carry a cell per layout: three columns below a
+    // 30rem table (Beskrivning under the account), four from it.
+    expect(src).toContain("<td colSpan={3} className={cn(VTD_CLASS, 'pr-0 text-center text-muted-foreground', showTextColumn && '@min-[30rem]:hidden')}>")
+    expect(src).toContain("<td colSpan={4} className={cn(VTD_CLASS, 'hidden pr-0 text-center text-muted-foreground @min-[30rem]:table-cell')}>")
+    expect(src).toContain("<td className={cn(TOTAL_TD_CLASS, showTextColumn && '@min-[30rem]:hidden')}>")
+    expect(src).toContain("<td colSpan={2} className={cn(TOTAL_TD_CLASS, 'hidden @min-[30rem]:table-cell')}>")
   })
 })

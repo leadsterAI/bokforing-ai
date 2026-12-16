@@ -426,13 +426,15 @@ export default function JournalEntryAttachments({
         onChange={(e) => handleReplaceFileSelected(e.target.files?.[0] ?? null)}
       />
 
-      <div className={cn('mb-2 flex items-center gap-2', embedded ? 'justify-end' : 'justify-between')}>
+      {/* Wraps: in a row unfolded beside both menus on an iPad, or on a
+          phone, the two buttons beside the title ran past the edge. */}
+      <div className={cn('mb-2 flex flex-wrap items-center gap-2', embedded ? 'justify-end' : 'justify-between')}>
         {!embedded && (
           <h4 className="text-sm font-medium">
             {t('title')} {shownUnderlag > 0 && `(${shownUnderlag})`}
           </h4>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             onClick={() => {

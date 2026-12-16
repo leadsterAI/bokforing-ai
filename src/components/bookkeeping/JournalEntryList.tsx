@@ -1713,9 +1713,10 @@ export default function JournalEntryList({
         <TableSkeleton
           rows={8}
           lineClassName="h-6"
+          className="@container"
           columns={[
             { bar: 'w-10' },
-            { bar: 'w-20', cell: 'hidden sm:table-cell' },
+            { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell' },
             { bar: 'w-56', cell: 'w-full' },
             { bar: 'w-20', right: true },
           ]}
@@ -1887,7 +1888,10 @@ export default function JournalEntryList({
 
         {/* @container: the "Underlag saknas" chip keeps its words where the
             table itself is 48rem wide, not where the window is (beside both
-            menus at 985 px it left Beskrivning 88 px). */}
+            menus at 985 px it left Beskrivning 88 px). The phone's columns
+            (no date, no who, no row buttons) hold below a 34rem table, by the
+            same measure: beside both menus on an iPad (768 px) the window
+            passed sm, the table took every column in ~354 px and cut Belopp. */}
         <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
@@ -1902,7 +1906,7 @@ export default function JournalEntryList({
                   label={t('th_date')}
                   {...sortHeadOf(querySort, 'date')}
                   onSort={(e) => handleHeaderSort('date', e.shiftKey)}
-                  className="hidden sm:table-cell"
+                  className="hidden @min-[34rem]:table-cell"
                 />
                 <SortableTh
                   label={t('th_description')}
@@ -1919,7 +1923,7 @@ export default function JournalEntryList({
                 />
                 {/* Who booked: an icon column with no visible head, named for
                     screen readers. Hidden on a phone, like the date. */}
-                <th className={cn(TH_CLASS, 'hidden w-8 sm:table-cell')}>
+                <th className={cn(TH_CLASS, 'hidden w-8 @min-[34rem]:table-cell')}>
                   <span className="sr-only">{t('th_who')}</span>
                 </th>
                 <th className={TH_CLASS} aria-hidden="true"></th>
@@ -2039,10 +2043,10 @@ export default function JournalEntryList({
                           </IntentLink>
                           {/* A phone (below sm) has no tabs to open it in, and
                               needs the width for the description. */}
-                          <OpenInNewTab href={`/bookkeeping/${entry.id}`} className="hidden sm:inline-flex" />
+                          <OpenInNewTab href={`/bookkeeping/${entry.id}`} className="hidden @min-[34rem]:inline-flex" />
                         </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden sm:table-cell whitespace-nowrap date-figures text-muted-foreground', struckCell, cellPad)}>
+                      <td className={cn(TD_CLASS, 'hidden @min-[34rem]:table-cell whitespace-nowrap date-figures text-muted-foreground', struckCell, cellPad)}>
                         {formatDate(entry.entry_date)}
                       </td>
                       {/* overflow-hidden: see #2003, the shrink-0 status
@@ -2100,7 +2104,7 @@ export default function JournalEntryList({
                         {canWrite && (
                           <span
                             className={cn(
-                              'absolute inset-y-0 right-0 hidden items-center pl-8 sm:pointer-fine:flex',
+                              'absolute inset-y-0 right-0 hidden items-center pl-8 @min-[34rem]:pointer-fine:flex',
                               HOVER_REVEAL_CLASS,
                               'pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto',
                               selectedIds.has(entry.id)
@@ -2131,7 +2135,7 @@ export default function JournalEntryList({
                           details: an icon on every row at rest would mark
                           nothing. The top bar's line gives the share and the
                           who filter finds them. */}
-                      <td className={cn(TD_CLASS, 'hidden sm:table-cell', cellPad)}>
+                      <td className={cn(TD_CLASS, 'hidden @min-[34rem]:table-cell', cellPad)}>
                         {WhoIcon && whoLabel && (
                           <span
                             role="img"
@@ -2214,7 +2218,7 @@ export default function JournalEntryList({
                           {entry.status === 'draft' && (
                             <Button
                               variant="outline"
-                              className="hidden sm:inline-flex"
+                              className="hidden @min-[34rem]:inline-flex"
                               disabled={!canWrite}
                               loading={committingId === entry.id}
                               title={!canWrite ? t('read_only_tooltip') : undefined}
@@ -2229,10 +2233,10 @@ export default function JournalEntryList({
                           {/* Quiet at rest; coarse pointers (tablets, phones
                               held sideways) keep the icon visible. With a mouse
                               it sits over the description instead (above). */}
-                          {canWrite && copyButton(entry, cn(HOVER_REVEAL_CLASS, 'max-sm:hidden pointer-fine:hidden'))}
+                          {canWrite && copyButton(entry, cn(HOVER_REVEAL_CLASS, '@max-[34rem]:hidden pointer-fine:hidden'))}
                           <ChevronRightIcon
                             className={cn(
-                              'hidden h-3.5 w-3.5 text-muted-foreground transition-[transform,opacity] duration-150 sm:inline-flex',
+                              'hidden h-3.5 w-3.5 text-muted-foreground transition-[transform,opacity] duration-150 @min-[34rem]:inline-flex',
                               isExpanded
                                 ? 'rotate-90 opacity-100'
                                 : 'opacity-0 group-hover:opacity-100',
@@ -2245,9 +2249,9 @@ export default function JournalEntryList({
                       <tr data-no-stagger>
                         <td colSpan={7} className="border-b-hairline p-0">
                           <RowFoldout>
-                            {/* sm:pr-2: the foldout ends on the row's
+                            {/* @min-[34rem]:pr-2: the foldout ends on the row's
                                 right text edge, so Kredit does too. */}
-                            <div className="px-1 pb-6 pt-1 sm:pl-9 sm:pr-2">
+                            <div className="px-1 pb-6 pt-1 @min-[34rem]:pl-9 @min-[34rem]:pr-2">
                               {lines.length === 0 ? (
                                 <p className="text-sm text-muted-foreground py-2">{t('no_lines')}</p>
                               ) : (

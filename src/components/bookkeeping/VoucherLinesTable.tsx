@@ -130,8 +130,12 @@ export function VoucherLinesTable({
 
   return (
     // Its own scroller: four columns can outgrow a phone, and the page must
-    // not move sideways (relative keeps hidden helpers inside it too).
-    <div className="relative overflow-x-auto">
+    // not move sideways (relative keeps hidden helpers inside it too). A
+    // query container: below 30rem (a phone, a row unfolded beside both menus
+    // on an iPad) Beskrivning goes under the account name and its column
+    // hides, so Debet and Kredit stay in view; the sum and "more rows" rows
+    // carry a cell for each layout so the columns stay aligned.
+    <div className="relative overflow-x-auto @container">
       <table className={cn('w-full border-collapse text-[13px]', className)} aria-label={ariaLabel}>
         <thead>
           <tr>
@@ -141,8 +145,8 @@ export function VoucherLinesTable({
                 there is room the column still sizes to the name on one line. */}
             {/* Half the table, not the widest name: the names come from the
                 chart after the rows do, and the columns beside them moved. */}
-            <th className={cn(VTH_CLASS, 'w-1/2')}>{head('account')}</th>
-            {showTextColumn && <th className={VTH_CLASS}>{head('description')}</th>}
+            <th className={cn(VTH_CLASS, '@min-[30rem]:w-1/2')}>{head('account')}</th>
+            {showTextColumn && <th className={cn(VTH_CLASS, 'hidden @min-[30rem]:table-cell')}>{head('description')}</th>}
             <th
               className={cn(VTH_CLASS, 'text-right')}
               style={amountColumnWidths ? { width: amountColumnWidths.debit } : undefined}
@@ -183,9 +187,15 @@ export function VoucherLinesTable({
                   ) : (
                     <AccountNumber number={line.account_number} name={givenName || undefined} showName />
                   )}
+                  {(showText || line.extra) && (
+                    <span data-narrow-text="" className="mt-0.5 block text-muted-foreground @min-[30rem]:hidden">
+                      {showText && <span className={strike}>{text}</span>}
+                      {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
+                    </span>
+                  )}
                 </td>
                 {showTextColumn && (
-                  <td className={cn(VTD_CLASS, 'text-muted-foreground')}>
+                  <td className={cn(VTD_CLASS, 'hidden text-muted-foreground @min-[30rem]:table-cell')}>
                     {showText && <span className={strike}>{text}</span>}
                     {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
                   </td>
@@ -197,14 +207,22 @@ export function VoucherLinesTable({
           })}
           {hidden > 0 && (
             <tr>
-              <td colSpan={showTextColumn ? 4 : 3} className={cn(VTD_CLASS, 'pr-0 text-center text-muted-foreground')}>
+              <td colSpan={3} className={cn(VTD_CLASS, 'pr-0 text-center text-muted-foreground', showTextColumn && '@min-[30rem]:hidden')}>
                 {moreRows(hidden)}
               </td>
+              {showTextColumn && (
+                <td colSpan={4} className={cn(VTD_CLASS, 'hidden pr-0 text-center text-muted-foreground @min-[30rem]:table-cell')}>
+                  {moreRows(hidden)}
+                </td>
+              )}
             </tr>
           )}
           {showTotals && (
             <tr>
-              <td colSpan={showTextColumn ? 2 : 1} className={TOTAL_TD_CLASS}>{totalLabel ?? head('total')}</td>
+              <td className={cn(TOTAL_TD_CLASS, showTextColumn && '@min-[30rem]:hidden')}>{totalLabel ?? head('total')}</td>
+              {showTextColumn && (
+                <td colSpan={2} className={cn(TOTAL_TD_CLASS, 'hidden @min-[30rem]:table-cell')}>{totalLabel ?? head('total')}</td>
+              )}
               <td translate="no" className={cn(TOTAL_TD_CLASS, 'text-right whitespace-nowrap')}>{money(totals.debit)}</td>
               <td translate="no" className={cn(TOTAL_TD_CLASS, 'pr-0 text-right whitespace-nowrap')}>{money(totals.credit)}</td>
             </tr>

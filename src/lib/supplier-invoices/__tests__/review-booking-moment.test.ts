@@ -45,7 +45,8 @@ function render(
  */
 function voucherRows(html: string): string[][] {
   const body = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].at(-1)![1]
-  const text = (cell: string) => cell.replace(/<[^>]+>/g, '')
+  // The account cell also holds the line text for a narrow table (data-narrow-text, VoucherLinesTable): read the account alone.
+  const text = (cell: string) => cell.replace(/<span[^>]*data-narrow-text[^>]*>(?:<span[^>]*>[^<]*<\/span>|[^<])*<\/span>/g, '').replace(/<[^>]+>/g, '')
   return [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
     .filter((row) => !row[1].includes('colSpan') && !row[1].includes('colspan'))
     .map((row) => {

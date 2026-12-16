@@ -45,8 +45,8 @@ export function classifyProbeFailure(error: unknown): WooProbeFailureKind {
 /** User-facing copy per cause, Swedish first (route `error`) and English (`error_en`). */
 const MESSAGES: Record<WooProbeFailureKind, { sv: string; en: string }> = {
   firewall: {
-    sv: 'Butikens brandvägg eller ett säkerhetstillägg (till exempel Cloudflare eller Wordfence) stoppade anropet från Bokföring.ai innan det nådde WooCommerce. Släpp igenom anrop till /wp-json/wc/v3/ från Bokföring.ai (User-Agent Accounted-WooCommerce) och försök igen.',
-    en: "The store's firewall or a security plugin (for example Cloudflare or Wordfence) blocked the request from Bokföring.ai before it reached WooCommerce. Allow requests to /wp-json/wc/v3/ from Bokföring.ai (User-Agent Accounted-WooCommerce) and try again.",
+    sv: 'Butikens brandvägg eller ett säkerhetstillägg (till exempel Cloudflare eller Wordfence) stoppade anropet från Bokföring.ai innan det nådde WooCommerce. Släpp igenom anrop till /wp-json/wc/v3/ från Bokföring.ai (User-Agent Bokforing-WooCommerce) och försök igen.',
+    en: "The store's firewall or a security plugin (for example Cloudflare or Wordfence) blocked the request from Bokföring.ai before it reached WooCommerce. Allow requests to /wp-json/wc/v3/ from Bokföring.ai (User-Agent Bokforing-WooCommerce) and try again.",
   },
   credentials: {
     sv: 'Butiken godkände inte API-nyckeln. Kontrollera att nyckeln finns kvar i WooCommerce under Inställningar, Avancerat, REST-API och att den har läsbehörighet.',

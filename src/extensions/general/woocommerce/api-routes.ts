@@ -22,7 +22,7 @@ import {
 } from '@/lib/feed-sync/connector-routes'
 import { DEFAULT_PAYMENT_ACCOUNT } from '@/lib/webshop-orders/booking-lines'
 import { isWooCommerceConfigured, encryptCredential, decryptCredential } from './lib/credentials'
-import { normalizeStoreUrl, testConnectionAndFetchStoreInfo } from './lib/api-client'
+import { normalizeStoreUrl, testConnectionAndFetchStoreInfo, wooStorePresence } from './lib/api-client'
 import {
   classifyProbeFailure,
   probeFailureLogFields,
@@ -296,6 +296,18 @@ export const woocommerceApiRoutes: ApiRouteDefinition[] = [
       if (!storeUrl) {
         return NextResponse.json(
           { error: 'Ange butikens adress som en giltig https-URL.' },
+          { status: 400 },
+        )
+      }
+
+      // A mistyped address must not send the person to somebody else's site
+      // to approve: say what the keys path says (probe-failure) instead.
+      const presence = await wooStorePresence(storeUrl)
+      if (presence === 'not_found' || presence === 'redirect' || presence === 'store_url') {
+        const copy = probeFailureMessage(presence)
+        log.warn('[woocommerce] Store address is not a WooCommerce store', { companyId: ctx.companyId, presence })
+        return NextResponse.json(
+          { error: copy.sv, error_en: copy.en, code: `PROBE_${presence.toUpperCase()}` },
           { status: 400 },
         )
       }

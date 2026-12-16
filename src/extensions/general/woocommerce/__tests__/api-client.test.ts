@@ -8,6 +8,7 @@ import {
   listOrderRefunds,
   testConnectionAndFetchStoreInfo,
   wcGet,
+  wooStorePresence,
   WooCommerceApiError,
   type WooCredentials,
 } from '../lib/api-client'
@@ -308,5 +309,40 @@ describe('listOrderRefunds', () => {
       /Refund pagination cap exceeded/,
     )
     expect(fetchMock).toHaveBeenCalledTimes(10)
+  })
+})
+
+describe('wooStorePresence: is the address a WooCommerce store before anyone is sent there', () => {
+  const answer = (status: number, body: string, type = 'application/json') =>
+    new Response(body, { status, headers: { 'Content-Type': type } })
+
+  it('a keyless request refused by WooCommerce itself means a store', async () => {
+    fetchMock.mockResolvedValueOnce(answer(401, JSON.stringify({ code: 'woocommerce_rest_cannot_view', message: 'Sorry' })))
+    await expect(wooStorePresence('https://shop.example.se')).resolves.toBe('present')
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://shop.example.se/wp-json/wc/v3/orders?per_page=1')
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
+  })
+
+  it('WordPress without WooCommerce, or no WordPress at all, is not found', async () => {
+    fetchMock.mockResolvedValueOnce(answer(404, JSON.stringify({ code: 'rest_no_route' })))
+    await expect(wooStorePresence('https://blog.example.se')).resolves.toBe('not_found')
+    fetchMock.mockResolvedValueOnce(answer(404, '<html><title>Not found</title></html>', 'text/html'))
+    await expect(wooStorePresence('https://example.com')).resolves.toBe('not_found')
+  })
+
+  it('an address with no DNS records cannot be reached', async () => {
+    guard.validateUrl.mockResolvedValueOnce({ ok: false, reason: 'dns_lookup_failed', detail: 'ENOTFOUND' })
+    await expect(wooStorePresence('https://no-such-shop.invalid')).resolves.toBe('store_url')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a firewall page, a catch-all page or a timeout says nothing, so the person goes on as before', async () => {
+    fetchMock.mockResolvedValueOnce(answer(403, '<html><title>Just a moment...</title></html>', 'text/html'))
+    await expect(wooStorePresence('https://shop.example.se')).resolves.toBe('unknown')
+    fetchMock.mockResolvedValueOnce(answer(200, '<html>Welcome</html>', 'text/html'))
+    await expect(wooStorePresence('https://shop.example.se')).resolves.toBe('unknown')
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))
+    await expect(wooStorePresence('https://shop.example.se')).resolves.toBe('unknown')
   })
 })

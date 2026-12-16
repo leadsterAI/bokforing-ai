@@ -11,7 +11,8 @@ vi.mock('@/lib/entitlements/has-capability', async (importOriginal) => {
 // is mocked, the pure helpers (normalizeStoreUrl) stay real.
 vi.mock('../lib/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api-client')>()
-  return { ...actual, testConnectionAndFetchStoreInfo: vi.fn() }
+  // The store answers as WooCommerce unless a test says otherwise (no network in tests).
+  return { ...actual, testConnectionAndFetchStoreInfo: vi.fn(), wooStorePresence: vi.fn(async () => 'present' as const) }
 })
 
 // The sync engine has its own suite; here it only needs to be callable.
@@ -34,6 +35,7 @@ import {
   STORE_FIREWALL_CODE,
   WooCommerceApiError,
   testConnectionAndFetchStoreInfo,
+  wooStorePresence,
 } from '../lib/api-client'
 import { syncWooCommerceOrders } from '../lib/order-sync'
 import { decryptCredential } from '../lib/credentials'
@@ -283,6 +285,19 @@ describe('woocommerce extension routes', () => {
       expect(inserted.store_url).toBe('https://shop.example.se')
       expect(inserted.status).toBe('pending')
       expect(inserted.oauth_state).toBeTruthy()
+    })
+
+    it('does not send the person to an address that is no WooCommerce store', async () => {
+      const { supabase, enqueue } = createQueuedMockSupabase()
+      supabase.auth.getUser.mockResolvedValue({ data: { user: USER }, error: null })
+      enqueue({ data: { is_sandbox: false } })
+      vi.mocked(wooStorePresence).mockResolvedValueOnce('not_found')
+      const request = makeRequest('POST', { store_url: 'https://example.com' })
+      const res = await findRoute('POST', '/connect').handler(request, makeContext(supabase))
+      expect(res.status).toBe(400)
+      const body = (await res.json()) as { error: string; code: string }
+      expect(body.code).toBe('PROBE_NOT_FOUND')
+      expect(body.error).toContain('Hittade inget WooCommerce-API')
     })
 
     it('sends the browser back to the brand host it started on while the callback stays canonical', async () => {

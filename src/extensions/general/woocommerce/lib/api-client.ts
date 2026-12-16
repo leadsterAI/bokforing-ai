@@ -450,6 +450,47 @@ export async function listOrderRefunds(
  * authoritative credential check (it exercises the read scope the feed
  * needs); title and settings lookups are best-effort extras.
  */
+/**
+ * What a store address answers before anyone is sent there to approve the
+ * connection ("Anslut butik" goes to <store>/wc-auth/v1/authorize, which on a
+ * mistyped address is somebody else's page). WooCommerce answers a keyless
+ * request for its orders with its own refusal (woocommerce_rest_*); a 404, or
+ * WordPress's rest_no_route, means no WooCommerce there; an address the
+ * outbound guard refuses (no DNS records, a redirect, a private host) cannot be
+ * connected either. Anything else (a firewall's challenge, a timeout, a 5xx)
+ * is 'unknown': the store may still be WooCommerce, so the person goes on.
+ */
+export type WooStorePresence = 'present' | 'not_found' | 'redirect' | 'store_url' | 'unknown'
+
+const PRESENCE_TIMEOUT_MS = 10_000
+
+export async function wooStorePresence(storeUrl: string): Promise<WooStorePresence> {
+  const origin = normalizeStoreUrl(storeUrl)
+  if (!origin) return 'store_url'
+  let response: Response
+  try {
+    response = await safeFetch(`${origin}/wp-json/wc/v3/orders?per_page=1`, {
+      headers: { Accept: 'application/json', 'User-Agent': WOO_USER_AGENT },
+      signal: AbortSignal.timeout(PRESENCE_TIMEOUT_MS),
+    })
+  } catch (err) {
+    if (isUnsafeUrlError(err)) return err.reason === 'redirect_blocked' ? 'redirect' : 'store_url'
+    return 'unknown'
+  }
+  let code: string | null = null
+  try {
+    const buf = await readBodyWithCap(response, ERROR_BODY_CAP_BYTES)
+    const text = buf ? buf.toString('utf8').trim() : ''
+    if (text.startsWith('{')) code = (JSON.parse(text) as { code?: unknown }).code as string | null
+  } catch {
+    // An unreadable body says nothing either way.
+  }
+  if (typeof code === 'string' && code.startsWith('woocommerce_rest_')) return 'present'
+  if (response.ok && code === null) return 'unknown'
+  if (response.status === 404 || code === 'rest_no_route') return 'not_found'
+  return 'unknown'
+}
+
 export async function testConnectionAndFetchStoreInfo(
   creds: WooCredentials,
 ): Promise<WooStoreInfo> {

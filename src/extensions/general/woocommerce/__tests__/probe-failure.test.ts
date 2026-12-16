@@ -61,7 +61,7 @@ describe('probeFailureMessage', () => {
   it('tells the merchant what to allow when a firewall blocked us', () => {
     const copy = probeFailureMessage('firewall')
     expect(copy.sv).toContain('/wp-json/wc/v3/')
-    expect(copy.sv).toContain('Accounted-WooCommerce')
+    expect(copy.sv).toContain('Bokforing-WooCommerce')
     expect(copy.en).toContain('/wp-json/wc/v3/')
   })
 })

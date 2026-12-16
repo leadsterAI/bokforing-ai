@@ -22,6 +22,7 @@
  */
 
 import { promises as dns } from 'node:dns'
+import { networkInterfaces } from 'node:os'
 
 export type WebhookUrlValidationReason =
   | 'invalid_url'
@@ -143,9 +144,76 @@ type AddressClass =
   | 'metadata_address'
 
 /**
+ * The server's own addresses: every address on one of its network interfaces
+ * (a public IPv4 on eth0 is "public" by range, yet it is this box, where
+ * services that only listen for the box itself may be reached), and for a
+ * global IPv6 address the whole prefix routed to the box (a /64 on most
+ * hosts). Read from the interfaces, cached a few minutes.
+ */
+interface OwnAddresses {
+  v4: Set<string>
+  v6Prefixes: Array<{ groups: number[]; bits: number }>
+}
+let ownAddresses: OwnAddresses | null = null
+let ownAddressesReadAt = 0
+const OWN_ADDRESSES_TTL_MS = 5 * 60_000
+
+/** An IPv6 address as its eight 16-bit groups, or null. */
+function v6Groups(address: string): number[] | null {
+  const bare = address.toLowerCase().split('%')[0]
+  if (!/^[0-9a-f:]+$/.test(bare)) return null
+  const halves = bare.split('::')
+  if (halves.length > 2) return null
+  const head = halves[0] ? halves[0].split(':') : []
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : []
+  const missing = 8 - head.length - tail.length
+  if (halves.length === 1 ? head.length !== 8 : missing < 1) return null
+  const parts = [...head, ...Array(halves.length === 2 ? missing : 0).fill('0'), ...tail]
+  const groups = parts.map((p) => Number.parseInt(p, 16))
+  return groups.length === 8 && groups.every((g) => Number.isInteger(g) && g >= 0 && g <= 0xffff) ? groups : null
+}
+
+function readOwnAddresses(): OwnAddresses {
+  if (ownAddresses && Date.now() - ownAddressesReadAt < OWN_ADDRESSES_TTL_MS) return ownAddresses
+  const v4 = new Set<string>()
+  const v6Prefixes: OwnAddresses['v6Prefixes'] = []
+  try {
+    for (const list of Object.values(networkInterfaces())) {
+      for (const entry of list ?? []) {
+        if (entry.family === 'IPv4') {
+          v4.add(entry.address)
+          continue
+        }
+        const groups = v6Groups(entry.address)
+        if (!groups) continue
+        const bits = Number.parseInt(entry.cidr?.split('/')[1] ?? '128', 10)
+        // The prefix routed to the box, but never wider than a /48.
+        v6Prefixes.push({ groups, bits: Number.isFinite(bits) ? Math.min(128, Math.max(48, bits)) : 128 })
+      }
+    }
+  } catch {
+    // No interface list (a sandboxed runtime): the ranges below still apply.
+  }
+  ownAddresses = { v4, v6Prefixes }
+  ownAddressesReadAt = Date.now()
+  return ownAddresses
+}
+
+function isOwnV6(groups: number[]): boolean {
+  return readOwnAddresses().v6Prefixes.some(({ groups: own, bits }) => {
+    for (let i = 0; i < 8 && bits > i * 16; i++) {
+      const take = Math.min(16, bits - i * 16)
+      const mask = take === 16 ? 0xffff : (0xffff << (16 - take)) & 0xffff
+      if ((own[i] & mask) !== (groups[i] & mask)) return false
+    }
+    return true
+  })
+}
+
+/**
  * Map an IPv4 or IPv6 address string to a safety class. Returns 'public'
  * only when the address falls outside every known unsafe range we care
- * about for SSRF prevention.
+ * about for SSRF prevention, and is not one of this server's own.
  */
 function classifyAddress(address: string): AddressClass {
   // IPv4
@@ -166,6 +234,8 @@ function classifyAddress(address: string): AddressClass {
     if (o[0] === 100 && o[1] >= 64 && o[1] <= 127) return 'cgnat_address'
     // 0.0.0.0/8: "this network", treat as loopback-equivalent.
     if (o[0] === 0) return 'loopback_address'
+    // This server's own public address is the box itself.
+    if (readOwnAddresses().v4.has(o.join('.'))) return 'loopback_address'
     return 'public'
   }
 
@@ -180,5 +250,24 @@ function classifyAddress(address: string): AddressClass {
   if (/^f[cd]/.test(v6)) return 'private_address'
   // fe80::/10: link-local
   if (/^fe[89ab]/.test(v6)) return 'link_local_address'
+  const groups = v6Groups(v6)
+  if (groups) {
+    // An IPv4 address carried in IPv6 in hex (the URL parser writes
+    // [::ffff:127.0.0.1] as ::ffff:7f00:1, which the dotted pattern above
+    // misses), mapped (::ffff:a.b.c.d) or compatible (::a.b.c.d): the
+    // socket reaches that IPv4 address, so it is classified as one.
+    const embedsV4 = groups.slice(0, 5).every((g) => g === 0) && (groups[5] === 0xffff || (groups[5] === 0 && groups[6] !== 0))
+    if (embedsV4) {
+      return classifyAddress([groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff].join('.'))
+    }
+    // An address in the prefix routed to this server is the box itself.
+    if (isOwnV6(groups)) return 'loopback_address'
+  }
   return 'public'
+}
+
+/** Test seam: forget the cached interface list. */
+export function resetOwnAddressCacheForTests(): void {
+  ownAddresses = null
+  ownAddressesReadAt = 0
 }

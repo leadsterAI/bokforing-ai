@@ -289,9 +289,10 @@ export default function RulesList() {
               </tr>
             ) : rows.length === 0 ? (
               // No hits for the search or the step: one muted line with the way back.
+              // Without a search typed it names the step, not "din sökning".
               <tr>
                 <td colSpan={COLUMNS} className={cn(TD_CLASS, 'text-muted-foreground')}>
-                  {t('no_matches')}{' '}
+                  {search.trim() ? t('no_matches') : t('no_rules_in_step', { step: filter })}{' '}
                   <button
                     type="button"
                     className={QUIET_LINK_CLASS}
@@ -300,7 +301,7 @@ export default function RulesList() {
                       setFilter('all')
                     }}
                   >
-                    {tCommon('clear_search')}
+                    {search.trim() ? tCommon('clear_search') : t('show_all')}
                   </button>
                 </td>
               </tr>

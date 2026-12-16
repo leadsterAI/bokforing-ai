@@ -48,9 +48,28 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const idPrefix = React.useId()
   const reasonId = (index: number) => `${idPrefix}-reason-${index}`
+  // Where the control sits in a sideways scroller (a toolbar narrower than its
+  // segments: an iPad beside both menus, a phone), the chosen segment is
+  // brought into that scroller, also on the first paint; at 768 px
+  // Bokföringsregler's chosen "Alla" sat half under the strip's edge. Only the
+  // scroller moves, never the page.
+  const listRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const list = listRef.current
+    const chosen = list?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')
+    if (!list || !chosen) return
+    let box: HTMLElement | null = list.parentElement
+    while (box && !(box.scrollWidth > box.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement
+    if (!box) return
+    const outer = box.getBoundingClientRect()
+    const inner = chosen.getBoundingClientRect()
+    if (inner.right > outer.right) box.scrollLeft += inner.right - outer.right
+    else if (inner.left < outer.left) box.scrollLeft -= outer.left - inner.left
+  }, [value])
   return (
     <>
       <div
+        ref={listRef}
         className={cn(
           // On a touch screen the segments are 40 px, as the buttons' pointer-coarse:min-h-10.
           'inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5 pointer-coarse:h-11',

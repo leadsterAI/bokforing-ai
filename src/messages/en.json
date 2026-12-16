@@ -13977,6 +13977,8 @@
         "save": "Add"
       },
       "no_matches": "No rules match your search.",
+      "no_rules_in_step": "{step, select, proposed {No rules are waiting for your approval.} paused {No rules are paused.} propose {No rules are running.} auto {No rules book on their own yet.} other {No rules here.}}",
+      "show_all": "Show all",
       "detail_load_failed": "Could not load the rule",
       "pause_title": "Pause the rule for {counterparty}?",
       "pause_description": "A paused rule proposes nothing until you resume it.",

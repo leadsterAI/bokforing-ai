@@ -13977,6 +13977,8 @@
         "save": "Lägg till"
       },
       "no_matches": "Inga regler matchar din sökning.",
+      "no_rules_in_step": "{step, select, proposed {Inga regler väntar på att du godkänner dem.} paused {Inga regler är pausade.} propose {Inga regler är igång.} auto {Inga regler bokför själv än.} other {Inga regler här.}}",
+      "show_all": "Visa alla",
       "detail_load_failed": "Kunde inte hämta regeln",
       "pause_title": "Pausa regeln för {counterparty}?",
       "pause_description": "En pausad regel föreslår inget förrän du återupptar den.",

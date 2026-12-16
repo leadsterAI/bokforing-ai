@@ -30,7 +30,7 @@ const STORIES: Story[] = [
     focus: { x: -0.44, y: -0.1, z: 0.36 },
     badge: 'Kvitto · 2340 kr',
     agent: { name: 'Claude', logo: 'claude' },
-    task: 'Bokför kvittot från WhatsApp',
+    task: 'Bokför kvittot i Inkommande',
     marks: [{ text: 'Bankrad 3 nov', tone: 'green' }, { text: 'Konto 5410' }, { text: 'Moms 25 %' }],
     writes: { title: 'Förslag V-1043', waiting: 'Väntar på er', done: 'Godkänt' },
   },

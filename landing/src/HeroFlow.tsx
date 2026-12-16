@@ -9,9 +9,6 @@ import { boxIn, clamp01, setOpacity, springEase, useScene, type Scene } from './
 
 const svg = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
-const MailGlyph = () => (
-  <svg {...svg}><rect x="1.8" y="3.5" width="12.4" height="9" rx="1.6" /><path d="M2.4 4.4 8 8.8l5.6-4.4" /></svg>
-)
 const AuthorityGlyph = () => (
   <svg {...svg}><path d="M2 6.2 8 2.6l6 3.6M3.4 6.6v5.4M6.4 6.6v5.4M9.6 6.6v5.4M12.6 6.6v5.4M1.8 13.6h12.4" /></svg>
 )
@@ -53,49 +50,48 @@ const SOURCES: Row[] = [
       </IconBox>
     ),
   },
-  { group: 2, name: 'Inkorgsadressen', status: '64 dokument i år', icon: <IconBox><MailGlyph /></IconBox> },
+  // What comes in here today: uploads and photos (the inbox address, Gmail, Kivra and WhatsApp are not
+  // here yet), and the shops that connect on their own keys (Stripe is not here yet).
   {
     group: 2,
-    name: 'Gmail',
-    status: 'Fakturor och kvitton i mejlen',
+    name: 'Inkommande',
+    status: '64 dokument i år',
     icon: (
-      <IconBox bg="#fff" ring>
-        <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden>
-          <path d="M1 3.2V12a1 1 0 0 0 1 1h2.6V6.4L9 9.6l4.4-3.2V13H16a1 1 0 0 0 1-1V3.2" fill="none" stroke="#ea4335" strokeWidth="1.6" strokeLinejoin="round" />
-          <path d="M1 3.2 9 9l8-5.8" fill="none" stroke="#c5221f" strokeWidth="1.6" strokeLinejoin="round" />
-        </svg>
+      <IconBox>
+        <svg {...svg}><path d="M8 2.4v7.2M5.2 5.2 8 2.4l2.8 2.8M2.4 9.4v3.2a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1V9.4" /></svg>
       </IconBox>
     ),
   },
-  { group: 2, name: 'Kivra', status: 'Fakturor och brev till bolaget', icon: (
-      // A letterbox with its flag up (drawn here, so the start page does not load every glyph).
-      <IconBox bg="#70c42a">
-        <svg viewBox="0 0 24 24" width="72%" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M3.2 20.4v-6.6a5 5 0 0 1 5-5h7.6a5 5 0 0 1 5 5v6.6z" />
-          <path d="M8.2 8.8a5 5 0 0 1 5 5v6.6" />
-          <path d="M16.4 13.6V3.4" />
-          <path d="M16.4 3.4h3.6v3.2h-3.6z" fill="#fff" />
-        </svg>
-      </IconBox>
-    ) },
   {
     group: 2,
-    name: 'WhatsApp',
+    name: 'Mobilen',
     status: 'Kvitton som bild',
     icon: (
-      <IconBox bg="#25d366">
-        <svg {...svg} stroke="#fff" strokeWidth={1.5}><path d="M3.1 12.9 3.8 10.4A5.4 5.4 0 1 1 5.9 12.3z" /></svg>
+      <IconBox>
+        <svg {...svg}><rect x="4.4" y="1.8" width="7.2" height="12.4" rx="1.6" /><path d="M7 11.8h2" /></svg>
       </IconBox>
     ),
   },
-  { group: 3, name: 'Stripe', status: 'Utbetalningar och avgifter', icon: (
-      // A card with a stripe across it.
-      <IconBox bg="#635bff">
-        <svg viewBox="0 0 24 24" width="68%" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <rect x="2.8" y="5.6" width="18.4" height="12.8" rx="2.4" />
-          <path d="M2.8 9.8h18.4" strokeWidth="2.4" />
-          <path d="M6.4 14.6h4" />
-        </svg>
+  {
+    group: 2,
+    name: 'SIE-fil',
+    status: 'Bokföringen från förra systemet',
+    icon: (
+      <IconBox>
+        <svg {...svg}><path d="M4 1.8h5.4L12 4.4v9.8H4zM9.2 1.8v2.8H12M8 7.2v4.4M6.2 9.8 8 11.6l1.8-1.8" /></svg>
+      </IconBox>
+    ),
+  },
+  { group: 3, name: 'Shopify', status: 'Ordrar och utbetalningar', icon: (
+      // A shopping bag.
+      <IconBox bg="#95bf47">
+        <svg {...svg} stroke="#fff" strokeWidth={1.5}><path d="M3.4 5.4h9.2l-.8 8.2H4.2zM5.9 5.4V4.2a2.1 2.1 0 0 1 4.2 0v1.2" /></svg>
+      </IconBox>
+    ) },
+  { group: 3, name: 'WooCommerce', status: 'Ordrar från butiken', icon: (
+      // A shop's cart.
+      <IconBox bg="#7f54b3">
+        <svg {...svg} stroke="#fff" strokeWidth={1.5}><path d="M1.8 2.8h1.8l1.6 7.4h6.8l1.4-5.2H4.4" /><circle cx="6" cy="12.8" r="0.9" /><circle cx="11.2" cy="12.8" r="0.9" /></svg>
       </IconBox>
     ) },
 ]
@@ -129,11 +125,11 @@ const AGENTS: Row[] = [
 const EVENTS: { from: number; to: number; doing: string }[] = [
   { from: 0, to: 0, doing: 'Läser bankraden' },
   { from: 1, to: 2, doing: 'Läser skattekontot' },
-  { from: 4, to: 0, doing: 'Hittar kvittot till köpet' },
-  { from: 5, to: 2, doing: 'Föreslår en kontering' },
-  { from: 6, to: 0, doing: 'Frågar vad kvittot gällde' },
+  { from: 3, to: 0, doing: 'Hittar kvittot till köpet' },
+  { from: 6, to: 2, doing: 'Föreslår en kontering' },
+  { from: 4, to: 0, doing: 'Frågar vad kvittot gällde' },
   { from: 3, to: 2, doing: 'Matchar fakturan mot banken' },
-  { from: 7, to: 1, doing: 'Läser Stripe-utbetalningen' },
+  { from: 7, to: 1, doing: 'Läser ordrarna från butiken' },
 ]
 const STEP = 4600
 

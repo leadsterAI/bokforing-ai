@@ -4,6 +4,14 @@ import { TD_CLASS } from '@/components/ui/dry-table'
 /** A column a phone leaves out, so the name and the figures fit without sideways scroll. */
 export const PHONE_HIDDEN = 'hidden sm:table-cell'
 
+/**
+ * A column a narrow TABLE leaves out, measured on the table's own width (its wrapper is `@container`), not
+ * the window's: beside both menus the page is ~590 px at a 985 px window and ~370 px at 768, where a window
+ * breakpoint (sm) would still show every column and push the table sideways.
+ */
+export const FROM_34 = 'hidden @[34rem]:table-cell'
+export const FROM_44 = 'hidden @[44rem]:table-cell'
+
 /** The quiet actions that end a register row: 28px row buttons centred in the 44px row. */
 export const ROW_ACTIONS_TD = cn(TD_CLASS, 'whitespace-nowrap py-2 text-right')
 

@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverHeader } from '@/components/ui/slide-over'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
-import { PHONE_HIDDEN, ROW_ACTIONS_TD, SUM_ROW_CLASS, pct } from './register-table'
+import { FROM_34, FROM_44, ROW_ACTIONS_TD, SUM_ROW_CLASS, pct } from './register-table'
 import { FooterNote } from './footer-note'
 import { PersonDetailsDialog } from './PersonDetailsDialog'
 import {
@@ -954,6 +954,20 @@ export function ShareRegister() {
 
   const holderColumns = classes.length > 1 ? 8 : 7
 
+  /** A holder's Utdrag and Uppgifter: in their own column on a wide table, under the name on a narrow one. */
+  const holderActions = (h: (typeof holders)[number]) => (
+    <>
+      <Button variant="row" asChild>
+        <a href={`/api/bolaget/holders/${h.party_id}/extract${asOf ? `?as_of=${asOf}` : ''}`}>{t('extract')}</a>
+      </Button>
+      {isAdmin && (
+        <Button variant="row" onClick={() => openPerson(h.party_id, h.name)}>
+          {t('edit_details')}
+        </Button>
+      )}
+    </>
+  )
+
   return (
     <div className="space-y-8">
       <BolagetHeader
@@ -1042,18 +1056,21 @@ export function ShareRegister() {
                   {t('totals', { shares: register.total_shares, votes: register.total_votes, date: formatDate(register.as_of) })}
                 </p>
               </div>
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              {/* Columns by the table's own width (the page beside both menus is ~590 px at 985, ~370 at 768):
+                  Person-/orgnr and the row buttons from 34rem, the buttons under the name below it; Aktieslag and
+                  Aktienummer from 44rem. */}
+              <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
                 <table className="stagger-enter w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_holder')}</th>
-                      <th className={cn(TH_CLASS, PHONE_HIDDEN)}>{t('col_identity')}</th>
-                      {classes.length > 1 && <th className={cn(TH_CLASS, PHONE_HIDDEN)}>{t('col_class')}</th>}
+                      <th className={cn(TH_CLASS, FROM_34)}>{t('col_identity')}</th>
+                      {classes.length > 1 && <th className={cn(TH_CLASS, FROM_44)}>{t('col_class')}</th>}
                       <th className={cn(TH_CLASS, 'text-right')}>{t('col_shares')}</th>
                       <th className={cn(TH_CLASS, 'text-right')}>{t('col_capital')}</th>
                       <th className={cn(TH_CLASS, 'text-right')}>{t('col_votes')}</th>
-                      <th className={cn(TH_CLASS, PHONE_HIDDEN)}>{t('col_numbers')}</th>
-                      <th className={TH_CLASS} />
+                      <th className={cn(TH_CLASS, FROM_44)}>{t('col_numbers')}</th>
+                      <th className={cn(TH_CLASS, FROM_34)} />
                     </tr>
                   </thead>
                   <tbody>
@@ -1062,31 +1079,23 @@ export function ShareRegister() {
                         <td className={TD_CLASS} data-ph-mask="">
                           {h.name}
                           {h.officer && <span className="ml-2 text-xs text-muted-foreground">{t('officer')}</span>}
+                          <span className="-ml-2 mt-1 flex flex-wrap @[34rem]:hidden">{holderActions(h)}</span>
                         </td>
-                        <td className={cn(TD_CLASS, PHONE_HIDDEN, 'tabular-nums')} data-ph-mask="">
+                        <td className={cn(TD_CLASS, FROM_34, 'tabular-nums')} data-ph-mask="">
                           {h.identity ?? <Badge variant="outline">{t('identity_missing')}</Badge>}
                         </td>
                         {classes.length > 1 && (
-                          <td className={cn(TD_CLASS, PHONE_HIDDEN, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
+                          <td className={cn(TD_CLASS, FROM_44, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
                             {h.by_class.map((c) => `${c.code} ${formatCount(c.shares)}`).join(', ')}
                           </td>
                         )}
                         <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatCount(h.shares)}</td>
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>{pct(h.capital_pct)}</td>
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>{pct(h.votes_pct)}</td>
-                        <td className={cn(TD_CLASS, PHONE_HIDDEN, 'tabular-nums text-muted-foreground')}>
+                        <td className={cn(TD_CLASS, FROM_44, 'tabular-nums text-muted-foreground')}>
                           {h.ranges.map((r) => shareNumbersLabel(r.range_start, r.range_end, formatCount)).join(', ')}
                         </td>
-                        <td className={ROW_ACTIONS_TD}>
-                          <Button variant="row" asChild>
-                            <a href={`/api/bolaget/holders/${h.party_id}/extract${asOf ? `?as_of=${asOf}` : ''}`}>{t('extract')}</a>
-                          </Button>
-                          {isAdmin && (
-                            <Button variant="row" onClick={() => openPerson(h.party_id, h.name)}>
-                              {t('edit_details')}
-                            </Button>
-                          )}
-                        </td>
+                        <td className={cn(ROW_ACTIONS_TD, FROM_34)}>{holderActions(h)}</td>
                       </tr>
                     ))}
                     {holders.length === 0 ? (
@@ -1098,14 +1107,14 @@ export function ShareRegister() {
                     ) : (
                       <tr className={SUM_ROW_CLASS}>
                         <td className={TD_CLASS}>{t('total_row')}</td>
-                        <td className={cn(TD_CLASS, PHONE_HIDDEN)} />
-                        {classes.length > 1 && <td className={cn(TD_CLASS, PHONE_HIDDEN)} />}
+                        <td className={cn(TD_CLASS, FROM_34)} />
+                        {classes.length > 1 && <td className={cn(TD_CLASS, FROM_44)} />}
                         <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatCount(register.total_shares)}</td>
                         {/* The holders are the whole: 100 %, not the sum of their rounded shares (which can read 99,99 %). */}
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>{pct(100)}</td>
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>{pct(100)}</td>
-                        <td className={cn(TD_CLASS, PHONE_HIDDEN)} />
-                        <td className={TD_CLASS} />
+                        <td className={cn(TD_CLASS, FROM_44)} />
+                        <td className={cn(TD_CLASS, FROM_34)} />
                       </tr>
                     )}
                   </tbody>
@@ -1150,12 +1159,13 @@ export function ShareRegister() {
                   </Button>
                 )}
               </div>
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
                 <table className="w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_class')}</th>
-                      <th className={cn(TH_CLASS, 'text-right')}>{t('col_votes_per_share')}</th>
+                      {/* "Röster per aktie" takes two lines where the table is narrow (beside both menus at 768). */}
+                      <th className={cn(TH_CLASS, 'text-right whitespace-normal @[34rem]:whitespace-nowrap')}>{t('col_votes_per_share')}</th>
                       <th className={cn(TH_CLASS, 'text-right')}>{t('col_shares')}</th>
                       <th className={TH_CLASS}>{t('col_forbehall')}</th>
                       <th className={TH_CLASS} />
@@ -1210,13 +1220,14 @@ export function ShareRegister() {
           {events.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-[15px] font-medium leading-[22px] text-strong">{t('history_heading')}</h2>
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              {/* Införd and the entry's least width from 34rem of table; narrower, the entry wraps beside the date. */}
+              <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
                 <table className="stagger-enter w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_number')}</th>
                       <th className={TH_CLASS}>{t('col_date')}</th>
-                      <th className={cn(TH_CLASS, PHONE_HIDDEN)}>{t('col_entered')}</th>
+                      <th className={cn(TH_CLASS, FROM_34)}>{t('col_entered')}</th>
                       <th className={TH_CLASS}>{t('col_entry')}</th>
                       <th className={TH_CLASS} />
                     </tr>
@@ -1226,8 +1237,8 @@ export function ShareRegister() {
                       <tr key={e.share_register_event_id} className="group hover:bg-secondary/35">
                         <td className={cn(TD_CLASS, 'tabular-nums')}>{e.event_number}</td>
                         <td className={cn(TD_CLASS, 'date-figures whitespace-nowrap')}>{formatDate(e.event_date)}</td>
-                        <td className={cn(TD_CLASS, PHONE_HIDDEN, 'date-figures whitespace-nowrap text-muted-foreground')}>{formatDate(e.entered_at)}</td>
-                        <td className={cn(TD_CLASS, 'min-w-56', e.voided && 'text-muted-foreground line-through')} data-ph-mask="">
+                        <td className={cn(TD_CLASS, FROM_34, 'date-figures whitespace-nowrap text-muted-foreground')}>{formatDate(e.entered_at)}</td>
+                        <td className={cn(TD_CLASS, '@[34rem]:min-w-56', e.voided && 'text-muted-foreground line-through')} data-ph-mask="">
                           {e.text}
                           {e.voided && <span className="ml-2 no-underline">{t('voided')}</span>}
                         </td>

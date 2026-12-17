@@ -78,11 +78,11 @@ const GROUPS: Group[] = [
     id: 'bolaget',
     title: 'Bolaget',
     items: [
-      ['Kan jag föra aktiebok, styrelse och verkliga huvudmän här?', 'Inte än. Aktieboken, styrelsen och verkliga huvudmän finns inte här än, så till dess för ni dem som förut.'],
-      ['Går det att hålla stämmor och styrelsemöten här?', 'Inte än. Stämmor och styrelsemöten finns inte här än, och inte heller signering med BankID.'],
-      ['Blir utdelningen bokförd?', 'Ja, som ett vanligt verifikat. Fördelningen per ägare efter aktieboken, med KU31, finns inte här än.'],
-      ['Finns K10?', 'Inte än. Underlaget till K10 finns inte här än, så till dess tar ni fram siffrorna ur huvudboken härifrån.'],
-      ['Syns mina bolag som en koncern?', 'Inte än. Koncernkartan finns inte här än. Varje bolag har sin egen bokföring, och ni byter mellan dem i appen.'],
+      ['Kan jag föra aktiebok, styrelse och verkliga huvudmän här?', 'Ja, för aktiebolag. Aktieboken går att ta ut som PDF, med hela historiken.'],
+      ['Går det att hålla stämmor och styrelsemöten här?', 'Ja, med dagordning och protokoll, som ni skriver under på papper. Signering med BankID finns inte här än.'],
+      ['Blir utdelningen bokförd?', 'Ja. Stämmans beslut blir verifikat, per ägare efter aktieboken, med KU31.'],
+      ['Finns K10?', 'Ja. Underlaget per delägare räknas fram ur aktieboken, utdelningarna och lönerna, från inkomstår 2026. SRU-filen läser du sedan in i din egen deklaration.'],
+      ['Syns mina bolag som en koncern?', 'Ja. En karta visar bolagen och vem som äger vad, ur aktieboken och det ni lägger till. Uppgifter ur offentliga register finns inte här än. En byrå ser kartan i varje klients bolag.'],
     ],
   },
   {

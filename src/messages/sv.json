@@ -27339,6 +27339,7 @@
     "migration": "Flytten direkt från {provider} finns inte här än. Till dess exporterar du en SIE4-fil från {provider} och läser in den här.",
     "migration_action": "Ladda upp SIE-fil",
     "company_lookup": "Uppslaget hos Bolagsverket finns inte här än. Till dess fyller du i uppgifterna själv.",
+    "company_lookup_group": "Ägaruppgifter från offentliga register finns inte här än. Till dess lägger du till ägandet själv.",
     "peppol": "E-faktura via Peppol finns inte här än. Till dess skickar du fakturan som pdf.",
     "peppol_in": "E-faktura via Peppol finns inte här än. Till dess tar du emot leverantörsfakturor som pdf och laddar upp dem under Dokument\u00a0›\u00a0Inkommande.",
     "collections": "Påminnelser och inkasso genom vår partner finns inte här än.",

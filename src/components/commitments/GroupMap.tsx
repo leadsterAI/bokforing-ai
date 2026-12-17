@@ -17,6 +17,7 @@ import { CompanyTile } from '@/components/dashboard/CompanySwitcher'
 import { companyInitials } from '@/components/dashboard/company-initials'
 import { ArrowsPointingOutIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon, XMarkIcon } from '@/components/icons'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { cn, formatDateLong } from '@/lib/utils'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { performCompanySwitch } from '@/lib/company/switch-client'
@@ -291,6 +292,10 @@ function NodeTile({ node }: { node: GroupMapNode }) {
  */
 export function GroupMap() {
   const t = useTranslations('group_map')
+  const tLaunch = useTranslations('launch')
+  // The public trees come from the company lookup (TIC). Where the installation has none (lib/launch),
+  // the map says so in place of the fetch: a retry could never fetch anything.
+  const lookupClosed = useLaunchAvailability()?.companyLookup === false
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -350,10 +355,10 @@ export function GroupMap() {
 
   // The first visit fetches the public trees the map has never had, once.
   useEffect(() => {
-    if (!map || autoRefreshed.current || !canWrite || map.trees_due === 0 || map.public_fetched_at) return
+    if (!map || autoRefreshed.current || !canWrite || lookupClosed || map.trees_due === 0 || map.public_fetched_at) return
     autoRefreshed.current = true
     void refresh(true)
-  }, [map, canWrite, refresh])
+  }, [map, canWrite, lookupClosed, refresh])
 
   // Esc closes the details on the map (the list's drawer closes itself).
   useEffect(() => {
@@ -582,7 +587,7 @@ export function GroupMap() {
         <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-dashed border-muted-foreground/45" />
         {t('not_in_accounted')}
       </span>
-      <span>{t('legend_public')}</span>
+      {!(lookupClosed && !map?.public_fetched_at) && <span>{t('legend_public')}</span>}
     </span>
   )
 
@@ -601,7 +606,9 @@ export function GroupMap() {
           />
         }
         toolbarEnd={
-          map ? (
+          map && lookupClosed && !map.public_fetched_at ? (
+            <span className="text-xs text-muted-foreground text-pretty">{tLaunch('company_lookup_group')}</span>
+          ) : map ? (
             <>
               {refreshError && <span className="text-xs text-destructive">{refreshError}</span>}
               <span className="date-figures text-xs text-muted-foreground">

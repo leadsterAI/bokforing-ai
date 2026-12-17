@@ -84,7 +84,7 @@ const body: Block[] = [
     ],
   },
   { h: 'Det som har landat, och det som återstår' },
-  { p: 'På plats finns webhooks med leveranslogg och nya försök och bolag som skapas genom API:t. E-faktura via Peppol och K10-underlaget finns inte här än. Det som återstår:' },
+  { p: 'På plats finns webhooks med leveranslogg och nya försök, bolag som skapas genom API:t och K10-underlaget som SRU-fil. E-faktura via Peppol finns inte här än. Det som återstår:' },
   {
     ol: [
       '**Långa MCP-körningar** för bokslut och stora avstämningar. MCP:s tillägg för långa uppgifter finns redan, och fler verktyg flyttar dit.',

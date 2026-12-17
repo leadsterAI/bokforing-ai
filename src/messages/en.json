@@ -27339,6 +27339,7 @@
     "migration": "The direct move from {provider} isn't available here yet. Until then, export an SIE4 file from {provider} and import it here.",
     "migration_action": "Upload SIE file",
     "company_lookup": "Lookup at Bolagsverket isn't available here yet. Until then, fill in the details yourself.",
+    "company_lookup_group": "Ownership from public registers isn't available here yet. Until then, add the ownership yourself.",
     "peppol": "E-invoicing via Peppol isn't available here yet. Until then, send the invoice as a PDF.",
     "peppol_in": "Peppol e-invoicing isn't available here yet. Until then, receive supplier invoices as PDFs and upload them under Documents\u00a0›\u00a0Incoming.",
     "collections": "Reminders and debt collection through our partner aren't available here yet.",

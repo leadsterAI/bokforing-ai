@@ -239,6 +239,7 @@ const TODAY: [string, string][] = [
   ['Omvänd moms på utländska verktyg', 'AWS och OpenAI. 2614, 2645 och rätt rutor.'],
   ['Lön till dig själv', 'Lönekörning, semesterskuld och AGI-filen till Skatteverket.'],
   ['Milersättning, traktamente och friskvård', 'Rätt belopp, på rätt konto.'],
+  ['Underlag till K10', '3:12 fylls i från aktieboken och huvudboken.'],
   ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelsen laddar ni ner som pdf. E-postutskick finns inte här än.'],
 ]
 

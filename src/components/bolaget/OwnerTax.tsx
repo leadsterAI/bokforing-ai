@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { PlusIcon } from '@/components/icons'
 import { ContextPicker } from '@/components/common/ContextPicker'
-import { NAME_LINK_CLASS, PREVIEW_LABEL_CLASS, ROW_ACTIONS_TD } from './register-table'
+import { FROM_34, NAME_LINK_CLASS, PREVIEW_LABEL_CLASS, ROW_ACTIONS_TD } from './register-table'
 import { SettingsSelect } from '@/components/settings/SettingsRows'
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -464,6 +464,21 @@ export function OwnerTax() {
   })
   // A dividend booked on 2898 without recipients counts 0 kr: the K10 PDF waits until they are entered.
   const pdfBlocked = k10.unlinked_dividend_payouts.length > 0
+  /** An owner's Egna uppgifter and PDF: in their own column on a wide table, under the name on a narrow one. */
+  const ownerActions = (o: K10OwnerView) => (
+    <>
+      {canWrite ? (
+        <Button variant="row" onClick={() => openInputs(o)}>
+          {t('edit_inputs')}
+        </Button>
+      ) : null}
+      {pdfBlocked || o.qualified.value !== true ? null : (
+        <Button variant="row" asChild>
+          <a href={`/api/bolaget/owner-tax/k10/${k10.income_year}/owners/${o.party_id}/pdf`}>{t('pdf')}</a>
+        </Button>
+      )}
+    </>
+  )
   const dirLabel = (l: OwnerLoanView) => (l.kind === 'security' ? t('kind_security') : l.direction === 'lends' ? t('direction_lends') : t('direction_borrows'))
 
   return (
@@ -511,16 +526,18 @@ export function OwnerTax() {
             {k10.owners.length === 0 ? (
               <EmptyState title={t('k10_empty_title')} description={t('k10_empty_body')} />
             ) : (
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              /* By the table's own width (~590 px beside both menus at 985, ~370 at 768): the long headings take two
+                 lines, Aktier vid årets ingång and the row buttons need 34rem, below it the buttons go under the name. */
+              <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
 <table className="stagger-enter w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
                     <th className={TH_CLASS}>{t('col_owner')}</th>
-                    <th className={cn(TH_CLASS, 'text-right')}>{t('col_shares_start')}</th>
+                    <th className={cn(TH_CLASS, FROM_34, 'text-right whitespace-normal')}>{t('col_shares_start')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_limit')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_dividend')}</th>
-                    <th className={cn(TH_CLASS, 'text-right')}>{t('col_carried')}</th>
-                    <th className={TH_CLASS} />
+                    <th className={cn(TH_CLASS, 'text-right whitespace-normal')}>{t('col_carried')}</th>
+                    <th className={cn(TH_CLASS, FROM_34)} />
                   </tr>
                 </thead>
                 <tbody>
@@ -535,26 +552,16 @@ export function OwnerTax() {
                             {t('check_badge')}
                           </Badge>
                         ) : null}
+                        <span className="-ml-2 mt-1 flex flex-wrap @[34rem]:hidden">{ownerActions(o)}</span>
                       </td>
-                      <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{o.shares_at_start.toLocaleString('sv-SE')}</td>
+                      <td className={cn(TD_CLASS, FROM_34, 'text-right tabular-nums')}>{o.shares_at_start.toLocaleString('sv-SE')}</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
                         {o.result ? formatRowAmount(o.result.total_limit) : <span className="text-xs text-muted-foreground">{t('not_qualified_row')}</span>}
                       </td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatRowAmount(o.result ? o.result.dividend : o.dividend_received)}</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatRowAmount(o.result ? o.result.saved_space_carried_forward : o.inputs.saved_dividend_space)}</td>
-                      <td className={ROW_ACTIONS_TD}>
-                        <span className="flex justify-end">
-                          {canWrite ? (
-                            <Button variant="row" onClick={() => openInputs(o)}>
-                              {t('edit_inputs')}
-                            </Button>
-                          ) : null}
-                          {pdfBlocked || o.qualified.value !== true ? null : (
-                            <Button variant="row" asChild>
-                              <a href={`/api/bolaget/owner-tax/k10/${k10.income_year}/owners/${o.party_id}/pdf`}>{t('pdf')}</a>
-                            </Button>
-                          )}
-                        </span>
+                      <td className={cn(ROW_ACTIONS_TD, FROM_34)}>
+                        <span className="flex justify-end">{ownerActions(o)}</span>
                       </td>
                     </tr>
                   ))}

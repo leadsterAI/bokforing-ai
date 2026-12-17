@@ -339,14 +339,16 @@ const COMPANY_GROUPS: Group[] = [
   },
   {
     title: 'Bolaget',
+    // The Bolaget pages are switched off here (BOLAGET_COMPANY_IDS unset: the app answers "Sidan finns
+    // inte"), so every row says so until the operators open them.
     rows: [
-      { name: 'Aktiebok', desc: 'För aktiebolag, med all historik. Går att ta ut som PDF.', cells: all(3) },
-      { name: 'Styrelse, firmatecknare och verkliga huvudmän', desc: 'Med datum, så det går att se vem som hade rollen när.', cells: all(3) },
-      { name: 'Bolagsstämmor och styrelsemöten', desc: 'Möten med dagordning, beslut och protokoll som signeras med BankID finns inte här än.', notHere: NOT_HERE, cells: ['på papper', true, true] },
-      { name: 'Utdelning och KU31', desc: 'Stämmans beslut blir verifikat, uppdelat per ägare efter aktieboken.', cells: all(3) },
-      { name: 'Nyemission och aktieägartillskott', desc: 'Blir verifikat i bokföringen.', cells: all(3) },
-      { name: 'K10 och 3:12', desc: 'Räknas per delägare ur aktieboken, utdelningarna och lönerna, och blir en SRU-fil till deklarationen. Från inkomstår 2026.', cells: all(3) },
-      { name: 'Koncern', desc: 'En karta över bolagen och vem som äger vad, ur aktieboken och offentliga register.', cells: all(3) },
+      { name: 'Aktiebok', desc: 'För aktiebolag, med all historik. Går att ta ut som PDF.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'Styrelse, firmatecknare och verkliga huvudmän', desc: 'Med datum, så det går att se vem som hade rollen när.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'Bolagsstämmor och styrelsemöten', desc: 'Möten med dagordning, beslut och protokoll. Signering med BankID finns inte heller här än.', notHere: NOT_HERE, cells: ['på papper', true, true] },
+      { name: 'Utdelning och KU31', desc: 'Stämmans beslut blir verifikat, uppdelat per ägare efter aktieboken.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'Nyemission och aktieägartillskott', desc: 'Blir verifikat i bokföringen.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'K10 och 3:12', desc: 'Räknas per delägare ur aktieboken, utdelningarna och lönerna, och blir en SRU-fil till deklarationen.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'Koncern', desc: 'En karta över bolagen och vem som äger vad, ur aktieboken och offentliga register.', notHere: NOT_HERE, cells: all(3) },
     ],
   },
   {

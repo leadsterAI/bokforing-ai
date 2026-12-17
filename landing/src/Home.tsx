@@ -43,7 +43,7 @@ function Hero() {
 
 const MODULES = [
   'Bokföring', 'Kvitton och underlag', 'Bankavstämning', 'Fakturor och offerter', 'Leverantörsfakturor och attest', 'Betalningar',
-  'Lön och AGI', 'Moms', 'Bokslut och årsredovisning', 'Rapporter', 'Aktiebok, styrelse och stämmor', 'Koncern', 'K10 och 3:12',
+  'Lön och AGI', 'Moms', 'Bokslut och årsredovisning', 'Rapporter',
 ]
 
 /** The grey picture area that fills the rest of a card: the window sits in the middle, with the same space on every side. */

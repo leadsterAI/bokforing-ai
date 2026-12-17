@@ -7,6 +7,7 @@ import { generateNEDeclaration } from './ne-bilaga/ne-engine'
 import { isEntityType, resultClosingAccounts, usesInk2 } from '@/lib/company/entity-type'
 import { ARETS_RESULTAT_CLOSING_ACCOUNT } from '@/lib/bookkeeping/bas-data/result-accounts'
 import { formatCurrency } from '@/lib/utils'
+import { requireFiscalPeriod } from '@/lib/bookkeeping/fiscal-period-row'
 /**
  * Årets resultat, as every surface reports it, side by side.
  *
@@ -96,16 +97,13 @@ export async function reconcileStatements(
   companyId: string,
   fiscalPeriodId: string,
 ): Promise<StatementReconciliation> {
-  const { data: period, error } = await supabase
+  const periodRead = await supabase
     .from('fiscal_periods')
     .select('id, name, period_start, period_end, is_closed')
     .eq('id', fiscalPeriodId)
     .eq('company_id', companyId)
     .single()
-
-  if (error || !period) {
-    throw new Error('Fiscal period not found')
-  }
+  const period = requireFiscalPeriod(periodRead)
 
   const figures: ReconciliationFigure[] = []
   const disagreements: string[] = []

@@ -58,6 +58,7 @@ import {
   shareSaleTaxEffect,
 } from './share-sales'
 import { formatCurrency } from '@/lib/utils'
+import { requireFiscalPeriod } from '@/lib/bookkeeping/fiscal-period-row'
 // Re-exported so existing importers (ne-engine, tests) keep their paths.
 export { INK2R_ACCOUNT_MAPPINGS, isAccountInMapping }
 
@@ -286,16 +287,13 @@ export async function generateINK2Declaration(
 ): Promise<INK2Declaration> {
 
   // Fetch fiscal period
-  const { data: period, error: periodError } = await supabase
+  const periodRead = await supabase
     .from('fiscal_periods')
     .select('*')
     .eq('id', fiscalPeriodId)
     .eq('company_id', companyId)
     .single()
-
-  if (periodError || !period) {
-    throw new Error('Fiscal period not found')
-  }
+  const period = requireFiscalPeriod(periodRead)
 
   // Fetch company settings
   const { data: settings } = await supabase

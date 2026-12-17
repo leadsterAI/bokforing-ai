@@ -96,7 +96,8 @@ describe('reconcileStatements', () => {
     expect(byFamily.statutory.surface).toBe('INK2R (3.26/3.27)')
     // Operational reports before dispositions and tax, and says so.
     expect(byFamily.operational.aretsResultat).toBe(EXPECTED.resultAfterFinancial)
-    expect(byFamily.operational.note).toContain('före bokslutsdispositioner')
+    // Every year-end verifikat is left out, the bokslut's avskrivningar too, and the note says so.
+    expect(byFamily.operational.note).toContain('före bokslutets verifikat')
   })
 
   it('reconciles when the declaration matches the books', async () => {

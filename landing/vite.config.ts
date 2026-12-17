@@ -215,7 +215,7 @@ function ogFor(route: string): { file: string; spec: OgSpec; alt: string; hash: 
   let alt = `${SITE_HOST}: ett förslag från Claude som väntar på att godkännas`
   let spec: OgSpec = {
     layout: 'start',
-    title: 'Ekonomisystemet som AI-agenter kan jobba i.',
+    title: 'Bokföringen för AI-drivna bolag.',
     sub: 'Er AI bokför. Ni godkänner.',
     url: SITE_HOST,
   }

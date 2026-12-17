@@ -36,7 +36,8 @@ export type Scene<S> = {
   still: number
   prepare: (root: HTMLElement) => S
   measure?: (s: S) => void
-  draw: (s: S, t: number) => void
+  /** Draws moment t of the loop; loops counts the loops played before this one (0 on the first). */
+  draw: (s: S, t: number, loops: number) => void
 }
 
 const momentKey = (name: string) => `bf-scene:${location.pathname}${location.search}|${name}`
@@ -77,28 +78,33 @@ export function useScene<S>(ref: RefObject<HTMLElement | null>, scene: Scene<S>,
     return () => removeEventListener('pagehide', save)
   }, [keepAs])
   const sync = useRef(() => {})
+  const jumpTo = useRef((_playing: number, _still: number) => {})
+  const holdFor = useRef((_on: boolean) => {})
   // Set up before the first paint, so the picture is drawn in the page's first frame, not one after.
   useLayoutEffect(() => {
     const root = ref.current
     if (!root) return
     const s = scene.prepare(root)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let t = at.current
+    // A loop taken up again after a reload has been played once already.
+    let loops = at.current > 0 ? 1 : 0
     let raf = 0
     let last = 0
     let visible = false
+    let held = false
     let alive = true
-    const drawNow = () => scene.draw(s, reduce.matches ? scene.still : t)
+    const drawNow = () => scene.draw(s, reduce.matches ? scene.still : at.current, reduce.matches ? 0 : loops)
     const frame = (now: number) => {
       const dt = last ? Math.min(now - last, 50) : 16
       last = now
-      t = (t + dt) % scene.length
-      at.current = t
-      scene.draw(s, t)
+      const t = at.current + dt
+      if (t >= scene.length) loops++
+      at.current = t % scene.length
+      scene.draw(s, at.current, loops)
       raf = requestAnimationFrame(frame)
     }
     const update = () => {
-      const play = visible && !pausedRef.current && !reduce.matches
+      const play = visible && !pausedRef.current && !held && !reduce.matches
       const v = play ? '1' : ''
       if (root.dataset.playing !== v) root.dataset.playing = v
       if (play && !raf) {
@@ -110,6 +116,19 @@ export function useScene<S>(ref: RefObject<HTMLElement | null>, scene: Scene<S>,
       }
     }
     sync.current = update
+    // A press that shows one part of the loop: from its start while playing, at its end while
+    // paused or for people who ask for less motion (as theirs).
+    jumpTo.current = (playing, still) => {
+      const stop = pausedRef.current || reduce.matches
+      at.current = stop ? still : playing
+      last = 0
+      scene.draw(s, at.current, loops)
+    }
+    // Held while something opened over the picture is read (a window from the card).
+    holdFor.current = (on) => {
+      held = on
+      update()
+    }
     const remeasure = () => {
       scene.measure?.(s)
       drawNow()
@@ -147,5 +166,10 @@ export function useScene<S>(ref: RefObject<HTMLElement | null>, scene: Scene<S>,
       setPausedAt(pausedRef.current ? Math.round(at.current) : null)
       sync.current()
     },
+    jump: (playing: number, still: number) => {
+      jumpTo.current(playing, still)
+      if (pausedRef.current) setPausedAt(Math.round(at.current))
+    },
+    hold: (on: boolean) => holdFor.current(on),
   }
 }

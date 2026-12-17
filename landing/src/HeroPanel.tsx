@@ -1,21 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BRAND } from './ui'
 import { useKept, indexBelow } from './keepState'
 
-// The hero's company card. Each row opens a window, as theirs: over the card at
-// its own row while the picture is stacked, beside the card where there is room.
-// Kontext is a graph to click through, Kontroller and Minne are short lists, and
-// Kunskap holds folders that each open into their area.
+// The hero's company card: the piece of work an agent prepares right now, the four
+// things it works from (each row opens a window, as theirs: over the card while the
+// picture is stacked, docked beside it where there is room), and the press that
+// approves it. Kontext is a graph to click through, Kontroller and Minne are short
+// lists, and Kunskap holds folders that each open into their area. The scene in
+// HeroFlow.tsx moves the card on from job to job by its data-k marks.
 
 const COMPANY = 'Ditt Bolag AB'
 
 type RowKey = 'kontext' | 'kontroller' | 'minne' | 'kunskap'
 
-const ROWS: { key: RowKey; title: string; text: string; wide: boolean }[] = [
-  { key: 'kontext', title: 'Kontext', text: '4912 verifikat, 1311 bankrader, 86 dokument, 14 leverantörer', wide: true },
-  { key: 'kontroller', title: 'Kontroller', text: '1 att titta på: leverantörsskulder. 6 stämmer.', wide: true },
-  { key: 'minne', title: 'Minne', text: '23 saker sparade', wide: false },
-  { key: 'kunskap', title: 'Kunskap', text: '21 kunskapsområden', wide: true },
+/** The card's four rows, in their order; Kontroller ends with a tick when the checks pass. */
+export const PARTS: { key: RowKey; title: string; about: string }[] = [
+  { key: 'kontext', title: 'Kontext', about: 'Se vad agenten ser' },
+  { key: 'minne', title: 'Minne', about: 'Se vad som är sparat' },
+  { key: 'kunskap', title: 'Kunskap', about: 'Se vad agenten kan' },
+  { key: 'kontroller', title: 'Kontroller', about: 'Se vad som stäms av' },
 ]
 
 /** A line's place in the order its window's lines come in. */
@@ -23,23 +26,9 @@ const at = (i: number) => ({ '--i': i }) as CSSProperties
 
 function Chevron() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="acc-chevron h-3.5 w-3.5 flex-none text-muted transition-colors">
-      <path d="M9 6l6 6-6 6" />
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="flow-part-arrow" aria-hidden>
+      <path d="M6 3.5 10.5 8 6 12.5" />
     </svg>
-  )
-}
-
-function MemoryDots() {
-  return (
-    <span aria-hidden className="mt-[7px] grid w-fit grid-cols-[repeat(14,6px)] gap-[5px] max-sm:gap-1">
-      {Array.from({ length: 42 }).map((_, k) => (
-        <span
-          key={k}
-          className={`mem-dot h-[6px] w-[6px] rounded-full ${k < 23 ? 'bg-[#2563eb]' : 'bg-[rgb(26_20_16/0.1)]'}`}
-          style={{ animationDelay: `${k * 40}ms` }}
-        />
-      ))}
-    </span>
   )
 }
 
@@ -328,93 +317,32 @@ const VIEWS: Record<RowKey, () => ReactNode> = {
   kunskap: () => <KunskapView />,
 }
 
-/* ---------- Where the windows open ---------- */
-
-type Side = 'mid' | 'left' | 'right' | 'low'
-// Beside the card, where there is room: Kontroller to the left, Minne and Kunskap to the right.
-const SIDES: Side[] = ['mid', 'left', 'right', 'low']
-
-/** Places each window for the picture's current layout, as theirs does on every resize. */
-function placeWindows(frame: HTMLElement, rows: HTMLElement[], wins: HTMLElement[]) {
-  const scene = frame.closest<HTMLElement>('.flow-scene')
-  const leftCol = scene?.querySelector<HTMLElement>('[data-k="left"]')
-  const rightCol = scene?.querySelector<HTMLElement>('[data-k="right"]')
-  if (!scene || !leftCol || !rightCol) return
-  const f = frame.getBoundingClientRect()
-  const s = scene.getBoundingClientRect()
-  const l = leftCol.getBoundingClientRect()
-  const r = rightCol.getBoundingClientRect()
-  const stacked = f.top > l.bottom - 2
-  const roomLeft = f.left - 20 - (l.left - 14)
-  const roomRight = r.right + 14 - (f.right + 20)
-  wins.forEach((win, i) => {
-    const row = rows[i]?.getBoundingClientRect()
-    if (!row) return
-    const lo = s.top - f.top + 4
-    const hi = s.bottom - f.top - win.offsetHeight - 4
-    const fit = (y: number) => `${Math.round(Math.max(lo, Math.min(y, hi)))}px`
-    let side: Side = stacked ? 'mid' : SIDES[i]
-    if (side === 'left' && roomLeft < 300) side = 'mid'
-    if ((side === 'right' || side === 'low') && roomRight < 300) side = 'mid'
-    if (side === 'left') {
-      win.style.setProperty('--win-left', `${Math.round(l.left - 14 - f.left)}px`)
-      win.style.setProperty('--win-width', `${Math.round(Math.min(360, roomLeft))}px`)
-      win.style.top = fit(l.top - f.top + 20)
-      win.style.transformOrigin = '100% 30%'
-    } else if (side === 'right' || side === 'low') {
-      const w = Math.min(360, roomRight)
-      win.style.setProperty('--win-left', `${Math.round(r.right + 14 - w - f.left)}px`)
-      win.style.setProperty('--win-width', `${Math.round(w)}px`)
-      win.style.top = fit(side === 'right' ? r.top - f.top - 24 : r.bottom - f.top - 56)
-      win.style.transformOrigin = side === 'right' ? '0% 20%' : '0% 10%'
-    } else {
-      // Over the card: the top two rows open downwards from the row, the bottom two upwards to it.
-      const y = row.top - f.top
-      win.style.top = fit(i < 2 ? y - 6 : y + row.height + 6 - win.offsetHeight)
-      win.style.transformOrigin = `50% ${i < 2 ? '0%' : '100%'}`
-    }
-    if (win.dataset.side !== side) win.dataset.side = side
-  })
-  // With room to the right of the card, the open window docks there, wherever its row is.
-  const fig = (scene.closest('figure') ?? scene).getBoundingClientRect()
-  const room = fig.right - 16 - (f.right + 16)
-  const short = Math.max(0, 420 - room)
-  const dock = !stacked && short <= 0.4 * f.width
-  if (frame.dataset.dock !== (dock ? '1' : '')) frame.dataset.dock = dock ? '1' : ''
-  if (dock) {
-    frame.style.setProperty('--dock-left', `${Math.round(f.width + 16 - short)}px`)
-    frame.style.setProperty('--dock-width', `${Math.round(Math.min(460, room + short))}px`)
-    frame.style.setProperty('--dock-top', `${Math.round(Math.min(0, s.bottom - f.top - 8 - 560))}px`)
-  }
-}
-
 /* ---------- The card ---------- */
 
-export default function HeroPanel() {
-  const [open, setOpen] = useKept<number | null>('ruta', null, { ok: (v) => v === null || indexBelow(ROWS.length)(v) })
+/** One piece of work on the card: what it is, and who prepares it. */
+export type CardJob = { title: string; amount?: string; doing: string; done: string }
+
+function Tick() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path d="M3.8 8.4l2.7 2.7 5.7-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * The card in the middle of the hero. It shows the first job as the page is drawn; the scene
+ * moves it on. onHold stops the scene while a window is open, so the card holds still under it.
+ */
+export default function HeroCard({ jobs, firstParts, button, pressed, onHold }: { jobs: CardJob[]; firstParts: string[]; button: string; pressed: string; onHold: (on: boolean) => void }) {
+  const [open, setOpen] = useKept<number | null>('ruta', null, { ok: (v) => v === null || indexBelow(PARTS.length)(v) })
   // A window open again after a reload is there at once, as it was left: no opening motion, and the
   // focus stays where the browser puts it. The next press opens and closes as usual.
   const [asLeft, setAsLeft] = useState(open !== null)
-  const ref = useRef<HTMLDivElement>(null)
-  const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
   const winRefs = useRef<(HTMLDivElement | null)[]>([])
   const lastRow = useRef<HTMLButtonElement | null>(null)
-  const place = useRef<() => void>(() => {})
 
-  useLayoutEffect(() => {
-    const frame = ref.current
-    if (!frame) return
-    place.current = () => placeWindows(frame, rowRefs.current.filter(Boolean) as HTMLElement[], winRefs.current.filter(Boolean) as HTMLElement[])
-    place.current()
-    const ro = new ResizeObserver(() => place.current())
-    ro.observe(frame.closest('.flow-scene') ?? frame)
-    winRefs.current.forEach((w) => w && ro.observe(w))
-    return () => ro.disconnect()
-  }, [])
-  // Measured again as a window opens, so it sits at its row even if the fonts moved the rows since.
-  useLayoutEffect(() => {
-    if (open !== null) place.current()
-  }, [open])
+  useEffect(() => onHold(open !== null), [open, onHold])
 
   // An open window takes the focus to its close button; Escape or a press outside it closes it.
   useEffect(() => {
@@ -447,65 +375,85 @@ export default function HeroPanel() {
   }
 
   return (
-    <div ref={ref} className="hero-card relative rounded-2xl border border-line bg-white/40 p-[9px]">
-      <p className="mx-1 mb-[9px] mt-0.5 flex items-center gap-[7px] text-[12px] font-medium leading-[1.2] text-muted">
-        <span className="logo-pop grid h-4 w-4 place-items-center rounded-[4px] bg-ink text-[9px] font-semibold text-white">b</span>
+    <div data-k="card" data-state="working" className="flow-card">
+      <p className="flow-card-label" aria-hidden>
+        <span className="flow-card-mark">b</span>
         {BRAND.displayName}
+        <span className="flow-card-co">
+          <span className="flow-co-mark">DB</span>
+          {COMPANY}
+        </span>
       </p>
-      <div className="acc-card rounded-xl border border-line bg-white px-2.5 pb-2 pt-3 text-left shadow-[0_1px_2px_rgb(26_20_16/0.04),0_18px_40px_-26px_rgb(26_20_16/0.28)]">
-        <div className="flex items-center gap-2.5 px-1 pb-2.5 max-sm:col-span-2">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[#1f3550] text-[12px] font-semibold text-[#f3c66b]">DB</span>
-          <span className="flex min-w-0 flex-col gap-px">
-            <span className="text-[14px] font-semibold leading-[1.25]">{COMPANY}</span>
-            <span className="text-[12.5px] leading-[1.35] text-muted">Uppdaterat i morse 06:12</span>
-          </span>
+      <div className="flow-card-white">
+        <div className="flow-sheets" aria-hidden>
+          {jobs.map((j, i) => (
+            <div key={j.title} data-k="sheet" data-on={i === 0 ? '1' : undefined} className="flow-sheet">
+              <p className="flow-sheet-title">
+                <span>{j.title}</span>
+                {j.amount && <span className="flow-sheet-amount">{j.amount}</span>}
+              </p>
+              <p className="flow-sheet-who">
+                <span className="flow-who-now">{j.doing}</span>
+                <span className="flow-who-done">{j.done}</span>
+              </p>
+            </div>
+          ))}
         </div>
-        {ROWS.map((r, i) => (
-          <button
-            key={r.key}
-            ref={(el) => {
-              rowRefs.current[i] = el
-            }}
-            type="button"
-            data-block={r.key}
-            data-row={r.title}
-            aria-expanded={open === i}
-            aria-controls={`ruta-${r.key}`}
-            onClick={(e) => {
-              lastRow.current = e.currentTarget
-              setAsLeft(false)
-              setOpen(open === i ? null : i)
-            }}
-            className="acc-block mt-0.5 flex w-full items-center gap-2.5 rounded-[10px] py-2.5 pl-1 pr-1.5 text-left max-sm:px-0.5 max-sm:py-2"
-          >
-            <span className="relative block min-w-0 flex-1">
-              <span className="mb-[3px] block text-[14px] font-semibold text-ink">{r.title}</span>
-              <span className="block text-[13px] leading-[1.45] text-muted">{r.text}</span>
-              {r.key === 'minne' && <MemoryDots />}
-            </span>
-            <span className="relative max-sm:hidden"><Chevron /></span>
-          </button>
-        ))}
+        <ul className="flow-parts">
+          {PARTS.map((p, i) => (
+            <li key={p.key}>
+              <button
+                type="button"
+                data-k="part"
+                data-part="waiting"
+                data-row={p.title}
+                data-check={p.key === 'kontroller' ? '1' : undefined}
+                className="flow-part"
+                aria-label={`${p.title}. ${p.about}.`}
+                aria-expanded={open === i}
+                aria-controls={`ruta-${p.key}`}
+                onClick={(e) => {
+                  lastRow.current = e.currentTarget
+                  setAsLeft(false)
+                  setOpen(open === i ? null : i)
+                }}
+              >
+                <span className="flow-part-body">
+                  <span className="flow-part-name">{p.title}</span>
+                  <span data-k="part-text" className="flow-part-text">{firstParts[i]}</span>
+                </span>
+                <span className="flow-part-tick" aria-hidden><Tick /></span>
+                <Chevron />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <span className="flow-approve" aria-hidden>
+          <span className="flow-approve-before" data-k="approve-before">{button}</span>
+          <span className="flow-approve-after">
+            <Tick />
+            <span data-k="approve-after">{pressed}</span>
+          </span>
+        </span>
       </div>
 
-      {ROWS.map((r, i) => (
+      {PARTS.map((p, i) => (
         <div
-          key={r.key}
+          key={p.key}
           ref={(el) => {
             winRefs.current[i] = el
           }}
-          id={`ruta-${r.key}`}
+          id={`ruta-${p.key}`}
           className="hero-win"
-          data-wide={r.wide ? '1' : undefined}
           data-open={open === i ? '1' : undefined}
           data-as-left={asLeft && open === i ? '' : undefined}
           role="dialog"
-          aria-label={r.title}
+          aria-label={p.title}
           aria-hidden={open !== i}
           inert={open !== i}
         >
-          <WinHead title={r.title} onClose={close} />
-          {VIEWS[r.key]()}
+          <WinHead title={p.title} onClose={close} />
+          {VIEWS[p.key]()}
         </div>
       ))}
     </div>

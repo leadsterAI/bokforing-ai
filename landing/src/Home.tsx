@@ -17,9 +17,9 @@ function Hero() {
               <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning <Pil />
             </Link>
           </p>
-          <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Ekonomisystemet som AI-agenter kan jobba i.</h1>
+          <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Bokföringen för AI-drivna bolag.</h1>
           <p className="mx-auto mt-6 max-w-[54ch] text-[18px] leading-[1.55] text-ink-2 max-sm:text-[16.5px]">
-            Låt Claude, ChatGPT eller er egen agent sköta bokföringen. Allt de gör blir förslag som ni godkänner, och allt går att följa i efterhand.
+            Ett ekonomisystem med öppen källkod där agenter sköter bokföringen säkert och spårbart, med er som godkänner.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <StartButton label="Kom igång gratis" big icon={<MailIcon />} />

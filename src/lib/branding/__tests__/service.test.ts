@@ -43,7 +43,7 @@ describe('branding service', () => {
     const b = getBranding()
     expect(b.appName).toBe('Bokföring.ai')
     expect(b.appDescription).toBe('Ekonomihantering')
-    expect(b.legalEntity).toBe('Arcim Technology AB')
+    expect(b.legalEntity).toBe('')
     expect(b.supportEmail).toBe('hej@bokföring.ai')
     expect(b.privacyEmail).toBe('hej@bokföring.ai')
     expect(b.securityEmail).toBe('hej@bokföring.ai')
@@ -128,7 +128,7 @@ describe('branding service', () => {
     registerBrandingService({ appName: 'Holdio' })
     const b = getBranding()
     expect(b.appName).toBe('Holdio')
-    expect(b.legalEntity).toBe('Arcim Technology AB')
+    expect(b.legalEntity).toBe('')
     expect(b.supportEmail).toBe('hej@bokföring.ai')
   })
 

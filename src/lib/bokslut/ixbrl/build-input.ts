@@ -58,7 +58,10 @@ import {
  * Bolagsverket, which can refuse filings from a version it no longer supports
  * (felkod 4002), so bump it together with them, not per deploy.
  */
-export const PROGRAMVARA_NAMN = 'Arcim Technology AB - Accounted'
+// Our product alone until the company behind it has signed Bolagsverket's
+// agreement for digital filing (off on this installation): then
+// "<that company> - Bokföring.ai", registered with them.
+export const PROGRAMVARA_NAMN = 'Bokföring.ai'
 export const PROGRAMVARA_VERSION = '1.0'
 
 export interface BuildIxbrlOptions {

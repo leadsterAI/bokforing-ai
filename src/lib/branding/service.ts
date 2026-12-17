@@ -63,7 +63,8 @@ export const DEFAULT_LOGO_PATH = '/bokfor-icon.png'
 const DEFAULT_BRANDING: BrandingConfig = {
   appName: 'Bokföring.ai',
   appDescription: 'Ekonomihantering',
-  legalEntity: 'Arcim Technology AB',
+  // The company behind a deployment: set BRANDING_LEGAL_ENTITY (nothing here reads it yet).
+  legalEntity: '',
   // The addresses as people read them. Mail headers and mailto: links carry
   // the ASCII form of the domain (asciiEmailAddress in lib/email/domain-name).
   supportEmail: 'hej@bokföring.ai',

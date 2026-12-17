@@ -288,7 +288,7 @@ export function makeInput(
       signerRole: 'Styrelseledamot',
       genereratDatum: '2026-02-25',
     },
-    programvara: { namn: 'Arcim Technology AB - Accounted', version: '1.0' },
+    programvara: { namn: 'Bokföring.ai', version: '1.0' },
     entryPointId: 'k2-ab-risbs-2024-09-12',
     warnings: [],
   }

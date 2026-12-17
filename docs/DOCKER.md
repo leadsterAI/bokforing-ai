@@ -14,7 +14,7 @@ You do **not** need Node.js, npm, or anything else installed locally. The pre-bu
 ### 1. Download the required files
 
 ```bash
-mkdir Accounted && cd Accounted
+mkdir bokforing-ai && cd bokforing-ai
 
 # Compose file + env template
 curl -fsSLO https://raw.githubusercontent.com/erp-mafia/accounted/main/docker-compose.yml

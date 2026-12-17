@@ -14,7 +14,7 @@ flowchart LR
     agent((Your own AI agent<br/>Claude, Codex, local model))
     subgraph se["Swedish infrastructure (your account)"]
         proxy["Reverse proxy + TLS"]
-        app["Accounted app + cron<br/>(this repo's Docker image)"]
+        app["Bokföring.ai app + cron<br/>(this repo's Docker image)"]
         supa["Self-hosted Supabase stack<br/>Postgres, Auth, Storage"]
         s3[("S3-compatible bucket<br/>backups, Object Lock")]
         ai["Swedish inference API<br/>(OpenAI-compatible)"]

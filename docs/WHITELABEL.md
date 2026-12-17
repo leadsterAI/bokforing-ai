@@ -37,14 +37,14 @@ All branding can be set via env vars. Public ones use `NEXT_PUBLIC_BRANDING_*` (
 
 | Env var | Field | Default |
 |---|---|---|
-| `NEXT_PUBLIC_BRANDING_APP_NAME` | `appName` | `Accounted` |
+| `NEXT_PUBLIC_BRANDING_APP_NAME` | `appName` | `Bokföring.ai` |
 | `NEXT_PUBLIC_BRANDING_APP_DESCRIPTION` | `appDescription` | `Ekonomihantering` |
-| `BRANDING_LEGAL_ENTITY` | `legalEntity` | `Arcim Technology AB` |
-| `BRANDING_SUPPORT_EMAIL` | `supportEmail` | `support@gnubok.se` |
-| `BRANDING_PRIVACY_EMAIL` | `privacyEmail` | `privacy@gnubok.se` |
-| `BRANDING_SECURITY_EMAIL` | `securityEmail` | `support@accounted.se` |
-| `NEXT_PUBLIC_BRANDING_AUTH_EMAIL_FROM` | `authEmailFrom`: From address Supabase Auth sends verification / reset emails from. Used to pre-populate the `from:` query on the "open in Gmail" button after signup. Set to whatever you configured in your Supabase Auth SMTP. | `noreply@gnubok.se` |
-| `NEXT_PUBLIC_APP_URL` | `appUrl` | `https://app.gnubok.se` |
+| `BRANDING_LEGAL_ENTITY` | `legalEntity` | `` (empty: set your company) |
+| `BRANDING_SUPPORT_EMAIL` | `supportEmail` | `hej@bokföring.ai` |
+| `BRANDING_PRIVACY_EMAIL` | `privacyEmail` | `hej@bokföring.ai` |
+| `BRANDING_SECURITY_EMAIL` | `securityEmail` | `hej@bokföring.ai` |
+| `NEXT_PUBLIC_BRANDING_AUTH_EMAIL_FROM` | `authEmailFrom`: From address Supabase Auth sends verification / reset emails from. Used to pre-populate the `from:` query on the "open in Gmail" button after signup. Set to whatever you configured in your Supabase Auth SMTP. | `hej@xn--bokfring-q4a.ai` |
+| `NEXT_PUBLIC_APP_URL` | `appUrl` | `https://app.bokföring.ai` |
 | `NEXT_PUBLIC_BRANDING_LOGO_PATH` | `logoPath` | `/bokfor-icon.png` |
 | `NEXT_PUBLIC_BRANDING_FAVICON_PATH` | `faviconPath` | `/favicon.ico` |
 | `NEXT_PUBLIC_BRANDING_APPLE_ICON_PATH` | `appleTouchIconPath` | `/icons/icon-192.png` |
@@ -102,7 +102,7 @@ A few things that look brand-related but are configured elsewhere:
 - **Resend sending domain**: verify `noreply@your-brand.se` (or wherever) in Resend, set `RESEND_FROM_EMAIL`.
 - **DNS / domain**: point `app.your-brand.se` at your Vercel deployment.
 - **OAuth redirect allowlist for MCP**: `src/lib/auth/oauth-allowlist.ts` has built-in entries for Claude (`claude.ai/api/*`, `claude.com/api/*`), ChatGPT, Grok, Gemini, Copilot Studio (`global.consent.azure-apim.net/redirect`), Cursor and localhost; anything else is registered per user under Settings > API & MCP > OAuth clients. Your domain is the OAuth issuer, not a redirect target: no change needed unless you're integrating with new MCP clients.
-- **iCal event UIDs** (`src/lib/calendar/ics-generator.ts`): end in `@accounted.se`; the branding service does not set them.
+- **iCal event UIDs** (`src/lib/calendar/ics-generator.ts`): end in `@xn--bokfring-q4a.ai` (bokföring.ai); the branding service does not set them.
 - **`NEXT_PUBLIC_APP_URL`**: used as the OAuth issuer and safe auth-link fallback. For a dedicated one-brand deployment, set this to your domain (e.g. `https://app.your-brand.se`). For a shared hosted deployment, keep the canonical main app URL here; additional hosts are the `brands.domain` rows (see below), and MCP OAuth discovery on such a host names that host as issuer, so a connector added with the URL from Settings > API & MCP signs in on the brand domain.
 - **Skatteverket submission identity**: `src/extensions/general/skatteverket/lib/api-client.ts` does not set a custom `User-Agent`; submissions go out with the Node/Vercel runtime default. If your deployment needs to identify itself to Skatteverket under a different brand, that's a future enhancement (env var + header), not something the current branding service covers.
 
@@ -186,7 +186,7 @@ jobs:
           gh pr create \
             --base main \
             --head "${{ steps.merge.outputs.branch }}" \
-            --title "Sync from upstream Accounted" \
+            --title "Sync from upstream" \
             --body "Automated weekly sync from \`erp-mafia/accounted@main\`."
 
       - name: Report conflict

@@ -426,7 +426,7 @@ Set this when you have turned public signup off in GoTrue (`disable_signup`). Th
 Everything a self-hosted instance runs itself is free (AGPL). Six capabilities depend on services only the original project operates and are therefore gated on a self-host: bank sync (the original project's PSD2/AISP credentials), Skatteverket API submission and skattekonto sync (its API client registration), Peppol e-invoicing (its contracted access point), company lookup (TIC), migration from Fortnox/Visma/Bokio/Björn Lundén (the migration gateway) and reminders, debt collection and invoice delivery (a provider reached only through the connector service, see below). A **connector key** unlocks them for the companies on its list; it is priced per active company and issued by the original project on request: write to support@accounted.se with the companies the instance runs (name and organisationsnummer of each) and we set it up with you.
 
 ```bash
-GNUBOK_CONNECTOR_KEY=gnubok_ck_...            # issued by Accounted, shown once
+GNUBOK_CONNECTOR_KEY=gnubok_ck_...            # issued with the connector subscription, shown once
 # GNUBOK_CONNECT_URL=https://connect.accounted.se   # default: the connector service
 ```
 
@@ -577,7 +577,7 @@ flowchart LR
     user -- HTTPS --> proxy
 
     subgraph dnet["shared Docker network"]
-        subgraph app_stack["Accounted stack (this repo)"]
+        subgraph app_stack["Bokföring.ai stack (this repo)"]
             app["app<br/>Next.js · :3000"]
             cron["cron<br/>supercronic"]
             cron -. Bearer CRON_SECRET .-> app

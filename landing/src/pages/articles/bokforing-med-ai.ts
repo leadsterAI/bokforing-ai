@@ -25,7 +25,7 @@ const body: Block[] = [
   { p: 'Det upplägget kräver att bokföringen är ett API från första början. Det är vad vi menar med en huvudbok med fasta regler: något som bara kan fyllas på, aldrig skrivas över, som nås med REST och MCP och har en logg som håller för bokföringslagen.' },
   { h: 'Hur ser det ut i vardagen?' },
   { h3: 'Kontering med historiken som stöd' },
-  { p: 'När dagens kortbetalningar från Stripe kommer in, säg 1495 kr med moms, jämför agenten med hur samma motpart har bokförts tidigare, ser efter momsen och föreslår ett verifikat på försäljningsdagen.' },
+  { p: 'När dagens kortbetalningar från Stripe läses in via API:t, säg 1495 kr med moms, jämför agenten med hur samma motpart har bokförts tidigare, ser efter momsen och föreslår ett verifikat på försäljningsdagen.' },
   {
     code: `Verifikat A 412
 Datum: 2026-05-09

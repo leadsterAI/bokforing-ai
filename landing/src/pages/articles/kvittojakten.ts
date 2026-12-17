@@ -3,7 +3,7 @@
 // screenshots of their own first run, which are theirs alone. Follows the app's Kvittojakten workflow
 // (src/lib/agent-skills/workflows/kvittojakten.ts), checked 2026-12-13: the worklist (25 at a time,
 // with where to look and what to skip), questions only at the start, mail forwarded to the company's
-// inbox address (the mail itself becomes the document when it has no attachment), portals in the
+// inbox address (not here yet: the article says so and gives the direct upload and the list), portals in the
 // browser of the Claude desktop app, which keeps its sign-ins, photos read on the Mac (osascript and
 // Vision) where only matches are uploaded, every link a proposal, a next step for what is left; tool
 // names as a connection with tool_namespace=bokforing sees them.
@@ -30,12 +30,10 @@ const body: Block[] = [
   { p: 'Innan den börjar leta frågar AI:n det den behöver veta: vilka leverantörer den ska logga in hos med din hjälp och om den får titta i Bilder på din Mac. Du svarar en gång, och sedan stannar den inte för att fråga igen mitt i körningen.' },
   { p: 'Hos leverantörerna loggar du in själv, i webbläsaren. AI:n skriver aldrig ett lösenord eller en kod, och den loggar aldrig ut eller byter konto.' },
   { h: 'Steg 3: Mejlen' },
-  { p: 'AI:n söker i varje kopplad brevlåda efter varje rad i listan: på leverantör, belopp och datum, och på beloppet i utländsk valuta när kortet drogs utomlands. Innan den söker läser den vad som redan ligger oparat i inkorgen, så att samma faktura inte hämtas två gånger. När den hittar kvittot skickar den mejlet vidare till bolagets inkorgsadress och säger vilket verifikat det hör till.' },
-  { p: 'Är kvittot själva mejlet, som en orderbekräftelse utan bilaga, gör bokföring.ai ett dokument av mejlet i stället.' },
+  { p: 'AI:n söker i varje kopplad brevlåda efter varje rad i listan: på leverantör, belopp och datum, och på beloppet i utländsk valuta när kortet drogs utomlands. Innan den söker läser den vad som redan ligger oparat i inkorgen, så att samma faktura inte hämtas två gånger. När den hittar kvittot säger den vilket verifikat det hör till. Bolagets inkorgsadress finns inte här än, så mejlet kan inte skickas vidare dit. Kör Claude på din dator laddar AI:n upp bilagan direkt, och annars listar den mejlen den hittat så att du laddar upp bilagorna under Dokument › Inkommande.' },
   { h: 'Steg 4: Leverantörernas fakturasidor' },
   { p: 'En del fakturor kommer aldrig med mejl, till exempel från AWS, Google Ads, Meta och OpenAI. De väntar på ditt konto hos leverantören. När du är inloggad öppnar AI:n leverantörens fakturasida i den inbyggda webbläsaren och letar upp fakturorna som svarar mot kortköpen.' },
   { p: 'Den hämtar PDF:en från leverantörens egen länk och laddar upp den direkt. Stoppas den av en robotkontroll avslutar den försöket där och lägger leverantören på din lista. Den försöker aldrig ta sig förbi.' },
-  { p: 'Den frågar också om den ska lösa det för gott: med ditt ja lägger den in bolagets inkorgsadress som mottagare av fakturamejl hos leverantören, så kommer nästa faktura in av sig själv.' },
   { h: 'Steg 5: Papperskvitton i Bilder' },
   { p: 'Papperskvitton finns aldrig i mejlen. Fotograferar du dem med telefonen och bilderna synkas till Bilder på din Mac kan Kvittojakten hitta dem. AI:n söker efter kvittobilder i biblioteket, läser texten på din egen dator med macOS egen textigenkänning och jämför handlare, summa och datum.' },
   { p: 'Bara träffarna lämnar datorn. En bild som inte svarar mot något i listan laddas aldrig upp, beskrivs aldrig och sparas aldrig.' },

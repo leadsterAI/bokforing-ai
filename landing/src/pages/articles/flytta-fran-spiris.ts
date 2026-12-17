@@ -50,7 +50,7 @@ const body: Block[] = [
       '**Fakturering.** Kunderna följer med som en fil i steg 3, och öppna fakturor som saldon. Fakturamallen får du göra om.',
     ],
   },
-  { p: 'Stripe, Shopify, WooCommerce och Zettle har egna kopplingar, leverantörsfakturor skickas till bolagets egen inkorgsadress och banken ansluts med öppen bankdata. Har ni byggt egna integrationer pekar ni om dem mot [API:t](/docs/api).' },
+  { p: 'Shopify och WooCommerce har egna kopplingar. Kopplingarna till Stripe, Zettle och banken finns inte här än, och inte heller bolagets inkorgsadress: kontoutdraget läser ni in som fil och leverantörsfakturorna laddar ni upp under Dokument › Inkommande. Har ni byggt egna integrationer pekar ni om dem mot [API:t](/docs/api).' },
   { h: 'Steg 5. Läs in banken och skattekontot' },
   { p: 'Bankkopplingen och kopplingen till Skatteverket finns inte här än. Till dess läser du in kontoutdraget från banken och skattekontots händelser som filer under Bokföring, Import och flytt, och lämnar in moms och AGI på Skatteverkets webbplats, med underlaget härifrån. Hur det går till står i lathundarna om [banken](/lathund/koppla-banken) och [skattekontot](/lathund/koppla-skatteverket).' },
   { h: 'Steg 6. Kör parallellt en månad' },

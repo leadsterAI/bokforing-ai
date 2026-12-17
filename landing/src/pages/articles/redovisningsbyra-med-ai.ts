@@ -12,7 +12,7 @@ const body: Block[] = [
   {
     ul: [
       'Ett eget varumärke. Inloggningen sker på en adress som tillhör byrån, med byråns logga. Agenterna och konsulterna sköter det löpande i bakgrunden. Artikeln om white label beskriver hur det går till.',
-      'Lösningar åt klienten. Nästan alla klienter har något eget: ett kassasystem som ingen har kopplat ihop med bokföringen, ett månadsbrev till styrelsen, en kontroll som görs för hand. Byrån bygger lösningen mot API:t eller MCP-servern, tar betalt för bygget och tar en månadsavgift för att sköta den. För Zettle, Shopify, WooCommerce och Stripe finns färdiga kopplingar.',
+      'Lösningar åt klienten. Nästan alla klienter har något eget: ett kassasystem som ingen har kopplat ihop med bokföringen, ett månadsbrev till styrelsen, en kontroll som görs för hand. Byrån bygger lösningen mot API:t eller MCP-servern, tar betalt för bygget och tar en månadsavgift för att sköta den. För Shopify och WooCommerce finns färdiga kopplingar. Stripe och Zettle finns inte här än.',
       'Rådgivning på aktuella siffror. När bokföringen ligger i fas behöver konsulten inte resonera utifrån siffror som är några veckor gamla. Marginalen syns kund för kund när raderna är märkta med kunden, likviditetsprognosen visar 13 veckor framåt, och ett större inköp kan läggas in i prognosen för att se vad det gör med kassan.',
     ],
   },

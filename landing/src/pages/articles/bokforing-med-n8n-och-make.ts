@@ -33,10 +33,10 @@ const body: Block[] = [
       ['Utbetalning till banken', 'Dagen pengarna kommer in', 'Utbetalningen i Stripe och på kontoutdraget', '1930 Företagskonto', '1686'],
     ],
   },
-  { p: '**Saldot hos Stripe är ett eget konto.** Se det som ett bankkonto. Oftast används 1686 Fordringar för kontokort och kuponger, och det är det konto som Stripe-kopplingen lägger upp. Tar du bara emot till exempel Klarna och Swish genom Stripe passar 1684 Kortfristiga fordringar hos leverantörer bättre. Välj ett av dem och håll dig till det.' },
+  { p: '**Saldot hos Stripe är ett eget konto.** Se det som ett bankkonto. Oftast används 1686 Fordringar för kontokort och kuponger. Tar du bara emot till exempel Klarna och Swish genom Stripe passar 1684 Kortfristiga fordringar hos leverantörer bättre. Välj ett av dem och håll dig till det.' },
   { p: '**Försäljningen bokförs den dag den sker.** Verifikatet innehåller försäljningen och momsen, ingenting annat, och underlaget är det kunden fick av dig. Du kan göra ett verifikat per betalning eller ett per dag, för Bokföringsnämnden låter likartade affärshändelser samma dag bokföras samlat ([BFNAR 2013:2](https://www.bfn.se/wp-content/uploads/2020/06/bfnar13-2-grund.pdf)). Stripes avgift hör inte hit, eftersom ditt kvitto inte säger något om vad Stripe tog.' },
   { p: '**Avgifterna bokförs från Stripes månadsfaktura.** Under månaden drar Stripe avgifterna från saldot, och i början av nästa månad kommer en faktura, som finns under Documents i Stripes dashboard. Den bokförs i månaden den gäller. Kortavgiften är en betaltjänst och därmed momsfri, så den går på 6570 utan moms. Billing, Invoicing, Tax och Radar köper du av Stripes irländska bolag med omvänd skattskyldighet: inköpet i ruta 21 och momsen i ruta 30 och 48. En avgift som dras i efterhand hör till den månad då tjänsten användes.' },
-  { p: '**Med Stripe-kopplingen behöver du inte Make alls.** Varje natt hämtas saldots rörelser till inkorgen för transaktioner, med avgiften som en egen rad. Inget bokförs av sig självt. Betalningarna bokför du som försäljning, och utbetalningen som en överföring till 1930. Avgiftsraderna kopplar du till den bokförda månadsfakturan (`POST /transactions/{id}/link-journal-entry`), så att ingen avgift bokförs två gånger.' },
+  { p: '**Kopplingen till Stripe finns inte här än**, så tills vidare är flödet nedan vägen in för Stripe.' },
   { p: '**Bygger du det själv** blir det tre delar.' },
   { p: '**Del A, försäljningen varje morgon.** Låt flödet starta klockan 06.00, hämta gårdagens `charge`-rader från Stripe (`GET /v1/balance_transactions`) och summera bruttot per momssats. Momssatsen och vad som såldes tar du från din egen orderdata. Skapa sedan ett samlat verifikat:' },
   {
@@ -78,9 +78,9 @@ Content-Type: application/json
   ]
 }`,
   },
-  { p: '`Idempotency-Key` skickas som ett huvud. Skickar Stripe samma webhook två gånger får du samma svar tillbaka i stället för ett verifikat till. Säljer du till många länder blir den inbyggda kopplingen enklare än ett flöde med femton grenar.' },
+  { p: '`Idempotency-Key` skickas som ett huvud. Skickar Stripe samma webhook två gånger får du samma svar tillbaka i stället för ett verifikat till. Säljer du till många länder får flödet en gren per momssats.' },
   { h: 'Recept 2: Hur förbereds leverantörsfakturor från inkorgen?' },
-  { p: 'En faktura som skickas till bolagets inkorgsadress hamnar i inkorgen och läses av automatiskt. Flödet gör i ordning den, och du tittar en gång.' },
+  { p: 'En faktura som laddas upp under Dokument › Inkommande hamnar i inkorgen. Flödet gör i ordning den, och du tittar en gång. Receptet bygger på att fakturan läses av automatiskt, och den avläsningen finns inte här än, inte heller bolagets inkorgsadress.' },
   {
     ol: [
       '**Start.** Webhooken `document.uploaded`, eller `GET /inbox-items?unprocessed_only=true` på schema.',
@@ -117,7 +117,7 @@ Content-Type: application/json
     ],
   },
   { h: 'Vad börjar jag med?' },
-  { p: 'Har du Stripe, koppla det i appen först. Börja sedan med recept 3, som bara läser och inte kan skriva fel i huvudboken, och lägg till recept 2 när det har gått stabilt några veckor. MCP och Make kan gott arbeta i samma huvudbok samtidigt, och det är den tanken [Bokföring med AI](/blogg/bokforing-med-ai) bygger på.' },
+  { p: 'Börja med recept 3, som bara läser och inte kan skriva fel i huvudboken, och lägg till recept 1 för Stripe och recept 2 när det har gått stabilt några veckor. MCP och Make kan gott arbeta i samma huvudbok samtidigt, och det är den tanken [Bokföring med AI](/blogg/bokforing-med-ai) bygger på.' },
   { p: 'Hela API:t, med webhooks, står i [API-dokumentationen](/docs/api). Nyckeln skapar du under Inställningar, API och MCP, och en webhook registrerar du med `POST /webhooks`. Mer om vad som går att bygga finns under [Utvecklare](/utvecklare).' },
 ]
 

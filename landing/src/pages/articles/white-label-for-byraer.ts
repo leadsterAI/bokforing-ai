@@ -45,7 +45,7 @@ const body: Block[] = [
     ],
   },
   { h: 'Här tjänar byrån pengar' },
-  { p: 'Ta fram en lösning åt en klient, gör den generell och erbjud den sedan fler. Ett kort brev om likviditeten varje måndag, ett flöde som håller koll på förfallna fakturor och en sammanställning av nyckeltalen varje kvartal är saker som många klienter vill ha. Zettle, Shopify, WooCommerce och Stripe har redan färdiga kopplingar, så där handlar byråns del om att kontrollera och rapportera.' },
+  { p: 'Ta fram en lösning åt en klient, gör den generell och erbjud den sedan fler. Ett kort brev om likviditeten varje måndag, ett flöde som håller koll på förfallna fakturor och en sammanställning av nyckeltalen varje kvartal är saker som många klienter vill ha. Shopify och WooCommerce har redan färdiga kopplingar, så där handlar byråns del om att kontrollera och rapportera. Kopplingarna till Stripe och Zettle finns inte här än.' },
   { p: 'Det som görs för en enda klient faktureras som ett projekt, följt av en avgift för att hålla det igång. Större klienter uppskattar ofta ett möte varje månad där byrån visar hur siffrorna ser ut i dag.' },
   { h: 'Om vi skulle försvinna' },
   { p: 'Frågan kommer nästan alltid. Varje klients bokföring kan tas ut som SIE4, och hela arkivet med underlag, när som helst. Koden är dessutom öppen under AGPL-3.0, så systemet går att drifta på en egen server.' },

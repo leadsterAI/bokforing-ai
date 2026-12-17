@@ -15,7 +15,7 @@ const body: Block[] = [
     ol: [
       '**Bokföringen.** Verifikat, kontoplan och saldon finns i SIE4. Kunder, leverantörer och de enskilda fakturorna finns inte där: registren tar du ut som filer, och öppna fakturor följer med som saldon.',
       '**Underlagen.** Kvitton som bilder och leverantörsfakturor som PDF. Dem tar du ut ur Fortnox och laddar upp, så hamnar de på sina verifikat. Det är här det mesta av tiden går.',
-      '**Integrationerna.** Stripe, Shopify, WooCommerce och Zettle har färdiga kopplingar här. Andra flöden pekar du om mot vårt API, ofta på en kvart per flöde.',
+      '**Integrationerna.** Shopify och WooCommerce har färdiga kopplingar här, Stripe och Zettle inte än. Andra flöden pekar du om mot vårt API, ofta på en kvart per flöde.',
     ],
   },
   { p: 'Bara bokföringen tar ungefär en halvtimme att flytta. Tar du med underlag och integrationer blir det några veckor i kalendern, men under två timmars eget arbete.' },
@@ -37,7 +37,7 @@ const body: Block[] = [
   { p: 'Bankkopplingen finns inte här än. Till dess tar du ut kontoutdraget som fil ur internetbanken och läser in det under Bokföring, Import och flytt, Bankfil, oftast på företagskontot 1930. Raderna hamnar under Pengar, Bankrader, och en rad som redan finns läses inte in igen. Hur det går till står i [lathunden](/lathund/koppla-banken).' },
   { p: 'Kopplingen till Skatteverket finns inte här än. Skattekontots händelser laddar du ner på Skatteverkets Mina sidor och läser in på samma sätt, och moms och AGI lämnar du in på Skatteverkets webbplats, med underlaget härifrån. Du kan börja bokföra innan det här är gjort.' },
   { h: 'Steg 5. Peka om integrationerna' },
-  { p: 'Under Inställningar, Kopplingar slår du på Stripe, Shopify, WooCommerce och Zettle. Med Stripe blir saldot där ett eget konto, 1686, och försäljning och avgifter hämtas varje natt.' },
+  { p: 'Under Inställningar, Kopplingar slår du på Shopify och WooCommerce. Kopplingarna till Stripe och Zettle finns inte här än. Till dess bokförs Stripe med ett eget flöde mot API:t, som i [Bokföring med n8n och Make](/blogg/bokforing-med-n8n-och-make).' },
   { p: 'Till Make, n8n eller din egen kod behövs en API-nyckel, som du skapar under Inställningar, API och MCP. En dashboard som bara läser klarar sig med `reports:read`, medan en integration som bokför verifikat behöver `bookkeeping:write`. Byt sedan Fortnox-nyckeln mot den nya och adressen mot vår, som står i [API-dokumentationen](/docs/api). Färdiga recept finns i [Bokföring med n8n och Make](/blogg/bokforing-med-n8n-och-make).' },
   { h: 'Steg 6. Kör parallellt, säg sedan upp' },
   { p: 'Under övergångsmånaden bokför du allt nytt här och för in samma sak i Fortnox en gång i veckan. När månaden är slut ska resultaträkningarna vara lika. Är de det kan Fortnox sägas upp. Är de inte det har du en hel månad att hitta felet, utan att något går förlorat.' },

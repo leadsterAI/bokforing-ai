@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -22,6 +22,8 @@ export default function OpeningBalanceColumnMappingStep({
   onConfirm,
   onBack,
 }: OpeningBalanceColumnMappingStepProps) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const [accountNumberCol, setAccountNumberCol] = useState(
     detectedColumns.account_number_col,
   )
@@ -73,9 +75,9 @@ export default function OpeningBalanceColumnMappingStep({
       <CardContent className="space-y-6">
         {/* Layout toggle */}
         <div className="space-y-2">
-          <Label>Beloppslayout</Label>
+          <Label htmlFor={`${fieldIds}-1`}>Beloppslayout</Label>
           <Select value={layout} onValueChange={(v) => setLayout(v as BalanceColumnLayout)}>
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldIds}-1`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -88,12 +90,12 @@ export default function OpeningBalanceColumnMappingStep({
         {/* Required mappings */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Kontonummer *</Label>
+            <Label htmlFor={`${fieldIds}-2`}>Kontonummer *</Label>
             <Select
               value={String(accountNumberCol)}
               onValueChange={(v) => setAccountNumberCol(Number(v))}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldIds}-2`}>
                 <SelectValue placeholder="Välj kolumn" />
               </SelectTrigger>
               <SelectContent>
@@ -107,12 +109,12 @@ export default function OpeningBalanceColumnMappingStep({
           </div>
 
           <div className="space-y-2">
-            <Label>Kontonamn</Label>
+            <Label htmlFor={`${fieldIds}-3`}>Kontonamn</Label>
             <Select
               value={accountNameCol !== null ? String(accountNameCol) : 'none'}
               onValueChange={(v) => setAccountNameCol(v === 'none' ? null : Number(v))}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldIds}-3`}>
                 <SelectValue placeholder="Välj kolumn" />
               </SelectTrigger>
               <SelectContent>
@@ -128,12 +130,12 @@ export default function OpeningBalanceColumnMappingStep({
 
           {layout === 'net' && (
             <div className="space-y-2">
-              <Label>Saldo/Belopp *</Label>
+              <Label htmlFor={`${fieldIds}-4`}>Saldo/Belopp *</Label>
               <Select
                 value={balanceCol !== null ? String(balanceCol) : ''}
                 onValueChange={(v) => setBalanceCol(Number(v))}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-4`}>
                   <SelectValue placeholder="Välj kolumn" />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,12 +152,12 @@ export default function OpeningBalanceColumnMappingStep({
           {layout === 'debit_credit' && (
             <>
               <div className="space-y-2">
-                <Label>Debet *</Label>
+                <Label htmlFor={`${fieldIds}-5`}>Debet *</Label>
                 <Select
                   value={debitCol !== null ? String(debitCol) : ''}
                   onValueChange={(v) => setDebitCol(Number(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-5`}>
                     <SelectValue placeholder="Välj kolumn" />
                   </SelectTrigger>
                   <SelectContent>
@@ -169,12 +171,12 @@ export default function OpeningBalanceColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label>Kredit *</Label>
+                <Label htmlFor={`${fieldIds}-6`}>Kredit *</Label>
                 <Select
                   value={creditCol !== null ? String(creditCol) : ''}
                   onValueChange={(v) => setCreditCol(Number(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-6`}>
                     <SelectValue placeholder="Välj kolumn" />
                   </SelectTrigger>
                   <SelectContent>

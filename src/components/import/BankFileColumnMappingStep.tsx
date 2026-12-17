@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -58,6 +58,8 @@ export default function BankFileColumnMappingStep({
   onConfirm,
   onBack,
 }: BankFileColumnMappingStepProps) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const t = useTranslations('transactions')
   const [dateCol, setDateCol] = useState<number>(-1)
   const [descCol, setDescCol] = useState<number>(-1)
@@ -231,9 +233,9 @@ export default function BankFileColumnMappingStep({
           {/* Delimiter, decimal, and date format settings */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>Avgränsare</Label>
+              <Label htmlFor={`${fieldIds}-1`}>Avgränsare</Label>
               <Select value={delimiter} onValueChange={(v) => { if (v) setDelimiter(v) }}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-1`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -244,9 +246,9 @@ export default function BankFileColumnMappingStep({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Decimalavgränsare</Label>
+              <Label htmlFor={`${fieldIds}-2`}>Decimalavgränsare</Label>
               <Select value={decimalSep ?? amountReading.mark ?? ''} onValueChange={(v) => { if (v) setDecimalSep(v as ',' | '.') }}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-2`}>
                   <SelectValue placeholder={t('bank_file_decimal_mark_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -256,9 +258,9 @@ export default function BankFileColumnMappingStep({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Datumformat</Label>
+              <Label htmlFor={`${fieldIds}-3`}>Datumformat</Label>
               <Select value={dateFormat} onValueChange={(v) => { if (v) setDateFormat(v) }}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-3`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -276,12 +278,12 @@ export default function BankFileColumnMappingStep({
             <h3 className="text-sm mb-3">Obligatoriska kolumner</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label>Datum *</Label>
+                <Label htmlFor={`${fieldIds}-4`}>Datum *</Label>
                 <Select
                   value={dateCol >= 0 ? dateCol.toString() : ''}
                   onValueChange={(v) => setDateCol(parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-4`}>
                     <SelectValue placeholder="Välj kolumn" />
                   </SelectTrigger>
                   <SelectContent>
@@ -295,12 +297,12 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label>Beskrivning *</Label>
+                <Label htmlFor={`${fieldIds}-5`}>Beskrivning *</Label>
                 <Select
                   value={descCol >= 0 ? descCol.toString() : ''}
                   onValueChange={(v) => setDescCol(parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-5`}>
                     <SelectValue placeholder="Välj kolumn" />
                   </SelectTrigger>
                   <SelectContent>
@@ -314,12 +316,12 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label>Belopp *</Label>
+                <Label htmlFor={`${fieldIds}-6`}>Belopp *</Label>
                 <Select
                   value={amountCol >= 0 ? amountCol.toString() : ''}
                   onValueChange={(v) => setAmountCol(parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-6`}>
                     <SelectValue placeholder="Välj kolumn" />
                   </SelectTrigger>
                   <SelectContent>
@@ -339,12 +341,12 @@ export default function BankFileColumnMappingStep({
             <h3 className="text-sm mb-3">Valfria kolumner</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label>Referens/OCR</Label>
+                <Label htmlFor={`${fieldIds}-7`}>Referens/OCR</Label>
                 <Select
                   value={referenceCol >= 0 ? referenceCol.toString() : 'none'}
                   onValueChange={(v) => setReferenceCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-7`}>
                     <SelectValue placeholder="Ingen" />
                   </SelectTrigger>
                   <SelectContent>
@@ -359,12 +361,12 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label>Motpart</Label>
+                <Label htmlFor={`${fieldIds}-8`}>Motpart</Label>
                 <Select
                   value={counterpartyCol >= 0 ? counterpartyCol.toString() : 'none'}
                   onValueChange={(v) => setCounterpartyCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-8`}>
                     <SelectValue placeholder="Ingen" />
                   </SelectTrigger>
                   <SelectContent>
@@ -379,12 +381,12 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label>Saldo</Label>
+                <Label htmlFor={`${fieldIds}-9`}>Saldo</Label>
                 <Select
                   value={balanceCol >= 0 ? balanceCol.toString() : 'none'}
                   onValueChange={(v) => setBalanceCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldIds}-9`}>
                     <SelectValue placeholder="Ingen" />
                   </SelectTrigger>
                   <SelectContent>

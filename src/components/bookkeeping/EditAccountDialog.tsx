@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -66,6 +66,8 @@ const RULE_TYPE_HELP: Record<DimensionRuleType, string> = {
 }
 
 export function EditAccountDialog({ open, onOpenChange, account, onSaved }: EditAccountDialogProps) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const { toast } = useToast()
   const [accountName, setAccountName] = useState(account.account_name)
   const [description, setDescription] = useState(account.description || '')
@@ -308,16 +310,18 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>Kontonamn</Label>
+            <Label htmlFor={`${fieldIds}-1`}>Kontonamn</Label>
             <Input
+              id={`${fieldIds}-1`}
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Beskrivning</Label>
+            <Label htmlFor={`${fieldIds}-2`}>Beskrivning</Label>
             <Textarea
+              id={`${fieldIds}-2`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Kort beskrivning av kontots användning"
@@ -347,9 +351,9 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Standard moms</Label>
+              <Label htmlFor={`${fieldIds}-3`}>Standard moms</Label>
               <Select value={defaultVatRate} onValueChange={setDefaultVatRate}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-3`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -362,8 +366,9 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>SRU-kod</Label>
+              <Label htmlFor={`${fieldIds}-4`}>SRU-kod</Label>
               <Input
+                id={`${fieldIds}-4`}
                 value={sruCode}
                 onChange={(e) => setSruCode(e.target.value)}
                 placeholder="T.ex. 7201"

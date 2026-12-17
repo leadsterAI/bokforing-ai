@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useId } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -39,6 +39,8 @@ interface CreatedWithAdvisory {
 }
 
 export default function CreatePeriodDialog({ open, onOpenChange, entryDate, periods, onCreated }: Props) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const { toast } = useToast()
   // The advisory is not keyed: the route emits one Swedish sentence and no
   // English twin.
@@ -177,8 +179,9 @@ export default function CreatePeriodDialog({ open, onOpenChange, entryDate, peri
 
             <div className="space-y-3">
               <div>
-                <Label>{t('create_period_name')}</Label>
+                <Label htmlFor={`${fieldIds}-1`}>{t('create_period_name')}</Label>
                 <Input
+                  id={`${fieldIds}-1`}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value)
@@ -189,12 +192,12 @@ export default function CreatePeriodDialog({ open, onOpenChange, entryDate, peri
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>{t('create_period_start')}</Label>
-                  <Input type="date" value={periodStart} onChange={(e) => updateDates(e.target.value, periodEnd)} className="mt-1" />
+                  <Label htmlFor={`${fieldIds}-2`}>{t('create_period_start')}</Label>
+                  <Input id={`${fieldIds}-2`} type="date" value={periodStart} onChange={(e) => updateDates(e.target.value, periodEnd)} className="mt-1" />
                 </div>
                 <div>
-                  <Label>{t('create_period_end')}</Label>
-                  <Input type="date" value={periodEnd} onChange={(e) => updateDates(periodStart, e.target.value)} className="mt-1" />
+                  <Label htmlFor={`${fieldIds}-3`}>{t('create_period_end')}</Label>
+                  <Input id={`${fieldIds}-3`} type="date" value={periodEnd} onChange={(e) => updateDates(periodStart, e.target.value)} className="mt-1" />
                 </div>
               </div>
             </div>

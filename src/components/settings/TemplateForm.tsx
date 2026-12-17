@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useId } from 'react'
 import type { BookingTemplateAmountMode, EntityType } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -54,6 +54,8 @@ export function TemplateForm({
   duplicateNamePool?: string[]
   onSaved: () => void
 }) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const t = useTranslations('settings_booking_templates')
   const tCommon = useTranslations('common')
   const errorLocale = useLocale() as ErrorLocale
@@ -272,8 +274,9 @@ export function TemplateForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label>{t('name_label')}</Label>
+        <Label htmlFor={`${fieldIds}-1`}>{t('name_label')}</Label>
         <Input
+          id={`${fieldIds}-1`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t('name_placeholder')}
@@ -282,14 +285,14 @@ export function TemplateForm({
         />
       </div>
       <div>
-        <Label>{t('description_label')} <span className="text-muted-foreground font-normal">{t('optional_suffix')}</span></Label>
-        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('description_placeholder')} rows={2} className="resize-none" />
+        <Label htmlFor={`${fieldIds}-2`}>{t('description_label')} <span className="text-muted-foreground font-normal">{t('optional_suffix')}</span></Label>
+        <Textarea id={`${fieldIds}-2`} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('description_placeholder')} rows={2} className="resize-none" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label>{t('entity_type_label')}</Label>
+          <Label htmlFor={`${fieldIds}-3`}>{t('entity_type_label')}</Label>
           <Select value={entityType} onValueChange={(v) => setEntityType(v as typeof entityType)}>
-            <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${fieldIds}-3`} className="mt-1"><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(entityLabels).map(([k, v]) => (
                 <SelectItem key={k} value={k}>{v}</SelectItem>

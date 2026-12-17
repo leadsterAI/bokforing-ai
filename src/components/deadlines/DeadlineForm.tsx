@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -56,6 +56,8 @@ export function DeadlineForm({
   initialDate,
   customers,
 }: DeadlineFormProps) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   const { canWrite } = useCanWrite()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -181,12 +183,12 @@ export function DeadlineForm({
           {/* Type and Priority */}
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Typ *</Label>
+              <Label htmlFor={`${fieldIds}-1`}>Typ *</Label>
               <Select
                 value={formData.deadline_type}
                 onValueChange={(v) => { if (v) updateField('deadline_type', v as DeadlineType) }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-1`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -199,12 +201,12 @@ export function DeadlineForm({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Prioritet</Label>
+              <Label htmlFor={`${fieldIds}-2`}>Prioritet</Label>
               <Select
                 value={formData.priority}
                 onValueChange={(v) => { if (v) updateField('priority', v as DeadlinePriority) }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-2`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

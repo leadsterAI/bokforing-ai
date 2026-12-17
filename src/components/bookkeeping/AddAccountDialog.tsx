@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -58,6 +58,8 @@ export function AddAccountDialog({
   initialAccountName,
   drawer = false,
 }: AddAccountDialogProps) {
+  // Each field tied to its label (a click on the label focuses it).
+  const fieldIds = useId()
   // Loads the BAS chart chunk after mount so classification and the
   // standard-account check get the authoritative answer once it lands.
   useBasReference()
@@ -212,8 +214,9 @@ export function AddAccountDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Kontonummer</Label>
+              <Label htmlFor={`${fieldIds}-1`}>Kontonummer</Label>
               <Input
+                id={`${fieldIds}-1`}
                 value={accountNumber}
                 onChange={(e) => {
                   const v = e.target.value.replace(/\D/g, '').slice(0, 4)
@@ -242,9 +245,9 @@ export function AddAccountDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label>Normal saldo</Label>
+              <Label htmlFor={`${fieldIds}-2`}>Normal saldo</Label>
               <Select value={normalBalance} onValueChange={(v) => { if (v) setNormalBalance(v as 'debit' | 'credit') }}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-2`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -270,8 +273,9 @@ export function AddAccountDialog({
           )}
 
           <div className="space-y-2">
-            <Label>Kontonamn</Label>
+            <Label htmlFor={`${fieldIds}-3`}>Kontonamn</Label>
             <Input
+              id={`${fieldIds}-3`}
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
               placeholder="T.ex. Sparkonto företag"
@@ -279,8 +283,9 @@ export function AddAccountDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Beskrivning <span className="text-muted-foreground">(valfritt)</span></Label>
+            <Label htmlFor={`${fieldIds}-4`}>Beskrivning <span className="text-muted-foreground">(valfritt)</span></Label>
             <Textarea
+              id={`${fieldIds}-4`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Kort beskrivning av kontots användning"
@@ -302,9 +307,9 @@ export function AddAccountDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Standard moms <span className="text-muted-foreground">(valfritt)</span></Label>
+              <Label htmlFor={`${fieldIds}-5`}>Standard moms <span className="text-muted-foreground">(valfritt)</span></Label>
               <Select value={defaultVatRate} onValueChange={setDefaultVatRate}>
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldIds}-5`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -317,8 +322,9 @@ export function AddAccountDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>SRU-kod <span className="text-muted-foreground">(valfritt)</span></Label>
+              <Label htmlFor={`${fieldIds}-6`}>SRU-kod <span className="text-muted-foreground">(valfritt)</span></Label>
               <Input
+                id={`${fieldIds}-6`}
                 value={sruCode}
                 onChange={(e) => setSruCode(e.target.value)}
                 placeholder="T.ex. 7201"

@@ -14981,7 +14981,7 @@
     "ne_sida2_from_books": "Sida 2, från bokföringen",
     "ruta_show_accounts": "Visa konton för {code}",
     "ruta_hide_accounts": "Dölj konton för {code}",
-    "ruta_account_count": "({count} konton)",
+    "ruta_account_count": "{count, plural, one {(# konto)} other {(# konton)}}",
     "name_ink3_declaration": "INK3",
     "desc_ink3_declaration": "Underlag för inkomstdeklaration 3 för ideell förening",
     "name_huvudbok": "Huvudbok",

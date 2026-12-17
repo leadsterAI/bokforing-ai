@@ -63,7 +63,7 @@ export function arsredovisningUpplysningarFrom(
     unanswered.length === 0
       ? []
       : [
-          `Upplysningarna om årsredovisningen är inte besvarade i bokslutets skattesteg (${unanswered.join(' och ')}), så SRU-filen anger varken ja eller nej där (INK2S, SFL 31 kap. 9 §).`,
+          `Upplysningarna om årsredovisningen är inte besvarade i bokslutets skattesteg (${unanswered.join(' och ')}), så SRU-filen anger varken ja eller nej där (INK2S, SFL 31\u00a0kap. 9\u00a0§).`,
         ]
   return { upplysningar, warnings }
 }

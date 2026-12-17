@@ -91,7 +91,7 @@ function BlockView({ b }: { b: Block }) {
             className="block h-auto w-full rounded-[6px] border border-[rgb(26_20_16/0.18)] bg-white shadow-[0_1px_2px_rgb(26_20_16/0.04),0_8px_24px_-12px_rgb(26_20_16/0.12)]"
           />
         </a>
-        <figcaption className="text-[14px] leading-[1.5] text-muted min-[1024px]:px-12">{b.fig.caption}</figcaption>
+        <figcaption className="text-pretty text-[14px] leading-[1.5] text-muted min-[1024px]:px-12">{b.fig.caption}</figcaption>
       </figure>
     )
   }

@@ -276,27 +276,38 @@ export const BODIES: Record<string, GuideBody> = {
       {
         fig: {
           src: 'koppla-din-ai/1-koppla-en-agent',
-          alt: 'Sidan Koppla en agent med kortet Koppla Claude till bokföringen och knappen Anslut till Claude',
-          caption: 'Koppla en agent. ChatGPT och de andra tjänsterna står längre ner, under Använder du något annat?',
+          alt: 'Sidan Koppla en agent med anslutningarna överst och en ruta för varje tjänst under Lägg till en anslutning',
+          caption: 'Koppla en agent. Claude, ChatGPT och de andra tjänsterna står under Lägg till en anslutning.',
+          h: 1360,
+        },
+      },
+      {
+        ol: ['**Claude › Öppna Claude.** I claude.ai är kopplingens namn och adress redan ifyllda; godkänn med Add.'],
+        start: 2,
+      },
+      {
+        fig: {
+          src: 'koppla-din-ai/2-anslut-claude',
+          alt: 'Rutan Anslut Claude med flikarna Med inloggning, Team/Enterprise och Claude Desktop med API-nyckel, och knappen Öppna Claude',
+          caption: 'Anslut Claude. Öppna Claude tar er till claude.ai med adressen ifylld.',
           h: 1360,
         },
       },
       {
         ol: [
-          '**Eget konto › Anslut till Claude.** I claude.ai är kopplingens namn och adress redan ifyllda; godkänn med Add.',
           '**Godkänn** är det enda som inte är förvalt efter inloggningen. Lämnar ni den tom väntar allt som ska bokföras på er.',
           '**Tillåt åtkomst.** Har ni flera bolag väljer ni först **Läsa och skriva**, **Bara läsa** eller **Ingen åtkomst** för vart och ett.',
         ],
-        start: 2,
+        start: 3,
       },
       {
         p: 'Prova sedan i en ny chatt i Claude, till exempel med frågan ”Vilket bolag är jag kopplad till?”.',
       },
       {
-        p: 'Använder ni ChatGPT eller Grok finns de under **Använder du något annat?**, med stegen för varje tjänst. I ChatGPT slår ni först på Utvecklarläge.',
+        p: 'ChatGPT, Grok och de andra tjänsterna har var sin ruta, med stegen för just den tjänsten. I ChatGPT slår ni först på Utvecklarläge.',
       },
       {
-        p: 'Inom Claude Team eller Enterprise lägger en ägare till appen en gång för hela organisationen. Sedan kopplar var och en sitt eget konto med Connect; i appen väljer ni då **Team eller Enterprise**.',
+        p: 'Inom Claude Team eller Enterprise lägger en ägare till appen en gång för hela organisationen. Sedan kopplar var och en sitt eget konto med Connect; i rutan för Claude väljer ni då **Team/Enterprise**.',
       },
     ],
     tips: [
@@ -437,8 +448,8 @@ export const BODIES: Record<string, GuideBody> = {
       {
         fig: {
           src: 'godkann-forslag/1-att-godkanna',
-          alt: 'Sidan Att godkänna med förslagen i en lista och knappen Godkänn på vart och ett',
-          caption: 'Att godkänna. Varje förslag visar kontona det bokför och varför.',
+          alt: 'Sidan Att godkänna med ett förslag som väntar och knappen Godkänn 1 förslag',
+          caption: 'Att godkänna. Öppna ett förslag för att se kontona det bokför och varför.',
           h: 1360,
         },
       },
@@ -481,14 +492,14 @@ export const BODIES: Record<string, GuideBody> = {
       {
         fig: {
           src: 'skicka-faktura/1-ny-faktura',
-          alt: 'Fakturaeditorn med kund, en rad och förhandsgranskningen bredvid',
-          caption: 'Ny faktura. Till höger syns fakturan som kunden kommer att få.',
+          alt: 'Fakturaeditorn med kunden vald och knappen Markera som skickad, bokför och ladda ner',
+          caption: 'Ny faktura. Under Förhandsgranskning syns fakturan som kunden får.',
           h: 1360,
         },
       },
       {
         ol: [
-          '**Markera som skickad och ladda ner**, i menyn intill **Skicka och bokför**, ger er pdf:en att skicka själva och bokför fakturan. E-postutskick, e-faktura via Peppol, Kivra och Billo finns inte här än.',
+          '**Markera som skickad, bokför och ladda ner** överst på sidan ger er pdf:en att skicka själva och bokför fakturan; med kontantmetoden heter knappen **Markera som skickad och ladda ner**. E-postutskick, e-faktura via Peppol, Kivra och Billo finns inte här än.',
           '**Bilagor** finns i rutan som kommer upp innan något skickas. Där följer en tidrapport eller specifikation med via **Bifoga filer** eller **Välj från arkivet**.',
         ],
         start: 3,
@@ -580,9 +591,9 @@ export const BODIES: Record<string, GuideBody> = {
       {
         fig: {
           src: 'kor-lonen/2-lonekorning',
-          alt: 'En lönekörning i utkast, med stegen Beräkna, Godkänn, Lönebesked, Betala, Bokför och AGI & skatt',
-          caption: 'Körningens steg står överst och nästa steg i fältet längst ned. Siffrorna går att ändra tills den är godkänd.',
-          h: 1440,
+          alt: 'En bokförd lönekörning, med stegen Beräkna, Godkänn, Lönebesked, Betala, Bokför och AGI & skatt',
+          caption: 'Körningens steg står överst. Under AGI & skatt laddar ni ner AGI-filen och ser vad som ska betalas till skattekontot.',
+          h: 1360,
         },
       },
       {

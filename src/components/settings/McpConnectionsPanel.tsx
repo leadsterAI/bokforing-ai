@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   ArrowUpRightIcon,
   BuildingOfficeIcon,
@@ -128,6 +128,13 @@ function ClientMark({ kind, size = 'md' }: { kind: ConnectionKind | ConnectTarge
  * With every scope, or none, the summary already says it all and only the
  * hint remains. Exported for its render test.
  */
+/** A domain ("gemini.google.com") may break after a dot on a narrow tile, never inside a word ("…co" / "m"). */
+function breakAfterDots(text: string): ReactNode {
+  const parts = text.split('.')
+  if (parts.length === 1) return text
+  return parts.map((part, i) => (i < parts.length - 1 ? <Fragment key={i}>{part}.<wbr /></Fragment> : <Fragment key={i}>{part}</Fragment>))
+}
+
 export function PermissionDetail({ scopes, source }: { scopes: readonly string[]; source?: ApiKeyRow['source'] }) {
   const t = useTranslations('settings_api_keys')
   const locale = useLocale()
@@ -231,9 +238,9 @@ function PermissionSummary({ scopes, source }: { scopes: readonly string[]; sour
           onKeyDown={(event) => {
             if (scrollDetailByKey(detailRef.current, event.key)) event.preventDefault()
           }}
-          // The span truncates itself (not its column), so the column does
-          // not clip the focus ring.
-          className="inline-block max-w-full cursor-help truncate rounded-sm align-top underline decoration-dotted decoration-foreground/25 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          // Whole on one line ("36/37 behörigheter"), never cut with a CSS
+          // "…"; the span, not its column, holds the focus ring.
+          className="inline-block cursor-help whitespace-nowrap rounded-sm align-top underline decoration-dotted decoration-foreground/25 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {summary}
         </span>
@@ -356,8 +363,9 @@ export function McpConnectionsPanel({
   // row has (238px: padding 8, mark 24, the name's margin 12, last used
   // 12 + 78, the button 12 + 92) still leave the name 212px: "MCP-klient",
   // its quiet text (SHARED_NAME_TEXT_BUDGET) and a badge squeezed to its
-  // padding. Caps with their 12px margin: limit 148, companies 156,
-  // permissions 124, sign-in or key prefix 140. The least telling go first:
+  // padding. Widths with their 12px margin: limit about 148 ("Ingen
+  // beloppsgräns" shows whole, no cap: at 8.5rem it was cut with a CSS "…"),
+  // companies about 156, permissions 124, sign-in or key prefix 140. The least telling go first:
   // with the company control the sign-in column never shows in settings (at
   // most 880px wide); without it, its room goes to the columns after it.
   // Below 450px no column is left to give way and the name has what remains.
@@ -387,8 +395,11 @@ export function McpConnectionsPanel({
     await onRevoke(key.id, isSignin ? t('toast_disconnected', { name }) : t('toast_revoked'))
   }
 
+  // Three across from 34rem of the section's own width, else two: beside both
+  // menus a 768 window gave three tiles ~110px each, too narrow for "Claude".
   const tiles = (exclude?: ConnectTarget) => (
-    <div className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
+    <div className="@container">
+    <div className="grid grid-cols-2 gap-2 pt-3 @[34rem]:grid-cols-3">
       {CONNECT_TARGETS.filter((c) => c !== exclude).map((c) => (
         <button
           key={c}
@@ -397,12 +408,14 @@ export function McpConnectionsPanel({
           className="flex min-h-[60px] items-center gap-3 rounded-lg p-3 text-left transition-colors duration-150 hover:bg-secondary/60 bg-control shadow-raised"
         >
           <ClientMark kind={c} size="lg" />
+          {/* Whole, never cut with a CSS "…": three tiles beside both menus at 985 left "claude.ai och app…". */}
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-medium">{targetName(c)}</span>
-            <span className="block truncate text-xs text-muted-foreground">{t(`tile_${c.replace('-', '_')}_sub`)}</span>
+            <span className="block text-[13px] font-medium [overflow-wrap:anywhere]">{targetName(c)}</span>
+            <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{breakAfterDots(t(`tile_${c.replace('-', '_')}_sub`))}</span>
           </span>
         </button>
       ))}
+    </div>
     </div>
   )
 
@@ -616,7 +629,7 @@ export function McpConnectionsPanel({
                       t('via_signin')
                     )}
                   </span>
-                  <span className={cn('col-start-4 ml-3 hidden max-w-28 text-xs text-muted-foreground', columnAt.perms)}>
+                  <span className={cn('col-start-4 ml-3 hidden text-xs text-muted-foreground', columnAt.perms)}>
                     <PermissionSummary scopes={key.scopes ?? []} source={key.source} />
                   </span>
                   {/* Only the key's owner may change its companies (the
@@ -626,14 +639,14 @@ export function McpConnectionsPanel({
                   {hasCompanyPicker && key.is_own && (
                     <Button
                       variant="ghost"
-                      className={cn('col-start-5 ml-3 hidden max-w-36 text-xs font-normal text-muted-foreground', columnAt.companies)}
+                      className={cn('col-start-5 ml-3 hidden text-xs font-normal text-muted-foreground', columnAt.companies)}
                       disabled={!canWrite}
                       title={lockedTitle ?? companiesLabel}
                       onClick={() => setEditingCompanies(key)}
                       aria-label={t('companies_edit', { name: rowName(key) })}
                     >
                       <BuildingOfficeIcon className="h-3.5 w-3.5" />
-                      <span className="truncate">{companiesLabel}</span>
+                      <span className="whitespace-nowrap">{companiesLabel}</span>
                     </Button>
                   )}
                   {/* The largest amount the key may post on its own; above it
@@ -643,13 +656,14 @@ export function McpConnectionsPanel({
                   {canSetLimit && (
                     <Button
                       variant="ghost"
-                      className={cn('ph-no-capture col-start-6 ml-3 hidden max-w-[8.5rem] text-xs font-normal tabular-nums text-muted-foreground', columnAt.limit)}
+                      className={cn('ph-no-capture col-start-6 ml-3 hidden text-xs font-normal tabular-nums text-muted-foreground', columnAt.limit)}
                       disabled={!canWrite}
                       title={lockedTitle ?? limitLabel}
                       onClick={() => setEditingLimit(key)}
                       aria-label={t('limit_edit', { name: rowName(key) })}
                     >
-                      <span className="truncate">{limitLabel}</span>
+                      {/* Whole: at 8.5rem "Ingen beloppsgräns" was cut with a CSS "…"; the name column gives way instead. */}
+                      <span className="whitespace-nowrap">{limitLabel}</span>
                     </Button>
                   )}
                   <span className="col-start-7 ml-3 whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">

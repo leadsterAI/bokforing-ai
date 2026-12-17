@@ -111,22 +111,23 @@ export function ReportLibrary({
           </button>
         </p>
       ) : (
-        // A query container: below a 34rem table (an iPad beside both menus, a
-        // phone) Senast öppnad gives its 130 px to the description and a name
-        // may wrap, so no description is cut at the edge; 985 px keeps all three.
+        // Keyed on the table's own width (a query container), not the window's:
+        // beside both menus an iPad (768 px) leaves it a phone's width too.
         <div className="@container -mx-2 overflow-x-auto" role="region" aria-label={t('title')}>
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
+          <table className="w-full border-collapse text-[13px] @max-[34rem]:block">
+            {/* On a phone each report is one block, its description under the name: three
+                columns left the description a sliver and pushed the date off the edge. */}
+            <thead className="@max-[34rem]:hidden">
               <tr>
-                <th className={cn(TH_CLASS, 'w-[240px] @max-[34rem]:w-[40%]')}>{t('col_report')}</th>
+                <th className={cn(TH_CLASS, 'w-[240px]')}>{t('col_report')}</th>
                 <th className={TH_CLASS}>{t('col_description')}</th>
-                <th className={cn(TH_CLASS, 'w-[130px] text-right @max-[34rem]:hidden')}>{t('col_last_opened')}</th>
+                <th className={cn(TH_CLASS, 'w-[130px] text-right')}>{t('col_last_opened')}</th>
               </tr>
             </thead>
             {/* Stagger is the entry animation for the library as it loads. It
                 must not re-run per keystroke while filtering, or every widening
                 edit replays a 360ms cascade under the user's eyes. */}
-            <tbody className={query.trim() ? undefined : 'stagger-enter'}>
+            <tbody className={cn('@max-[34rem]:block', !query.trim() && 'stagger-enter')}>
               {sections.map((section) => (
                 <SectionRows
                   key={section.category}
@@ -160,10 +161,10 @@ function SectionRows({
   const [pickingSlug, setPickingSlug] = useState<string | null>(null)
   return (
     <>
-      <tr className="bg-muted/30">
+      <tr className="bg-muted/30 @max-[34rem]:block">
         <td
           colSpan={3}
-          className="px-4 py-2 text-xs font-semibold text-muted-foreground"
+          className="px-4 py-2 text-xs font-semibold text-muted-foreground @max-[34rem]:block @max-[34rem]:px-2"
         >
           {label}
         </td>
@@ -171,11 +172,11 @@ function SectionRows({
       {items.map((item) => (
         <tr
           key={item.slug}
-          className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35"
+          className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35 @max-[34rem]:block @max-[34rem]:border-b-hairline @max-[34rem]:py-2"
           onClick={() => (item.picksAccount ? setPickingSlug(item.slug) : onOpen(item.slug))}
         >
-          <td className={cn(TD_CLASS, 'whitespace-nowrap @max-[34rem]:whitespace-normal')}>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <td className={cn(TD_CLASS, '@min-[34rem]:whitespace-nowrap @max-[34rem]:block @max-[34rem]:h-auto @max-[34rem]:border-0 @max-[34rem]:pb-0.5 @max-[34rem]:pt-1 @max-[34rem]:font-medium')}>
+            <span className="flex items-center gap-2">
               {t(item.labelKey)}
               <EntityMark item={item} />
               {item.params === 'calendar' && (
@@ -185,7 +186,7 @@ function SectionRows({
               )}
             </span>
           </td>
-          <td className={cn(TD_CLASS, 'text-muted-foreground')}>
+          <td className={cn(TD_CLASS, 'text-muted-foreground @max-[34rem]:block @max-[34rem]:h-auto @max-[34rem]:border-0 @max-[34rem]:pb-1 @max-[34rem]:pt-0')}>
             {pickingSlug === item.slug ? (
               <ReportAccountPick
                 onPick={(accountNumber) => onOpen(item.slug, accountNumber)}
@@ -230,9 +231,7 @@ function ReportAccountPick({
   }
   return (
     <div
-      // In the narrow table (below 34rem) the search takes the description's
-      // own width: at 288 px it widened the table past its box.
-      className="w-72 max-w-full @max-[34rem]:w-full"
+      className="w-72 max-w-full"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onLeave()
       }}

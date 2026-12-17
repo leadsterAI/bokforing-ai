@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useId, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useForm, Controller, useFieldArray } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,6 +19,7 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog'
 import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { SupplierInvoiceReviewContent } from '@/components/suppliers/SupplierInvoiceReviewContent'
 import { chartVatTreatmentsOf } from '@/lib/bookkeeping/vat-entries'
+import { formatExchangeRate } from '@/lib/bookkeeping/currency-utils'
 import { historyExpenseAccount } from '@/lib/supplier-invoices/history-expense-account'
 import { supplierInvoiceBookingMoment, supplierInvoiceRegistrationDate } from '@/lib/bookkeeping/booking-mode'
 import AccountCombobox from '@/components/bookkeeping/AccountCombobox'
@@ -270,6 +271,7 @@ export default function NewSupplierInvoiceForm({
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
   const t = useTranslations('supplier_invoice_editor')
+  const locale = useLocale()
   // Without an AI provider (lib/launch) nothing reads the dropped invoice.
   const readingClosed = useLaunchAvailability()?.documentReading === false
   // Loads the BAS chart chunk after mount and re-renders once names and
@@ -2179,7 +2181,7 @@ export default function NewSupplierInvoiceForm({
   if ((watchedCurrency || 'SEK') !== 'SEK') {
     forvalChips.push(
       watchedExchangeRate
-        ? t('chip_currency_rate', { currency: watchedCurrency, rate: watchedExchangeRate })
+        ? t('chip_currency_rate', { currency: watchedCurrency, rate: formatExchangeRate(watchedExchangeRate, locale) })
         : watchedCurrency,
     )
   }
@@ -3080,13 +3082,13 @@ export default function NewSupplierInvoiceForm({
                 </div>
                 {asksReverseChargeKind && reverseChargeKindRow}
                 <div className="flex items-center justify-between gap-4 border-b-hairline py-3 text-[13px]">
-                  <span>{t('currency_label')}</span>
+                  <label htmlFor="si-currency">{t('currency_label')}</label>
                   <Controller
                     name="currency"
                     control={control}
                     render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange} disabled={selfBilled}>
-                        <SelectTrigger className="h-8 w-28">
+                        <SelectTrigger id="si-currency" className="h-8 w-28">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -3100,11 +3102,12 @@ export default function NewSupplierInvoiceForm({
                 </div>
                 {watchedCurrency !== 'SEK' && (
                   <div className="flex items-center justify-between gap-4 border-b-hairline py-3 text-[13px]">
-                    <span>
+                    <label htmlFor="si-exchange-rate">
                       {t('exchange_rate_label')}{' '}
                       <span className="text-muted-foreground">{t('exchange_rate_to_sek')}</span>
-                    </span>
+                    </label>
                     <Input
+                      id="si-exchange-rate"
                       type="number"
                       step="0.0001"
                       inputMode="decimal"
@@ -3236,11 +3239,15 @@ export default function NewSupplierInvoiceForm({
         </div>
 
         {/* ── Sticky action bar (binds to the dialog scroll container in bare
-            mode, to the page panel scroll on the standalone page) ── */}
+            mode, to the page panel scroll on the standalone page). In the
+            dialog it sticks at minus the scroller's 20px bottom padding, as
+            DialogFooter does: sticky offsets count from the padded edge, so
+            bottom-0 held it 20px up and the form scrolled by in a band under
+            it. Its bleed is the same 20px (px-5), not 24. ── */}
         <div
           className={cn(
-            'sticky bottom-0 z-10 mt-6 border-t-hairline bg-background',
-            bare && '-mx-6 -mb-6 rounded-b-xl px-6',
+            'sticky z-10 mt-6 border-t-hairline bg-background',
+            bare ? '-bottom-5 -mx-5 -mb-5 rounded-b-xl px-5' : 'bottom-0',
           )}
         >
           {/* The total lives once, as the Summering headline above. */}

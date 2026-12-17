@@ -1,7 +1,7 @@
 'use client'
 
-import { sekOfForeign } from '@/lib/bookkeeping/currency-utils'
-import { useTranslations } from 'next-intl'
+import { formatExchangeRate, sekOfForeign } from '@/lib/bookkeeping/currency-utils'
+import { useLocale, useTranslations } from 'next-intl'
 import { CalendarDaysIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -148,6 +148,7 @@ export function SupplierInvoiceReviewContent({
   statedVat,
 }: SupplierInvoiceReviewContentProps) {
   const t = useTranslations('supplier_invoice_editor')
+  const locale = useLocale()
   const { itemTotals, subtotal, totalVat, total, figures, roundingItem } = supplierInvoiceEditorAmounts(
     items, currency, reverseCharge, oreRounding, statedVat,
   )
@@ -214,7 +215,7 @@ export function SupplierInvoiceReviewContent({
           {currency !== 'SEK' && (
             <Badge variant="outline" className="text-sm">
               {currency}
-              {exchangeRate && t('review_currency_rate_suffix', { rate: exchangeRate })}
+              {exchangeRate && t('review_currency_rate_suffix', { rate: formatExchangeRate(exchangeRate, locale) })}
             </Badge>
           )}
         </div>
@@ -337,7 +338,7 @@ export function SupplierInvoiceReviewContent({
         </div>
         {currency !== 'SEK' && exchangeRate && (
           <div className="flex justify-between text-muted-foreground">
-            <span>{t('review_sek_amount_at_rate', { rate: exchangeRate })}</span>
+            <span>{t('review_sek_amount_at_rate', { rate: formatExchangeRate(exchangeRate, locale) })}</span>
             <span className="tabular-nums">{formatCurrency(sekOfForeign(total, parseFloat(exchangeRate)))}</span>
           </div>
         )}

@@ -490,6 +490,26 @@ describe('findSupplierInvoiceMatch', () => {
       expect(findSupplierInvoiceMatch(tx, [eurInvoice()])).toBeNull()
     })
 
+    it('matches a kronor debit paid in the invoice currency on the bank\'s instructed amount', () => {
+      // An international payment of a 1000 EUR invoice from a kronor account,
+      // a week later at the bank's rate: 11 840 kr, not the 11 500 booked.
+      const tx = makeTransaction({
+        amount: -11840,
+        currency: 'SEK',
+        date: '2026-06-12',
+        instructed_amount: -1000,
+        instructed_currency: 'EUR',
+      })
+
+      const result = findSupplierInvoiceMatch(tx, [eurInvoice({ total_sek: 11500 })])
+
+      expect(result!.confidence).toBe(0.85)
+      expect(result!.matchMethod).toBe('amount_date')
+      // Another amount in the same currency is no match.
+      const other = makeTransaction({ amount: -11840, currency: 'SEK', date: '2026-06-12', instructed_amount: -990, instructed_currency: 'EUR' })
+      expect(findSupplierInvoiceMatch(other, [eurInvoice({ total_sek: 11500 })])).toBeNull()
+    })
+
     it('matches EUR against EUR on raw amounts, no rate needed', () => {
       const tx = makeTransaction({ amount: -1000, currency: 'EUR', date: '2026-06-08' })
 

@@ -198,6 +198,10 @@ export function toRawTransaction(
     provider_transaction_id: tx.provider_transaction_id || null,
     counterparty_iban: tx.counterparty_iban || null,
     bank_transaction_code: tx.bank_transaction_code || null,
+    // Only on a row paid in another currency (camt.053 <InstdAmt>).
+    ...(tx.instructed_amount != null && tx.instructed_currency
+      ? { instructed_amount: tx.instructed_amount, instructed_currency: tx.instructed_currency }
+      : {}),
     // The file's running balance (Saldo / Bokfört saldo). Every parser reads
     // it; without this line no bank-file row ever stored it (crm#1491).
     balance_after: tx.balance ?? null,

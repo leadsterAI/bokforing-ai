@@ -32,8 +32,12 @@ export default function BankFileResultStep({
   // A payment booked against its invoice on arrival (its OCR number named it)
   // is neither left to book nor a match to confirm.
   const bookedPayments = result.auto_booked_payments ?? 0
-  const toBook = Math.max(0, result.imported - result.auto_categorized - bookedPayments)
+  // A row a matcher explained (a match to confirm, or a payment booked by its
+  // OCR number) skips the mapping rules, so the three counts never overlap:
+  // what is left to book by hand is what neither a rule nor a match took.
+  const toBook = Math.max(0, result.imported - result.auto_categorized - result.auto_matched_invoices)
   const toConfirm = Math.max(0, result.auto_matched_invoices - bookedPayments)
+  const rows = (count: number) => (count === 1 ? '1 transaktion' : `${count} transaktioner`)
   const bookedLine =
     bookedPayments === 1
       ? '1 betalning bokfördes mot sin faktura med OCR-numret.'
@@ -59,7 +63,7 @@ export default function BankFileResultStep({
           </CardTitle>
           <CardDescription>
             {isSuccess
-              ? `${result.imported} transaktioner importerades framgångsrikt.`
+              ? `${rows(result.imported)} importerades framgångsrikt.`
               : `${result.errors} fel uppstod under importen.`}
           </CardDescription>
           {/* Close the silent-dedup loop: without this line, skipped rows just
@@ -100,8 +104,10 @@ export default function BankFileResultStep({
                 <p className="font-medium">Granska obokförda transaktioner</p>
                 <p className="text-sm text-muted-foreground">
                   {toBook > 0
-                    ? `${toBook} transaktioner behöver bokföras manuellt.`
-                    : 'Alla transaktioner bokfördes automatiskt.'}
+                    ? `${rows(toBook)} behöver bokföras manuellt.`
+                    : toConfirm > 0
+                      ? 'Inget att bokföra för hand.'
+                      : 'Alla transaktioner bokfördes automatiskt.'}
                 </p>
               </div>
             </div>
@@ -113,7 +119,9 @@ export default function BankFileResultStep({
                 <p className="font-medium">Bekräfta fakturamatchningar</p>
                 <p className="text-sm text-muted-foreground">
                   {toConfirm > 0
-                    ? `${toConfirm} transaktioner matchades mot fakturor. Bekräfta dessa på transaktionssidan.`
+                    ? toConfirm === 1
+                      ? '1 transaktion matchades mot en faktura. Bekräfta den på transaktionssidan.'
+                      : `${toConfirm} transaktioner matchades mot fakturor. Bekräfta dessa på transaktionssidan.`
                     : bookedPayments === 0
                       ? 'Inga automatiska fakturamatchningar hittades.'
                       : null}

@@ -1313,6 +1313,11 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     special_rules_sv: 'Skattefritt utlandstraktamente per land enligt Skatteverkets normalbelopp. Kräver reseräkning. Tremånadersregeln gäller efter 3 mån.',
     mcc_codes: [],
     keywords: ['utlandstraktamente', 'traktamente utland', 'utlandsresa', 'utlands', 'normalbelopp'],
+    // 'utlands' sits inside the banks' own word for any transfer abroad
+    // ("Utlandsbetalning Lakeside Design LLC"), so every payment to a foreign
+    // supplier was proposed as a per diem. It stays for the ranking above
+    // the Swedish per diem; the bank's word keeps this template out.
+    excluded_keywords: ['utlandsbetalning'],
     risk_level: 'LOW',
     requires_review: true,
     impact_score: 4,

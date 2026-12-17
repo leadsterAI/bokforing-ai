@@ -34,13 +34,13 @@ export function InboxPipeline({
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active])
   return (
-    // Every cell keeps its words. Beside both menus (985 px) and on a phone
-    // the equal cells left a label 17 px ("S..", "To..."): the cells now
-    // grow from their words, the strip scrolls sideways when they do not
-    // fit, and "auto" (a secondary marker) shows only where the strip itself
-    // is 40rem wide (@container).
+    // Below xl (where the page stacks its panes, beside the sidebar) the five steps fit only with
+    // each name above its count, so the bar takes its own line; from xl the two sit side by side.
+    // Every cell keeps its whole name (no "…", which Safari answers with a box of its own): a cell
+    // is never narrower than its words, and where five cannot fit (a 320 px phone) the strip
+    // scrolls sideways with the chosen cell kept in view.
     <div
-      className="@container flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+      className="flex min-w-0 basis-full overflow-x-auto [scrollbar-width:none] xl:flex-1 xl:basis-auto"
       role="tablist"
       aria-label={t('pipe_aria')}
     >
@@ -56,12 +56,12 @@ export function InboxPipeline({
             title={t(`pipe_${s}_help`)}
             onClick={() => onSelect(s)}
             className={cn(
-              'flex h-10 shrink-0 grow items-center justify-center gap-2 whitespace-nowrap border-r-hairline px-3 text-xs transition-colors duration-150 last:border-r-0',
+              'flex min-h-10 min-w-fit flex-1 flex-col items-center justify-center gap-0.5 border-r-hairline px-1 py-1 text-xs transition-colors duration-150 last:border-r-0 xl:h-10 xl:flex-row xl:gap-2 xl:px-2 xl:py-0',
               on ? 'bg-secondary text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
             )}
           >
-            <span>{t(`pipe_${s}`)}</span>
-            {AUTO.has(s) && <span className="hidden text-xs text-muted-foreground @[40rem]:inline">{t('pipe_auto')}</span>}
+            <span className="whitespace-nowrap">{t(`pipe_${s}`)}</span>
+            {AUTO.has(s) && <span className="sr-only text-xs text-muted-foreground xl:not-sr-only xl:inline">{t('pipe_auto')}</span>}
             <span
               className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}
               data-ph-mask

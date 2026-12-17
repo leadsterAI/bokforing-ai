@@ -6,6 +6,7 @@ import {
   buildCurrencyMetadata,
   isLedgerCurrency,
   sekOfForeign,
+  formatExchangeRate,
 } from '../currency-utils'
 
 describe('sekOfForeign', () => {
@@ -268,5 +269,29 @@ describe('isLedgerCurrency', () => {
     expect(isLedgerCurrency(undefined)).toBe(true)
     expect(isLedgerCurrency('EUR')).toBe(false)
     expect(isLedgerCurrency('USD')).toBe(false)
+  })
+})
+
+describe('formatExchangeRate', () => {
+  it('writes a rate with the Swedish decimal comma and Riksbanken\'s four decimals', () => {
+    expect(formatExchangeRate(11.3685)).toBe('11,3685')
+    expect(formatExchangeRate(11.3685, 'sv')).toBe('11,3685')
+    expect(formatExchangeRate(10.5)).toBe('10,5')
+    expect(formatExchangeRate(1)).toBe('1')
+  })
+
+  it('writes English with a point', () => {
+    expect(formatExchangeRate(11.3685, 'en')).toBe('11.3685')
+  })
+
+  it('keeps the figures of a rate below 1', () => {
+    expect(formatExchangeRate(0.068345)).toBe('0,068345')
+  })
+
+  it('reads a form field\'s string with either separator, and shows anything else as typed', () => {
+    expect(formatExchangeRate('11.3685')).toBe('11,3685')
+    expect(formatExchangeRate('11,3685')).toBe('11,3685')
+    expect(formatExchangeRate('abc')).toBe('abc')
+    expect(formatExchangeRate('')).toBe('')
   })
 })

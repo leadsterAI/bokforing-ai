@@ -33,7 +33,7 @@ import {
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
 } from '@/components/icons'
-import { formatCurrency, formatWholeKr } from '@/lib/utils'
+import { cn, formatCurrency, formatWholeKr } from '@/lib/utils'
 import type {
   PeriodiskSammanstallningReport,
   PsPeriodType,
@@ -71,6 +71,17 @@ function typeBadge(row: PsRow) {
   if (inFile(row, 'triangulation')) types.push('Trepart')
   return types.join(' + ') || '-'
 }
+
+/** The table's columns from 34rem of its own width; below it, the narrow cells instead. */
+const WIDE_CELL = 'hidden @[34rem]:table-cell'
+const NARROW_CELL = '@[34rem]:hidden'
+
+/** The three amounts with the names the wide table heads them with. */
+const PS_COLUMNS = [
+  { key: 'services', label: 'Tjänster' },
+  { key: 'goods', label: 'Varor' },
+  { key: 'triangulation', label: 'Trepart' },
+] as const
 
 function deadlineLabel(end: string): string {
   // Inlämnas digitalt senast den 25:e månaden efter perioden.
@@ -334,7 +345,7 @@ export function PeriodiskSammanstallningView() {
               {data.totals.rowCount > 0 && (
                 <div className="text-sm border-t pt-3">
                   <strong>Inlämnas digitalt senast den {deadlineLabel(data.period.end)}</strong>
-                  {' '}via e-tjänsten hos Skatteverket. Förseningsavgift: 1 250 kr.
+                  {' '}via e-tjänsten hos Skatteverket. Förseningsavgift: {'1\u00a0250\u00a0kr'}.
                 </div>
               )}
             </CardContent>
@@ -391,34 +402,64 @@ export function PeriodiskSammanstallningView() {
                 </div>
               </CardHeader>
               <CardContent>
+                {/* Seven columns need ~34rem: on a phone, and beside both menus
+                    at 768, the table ran past its box ("Trepar…", Typ and Kund
+                    out of view). Narrower than that it reads as two columns:
+                    the VAT number with its country and customer under it, and
+                    each amount with its type. */}
+                <div className="@container">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Land</TableHead>
+                      <TableHead className={WIDE_CELL}>Land</TableHead>
                       <TableHead>VAT-nummer</TableHead>
-                      <TableHead className="text-right">Tjänster</TableHead>
-                      <TableHead className="text-right">Varor</TableHead>
-                      <TableHead className="text-right">Trepart</TableHead>
-                      <TableHead>Typ</TableHead>
-                      <TableHead>Kund</TableHead>
+                      <TableHead className={cn(NARROW_CELL, 'text-right')}>Belopp</TableHead>
+                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Tjänster</TableHead>
+                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Varor</TableHead>
+                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Trepart</TableHead>
+                      <TableHead className={WIDE_CELL}>Typ</TableHead>
+                      <TableHead className={WIDE_CELL}>Kund</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.rows.map((row, i) => (
                       <TableRow key={i}>
-                        <TableCell className="tabular-nums font-mono text-xs">{row.country}</TableCell>
-                        <TableCell className="tabular-nums font-mono text-xs">{row.vatNumber}</TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className={cn(WIDE_CELL, 'tabular-nums font-mono text-xs')}>{row.country}</TableCell>
+                        <TableCell className="tabular-nums font-mono text-xs">
+                          <span className="@[34rem]:hidden">{row.country}</span>
+                          {row.vatNumber}
+                          {rowCustomers(row).length > 0 && (
+                            <span className="mt-1 block font-sans text-xs @[34rem]:hidden">
+                              {rowCustomers(row).map((customer, j) => (
+                                <span key={customer.id}>
+                                  {j > 0 && ', '}
+                                  <Link href={`/customers/${customer.id}`} className="underline-offset-4 hover:underline">{customer.name ?? '-'}</Link>
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className={cn(NARROW_CELL, 'text-right tabular-nums')}>
+                          {PS_COLUMNS.some(({ key }) => inFile(row, key))
+                            ? PS_COLUMNS.filter(({ key }) => inFile(row, key)).map(({ key, label }) => (
+                                <span key={key} className="block whitespace-nowrap">
+                                  {formatWholeKr(row[key])}
+                                  <span className="block text-xs text-muted-foreground">{label}</span>
+                                </span>
+                              ))
+                            : '-'}
+                        </TableCell>
+                        <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>
                           {inFile(row, 'services') ? formatWholeKr(row.services) : '-'}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>
                           {inFile(row, 'goods') ? formatWholeKr(row.goods) : '-'}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>
                           {inFile(row, 'triangulation') ? formatWholeKr(row.triangulation) : '-'}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{typeBadge(row)}</TableCell>
-                        <TableCell className="text-xs">
+                        <TableCell className={cn(WIDE_CELL, 'text-xs text-muted-foreground')}>{typeBadge(row)}</TableCell>
+                        <TableCell className={cn(WIDE_CELL, 'text-xs')}>
                           {rowCustomers(row).length > 0
                             ? rowCustomers(row).map((customer, j) => (
                                 <span key={customer.id}>
@@ -432,14 +473,24 @@ export function PeriodiskSammanstallningView() {
                       </TableRow>
                     ))}
                     <TableRow className="bg-muted/30 font-medium">
-                      <TableCell colSpan={2}>Totalt</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatWholeKr(data.totals.services)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatWholeKr(data.totals.goods)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatWholeKr(data.totals.triangulation)}</TableCell>
-                      <TableCell colSpan={2} />
+                      {/* One cell per column (no colSpan): a span across a
+                          hidden column would shift the narrow layout's cells. */}
+                      <TableCell className={WIDE_CELL}>Totalt</TableCell>
+                      <TableCell>
+                        <span className="@[34rem]:hidden">Totalt</span>
+                      </TableCell>
+                      <TableCell className={cn(NARROW_CELL, 'text-right tabular-nums')}>
+                        {formatWholeKr(data.totals.grand)}
+                      </TableCell>
+                      <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>{formatWholeKr(data.totals.services)}</TableCell>
+                      <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>{formatWholeKr(data.totals.goods)}</TableCell>
+                      <TableCell className={cn(WIDE_CELL, 'text-right tabular-nums')}>{formatWholeKr(data.totals.triangulation)}</TableCell>
+                      <TableCell className={WIDE_CELL} />
+                      <TableCell className={WIDE_CELL} />
                     </TableRow>
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           ) : hasBlockingErrors || hasUnattributedSales ? null : (

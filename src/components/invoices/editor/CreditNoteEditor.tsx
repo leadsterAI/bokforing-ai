@@ -46,6 +46,7 @@ import { creditBooksOriginalFirst, creditNoteNeedsJournalEntry } from '@/lib/boo
 import { isEntityType } from '@/lib/company/entity-type'
 import { EMAIL_PATTERN, parseInvoiceRecipientText } from '@/lib/invoices/email-recipients'
 import { hasLineDiscount } from '@/lib/bookkeeping/invoice-line-amounts'
+import { formatExchangeRate } from '@/lib/bookkeeping/currency-utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
 import { readCreditDeductionState, type CreditDeductionState } from '@/lib/invoices/credit-deduction-notice'
@@ -686,7 +687,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
                   ))}
                 {currency !== 'SEK' && invoice.total_sek ? (
                   <>
-                    <dt className="text-muted-foreground">{t('in_sek', { rate: invoice.exchange_rate ?? 1 })}</dt>
+                    <dt className="text-muted-foreground">{t('in_sek', { rate: formatExchangeRate(invoice.exchange_rate ?? 1, locale) })}</dt>
                     <dd className="text-right">{formatCurrency(creditedAmount(invoice.total_sek))}</dd>
                   </>
                 ) : null}

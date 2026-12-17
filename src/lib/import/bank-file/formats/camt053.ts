@@ -28,6 +28,7 @@ import { ISO_DATE_RE } from '@/lib/invariants'
 import { parseSwedishAmount } from '@/lib/money'
 import { accountIdentity, sharedAccountIdentity } from '../account-identity'
 import {
+  extractAmount,
   extractElements,
   extractEntryDate,
   extractNestedText,
@@ -161,6 +162,20 @@ export const camt053Format: BankFileFormat = {
             ? extractNestedText(payment, 'CdtrAcct', 'IBAN')
             : extractNestedText(payment, 'DbtrAcct', 'IBAN')
 
+        // What the payment was made in, when another currency than the row's
+        // (an international payment from a kronor account): <AmtDtls><InstdAmt>.
+        // It is what a foreign invoice asks for, so its payment can be matched
+        // without a rate. The rate is left to the two amounts: <XchgRate> is
+        // written either way round (<UnitCcy>). A batch's parts each have
+        // their own; the row gets none.
+        const instructedBlock = payment ? extractElements(payment, 'InstdAmt')[0] ?? null : null
+        const instructedAmt = instructedBlock ? extractAmount(instructedBlock) : null
+        const instructedValue = instructedAmt ? parseSwedishAmount(instructedAmt.value, '.') : null
+        const instructed =
+          instructedAmt?.currency && instructedValue !== null && instructedValue !== 0 && instructedAmt.currency !== (currency || '').toUpperCase()
+            ? { amount: amount < 0 ? -Math.abs(instructedValue) : Math.abs(instructedValue), currency: instructedAmt.currency }
+            : null
+
         // Bank transaction code, in the PSD2 form ingest classifies (PMNT-RCDT-ESCT)
         const bankTransactionCode = [
           extractNestedText(entry, 'Domn', 'Cd'),
@@ -187,6 +202,7 @@ export const camt053Format: BankFileFormat = {
           provider_transaction_id: acctSvcrRef || entryRef || null,
           counterparty_iban: counterpartyIban ? counterpartyIban.replace(/\s+/g, '').toUpperCase() : null,
           bank_transaction_code: bankTransactionCode,
+          ...(instructed ? { instructed_amount: instructed.amount, instructed_currency: instructed.currency } : {}),
         })
       } catch (err) {
         issues.push({

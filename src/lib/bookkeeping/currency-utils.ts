@@ -30,6 +30,21 @@ export function sekOfForeign(amount: number, rate: number): number {
 }
 
 /**
+ * An exchange rate as a person reads it: "11,3685" in Swedish, "11.3685" in
+ * English, with Riksbanken's four decimals (six below 1, so a small rate keeps
+ * its figures). A message argument is written as String(value) by next-intl,
+ * so a bare number read "kurs 11.3685" on a Swedish page. A form field's
+ * string is read with either separator; one that is no number shows as typed.
+ */
+export function formatExchangeRate(rate: number | string, locale: string = 'sv'): string {
+  const value = typeof rate === 'number' ? rate : Number(rate.trim().replace(',', '.'))
+  if (!Number.isFinite(value) || (typeof rate === 'string' && rate.trim() === '')) return String(rate)
+  return value.toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', {
+    maximumFractionDigits: Math.abs(value) < 1 ? 6 : 4,
+  })
+}
+
+/**
  * Whether an amount in `currency` is already kronor: SEK, or no code at all
  * (transactions.currency defaults to SEK, and a legacy row may carry none).
  * The same answer as the first step of resolveSekAmountOrNull below.

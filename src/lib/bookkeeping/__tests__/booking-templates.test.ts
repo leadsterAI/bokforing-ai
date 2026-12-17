@@ -482,6 +482,13 @@ describe('traktamente routing', () => {
     expect(matches[0]?.template.debit_account).toBe('7323')
   })
 
+  it('never proposes a per diem for a bank transfer abroad', () => {
+    for (const description of ['Utlandsbetalning Lakeside Design LLC', 'UTLANDSBETALNING ACME GMBH']) {
+      const matches = findMatchingTemplates(makeTransaction({ amount: -12840, description }))
+      expect(matches.map((m) => m.template.id)).not.toContain('personnel_per_diem_abroad_taxfree')
+    }
+  })
+
   it('emits no VAT lines for traktamente', () => {
     const template = getTemplateById('personnel_per_diem_sweden_taxfree')
     expect(template).toBeDefined()

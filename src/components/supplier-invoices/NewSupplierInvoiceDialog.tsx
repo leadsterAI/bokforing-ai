@@ -43,7 +43,10 @@ interface Props {
 // edge, and the Registrera button, never end up unreachable under the sheet
 // (z-60 over z-50). --agent-sheet-w is docked-only, so with the sheet closed
 // this is exactly the old sm:max-w-2xl.
-const FORM_WIDTH_CLASS = 'sm:max-w-[min(42rem,calc(100vw-var(--agent-sheet-w,0px)))]'
+// scroll-pb-20: the form's sticky action bar covers the scroller's last ~55 px
+// (~65 on a phone), so a field reached with Tab (Anteckningar, the last one)
+// scrolled in under it, out of sight. Focus now scrolls a field above the bar.
+const FORM_WIDTH_CLASS = 'scroll-pb-20 sm:max-w-[min(42rem,calc(100vw-var(--agent-sheet-w,0px)))]'
 
 // With an underlag to read, the same cap in one of two widths. --room is the
 // space left of a docked sheet. From 74rem of it the cap steps (the clamp is
@@ -184,7 +187,7 @@ export default function NewSupplierInvoiceDialog({
               shownDocumentId
                 ? cn(
                     // The paddings the dialog itself gives the form without an underlag.
-                    'min-h-0 overflow-y-auto px-5 pb-5 scrollbar-visible',
+                    'min-h-0 overflow-y-auto scroll-pb-20 px-5 pb-5 scrollbar-visible',
                     view === 'document' && 'hidden @5xl:block',
                   )
                 : 'contents'

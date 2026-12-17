@@ -28,7 +28,7 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import { formatCurrency, formatDate, formatDateTime, cn, formatRowAmount } from '@/lib/utils'
 import { getVatTreatmentLabel } from '@/lib/invoices/vat-rules'
-import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
+import { formatExchangeRate, isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { invoiceDisplayNumber, isTextLikeLine } from '@/lib/invoices/display'
 import { getDisplayTotal, getAmountToPay } from '@/lib/bookkeeping/invoice-rounding'
 import { workTypeLabel } from '@/lib/bookkeeping/rot-rut-rules'
@@ -3370,17 +3370,32 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               )}
               {invoice.currency !== 'SEK' && invoice.total_sek && (
                 <div className="flex justify-between gap-4 text-muted-foreground">
-                  <span>{t('in_sek', { rate: invoice.exchange_rate ?? 1 })}</span>
+                  <span>{t('in_sek', { rate: formatExchangeRate(invoice.exchange_rate ?? 1, locale) })}</span>
                   <span>{formatCurrency(invoice.total_sek)}</span>
                 </div>
               )}
             </div>
           </DetailSection>
 
+          {/* reverse_charge_text is the invoice's VAT statement for every 0 %
+              treatment, so its label follows the treatment: an export of a
+              service read "Omvänd skattskyldighet". */}
           {(invoice.notes || invoice.reverse_charge_text) && (
             <DetailSection kicker={t('notes_card_title')}>
               {invoice.reverse_charge_text && (
-                <DefRow label={t('reverse_charge_label')}>
+                <DefRow
+                  label={t(
+                    invoice.vat_treatment === 'reverse_charge_domestic'
+                      ? 'vat_note_label_reverse_charge_domestic'
+                      : invoice.vat_treatment === 'export'
+                        ? 'vat_note_label_export'
+                        : invoice.vat_treatment === 'exempt'
+                          ? 'vat_note_label_exempt'
+                          : invoice.vat_treatment === 'outside_scope'
+                            ? 'vat_note_label_outside_scope'
+                            : 'reverse_charge_label',
+                  )}
+                >
                   <span className="text-muted-foreground">{invoice.reverse_charge_text}</span>
                 </DefRow>
               )}

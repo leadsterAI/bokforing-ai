@@ -29,6 +29,14 @@ export interface ParsedBankTransaction {
   provider_transaction_id?: string | null // The bank's own id for the entry
   counterparty_iban?: string | null
   bank_transaction_code?: string | null // ISO 20022 domain-family-subfamily, e.g. PMNT-RCDT-ESCT
+  /**
+   * What the payment was made in when that is another currency than the
+   * row's (camt.053 <AmtDtls><InstdAmt>, an international payment from a
+   * kronor account): the amount, signed like `amount`, and its currency.
+   * Ingest keeps them as it keeps the bank feed's.
+   */
+  instructed_amount?: number | null
+  instructed_currency?: string | null
 }
 
 /**

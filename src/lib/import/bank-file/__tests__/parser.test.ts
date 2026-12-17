@@ -1667,6 +1667,36 @@ describe('parseBankFile: camt.053 XML format', () => {
     expect(result.transactions[0].reference).toBe('OCR123456789')
   })
 
+  it('keeps what an international payment was made in (<InstdAmt>), signed like the row, and passes it to ingest', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+<BkToCstmrStmt><Stmt><Acct><Ccy>SEK</Ccy></Acct>
+<Ntry>
+  <BookgDt><Dt>2026-12-17</Dt></BookgDt>
+  <Amt Ccy="SEK">12840.00</Amt>
+  <CdtDbtInd>DBIT</CdtDbtInd>
+  <NtryRef>REF201</NtryRef>
+  <NtryDtls><TxDtls>
+    <AmtDtls><InstdAmt><Amt Ccy="USD">1200.00</Amt><CcyXchg><SrcCcy>USD</SrcCcy><TrgtCcy>SEK</TrgtCcy><XchgRate>10.7000</XchgRate></CcyXchg></InstdAmt></AmtDtls>
+    <RltdPties><Cdtr><Nm>Lakeside Design LLC</Nm></Cdtr></RltdPties>
+  </TxDtls></NtryDtls>
+</Ntry>
+<Ntry>
+  <BookgDt><Dt>2026-12-17</Dt></BookgDt>
+  <Amt Ccy="SEK">499.00</Amt>
+  <CdtDbtInd>DBIT</CdtDbtInd>
+  <NtryRef>REF202</NtryRef>
+  <NtryDtls><TxDtls><AmtDtls><InstdAmt><Amt Ccy="SEK">499.00</Amt></InstdAmt></AmtDtls></TxDtls></NtryDtls>
+</Ntry>
+</Stmt></BkToCstmrStmt></Document>`
+    const [abroad, domestic] = parseBankFile(xml, 'statement.xml').transactions
+
+    expect(abroad).toMatchObject({ amount: -12840, instructed_amount: -1200, instructed_currency: 'USD' })
+    expect(toRawTransaction(abroad, 'camt053', 0)).toMatchObject({ instructed_amount: -1200, instructed_currency: 'USD' })
+    // An instructed amount in the row's own currency says nothing new.
+    expect(domestic.instructed_amount ?? null).toBeNull()
+  })
+
   it('reads the OCR from <CdtrRefInf> in a pretty-printed file, past <Refs>', () => {
     const result = parseBankFile(CAMT053_PRETTY_WITH_REFS, 'statement.xml')
 

@@ -33,7 +33,8 @@
  * name reading (Pass 4) finds a name word inside any longer word.
  *
  * Amounts are only ever compared inside one currency (passes 2-4): same
- * currency → raw magnitudes, different currencies → both sides converted to SEK
+ * currency → raw magnitudes, a row paid in the invoice's currency (the bank's
+ * instructed amount) → that amount, different currencies → both sides converted to SEK
  * from STORED values, and when either side has no stored conversion the invoice
  * is not offered at all. Comparing raw magnitudes across currencies is what let
  * a 1000 EUR supplier invoice "exact match" a -1000 SEK bank debit at 0.85 on
@@ -106,6 +107,16 @@ function comparableAmounts(
   // only path a SEK-only company ever takes.
   if (txCurrency === invoiceCurrency) {
     return { txValue: Math.abs(transaction.amount), invoiceValue: Math.abs(remaining) }
+  }
+
+  // Paid in the invoice's own currency from an account in another (an
+  // international payment of a dollar invoice from a kronor account): the
+  // bank's instructed amount is what left in that currency, no rate between.
+  // In kronor the two never meet: the invoice is booked at its own date's
+  // rate and the bank pays at the day's rate with its margin.
+  const instructedCurrency = (transaction.instructed_currency ?? '').toUpperCase()
+  if (transaction.instructed_amount != null && instructedCurrency === invoiceCurrency) {
+    return { txValue: Math.abs(transaction.instructed_amount), invoiceValue: Math.abs(remaining) }
   }
 
   // Different currencies → compare in SEK, but only from stored conversions.

@@ -165,8 +165,10 @@ export function EquityTable({
             )
           }
           const closing = row.is_total && index === table.rows.length - 1
-          // A balance names every post; a movement only the posts it moved.
-          const posts = table.columns.map((column, i) => ({ column, value: row.cells[i] ?? 0 })).filter((p) => row.is_total || !isZeroOre(p.value))
+          // A balance names every post; a movement only the posts it moved, and none when its one post has the
+          // row's own name (Årets resultat moves Årets resultat).
+          const moved = table.columns.map((column, i) => ({ column, value: row.cells[i] ?? 0 })).filter((p) => row.is_total || !isZeroOre(p.value))
+          const posts = !row.is_total && moved.length === 1 && moved[0].column.label === row.label ? [] : moved
           return (
             <div key={row.key} className={cn('py-2.5 text-[13px]', closing ? 'border-t-total' : 'border-b-hairline')}>
               <div className={cn('flex items-baseline justify-between gap-3', closing && 'font-medium text-strong')}>

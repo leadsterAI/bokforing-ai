@@ -13,7 +13,8 @@ const MODULES: [string, React.ReactNode][] = [
   ['Moms', <path d="M6 18 18 6M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM16 17.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />],
   ['Bokslut', <path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6Zm0 3.5h15M9 14l2 2 4-4" />],
   ['Årsredovisning', <path d="M7 3.5h10A1.5 1.5 0 0 1 18.5 5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5ZM9 17v-3M12 17V9.5M15 17v-5" />],
-  ['Signeringar', <path d="M4 19.5h16M6 16.5l9.6-9.6a1.6 1.6 0 0 1 2.3 2.3L8.3 18.8 5 19.5l1-3Z" />],
+  // Theirs has Signeringar here; BankID signing is not on this installation, so the tile is the group map, which is.
+  ['Koncern', <path d="M10 3.5h4v4h-4zM12 7.5v3.5M6.5 13.5V11h11v2.5M4.5 13.5h4v4h-4zM15.5 13.5h4v4h-4z" />],
   ['Aktiebok', <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 19.5c.5-3 2.7-4.8 5.5-4.8s5 1.8 5.5 4.8M15.5 5.3a3 3 0 0 1 0 5.4M17.5 14.9c1.6.6 2.7 2.2 3 4.6" />],
 ]
 

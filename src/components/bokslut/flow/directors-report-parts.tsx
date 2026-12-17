@@ -8,6 +8,7 @@ import { flerarsoversiktTable, type FlerarsoversiktFigure } from '@/lib/bokslut/
 import type { EgenKapitalRow, FlerarsoversiktRow } from '@/lib/bokslut/arsredovisning/types'
 import { roundThousands } from '@/lib/bokslut/ixbrl/thousand-kronor'
 import { cn, formatRowAmount } from '@/lib/utils'
+import { isZeroOre } from '@/lib/money'
 
 const HEAD_CELL = 'h-[34px] px-3 text-xs font-medium text-muted-foreground'
 const SOLIDITY = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -114,6 +115,11 @@ export function EquityTable({
   }
   const table = equityTableOnScreen(specification.current, specification.row_labels)
   return (
+    <div className="@container">
+      {/* As the PDF prints it where the step has room (30rem). Narrower (beside both menus at 768, a phone) the
+          table ran ~50 px past the edge with every column needed, so each row reads as its total with the posts
+          it moved under it. */}
+      <div className="hidden @[30rem]:block">
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
@@ -147,6 +153,40 @@ export function EquityTable({
           })}
         </tbody>
       </table>
+    </div>
+      </div>
+      <div className="@[30rem]:hidden" data-ph-mask="">
+        {table.rows.map((row, index) => {
+          if (row.is_heading) {
+            return (
+              <p key={row.key} className="pt-3 text-xs font-medium text-muted-foreground">
+                {row.label}
+              </p>
+            )
+          }
+          const closing = row.is_total && index === table.rows.length - 1
+          // A balance names every post; a movement only the posts it moved.
+          const posts = table.columns.map((column, i) => ({ column, value: row.cells[i] ?? 0 })).filter((p) => row.is_total || !isZeroOre(p.value))
+          return (
+            <div key={row.key} className={cn('py-2.5 text-[13px]', closing ? 'border-t-total' : 'border-b-hairline')}>
+              <div className={cn('flex items-baseline justify-between gap-3', closing && 'font-medium text-strong')}>
+                <span>{row.label}</span>
+                <span className="whitespace-nowrap tabular-nums">{formatRowAmount(row.total)}</span>
+              </div>
+              {posts.length > 0 && (
+                <dl className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                  {posts.map(({ column, value }) => (
+                    <div key={column.concept} className="flex justify-between gap-3">
+                      <dt>{column.label}</dt>
+                      <dd className="whitespace-nowrap tabular-nums">{formatRowAmount(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

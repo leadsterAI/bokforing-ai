@@ -329,7 +329,7 @@ const COMPANY_GROUPS: Group[] = [
   {
     title: 'Bokslut och årsredovisning',
     rows: [
-      { name: 'Årsredovisning, K2 och K3', desc: 'Noter, fastställelseintyg och signering. Som iXBRL, formatet Bolagsverket tar emot.', cells: all(3) },
+      { name: 'Årsredovisning, K2 och K3', desc: 'Noter och fastställelseintyg, också som iXBRL. Signering med BankID finns inte här än, och K3 blir än så länge ett granskningsutkast.', cells: all(3) },
       { name: 'Inlämning till Bolagsverket', desc: 'Kopplingen till Bolagsverket finns inte här än. Till dess lämnar ni in årsredovisningen på papper.', notHere: NOT_HERE, cells: all(3) },
       { name: 'INK2 och NE-bilaga', desc: 'För aktiebolag och enskild firma.', cells: all(3) },
       { name: 'Anläggningsregister', desc: 'Avskrivningar föreslås per tillgång, och en försäljning har ett eget flöde.', cells: all(3) },

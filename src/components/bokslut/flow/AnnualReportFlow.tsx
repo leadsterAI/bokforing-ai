@@ -597,6 +597,7 @@ function AnnualReportFlowYear({ periodId }: { periodId: string }) {
         <div id={FLOW_TOP_ID} className="scroll-mt-24" />
         <StepRail
           stacked
+          labelsByRoom
           className="mx-auto max-w-4xl"
           ariaLabel={t('rail_label')}
           steps={railSteps}

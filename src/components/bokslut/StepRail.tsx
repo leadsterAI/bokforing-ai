@@ -62,6 +62,12 @@ interface StepRailProps {
   stacked?: boolean
   /** The row while it fits, the stacked form when it would not. */
   stackWhenNarrow?: boolean
+  /**
+   * A stacked rail's labels by each column's own width, not the window's: the nine-step årsredovisning beside
+   * both menus has ~65 px a step at a 985 px window (labels fit, long names at their soft hyphens) and ~41 px at
+   * 768, where the window's sm still showed them and the names ran into each other. Below 60 px: dots only.
+   */
+  labelsByRoom?: boolean
   className?: string
 }
 
@@ -73,6 +79,7 @@ export function StepRail({
   compact = false,
   stacked = false,
   stackWhenNarrow = false,
+  labelsByRoom = false,
   className,
 }: StepRailProps) {
   const navRef = useRef<HTMLElement>(null)
@@ -101,7 +108,7 @@ export function StepRail({
     observer.observe(nav)
     return () => observer.disconnect()
   }, [stackWhenNarrow, stacked, narrow, labels])
-  if (stacked || narrow) return <StackedStepRail ref={navRef} labelsByRoom={narrow} steps={steps} ariaLabel={ariaLabel} onSelect={onSelect} canSelect={canSelect} className={className} />
+  if (stacked || narrow) return <StackedStepRail ref={navRef} labelsByRoom={narrow ? 'wide' : labelsByRoom ? 'snug' : false} steps={steps} ariaLabel={ariaLabel} onSelect={onSelect} canSelect={canSelect} className={className} />
   return (
     <nav ref={navRef} aria-label={ariaLabel} className={cn('w-full', className)}>
       <ol data-row className={cn('flex w-full items-center overflow-x-auto px-1', compact ? 'gap-2' : 'gap-3')}>
@@ -177,13 +184,14 @@ function StackedStepRail({
   onSelect,
   canSelect,
   className,
-}: Omit<StepRailProps, 'compact' | 'stacked' | 'stackWhenNarrow'> & {
+}: Omit<StepRailProps, 'compact' | 'stacked' | 'stackWhenNarrow' | 'labelsByRoom'> & {
   ref?: Ref<HTMLElement>
   /** Labels by each column's own width instead of the window's: a stacked
    *  rail beside both menus on an iPad (768 px) has ~59 px a step, where the
    *  names ran together ("Förhands-Verkställ"); there it shows the dots, as
-   *  on a phone. */
-  labelsByRoom?: boolean
+   *  on a phone. 'wide' wants 68 px a column (the bokslut guide's names),
+   *  'snug' 60 px (the årsredovisning's, which break at soft hyphens). */
+  labelsByRoom?: 'wide' | 'snug' | false
 }) {
   return (
     <nav ref={ref} aria-label={ariaLabel} className={cn('w-full', className)}>
@@ -192,7 +200,7 @@ function StackedStepRail({
           const selectable = Boolean(onSelect) && (canSelect ? canSelect(step, i) : true)
           const previousDone = i > 0 && steps[i - 1].state === 'done'
           return (
-            <li key={step.key} className={cn('relative flex justify-center', labelsByRoom && '@container')}>
+            <li key={step.key} className={cn('relative flex justify-center', labelsByRoom !== false && '@container')}>
               {i > 0 && (
                 <span
                   className={cn(
@@ -218,7 +226,10 @@ function StackedStepRail({
                 <StepDot step={step} index={i} />
                 {/* A long name breaks only where its label puts a soft hyphen. */}
                 <span
-                  className={cn('hidden max-w-full leading-tight hyphens-manual', labelsByRoom ? '@min-[68px]:block' : 'sm:block')}
+                  className={cn(
+                    'hidden max-w-full leading-tight hyphens-manual',
+                    labelsByRoom === 'wide' ? '@min-[68px]:block' : labelsByRoom === 'snug' ? '@min-[60px]:block' : 'sm:block',
+                  )}
                   aria-hidden="true"
                 >
                   <span

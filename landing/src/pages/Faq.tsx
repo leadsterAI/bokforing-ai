@@ -63,7 +63,7 @@ const GROUPS: Group[] = [
     id: 'bokslut',
     title: 'Bokslut',
     items: [
-      ['Kan jag göra årsredovisningen här?', 'Ja, K2 eller K3 med noter. Fastställelseintyget signeras i appen.'],
+      ['Kan jag göra årsredovisningen här?', 'Ja, enligt K2, med noter och fastställelseintyg som ni skriver under på papper. Signering med BankID finns inte här än, och K3 blir än så länge ett granskningsutkast.'],
       ['Kan jag ta fram INK2 och SRU-filer?', 'Ja, båda.'],
       ['Finns ett anläggningsregister med avskrivningar?', 'Ja. Årets avskrivningar föreslås per tillgång.'],
       ['Får revisorn allt som behövs?', 'Ja. Hela arkivet med underlagen och loggen över vem som gjort vad.'],

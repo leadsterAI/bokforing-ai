@@ -730,7 +730,7 @@ function Calculator() {
                 <Choice
                   radio
                   label="Ja, årsredovisningen görs i systemet"
-                  hint="Med noter, fastställelseintyg och signering, enligt K2 eller K3. Räknas som en årskostnad, inte som en del av månadspriset."
+                  hint="Med noter och fastställelseintyg, som ni skriver under på papper. Räknas som en årskostnad, inte som en del av månadspriset."
                   on={yearEnd}
                   toggle={() => setYearEnd(true)}
                 />

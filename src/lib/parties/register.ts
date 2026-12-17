@@ -234,10 +234,6 @@ function matches(q: string, ...fields: Array<string | null | undefined>): boolea
   })
 }
 
-/**
- * Load the register for one company. Reads only; the pipeline that fills the
- * suggested tier is suggestPartiesForCompany.
- */
 /** The longest merged_into chain followed, as canonical_party_id does. */
 const MAX_MERGE_HOPS = 16
 /** Ids per .in() read, so a long list stays inside one request's URL. */
@@ -295,6 +291,10 @@ async function mergedMembers(supabase: SupabaseClient, companyId: string, partyI
   return [...members]
 }
 
+/**
+ * Load the register for one company. Reads only; the pipeline that fills the
+ * suggested tier is suggestPartiesForCompany.
+ */
 export async function getRegister(
   supabase: SupabaseClient,
   companyId: string,

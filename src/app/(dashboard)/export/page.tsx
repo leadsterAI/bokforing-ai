@@ -13,6 +13,7 @@ import { ViewerLock } from '@/components/ui/viewer-lock'
 import { useCompany } from '@/contexts/CompanyContext'
 import CloudBackupCard from '@/extensions/general/cloud-backup/components/CloudBackupCard'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * Taking the books out: the SIE file as a form on the page, with its download
@@ -26,6 +27,9 @@ export default function ExportPage() {
   // The top bar says what the menu row says (design.md convention 2).
   const tNav = useTranslations('nav')
   const tCommon = useTranslations('common')
+  const tLaunch = useTranslations('launch')
+  // No Google or Dropbox app here (lib/launch): the row says so before it is opened, as Kopplingar's do.
+  const cloudClosed = useLaunchAvailability()?.cloudBackup === false
   const sie = useSieExportForm()
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false)
   const [cloudOpen, setCloudOpen] = useState(false)
@@ -90,7 +94,7 @@ export default function ExportPage() {
               <ImportRow
                 title={t('cloud_row_title')}
                 action={tCommon('open')}
-                sub={t('cloud_row_description')}
+                sub={cloudClosed ? tLaunch('cloud_backup') : t('cloud_row_description')}
                 expanded={cloudOpen}
                 onClick={() => setCloudOpen((v) => !v)}
               />

@@ -27325,6 +27325,9 @@
   "launch": {
     "bank": "Bank sync isn't available here yet. Until then, import bank statements as a file.",
     "bank_action": "Import a bank file",
+    "bank_payments": "Payments through the bank are not here yet. Until then, create a payment file under Supplier invoices and upload it to your internet bank.",
+    "bank_payments_action": "Open payment files",
+    "cloud_backup": "Backup to Google Drive and Dropbox is not here yet. Until then, download a copy above.",
     "skatteverket": "The Skatteverket connection isn't available here yet. Until then, file VAT and employer returns on Skatteverket's website, with the figures from here.",
     "bolagsverket_title": "Digital filing with Bolagsverket",
     "bolagsverket": "The Bolagsverket connection isn't available here yet. Until then, file the annual report on paper, as described above.",

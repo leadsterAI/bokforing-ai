@@ -61,4 +61,9 @@ export interface LaunchAvailability {
    * (lib/pos-sales/connect-client.ts isPosConnectConfigured), so they need its config.
    */
   pos: boolean
+  /**
+   * Cloud backup to Google Drive or Dropbox: an OAuth app for either
+   * (extensions/general/cloud-backup/lib/google-oauth.ts, dropbox-oauth.ts).
+   */
+  cloudBackup: boolean
 }

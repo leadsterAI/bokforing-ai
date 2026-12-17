@@ -27325,6 +27325,9 @@
   "launch": {
     "bank": "Bankkopplingen finns inte här än. Till dess läser du in kontoutdrag som fil.",
     "bank_action": "Läs in en bankfil",
+    "bank_payments": "Betalningar via banken finns inte här än. Till dess skapar du en betalfil under Leverantörsfakturor och laddar upp den i internetbanken.",
+    "bank_payments_action": "Öppna betalfiler",
+    "cloud_backup": "Säkerhetskopian till Google Drive och Dropbox finns inte här än. Till dess laddar du ner en kopia här ovan.",
     "skatteverket": "Kopplingen till Skatteverket finns inte här än. Till dess lämnar du in moms och AGI på Skatteverkets webbplats, med underlaget härifrån.",
     "bolagsverket_title": "Digital inlämning till Bolagsverket",
     "bolagsverket": "Kopplingen till Bolagsverket finns inte här än. Till dess lämnar du in årsredovisningen på papper, så som det står ovan.",

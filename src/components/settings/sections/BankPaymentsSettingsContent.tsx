@@ -36,6 +36,8 @@ import { useDecidesUsageCharge } from '@/components/settings/use-decides-usage-c
 import { BuyPaymentPacksDialog, RequestMorePaymentsDialog, usePaymentPacks } from '@/components/payments/BankPaymentsAllowance'
 import { useFormat } from '@/lib/hooks/use-format'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import Link from 'next/link'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { NEEDS_LINK_STATES } from '@/lib/payments/orders/verification-state'
 import { formatCurrency } from '@/lib/utils'
 
@@ -50,6 +52,10 @@ export function BankPaymentsSettingsContent() {
   const t = useTranslations('settings_bank_payments')
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
+  const tLaunch = useTranslations('launch')
+  // No bank provider here (lib/launch): the page names the way that runs, a payment file, instead of
+  // asking the customer to contact a support that is not here either.
+  const bankClosed = useLaunchAvailability()?.bank === false
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -196,6 +202,13 @@ export function BankPaymentsSettingsContent() {
       ) : !availability.available ? (
         availability.reason === 'subscription' ? (
           <UpgradeNote className="mt-8">{t('requires_subscription')}</UpgradeNote>
+        ) : bankClosed && availability.reason !== 'sandbox' ? (
+          <div className="pt-8 text-[13px] text-muted-foreground">
+            {tLaunch('bank_payments')}{' '}
+            <Link href="/supplier-invoices/payment-files" className={QUIET_LINK_CLASS}>
+              {tLaunch('bank_payments_action')}
+            </Link>
+          </div>
         ) : (
           <div className="pt-8 text-[13px] text-muted-foreground">
             {t('not_available')}

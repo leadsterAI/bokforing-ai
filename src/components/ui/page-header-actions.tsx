@@ -24,6 +24,13 @@ const GONE_ATTR = 'data-topbar-gone'
 const READY_ATTR = 'data-topbar-ready'
 /** On the bar when, beside both menus, the way back gives up its label for the phone's chevron. */
 const SHORT_ATTR = 'data-topbar-short'
+/**
+ * On a phone's bar that still does not fit once the quieter actions have
+ * folded (a primary too long to sit beside the title, as the invoice
+ * editor's "Markera som skickad, bokför och ladda ner" at 390 px): the
+ * actions take a row of their own under the title (globals.css).
+ */
+const WRAP_ATTR = 'data-topbar-wrap'
 /** Below this the title says nothing, and the primary gives up its label. */
 const MIN_TITLE_WIDTH = 40
 
@@ -119,6 +126,7 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   if (header) {
     clearMarks(header, GONE_ATTR)
     header.removeAttribute(SHORT_ATTR)
+    header.removeAttribute(WRAP_ATTR)
   }
   // From here the slot answers for the bar; the CSS that held a phone's bar
   // to its primary before this first measure lets go.
@@ -241,6 +249,14 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // to give up its label for): the way back becomes the chevron a phone
   // always shows, its label still the link's name.
   if (!phone && runsUnder() && header.querySelector('.page-header-parent')) header.setAttribute(SHORT_ATTR, '')
+  // Folded and still past the edge, or the title squeezed to nothing: on a
+  // phone the actions go under the title rather than off the screen.
+  if (phone && !fits) {
+    const edge = header.getBoundingClientRect().right - (parseFloat(getComputedStyle(header).paddingRight) || 0)
+    const past = header.scrollWidth > header.clientWidth + 1 || root.getBoundingClientRect().right > edge + 1
+    const squeezed = !!title && title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth)
+    if (past || squeezed) header.setAttribute(WRAP_ATTR, '')
+  }
 
   const host = root.querySelector<HTMLElement>('[data-topbar-overflow-host]')
   return { folded, hosted: !!host && host.getClientRects().length > 0 }
@@ -333,9 +349,12 @@ export function PageHeaderActions({ className, children }: { className?: string;
     const sizes = new ResizeObserver(run)
     if (header) {
       sizes.observe(header)
-      // The title side changing (a status badge, a loaded name) moves the fit.
-      const lead = header.firstElementChild
-      if (lead && lead !== root) mutations.observe(lead, { childList: true, subtree: true, characterData: true })
+      // The title side changing (a status badge, a loaded name) moves the fit,
+      // and so does a facts line beside it that fills in later (the invoice
+      // editor's "Utkast · får nummer 004 när den skickas" is the bar's own
+      // child, not the title's): the whole bar, without attributes, which
+      // are the slot's own marks.
+      mutations.observe(header, { childList: true, subtree: true, characterData: true })
     }
     const media = window.matchMedia(PHONE_QUERY)
     media.addEventListener('change', run)
@@ -354,6 +373,7 @@ export function PageHeaderActions({ className, children }: { className?: string;
       if (header) {
         clearMarks(header, GONE_ATTR)
         header.removeAttribute(SHORT_ATTR)
+        header.removeAttribute(WRAP_ATTR)
       }
     }
   }, [])

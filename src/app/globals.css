@@ -560,8 +560,14 @@
   --font-serif: var(--font-display);
 }
 
-* {
-  border-color: hsl(var(--border));
+/* The default border colour, in the base layer: unlayered, it beat every
+   layered utility, so border-transparent drew a box (the invoice editor's
+   row heads and fields, every switch) and hairlines took --border instead
+   of their own --line. */
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
 }
 
 /* Stil v3 fields and raised controls: the control surface with the
@@ -1402,6 +1408,41 @@ input[type="number"] {
       :is(button, a) ~ :is(button, a)
     ) {
     visibility: hidden;
+  }
+}
+/* A phone's bar that still does not fit once the slot has folded what it can
+   (page-header-actions.tsx marks it data-topbar-wrap): the actions take a
+   row of their own under the title, at its right, instead of running past
+   the screen's edge (the invoice editor's long primary at 390px squeezed the
+   title to nothing and cut "more" off). */
+@media (max-width: 767.98px) {
+  .page-header[data-topbar-wrap] {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+  .page-header[data-topbar-wrap] > :first-child:not(:last-child) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+  /* "More" goes up to the title's row, at its end; the primary keeps the
+     second row to itself, at the right (beside "more" it needed 374px of
+     358 and touched the screen's edge). */
+  .page-header[data-topbar-wrap] > [data-topbar-actions] {
+    display: contents;
+  }
+  .page-header[data-topbar-wrap] > [data-topbar-actions] > * {
+    order: 2;
+  }
+  .page-header[data-topbar-wrap]
+    > [data-topbar-actions]
+    > :nth-child(1 of :not([data-topbar-folded], [data-topbar-more], [data-topbar-overflow-host])) {
+    margin-left: auto;
+  }
+  .page-header[data-topbar-wrap] > [data-topbar-actions] > :is([data-topbar-more], [data-topbar-overflow-host]) {
+    order: 1;
+    margin-left: auto;
   }
 }
 /* The narrowest phones (under 375px): when the title and the page's action

@@ -69,6 +69,20 @@ describe('getDossier', () => {
     expect(supabase.rpc).toHaveBeenCalledWith('get_observed_parties', expect.objectContaining({ p_from_date: null }))
   })
 
+  it('counts a card that sits on a party merged into this one (a merge leaves the card where it was)', async () => {
+    const MERGED = '33333333-3333-4333-8333-333333333333'
+    enqueue({ data: row({ status: 'confirmed', org_number: '5566778899' }) }) // the party
+    for (let i = 0; i < 3; i++) enqueue({ data: [] }) // facts, identities, decisions
+    enqueue({ data: { id: 'customer-1' } }) // its own customer card
+    enqueue({ data: null }) // no supplier card of its own
+    enqueue({ data: [] }) // get_observed_parties
+    enqueue({ data: [{ id: MERGED }] }) // the party merged into it
+    enqueue({ data: [] }) // nothing merged into that one
+    enqueue({ data: { id: 'supplier-1' } }) // the merged party's supplier card
+    const dossier = await getDossier(supabase as never, 'company-1', PARTY)
+    expect(dossier?.party.roles).toEqual({ customerId: 'customer-1', supplierId: 'supplier-1' })
+  })
+
   it('returns null for an unknown id without touching anything else', async () => {
     enqueue({ data: null })
     expect(await getDossier(supabase as never, 'company-1', PARTY)).toBeNull()

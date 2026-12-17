@@ -15,6 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getBASReference } from '@/lib/bookkeeping/bas-reference'
 import { roundOre } from '@/lib/money'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { chunk } from '@/lib/utils'
 import { addMonthsIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { coreKey } from './ledger-key'
 import { isScbConfigured } from './scb/config'
@@ -237,6 +238,63 @@ function matches(q: string, ...fields: Array<string | null | undefined>): boolea
  * Load the register for one company. Reads only; the pipeline that fills the
  * suggested tier is suggestPartiesForCompany.
  */
+/** The longest merged_into chain followed, as canonical_party_id does. */
+const MAX_MERGE_HOPS = 16
+/** Ids per .in() read, so a long list stays inside one request's URL. */
+const MERGE_READ_SLICE = 100
+
+/**
+ * A merge is soft (20260902210000_party_merge_undo): the cards of a merged
+ * party keep its id and readers follow merged_into to the survivor. The
+ * survivor of each id given; an id that is no merged party of the company
+ * maps to itself.
+ */
+async function survivorsOf(supabase: SupabaseClient, companyId: string, ids: readonly string[]): Promise<Map<string, string>> {
+  const mergedInto = new Map<string, string | null>()
+  let pending = [...new Set(ids)]
+  for (let hop = 0; hop < MAX_MERGE_HOPS && pending.length > 0; hop++) {
+    const reads = await Promise.all(
+      chunk(pending, MERGE_READ_SLICE).map((slice) =>
+        supabase.from('parties').select('id, merged_into').eq('company_id', companyId).in('id', slice),
+      ),
+    )
+    const next = new Set<string>()
+    for (const { data, error } of reads) {
+      if (error) throw new Error(`merged party lookup failed: ${error.message}`)
+      for (const row of (data ?? []) as Array<{ id: string; merged_into: string | null }>) {
+        mergedInto.set(row.id, row.merged_into)
+        if (row.merged_into && !mergedInto.has(row.merged_into)) next.add(row.merged_into)
+      }
+    }
+    pending = [...next]
+  }
+  const survivors = new Map<string, string>()
+  for (const id of new Set(ids)) {
+    let current = id
+    for (let hop = 0; hop < MAX_MERGE_HOPS; hop++) {
+      const next = mergedInto.get(current)
+      if (!next) break
+      current = next
+    }
+    survivors.set(id, current)
+  }
+  return survivors
+}
+
+/** The parties merged into this one, directly or through another merge. */
+async function mergedMembers(supabase: SupabaseClient, companyId: string, partyId: string): Promise<string[]> {
+  const members = new Set([partyId])
+  let frontier = [partyId]
+  for (let hop = 0; hop < MAX_MERGE_HOPS && frontier.length > 0; hop++) {
+    const { data, error } = await supabase.from('parties').select('id').eq('company_id', companyId).in('merged_into', frontier)
+    if (error) throw new Error(`merged party lookup failed: ${error.message}`)
+    frontier = ((data ?? []) as Array<{ id: string }>).map((r) => r.id).filter((id) => !members.has(id))
+    for (const id of frontier) members.add(id)
+  }
+  members.delete(partyId)
+  return [...members]
+}
+
 export async function getRegister(
   supabase: SupabaseClient,
   companyId: string,
@@ -298,10 +356,16 @@ export async function getRegister(
     if (/^[A-Z]{2}$/.test(code) && !countryByParty.has(f.party_id)) countryByParty.set(f.party_id, code)
   }
 
+  // A card whose party was merged into another counts for the survivor, so a
+  // customer merged with a supplier lists as both (the dossier reads the same).
+  const listed = new Set(parties.map((p) => p.id))
+  const strays = [...customers, ...suppliers].map((r) => r.party_id).filter((id): id is string => !!id && !listed.has(id))
+  const survivor = strays.length > 0 ? await survivorsOf(supabase, companyId, strays) : new Map<string, string>()
+  const ownParty = (id: string) => survivor.get(id) ?? id
   const customerByParty = new Map<string, string>()
-  for (const c of customers) if (c.party_id && !customerByParty.has(c.party_id)) customerByParty.set(c.party_id, c.id)
+  for (const c of customers) if (c.party_id && !customerByParty.has(ownParty(c.party_id))) customerByParty.set(ownParty(c.party_id), c.id)
   const supplierByParty = new Map<string, string>()
-  for (const s of suppliers) if (s.party_id && !supplierByParty.has(s.party_id)) supplierByParty.set(s.party_id, s.id)
+  for (const s of suppliers) if (s.party_id && !supplierByParty.has(ownParty(s.party_id))) supplierByParty.set(ownParty(s.party_id), s.id)
 
   const observedByKey = new Map(observed.map((o) => [o.key, o]))
   const claimedKeys = new Set<string>()
@@ -494,6 +558,22 @@ export async function getDossier(
   ])
   for (const r of [facts, identities, decisions]) if (r.error) throw new Error(`dossier read failed: ${r.error.message}`)
 
+  // A merge leaves the merged party's cards on it (soft merge): a role this
+  // party lacks may be one a party merged into it holds.
+  let customerId = (customer.data as { id: string } | null)?.id ?? null
+  let supplierId = (supplier.data as { id: string } | null)?.id ?? null
+  if (!customerId || !supplierId) {
+    const members = await mergedMembers(supabase, companyId, partyId)
+    if (members.length > 0) {
+      const [mergedCustomer, mergedSupplier] = await Promise.all([
+        customerId ? null : supabase.from('customers').select('id').eq('company_id', companyId).in('party_id', members).order('id').limit(1).maybeSingle(),
+        supplierId ? null : supabase.from('suppliers').select('id').eq('company_id', companyId).in('party_id', members).order('id').limit(1).maybeSingle(),
+      ])
+      customerId ??= (mergedCustomer?.data as { id: string } | null)?.id ?? null
+      supplierId ??= (mergedSupplier?.data as { id: string } | null)?.id ?? null
+    }
+  }
+
   // A database before 20261123005000 still adds its top key: only this party's count.
   const parts = observed.filter((o) => p.alias_keys.includes(o.key))
   const stats = mergeStats(parts)
@@ -558,7 +638,7 @@ export async function getDossier(
       kind: p.kind,
       status: p.status,
       aliasKeys: p.alias_keys,
-      roles: { customerId: (customer.data as { id: string } | null)?.id ?? null, supplierId: (supplier.data as { id: string } | null)?.id ?? null },
+      roles: { customerId, supplierId },
       stats,
       reason,
       similar: similar.map((s) => ({ id: s.id, displayName: s.displayName })),

@@ -397,7 +397,12 @@ export default function InvoicePicker(props: InvoicePickerProps) {
     return (
       <div className="space-y-3">
         {rotRutSection}
-        <EmptyState title={isSupplier ? t('empty_supplier') : t('empty')} />
+        <EmptyState
+          title={isSupplier ? t('empty_supplier') : t('empty')}
+          // A payment for an invoice sent from the earlier system has no invoice here: the row
+          // is booked against the receivables that came with the move (the booking screen does so).
+          description={isSupplier ? undefined : t('empty_earlier_system')}
+        />
       </div>
     )
   }

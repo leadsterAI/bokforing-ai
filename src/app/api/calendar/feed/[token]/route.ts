@@ -10,6 +10,7 @@ import { UUID_RE } from '@/lib/invariants/uuid'
 import { fileResponse } from '@/lib/api/file-response'
 import { addMonthsIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { readLiveMembership, type LiveMembership } from '@/lib/company/company-access'
+import { getBranding } from '@/lib/branding/service'
 
 const log = createLogger('api/calendar/feed-token')
 
@@ -21,6 +22,18 @@ const rateLimiter = createTokenRateLimiter({ max: 60, windowMs: 60_000 })
  * Returns an ICS calendar feed for the given token
  * No authentication required - the token IS the authentication
  */
+/**
+ * The subscription's own name in the calendar app: the company's, then ours
+ * ("Bolaget AB (Bokföring.ai)"), so two companies' feeds tell apart.
+ */
+function calendarHeader(companyName: string | null) {
+  const appName = getBranding().appName
+  return {
+    calName: companyName ? `${companyName} (${appName})` : appName,
+    productId: `-//${appName}//Frister//SV`,
+  }
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ token: string }> }
@@ -153,7 +166,8 @@ export async function GET(
       {
         includeTaxDeadlines: feed.include_tax_deadlines,
         includeInvoices: feed.include_invoices,
-      }
+      },
+      calendarHeader(membership.companyName),
     )
 
     return fileResponse(icsContent, {

@@ -46,6 +46,9 @@ import { useToBookRows } from './use-to-book-rows'
 import { useClaimNavRow } from '@/components/dashboard/nav-row-claim'
 import type { Transaction } from '@/types'
 
+/** How long a suggestion's lines may take before the screen stops waiting for them. */
+const PROPOSAL_FILL_TIMEOUT_MS = 20_000
+
 // The row may already have its verifikat (imported bookkeeping, a salary
 // run): the matcher Bankrader uses, loaded when it is opened.
 const MatchVoucherDialog = dynamic(() =>
@@ -425,7 +428,12 @@ function TransactionBooking({
     try {
       // A refund's share is stated on the row as it is now (statedAtShare).
       const sek = resolveSekAmountOrNull(transaction.amount, transaction.amount_sek, transaction.currency, transaction.exchange_rate)
-      const lines = await fetchProposalPreview({ transaction_id: transaction.id, booking: categorizeBodyFor(statedAtShare(chosen, transaction.amount, sek)) })
+      const lines = await fetchProposalPreview(
+        { transaction_id: transaction.id, booking: categorizeBodyFor(statedAtShare(chosen, transaction.amount, sek)) },
+        // An answer that never comes (a dropped connection) gives up, so "Fyller i mallens rader"
+        // does not stay for good: the suggestion stays offered to use again.
+        AbortSignal.timeout(PROPOSAL_FILL_TIMEOUT_MS),
+      )
       // Begun while the lines were read: what the person did stays.
       if (filled && personStarted.current) return
       if (lines.length > 0) setUsed({ proposal: chosen, lines, filled })

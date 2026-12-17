@@ -559,7 +559,9 @@ function Row({
       )}
     >
       <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+      {/* Clamped, not cut with text-overflow (Safari pops its own box over a cut text); break-all
+          fills the line to its end, as the cut did. */}
+      <span className="line-clamp-1 min-w-0 flex-1 break-all">{entry.label}</span>
       {entry.hint && (
         <span className={cn('text-xs text-muted-foreground', entry.record && 'flex-shrink-0 whitespace-nowrap tabular-nums')}>
           {entry.hint}

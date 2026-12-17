@@ -3,13 +3,24 @@
  * Generates .ics files for Apple Calendar / Google Calendar sync
  */
 
-import { createEvents, type EventAttributes, type DateArray } from 'ics'
+import { createEvents, type EventAttributes, type DateArray, type HeaderAttributes } from 'ics'
 import type { Deadline, Invoice } from '@/types'
 import { stockholmWallTimeToUtc } from '@/lib/dates/iso'
 
 export interface FeedOptions {
   includeTaxDeadlines: boolean
   includeInvoices: boolean
+}
+
+/**
+ * What the calendar app shows for the subscription itself: its name
+ * (X-WR-CALNAME, the calendar's title in Apple Calendar and Outlook) and the
+ * product that made it (PRODID). Without a name an app shows the feed's
+ * address, and two companies' feeds look the same.
+ */
+export interface FeedHeader {
+  calName?: string | null
+  productId?: string | null
 }
 
 export interface CalendarData {
@@ -132,7 +143,8 @@ function generateInvoiceEvents(invoices: Invoice[]): EventAttributes[] {
 
     const event: EventAttributes = {
       uid: getEventUID('invoice', invoice.id),
-      title: `Faktura #${invoice.invoice_number} - ${customerName}`,
+      // As the books write it ("Kundfaktura 011, Nordljus Media AB"): no "#", a comma before the customer.
+      title: `Faktura ${invoice.invoice_number}, ${customerName}`,
       start: dateToArray(invoice.due_date),
       duration: { days: 1 },
       description: formatInvoiceDescription(invoice),
@@ -166,7 +178,8 @@ function formatInvoiceDescription(invoice: Invoice): string {
  */
 export function generateCalendarFeed(
   data: CalendarData,
-  options: FeedOptions
+  options: FeedOptions,
+  header: FeedHeader = {}
 ): Promise<string> {
   const events: EventAttributes[] = []
 
@@ -188,8 +201,13 @@ export function generateCalendarFeed(
     events.push(...generateInvoiceEvents(data.invoices))
   }
 
+  const headerAttributes: HeaderAttributes = {
+    ...(header.productId ? { productId: header.productId } : {}),
+    ...(header.calName ? { calName: header.calName } : {}),
+  }
+
   return new Promise((resolve, reject) => {
-    createEvents(events, (error, value) => {
+    createEvents(events, headerAttributes, (error, value) => {
       if (error) {
         reject(error)
       } else {

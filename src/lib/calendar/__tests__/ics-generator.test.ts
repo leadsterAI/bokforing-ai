@@ -112,6 +112,7 @@ describe('generateCalendarFeed alarm and duration syntax (RFC 5545 3.3.6)', () =
       { includeTaxDeadlines: true, includeInvoices: true },
     )
     expect(ics).toContain('DTSTART;VALUE=DATE:20270312')
+    expect(ics).toContain('SUMMARY:Faktura 1001\\, Kund AB')
     expect(ics).toContain('DURATION:P1D\r\n')
     expect(ics).toContain('TRIGGER:-P3D\r\n')
     expect(ics).not.toMatch(DANGLING_T)
@@ -132,5 +133,16 @@ describe('generateCalendarFeed alarm and duration syntax (RFC 5545 3.3.6)', () =
     expect(ics).toContain('DTSTART:20270212T080000Z')
     expect(ics).toContain('DTSTART:20270630T070000Z')
     expect(ics).toContain('DTSTART:20270215T133000Z')
+  })
+
+  it('names the subscription and the product when asked, and keeps the library default otherwise', async () => {
+    const data = { deadlines: [makeDeadline({ id: 'n' })], invoices: [] }
+    const opts = { includeTaxDeadlines: true, includeInvoices: false }
+    const named = await generateCalendarFeed(data, opts, { calName: 'Bolaget AB (Bokföring.ai)', productId: '-//Bokföring.ai//Frister//SV' })
+    expect(named).toContain('X-WR-CALNAME:Bolaget AB (Bokföring.ai)')
+    expect(named).toContain('PRODID:-//Bokföring.ai//Frister//SV')
+    const plain = await generateCalendarFeed(data, opts)
+    expect(plain).not.toContain('X-WR-CALNAME')
+    expect(plain).toContain('PRODID:adamgibbons/ics')
   })
 })

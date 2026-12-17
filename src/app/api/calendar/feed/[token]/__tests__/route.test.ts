@@ -99,7 +99,10 @@ describe('GET /api/calendar/feed/[token]', () => {
     const res = await GET(req, ctx)
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toContain('text/calendar')
-    expect(await res.text()).toContain('BEGIN:VCALENDAR')
+    const ics = await res.text()
+    expect(ics).toContain('BEGIN:VCALENDAR')
+    // The subscription carries the company's name, so two companies' feeds tell apart.
+    expect(ics).toContain('X-WR-CALNAME:Bolaget AB (Bokföring.ai)')
   })
 })
 

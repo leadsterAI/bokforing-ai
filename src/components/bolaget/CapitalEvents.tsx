@@ -15,7 +15,7 @@ import { Dialog, DialogConsequence, DialogContent, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, QUIET_LINK_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
-import { NAME_LINK_CLASS, PREVIEW_LABEL_CLASS, ROW_ACTIONS_TD } from './register-table'
+import { FROM_34, NAME_LINK_CLASS, PREVIEW_LABEL_CLASS, ROW_ACTIONS_TD } from './register-table'
 import { SettingsSelect } from '@/components/settings/SettingsRows'
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -525,6 +525,34 @@ export function CapitalEvents() {
     )
   }
 
+  /** A dividend row's buttons: in their own column on a wide table, under the date on a narrow one. */
+  const dividendActions = (d: (typeof dividends)[number], align: 'start' | 'end' = 'start') => (
+    <>
+                    {canWrite && d.status === 'decided' && (
+                      <span className={cn('flex', align === 'end' && 'justify-end')}>
+                        <Button variant="row" onClick={() => { setPreview(null); setAction({ kind: 'book', dividend: d, form: { prudence_confirmed: d.prudence_confirmed ? 'true' : '' } }) }}>
+                          {t('book_action')}
+                        </Button>
+                        <Button variant="row" onClick={() => void cancelDividend(d.dividend_id)}>
+                          {t('cancel_action')}
+                        </Button>
+                      </span>
+                    )}
+                    {canWrite && (d.status === 'booked' || d.status === 'paid') && (
+                      <span className={cn('flex', align === 'end' && 'justify-end')}>
+                        {d.status === 'booked' && (
+                          <Button variant="row" onClick={() => void openPay(d)}>
+                            {t('pay_action')}
+                          </Button>
+                        )}
+                        <Button variant="row" onClick={() => void openCancel(d)}>
+                          {t('cancel_action')}
+                        </Button>
+                      </span>
+                    )}
+    </>
+  )
+
   const statusLabel = (status: string) => t(`status_${status}`)
 
   /** No payout without a recipient, no dividend to report, nothing filed to take back and nothing to warn about: the server's KU31_NO_RECIPIENTS case. */
@@ -629,16 +657,19 @@ export function CapitalEvents() {
             description={ku31 && ku31.ledger_payouts.length > 0 ? t('dividends_empty_ledger_body', { count: ku31.ledger_payouts.length, year: ku31.income_year }) : t('dividends_empty_body')}
           />
         ) : (
-          <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+          // By the table's own width: below 34rem (an iPad beside both menus,
+          // a phone) Per aktie folds, and the payment day and the row's
+          // buttons go under the decision's date.
+          <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto @container')}>
 <table className="stagger-enter w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('col_decided_on')}</th>
-                <th className={cn(TH_CLASS, 'text-right')}>{t('col_per_share')}</th>
+                <th className={cn(TH_CLASS, FROM_34, 'text-right')}>{t('col_per_share')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('col_total')}</th>
-                <th className={TH_CLASS}>{t('col_payment_date')}</th>
+                <th className={cn(TH_CLASS, FROM_34)}>{t('col_payment_date')}</th>
                 <th className={TH_CLASS}>{t('col_status')}</th>
-                <th className={TH_CLASS} />
+                <th className={cn(TH_CLASS, FROM_34)} />
               </tr>
             </thead>
             <tbody>
@@ -648,10 +679,14 @@ export function CapitalEvents() {
                     <button type="button" className={NAME_LINK_CLASS} onClick={() => setSplit(d)}>
                       {formatDate(d.decided_on)}
                     </button>
+                    <span className="mt-1 block text-xs text-muted-foreground @[34rem]:hidden">
+                      {t('col_payment_date')} {formatDate(d.payment_date)}
+                    </span>
+                    <div className="-ml-2.5 mt-2 pointer-coarse:ml-0 @[34rem]:hidden">{dividendActions(d)}</div>
                   </td>
-                  <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{d.amount_per_share !== null ? formatRowAmount(d.amount_per_share) : ''}</td>
+                  <td className={cn(TD_CLASS, FROM_34, 'text-right tabular-nums')}>{d.amount_per_share !== null ? formatRowAmount(d.amount_per_share) : ''}</td>
                   <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatRowAmount(d.total_amount)}</td>
-                  <td className={cn(TD_CLASS, 'date-figures')}>{formatDate(d.payment_date)}</td>
+                  <td className={cn(TD_CLASS, FROM_34, 'date-figures')}>{formatDate(d.payment_date)}</td>
                   <td className={TD_CLASS}>
                     {d.status === 'paid' || d.status === 'cancelled' ? (
                       <span className="text-xs text-muted-foreground">{statusLabel(d.status)}</span>
@@ -659,30 +694,7 @@ export function CapitalEvents() {
                       <Badge variant="outline">{statusLabel(d.status)}</Badge>
                     )}
                   </td>
-                  <td className={ROW_ACTIONS_TD}>
-                    {canWrite && d.status === 'decided' && (
-                      <span className="flex justify-end">
-                        <Button variant="row" onClick={() => { setPreview(null); setAction({ kind: 'book', dividend: d, form: { prudence_confirmed: d.prudence_confirmed ? 'true' : '' } }) }}>
-                          {t('book_action')}
-                        </Button>
-                        <Button variant="row" onClick={() => void cancelDividend(d.dividend_id)}>
-                          {t('cancel_action')}
-                        </Button>
-                      </span>
-                    )}
-                    {canWrite && (d.status === 'booked' || d.status === 'paid') && (
-                      <span className="flex justify-end">
-                        {d.status === 'booked' && (
-                          <Button variant="row" onClick={() => void openPay(d)}>
-                            {t('pay_action')}
-                          </Button>
-                        )}
-                        <Button variant="row" onClick={() => void openCancel(d)}>
-                          {t('cancel_action')}
-                        </Button>
-                      </span>
-                    )}
-                  </td>
+                  <td className={cn(ROW_ACTIONS_TD, FROM_34)}>{dividendActions(d, 'end')}</td>
                 </tr>
               ))}
             </tbody>
@@ -747,13 +759,14 @@ export function CapitalEvents() {
               </div>
             )}
             {ku31.recipients.length > 0 && (
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto @container')}>
 <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
                     <th className={TH_CLASS}>{t('col_holder')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_amount')}</th>
-                    <th className={cn(TH_CLASS, 'text-right')}>{t('col_reported')}</th>
+                    {/* Below 34rem the long head may wrap: "Rapporteras (fält 574)". */}
+                    <th className={cn(TH_CLASS, 'text-right @max-[34rem]:whitespace-normal')}>{t('col_reported')}</th>
                     <th className={TH_CLASS} />
                   </tr>
                 </thead>
@@ -762,7 +775,7 @@ export function CapitalEvents() {
                     <tr key={r.party_id} className="hover:bg-secondary/35">
                       <td className={TD_CLASS} data-ph-mask="">
                         {r.name}
-                        {r.identity ? <span className="ml-2 text-muted-foreground tabular-nums">{r.identity}</span> : null}
+                        {r.identity ? <span className="ml-2 whitespace-nowrap text-muted-foreground tabular-nums @max-[34rem]:ml-0 @max-[34rem]:block">{r.identity}</span> : null}
                       </td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatRowAmount(r.amount)}</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{r.reported ? formatRowAmount(r.reported_amount) : ''}</td>

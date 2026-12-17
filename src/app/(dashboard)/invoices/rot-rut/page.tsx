@@ -572,18 +572,22 @@ export default function RotRutOverviewPage() {
           onAction={canWrite ? openNewRequest : undefined}
         />
       ) : (
-        <div className="-mx-2 overflow-x-auto">
+        // By the table's own width (beside both menus 985 leaves ~37rem, an
+        // iPad or a phone ~23rem): below 44rem Skapad joins the name's line
+        // and the row's buttons go under the name; below 30rem Beslutat, Nekat
+        // and Väntat fold too (a refused amount stays under the status).
+        <div className="-mx-2 overflow-x-auto @container">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('col_name')}</th>
                 <th className={TH_CLASS}>{t('col_status')}</th>
-                <th className={TH_CLASS}>{t('col_created')}</th>
+                <th className={`${TH_CLASS} hidden @[44rem]:table-cell`}>{t('col_created')}</th>
                 <th className={`${TH_CLASS} text-right`}>{t('col_requested')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('col_decided')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('col_refused')}</th>
-                <th className={TH_CLASS}>{t('col_waiting')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('col_actions')}</th>
+                <th className={`${TH_CLASS} hidden text-right @[30rem]:table-cell`}>{t('col_decided')}</th>
+                <th className={`${TH_CLASS} hidden text-right @[30rem]:table-cell`}>{t('col_refused')}</th>
+                <th className={`${TH_CLASS} hidden @[30rem]:table-cell`}>{t('col_waiting')}</th>
+                <th className={`${TH_CLASS} hidden text-right @[44rem]:table-cell`}>{t('col_actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -600,6 +604,49 @@ export default function RotRutOverviewPage() {
                   request.status !== 'rejected'
                     ? request.submitted_at ?? request.created_at
                     : null
+                // The next step (Markera uppladdad, Koppla, Bokför nekat
+                // belopp) stays visible; download and cancel wait for hover so
+                // a long list is not a wall of buttons (touch keeps them
+                // visible). Under the name the visible ones come first, so a
+                // row with no pointer over it shows no gap before them.
+                const hoverActions = (
+                  <>
+                    {request.file_document_id && (
+                      <Button type="button" variant="ghost" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void downloadArchivedFile(request)}>
+                        <ArrowDownTrayIcon className="h-3.5 w-3.5" />
+                        {t('download')}
+                      </Button>
+                    )}
+                    {request.status === 'generated' && canWrite && (
+                      <Button type="button" variant="outline" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void patchRequest(request, 'cancelled')}>
+                        {t('cancel_request')}
+                      </Button>
+                    )}
+                  </>
+                )
+                const nextActions = (
+                  <>
+                    {request.status === 'generated' && canWrite && (
+                      <Button type="button" loading={isBusy} onClick={() => void patchRequest(request, 'submitted')}>
+                        {t('mark_uploaded')}
+                      </Button>
+                    )}
+                    {!request.settlement_journal_entry_id &&
+                      request.status !== 'generated' &&
+                      request.status !== 'cancelled' &&
+                      request.status !== 'rejected' &&
+                      canWrite && (
+                        <Button type="button" variant="ghost" disabled={isBusy} onClick={() => setLinkingRequest(request)}>
+                          {t('link_voucher_action')}
+                        </Button>
+                      )}
+                    {state.needsReclaim && canWrite && (
+                      <Button type="button" loading={isBusy} onClick={() => void reclaim(request)}>
+                        {t('book_refused')}
+                      </Button>
+                    )}
+                  </>
+                )
                 return (
                   <tr key={request.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                     <td className={TD_CLASS}>
@@ -608,6 +655,10 @@ export default function RotRutOverviewPage() {
                           <span className="font-medium">{request.name}</span>
                           <span className="ml-2 text-xs text-muted-foreground">
                             {tInvoices(DEDUCTION_TYPE_LABEL_KEYS[request.deduction_type] ?? 'rot_rut_type_rot')} · {t('cases', { count: request.items.length })}
+                            {/* A default name ("ROT 2026-12-17") already says the day. */}
+                            {!request.name.includes(formatDate(request.created_at)) && (
+                              <span className="@[44rem]:hidden"> · {formatDate(request.created_at)}</span>
+                            )}
                           </span>
                         </summary>
                         <ul className="mt-2 space-y-1 text-xs">
@@ -625,6 +676,10 @@ export default function RotRutOverviewPage() {
                           ))}
                         </ul>
                       </details>
+                      <div className="-ml-3 mt-2 flex flex-wrap gap-1.5 @[44rem]:hidden">
+                        {nextActions}
+                        {hoverActions}
+                      </div>
                     </td>
                     <td className={TD_CLASS}>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -645,14 +700,20 @@ export default function RotRutOverviewPage() {
                             {t('reclaimed_link')}
                           </Link>
                         )}
+                        {/* Nekat's column folds on a narrow table: a refused amount stays said here. */}
+                        {state.refused > 0 && (
+                          <span className={`text-xs tabular-nums @[30rem]:hidden ${state.needsReclaim ? 'text-attn' : 'text-muted-foreground'}`}>
+                            {t('col_refused')} {formatRowAmount(state.refused)}
+                          </span>
+                        )}
                       </div>
                     </td>
-                    <td className={`${TD_CLASS} whitespace-nowrap tabular-nums`}>{formatDate(request.created_at)}</td>
+                    <td className={`${TD_CLASS} hidden whitespace-nowrap tabular-nums @[44rem]:table-cell`}>{formatDate(request.created_at)}</td>
                     <td className={`${TD_CLASS} text-right tabular-nums`}>{formatRowAmount(Number(request.requested_total))}</td>
-                    <td className={`${TD_CLASS} text-right tabular-nums`}>
+                    <td className={`${TD_CLASS} hidden text-right tabular-nums @[30rem]:table-cell`}>
                       {request.decided_total == null ? <span className="text-muted-foreground">-</span> : formatRowAmount(Number(request.decided_total))}
                     </td>
-                    <td className={`${TD_CLASS} text-right tabular-nums`}>
+                    <td className={`${TD_CLASS} hidden text-right tabular-nums @[30rem]:table-cell`}>
                       {state.splitUnknown ? (
                         <span className="inline-flex items-center gap-1 text-attn" title={t('split_unknown_hint')}>
                           <ExclamationTriangleIcon className="h-3.5 w-3.5" />
@@ -672,45 +733,13 @@ export default function RotRutOverviewPage() {
                         <span className="text-muted-foreground">-</span>
                       )}
                     </td>
-                    <td className={`${TD_CLASS} whitespace-nowrap`}>
+                    <td className={`${TD_CLASS} hidden whitespace-nowrap @[30rem]:table-cell`}>
                       {waitingSince ? t('waiting_days', { days: daysSince(waitingSince) }) : <span className="text-muted-foreground">-</span>}
                     </td>
-                    <td className={`${TD_CLASS} text-right`}>
+                    <td className={`${TD_CLASS} hidden text-right @[44rem]:table-cell`}>
                       <div className="flex flex-wrap justify-end gap-1.5">
-                        {/* The next step (Markera uppladdad, Bokför nekat
-                            belopp) stays visible; download and cancel wait
-                            for hover so a long list is not a wall of
-                            buttons (touch keeps them visible). */}
-                        {request.file_document_id && (
-                          <Button type="button" variant="ghost" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void downloadArchivedFile(request)}>
-                            <ArrowDownTrayIcon className="h-3.5 w-3.5" />
-                            {t('download')}
-                          </Button>
-                        )}
-                        {request.status === 'generated' && canWrite && (
-                          <>
-                            <Button type="button" variant="outline" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void patchRequest(request, 'cancelled')}>
-                              {t('cancel_request')}
-                            </Button>
-                            <Button type="button" loading={isBusy} onClick={() => void patchRequest(request, 'submitted')}>
-                              {t('mark_uploaded')}
-                            </Button>
-                          </>
-                        )}
-                        {!request.settlement_journal_entry_id &&
-                          request.status !== 'generated' &&
-                          request.status !== 'cancelled' &&
-                          request.status !== 'rejected' &&
-                          canWrite && (
-                            <Button type="button" variant="ghost" disabled={isBusy} onClick={() => setLinkingRequest(request)}>
-                              {t('link_voucher_action')}
-                            </Button>
-                          )}
-                        {state.needsReclaim && canWrite && (
-                          <Button type="button" loading={isBusy} onClick={() => void reclaim(request)}>
-                            {t('book_refused')}
-                          </Button>
-                        )}
+                        {hoverActions}
+                        {nextActions}
                       </div>
                     </td>
                   </tr>

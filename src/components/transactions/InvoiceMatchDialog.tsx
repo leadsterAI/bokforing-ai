@@ -252,6 +252,11 @@ export default function InvoiceMatchDialog({
     transaction && transaction.potential_supplier_invoice
       ? supplierInvoiceMatchReading(transaction, transaction.potential_supplier_invoice)
       : null
+  const supplierInvoiceCurrency = (transaction?.potential_supplier_invoice?.currency || 'SEK').toUpperCase()
+  const paidInInvoiceCurrency =
+    !!transaction &&
+    (transaction.currency || 'SEK').toUpperCase() !== supplierInvoiceCurrency &&
+    (transaction.instructed_currency ?? '').toUpperCase() === supplierInvoiceCurrency
 
   // The suggestion pointer is written once at import time and never revisited,
   // so the invoice it names may since have been settled by a DIFFERENT
@@ -881,7 +886,14 @@ export default function InvoiceMatchDialog({
                 the matcher's own reading (reference first, then the giro, the
                 credit period, the name). Nothing when nothing ties them. */}
             {!targetBlocked && matchReading && (
-              <p className="text-[13px] leading-5 text-muted-foreground">{t(MATCH_REASON_KEY[matchReading])}</p>
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                {/* Matched on what the bank sent in the invoice's own currency
+                    (a kronor row paying a dollar invoice): "Samma belopp" says
+                    in which currency, beside the line that the kronor differ. */}
+                {matchReading !== 'payment_reference' && paidInInvoiceCurrency
+                  ? t(`${MATCH_REASON_KEY[matchReading]}_foreign`, { currency: supplierInvoiceCurrency })
+                  : t(MATCH_REASON_KEY[matchReading])}
+              </p>
             )}
 
             {/* The comparison, as one state line. A blocked target makes it

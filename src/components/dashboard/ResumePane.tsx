@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { cn, formatCurrency } from '@/lib/utils'
 import { BanknotesIcon, BookOpenIcon, ChevronRightIcon, DocumentTextIcon } from '@/components/icons'
 import type { ResumeItem } from '@/lib/worklist/resume'
@@ -103,7 +104,8 @@ export default function ResumePane({ items }: { items: ResumeItem[] }) {
               <span className="w-[18px] shrink-0 text-muted-foreground" aria-hidden>
                 <Icon className="h-[15px] w-[15px]" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-[13px]">
+              {/* The whole line, wrapped, never cut with "…" (Safari pops a box over a truncated text). */}
+              <span lang="sv" className={cn('min-w-0 flex-1 text-[13px]', WRAP_WHOLE_CLASS)}>
                 {row.title}
                 {row.meta && <span className="text-muted-foreground"> · {row.meta}</span>}
               </span>

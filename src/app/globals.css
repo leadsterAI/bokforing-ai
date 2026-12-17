@@ -1479,6 +1479,23 @@ input[type="number"] {
     margin-left: auto;
   }
 }
+/* Beside both menus a title too long to share its row with the actions
+   (page-header-actions.tsx marks the bar data-topbar-wrap once the way back
+   has given up its label): the title keeps the first row and the actions,
+   all of them, take the row under it at the right (Stäm av at 985 put
+   Markera som avstämd over the title). */
+@media (min-width: 768px) {
+  .page-header[data-topbar-wrap] {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .page-header[data-topbar-wrap] > :first-child:not(:last-child) {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+}
 /* The narrowest phones (under 375px): when the title and the page's action
    do not fit one row, the action takes a row of its own under the title, so
    the title reads on one line (beside "Starta lönekörning 2027-01" at 360px

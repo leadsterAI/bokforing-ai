@@ -529,8 +529,8 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
     // The silhouette of the page that follows: the strip of figures, the
     // action row and the paired rows, so nothing moves when the data lands.
     return (
-      <LateReveal className="space-y-6">
-        <div className="grid grid-cols-2 gap-6 border-b-hairline pb-4 md:grid-cols-4">
+      <LateReveal className="space-y-6 @container">
+        <div className="grid grid-cols-2 gap-6 border-b-hairline pb-4 @[44rem]:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-3 w-24" />
@@ -783,23 +783,25 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
     <div className="space-y-6">
       <div>
         <div className="min-w-0 space-y-6">
-      <div className="space-y-3">
+      <div className="space-y-3 @container">
         {/* The two sides and what separates them, on one line (Kick's
             reconciliation strip): the outside, the ledger, the difference,
-            the part of it nothing explains. */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b-hairline pb-4 md:grid-cols-4">
+            the part of it nothing explains. Four across from 44rem of the
+            page's own width (beside both menus at 985 it has ~36rem: two by
+            two there); labels and the line under a figure wrap whole. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b-hairline pb-4 @[44rem]:grid-cols-4">
           {tiles.map((tile) => (
             <div key={tile.key} className="min-w-0">
               <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <span className="truncate">{tile.label}</span>
+                <span className="min-w-0">{tile.label}</span>
                 {tile.help && <InfoTooltip content={tile.help} iconClassName="h-3 w-3" />}
               </div>
-              {/* 15px on a phone (below sm): a seven-figure balance at 20px is
+              {/* 15px below 30rem of the page's width (a phone): a seven-figure balance at 20px is
                   wider than half a phone, and it cannot wrap, so the right
                   column ran past the screen's edge. */}
               <div
                 className={cn(
-                  'mt-1 text-base font-semibold leading-tight tabular-nums sm:text-xl',
+                  'mt-1 text-base font-semibold leading-tight tabular-nums @[30rem]:text-xl',
                   tile.tone === 'ok' && 'text-success',
                   tile.tone === 'attn' && 'text-warning',
                 )}
@@ -807,7 +809,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
               >
                 {tile.value}
               </div>
-              {tile.sub && <div className="mt-0.5 truncate text-xs text-muted-foreground">{tile.sub}</div>}
+              {tile.sub && <div className="mt-0.5 text-xs text-muted-foreground">{tile.sub}</div>}
             </div>
           ))}
         </div>
@@ -1032,7 +1034,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
       ) : items.items.length === 0 && (byBucket.get('before_history')?.length ?? 0) === 0 ? (
         <p className="text-[13px] text-muted-foreground">{t('all_clear')}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto @container">
           <table className="w-full text-[13px]">
             <thead>
               <PairsHead externalLabel={isSkv ? t('v2_side_external_skv') : t('v2_side_external_bank')} />

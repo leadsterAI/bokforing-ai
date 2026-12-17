@@ -74,21 +74,32 @@ describe('Att bokföra chips on a phone', () => {
  */
 describe('Reconciliation pairs on a phone', () => {
   const head = PAIRS.slice(PAIRS.indexOf('export function PairsHead'), PAIRS.indexOf('function Chip'))
-  const row = PAIRS.slice(PAIRS.indexOf('const ledgerMoney ='), PAIRS.indexOf('{primary}'))
+  const row = PAIRS.slice(PAIRS.indexOf('const ledgerMoney ='), PAIRS.lastIndexOf('return (\n    <tr'))
+  const cells = PAIRS.slice(PAIRS.lastIndexOf('return (\n    <tr'))
 
-  it('hides both dates and the ledger columns below sm, and keeps the text, the amount and the action', () => {
-    expect(PAIRS).toContain("const DESKTOP_ONLY = 'hidden sm:table-cell'")
+  // By the table's own width (an @container), so 985 beside both menus gets
+  // the narrow rows too, not the window's sm.
+  it('hides both dates and the ledger columns below 60rem of the table, and keeps the text, the amount and the action', () => {
+    expect(PAIRS).toContain("const DESKTOP_ONLY = 'hidden @[60rem]:table-cell'")
     expect(head.match(/DESKTOP_ONLY/g)).toHaveLength(4)
-    expect(row.match(/DESKTOP_ONLY/g)).toHaveLength(4)
-    // The fixed widths start at sm, so the kept columns shrink to fit a phone.
-    expect(head).toContain("'w-full max-sm:pl-0 sm:w-[30%]'")
-    expect(head).toContain("'text-right sm:w-[120px]'")
-    expect(head).toContain("'!pr-0 sm:w-[150px]'")
+    expect(cells.match(/DESKTOP_ONLY/g)).toHaveLength(4)
+    // The fixed widths start at 60rem, so the kept columns shrink to fit.
+    expect(head).toContain("'w-full @max-[60rem]:pl-0 @[60rem]:w-[30%]'")
+    expect(head).toContain("'text-right @max-[30rem]:!pr-0 @[60rem]:w-[120px]'")
+    expect(head).toContain("'!pr-0 @[60rem]:w-[150px]'")
+    expect(PAIRS).not.toMatch(/\bsm:|max-sm:/)
   })
 
-  it('stacks the ledger side into the first cell and a ledger row amount into the second', () => {
-    expect(row).toContain("{ledgerText && <span className={cn('block overflow-hidden sm:hidden', external && 'mt-0.5')}>{ledgerText}</span>}")
-    expect(row).toContain('{external ? money(item.amount) : <span className="sm:hidden">{ledgerMoney}</span>}')
+  it('stacks the date and the ledger side into the first cell and a ledger row amount into the second', () => {
+    expect(row).toContain("const rowDate = external ? item.date : ledgerDate")
+    expect(cells).toContain("{ledgerText && <span className={cn('block', NARROW_ONLY, external && 'mt-0.5')}>{ledgerText}</span>}")
+    expect(cells).toContain('{external ? money(item.amount) : <span className={NARROW_ONLY}>{ledgerMoney}</span>}')
+  })
+
+  it('puts the action under the text below 30rem and cuts no text', () => {
+    expect(PAIRS).toContain("const ACTION_UNDER = 'mt-2 flex flex-wrap items-center gap-2 @[30rem]:hidden'")
+    expect(cells).toContain('{actions && <span className={ACTION_UNDER}>{actions}</span>}')
+    expect(PAIRS).not.toMatch(/\btruncate\b/)
   })
 })
 

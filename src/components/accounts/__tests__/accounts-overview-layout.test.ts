@@ -50,7 +50,7 @@ describe('Konton on a phone', () => {
 describe('reconciliation figures on a phone', () => {
   const account = readFileSync(join(root, 'src/components/reconciliation/AccountOverview.tsx'), 'utf8')
 
-  it('sets the tile values at 15px below sm and 20px from sm', () => {
-    expect(account).toContain("'mt-1 text-base font-semibold leading-tight tabular-nums sm:text-xl'")
+  it('sets the tile values at 15px below 30rem of the page and 20px from there', () => {
+    expect(account).toContain("'mt-1 text-base font-semibold leading-tight tabular-nums @[30rem]:text-xl'")
   })
 })

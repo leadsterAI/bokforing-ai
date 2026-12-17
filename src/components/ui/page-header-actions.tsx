@@ -101,6 +101,14 @@ function isCut(el: Element): boolean {
   return el.scrollWidth > el.clientWidth + 1
 }
 
+/** Whether the title's end runs on under the actions (it does not push them: the lead may shrink below it). */
+function titleRunsUnder(title: HTMLElement | null, root: HTMLElement): boolean {
+  if (!title) return false
+  const a = title.getBoundingClientRect()
+  const b = root.getBoundingClientRect()
+  return a.top < b.bottom && b.top < a.bottom && a.right > b.left + 1
+}
+
 /** The filled button look of components/ui/button.tsx (variant default). */
 function isFilled(el: HTMLElement): boolean {
   return el.className.includes('bg-primary')
@@ -153,6 +161,15 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
       !el.classList.contains('page-header-desc') &&
       (phone || !el.matches(CONTROL_SELECTOR)),
   )
+  // Beside both menus a long title runs on under the actions without
+  // widening the bar, so the width check alone calls it a fit (Stäm av at
+  // 985: Markera som avstämd lay over the title). The way back gives up its
+  // label first; a title that still runs under gets a row of its own and the
+  // actions go to the row under it, all of them, before anything folds.
+  if (!phone && titleRunsUnder(title, root)) {
+    if (header.querySelector('.page-header-parent')) header.setAttribute(SHORT_ATTR, '')
+    if (titleRunsUnder(title, root)) header.setAttribute(WRAP_ATTR, '')
+  }
   const fits = header.scrollWidth <= header.clientWidth + 1 && !beside.some(isCut)
   root.removeAttribute('data-topbar-measuring')
 
@@ -227,12 +244,7 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // whose end reaches past the start of the actions counts as no room too.
   // Only on the same row: under 375 px the actions take a row of their own
   // below the title, where the title's end passing their start is no overlap.
-  const runsUnder = () => {
-    if (!title) return false
-    const a = title.getBoundingClientRect()
-    const b = root.getBoundingClientRect()
-    return a.top < b.bottom && b.top < a.bottom && a.right > b.left + 1
-  }
+  const runsUnder = () => titleRunsUnder(title, root)
   // On a phone the title wraps whole beside the actions; past two lines (two
   // match the 40 px action, three made "Leveran- / törsfaktura / 70533" beside
   // "Lägg i betalfil") it has no room either.

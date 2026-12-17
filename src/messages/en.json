@@ -18160,7 +18160,7 @@
     "balance_check_part_before": "before the bank's first transaction on {date} {amount}",
     "balance_check_part_rest": "other {amount}",
     "balance_check_help": "Bank transactions without a voucher are money the bank has moved that is not booked. Before the bank's first transaction compares the bank's balance before it with the books the day before: usually an opening balance that was never booked, or an ignored transaction that was a real payment. Other is vouchers on {account} without a bank transaction, or bank transactions booked on another account or amount.",
-    "tile_bank_breakdown": "{inflow} in · {outflow} out · {count} transactions",
+    "tile_bank_breakdown": "{inflow} in · {outflow} out · {count} transactions",
     "tile_ledger": "Booked on {account}",
     "tile_ledger_bank": "Booked on {account} in the period",
     "tile_difference": "Difference",

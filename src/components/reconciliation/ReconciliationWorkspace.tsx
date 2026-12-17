@@ -161,7 +161,7 @@ export function ReconciliationWorkspace() {
         </HelpPopover>
       }
       action={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
           <button type="button" onClick={closeFlow} className={cn(QUIET_LINK_CLASS, 'mr-1')}>
             {t('v2_close')}
           </button>

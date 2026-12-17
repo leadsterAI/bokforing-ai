@@ -54,27 +54,35 @@ export interface PairRowProps {
 const NUM = 'whitespace-nowrap text-right tabular-nums'
 const DATE = 'whitespace-nowrap tabular-nums text-muted-foreground'
 /**
- * Below sm (a phone) the row is three cells: what happened, the amount and
- * the action. The dates and the ledger's own columns hide; the ledger side
- * stacks under the bank row's text in the first cell, and a ledger row's
- * text and amount move into the first two cells.
+ * By the table's own width (its wrapper in AccountOverview is the
+ * @container; beside both menus it has ~36rem at 985 and ~54rem at 1280),
+ * not the window's: from 60rem the two sides stand in their own columns.
+ * Below that a row is three cells: what happened, the amount and the action.
+ * The ledger's own columns hide; the row's date and the ledger side stack
+ * under the bank row's text in the first cell, and a ledger row's text and
+ * amount move into the first two cells. Below 30rem the action goes under the
+ * text as well, so a bank text keeps the row's width. Nothing is cut: texts
+ * wrap whole.
  */
-const DESKTOP_ONLY = 'hidden sm:table-cell'
+const DESKTOP_ONLY = 'hidden @[60rem]:table-cell'
+const NARROW_ONLY = '@[60rem]:hidden'
+const ACTION_CELL = 'hidden @[30rem]:table-cell'
+const ACTION_UNDER = 'mt-2 flex flex-wrap items-center gap-2 @[30rem]:hidden'
 
 export function PairsHead({ externalLabel }: { externalLabel: string }) {
   const t = useTranslations('reconciliation')
   return (
     <tr>
       <th className={cn(TH_CLASS, DESKTOP_ONLY, '!pl-0 w-[96px]')}>{t('col_date')}</th>
-      <th className={cn(TH_CLASS, 'w-full max-sm:pl-0 sm:w-[30%]')}>
-        <span className="sm:hidden">{t('col_event')}</span>
-        <span className="hidden sm:inline">{externalLabel}</span>
+      <th className={cn(TH_CLASS, 'w-full @max-[60rem]:pl-0 @[60rem]:w-[30%]')}>
+        <span className={NARROW_ONLY}>{t('col_event')}</span>
+        <span className="hidden @[60rem]:inline">{externalLabel}</span>
       </th>
-      <th className={cn(TH_CLASS, 'text-right sm:w-[120px]')}>{t('col_amount')}</th>
+      <th className={cn(TH_CLASS, 'text-right @max-[30rem]:!pr-0 @[60rem]:w-[120px]')}>{t('col_amount')}</th>
       <th className={cn(TH_CLASS, DESKTOP_ONLY, 'w-[96px] pl-6')}>{t('col_date')}</th>
       <th className={cn(TH_CLASS, DESKTOP_ONLY)}>{t('v2_side_ledger')}</th>
       <th className={cn(TH_CLASS, DESKTOP_ONLY, 'w-[120px] text-right')}>{t('col_amount')}</th>
-      <th className={cn(TH_CLASS, '!pr-0 sm:w-[150px]')} aria-hidden="true"></th>
+      <th className={cn(TH_CLASS, ACTION_CELL, '!pr-0 @[60rem]:w-[150px]')} aria-hidden="true"></th>
     </tr>
   )
 }
@@ -131,8 +139,8 @@ export function PairRow({
       ? settlement.counterparts.map((c) => voucherOf(c) ?? c.journal_entry_id.slice(0, 8)).join(', ')
       : ''
     ledgerText = (
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate" data-ph-mask title={item.description}>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask>
           {item.description}
         </span>
         <VoucherPeekLink entryId={item.item_id} className={cn(QUIET_LINK_CLASS, 'shrink-0')} data-ph-mask>
@@ -188,9 +196,9 @@ export function PairRow({
     ledgerDate = p.entry_date
     ledgerAmount = item.amount
     ledgerText = (
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         {p.description && (
-          <span className="truncate" data-ph-mask title={p.description}>
+          <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask>
             {p.description}
           </span>
         )}
@@ -207,11 +215,11 @@ export function PairRow({
     ledgerAmount = item.amount
     ledgerDate = linked?.entry_date ?? null
     ledgerText = (
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <VoucherPeekLink entryId={item.linked_journal_entry_id} className={cn(QUIET_LINK_CLASS, 'shrink-0')} data-ph-mask>
           {(linked ? voucherOf(linked) : null) ?? item.linked_journal_entry_id.slice(0, 8)}
         </VoucherPeekLink>
-        {linked?.description ? <span className="truncate text-muted-foreground">{linked.description}</span> : null}
+        {linked?.description ? <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{linked.description}</span> : null}
         {item.link_problem === 'entry_draft' && <Chip>{t('chip_draft')}</Chip>}
         {item.link_problem === 'entry_reversed' && <Chip>{t('chip_reversed')}</Chip>}
         {item.link_problem === 'entry_missing' && <Chip>{t('chip_missing')}</Chip>}
@@ -286,54 +294,67 @@ export function PairRow({
 
   const ledgerMoney =
     ledgerAmount == null ? '' : external ? money(ledgerAmount) : formatCurrency(ledgerAmount, item.currency)
+  // The row's own date where its date column has folded away (the bank row's, or the verifikat's).
+  const rowDate = external ? item.date : ledgerDate
+  const dateUnder = rowDate ? (
+    <span className={cn('mt-0.5 block text-xs date-figures', DATE, NARROW_ONLY)}>{formatDate(rowDate)}</span>
+  ) : null
+  const actions =
+    primary || menu.length > 0 ? (
+      <>
+        {primary}
+        {menu.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn('text-muted-foreground hover:text-foreground data-[state=open]:opacity-100', HOVER_REVEAL_CLASS)}
+                aria-label={t('v2_more')}
+                disabled={anyBusy}
+              >
+                <EllipsisHorizontalIcon className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {menu.map((m) => (
+                <DropdownMenuItem key={m.key} onSelect={m.onSelect}>
+                  {m.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </>
+    ) : null
 
   return (
     <tr className="group transition-colors duration-150 hover:bg-secondary/35">
       <td className={cn(TD_CLASS, DESKTOP_ONLY, '!pl-0 date-figures', DATE)}>{external ? formatDate(item.date) : ''}</td>
-      <td className={cn(TD_CLASS, 'max-w-0 max-sm:pl-0')}>
+      <td className={cn(TD_CLASS, 'max-w-0 @max-[60rem]:pl-0')}>
         {external && (
-          <span className="block truncate" data-ph-mask title={item.description}>
+          <span className="block [overflow-wrap:anywhere]" data-ph-mask>
             {item.description}
           </span>
         )}
-        {/* A phone: the ledger side, under the bank row's text (the pair it
-            would be linked to), or alone on a ledger row. */}
-        {ledgerText && <span className={cn('block overflow-hidden sm:hidden', external && 'mt-0.5')}>{ledgerText}</span>}
+        {external && dateUnder}
+        {/* A narrow table: the ledger side, under the bank row's text (the
+            pair it would be linked to), or alone on a ledger row. */}
+        {ledgerText && <span className={cn('block', NARROW_ONLY, external && 'mt-0.5')}>{ledgerText}</span>}
+        {!external && dateUnder}
+        {actions && <span className={ACTION_UNDER}>{actions}</span>}
       </td>
-      <td className={cn(TD_CLASS, NUM)} data-ph-mask>
-        {external ? money(item.amount) : <span className="sm:hidden">{ledgerMoney}</span>}
+      {/* The row's last cell below 30rem (its action went under the text): flush with the table's edge. */}
+      <td className={cn(TD_CLASS, NUM, '@max-[30rem]:!pr-0')} data-ph-mask>
+        {external ? money(item.amount) : <span className={NARROW_ONLY}>{ledgerMoney}</span>}
       </td>
       <td className={cn(TD_CLASS, DESKTOP_ONLY, DATE, 'pl-6 date-figures')}>{ledgerDate ? formatDate(ledgerDate) : ''}</td>
       <td className={cn(TD_CLASS, DESKTOP_ONLY, 'max-w-0')}>{ledgerText}</td>
       <td className={cn(TD_CLASS, DESKTOP_ONLY, NUM)} data-ph-mask>
         {ledgerMoney}
       </td>
-      <td className={cn(TD_CLASS, '!pr-0 text-right')}>
-        <span className="inline-flex items-center justify-end gap-2">
-          {primary}
-          {menu.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn('text-muted-foreground hover:text-foreground data-[state=open]:opacity-100', HOVER_REVEAL_CLASS)}
-                  aria-label={t('v2_more')}
-                  disabled={anyBusy}
-                >
-                  <EllipsisHorizontalIcon className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {menu.map((m) => (
-                  <DropdownMenuItem key={m.key} onSelect={m.onSelect}>
-                    {m.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </span>
+      <td className={cn(TD_CLASS, ACTION_CELL, '!pr-0 text-right')}>
+        <span className="inline-flex items-center justify-end gap-2">{actions}</span>
       </td>
     </tr>
   )

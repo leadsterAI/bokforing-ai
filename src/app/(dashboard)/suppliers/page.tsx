@@ -250,7 +250,7 @@ export default function SuppliersPage() {
                         <span className="flex min-w-0 items-baseline gap-2">
                           <Link
                             href={`/suppliers/${supplier.id}`}
-                            className="min-w-0 truncate hover:underline"
+                            className="min-w-0 line-clamp-1 hover:underline"
                             title={supplier.name}
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -269,8 +269,10 @@ export default function SuppliersPage() {
                       {/* 220px below xl, where Namn needs the room; from xl the
                           column fits a normal address (a 30-character one
                           was cut at 1440px while Namn stood mostly empty). */}
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] truncate text-muted-foreground md:table-cell xl:max-w-[320px]')} title={supplier.email || undefined}>
-                        {supplier.email || ''}
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell xl:max-w-[320px]')} title={supplier.email || undefined}>
+                        {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
+                            not break-all: the address keeps its full width when the column has room. */}
+                        <span className="line-clamp-1 [overflow-wrap:break-word]">{supplier.email || ''}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
                         {formatOrgNumberDisplay(supplier.org_number)}

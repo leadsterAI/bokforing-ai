@@ -259,7 +259,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                         <button
                           type="button"
                           onClick={() => (row.kind === 'skattekonto' ? openSkattekonto(row.skattekontoId) : openMatcher(row))}
-                          className="min-w-0 truncate text-left text-strong after:absolute after:inset-0"
+                          className="min-w-0 line-clamp-1 text-left text-strong after:absolute after:inset-0"
                           data-ph-mask=""
                         >
                           {row.name || t('unnamed')}
@@ -267,7 +267,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                       ) : (
                         <Link
                           href={hrefOf(row)}
-                          className="min-w-0 truncate text-strong after:absolute after:inset-0"
+                          className="min-w-0 line-clamp-1 text-strong after:absolute after:inset-0"
                           data-ph-mask=""
                         >
                           {row.name || t('unnamed')}

@@ -383,7 +383,7 @@ function CustomersPageInner() {
                         <span className="flex min-w-0 items-baseline gap-2">
                           <Link
                             href={`/customers/${customer.id}`}
-                            className="min-w-0 truncate hover:underline"
+                            className="min-w-0 line-clamp-1 hover:underline"
                             title={customer.name}
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -399,8 +399,10 @@ function CustomersPageInner() {
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
                         {identifier || ''}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] truncate text-muted-foreground md:table-cell')} title={customer.email || undefined}>
-                        {customer.email || ''}
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell')} title={customer.email || undefined}>
+                        {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
+                            not break-all: the address keeps its full width when the column has room. */}
+                        <span className="line-clamp-1 [overflow-wrap:break-word]">{customer.email || ''}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground sm:table-cell')}>
                         {customer.city || ''}

@@ -749,7 +749,7 @@ export function StepItems({
                   <Link
                     href={item.href}
                     className={cn(
-                      'min-w-0 truncate text-strong after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring/70',
+                      'min-w-0 line-clamp-1 text-strong after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring/70',
                       // On a phone the name gives way before the sentence beside it does.
                       item.booked && 'max-sm:min-w-10 max-sm:shrink-[99]',
                     )}
@@ -757,7 +757,7 @@ export function StepItems({
                     {item.name || (item.door ? tInkorg('row_unknown') : t('step_item_unnamed'))}
                   </Link>
                   {item.booked && (
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
+                    <span className="min-w-0 text-xs text-muted-foreground">
                       {tDeadlines(item.booked.kind === 'agi' ? 'booked_agi' : 'booked_vat', { date: formatDate(item.booked.booked_on) })}
                     </span>
                   )}

@@ -9,6 +9,9 @@ import { useKept } from '../keepState'
 // ---------------------------------------------------------------------------
 
 const OUR_MONTHLY = 199
+// Peppol needs an access point that is not set up here yet: the calculator then says so and counts
+// nothing for it. Set true when e-invoices run, and the add-on is priced as on /priser.
+const PEPPOL_HERE = false
 const PEPPOL_ADDON = 49
 const PEPPOL_INCLUDED = 10
 const PEPPOL_EACH = 2
@@ -31,8 +34,9 @@ type Inputs = {
   tx: number
 }
 
-type Line = { label: string; detail: string; amount: number; yearly?: boolean }
-type CapState = 'ingar' | 'tillagg' | 'partner' | 'ejpub'
+// notHere: what the line names, in a sentence, when it is a service that is not here yet (lib/launch in the app).
+type Line = { label: string; detail: string; amount: number; yearly?: boolean; notHere?: string }
+type CapState = 'ingar' | 'tillagg' | 'partner' | 'ejpub' | 'intehar'
 type CapKey = 'users' | 'arsredovisning' | 'inlamning' | 'skatteverket' | 'api'
 
 const CAP_NAMES: Record<CapKey, string> = {
@@ -78,7 +82,7 @@ const SYSTEMS: System[] = [
     id: 'us',
     name: BRAND.name,
     us: true,
-    model: 'Samma pris för hela bolaget. Peppol för e-faktura kostar extra.',
+    model: 'Samma pris för hela bolaget. E-faktura via Peppol finns inte här än.',
     users: 'Hur många användare som helst, utan extra kostnad.',
     flat: true,
     source: '/priser',
@@ -86,14 +90,17 @@ const SYSTEMS: System[] = [
     read: '2026-12-10',
     vat: 'Priserna är utan moms.',
     notCounted: [],
-    caps: { users: 'ingar', arsredovisning: 'ingar', inlamning: 'ingar', skatteverket: 'ingar', api: 'ingar' },
+    // The filing to Bolagsverket and the Skatteverket connection need outside services that are not set up here yet.
+    caps: { users: 'ingar', arsredovisning: 'ingar', inlamning: 'intehar', skatteverket: 'intehar', api: 'ingar' },
     lines: (i) => {
       const out: Line[] = [{ label: 'Auto', detail: 'per bolag vid årsbetalning, alla användare ingår', amount: OUR_MONTHLY }]
       if (i.yearEnd) out.push({ label: 'Årsredovisning', detail: 'K2 och K3, ingår', amount: 0, yearly: true })
-      if (i.skatteverket) out.push({ label: 'Skatteverket', detail: 'moms, AGI och skattekonto, ingår', amount: 0 })
-      if (i.stripe) out.push({ label: 'Stripe', detail: 'kortbetalning på fakturan, ingår', amount: 0 })
+      if (i.skatteverket) out.push({ label: 'Skatteverket', detail: 'kopplingen finns inte här än', amount: 0, notHere: CAP_NAMES.skatteverket })
+      if (i.stripe) out.push({ label: 'Stripe', detail: 'kopplingen finns inte här än', amount: 0, notHere: 'Stripe' })
       if (i.api) out.push({ label: 'API och webhooks', detail: 'och MCP-servern, ingår', amount: 0 })
-      if (i.inbound > 0 || i.outbound > 0) {
+      if ((i.inbound > 0 || i.outbound > 0) && !PEPPOL_HERE) {
+        out.push({ label: 'E-faktura via Peppol', detail: 'finns inte här än', amount: 0, notHere: 'e-faktura via Peppol' })
+      } else if (i.inbound > 0 || i.outbound > 0) {
         out.push({ label: 'E-faktura via Peppol', detail: `tillägg, ${PEPPOL_INCLUDED} skickade i månaden ingår`, amount: PEPPOL_ADDON })
         const extra = Math.max(0, i.outbound - PEPPOL_INCLUDED)
         if (extra > 0) out.push({ label: 'Skickade e-fakturor', detail: `${PEPPOL_EACH} kr × ${extra}`, amount: extra * PEPPOL_EACH })
@@ -297,6 +304,8 @@ const yearlyOf = (s: System, i: Inputs) => s.lines(i).reduce((a, l) => a + (l.ye
 function fmt(n: number) {
   return num(n)
 }
+// A Swedish list: "a, b och c".
+const svList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} och ${xs[xs.length - 1]}`)
 
 // ---------------------------------------------------------------------------
 // Small building blocks
@@ -885,6 +894,12 @@ function Calculator() {
                             .join(', ') || 'inget av det vi jämför'}
                           .
                         </p>
+                        {(Object.keys(CAP_NAMES) as CapKey[]).some((c) => s.caps[c] === 'intehar') && (
+                          <p>
+                            <span className="text-ink-2">Finns inte här än:</span>{' '}
+                            {svList((Object.keys(CAP_NAMES) as CapKey[]).filter((c) => s.caps[c] === 'intehar').map((c) => CAP_NAMES[c]))}.
+                          </p>
+                        )}
                         {s.notCounted.length > 0 && (
                           <p>
                             <span className="text-ink-2">Inte med i summan:</span> {s.notCounted.join('. ')}.
@@ -903,7 +918,7 @@ function Calculator() {
   )
 }
 
-type Row = { s: System; monthly: number; annual: number; year: number }
+type Row = { s: System; monthly: number; annual: number; year: number; lines: Line[] }
 
 function Recommendation({ rows }: { rows: Row[] }) {
   const best = rows[0]
@@ -914,6 +929,10 @@ function Recommendation({ rows }: { rows: Row[] }) {
   const theyHaveMore = keys.filter(
     (c) => ours.s.caps[c] !== 'ingar' && rows.some((r) => !r.s.us && r.s.caps[c] !== 'ejpub' && r.s.caps[c] !== 'tillagg'),
   )
+  // What the person chose that is not here yet, beyond the parts compared above (Stripe, Peppol): said
+  // once, so "billigast" is never read as having them.
+  const named = new Set(theyHaveMore.map((c) => CAP_NAMES[c]))
+  const chosenNotHere = ours.lines.flatMap((l) => (l.notHere && !named.has(l.notHere) ? [l.notHere] : []))
   const diff = Math.round(ours.year - best.year)
   return (
     <div className="mt-10 rounded-2xl border border-line bg-[#fbfaf8] p-6 sm:p-8">
@@ -934,7 +953,13 @@ function Recommendation({ rows }: { rows: Row[] }) {
       )}
       {theyHaveMore.length > 0 && (
         <p className="mt-3 max-w-[62ch] text-[15.5px] leading-[1.6] text-ink-2">
-          Åt andra hållet har de valda systemen {theyHaveMore.map((c) => CAP_NAMES[c]).join(', ')}, och det har inte vi.
+          Åt andra hållet har de valda systemen {svList(theyHaveMore.map((c) => CAP_NAMES[c]))}, och det{' '}
+          {theyHaveMore.every((c) => ours.s.caps[c] === 'intehar') ? 'finns inte här än' : 'har inte vi'}.
+        </p>
+      )}
+      {chosenNotHere.length > 0 && (
+        <p className="mt-3 max-w-[62ch] text-[15.5px] leading-[1.6] text-ink-2">
+          {(([h, ...t]) => h.toUpperCase() + t.join(''))(svList(chosenNotHere))}, som ni valde, finns inte här än och är inte med i vår summa.
         </p>
       )}
     </div>
@@ -970,7 +995,7 @@ const HIDDEN_COSTS = [
   },
   {
     t: 'Årsredovisningen kostar extra',
-    d: 'Bokio och SpeedLedger skickar dig till Årsredovisning Online, 1795 kr. Spiris tar 1896 kr om året, Lundify 990 kr. Fortnox tar 1799 kr för Årsredovisning Enkel, eller 399 kr per person och månad för Bokslut & Skatt. Hos oss ingår den, och att lämna in den digitalt till Bolagsverket är gratis.',
+    d: 'Bokio och SpeedLedger skickar dig till Årsredovisning Online, 1795 kr. Spiris tar 1896 kr om året, Lundify 990 kr. Fortnox tar 1799 kr för Årsredovisning Enkel, eller 399 kr per person och månad för Bokslut & Skatt. Hos oss ingår den. Inlämningen till Bolagsverket finns inte här än, så den skickas in på papper.',
   },
 ]
 

@@ -2713,6 +2713,7 @@ async function commitMarkInvoicePaid(
           companyId,
           invoice: {
             invoice_number: invoice.invoice_number,
+            invoice_date: invoice.invoice_date ?? null,
             customer_name: customerName,
             currency: invoice.currency ?? null,
             total: invoice.total ?? null,
@@ -3605,7 +3606,10 @@ async function commitBulkSendInvoices(
         // Issued already: its verifikat posted, or numbered and marked sent
         // with no verifikat at issue (kontantmetoden) and the draft not
         // restorable. Its row says so even when a switch came after.
-        const issued = !!journalEntryId || sent.errorCode === 'INVOICE_SEND_ISSUED_NOT_DELIVERED'
+        const issued =
+          !!journalEntryId ||
+          sent.errorCode === 'INVOICE_SEND_ISSUED_NOT_DELIVERED' ||
+          sent.errorCode === 'INVOICE_MARK_SENT_BOOKING_UNREAD'
         const switched = await companySwitched(sent)
         if (switched && !issued) {
           stoppedAt = index

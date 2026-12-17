@@ -565,6 +565,8 @@ const RECEIPTS_AND_DOCUMENTS: PackageDoors = {
     'POST /api/inkorg/items/:id/return',
     'POST /api/inkorg/items/:id/handled',
     'DELETE /api/extensions/ext/mail/connections',
+    'POST /api/extensions/ext/whatsapp-inbox/company-link/revoke',
+    'POST /api/extensions/ext/whatsapp-inbox/company-link/start',
     'POST /api/extensions/ext/whatsapp-inbox/link/default-company',
     'POST /api/extensions/ext/whatsapp-inbox/link/questions',
     'POST /api/extensions/ext/whatsapp-inbox/link/revoke',
@@ -606,6 +608,9 @@ const RECEIPTS_AND_DOCUMENTS: PackageDoors = {
 const EXPENSES: PackageDoors = {
   start: [
     'POST /api/expense-claims',
+    // A login for a person who is not employed and only reports expenses: offered while Utlägg is on.
+    'POST /api/expense-claims/submitters',
+    'POST /api/expense-claims/submitters/:id',
     'POST /api/mileage/trips',
     'op:expense-claims.create',
     'op:mileage-trips.create',
@@ -618,6 +623,8 @@ const EXPENSES: PackageDoors = {
     'POST /api/expense-claims/:id/attest',
     // The decision on an expense an employee already reported: approving registers its claim.
     'POST /api/expense-claims/employee-reports/:id/decision',
+    // Ending such a login.
+    'DELETE /api/expense-claims/submitters/:id',
     'POST /api/expense-claims/payouts',
     'POST /api/expense-claims/suggest-template',
     'POST /api/mileage/book',

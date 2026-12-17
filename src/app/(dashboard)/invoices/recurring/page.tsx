@@ -8,10 +8,11 @@ import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/info-tooltip'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import {
   DestructiveConfirmDialog,
@@ -23,6 +24,7 @@ import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { formatDate } from '@/lib/utils'
 import {
   ArrowPathRoundedSquareIcon,
+  EllipsisHorizontalIcon,
   ExclamationTriangleIcon,
   LockClosedIcon,
   PlusIcon,
@@ -300,17 +302,22 @@ export default function RecurringInvoicesPage() {
           </Button>
         </div>
       ) : (
-        <div className="-mx-2 overflow-x-auto">
+        // Columns by the list's own width, not the window's: beside both menus
+        // a 985 px window leaves it ~587 px, a phone ~360.
+        <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('th_name')}</th>
                 <th className={TH_CLASS}>{t('th_customer')}</th>
-                <th className={TH_CLASS}>{t('th_day')}</th>
+                <th className={`${TH_CLASS} hidden @[28rem]:table-cell`}>{t('th_day')}</th>
                 <th className={TH_CLASS}>{t('th_next_run')}</th>
-                <th className={TH_CLASS}>{t('th_status')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('th_generated')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('th_actions')}</th>
+                {/* Under 23rem (a 360 px phone) a paused schedule says so under its name instead. */}
+                <th className={`${TH_CLASS} hidden @[23rem]:table-cell`}>{t('th_status')}</th>
+                <th className={`${TH_CLASS} hidden text-right @[34rem]:table-cell`}>{t('th_generated')}</th>
+                <th className={`${TH_CLASS} w-10`}>
+                  <span className="sr-only">{t('th_actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="stagger-enter">
@@ -330,7 +337,7 @@ export default function RecurringInvoicesPage() {
                       {canWrite ? (
                         <button
                           type="button"
-                          className="hover:underline underline-offset-4"
+                          className="text-left hover:underline underline-offset-4"
                           onClick={(e) => {
                             e.stopPropagation()
                             openEdit(s.id)
@@ -363,6 +370,9 @@ export default function RecurringInvoicesPage() {
                         </Tooltip>
                       )}
                     </div>
+                    {s.status !== 'active' && (
+                      <Badge variant="outline" className="mt-1 font-normal @[23rem]:hidden">{t('status_paused')}</Badge>
+                    )}
                     {s.one_off_items && s.one_off_items.length > 0 && (
                       <div className="mt-0.5 text-xs font-normal text-muted-foreground" data-ph-mask="">
                         {t('one_off_lines', { lines: s.one_off_items.map((line) => line.description).filter(Boolean).join(', ') })}
@@ -372,13 +382,16 @@ export default function RecurringInvoicesPage() {
                   <td className={`${TD_CLASS} text-muted-foreground`}>
                     {s.customer?.name ?? '-'}
                   </td>
-                  <td className={`${TD_CLASS} tabular-nums`}>
+                  {/* "1 · kl 08:00" stays one piece (a line ending in "·" read as cut). */}
+                  <td className={`${TD_CLASS} hidden whitespace-nowrap tabular-nums @[28rem]:table-cell`}>
                     {s.day_of_month}
                     <span className="text-muted-foreground">
                       {' · '}
-                      {t('send_time', {
-                        time: `${String(s.send_hour ?? 8).padStart(2, '0')}:00`,
-                      })}
+                      <span>
+                        {t('send_time', {
+                          time: `${String(s.send_hour ?? 8).padStart(2, '0')}:00`,
+                        })}
+                      </span>
                       {/* Monthly is the norm; only a deviating cadence is
                           worth a label (chips-mark-exceptions convention). */}
                       {(s.interval_months ?? 1) > 1 && (
@@ -395,48 +408,46 @@ export default function RecurringInvoicesPage() {
                       )}
                     </span>
                   </td>
-                  <td className={`${TD_CLASS} tabular-nums`}>{formatDate(s.next_run_date)}</td>
-                  <td className={TD_CLASS}>
+                  <td className={`${TD_CLASS} whitespace-nowrap tabular-nums`}>{formatDate(s.next_run_date)}</td>
+                  <td className={`${TD_CLASS} hidden @[23rem]:table-cell`}>
                     {s.status === 'active' ? (
                       <span className="text-xs text-muted-foreground">{t('status_active')}</span>
                     ) : (
                       <Badge variant="outline" className="font-normal">{t('status_paused')}</Badge>
                     )}
                   </td>
-                  <td className={`${TD_CLASS} tabular-nums text-right`}>
+                  <td className={`${TD_CLASS} hidden tabular-nums text-right @[34rem]:table-cell`}>
                     {s.generated_count}
                   </td>
-                  <td className={`${TD_CLASS} text-right`}>
+                  {/* The row's actions in one quiet menu, as Kundorder's rows: the
+                      three words side by side took 224 px and pushed the list
+                      past its box beside both menus and on a phone. */}
+                  <td className={`${TD_CLASS} w-10 py-[9px] text-right`} onClick={(e) => e.stopPropagation()}>
                     {canWrite && (
-                      <div
-                        className="flex justify-end gap-4 whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
-                          disabled={runningId !== null}
-                          onClick={() => runNow(s)}
-                        >
-                          {t('run_now')}
-                        </button>
-                        <button
-                          type="button"
-                          className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
-                          disabled={togglingId !== null}
-                          onClick={() => togglePause(s)}
-                        >
-                          {s.status === 'active' ? t('pause') : t('resume')}
-                        </button>
-                        <button
-                          type="button"
-                          className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
-                          disabled={deletingId !== null}
-                          onClick={() => deleteSchedule(s)}
-                        >
-                          {t('delete')}
-                        </button>
-                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className={cn('shrink-0', HOVER_REVEAL_CLASS, 'data-[state=open]:opacity-100')}
+                            aria-label={`${tCommon('more_options')}: ${s.name}`}
+                          >
+                            <EllipsisHorizontalIcon className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem disabled={runningId !== null} onSelect={() => runNow(s)}>
+                            {t('run_now')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={togglingId !== null} onSelect={() => togglePause(s)}>
+                            {s.status === 'active' ? t('pause') : t('resume')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={deletingId !== null} onSelect={() => deleteSchedule(s)}>
+                            {t('delete')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </td>
                 </tr>

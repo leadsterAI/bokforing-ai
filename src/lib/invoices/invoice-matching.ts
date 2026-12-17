@@ -32,6 +32,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { chunk } from '@/lib/utils'
+import { roundOre } from '@/lib/money'
 import { ID_READ_CHUNK } from '@/lib/reconciliation/limits'
 import { normalizeCurrencyCode, invoiceAmountSek } from './duplicate-guard-currency'
 import { descriptionMentionsReference } from '@/lib/invariants/reference-number'
@@ -285,6 +286,17 @@ function comparableAmount(
   // Same currency: raw magnitudes, no rate needed. The only path a SEK-only
   // company ever takes.
   if (invoiceCurrency === transactionCurrency) return invoiceAmount
+
+  // Paid in the invoice's own currency to an account in another (an
+  // international payment the bank converted): the bank's instructed amount
+  // says what the payer sent, so the invoice is converted at the bank's rate
+  // for this very row. A payment of what is left lines up to the öre however
+  // far the rate moved since the invoice date (the stored SEK conversion and
+  // its 1 % band missed a dollar invoice paid two weeks later).
+  const instructedCurrency = transaction.instructed_currency?.toUpperCase() ?? null
+  if (transaction.instructed_amount && instructedCurrency === invoiceCurrency) {
+    return roundOre((invoiceAmount * Math.abs(transaction.amount)) / Math.abs(transaction.instructed_amount))
+  }
 
   // Cross-currency: only a SEK bank row is comparable, and only against the
   // invoice's stored SEK conversion.

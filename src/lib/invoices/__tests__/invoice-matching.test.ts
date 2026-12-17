@@ -865,6 +865,29 @@ describe('matchInvoiceCandidates: unconverted FX exclusions', () => {
     expect(result.unconvertedFxCount).toBe(0)
   })
 
+  it('matches a kronor receipt of a EUR invoice on the bank\'s instructed amount, however far the rate moved', async () => {
+    // 1 000 EUR booked at 12.50 (12 500 kr), paid weeks later as 12 900 kr:
+    // 3.2 % off the stored conversion, past the 1 % band, but the bank says
+    // the payer sent exactly 1 000 EUR.
+    const supabase = enqueueSingleInvoice({
+      ...makeInvoice({ total: 1000, remaining_amount: 1000, status: 'sent', currency: 'EUR', total_sek: 12500, exchange_rate: 12.5 }),
+      customer: makeCustomer({ name: 'Different' }),
+    })
+    const tx = makeTransaction({
+      amount: 12900,
+      currency: 'SEK',
+      instructed_amount: 1000,
+      instructed_currency: 'EUR',
+      description: 'Unrelated',
+      merchant_name: null,
+      reference: null,
+    })
+    const result = await candidatesFor(supabase, tx)
+
+    expect(result.matches).toHaveLength(1)
+    expect(result.matches[0].confidence).toBe(0.80)
+  })
+
   it('excludes a EUR invoice with no SEK conversion AND reports it', async () => {
     const supabase = enqueueSingleInvoice({
       ...makeInvoice({

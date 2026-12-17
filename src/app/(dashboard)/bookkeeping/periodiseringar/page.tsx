@@ -10,7 +10,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { CalendarDaysIcon, PlusIcon } from '@/components/icons'
+import { ArrowUturnLeftIcon, CalendarDaysIcon, CheckCircleIcon, EllipsisHorizontalIcon, PencilSquareIcon, PlusIcon } from '@/components/icons'
 import { PageHeader } from '@/components/ui/page-header'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { AttnLine } from '@/components/ui/attn-line'
@@ -20,6 +20,8 @@ import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, RowFoldout } from '@/components/ui/dry-table'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
@@ -287,17 +289,23 @@ export default function AccrualSchedulesPage() {
         />
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto" role="region" aria-label={tNav('periodiseringar')}>
+          {/* Columns by the table's own width (@container): beside both menus
+              at 985 px seven columns and a 224 px column of hover-only links
+              ran past the box (Totalt cut, Kvar, Status and the actions out of
+              view). The actions are one "…" menu; below 48rem the accounts,
+              below 34rem the period too, go under the description, and
+              Totalt leaves for Kvar. */}
+          <div className="@container -mx-2 overflow-x-auto" role="region" aria-label={tNav('periodiseringar')}>
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={TH_CLASS}>{t('col_description')}</th>
-                  <th className={TH_CLASS}>{t('col_account')}</th>
-                  <th className={TH_CLASS}>{t('col_period')}</th>
-                  <th className={cn(TH_CLASS, 'text-right')}>{t('col_total')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @min-[48rem]:table-cell')}>{t('col_account')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @min-[34rem]:table-cell')}>{t('col_period')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @min-[34rem]:table-cell')}>{t('col_total')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('col_remaining')}</th>
                   <th className={TH_CLASS}>{t('col_status')}</th>
-                  <th className={cn(TH_CLASS, 'w-56')} />
+                  <th className={cn(TH_CLASS, 'w-10')} />
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -322,20 +330,29 @@ export default function AccrualSchedulesPage() {
                         {/* One line per row (convention 4): the source
                             invoice link lives in the foldout below. */}
                         <td className={cn(TD_CLASS, 'max-w-[320px]')}>
-                          <span className="block truncate" title={schedule.description ?? ''}>
+                          <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)}>
                             {schedule.description || '-'}
                           </span>
+                          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground @min-[48rem]:hidden">
+                            {schedule.balance_account} → {schedule.target_account}
+                          </span>
+                          <span className="block text-xs date-figures text-muted-foreground @min-[34rem]:hidden">
+                            {t('period_range', {
+                              from: formatDate(schedule.period_start),
+                              to: formatDate(schedule.period_end),
+                            })}
+                          </span>
                         </td>
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[48rem]:table-cell')}>
                           {schedule.balance_account} → {schedule.target_account}
                         </td>
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures text-muted-foreground')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @min-[34rem]:table-cell')}>
                           {t('period_range', {
                             from: formatDate(schedule.period_start),
                             to: formatDate(schedule.period_end),
                           })}
                         </td>
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @min-[34rem]:table-cell')}>
                           {formatRowAmount(schedule.total_amount)}
                         </td>
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
@@ -352,43 +369,46 @@ export default function AccrualSchedulesPage() {
                             </span>
                           )}
                         </td>
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>
-                          {canWrite && canReplanSchedule(schedule) && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setReplanTarget(schedule)
-                              }}
-                              className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, 'mr-4')}
-                            >
-                              {tAccruals('replan_action')}
-                            </button>
-                          )}
-                          {canWrite && schedule.status === 'active' && remaining > 0 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setDissolveTarget(schedule)
-                              }}
-                              className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
-                            >
-                              {t('dissolve_now')}
-                            </button>
-                          )}
-                          {canWrite && schedule.source_kind === 'manual' && schedule.status !== 'cancelled' && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setCancelTarget(schedule)
-                              }}
-                              className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, 'ml-4')}
-                            >
-                              {tAccruals('cancel_action')}
-                            </button>
-                          )}
+                        <td className={cn(TD_CLASS, 'py-2 text-right')}>
+                          {canWrite &&
+                            (canReplanSchedule(schedule) ||
+                              (schedule.status === 'active' && remaining > 0) ||
+                              (schedule.source_kind === 'manual' && schedule.status !== 'cancelled')) && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className={cn(HOVER_REVEAL_CLASS, 'data-[state=open]:opacity-100')}
+                                    aria-label={`${tCommon('more_options')}: ${schedule.description || t('col_description')}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <EllipsisHorizontalIcon className="h-4 w-4 text-muted-foreground" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                  {canReplanSchedule(schedule) && (
+                                    <DropdownMenuItem onSelect={() => setReplanTarget(schedule)}>
+                                      <PencilSquareIcon className="h-4 w-4" />
+                                      {tAccruals('replan_action')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {schedule.status === 'active' && remaining > 0 && (
+                                    <DropdownMenuItem onSelect={() => setDissolveTarget(schedule)}>
+                                      <CheckCircleIcon className="h-4 w-4" />
+                                      {t('dissolve_now')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {schedule.source_kind === 'manual' && schedule.status !== 'cancelled' && (
+                                    <DropdownMenuItem onSelect={() => setCancelTarget(schedule)}>
+                                      <ArrowUturnLeftIcon className="h-4 w-4" />
+                                      {tAccruals('cancel_action')}
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
                         </td>
                       </tr>
                       {isOpen && (

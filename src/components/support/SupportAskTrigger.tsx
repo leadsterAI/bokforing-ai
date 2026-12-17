@@ -6,8 +6,7 @@ import { useFabHidden } from '@/components/agent/use-fab-hidden'
 import { QuestionMarkCircleIcon, XMarkIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { AGENT_FAB_PROPS, FAB_ABOVE_BOTTOM_BAR_CLASS } from '@/components/ui/fab-clearance'
-import { isAnalyticsEnabled } from '@/lib/analytics/enabled'
-import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useSupportClosed } from '@/lib/launch/use-support-closed'
 
 /**
  * The floating button that opens the support panel (SupportDock.tsx), for
@@ -46,11 +45,9 @@ export function SupportAskTrigger({
     'support',
   )
 
-  // Nothing behind the button on this installation (lib/launch): no AI provider for the support
-  // assistant, no mail for the form and no PostHog for the ticket chat, so the panel could only say
-  // "Supporten i appen finns inte här än". A note does not fit on the button: it is left out.
-  const launch = useLaunchAvailability()
-  const nothingBehind = launch?.documentReading === false && launch?.mail === false && !isAnalyticsEnabled()
+  // Nothing behind the button on this installation (lib/launch/use-support-closed.ts): the panel could
+  // only say "Supporten i appen finns inte här än". A note does not fit on the button: it is left out.
+  const nothingBehind = useSupportClosed()
 
   const segments = pathname?.split('/').filter(Boolean) ?? []
   const onEditor = segments[0] === 'bookkeeping' && Boolean(segments[1]) && segments[1] !== 'year-end' && segments[1] !== 'new'

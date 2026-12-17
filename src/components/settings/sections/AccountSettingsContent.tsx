@@ -37,6 +37,7 @@ import { usePalette } from '@/components/providers/PaletteProvider'
 import { useAssistantChatEnabled, useCompanyOptional } from '@/contexts/CompanyContext'
 import type { Palette } from '@/lib/theme/palettes'
 import { asciiEmail, displayEmail } from '@/lib/email/display'
+import { useSupportClosed } from '@/lib/launch/use-support-closed'
 
 export function AccountSettingsContent() {
   const router = useRouter()
@@ -49,7 +50,9 @@ export function AccountSettingsContent() {
   // Without the built-in chat the corner holds the support's button, where
   // the company has the support assistant (the dashboard layout's rule).
   const companyContext = useCompanyOptional()
-  const supportButton = !assistantChatEnabled && companyContext?.supportAssistant === true
+  // The support button's switch goes with the button: none while nothing is behind it here.
+  const supportClosed = useSupportClosed()
+  const supportButton = !assistantChatEnabled && companyContext?.supportAssistant === true && !supportClosed
   const { toast } = useToast()
   const activeLocale = useLocale() as Locale
   const tCommon = useTranslations('common')

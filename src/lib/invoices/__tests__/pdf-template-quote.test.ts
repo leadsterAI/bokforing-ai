@@ -106,7 +106,7 @@ describe('quote PDF (sv)', () => {
   it('still renders the VAT lines like a proforma', () => {
     const text = renderText(quote())
 
-    expect(text).toContain('Moms 25%')
+    expect(text).toContain('Moms 25\u00a0%')
     expect(text).toContain('2\u00a0500,00 SEK')
     expect(text).toContain('12\u00a0500,00 SEK')
   })

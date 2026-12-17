@@ -165,7 +165,7 @@ describe('incl-VAT columns for a private person', () => {
     const table = lineTable(renderText({ items: [sofa, book] })).split('\n')
     const from = table.indexOf('Presentkort')
     // Description, quantity, unit, à-pris, moms, belopp, then the two incl-VAT figures.
-    expect(table.slice(from)).toEqual(['Presentkort', '1', ' ', 'st', '500,00', '0', '%', '500,00', '500,00', '500,00'])
+    expect(table.slice(from)).toEqual(['Presentkort', '1', ' ', 'st', '500,00', '0', '\u00a0%', '500,00', '500,00', '500,00'])
   })
 
   it('names the columns in English on an English-language document', () => {
@@ -426,13 +426,13 @@ describe('a business customer\'s line table, laid out', () => {
       { text: 'Rabatt 10 %', top: 30.35, left: 96.13, right: 305.75 },
       { text: '1 st', top: 19.45, left: 313.75, right: 373 },
       { text: amount('3 824,00'), top: 19.45, left: 373, right: 441.35 },
-      { text: '25%', top: 19.45, left: 441.35, right: 482.37 },
+      { text: '25\u00a0%', top: 19.45, left: 441.35, right: 482.37 },
       { text: amount('3 441,60'), top: 19.45, left: 482.37, right: 555.28 },
       { text: ' ', top: 49.1, left: 40, right: 96.13 },
       { text: 'Bok om möbler', top: 49.1, left: 96.13, right: 305.75 },
       { text: '1 st', top: 49.1, left: 313.75, right: 373 },
       { text: '300,00', top: 49.1, left: 373, right: 441.35 },
-      { text: '6%', top: 49.1, left: 441.35, right: 482.37 },
+      { text: '6\u00a0%', top: 49.1, left: 441.35, right: 482.37 },
       { text: '300,00', top: 49.1, left: 482.37, right: 555.28 },
     ])
   })

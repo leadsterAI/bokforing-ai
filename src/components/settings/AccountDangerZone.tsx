@@ -31,6 +31,7 @@ import {
   SettingsRowNote,
 } from '@/components/settings/SettingsRows'
 import { ACCOUNT_DELETION_HASH } from '@/lib/company/no-company-routes'
+import { displayEmail, sameEmail } from '@/lib/email/display'
 
 export function AccountDangerZone() {
   const t = useTranslations('settings_account_danger')
@@ -119,7 +120,7 @@ export function AccountDangerZone() {
 
   async function handleDelete() {
     if (!email) return
-    if (confirmText.trim().toLowerCase() !== email.toLowerCase()) return
+    if (!sameEmail(confirmText, email)) return
 
     setIsDeleting(true)
     setError(null)
@@ -280,7 +281,7 @@ export function AccountDangerZone() {
             {/* data-ph-mask: the label interpolates the user's email */}
             <Label data-ph-mask="" htmlFor="delete-confirm">
               {t.rich('confirm_label', {
-                email: email ?? '',
+                email: displayEmail(email) ?? '',
                 strong: (chunks) => <strong>{chunks}</strong>,
               })}
             </Label>
@@ -289,7 +290,7 @@ export function AccountDangerZone() {
               type="email"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={email ?? ''}
+              placeholder={displayEmail(email) ?? ''}
               autoComplete="off"
               // ph-no-capture: the placeholder is the user's email, and
               // replay masking covers values, not attributes.
@@ -312,10 +313,7 @@ export function AccountDangerZone() {
             <Button
               variant="destructive"
               onClick={handleDelete}
-              disabled={
-                !email ||
-                confirmText.trim().toLowerCase() !== email.toLowerCase()
-              }
+              disabled={!email || !sameEmail(confirmText, email)}
               loading={isDeleting}
             >
               {isDeleting ? t('deleting') : t('delete_confirm_button')}

@@ -77,8 +77,9 @@ export const PDF_LABELS = {
     discountLine: (percent: number) => `Rabatt ${percent} %`,
     // Totals
     subtotal: 'Delsumma:',
-    net: (rate: number) => `Netto ${rate}%:`,
-    vatRow: (rate: number) => `Moms ${rate}%:`,
+    // Swedish writes a space before %, kept with the number (as the amounts' no-break spaces).
+    net: (rate: number) => `Netto ${rate}\u00a0%:`,
+    vatRow: (rate: number) => `Moms ${rate}\u00a0%:`,
     rounding: 'Öresavrundning:',
     deductionRow: 'Skattereduktion ROT/RUT:',
     deductionInfoHeading: 'Underlag för skattereduktion',

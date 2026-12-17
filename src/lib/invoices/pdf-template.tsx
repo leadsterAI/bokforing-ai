@@ -1016,7 +1016,7 @@ export function InvoicePDF({ invoice, customer, items, company, originalInvoiceN
                   <Text style={styles.colPrice}>{printsAmountOnly(item, docType) ? ' ' : formatPdfAmount(item.unit_price, lang)}</Text>
                 )}
                 {!isDeliveryNote && showVatColumn && (
-                  <Text style={styles.colVat}>{item.vat_rate ?? 0}%</Text>
+                  <Text style={styles.colVat}>{item.vat_rate ?? 0}{lang === 'sv' ? '\u00a0%' : '%'}</Text>
                 )}
                 {!isDeliveryNote && (
                   <Text style={styles.colTotal}>{formatPdfAmount(item.line_total, lang)}</Text>

@@ -1390,6 +1390,14 @@ input[type="number"] {
     min-width: 0;
     overflow: hidden;
   }
+  /* The "?" beside the title answers a 44px tap (its ::after); the clip
+     cut that to the title's 20px line. Room above and below that takes no
+     space keeps the whole tap inside the clip. Not on a bare title: the bar
+     reads its height to tell two lines from three. */
+  .page-header > :first-child:not(:last-child):not(.page-header-title) {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
   .page-header > :first-child:not(:last-child) > .flex {
     min-width: 0;
     flex-wrap: nowrap;

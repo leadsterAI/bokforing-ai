@@ -238,7 +238,7 @@ describe('totals block and payment area', () => {
     expect(page1).toContain('Konsulttimmar vecka 8')
     expect(page1).toContain('Avräkningsrad 9')
     expect(page1).toContain('Delsumma')
-    expect(page1).toContain('Moms 25%')
+    expect(page1).toContain('Moms 25 %')
     expect(page1).toContain('Omvänd betalningsskyldighet')
     expect(page1).toContain('Att betala')
     expect(page1).not.toContain(FINE_PRINT)

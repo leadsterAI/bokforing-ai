@@ -107,6 +107,15 @@ export function asciiEmail(email: string): string {
 }
 
 /**
+ * Whether a typed address is the stored one: the same once both are in the
+ * stored (ASCII) form, whatever the case and the spaces around. A person may
+ * type the domain as shown ("bokföring.ai") or as kept ("xn--bokfring-q4a.ai").
+ */
+export function sameEmail(typed: string, stored: string): boolean {
+  return asciiEmail(typed.trim()).toLowerCase() === asciiEmail(stored.trim()).toLowerCase()
+}
+
+/**
  * Every address inside a sentence ("Claude åt test-4@xn--…", a report's
  * actor or detail line) with its domain as typed. Words around it are kept.
  */

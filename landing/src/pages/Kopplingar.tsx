@@ -14,12 +14,12 @@ const BUILT_IN: Row[] = [
     // connection is not here yet, said in the app's words.
     text: 'Kontoutdragen läses in som fil och betalningarna går ut som betalfil. Bankkopplingen finns inte här än.',
     more: '+ många fler banker',
-    items: ['SEB', 'Lunar', 'Swedbank', 'Handelsbanken', 'Nordea', 'Länsförsäkringar', 'Svea Bank', 'Danske Bank', 'Revolut', 'Wise', 'Northmill', 'Sparbankerna'],
+    items: ['SEB', 'Lunar', 'Swedbank', 'Handelsbanken', 'Nordea', 'Länsförsäkringar', 'Svea Bank', 'Danske Bank', 'Revolut', 'Northmill', 'Sparbankerna'],
   },
   {
-    title: 'Försäljning och betalningar',
-    text: 'Försäljningen från Shopify och WooCommerce kommer in av sig själv. Stripe, Zettle och PayPal finns inte här än.',
-    items: ['Stripe', 'Shopify', 'WooCommerce', 'Zettle', 'PayPal'],
+    title: 'Butik och kassa',
+    text: 'Ordrar, utbetalningar och avgifter från Shopify och WooCommerce kommer in i bokföringen. Stripe och Zettle finns inte här än.',
+    items: ['Stripe', 'Shopify', 'WooCommerce', 'Zettle'],
   },
   {
     title: 'Underlag',
@@ -33,20 +33,21 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Agenter',
-    text: 'En och samma huvudbok, via API, MCP eller kommandoraden.',
+    text: 'En och samma huvudbok, via API eller MCP.',
     link: ['Alla AI-assistenter som går att ansluta', '/ai-assistenter'],
     items: ['Claude', 'ChatGPT', 'Gemini', 'Codex', 'Claude Code', 'Er egen agent'],
   },
   {
-    title: 'Säkerhetskopia',
-    text: 'Kopplingen till Google Drive och Dropbox finns inte här än. Till dess laddar ni ner en kopia under Bokföring › Exportera.',
-    items: ['Google Drive', 'Dropbox'],
+    title: 'Säkerhetskopia och kalender',
+    // The calendar feed runs here (Inställningar, a link to subscribe to); the cloud backup does not yet.
+    text: 'Fristerna syns i er egen kalender. Drive och Dropbox finns inte här än, så kopian laddar ni ner under Bokföring › Exportera.',
+    items: ['Google Drive', 'Dropbox', 'Er kalender'],
   },
   {
     title: 'Byta system',
     text: 'Från Bokio och Briox direkt, från andra system via SIE4, med historiken kvar.',
     link: ['Så går bytet från Fortnox till', '/byt/fortnox'],
-    items: ['Fortnox', 'Visma', 'Bokio', 'Björn Lundén', 'Briox', 'SIE4'],
+    items: ['Fortnox', 'Spiris (Visma)', 'Bokio', 'Björn Lundén', 'Briox', 'SIE4'],
   },
 ]
 

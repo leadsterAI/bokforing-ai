@@ -523,6 +523,19 @@ const SPECS = {
     ),
   },
 
+  // A calendar page: the deadlines, subscribed to in one's own calendar.
+  calendar: {
+    bg: grey,
+    fg: ink,
+    fill: 0.68,
+    draw: (c) => (
+      <g {...stroke(c, 1.7)}>
+        <rect x="4.5" y="6" width="15" height="13.5" rx="2" />
+        <path d="M4.5 10.2h15M8.6 4v3.6M15.4 4v3.6M8.6 14.2h2M13.4 14.2h2" />
+      </g>
+    ),
+  },
+
   // Ways to connect, for the assistants page -----------------------------------------
 
   terminal: { bg: grey, fg: ink, fill: 0.66, draw: terminalDraw },
@@ -669,6 +682,8 @@ export const GLYPH_BY_NAME = {
   'Björn Lundén': 'bjornLunden',
   Briox: 'briox',
   Spiris: 'spiris',
+  'Spiris (Visma)': 'spiris',
+  'Er kalender': 'calendar',
   SIE4: 'sie',
 } as const satisfies Record<string, GlyphName>
 

@@ -382,11 +382,11 @@ export function NextStepList({ inkorgV2Enabled, questionsEnabled }: { inkorgV2En
               </Badge>
             )}
             {/* The row's way off the list, at the end of its name on hover; on a phone it is where the row opens. */}
-            <span className="-my-1 ml-auto hidden shrink-0 sm:inline-flex">{clearOf(row)}</span>
+            <span className="-my-1 ml-auto hidden shrink-0 @min-[34rem]:inline-flex">{clearOf(row)}</span>
           </div>
         </td>
         {showPayment && (
-          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')}>
+          <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @3xl:table-cell')}>
             {toBookRow?.kind === 'bank' ? (
               <span className="text-foreground/80">{accountName(toBookRow.cashAccountId) ?? tList('payment_bank')}</span>
             ) : toBookRow?.kind === 'skattekonto' ? (
@@ -396,7 +396,7 @@ export function NextStepList({ inkorgV2Enabled, questionsEnabled }: { inkorgV2En
             ) : null}
           </td>
         )}
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap sm:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[34rem]:table-cell')}>
           {toBookRow &&
             (toBookRow.underlag === 'missing' ? (
               <span className="text-muted-foreground">{tList('underlag_missing')}</span>
@@ -444,15 +444,18 @@ export function NextStepList({ inkorgV2Enabled, questionsEnabled }: { inkorgV2En
       ) : empty ? (
         <EmptyState tone="done" title={t('empty_title')} description={t('empty_description')} />
       ) : (
-        <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
-          {/* On a phone (below sm) the row is Datum, Vad and Belopp, as on Att bokföra. */}
-          <table className="w-full border-collapse text-sm sm:min-w-[720px]">
+        <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
+          {/* By the list's own width, as Att bokföra's other list (ToBookList): beside both menus the page is
+              ~590 px at a 985 px window and ~370 at 768, so the 720 px minimum and Betalning wait for a 48rem
+              table, Underlag and the row's way off the list for 34rem; narrower, the row is Datum, Vad and Belopp,
+              as on a phone. */}
+          <table className="w-full border-collapse text-sm @3xl:min-w-[720px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{tList('col_date')}</th>
                 <th className={cn(TH_CLASS, 'w-full')}>{tList('col_what')}</th>
-                {showPayment && <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{tList('col_payment')}</th>}
-                <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{tList('col_underlag')}</th>
+                {showPayment && <th className={cn(TH_CLASS, 'hidden @3xl:table-cell')}>{tList('col_payment')}</th>}
+                <th className={cn(TH_CLASS, 'hidden @min-[34rem]:table-cell')}>{tList('col_underlag')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{tList('col_amount')}</th>
                 <th className={cn(TH_CLASS, 'w-8')} aria-hidden="true" />
               </tr>

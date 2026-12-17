@@ -579,11 +579,12 @@ export function GroupMap() {
 
   const legend = (
     <span className="flex items-center gap-3 pl-0.5 pr-2 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1.5">
+      {/* Each key on one line: beside both menus at 768 the bar squeezed "I Bokföring.ai" to two. */}
+      <span className="flex items-center gap-1.5 whitespace-nowrap">
         <span aria-hidden="true" className="h-3 w-3 rounded-sm bg-primary/88" />
         {t('in_accounted')}
       </span>
-      <span className="flex items-center gap-1.5">
+      <span className="flex items-center gap-1.5 whitespace-nowrap">
         <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-dashed border-muted-foreground/45" />
         {t('not_in_accounted')}
       </span>
@@ -819,7 +820,7 @@ export function GroupMap() {
                     <tr key={e.key} className="cursor-pointer hover:bg-secondary/35" onClick={() => setSelected({ kind: 'edge', key: e.key })}>
                       <td className={TD_CLASS} data-ph-mask="">{nodeByKey.get(e.owner)?.name}</td>
                       <td className={TD_CLASS} data-ph-mask="">{nodeByKey.get(e.owned)?.name}</td>
-                      <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{shareLabel(e)}</td>
+                      <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>{shareLabel(e)}</td>
                       <td className={cn(TD_CLASS, 'text-muted-foreground')}>{t(`source_short_${e.sources[0]!.kind}`)}</td>
                     </tr>
                   ))}

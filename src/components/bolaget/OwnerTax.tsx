@@ -533,8 +533,10 @@ export function OwnerTax() {
                 <thead>
                   <tr>
                     <th className={TH_CLASS}>{t('col_owner')}</th>
-                    <th className={cn(TH_CLASS, FROM_34, 'text-right whitespace-normal')}>{t('col_shares_start')}</th>
-                    <th className={cn(TH_CLASS, 'text-right')}>{t('col_limit')}</th>
+                    <th className={cn(TH_CLASS, FROM_34, 'min-w-[5.5rem] text-right whitespace-normal')}>{t('col_shares_start')}</th>
+                    {/* "Gränsbelopp" may split (Gräns-belopp) only in the narrowest table (a 360 px phone, where it was 9 px
+                        too wide); wider, it stays whole, since the split falls badly there (Gränsbe-lopp at 985). */}
+                    <th lang="sv" className={cn(TH_CLASS, 'text-right @max-[23rem]:hyphens-auto @max-[23rem]:whitespace-normal')}>{t('col_limit')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('col_dividend')}</th>
                     <th className={cn(TH_CLASS, 'text-right whitespace-normal')}>{t('col_carried')}</th>
                     <th className={cn(TH_CLASS, FROM_34)} />

@@ -45,7 +45,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
-import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import AccountCombobox from '@/components/bookkeeping/AccountCombobox'
 import InboxDocumentPicker, { type AvailableInboxDoc } from '@/components/bookkeeping/InboxDocumentPicker'
@@ -53,7 +53,7 @@ import DocumentViewerPane from '@/components/bookkeeping/DocumentViewerPane'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
 import { FriskvardAllowanceNote } from '@/components/expenses/FriskvardAllowanceNote'
 import { EmployeeExpenseReportsPanel } from '@/components/expenses/EmployeeExpenseReportsPanel'
-import { useAccounts, useBookingTemplates, useCompanySettings, useEmployees } from '@/lib/reference-data/hooks'
+import { useAccounts, useBookingTemplates, useCompanySettings, useEmployees, usePaymentBankLedger } from '@/lib/reference-data/hooks'
 import type { BookingTemplateWithUsage } from '@/lib/reference-data/fetchers'
 import { TemplateForm } from '@/components/settings/TemplateForm'
 import { deriveTemplateLinesFromBooking, templateFormLines } from '@/lib/bookkeeping/template-library'
@@ -63,6 +63,9 @@ import { isInboxItemUnbooked } from '@/lib/documents/inbox-item-state'
 import { isGeneratedVatAccount, isReverseChargeBasisLeg } from '@/lib/bookkeeping/vat-entries'
 import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
 import { useCapability, useCompanyOptional } from '@/contexts/CompanyContext'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useBasReference } from '@/lib/bookkeeping/use-bas-reference'
+import { getBasLoadedByNumber } from '@/lib/bookkeeping/bas-lazy'
 import { CAPABILITY } from '@/lib/entitlements/keys'
 import { formatAmountInput } from '@/lib/money'
 import { lineBalance } from '@/lib/bookkeeping/line-balance'
@@ -209,7 +212,11 @@ export default function ExpenseClaimsPage() {
   const tCommon = useTranslations('common')
   // The document inbox (AI reading) is refused for a company without the AI
   // capability; the receipt is then stored through the plain documents upload.
-  const receiptRoute = underlagUploadRoute({ hasAiCapability: useCapability(CAPABILITY.ai) })
+  // So is an installation with no AI provider (lib/launch): nothing would read
+  // the receipt, and the form must not say it was read.
+  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const hasAiCapability = useCapability(CAPABILITY.ai)
+  const receiptRoute = underlagUploadRoute({ hasAiCapability: hasAiCapability && !readingClosed })
   const tTpl = useTranslations('settings_booking_templates')
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -284,7 +291,8 @@ export default function ExpenseClaimsPage() {
 
   // Payout form
   const [payoutDate, setPayoutDate] = useState(todayIsoStockholm)
-  const [cashAccount, setCashAccount] = useState('')
+  // What the person picked in the payout dialog; until then the default below.
+  const [pickedCashAccount, setCashAccount] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -372,21 +380,32 @@ export default function ExpenseClaimsPage() {
     () => accounts.filter((a) => /^19\d{2}$/.test(a.account_number)),
     [accounts],
   )
-  useEffect(() => {
-    if (!cashAccount && cashAccounts.length > 0) {
-      setCashAccount(cashAccounts[0].account_number)
-    }
-  }, [cashAccount, cashAccounts])
+  // The payout starts on the company's bank account (the one payments book
+  // on, as the supplier payment dialog), not the chart's first 19xx (1910
+  // Kassa): an owner is paid back by a bank transfer.
+  const paymentLedger = usePaymentBankLedger()
+  const cashAccount =
+    pickedCashAccount ||
+    ((cashAccounts.find((a) => a.account_number === paymentLedger) ?? cashAccounts[0])?.account_number ?? '')
 
+  // An account the chart does not hold yet (2820 until the first employee's
+  // utlägg adds it) reads with its BAS name, the one the booking gives it.
+  const basReady = useBasReference()
   const accountName = useCallback(
-    (num: string) => accounts.find((a) => a.account_number === num)?.account_name ?? '',
-    [accounts],
+    (num: string) =>
+      accounts.find((a) => a.account_number === num)?.account_name ??
+      (basReady ? getBasLoadedByNumber(num)?.account_name : undefined) ??
+      '',
+    [accounts, basReady],
   )
 
   const visibleClaims = useMemo(
     () => claims.filter((c) => statusFilter === 'all' || c.status === statusFilter),
     [claims, statusFilter],
   )
+  // The hover-only Ta bort column takes 64 px: only while a row can use it,
+  // so a list of paid claims gives the room to Beskrivning.
+  const anyDeletable = canWrite && visibleClaims.some((c) => c.status === 'registered')
 
   const outstandingByClaimant = useMemo(() => groupOutstandingByClaimant(claims), [claims])
 
@@ -395,6 +414,7 @@ export default function ExpenseClaimsPage() {
     [visibleClaims],
   )
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id))
+  const anySelectable = canWrite && selectableIds.length > 0
   const someSelected = selectableIds.some((id) => selected.has(id))
   const selectedClaims = useMemo(
     () => claims.filter((c) => selected.has(c.id)),
@@ -632,7 +652,8 @@ export default function ExpenseClaimsPage() {
   useEffect(() => {
     const desc = description.trim()
     const chooserVisible = creating && step === 2 && bookingMode === 'choose'
-    if (!chooserVisible || desc.length < 2 || localRecommendedIds.length > 0 || chooserPool.length === 0) {
+    // No AI provider: the route answers an empty list, so do not show a wait for it.
+    if (readingClosed || !chooserVisible || desc.length < 2 || localRecommendedIds.length > 0 || chooserPool.length === 0) {
       setAiPending(false)
       return
     }
@@ -668,7 +689,7 @@ export default function ExpenseClaimsPage() {
         })
     }, 600)
     return () => clearTimeout(timer)
-  }, [creating, step, bookingMode, description, parsedAmount, localRecommendedIds, chooserPool])
+  }, [creating, step, bookingMode, description, parsedAmount, localRecommendedIds, chooserPool, readingClosed])
 
   const templateSections = useMemo(() => {
     const q = templateSearch.trim().toLocaleLowerCase('sv-SE')
@@ -1329,12 +1350,14 @@ export default function ExpenseClaimsPage() {
           onAction={canWrite ? () => setCreating(true) : undefined}
         />
       ) : (
-        <div className="-mx-2 overflow-x-auto">
+        <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
-              <th className={`${TH_CLASS} w-8`}>
-                {canWrite && selectableIds.length > 0 ? (
+              {/* The tick column only while a row can be ticked: a list of
+                  paid claims would start 32 px in, off the table below. */}
+              {anySelectable && (
+                <th className={`${TH_CLASS} w-8`}>
                   <Checkbox
                     checked={allSelected ? true : someSelected ? 'indeterminate' : false}
                     onCheckedChange={() =>
@@ -1342,15 +1365,17 @@ export default function ExpenseClaimsPage() {
                     }
                     aria-label={t('select_all_claims')}
                   />
-                ) : null}
-              </th>
-              <th className={TH_CLASS}>{t('th_date')}</th>
+                </th>
+              )}
+              {/* Under 23rem (a 360 px phone) the date goes under the description, so Belopp stays in view. */}
+              <th className={`${TH_CLASS} hidden @[23rem]:table-cell`}>{t('th_date')}</th>
               <th className={TH_CLASS}>{t('th_description')}</th>
-              <th className={`${TH_CLASS} hidden md:table-cell`}>{t('th_claimant')}</th>
+              {/* By the list's own width, not the window's: beside both menus a 768 px window leaves the list ~370 px. */}
+              <th className={`${TH_CLASS} hidden @[34rem]:table-cell`}>{t('th_claimant')}</th>
               <th className={`${TH_CLASS} hidden lg:table-cell`}>{t('th_receipt')}</th>
               <th className={TH_CLASS}>{t('th_status')}</th>
               <th className={`${TH_CLASS} text-right`}>{t('th_amount')}</th>
-              <th className={TH_CLASS} />
+              {anyDeletable && <th className={`${TH_CLASS} hidden @[32rem]:table-cell`} />}
             </tr>
           </thead>
           <tbody className="stagger-enter">
@@ -1362,20 +1387,22 @@ export default function ExpenseClaimsPage() {
                 }}
                 className={`group transition-colors duration-150 hover:bg-secondary/35${c.journal_entry_id ? ' cursor-pointer' : ''}`}
               >
-                <td
-                  className={`${TD_CLASS} w-8`}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {c.awaits_payout && canWrite ? (
-                    <Checkbox
-                      checked={selected.has(c.id)}
-                      onCheckedChange={() => toggleSelected(c.id)}
-                      aria-label={t('select_claim')}
-                    />
-                  ) : null}
-                </td>
-                <td className={`${TD_CLASS} tabular-nums`}>{formatDate(c.expense_date)}</td>
-                <td className={TD_CLASS}>
+                {anySelectable && (
+                  <td
+                    className={`${TD_CLASS} w-8`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {c.awaits_payout && canWrite ? (
+                      <Checkbox
+                        checked={selected.has(c.id)}
+                        onCheckedChange={() => toggleSelected(c.id)}
+                        aria-label={t('select_claim')}
+                      />
+                    ) : null}
+                  </td>
+                )}
+                <td className={`${TD_CLASS} hidden whitespace-nowrap tabular-nums @[23rem]:table-cell`}>{formatDate(c.expense_date)}</td>
+                <td className={`${TD_CLASS} ${WRAP_WHOLE_CLASS}`} lang="sv">
                   {c.journal_entry_id ? (
                     <Link
                       href={`/bookkeeping/${c.journal_entry_id}`}
@@ -1387,8 +1414,26 @@ export default function ExpenseClaimsPage() {
                   ) : (
                     c.description
                   )}
+                  <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[23rem]:hidden">
+                    {formatDate(c.expense_date)}
+                  </span>
+                  {/* A narrow list (a phone, 768 beside both menus) has no
+                      room for the Ta bort column: the action sits under the
+                      description instead, so it is never scrolled out of view. */}
+                  {c.status === 'registered' && canWrite && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDeleting(c)
+                      }}
+                      className={`${QUIET_LINK_CLASS} ${HOVER_REVEAL_CLASS} mt-1 block @[32rem]:hidden`}
+                    >
+                      {t('row_delete')}
+                    </button>
+                  )}
                 </td>
-                <td className={`${TD_CLASS} hidden md:table-cell`}>{c.claimant_name}</td>
+                <td className={`${TD_CLASS} hidden @[34rem]:table-cell`}>{c.claimant_name}</td>
                 {/* A receipt is the normal state and says nothing; only a
                     missing one is marked. */}
                 <td className={`${TD_CLASS} hidden lg:table-cell`}>
@@ -1437,8 +1482,9 @@ export default function ExpenseClaimsPage() {
                   ) : (
                     <span className="text-xs text-muted-foreground">{t(`status_${c.status}`)}</span>
                   )}
+                  {/* Under the status in a narrow list (a phone, 768 beside both menus), so the amount stays in view. */}
                   {c.batch && (
-                    <span className="ml-2 text-xs text-muted-foreground tabular-nums">
+                    <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[32rem]:ml-2 @[32rem]:inline">
                       {formatDate(c.batch.payout_date)}
                     </span>
                   )}
@@ -1501,7 +1547,8 @@ export default function ExpenseClaimsPage() {
                     </span>
                   )}
                 </td>
-                <td className={`${TD_CLASS} w-16 text-right`} onClick={(e) => e.stopPropagation()}>
+                {anyDeletable && (
+                <td className={`${TD_CLASS} hidden w-16 text-right @[32rem]:table-cell`} onClick={(e) => e.stopPropagation()}>
                   {c.status === 'registered' && canWrite && (
                     <button
                       type="button"
@@ -1512,6 +1559,7 @@ export default function ExpenseClaimsPage() {
                     </button>
                   )}
                 </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -1524,13 +1572,13 @@ export default function ExpenseClaimsPage() {
       {payoutBatches.length > 0 && (
         <div className="space-y-2 pt-4">
           <h2 className="text-sm font-medium text-muted-foreground">{t('payouts_heading')}</h2>
-          <div className="-mx-2 overflow-x-auto">
+          <div className="@container -mx-2 overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('th_date')}</th>
                 <th className={TH_CLASS}>{t('th_claimant')}</th>
-                <th className={`${TH_CLASS} hidden sm:table-cell`}>{t('payout_cash_account')}</th>
+                <th className={`${TH_CLASS} hidden @[30rem]:table-cell`}>{t('payout_cash_account')}</th>
                 <th className={`${TH_CLASS} text-right`}>{t('th_amount')}</th>
                 <th className={TH_CLASS} />
               </tr>
@@ -1538,9 +1586,9 @@ export default function ExpenseClaimsPage() {
             <tbody>
               {payoutBatches.map((b) => (
                 <tr key={b.id}>
-                  <td className={`${TD_CLASS} tabular-nums`}>{formatDate(b.payout_date)}</td>
+                  <td className={`${TD_CLASS} whitespace-nowrap tabular-nums`}>{formatDate(b.payout_date)}</td>
                   <td className={TD_CLASS}>{b.claimant_name}</td>
-                  <td className={`${TD_CLASS} hidden tabular-nums sm:table-cell`}>{b.cash_account}</td>
+                  <td className={`${TD_CLASS} hidden tabular-nums @[30rem]:table-cell`}>{b.cash_account}</td>
                   <td className={`${TD_CLASS} text-right font-medium tabular-nums`}>
                     {formatRowAmount(b.total_sek)}
                   </td>
@@ -1626,7 +1674,7 @@ export default function ExpenseClaimsPage() {
                   // A receipt picked from the inbox: one line, like an upload.
                   <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
                     <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="min-w-0 flex-1 line-clamp-1 break-all">
                       {inboxOptions.find((i) => i.id === inboxChoice)?.label ?? inboxChoice}
                     </span>
                     <span className="text-xs text-muted-foreground">{t('form_receipt')}</span>
@@ -1705,7 +1753,7 @@ export default function ExpenseClaimsPage() {
                     ) : (
                       <SpinnerIcon className="h-4 w-4 shrink-0 animate-spin" />
                     )}
-                    <span className="min-w-0 flex-1 truncate">{upload.fileName}</span>
+                    <span className="min-w-0 flex-1 line-clamp-1 break-all">{upload.fileName}</span>
                     <span className="text-xs text-muted-foreground">
                       {upload.phase === 'uploading' && t('upload_uploading')}
                       {upload.phase === 'extracting' && t('upload_extracting')}
@@ -2145,10 +2193,10 @@ export default function ExpenseClaimsPage() {
                           <span className="text-muted-foreground">{accountName(row.account)}</span>
                         </td>
                         <td className={`${TD_CLASS} text-right tabular-nums`}>
-                          {row.debit && `${row.debit} ${currency}`}
+                          {row.debit && `${formatAmount(parseFloat(row.debit) || 0)} ${currency}`}
                         </td>
                         <td className={`${TD_CLASS} text-right tabular-nums`}>
-                          {row.credit && `${row.credit} ${currency}`}
+                          {row.credit && `${formatAmount(parseFloat(row.credit) || 0)} ${currency}`}
                         </td>
                         <td className={TD_CLASS} />
                       </tr>

@@ -4,7 +4,8 @@ import { Link, BRAND, appLink, Container, Eyebrow, GhostButton, FinalCta } from 
 const linkCls = 'text-ink underline underline-offset-4 transition-colors duration-150 hover:text-accent'
 
 // Every line below is checked against the app's code: the session timeouts,
-// the read-only Gmail scope, the database triggers and the audit log.
+// the database triggers and the audit log. The Gmail connection is not here yet, so its
+// read-only scope is not sold.
 // Each row's mark before its title, as theirs since 16 Dec (22 px line drawings, our own).
 const ROW_ICONS: Record<string, ReactNode> = {
   GDPR: (
@@ -76,7 +77,6 @@ const ROWS: { title: string; body: ReactNode[] }[] = [
     body: [
       'Inloggning görs med e-post och lösenord, och ni kan slå på tvåstegsverifiering med en autentiseringsapp. Inloggning med BankID finns inte här än.',
       'Varje användare kan välja automatisk utloggning. Den loggar ut efter 30 minuter utan aktivitet, och alltid efter högst 12 timmar.',
-      'Kopplingen till er Gmail har bara läsrätt, så den kan aldrig skicka, ändra eller ta bort mejl.',
     ],
   },
   {

@@ -55,7 +55,7 @@ function Hero() {
 type NodeT = { glyph?: GlyphName; title: string; text: string; short: string; href?: string }
 
 const IN: NodeT[] = [
-  { glyph: 'stripe', title: 'Stripe', text: 'Utbetalningar, avgifter och återköp. Hämtas av sig själv.', short: 'Utbetalningar och avgifter' },
+  { glyph: 'stripe', title: 'Stripe', text: 'Kopplingen till Stripe finns inte här än. Till dess syns utbetalningarna på kontoutdraget.', short: 'Finns inte här än' },
   { glyph: 'bank', title: 'Banken', text: 'Kontoutdraget läses in som fil och hamnar på 1930. Bankkopplingen finns inte här än.', short: 'Kontoutdrag som fil, på 1930' },
 ]
 
@@ -132,7 +132,7 @@ function WideMap() {
       viewBox="0 0 1200 620"
       className="h-auto w-full"
       role="group"
-      aria-label={`Stripe kommer in och banken läses in som fil, Skatteverket, Bolagsverket och er revisor får sitt underlag, och allt går genom huvudboken i ${BRAND.name}. Claude, ChatGPT och Gemini arbetar i den via MCP.`}
+      aria-label={`Banken läses in som fil, kopplingen till Stripe finns inte här än, Skatteverket, Bolagsverket och er revisor får sitt underlag, och allt går genom huvudboken i ${BRAND.name}. Claude, ChatGPT och Gemini arbetar i den via MCP.`}
     >
       {WIRES.map(([d, delay]) => (
         <g key={d}>
@@ -215,7 +215,7 @@ function Connections() {
       <SectionHead
         eyebrow="Kopplingar"
         title="Hela flödet i ett system."
-        side="Stripe kommer in och banken läses in som fil. Skatteverket, Bolagsverket och revisorn får sitt underlag härifrån. Claude, ChatGPT och Gemini läser och bokför via MCP."
+        side="Kontoutdraget läses in som fil. Skatteverket, Bolagsverket och revisorn får sitt underlag härifrån. Claude, ChatGPT och Gemini läser och bokför via MCP."
         link={['Alla kopplingar', '/kopplingar']}
       />
       <div className="fade-up mt-10 rounded-[18px] border border-line bg-[#fbfaf8] p-2">
@@ -394,7 +394,7 @@ export default function Startups() {
       <Specifics />
       <Api />
       <Price />
-      <DarkCta title="Ekonomisystemet för startups och techbolag." text="Koppla Stripe och läs in banken på några minuter. Resten godkänner ni.">
+      <DarkCta title="Ekonomisystemet för startups och techbolag." text="Läs in banken och den gamla bokföringen på några minuter. Resten godkänner ni.">
         <div className="flex w-full flex-col items-center">
           <a href={appLink('/register')} className="btn-on-warm">
             <MailIcon />

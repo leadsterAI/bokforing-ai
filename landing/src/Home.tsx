@@ -92,15 +92,15 @@ const CHIP: Record<JobState, string> = {
 type JobState = 'Klart' | 'Väntar på er' | 'Pågår'
 const TODAY_FEED: { area: string; what: string; state: JobState; gap: number }[] = [
   { area: 'Bokslut', what: '3 punkter återstår före årsskiftet', state: 'Pågår', gap: 68 },
-  { area: 'Moms', what: 'Fjärde kvartalet redo att skrivas under', state: 'Väntar på er', gap: 147 },
+  { area: 'Moms', what: 'Fjärde kvartalet klart att granska', state: 'Väntar på er', gap: 147 },
   { area: 'Lön', what: 'Novemberlönen uträknad för 3 anställda', state: 'Väntar på er', gap: 38 },
-  { area: 'Fakturor', what: 'Faktura 1052 har skickats till kunden', state: 'Klart', gap: 31 },
+  { area: 'Fakturor', what: 'Faktura 1052 sparad som pdf', state: 'Klart', gap: 31 },
   { area: 'Bokföring', what: '14 banktransaktioner bokförda', state: 'Klart', gap: 33 },
   { area: 'Kvitton', what: '6 kvitton kopplade till bankrader', state: 'Klart', gap: 23 },
   { area: 'Leverantörer', what: '2 fakturor redo att betalas', state: 'Väntar på er', gap: 31 },
   { area: 'Bank', what: 'December avstämd mot kontoutdraget', state: 'Klart', gap: 44 },
   { area: 'Rapporter', what: 'Resultatrapporten för november tas fram', state: 'Pågår', gap: 38 },
-  { area: 'Kunder', what: 'Påminnelse skickad för faktura 1039', state: 'Klart', gap: 27 },
+  { area: 'Kunder', what: 'Påminnelse för faktura 1039 sparad som pdf', state: 'Klart', gap: 27 },
 ]
 const FEED_ROWS = 5
 const FEED_MS = 2600
@@ -275,7 +275,7 @@ function Controls() {
 }
 
 function Pricing() {
-  const rows = ['Användare, obegränsat antal', 'Revisorn', 'Egna agenter via API och MCP', 'Flytten från ert gamla system', 'Export av all data, när ni vill', 'Backup till Drive eller Dropbox']
+  const rows = ['Användare, obegränsat antal', 'Revisorn', 'Egna agenter via API och MCP', 'Flytten från ert gamla system', 'Export av all data, när ni vill', 'Behandlingshistorik']
   return (
     <AppFrame page="Abonnemang" className="bob">
       {/* Under 360 px the price takes a line of its own under the plan, so it is not squeezed to 56 px. */}

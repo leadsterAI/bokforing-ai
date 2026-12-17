@@ -125,7 +125,6 @@ function YourData() {
   const items = [
     'Ta ut hela bokföringen när ni vill. Det kostar inget.',
     'API och MCP ingår i alla abonnemang, även det som är gratis.',
-    'Spara en säkerhetskopia i er egen Google Drive eller Dropbox.',
   ]
   return (
     <section className="py-12 md:py-16">

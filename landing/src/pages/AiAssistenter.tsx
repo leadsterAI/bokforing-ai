@@ -185,14 +185,13 @@ const WAYS: [string, string, React.ReactNode][] = [
   ],
   ['Kommandoraden', 'Kodagenter som arbetar i en terminal', 'Samma verktyg som kommandon, med samma behörigheter. Logga in en gång, sen kör agenten.'],
   ['REST-API', 'Automatiseringar och egen kod', 'Ett versionerat API med OpenAPI-beskrivning och webhooks.'],
-  ['Inkorgen', 'Assistenter som bara kan skicka mejl', 'Kvitton och fakturor till bolagets inkorgsadress hamnar i Underlag och väntar på bokföring.'],
 ]
 
 function Ways() {
   return (
     <section className="pt-36 lg:pt-44">
       <Container>
-        <Head eyebrow="Vägarna in" title="Fem sätt att ansluta." side="Samma huvudbok och samma behörigheter, vilken väg du än tar." id="vagar" />
+        <Head eyebrow="Vägarna in" title="Fyra sätt att ansluta." side="Samma huvudbok och samma behörigheter, vilken väg du än tar." id="vagar" />
         <div className={TAB.wrap}>
           <table className={TAB.table}>
             <thead className={TAB.head}>
@@ -459,7 +458,7 @@ const GROUPS: Group[] = [
     name: 'Personliga assistenter',
     text: [
       'Assistenterna du pratar med i sms, chatt och mejl.',
-      'Kan assistenten lägga till en MCP-server når den hela huvudboken. Kan den bara skicka mejl, kan den skicka kvitton och fakturor till bolagets inkorgsadress.',
+      'Kan assistenten lägga till en MCP-server når den hela huvudboken.',
     ],
     link: ['Så gör du i dots och Muse', '/blog/personlig-agent-som-bokforare'],
     items: [
@@ -471,7 +470,6 @@ const GROUPS: Group[] = [
       { name: 'Hermes Agent', via: 'MCP', text: 'Nous Researchs agent med öppen källkod. Lägg till adressen bland MCP-servrarna i dess inställningar.' },
       { name: 'Letta', via: 'MCP', text: 'Agenter med eget minne. Koppla servern som MCP-verktyg till agenten som ska sköta bokföringen.' },
       { name: 'Med MCP', via: 'MCP', text: 'Samma väg som för Claude: adressen, en inloggning och sedan frågor på vanlig svenska.' },
-      { name: 'Bara mejl', via: 'Inkorg', text: 'Mejla underlaget till bolagets inkorgsadress. Det hamnar i Underlag och väntar där på bokföring.' },
     ],
   },
 ]
@@ -623,8 +621,7 @@ function Questions() {
             Nej. MCP-servern och API:t ingår i alla abonnemang. Själva assistenten betalar du hos den som gör den, till exempel Anthropic eller OpenAI.
           </Faq>
           <Faq q="Min assistent står inte med. Fungerar den ändå?">
-            Troligen. Kan den lägga till en MCP-server når den samma verktyg som Claude. Kan den anropa webbadresser fungerar REST-API:t. Kan den bara
-            skicka mejl tar bolagets inkorgsadress emot kvitton och fakturor.
+            Troligen. Kan den lägga till en MCP-server når den samma verktyg som Claude. Kan den anropa webbadresser fungerar REST-API:t.
           </Faq>
           <Faq q="Är det säkert att låta en AI arbeta i bokföringen?">
             Du väljer hur mycket den får göra. En koppling kan bara läsa, en testnyckel gör varje anrop till en provkörning, och inget bokförs utan ditt

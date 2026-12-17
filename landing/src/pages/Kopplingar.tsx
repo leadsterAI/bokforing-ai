@@ -18,12 +18,12 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Försäljning och betalningar',
-    text: 'Försäljning, utbetalningar och avgifter kommer in av sig själva.',
+    text: 'Försäljningen från Shopify och WooCommerce kommer in av sig själv. Stripe, Zettle och PayPal finns inte här än.',
     items: ['Stripe', 'Shopify', 'WooCommerce', 'Zettle', 'PayPal'],
   },
   {
     title: 'Underlag',
-    text: 'Kvitton och fakturor kommer in och läses av.',
+    text: 'Kvitton och fakturor laddar ni upp under Dokument › Inkommande. Inkorgsadressen, WhatsApp, Peppol, Gmail, Kivra och Billo finns inte här än.',
     items: ['E-post', 'WhatsApp', 'Peppol', 'Gmail', 'Kivra', 'Billo'],
   },
   {
@@ -39,7 +39,7 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Säkerhetskopia',
-    text: 'En hel kopia av bokföringen och underlagen till er egen molnlagring.',
+    text: 'Kopplingen till Google Drive och Dropbox finns inte här än. Till dess laddar ni ner en kopia under Bokföring › Exportera.',
     items: ['Google Drive', 'Dropbox'],
   },
   {
@@ -86,7 +86,7 @@ function GroupHead({ id, title, text }: { id: string; title: string; text: strin
 function BuiltIn() {
   return (
     <section data-group="inbyggt" className="scroll-mt-[150px] border-t border-line">
-      <GroupHead id="g-inbyggt" title="Inbyggt." text="Underlagen kommer in av sig själva, och agenterna når allt genom samma API." />
+      <GroupHead id="g-inbyggt" title="Inbyggt." text="Det som kommer in går till samma huvudbok, och agenterna når allt genom samma API." />
       <div className="px-5 pb-3 min-[900px]:px-10">
         <ul className="border-t border-line">
           {BUILT_IN.map((r) => (

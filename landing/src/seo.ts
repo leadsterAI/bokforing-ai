@@ -64,7 +64,7 @@ export const PAGES: Record<string, PageMeta> = {
   },
   '/kopplingar': {
     title: `Kopplingar och partner · ${NAME}`,
-    description: 'Banker, Stripe, Shopify, WooCommerce, Zettle, Peppol, Kivra, Skatteverket och Bolagsverket, och era AI-agenter via API och MCP.',
+    description: 'Kontoutdrag från banken, Shopify, WooCommerce och era AI-agenter via API och MCP, och vilka kopplingar som inte finns här än.',
   },
   '/inhouse': {
     title: `Inhouse: vi automatiserar det som upprepas · ${NAME}`,
@@ -72,7 +72,7 @@ export const PAGES: Record<string, PageMeta> = {
   },
   '/startups': {
     title: `Bokföring för startups och techbolag · ${NAME}`,
-    description: 'Stripe, banken, Skatteverket och Bolagsverket i samma huvudbok. Öppen källkod, API och MCP ingår, och SIE4 ut när ni vill.',
+    description: 'Banken, momsen och årsredovisningen i samma huvudbok. Öppen källkod, API och MCP ingår, och SIE4 ut när ni vill.',
   },
   '/konsulter': {
     title: `Bokföring för konsulter och konsultbolag · ${NAME}`,

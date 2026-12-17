@@ -134,7 +134,7 @@ type Row = { day: string; text: string; status: string; ai?: boolean; wait?: boo
 
 const ROWS: Row[] = [
   { day: '01', text: 'Faktura 1042 skickas · 80 h · 92,000 kr + moms', status: 'Skickad' },
-  { day: '03', text: 'Kvitto från AWS mejlas in · omvänd moms · 2614/2645', status: 'Föreslagen, godkänd', ai: true },
+  { day: '03', text: 'Kvitto från AWS laddas upp · omvänd moms · 2614/2645', status: 'Föreslagen, godkänd', ai: true },
   { day: '10', text: '115,000 kr kommer in på 1930 · matchas mot faktura 1042', status: 'V-412' },
   { day: '17', text: 'Kortköp hos Cursor tolkas · 6540 IT-tjänster', status: 'Föreslagen, godkänd', ai: true },
   { day: '25', text: 'Lönekörning · lönebesked, semesterskuld, underlag för AGI', status: 'V-418' },
@@ -241,7 +241,7 @@ const TODAY: [string, string][] = [
   ['Lön till dig själv', 'Lönekörning, semesterskuld och AGI-filen till Skatteverket.'],
   ['Milersättning, traktamente och friskvård', 'Rätt belopp, på rätt konto.'],
   ['Underlag till K10', '3:12 fylls i från aktieboken och huvudboken.'],
-  ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelserna kan gå ut av sig själva.'],
+  ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelsen laddar ni ner som pdf. E-postutskick finns inte här än.'],
 ]
 
 function Specifics() {

@@ -179,7 +179,7 @@ const COMPANY_TOP: TopRow[] = [
       </>
     ),
     cells: [
-      <Marks key="1" items={['Google Drive', 'Dropbox']} extra={['BankID, Kivra och Billo finns inte här än']} />,
+      <p key="1" className="text-center text-[12.5px] leading-[1.45] text-muted">Google Drive, Dropbox, BankID, Kivra och Billo finns inte här än</p>,
       <Marks
         key="2"
         items={['Shopify', 'WooCommerce']}
@@ -370,10 +370,10 @@ const COMPANY_GROUPS: Group[] = [
     title: 'Data och backup',
     rows: [
       { name: 'SIE4 när som helst', desc: 'Ett räkenskapsår per fil, eller alla år på en gång.', cells: all(3) },
-      { name: 'Backup till molnet', desc: 'SIE-filer, kvitton och historik till er egen Google Drive eller Dropbox.', cells: all(3) },
+      { name: 'Backup till molnet', desc: 'Kopplingen till Google Drive och Dropbox finns inte här än. Till dess laddar ni ner en kopia under Bokföring › Exportera.', notHere: NOT_HERE, cells: all(3) },
       { name: 'Paket till revisorn', cells: all(3) },
       { name: 'Behandlingshistorik', desc: 'Vem som gjorde vad och när. Går inte att ändra i efterhand.', cells: all(3) },
-      { name: 'Flytt hit', desc: 'Från Fortnox, Visma, Bokio, Briox och Björn Lundén, eller med en SIE4-fil.', cells: all(3) },
+      { name: 'Flytt hit', desc: 'Från Bokio och Briox direkt, från andra system med en SIE4-fil.', cells: all(3) },
     ],
   },
   {

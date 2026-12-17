@@ -87,15 +87,15 @@ const A_LEFT: { label: string; rows: ARow[] }[] = [
   {
     label: 'Underlag',
     rows: [
-      { name: 'Inkorgsadressen', status: '73 dokument sedan i går', icon: <Tile bg="#fff" fg="#3a322a" ring><svg {...ico}><rect x="1.8" y="3.5" width="12.4" height="9" rx="1.6" /><path d="M2.4 4.4 8 8.8l5.6-4.4" /></svg></Tile> },
-      { name: 'WhatsApp', status: 'Kvitton från klienterna', icon: <Tile bg="#25d366"><svg {...ico} stroke="#fff" strokeWidth={1.5}><path d="M3.1 12.9 3.8 10.4A5.4 5.4 0 1 1 5.9 12.3z" /></svg></Tile> },
+      { name: 'Uppladdat', status: '73 dokument sedan i går', icon: <Tile bg="#fff" fg="#3a322a" ring><svg {...ico}><path d="M8 10.5V2.8M4.8 5.8 8 2.6l3.2 3.2M2.5 10.2v2a1.3 1.3 0 0 0 1.3 1.3h8.4a1.3 1.3 0 0 0 1.3-1.3v-2" /></svg></Tile> },
+      { name: 'Mobilen', status: 'Kvitton från klienterna', icon: <Tile bg="#3a322a"><svg {...ico} stroke="#fff"><rect x="4.6" y="1.8" width="6.8" height="12.4" rx="1.6" /><path d="M7.2 11.9h1.6" /></svg></Tile> },
     ],
   },
 ]
 const A_RIGHT: { label: string; rows: ARow[] }[] = [
   {
     label: 'Säkra träffar',
-    rows: [{ name: 'Godkänns i ett svep', status: '1377 rader i natt', icon: <Tile bg="#fff" ring><span className="grid h-5 w-5 place-items-center rounded-full bg-[#2f7a55] text-white"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span></Tile> }],
+    rows: [{ name: 'Godkänns i ett svep', status: '1377 rader i dag', icon: <Tile bg="#fff" ring><span className="grid h-5 w-5 place-items-center rounded-full bg-[#2f7a55] text-white"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span></Tile> }],
   },
   {
     label: 'Till konsulterna',
@@ -106,14 +106,14 @@ const A_RIGHT: { label: string; rows: ARow[] }[] = [
   },
   {
     label: 'Till klienterna',
-    rows: [{ name: 'Kvittojakt', status: '4 klienter saknar underlag', icon: <Tile bg="#25d366"><svg {...ico} stroke="#fff" strokeWidth={1.5}><path d="M3.1 12.9 3.8 10.4A5.4 5.4 0 1 1 5.9 12.3z" /></svg></Tile> }],
+    rows: [{ name: 'Saknade underlag', status: '4 klienter att påminna', icon: <Tile bg="#fff" fg="#3a322a" ring><svg {...ico}><path d="M4 1.8h5.2L12 4.6v9.1a.5.5 0 0 1-.5.5h-7.5a.5.5 0 0 1-.5-.5V2.3a.5.5 0 0 1 .5-.5zM9 1.8v3h3M6 8.2h4M6 10.7h2.6" /></svg></Tile> }],
   },
 ]
 const A_CARD: [string, string][] = [
-  ['Alla 52 klienter', 'Bankrader och underlag hämtas'],
+  ['Alla 52 klienter', 'Bankrader och underlag läses in'],
   ['Byråns regler', '118 regler'],
   ['Kontroller', 'Belopp, motpart och underlag'],
-  ['I natt', '1406 rader på 7 minuter'],
+  ['I dag', '1406 rader på 7 minuter'],
 ]
 const A_LEFT_N = A_LEFT.reduce((n, g) => n + g.rows.length, 0)
 const A_RIGHT_N = A_RIGHT.reduce((n, g) => n + g.rows.length, 0)
@@ -344,7 +344,7 @@ function Hero() {
           <div
             className="hero-window relative z-[1] !rounded-t-[24px] !rounded-b-none !border-0 !bg-white/[0.32] !p-2.5 !pb-0 !shadow-[inset_0_0_0_1px_rgb(255_255_255/0.55),0_40px_90px_-30px_rgb(16_24_48/0.5)] max-sm:!rounded-t-[18px] max-sm:!p-1.5 max-sm:!pb-0"
             role="group"
-            aria-label="Byråns automationer: varje natt hämtas bankrader och underlag för alla klienter, byråns regler bokför det säkra och resten går till konsulterna."
+            aria-label="Byråns automationer: bankrader och underlag läses in för alla klienter, byråns regler bokför det säkra och resten går till konsulterna."
           >
             <HeroWindow />
           </div>

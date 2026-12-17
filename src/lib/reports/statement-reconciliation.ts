@@ -1,12 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { generateTrialBalance } from './trial-balance'
+import { generateTrialBalance, type ClosingEntryMode } from './trial-balance'
 import { generateIncomeStatement } from './income-statement'
 import { generateINK2Declaration } from './ink2/ink2-engine'
 import { generateNEDeclaration } from './ne-bilaga/ne-engine'
+import { agreesInBooks, comparedAmount } from './declaration-tie'
 
-import { isEntityType, resultClosingAccounts, usesInk2 } from '@/lib/company/entity-type'
-import { ARETS_RESULTAT_CLOSING_ACCOUNT } from '@/lib/bookkeeping/bas-data/result-accounts'
-import { formatCurrency } from '@/lib/utils'
+import { roundOre, truncateToWholeKronor } from '@/lib/money'
+import {
+  filesIncomeReturn,
+  resolveCompanyEntityType,
+  resultClosingAccounts,
+  type ResultClosingAccounts,
+} from '@/lib/company/entity-type'
 import { requireFiscalPeriod } from '@/lib/bookkeeping/fiscal-period-row'
 /**
  * Årets resultat, as every surface reports it, side by side.
@@ -30,9 +35,6 @@ import { requireFiscalPeriod } from '@/lib/bookkeeping/fiscal-period-row'
  * Swedish labels: this surfaces next to the bokslut and declaration figures.
  */
 
-/** Öre truncation across a form can legitimately accumulate a krona or two. */
-const TOLERANCE_KR = 2
-
 export type ReconciliationFamily = 'ledger' | 'statutory' | 'operational'
 
 export interface ReconciliationFigure {
@@ -53,43 +55,27 @@ export interface StatementReconciliation {
   isReconciled: boolean
 }
 
-function truncate(value: number): number {
-  return value >= 0 ? Math.floor(value) : Math.ceil(value)
-}
-
 /**
- * Read the booked årets resultat in the CLOSED books, off the account the
- * year-end closes the result to. 2099 (an aktiebolag, a förening 2069) holds
- * only the current year's result under K2: the prior year's is moved to 2098
- * by the next year's resultatdisposition. An enskild firma closes straight
- * into 2010, which also carries the owner's capital, so there the result is
- * what the closing entry moved: its 8999 line (Dr for a profit). Reading 2099
- * there found 0 and called every enskild firma's NE-bilaga wrong.
+ * Read the booked årets resultat, with its öre, off the form's closing
+ * account in the CLOSED books. 2099 (2069 in an ideell förening) holds only
+ * the current year's result: the prior year's is moved to the carry by the
+ * next year's resultatdisposition. A form without a carry (enskild firma)
+ * closes into the account that holds the rest of its equity (2010), so there
+ * it is what the resultatavslut moved to the account.
  */
 async function bookedResult(
   supabase: SupabaseClient,
   companyId: string,
   fiscalPeriodId: string,
-  entityType: string | null,
-): Promise<{ amount: number; account: string }> {
-  const { rows } = await generateTrialBalance(supabase, companyId, fiscalPeriodId, {
-    closingEntry: 'include',
-  })
-  const accounts = entityType !== null && isEntityType(entityType) ? resultClosingAccounts(entityType) : null
-  const account = accounts?.closing ?? '2099'
-  if (accounts && accounts.priorYearCarry === null) {
-    const row = rows.find((r) => r.account_number === ARETS_RESULTAT_CLOSING_ACCOUNT)
-    if (!row) return { amount: 0, account }
-    return { amount: truncate((Number(row.closing_debit) || 0) - (Number(row.closing_credit) || 0)), account }
+  { closing, priorYearCarry }: ResultClosingAccounts,
+): Promise<number> {
+  const balance = async (closingEntry: ClosingEntryMode): Promise<number> => {
+    const { rows } = await generateTrialBalance(supabase, companyId, fiscalPeriodId, { closingEntry })
+    const row = rows.find((r) => r.account_number === closing)
+    return row ? (Number(row.closing_credit) || 0) - (Number(row.closing_debit) || 0) : 0
   }
-  const row = rows.find((r) => r.account_number === account)
-  if (!row) return { amount: 0, account }
-  return { amount: truncate((Number(row.closing_credit) || 0) - (Number(row.closing_debit) || 0)), account }
-}
-
-/** Whole kronor as a person reads them: "546 637 kr". */
-function kronor(value: number): string {
-  return formatCurrency(value, 'SEK', { maximumFractionDigits: 0 })
+  const closed = await balance('include')
+  return roundOre(priorYearCarry === null ? closed - (await balance('exclude-final')) : closed)
 }
 
 export async function reconcileStatements(
@@ -108,24 +94,30 @@ export async function reconcileStatements(
   const figures: ReconciliationFigure[] = []
   const disagreements: string[] = []
 
-  // The form decides both the declaration and the account the result is
-  // closed to (2099, or 2010 for an enskild firma).
-  const entityType = await resolveEntityType(supabase, companyId)
+  // Many companies have no settings row, so that miss falls through to
+  // companies.entity_type. A failure there throws: an unknown form would
+  // compare nothing and report isReconciled: true.
+  const { data: settings } = await supabase
+    .from('company_settings')
+    .select('entity_type')
+    .eq('company_id', companyId)
+    .single()
+  const form = await resolveCompanyEntityType(supabase, companyId, settings?.entity_type)
+  const accounts = resultClosingAccounts(form)
+  const incomeReturn = filesIncomeReturn(form)
 
   // ── Ledger ────────────────────────────────────────────────────
-  const { amount: booked, account: bookedAccount } = await bookedResult(
-    supabase,
-    companyId,
-    fiscalPeriodId,
-    entityType,
-  )
+  const booked = await bookedResult(supabase, companyId, fiscalPeriodId, accounts)
+  const ledgerNotes = [
+    ...(period.is_closed ? [] : ['Räkenskapsåret är inte stängt, så resultatet ligger kvar på resultatkontona.']),
+    // ink3/ink3-engine.ts holds it to the books: "Stämmer" here must not speak for it.
+    ...(incomeReturn === 'INK3' ? ['INK3 ingår inte i jämförelsen. Den stäms av mot bokföringen på sidan INK3.'] : []),
+  ]
   figures.push({
-    surface: `Bokfört resultat (konto ${bookedAccount})`,
+    surface: `Bokfört resultat (konto ${accounts.closing})`,
     family: 'ledger',
-    aretsResultat: booked,
-    note: period.is_closed
-      ? undefined
-      : 'Räkenskapsåret är inte stängt, så resultatet ligger kvar på resultatkontona.',
+    aretsResultat: truncateToWholeKronor(booked),
+    note: ledgerNotes.join(' ') || undefined,
   })
 
   // ── Statutory: whichever declaration applies to this entity ───
@@ -135,9 +127,12 @@ export async function reconcileStatements(
   // closed period) and mapped them to a null figure, which the comparison below
   // skips, so a real bug in the declaration generator made this function report
   // isReconciled: true. That is the exact opposite of what it exists to do.
-  const filesInk2 = entityType !== null && isEntityType(entityType) && usesInk2(entityType)
+  // The declaration's result with its öre, which is what the books must hold:
+  // the filed rows each drop their own.
+  let declaredWithOre: number | null = null
+  const filesInk2 = incomeReturn === 'INK2'
 
-  if (filesInk2 || entityType === 'enskild_firma') {
+  if (filesInk2 || incomeReturn === 'NE') {
     try {
       if (filesInk2) {
         const ink2 = await generateINK2Declaration(supabase, companyId, fiscalPeriodId)
@@ -146,14 +141,16 @@ export async function reconcileStatements(
           family: 'statutory',
           aretsResultat: ink2.ink2r['7450'] - ink2.ink2r['7550'],
         })
+        declaredWithOre = ink2.resultWithOre
       } else {
         const ne = await generateNEDeclaration(supabase, companyId, fiscalPeriodId)
         figures.push({
           surface: 'NE-bilaga (R11)',
           family: 'statutory',
           aretsResultat: ne.rutor.R11,
-          note: 'NE-bilagan redovisar resultatet före skatt; skatten beskattas hos ägaren.',
+          note: 'NE-bilagan redovisar resultatet före skatt; det beskattas hos ägaren.',
         })
+        declaredWithOre = ne.resultWithOre
       }
     } catch (err) {
       // The applicable declaration exists but could not be produced. That is a
@@ -169,7 +166,7 @@ export async function reconcileStatements(
         `Deklarationen kunde inte genereras och kan därför inte stämmas av mot bokföringen: ${reason}`,
       )
     }
-  } else {
+  } else if (incomeReturn !== 'INK3') {
     figures.push({
       surface: 'Deklaration',
       family: 'statutory',
@@ -183,7 +180,7 @@ export async function reconcileStatements(
   figures.push({
     surface: 'Resultaträkning',
     family: 'operational',
-    aretsResultat: truncate(incomeStatement.net_result),
+    aretsResultat: truncateToWholeKronor(incomeStatement.net_result),
     // Every year-end verifikat is left out (generateIncomeStatement), the
     // planenliga avskrivningar booked in the bokslut too: say so.
     note: 'Visar resultatet före bokslutets verifikat: avskrivningar, dispositioner och skatt.',
@@ -191,15 +188,19 @@ export async function reconcileStatements(
 
   // ── Compare within the families that must agree ───────────────
   const statutory = figures.find((f) => f.family === 'statutory')
-  if (
-    period.is_closed
-    && statutory?.aretsResultat !== null
-    && statutory?.aretsResultat !== undefined
-    && Math.abs(statutory.aretsResultat - booked) > TOLERANCE_KR
-  ) {
-    disagreements.push(
-      `${statutory.surface} visar ${kronor(statutySafe(statutory.aretsResultat))} medan bokföringen visar ${kronor(booked)} på konto ${bookedAccount}. Deklarationen stämmer inte med det fastställda bokslutet.`,
-    )
+  if (period.is_closed && statutory && declaredWithOre !== null) {
+    if (!agreesInBooks(declaredWithOre, booked)) {
+      const declared = `${statutory.surface} bygger på ett resultat på ${comparedAmount(declaredWithOre)}, men`
+      disagreements.push(
+        accounts.priorYearCarry === null
+          ? `${declared} bokslutet förde ${comparedAmount(booked)} till konto ${accounts.closing}. Deklarationen stämmer inte med bokslutet.`
+          : `${declared} bokföringen visar ${comparedAmount(booked)} på konto ${accounts.closing}. Deklarationen stämmer inte med det fastställda bokslutet.`,
+      )
+    } else if (statutory.aretsResultat !== truncateToWholeKronor(booked)) {
+      // Two different figures and "Stämmer": say why.
+      const why = 'Blanketten fylls i med hela kronor på varje rad, utan ören, så summan kan skilja några kronor från bokföringen.'
+      statutory.note = statutory.note ? `${statutory.note} ${why}` : why
+    }
   }
 
   return {
@@ -214,42 +215,4 @@ export async function reconcileStatements(
     disagreements,
     isReconciled: disagreements.length === 0,
   }
-}
-
-/** Narrow a possibly-null figure for message interpolation. */
-function statutySafe(value: number | null): number {
-  return value ?? 0
-}
-
-/**
- * Resolve the entity type the same way the declaration engines do: prefer
- * company_settings, fall back to companies.entity_type (NOT NULL, always set).
- *
- * The companies error is THROWN, not swallowed. Returning null on a genuine DB
- * failure (RLS, permissions, connectivity) would be indistinguishable from "no
- * entity type set", which lands in the unsupported-form branch and reports
- * isReconciled: true: the same silent-false-reconciled bug this module exists to
- * close, one level down. A missing company_settings ROW is different and stays
- * tolerated, because .single() errors on zero rows and many companies have none.
- */
-async function resolveEntityType(
-  supabase: SupabaseClient,
-  companyId: string,
-): Promise<string | null> {
-  const { data: settings } = await supabase
-    .from('company_settings')
-    .select('entity_type')
-    .eq('company_id', companyId)
-    .single()
-  if (settings?.entity_type) return settings.entity_type as string
-
-  const { data: company, error: companyError } = await supabase
-    .from('companies')
-    .select('entity_type')
-    .eq('id', companyId)
-    .single()
-  if (companyError) {
-    throw new Error(`Failed to resolve entity type: ${companyError.message}`)
-  }
-  return (company?.entity_type as string | undefined) ?? null
 }

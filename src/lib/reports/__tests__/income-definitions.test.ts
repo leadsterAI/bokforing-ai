@@ -56,7 +56,7 @@ describe('income definitions', () => {
     const defs = INCOME_STATEMENT_DEFINITIONS
     expect(Object.keys(defs)[0]).toBe('basis')
     expect(defs.basis.definition).toMatch(/before bokslut/)
-    expect(defs.basis.definition).toMatch(/gnubok_preview_arsredovisning/)
+    expect(defs.basis.definition).toMatch(/bokforing_preview_arsredovisning/)
     expect(defs.net_result.definition).toMatch(/före bokslutstransaktioner/)
     expect(defs.net_result.definition).not.toMatch(/^Årets resultat/)
   })

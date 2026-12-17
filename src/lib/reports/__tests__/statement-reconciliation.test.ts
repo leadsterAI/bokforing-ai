@@ -25,7 +25,10 @@ import { CLOSED_ROWS, EXPECTED, rowsForMode, tbRow } from './closed-year-fixture
 const COMPANY_ID = 'company-1'
 const PERIOD_ID = 'period-1'
 
-function makeSupabase(isClosed = true) {
+/** The texts with ordinary spaces where an amount has no-break ones. */
+const plain = (texts: string[]) => texts.map((text) => text.replace(/\u00a0/g, ' '))
+
+function makeSupabase(isClosed = true, entityType = 'aktiebolag') {
   const period = {
     id: PERIOD_ID,
     name: 'Räkenskapsår 2025',
@@ -53,7 +56,7 @@ function makeSupabase(isClosed = true) {
           data: {
             company_name: 'Testbolaget',
             org_number: '5560000000',
-            entity_type: 'aktiebolag',
+            entity_type: entityType,
             address_line1: 'Testgatan 1',
             postal_code: '11122',
             city: 'Stockholm',
@@ -62,7 +65,7 @@ function makeSupabase(isClosed = true) {
           error: null,
         })
       }
-      if (table === 'companies') return chain({ data: { entity_type: 'aktiebolag' }, error: null })
+      if (table === 'companies') return chain({ data: { entity_type: entityType }, error: null })
       if (table === 'journal_entries') {
         return chain({ data: isClosed ? { status: 'posted' } : null, error: null })
       }
@@ -96,7 +99,6 @@ describe('reconcileStatements', () => {
     expect(byFamily.statutory.surface).toBe('INK2R (3.26/3.27)')
     // Operational reports before dispositions and tax, and says so.
     expect(byFamily.operational.aretsResultat).toBe(EXPECTED.resultAfterFinancial)
-    // Every year-end verifikat is left out, the bokslut's avskrivningar too, and the note says so.
     expect(byFamily.operational.note).toContain('före bokslutets verifikat')
   })
 
@@ -105,6 +107,8 @@ describe('reconcileStatements', () => {
 
     expect(result.disagreements).toEqual([])
     expect(result.isReconciled).toBe(true)
+    // The same figure twice needs no word about öre.
+    expect(result.figures.find((f) => f.family === 'statutory')?.note).toBeUndefined()
   })
 
   it('flags the declaration disagreeing with the booked result', async () => {
@@ -119,10 +123,41 @@ describe('reconcileStatements', () => {
     const result = await reconcileStatements(makeSupabase(), COMPANY_ID, PERIOD_ID)
 
     expect(result.isReconciled).toBe(false)
-    expect(result.disagreements[0]).toContain('stämmer inte med det fastställda bokslutet')
-    // Whole kronor as a person reads them, with the account the result went to.
-    expect(result.disagreements[0]).toContain('442\u00a0000\u00a0kr')
-    expect(result.disagreements[0]).toContain('på konto 2099')
+    expect(plain(result.disagreements)).toEqual([
+      'INK2R (3.26/3.27) bygger på ett resultat på 0,00 kr, men bokföringen visar 442 000,00 kr på konto 2099. Deklarationen stämmer inte med det fastställda bokslutet.',
+    ])
+  })
+
+  it.each([
+    ['reconciles books that tie to the öre, whose form is 5 kr from 2099', 0, []],
+    ['flags a 2099 that is 4,50 kr from the result, and the same as the form in whole kronor', 4.5, [
+      expect.stringContaining('bygger på ett resultat på 316 995,50 kr, men bokföringen visar 317 000,00 kr på konto 2099'),
+    ]],
+  ])('%s', async (_case, difference, disagreements) => {
+    // Every row of INK2R drops its own öre: 317 000 kr against 316 995,50 kr.
+    const costs = { '4010': 100_000.9, '5010': 100_000.9, '7010': 100_000.9, '7832': 20_000.9, '8410': 3_000.9, '8910': 60_000 }
+    const rows = (balances: Record<string, number>) =>
+      Object.entries(balances).map(([account, balance]) => tbRow(account, `Konto ${account}`, balance))
+    const preClosing = rows({ '1930': 416_995.5, '2081': -25_000, '2440': -75_000, '3001': -700_000, ...costs })
+    const closed = rows({ '1930': 416_995.5, '2081': -25_000, '2091': difference, '2099': -(316_995.5 + difference), '2440': -75_000 })
+    vi.mocked(generateTrialBalance).mockImplementation(async (_s, _c, _p, opts) => ({
+      rows: opts.closingEntry === 'include' ? closed : preClosing,
+      totalDebit: 0,
+      totalCredit: 0,
+      isBalanced: true,
+    }))
+
+    const result = await reconcileStatements(makeSupabase(), COMPANY_ID, PERIOD_ID)
+
+    const statutory = result.figures.find((f) => f.family === 'statutory')
+    expect(statutory?.aretsResultat).toBe(317_000)
+    expect(plain(result.disagreements)).toEqual(disagreements)
+    // 317 000 kr beside 316 995 kr and "Stämmer": say why they differ.
+    expect(statutory?.note).toBe(
+      disagreements.length === 0
+        ? 'Blanketten fylls i med hela kronor på varje rad, utan ören, så summan kan skilja några kronor från bokföringen.'
+        : undefined,
+    )
   })
 
   it('does not flag an open year, where 2099 is legitimately empty', async () => {
@@ -158,27 +193,8 @@ describe('reconcileStatements: a failing generator must not read as reconciled',
     expect(statutory?.note).toContain('closing_entry_id')
   })
 
-  it('reports no statutory figure for an unsupported entity form, without inventing a disagreement', async () => {
-    const supabase = {
-      from: (table: string) => {
-        const chain = (result: unknown): Record<string, unknown> => {
-          const c: Record<string, unknown> = {}
-          for (const m of ['select', 'eq', 'in', 'gte', 'lte', 'lt', 'neq', 'or', 'order', 'limit', 'contains']) {
-            c[m] = () => c
-          }
-          c.single = async () => result
-          c.maybeSingle = async () => result
-          c.range = async () => result
-          return c
-        }
-        if (table === 'company_settings') return chain({ data: { entity_type: 'handelsbolag' }, error: null })
-        if (table === 'companies') return chain({ data: { entity_type: 'handelsbolag' }, error: null })
-        return makeSupabase().from(table)
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any
-
-    const result = await reconcileStatements(supabase, COMPANY_ID, PERIOD_ID)
+  it('reports no statutory figure for a form whose return is not supported, without inventing a disagreement', async () => {
+    const result = await reconcileStatements(makeSupabase(true, 'bostadsrattsforening'), COMPANY_ID, PERIOD_ID)
 
     const statutory = result.figures.find((f) => f.family === 'statutory')
     expect(statutory?.aretsResultat).toBeNull()
@@ -232,9 +248,105 @@ describe('reconcileStatements: ekonomisk förening', () => {
   })
 })
 
+describe('reconcileStatements: enskild firma, which closes into 2010 with the rest of its equity', () => {
+  /** Books with `before` on 2010 and `result` moved there by the resultatavslut, on 8999 as the year-end books it. */
+  function stubBooks(balances: Record<string, number>, result: number, before = -50_000) {
+    const rows = (own: Record<string, number>) =>
+      Object.entries({ ...balances, ...own }).map(([account, balance]) => tbRow(account, `Konto ${account}`, balance))
+    const preClosing = rows({ '2010': before })
+    const closed = rows({ '2010': before - result, '8999': result })
+    vi.mocked(generateTrialBalance).mockImplementation(async (_s, _c, _p, opts) => ({
+      rows: opts.closingEntry === 'include' ? closed : preClosing,
+      totalDebit: 0,
+      totalCredit: 0,
+      isBalanced: true,
+    }))
+  }
+
+  it('reads what the bokslut moved to 2010, not the equity that was there', async () => {
+    stubBooks({ '1930': 150_000, '3001': -300_000, '5010': 200_000 }, 100_000)
+
+    const result = await reconcileStatements(makeSupabase(true, 'enskild_firma'), COMPANY_ID, PERIOD_ID)
+
+    expect(result.figures.slice(0, 2)).toMatchObject([
+      { surface: 'Bokfört resultat (konto 2010)', aretsResultat: 100_000 },
+      { surface: 'NE-bilaga (R11)', aretsResultat: 100_000 },
+    ])
+    expect(result.disagreements).toEqual([])
+    expect(result.isReconciled).toBe(true)
+  })
+
+  it('reads a loss with its sign', async () => {
+    stubBooks({ '1930': -50_000, '3001': -100_000, '5010': 200_000 }, -100_000)
+
+    const result = await reconcileStatements(makeSupabase(true, 'enskild_firma'), COMPANY_ID, PERIOD_ID)
+
+    expect(result.figures.slice(0, 2).map((f) => f.aretsResultat)).toEqual([-100_000, -100_000])
+    expect(result.disagreements).toEqual([])
+  })
+
+  it('does not flag the öre the rutor drop', async () => {
+    // Five cost rutor each drop 90 öre: R11 is 100 002 kr, the books 99 997,50 kr.
+    const costs = { '4010': 50_000.9, '5010': 50_000.9, '7010': 50_000.9, '7832': 40_000.9, '8410': 10_000.9 }
+    stubBooks({ '1930': 149_997.5, '3001': -300_002, ...costs }, 99_997.5)
+
+    const result = await reconcileStatements(makeSupabase(true, 'enskild_firma'), COMPANY_ID, PERIOD_ID)
+
+    expect(result.figures.slice(0, 2).map((f) => f.aretsResultat)).toEqual([99_997, 100_002])
+    expect(result.disagreements).toEqual([])
+    expect(result.figures[1].note).toBe(
+      'NE-bilagan redovisar resultatet före skatt; det beskattas hos ägaren. ' +
+        'Blanketten fylls i med hela kronor på varje rad, utan ören, så summan kan skilja några kronor från bokföringen.',
+    )
+  })
+
+  it('flags an account the NE-bilaga has no ruta for', async () => {
+    stubBooks({ '1930': 150_000, '3001': -300_000, '5010': 190_000, '8470': 10_000 }, 100_000)
+
+    const result = await reconcileStatements(makeSupabase(true, 'enskild_firma'), COMPANY_ID, PERIOD_ID)
+
+    expect(plain(result.disagreements)).toEqual([
+      'NE-bilaga (R11) bygger på ett resultat på 110 000,00 kr, men bokslutet förde 100 000,00 kr till konto 2010. Deklarationen stämmer inte med bokslutet.',
+    ])
+  })
+
+  it('does not flag an open year, whose result is still on the result accounts', async () => {
+    stubBooks({ '1930': 150_000, '3001': -300_000, '5010': 200_000 }, 0)
+
+    const result = await reconcileStatements(makeSupabase(false, 'enskild_firma'), COMPANY_ID, PERIOD_ID)
+
+    expect(result.figures[0]).toMatchObject({ aretsResultat: 0, note: expect.stringContaining('inte stängt') })
+    expect(result.isReconciled).toBe(true)
+  })
+})
+
+describe('reconcileStatements: ideell förening', () => {
+  it('reads 2069, and does not say that no return is supported', async () => {
+    const preClosing = [tbRow('1930', 'Bank', 50_000), tbRow('2067', 'Balanserat', -32_000), tbRow('3010', 'Avgifter', -100_000), tbRow('5010', 'Hyra', 82_000)]
+    const closed = [...preClosing, tbRow('2069', 'Årets resultat', -18_000), tbRow('8999', 'Årets resultat', 18_000)]
+    vi.mocked(generateTrialBalance).mockImplementation(async (_s, _c, _p, opts) => ({
+      rows: opts.closingEntry === 'include' ? closed : preClosing,
+      totalDebit: 0,
+      totalCredit: 0,
+      isBalanced: true,
+    }))
+
+    const result = await reconcileStatements(makeSupabase(true, 'ideell_forening'), COMPANY_ID, PERIOD_ID)
+
+    expect(result.figures[0]).toMatchObject({
+      surface: 'Bokfört resultat (konto 2069)',
+      aretsResultat: 18_000,
+      // "Stämmer" says nothing about a return that is not compared here.
+      note: 'INK3 ingår inte i jämförelsen. Den stäms av mot bokföringen på sidan INK3.',
+    })
+    expect(result.figures.some((f) => f.family === 'statutory')).toBe(false)
+    expect(result.isReconciled).toBe(true)
+  })
+})
+
 describe('reconcileStatements: entity-type resolution must not fail silently', () => {
   it('throws when the companies lookup genuinely fails', async () => {
-    // Regression: resolveEntityType ignored both queries' error, so a DB
+    // Regression: the lookup ignored both queries' error, so a DB
     // failure returned null, landed in the unsupported-form branch and
     // reported isReconciled: true. That is the same silent-false-reconciled
     // bug the surrounding refactor exists to close, one level down.
@@ -258,7 +370,7 @@ describe('reconcileStatements: entity-type resolution must not fail silently', (
     } as any
 
     await expect(reconcileStatements(supabase, COMPANY_ID, PERIOD_ID)).rejects.toThrow(
-      /Failed to resolve entity type: permission denied/,
+      /Failed to load company entity type: permission denied/,
     )
   })
 
@@ -287,97 +399,5 @@ describe('reconcileStatements: entity-type resolution must not fail silently', (
     const result = await reconcileStatements(supabase, COMPANY_ID, PERIOD_ID)
     const statutory = result.figures.find((f) => f.family === 'statutory')
     expect(statutory?.surface).toBe('INK2R (3.26/3.27)')
-  })
-})
-
-describe('reconcileStatements: enskild firma', () => {
-  // An enskild firma's year-end closes the result straight into 2010 (Dr 8999
-  // / Cr 2010), and 2010 also carries the owner's capital. Reading 2099 found
-  // 0 and told every owner "Deklarationen stämmer inte med det fastställda
-  // bokslutet" (seen 16 Dec 2026 on a real bokslut, test-12).
-  const BEFORE_CLOSE = [
-    tbRow('1930', 'Företagskonto', 438_207),
-    tbRow('2010', 'Eget kapital', -92_500),
-    tbRow('2012', 'Avräknad skatt och avgifter', 108_000),
-    tbRow('2013', 'Övriga egna uttag', 240_000),
-    tbRow('2018', 'Övriga egna insättningar', -10_000),
-    tbRow('2650', 'Redovisningskonto för moms', -137_070.4),
-    tbRow('3041', 'Försäljning tjänster inom Sverige, 25 % moms', -570_000),
-    tbRow('5410', 'Förbrukningsinventarier', 11_992),
-    tbRow('5420', 'Programvaror', 4_800),
-    tbRow('5810', 'Biljetter', 1_250),
-    tbRow('6110', 'Kontorsmateriel', 796),
-    tbRow('6212', 'Mobiltelefon', 3_830.4),
-    tbRow('6570', 'Bankkostnader', 780),
-    tbRow('8310', 'Ränteintäkter från omsättningstillgångar', -85),
-  ]
-  const CLOSED = [
-    ...BEFORE_CLOSE.map((row) => (row.account_number === '2010' ? tbRow('2010', 'Eget kapital', -639_136.6) : row)),
-    tbRow('8999', 'Årets resultat', 546_636.6),
-  ]
-
-  function efSupabase() {
-    return {
-      from: (table: string) => {
-        const chain = (result: unknown): Record<string, unknown> => {
-          const c: Record<string, unknown> = {}
-          for (const m of ['select', 'eq', 'in', 'gte', 'lte', 'lt', 'neq', 'or', 'order', 'limit', 'contains']) {
-            c[m] = () => c
-          }
-          c.single = async () => result
-          c.maybeSingle = async () => result
-          c.range = async () => result
-          return c
-        }
-        if (table === 'company_settings') {
-          return chain({
-            data: { company_name: 'Testfirman', org_number: '7707071234', entity_type: 'enskild_firma' },
-            error: null,
-          })
-        }
-        if (table === 'companies') return chain({ data: { entity_type: 'enskild_firma', org_number: '7707071234' }, error: null })
-        return makeSupabase().from(table)
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any
-  }
-
-  it('reads the booked result off the closing entry into 2010, and agrees with the NE-bilaga', async () => {
-    vi.mocked(generateTrialBalance).mockImplementation(async (_s, _c, _p, opts) => ({
-      rows: opts.closingEntry === 'include' ? CLOSED : BEFORE_CLOSE,
-      totalDebit: 0,
-      totalCredit: 0,
-      isBalanced: true,
-    }))
-
-    const result = await reconcileStatements(efSupabase(), COMPANY_ID, PERIOD_ID)
-
-    const ledger = result.figures.find((f) => f.family === 'ledger')
-    expect(ledger?.surface).toBe('Bokfört resultat (konto 2010)')
-    expect(ledger?.aretsResultat).toBe(546_636)
-    const statutory = result.figures.find((f) => f.family === 'statutory')
-    expect(statutory?.surface).toBe('NE-bilaga (R11)')
-    expect(statutory?.aretsResultat).not.toBeNull()
-    expect(result.disagreements).toEqual([])
-    expect(result.isReconciled).toBe(true)
-  })
-
-  it('still flags an NE-bilaga that disagrees with what the closing entry booked', async () => {
-    // The closing entry booked half the result: a real disagreement.
-    const HALF = [
-      ...BEFORE_CLOSE.map((row) => (row.account_number === '2010' ? tbRow('2010', 'Eget kapital', -365_818.3) : row)),
-      tbRow('8999', 'Årets resultat', 273_318.3),
-    ]
-    vi.mocked(generateTrialBalance).mockImplementation(async (_s, _c, _p, opts) => ({
-      rows: opts.closingEntry === 'include' ? HALF : BEFORE_CLOSE,
-      totalDebit: 0,
-      totalCredit: 0,
-      isBalanced: true,
-    }))
-
-    const result = await reconcileStatements(efSupabase(), COMPANY_ID, PERIOD_ID)
-
-    expect(result.isReconciled).toBe(false)
-    expect(result.disagreements[0]).toContain('273\u00a0318\u00a0kr på konto 2010')
   })
 })

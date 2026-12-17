@@ -18,7 +18,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AccountingFramework, AccountingMethod, CompanyRole, EntityType, JournalEntrySourceType, MomsPeriod, WebshopStoreSettings } from '@/types'
 import { createLogger } from '@/lib/logger'
-import { SOURCE_TYPE_LABELS_SV } from '@/lib/reports/source-type-labels'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { providerBalanceLedger } from '@/lib/cash-accounts/provider-balance-read'
 import { getBranding } from '@/lib/branding/service'
@@ -199,12 +198,48 @@ export interface SystemdokumentationOptions {
   now?: Date
 }
 
-// The labels live in their own module so that a client view (the Grundbok's
-// Typ column) can read them without this module's server reads.
-export { SOURCE_TYPE_LABELS_SV } from '@/lib/reports/source-type-labels'
+/** Swedish labels for the journal source types, in the order the document lists them. */
+export const SOURCE_TYPE_LABELS_SV: Readonly<Record<JournalEntrySourceType, string>> = {
+  manual: 'Manuell verifikation',
+  bank_transaction: 'Banktransaktion',
+  inbox_item: 'Underlag från inkorgen',
+  invoice_created: 'Kundfaktura',
+  credit_note: 'Kreditfaktura till kund',
+  reminder_fee: 'Påminnelseavgift',
+  invoice_paid: 'Kundbetalning',
+  invoice_cash_payment: 'Kundfaktura bokförd vid betalning',
+  rot_rut_payout: 'ROT/RUT-utbetalning från Skatteverket',
+  rot_rut_reclaim: 'Nekat ROT/RUT-avdrag',
+  customer_loss: 'Kundförlust (befarad, konstaterad, återvunnen)',
+  counterparty_setoff: 'Kvittning kund-/leverantörsfaktura',
+  rot_rut_reclassification: 'Omföring av ROT/RUT-avdrag på migrerad faktura',
+  supplier_invoice_registered: 'Leverantörsfaktura',
+  supplier_credit_note: 'Kreditfaktura från leverantör',
+  supplier_invoice_paid: 'Leverantörsbetalning',
+  supplier_invoice_cash_payment: 'Leverantörsfaktura bokförd vid betalning',
+  supplier_invoice_privately_paid: 'Leverantörsfaktura betald privat',
+  salary_payment: 'Lön',
+  accrual: 'Periodisering',
+  webshop_order: 'Webbutiksorder',
+  pos_daily_sales: 'Dagskassa från kassasystem',
+  spend_item: 'Kortköp eller utlägg från utgiftsplattform',
+  stripe_payout: 'Stripe-utbetalning',
+  collection_settlement: 'Utbetalning från inkassobolaget',
+  expense_claim: 'Utlägg',
+  expense_payout: 'Utbetalning av utlägg',
+  vat_settlement: 'Momsredovisning',
+  currency_revaluation: 'Valutaomvärdering',
+  opening_balance: 'Ingående balans',
+  year_end: 'Årsbokslut',
+  result_appropriation: 'Omföring av föregående års resultat',
+  import: 'Import',
+  system: 'System',
+  tax_account: 'Skattekonto',
+  storno: 'Storno',
+  correction: 'Rättelse',
+}
 
-// Our hosted app, written either way (the ö, or its punycode form in a URL).
-const HOSTED_APP_URL_HINTS = ['app.bokföring.ai', 'app.xn--bokfring-q4a.ai']
+const HOSTED_APP_URL_HINT = 'app.accounted.se'
 
 function seriesLabel(letter: string, labels: Partial<Record<string, string>> | null | undefined): string {
   return voucherSeriesLabel(letter, labels ?? undefined) || 'Egen serie'
@@ -663,7 +698,7 @@ export async function loadSystemdokumentationFacts(
     env: {
       appName: branding.appName,
       appUrl: branding.appUrl,
-      hosted: !isSelfHosted() && (HOSTED_APP_URL_HINTS.some((hint) => branding.appUrl.includes(hint)) || flagEnabled(process.env.NEXT_PUBLIC_REQUIRE_MFA)),
+      hosted: !isSelfHosted() && (branding.appUrl.includes(HOSTED_APP_URL_HINT) || flagEnabled(process.env.NEXT_PUBLIC_REQUIRE_MFA)),
       mfaRequired: flagEnabled(process.env.NEXT_PUBLIC_REQUIRE_MFA),
       appVersion: options.appVersion ?? null,
       generatedAt: (options.now ?? new Date()).toISOString(),

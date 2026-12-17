@@ -434,6 +434,11 @@ const ERROR_DATA: string[] = [
   "CASH_FORECAST_ROW_NOT_OPEN|409||Prognosraden är inte öppen längre: den är redan realiserad eller ersatt.",
   "CASH_FORECAST_ROW_REFERENCE_NOT_FOUND|404||En faktura, leverantörsfaktura eller dimension som raden pekar på finns inte i företaget.",
   "CLEARING_RECORD_TAKEN|409||Utbetalningen är redan bokförd eller bokförs från en annan bankrad.",
+  "CLIENT_LINK_BANKID_UNAVAILABLE|503|r|BankID svarar inte just nu. Försök igen om en stund.",
+  "CLIENT_LINK_IDENTIFY_FIRST|401||Legitimera dig med BankID först. Öppna länken igen och börja om.",
+  "CLIENT_LINK_NOTHING_TO_ASK|409||Allt är redan kopplat för det här företaget. Det finns inget att skicka.",
+  "CLIENT_LINK_NOT_SIGNATORY|403||Det här steget görs av någon som tecknar firman. Skicka länken vidare till den personen.",
+  "CLIENT_LINK_STEP_UNAVAILABLE|409||Det här steget går inte att göra från länken just nu. Den som skickade länken kan hjälpa till.",
   "COLLECTED_PAYMENT_BUSY|409||Inbetalningen bokförs just nu. Vänta en stund och ladda om sidan.",
   "COLLECTED_PAYMENT_CHANGED|409||Inbetalningen har ändrats sedan bokföringen förbereddes. Förbered den igen.",
   "COLLECTED_PAYMENT_IGNORED|409||Inbetalningen är markerad som hanterad och bokförs inte.",
@@ -2501,7 +2506,7 @@ const nf = { format: num }
 
 // Each code as theirs: the code as a heading in the docs' serif, then "HTTP 409: Konflikt" in
 // the body's size with the status bold, then the message. Ours adds the retry tag from the app's
-// registry. The 2358 codes are written as one piece of HTML per group (the same markup H3, P, B and C
+// registry. The 2438 codes are written as one piece of HTML per group (the same markup H3, P, B and C
 // draw), which the browser reads in one go: drawn by React one element at a time they held the page's
 // first paint back by seconds on a phone.
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -2534,7 +2539,7 @@ const Entries = memo(function Entries({ entries }: { entries: Entry[] }) {
 })
 
 // The list comes in slices: the first with the page, then one more each frame, so a phone paints the
-// top of the page at once instead of laying out all 2358 codes first (theirs streams in as HTML). The
+// top of the page at once instead of laying out all 2438 codes first (theirs streams in as HTML). The
 // whole list at once where a place in it must be found: an address that names a code (every error's
 // docs_url does), a reload or Back that returns to a place in the list, a click on a group.
 const SLICE = 60

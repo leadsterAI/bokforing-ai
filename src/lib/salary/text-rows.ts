@@ -47,7 +47,7 @@ export const PAYSLIP_LINE_BAND = {
 export const TEXT_ROW_AMOUNT_MESSAGE =
   'En textrad har inget belopp. Lägg beloppet på en egen rad.'
 export const TEXT_ROW_QUANTITY_MESSAGE =
-  'En textrad har inget antal eller á-pris.'
+  'En textrad har inget antal eller à-pris.'
 export const TEXT_ROW_BLANK_MESSAGE = 'En textrad måste ha en text.'
 export const TEXT_ROW_TOO_LONG_MESSAGE = `En textrad får vara högst ${TEXT_ROW_MAX_LENGTH} tecken.`
 export const TEXT_ROW_RETYPE_MESSAGE =

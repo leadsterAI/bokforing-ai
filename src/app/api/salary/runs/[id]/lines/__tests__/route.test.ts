@@ -221,7 +221,7 @@ describe('POST /api/salary/runs/[id]/lines: text rows and 0 kr rows', () => {
 
   it('returns 400 for a text row with a quantity or no words', async () => {
     for (const [extra, message] of [
-      [{ quantity: 2 }, 'En textrad har inget antal eller á-pris.'],
+      [{ quantity: 2 }, 'En textrad har inget antal eller à-pris.'],
       [{ description: '  \n ' }, 'En textrad måste ha en text.'],
     ] as const) {
       const { enqueueMany } = authedWithCalls()

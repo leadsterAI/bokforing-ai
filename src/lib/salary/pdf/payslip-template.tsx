@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   colQty: { flex: 1, textAlign: 'right' as const },
   colRate: { flex: 1.5, textAlign: 'right' as const },
   colAmount: { flex: 1.5, textAlign: 'right' as const },
-  // A text row's words run across Beskrivning, Antal and á-pris.
+  // A text row's words run across Beskrivning, Antal and à-pris.
   colText: { flex: 6 },
   headerText: {
     fontSize: 8,
@@ -358,7 +358,7 @@ export function PayslipPDF({ data }: { data: PayslipData }) {
           <View style={styles.headerRow}>
             <Text style={[styles.headerText, styles.colDesc]}>Beskrivning</Text>
             <Text style={[styles.headerText, styles.colQty]}>Antal</Text>
-            <Text style={[styles.headerText, styles.colRate]}>á-pris</Text>
+            <Text style={[styles.headerText, styles.colRate]}>à-pris</Text>
             <Text style={[styles.headerText, styles.colAmount]}>Belopp</Text>
           </View>
           {data.lineItems.map((item, i) =>

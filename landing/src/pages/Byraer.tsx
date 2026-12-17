@@ -41,8 +41,8 @@ function Chip({ mark, bg, fg = '#fff', title, sub }: { mark: string; bg: string;
         {mark}
       </span>
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[13px] font-medium">{title}</span>
-        {sub && <span className="block truncate text-[12px] text-muted">{sub}</span>}
+        <span className="line-clamp-1 text-[13px] font-medium">{title}</span>
+        {sub && <span className="line-clamp-1 text-[12px] text-muted">{sub}</span>}
       </span>
     </div>
   )
@@ -95,7 +95,7 @@ const A_LEFT: { label: string; rows: ARow[] }[] = [
 const A_RIGHT: { label: string; rows: ARow[] }[] = [
   {
     label: 'Säkra träffar',
-    rows: [{ name: 'Godkänns i ett svep', status: '1377 rader i dag', icon: <Tile bg="#fff" ring><span className="grid h-5 w-5 place-items-center rounded-full bg-[#2f7a55] text-white"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span></Tile> }],
+    rows: [{ name: 'Godkänns i ett svep', status: '1377 rader i natt', icon: <Tile bg="#fff" ring><span className="grid h-5 w-5 place-items-center rounded-full bg-[#2f7a55] text-white"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span></Tile> }],
   },
   {
     label: 'Till konsulterna',
@@ -113,7 +113,7 @@ const A_CARD: [string, string][] = [
   ['Alla 52 klienter', 'Bankrader och underlag läses in'],
   ['Byråns regler', '118 regler'],
   ['Kontroller', 'Belopp, motpart och underlag'],
-  ['I dag', '1406 rader på 7 minuter'],
+  ['I natt', '1406 rader på 7 minuter'],
 ]
 const A_LEFT_N = A_LEFT.reduce((n, g) => n + g.rows.length, 0)
 const A_RIGHT_N = A_RIGHT.reduce((n, g) => n + g.rows.length, 0)
@@ -211,8 +211,8 @@ function AgencyCanvas() {
         {A_CARD.map(([a, b]) => (
           <div key={a} className="flex items-center gap-2 border-t-[0.5px] border-[rgb(28_24_18/0.08)] px-3 pb-2.5 pt-[9px]">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium leading-5 text-[#17140f]">{a}</span>
-              <span className="block truncate text-[12px] leading-4 text-[#6c6965]">{b}</span>
+              <span className="line-clamp-1 text-[13px] font-medium leading-5 text-[#17140f]">{a}</span>
+              <span className="line-clamp-1 text-[12px] leading-4 text-[#6c6965]">{b}</span>
             </span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-[#6c6965]"><path d="M9 6l6 6-6 6" /></svg>
           </div>
@@ -241,7 +241,7 @@ function HeroWindow() {
         <aside className="hidden gap-4 py-3 pl-3.5 pr-3 text-[13px] min-[900px]:flex min-[900px]:flex-col">
           <p className="flex h-9 items-center gap-[9px] px-2 font-medium text-[#17140f]">
             <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-[#1f4a3a] text-[8px] font-bold text-white">L</span>
-            <span className="flex-1 truncate">Linvik Redovisning</span>
+            <span className="line-clamp-1 flex-1">Linvik Redovisning</span>
             <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className="text-[#6c6965]"><path d="M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5" /></svg>
           </p>
           <div>
@@ -250,7 +250,7 @@ function HeroWindow() {
               {nav.map((t) => (
                 <li key={t} className={`flex h-[30px] items-center gap-2 rounded-[6px] px-2 text-[#17140f] ${t === 'Automationer' ? 'bg-[rgb(120_96_56/0.1)] font-medium' : ''}`}>
                   <span className={t === 'Automationer' ? 'text-[#17140f]' : 'text-[#6c6965]'}>{NAV_ICONS[t]}</span>
-                  <span className="flex-1 truncate">{t}</span>
+                  <span className="line-clamp-1 flex-1">{t}</span>
                   {t === 'Klienter' && <small className="text-[12px] font-normal text-[#6c6965]">52</small>}
                 </li>
               ))}
@@ -262,7 +262,7 @@ function HeroWindow() {
               {todo.map(([t, n]) => (
                 <li key={t} className="flex h-[30px] items-center gap-2 rounded-[6px] px-2 text-[#17140f]">
                   <span className="grid h-4 w-4 flex-none place-items-center"><i className="h-[7px] w-[7px] rounded-full bg-[#d4930f]" /></span>
-                  <span className="flex-1 truncate">{t}</span>
+                  <span className="line-clamp-1 flex-1">{t}</span>
                   <small className="text-[12px] text-[#6c6965]">{n}</small>
                 </li>
               ))}
@@ -656,7 +656,7 @@ function Program() {
                 <div className="flex items-center gap-2.5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#2f5d4a] text-[13px] font-semibold text-white">E</span>
                   <span className="flex min-w-0 flex-col text-[12.5px] text-muted">
-                    <b className="truncate text-[14px] font-medium text-ink">Er byrå</b>
+                    <b className="line-clamp-1 text-[14px] font-medium text-ink">Er byrå</b>
                     Er ort · Hela Sverige
                   </span>
                 </div>
@@ -674,7 +674,7 @@ function Program() {
                 <div className="flex items-center gap-2.5">
                   <span className="h-8 w-8 shrink-0 rounded-[9px] bg-[rgb(26_20_16/0.08)]" />
                   <span className="flex min-w-0 flex-col text-[12.5px] text-muted">
-                    <b className="truncate text-[14px] font-medium text-ink">En annan byrå</b>
+                    <b className="line-clamp-1 text-[14px] font-medium text-ink">En annan byrå</b>
                     Annan ort
                   </span>
                 </div>

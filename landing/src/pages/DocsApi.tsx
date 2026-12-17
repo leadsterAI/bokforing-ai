@@ -142,7 +142,7 @@ export function CodeTabs({ samples, title }: { samples: Sample[]; title?: string
             </button>
           ))}
         </div>
-        {title && <span className="ml-3 hidden truncate font-mono text-[11px] text-white/50 sm:inline">{title}</span>}
+        {title && <span className="ml-3 hidden font-mono text-[11px] text-white/50 sm:line-clamp-1">{title}</span>}
         <CopyButton text={cur.code} className="ml-auto" />
       </div>
       <pre tabIndex={0} className="overflow-x-auto px-[1.15em] py-[1em] font-mono text-[12.5px] leading-[1.65]"><code>{cur.code}</code></pre>

@@ -1033,8 +1033,8 @@ function StickyPlans({ plans, anchor }: { plans: Plan[]; anchor: RefObject<HTMLD
         {plans.map((p) => (
           <div key={p.name} className="flex h-full items-center justify-between gap-3 border-l border-line px-4">
             <span className="min-w-0">
-              <span className="block truncate text-[14px]">{p.name}</span>
-              <span className="block truncate text-[12px] text-muted">{p.short}</span>
+              <span className="line-clamp-1 text-[14px]">{p.name}</span>
+              <span className="line-clamp-1 text-[12px] text-muted">{p.short}</span>
             </span>
             <SmallLink plan={p} />
           </div>

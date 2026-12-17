@@ -161,7 +161,7 @@ function Today() {
                 <span className="font-mono text-[11px] text-muted max-sm:hidden">{r.time}</span>
                 <span className="flex min-w-0 flex-col gap-px">
                   <span className="text-[13.5px] font-semibold">{r.area}</span>
-                  <span className="truncate text-[12px] text-muted max-sm:line-clamp-2 max-sm:whitespace-normal">{r.what}</span>
+                  <span className="line-clamp-1 text-[12px] text-muted max-sm:line-clamp-2">{r.what}</span>
                 </span>
                 <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11.5px] font-medium ${CHIP[r.state]}`}>{r.state}</span>
               </li>

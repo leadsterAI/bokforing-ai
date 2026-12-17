@@ -20,6 +20,21 @@ import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
 const SECTION_HEADING_CLASS = 'text-xs font-medium text-muted-foreground'
 const NUM_TH = cn(TH_CLASS, 'text-right')
 const NUM_TD = cn(TD_CLASS, 'text-right tabular-nums')
+// Columns shown by the table's own width (its wrapper is the @container).
+const AT_44 = 'hidden @[44rem]:table-cell'
+const AT_30 = 'hidden @[30rem]:table-cell'
+// What a folded column says under the customer's name instead: pairs side by side, each wrapping whole.
+const FOLD_LINE_44 = 'mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground @[44rem]:hidden'
+const FOLD_LINE_30 = 'mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground @[30rem]:hidden'
+
+/** One folded column under the name: its heading, then its value, kept on one line. */
+function Pair({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="whitespace-nowrap">
+      {label} <span className="tabular-nums text-foreground/80">{value}</span>
+    </span>
+  )
+}
 
 /**
  * Dröjsmålsränta (accounted#38): the interest each customer invoice paid
@@ -56,7 +71,7 @@ export default function LatePaymentInterestPage() {
   }, [load])
 
   const percent = (rate: number) =>
-    `${(rate * 100).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })} %`
+    `${(rate * 100).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })}\u00a0%`
 
   const empty = report && report.paid_late.length === 0 && report.overdue_open.length === 0
   const chargeable = useMemo(() => (report ? report.paid_late.filter(isLateInterestChargeable) : []), [report])
@@ -90,9 +105,11 @@ export default function LatePaymentInterestPage() {
 
       {report && (
         <p className="text-xs text-muted-foreground">
-          {t(report.rate_is_override ? 'rate_line_override' : 'rate_line', {
+          {t.rich(report.rate_is_override ? 'rate_line_override' : 'rate_line', {
             rate: percent(report.rate),
             date: formatDate(report.as_of),
+            // A date never splits at its hyphens ("2026-" / "12-17").
+            nw: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
           })}
           {report.consumer_rate_ceiling !== null &&
             ` ${t('rate_line_consumer_ceiling', { rate: percent(report.consumer_rate_ceiling) })}`}
@@ -116,60 +133,82 @@ export default function LatePaymentInterestPage() {
             {report.paid_late.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">{t('paid_late_empty')}</p>
             ) : (
-              <div className="-mx-2 overflow-x-auto">
+              // By the table's own width (beside both menus at 985 it has ~36rem):
+              // below 44rem the two dates go under the customer, below 30rem the
+              // days, the amount and the interest invoice go there too.
+              <div className="-mx-2 overflow-x-auto @container">
                 <table className="stagger-enter w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_invoice')}</th>
                       <th className={TH_CLASS}>{t('col_customer')}</th>
-                      <th className={TH_CLASS}>{t('col_due')}</th>
-                      <th className={TH_CLASS}>{t('col_paid')}</th>
-                      <th className={NUM_TH}>{t('col_days_late')}</th>
-                      <th className={NUM_TH}>{t('col_paid_late_amount')}</th>
+                      <th className={cn(TH_CLASS, AT_44)}>{t('col_due')}</th>
+                      <th className={cn(TH_CLASS, AT_44)}>{t('col_paid')}</th>
+                      <th className={cn(NUM_TH, AT_30)}>{t('col_days_late')}</th>
+                      <th className={cn(NUM_TH, AT_30)}>{t('col_paid_late_amount')}</th>
                       <th className={NUM_TH}>{t('col_interest')}</th>
-                      <th className={TH_CLASS}>{t('col_interest_invoice')}</th>
+                      <th className={cn(TH_CLASS, AT_30)}>{t('col_interest_invoice')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {report.paid_late.map((row) => (
-                      <tr key={row.invoice_id} className="hover:bg-secondary/35">
-                        <td className={cn(TD_CLASS, 'tabular-nums')}>
-                          <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-4 hover:underline">
-                            {row.invoice_number}
-                          </Link>
-                        </td>
-                        <td className={cn(TD_CLASS, 'max-w-[220px] truncate')} data-ph-mask>
-                          {row.customer_name ?? ''}
-                        </td>
-                        <td className={cn(TD_CLASS, 'date-figures')}>{formatDate(row.due_date)}</td>
-                        <td className={cn(TD_CLASS, 'date-figures')}>{formatDate(row.last_payment_date)}</td>
-                        <td className={NUM_TD}>{row.days_late}</td>
-                        <td className={NUM_TD}>{formatRowAmount(row.paid_late_amount, row.currency)}</td>
-                        <td className={NUM_TD}>{formatRowAmount(row.interest, row.currency)}</td>
-                        <td className={cn(TD_CLASS, 'tabular-nums')}>
-                          {row.interest_invoice ? (
-                            <Link href={`/invoices/${row.interest_invoice.id}`} className="underline-offset-4 hover:underline">
-                              {row.interest_invoice.invoice_number}
+                    {report.paid_late.map((row) => {
+                      const interestInvoice = row.interest_invoice ? (
+                        <Link href={`/invoices/${row.interest_invoice.id}`} className="underline-offset-4 hover:underline">
+                          {row.interest_invoice.invoice_number}
+                        </Link>
+                      ) : !row.fully_paid ? (
+                        <span className="text-muted-foreground">{t('interest_invoice_not_fully_paid')}</span>
+                      ) : null
+                      return (
+                        <tr key={row.invoice_id} className="hover:bg-secondary/35">
+                          <td className={cn(TD_CLASS, 'tabular-nums')}>
+                            <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-4 hover:underline">
+                              {row.invoice_number}
                             </Link>
-                          ) : !row.fully_paid ? (
-                            <span className="text-muted-foreground">{t('interest_invoice_not_fully_paid')}</span>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className={cn(TD_CLASS, '[overflow-wrap:break-word]')}>
+                            <span data-ph-mask>{row.customer_name ?? ''}</span>
+                            <span className={FOLD_LINE_44}>
+                              <Pair label={t('col_due')} value={formatDate(row.due_date)} />
+                              <Pair label={t('col_paid')} value={formatDate(row.last_payment_date)} />
+                            </span>
+                            <span className={FOLD_LINE_30}>
+                              <Pair label={t('col_days_late')} value={String(row.days_late)} />
+                              <Pair label={t('col_paid_late_amount')} value={formatRowAmount(row.paid_late_amount, row.currency)} />
+                              {interestInvoice && (
+                                <span className="whitespace-nowrap">
+                                  {row.interest_invoice ? <>{t('col_interest_invoice')} </> : null}
+                                  <span className="tabular-nums text-foreground/80">{interestInvoice}</span>
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                          <td className={cn(TD_CLASS, 'date-figures', AT_44)}>{formatDate(row.due_date)}</td>
+                          <td className={cn(TD_CLASS, 'date-figures', AT_44)}>{formatDate(row.last_payment_date)}</td>
+                          <td className={cn(NUM_TD, AT_30)}>{row.days_late}</td>
+                          <td className={cn(NUM_TD, AT_30)}>{formatRowAmount(row.paid_late_amount, row.currency)}</td>
+                          <td className={NUM_TD}>{formatRowAmount(row.interest, row.currency)}</td>
+                          <td className={cn(TD_CLASS, 'tabular-nums', AT_30)}>{interestInvoice}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                   <tfoot>
                     {report.totals
                       .filter((total) => total.paid_late_interest > 0)
                       .map((total) => (
                         <tr key={total.currency}>
-                          <td colSpan={6} className={cn(TD_CLASS, 'border-b-0 font-medium')}>
+                          <td colSpan={2} className={cn(TD_CLASS, 'border-b-0 font-medium')}>
                             {t('total')}
                           </td>
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_44)} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_44)} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_30)} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_30)} />
                           <td className={cn(NUM_TD, 'border-b-0 font-medium')}>
                             {formatCurrency(total.paid_late_interest, total.currency)}
                           </td>
-                          <td className={cn(TD_CLASS, 'border-b-0')} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_30)} />
                         </tr>
                       ))}
                   </tfoot>
@@ -183,15 +222,15 @@ export default function LatePaymentInterestPage() {
             {report.overdue_open.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">{t('overdue_empty')}</p>
             ) : (
-              <div className="-mx-2 overflow-x-auto">
+              <div className="-mx-2 overflow-x-auto @container">
                 <table className="stagger-enter w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_invoice')}</th>
                       <th className={TH_CLASS}>{t('col_customer')}</th>
-                      <th className={TH_CLASS}>{t('col_due')}</th>
-                      <th className={NUM_TH}>{t('col_days_overdue')}</th>
-                      <th className={NUM_TH}>{t('col_remaining')}</th>
+                      <th className={cn(TH_CLASS, AT_44)}>{t('col_due')}</th>
+                      <th className={cn(NUM_TH, AT_30)}>{t('col_days_overdue')}</th>
+                      <th className={cn(NUM_TH, AT_30)}>{t('col_remaining')}</th>
                       <th className={NUM_TH}>{t('col_accrued')}</th>
                     </tr>
                   </thead>
@@ -203,12 +242,19 @@ export default function LatePaymentInterestPage() {
                             {row.invoice_number}
                           </Link>
                         </td>
-                        <td className={cn(TD_CLASS, 'max-w-[220px] truncate')} data-ph-mask>
-                          {row.customer_name ?? ''}
+                        <td className={cn(TD_CLASS, '[overflow-wrap:break-word]')}>
+                          <span data-ph-mask>{row.customer_name ?? ''}</span>
+                          <span className={FOLD_LINE_44}>
+                            <Pair label={t('col_due')} value={formatDate(row.due_date)} />
+                          </span>
+                          <span className={FOLD_LINE_30}>
+                            <Pair label={t('col_days_overdue')} value={String(row.days_overdue)} />
+                            <Pair label={t('col_remaining')} value={formatRowAmount(row.remaining_amount, row.currency)} />
+                          </span>
                         </td>
-                        <td className={cn(TD_CLASS, 'date-figures')}>{formatDate(row.due_date)}</td>
-                        <td className={NUM_TD}>{row.days_overdue}</td>
-                        <td className={NUM_TD}>{formatRowAmount(row.remaining_amount, row.currency)}</td>
+                        <td className={cn(TD_CLASS, 'date-figures', AT_44)}>{formatDate(row.due_date)}</td>
+                        <td className={cn(NUM_TD, AT_30)}>{row.days_overdue}</td>
+                        <td className={cn(NUM_TD, AT_30)}>{formatRowAmount(row.remaining_amount, row.currency)}</td>
                         <td className={NUM_TD}>{formatRowAmount(row.interest, row.currency)}</td>
                       </tr>
                     ))}
@@ -218,9 +264,12 @@ export default function LatePaymentInterestPage() {
                       .filter((total) => total.overdue_interest > 0)
                       .map((total) => (
                         <tr key={total.currency}>
-                          <td colSpan={5} className={cn(TD_CLASS, 'border-b-0 font-medium')}>
+                          <td colSpan={2} className={cn(TD_CLASS, 'border-b-0 font-medium')}>
                             {t('total')}
                           </td>
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_44)} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_30)} />
+                          <td className={cn(TD_CLASS, 'border-b-0', AT_30)} />
                           <td className={cn(NUM_TD, 'border-b-0 font-medium')}>
                             {formatCurrency(total.overdue_interest, total.currency)}
                           </td>

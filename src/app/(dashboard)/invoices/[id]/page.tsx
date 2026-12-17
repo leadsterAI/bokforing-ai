@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttnLine } from '@/components/ui/attn-line'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RecordHeader } from '@/components/ui/record-header'
@@ -156,7 +157,8 @@ import { CollectionCaseCard } from '@/components/collections/CollectionCaseCard'
 import { SendToCollectionDialog } from '@/components/collections/SendToCollectionDialog'
 import { OverdueCollectionBanner } from '@/components/collections/OverdueCollectionBanner'
 import { usePendingCollectionsRun } from '@/components/collections/collections-run-client'
-import { batchItemFor } from '@/lib/collections/overdue-banner'
+import { bannerUnpaid, batchItemFor, daysBetween } from '@/lib/collections/overdue-banner'
+import { formatInvoiceAmount } from '@/lib/collections/amount-text'
 import { casePlacement } from '@/lib/collections/case-card'
 import { CustomerLossDialog } from '@/components/customer-loss/CustomerLossDialog'
 import { CustomerLossNote } from '@/components/customer-loss/CustomerLossNote'
@@ -307,6 +309,8 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   const tInvoices = useTranslations('invoices')
   const tCommon = useTranslations('common')
   const tReminders = useTranslations('reminders_setup')
+  const tLaunch = useTranslations('launch')
+  const launch = useLaunchAvailability()
   // The editor's sentence for the month's free emails sent, so both say the same.
   const tShell = useTranslations('invoice_editor_shell')
   // The editor's sentence for settings that did not load, before a send from the split button.
@@ -2455,6 +2459,17 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   const collectionsConnected = collection.data?.availability.connection?.state === 'active'
   const showReminderItem =
     !isInvoicer && REMINDERS_SENDING_ENABLED && !isSelfBilled && isInvoiceOverdue(invoice) && !collectionCaseOnTop && !collectionsConnected
+  // Where the original reminds an overdue customer (Skicka påminnelse, or
+  // the collections banner), an installation that can do neither (no mail,
+  // collections not offered: lib/launch) says so, with the way by hand.
+  const showReminderLaunchNote =
+    !loadFailed &&
+    collectionEligible &&
+    !isSelfBilled &&
+    collection.data?.availability.start === 'hidden' &&
+    !collectionCase &&
+    isInvoiceOverdue(invoice) &&
+    !(REMINDERS_SENDING_ENABLED && launch?.mail === true)
   const showCustomerLossItem = customerLoss.view?.menuVisible === true
   const showRecoveryItem = customerLoss.view?.recovery?.available === true
   // Correcting the invoice's voucher (storno + rättelse) is a rare repair,
@@ -3093,6 +3108,36 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             onSend={() => setShowCollectionDialog(true)}
           />
         )
+      )}
+      {/* In the overdue banner's place and form: when it fell due and what is
+          owed, the honest note, and the pdf to send by hand instead of a send. */}
+      {showReminderLaunchNote && (
+        <section className="@container rounded-lg bg-control shadow-raised print:hidden">
+          <div className="flex flex-col gap-3 px-4 py-3 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:justify-between">
+            <div className="min-w-0 space-y-1">
+              <p className="text-[13px]">
+                <span>
+                  {tCollections('banner_due', {
+                    date: formatDate(invoice.due_date ?? ''),
+                    days: daysBetween(invoice.due_date, todayIsoStockholm()),
+                  })}
+                </span>
+                {bannerUnpaid(invoice, null) !== null && (
+                  <>
+                    <span className="text-muted-foreground"> · </span>
+                    <span className="whitespace-nowrap tabular-nums">
+                      {tCollections('banner_unpaid', { amount: formatInvoiceAmount(bannerUnpaid(invoice, null)!, invoice.currency) })}
+                    </span>
+                  </>
+                )}
+              </p>
+              <p className="text-xs text-muted-foreground">{tLaunch('reminder')}</p>
+            </div>
+            <Button variant="outline" className="shrink-0 self-start @min-[34rem]:self-auto" onClick={() => void downloadPDF()}>
+              {t('download_pdf')}
+            </Button>
+          </div>
+        </section>
       )}
 
       {/* Why the VAT treatment is what it is (#2749, #2558): the page's one

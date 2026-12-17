@@ -33,12 +33,12 @@ const summary = (patch: Partial<VoucherSeriesSummary> = {}): VoucherSeriesSummar
 
 describe('voucherSeriesSentence', () => {
   it('names the series range, no gaps and the share without a person', () => {
-    expect(voucherSeriesSentence(summary(), SV)).toBe('A1 till A412, inga luckor · 37 % utan person')
+    expect(voucherSeriesSentence(summary(), SV)).toBe('A1 till A412, inga luckor · 37\u00a0% utan person')
     expect(voucherSeriesSentence(summary(), EN)).toBe('A1 to A412, no gaps · 37% without a person')
   })
 
   it('says nothing about gaps when the year has one: the gap notice raises it', () => {
-    expect(voucherSeriesSentence(summary({ gaps: 2 }), SV)).toBe('A1 till A412 · 37 % utan person')
+    expect(voucherSeriesSentence(summary({ gaps: 2 }), SV)).toBe('A1 till A412 · 37\u00a0% utan person')
   })
 
   it('names two series in series order', () => {
@@ -50,7 +50,7 @@ describe('voucherSeriesSentence', () => {
       booked: 442,
       withoutPerson: 163,
     })
-    expect(voucherSeriesSentence(two, SV)).toBe('A1 till A412 · B1 till B30, inga luckor · 37 % utan person')
+    expect(voucherSeriesSentence(two, SV)).toBe('A1 till A412 · B1 till B30, inga luckor · 37\u00a0% utan person')
   })
 
   it('counts the verifikat instead once the series would make the line long', () => {
@@ -63,7 +63,7 @@ describe('voucherSeriesSentence', () => {
       booked: 454,
       withoutPerson: 0,
     })
-    expect(voucherSeriesSentence(many, SV)).toBe('454 verifikat, inga luckor · 0 % utan person')
+    expect(voucherSeriesSentence(many, SV)).toBe('454 verifikat, inga luckor · 0\u00a0% utan person')
   })
 
   it('starts a series where its first number is', () => {

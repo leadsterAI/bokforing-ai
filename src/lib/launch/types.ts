@@ -56,4 +56,9 @@ export interface LaunchAvailability {
   stripe: boolean
   /** Zettle card sales: an OAuth client and its credential key (extensions/general/zettle/lib/credentials.ts). */
   zettle: boolean
+  /**
+   * Kassasystem: the POS connections run through the connector service
+   * (lib/pos-sales/connect-client.ts isPosConnectConfigured), so they need its config.
+   */
+  pos: boolean
 }

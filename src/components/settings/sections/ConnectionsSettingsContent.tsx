@@ -866,9 +866,10 @@ export function ConnectionsSettingsContent() {
               logo: <BuildingStorefrontIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />,
               name: t('pos'),
               help: t('pos_help'),
-              state: status?.pos ? (status.pos.attention ? t('pos_state_attention', { venue: status.pos.label }) : status.pos.label) : null,
+              // No connector here (lib/launch): the row says so, as the Kassasystem page does.
+              state: launch?.pos === false ? tLaunch('row') : status?.pos ? (status.pos.attention ? t('pos_state_attention', { venue: status.pos.label }) : status.pos.label) : null,
               href: '/settings/pos',
-              connected: status ? status.pos !== null : null,
+              connected: launch?.pos === false ? null : status ? status.pos !== null : null,
               attention: status?.pos?.attention ?? false,
             })}
           {/* Kortköp: core, not an extension (provider code lives in Accounted Connect). */}
@@ -939,6 +940,9 @@ export function ConnectionsSettingsContent() {
               logo: <ImgLogo src="/logos/banks/stripe.png" />,
               name: t('stripe'),
               help: t('stripe_help'),
+              // No Stripe Connect keys here (lib/launch): the row says so, as Bank's does; the
+              // screen behind it already says how to book the payouts meanwhile.
+              ...(launch?.stripe === false ? { state: tLaunch('row') } : {}),
               href: '/import?mode=stripe',
               connected: null,
             })}
@@ -971,6 +975,8 @@ export function ConnectionsSettingsContent() {
               logo: <ImgLogo src="/logos/zettle.svg" />,
               name: t('zettle'),
               help: t('zettle_help'),
+              // No Zettle OAuth client here (lib/launch): said on the row, as for Stripe.
+              ...(launch?.zettle === false ? { state: tLaunch('row') } : {}),
               href: '/import?mode=zettle',
               connected: null,
             })}

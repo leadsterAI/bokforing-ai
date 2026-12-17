@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/select'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
-import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
@@ -43,7 +43,7 @@ import { isEntityType } from '@/lib/company/entity-type'
 import { mileageCounterAccounts, type MileageCounterAccount } from '@/lib/mileage/counter-accounts'
 import { applyRoutePrefill, locationSuggestions } from '@/lib/mileage/route-memory'
 import type { RoutePrefill } from '@/lib/mileage/route-memory'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import {
   ArrowDownTrayIcon,
   ChevronDownIcon,
@@ -680,19 +680,22 @@ export default function MileagePage() {
           onAction={canWrite ? openCreate : undefined}
         />
       ) : (
-        // One-line rows (convention 4): purpose truncates with the full text
-        // in the tooltip and steps aside on a phone; the wrapper scrolls
-        // instead of the page.
-        <div className="-mx-2 overflow-x-auto">
+        // The route and the purpose read in full, wrapped (never cut with "…":
+        // Safari pops a box over a truncated text); a narrow list (beside both
+        // menus, a phone) puts the purpose under the route, and the row's
+        // actions sit in one quiet menu, so nothing runs past the box.
+        <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={TH_CLASS}>{t('col_date')}</th>
-              <th className={TH_CLASS}>{t('col_route')}</th>
-              <th className={`${TH_CLASS} hidden w-full sm:table-cell`}>{t('col_purpose')}</th>
+              <th className={`${TH_CLASS} w-1/2`}>{t('col_route')}</th>
+              <th className={`${TH_CLASS} hidden w-1/2 @[44rem]:table-cell`}>{t('col_purpose')}</th>
               <th className={`${TH_CLASS} text-right`}>{t('col_km')}</th>
               <th className={TH_CLASS}>{t('col_status')}</th>
-              <th className={TH_CLASS} />
+              <th className={`${TH_CLASS} w-10`}>
+                <span className="sr-only">{tCommon('more_options')}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="stagger-enter">
@@ -701,15 +704,19 @@ export default function MileagePage() {
                 <td className={`${TD_CLASS} tabular-nums whitespace-nowrap`}>
                   {formatDate(trip.trip_date)}
                 </td>
-                <td className={`${TD_CLASS} whitespace-nowrap`}>
-                  {trip.from_location} – {trip.to_location}
-                  {trip.is_round_trip ? ` ${t('round_trip_suffix')}` : ''}
+                <td className={TD_CLASS}>
+                  <span lang="sv" className={`block ${WRAP_WHOLE_CLASS}`}>
+                    {trip.from_location} – {trip.to_location}
+                    {trip.is_round_trip ? ` ${t('round_trip_suffix')}` : ''}
+                  </span>
+                  {trip.purpose ? (
+                    <span lang="sv" className={`block text-xs text-muted-foreground @[44rem]:hidden ${WRAP_WHOLE_CLASS}`}>
+                      {trip.purpose}
+                    </span>
+                  ) : null}
                 </td>
-                <td
-                  className={`${TD_CLASS} hidden max-w-0 truncate text-muted-foreground sm:table-cell`}
-                  title={trip.purpose}
-                >
-                  {trip.purpose}
+                <td className={`${TD_CLASS} hidden text-muted-foreground @[44rem]:table-cell`}>
+                  <span lang="sv" className={`block ${WRAP_WHOLE_CLASS}`}>{trip.purpose}</span>
                 </td>
                 <td className={`${TD_CLASS} text-right tabular-nums`}>
                   {Number(trip.distance_km).toLocaleString('sv-SE')}
@@ -721,40 +728,41 @@ export default function MileagePage() {
                     <span className="text-xs text-muted-foreground">{t('status_booked')}</span>
                   )}
                 </td>
-                <td className={`${TD_CLASS} text-right whitespace-nowrap`}>
+                <td className={`${TD_CLASS} w-10 py-[9px] text-right`}>
                   {canWrite && (
-                    <span className={HOVER_REVEAL_CLASS}>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('copy_trip')}
-                        onClick={() => openCopy(trip)}
-                      >
-                        <Square2StackIcon className="h-4 w-4" />
-                      </Button>
-                      {trip.status === 'draft' && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('edit_trip')}
-                            onClick={() => openEdit(trip)}
-                          >
-                            <PencilIcon className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('delete_trip')}
-                            loading={deletingId === trip.id}
-                            disabled={deletingId !== null}
-                            onClick={() => deleteTrip(trip)}
-                          >
-                            {deletingId !== trip.id && <TrashIcon className="h-4 w-4" />}
-                          </Button>
-                        </>
-                      )}
-                    </span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={cn('shrink-0', HOVER_REVEAL_CLASS, 'data-[state=open]:opacity-100')}
+                          aria-label={`${tCommon('more_options')}: ${formatDate(trip.trip_date)}`}
+                          loading={deletingId === trip.id}
+                          disabled={deletingId !== null}
+                        >
+                          {deletingId !== trip.id && <EllipsisHorizontalIcon className="h-4 w-4 text-muted-foreground" />}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => openCopy(trip)}>
+                          <Square2StackIcon className="h-4 w-4" />
+                          {t('copy_trip')}
+                        </DropdownMenuItem>
+                        {trip.status === 'draft' && (
+                          <>
+                            <DropdownMenuItem onSelect={() => openEdit(trip)}>
+                              <PencilIcon className="h-4 w-4" />
+                              {t('edit_trip')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => deleteTrip(trip)} className="text-destructive">
+                              <TrashIcon className="h-4 w-4" />
+                              {t('delete_trip')}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   )}
                 </td>
               </tr>

@@ -32,7 +32,9 @@ describe('körjournal delete', () => {
     expect(deleteBody).toContain('if (deletingId) return')
     expect(deleteBody).toContain('setDeletingId(trip.id)')
     expect(deleteBody).toMatch(/finally \{\s*setDeletingId\(null\)/)
-    const button = page.slice(page.indexOf("aria-label={t('delete_trip')}"))
-    expect(button.slice(0, 300)).toContain('loading={deletingId === trip.id}')
+    // The row's actions sit in one "…" menu: its button shows the delete running.
+    const button = page.slice(page.indexOf("aria-label={`${tCommon('more_options')}: ${formatDate(trip.trip_date)}`}"))
+    expect(button.slice(0, 200)).toContain('loading={deletingId === trip.id}')
+    expect(page).toContain('onSelect={() => deleteTrip(trip)}')
   })
 })

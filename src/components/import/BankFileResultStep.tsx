@@ -29,6 +29,15 @@ export default function BankFileResultStep({
 }: BankFileResultStepProps) {
   const t = useTranslations('transactions')
   const isSuccess = result.imported > 0 || result.duplicates > 0
+  // A payment booked against its invoice on arrival (its OCR number named it)
+  // is neither left to book nor a match to confirm.
+  const bookedPayments = result.auto_booked_payments ?? 0
+  const toBook = Math.max(0, result.imported - result.auto_categorized - bookedPayments)
+  const toConfirm = Math.max(0, result.auto_matched_invoices - bookedPayments)
+  const bookedLine =
+    bookedPayments === 1
+      ? '1 betalning bokfördes mot sin faktura med OCR-numret.'
+      : `${bookedPayments} betalningar bokfördes mot sina fakturor med OCR-numret.`
 
   return (
     <div className="space-y-6">
@@ -90,8 +99,8 @@ export default function BankFileResultStep({
               <div>
                 <p className="font-medium">Granska obokförda transaktioner</p>
                 <p className="text-sm text-muted-foreground">
-                  {result.imported - result.auto_categorized > 0
-                    ? `${result.imported - result.auto_categorized} transaktioner behöver bokföras manuellt.`
+                  {toBook > 0
+                    ? `${toBook} transaktioner behöver bokföras manuellt.`
                     : 'Alla transaktioner bokfördes automatiskt.'}
                 </p>
               </div>
@@ -103,9 +112,12 @@ export default function BankFileResultStep({
               <div>
                 <p className="font-medium">Bekräfta fakturamatchningar</p>
                 <p className="text-sm text-muted-foreground">
-                  {result.auto_matched_invoices > 0
-                    ? `${result.auto_matched_invoices} transaktioner matchades mot fakturor. Bekräfta dessa på transaktionssidan.`
-                    : 'Inga automatiska fakturamatchningar hittades.'}
+                  {toConfirm > 0
+                    ? `${toConfirm} transaktioner matchades mot fakturor. Bekräfta dessa på transaktionssidan.`
+                    : bookedPayments === 0
+                      ? 'Inga automatiska fakturamatchningar hittades.'
+                      : null}
+                  {bookedPayments > 0 ? `${toConfirm > 0 ? ' ' : ''}${bookedLine}` : null}
                 </p>
               </div>
             </div>

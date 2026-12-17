@@ -228,6 +228,9 @@ function toUpdatePayload(c: CompanySettingsChanges) {
     invoice_payment_accounts: c.invoice_payment_accounts,
     accounting_method: c.accounting_method,
     defer_invoice_booking: c.defer_invoice_booking,
+    // #523: the month-end revaluation choice (NEXT_PUBLIC_FX_MONTHLY_REVALUATION_ENABLED
+    // shows it); missing here, the schema let it through and the save dropped it.
+    fx_revaluation_monthly: c.fx_revaluation_monthly,
     invoice_prefix: c.invoice_prefix,
     next_invoice_number: c.next_invoice_number,
     next_quote_number: c.next_quote_number,

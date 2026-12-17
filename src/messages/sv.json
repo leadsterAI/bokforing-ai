@@ -16650,7 +16650,7 @@
     "bank_format_wise_statement": "Wise kontoutdrag",
     "register_flow": {
       "step_upload": "Ladda upp",
-      "step_column_mapping": "Kolumnmappning",
+      "step_column_mapping": "Kolumn­mappning",
       "step_edit": "Granska",
       "step_result": "Resultat",
       "parse_failed": "Kunde inte läsa filen",
@@ -16767,8 +16767,8 @@
     },
     "sie_flow": {
       "step_upload": "Ladda upp",
-      "step_preview": "Förhandsgranskning",
-      "step_mapping": "Kontomappning",
+      "step_preview": "Förhands­granskning",
+      "step_mapping": "Konto­mappning",
       "step_review": "Bekräfta",
       "step_result": "Resultat",
       "duplicate_period_title": "Överlappande räkenskapsår",

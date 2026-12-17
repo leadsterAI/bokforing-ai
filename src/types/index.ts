@@ -5230,9 +5230,11 @@ export interface IngestResult {
    */
   enriched_updated?: number
   /**
-   * Income rows booked against their customer invoice on arrival, without a
-   * person (company_settings.auto_book_customer_payments; a deposit's split
-   * counts once). Counted in auto_matched_invoices too. Omitted when none.
+   * Rows booked against their invoice on arrival, without a person: income
+   * against its customer invoice (company_settings.auto_book_customer_payments;
+   * a deposit's split counts once) and an outgoing payment against the
+   * supplier invoice its OCR number names (SUPPLIER_PAYMENT_AUTO_BOOK_COMPANY_IDS).
+   * Counted in auto_matched_invoices too. Omitted when none.
    */
   auto_booked_payments?: number
   /**

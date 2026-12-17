@@ -159,6 +159,8 @@ describe('supplierInvoiceIngestMatcher, exact OCR payments (SUPPLIER_PAYMENT_AUT
     expect(updates).toEqual([])
     expect(logMatch).not.toHaveBeenCalled()
     expect(result.auto_matched_invoices).toBe(1)
+    // Booked, not a match to confirm: the import's summary reads it (BankFileResultStep).
+    expect(result.auto_booked_payments).toBe(1)
     expect(batch.claims.has('supplier_invoice', 'si-a')).toBe(true)
     expect(batch.pools.supplierInvoices.map((inv) => inv.id)).toEqual(['si-other'])
   })

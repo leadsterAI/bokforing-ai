@@ -159,8 +159,8 @@ const CARD_STEPS_WITH_MAPPING: BankFileStep[] = ['upload', 'column_mapping', 'pr
 
 const BANK_STEP_LABELS: Record<BankFileStep, string> = {
   upload: 'Ladda upp',
-  preview: 'Förhandsgranskning',
-  column_mapping: 'Kolumnmappning',
+  preview: 'Förhands\u00adgranskning',
+  column_mapping: 'Kolumn\u00admappning',
   confirm: 'Bekräfta',
   result: 'Resultat',
 }
@@ -651,7 +651,7 @@ const SKATTEKONTO_STEPS: SkattekontoFileStep[] = ['upload', 'preview', 'result']
 
 const SKATTEKONTO_STEP_LABELS: Record<SkattekontoFileStep, string> = {
   upload: 'Ladda upp',
-  preview: 'Förhandsgranskning',
+  preview: 'Förhands\u00adgranskning',
   result: 'Resultat',
 }
 
@@ -1654,7 +1654,7 @@ type OpeningBalanceStep = 'upload' | 'column_mapping' | 'edit' | 'period' | 'res
 
 const OB_STEP_LABELS: Record<OpeningBalanceStep, string> = {
   upload: 'Ladda upp',
-  column_mapping: 'Kolumnmappning',
+  column_mapping: 'Kolumn\u00admappning',
   edit: 'Granska',
   period: 'Period',
   result: 'Resultat',

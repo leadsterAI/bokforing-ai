@@ -57,6 +57,7 @@ export const supplierInvoiceIngestMatcher: IngestMatcher = {
           batch.pools.supplierInvoices = batch.pools.supplierInvoices.filter((inv) => inv.id !== invoiceId)
           batch.claims.add('supplier_invoice', invoiceId)
           batch.result.auto_matched_invoices++
+          batch.result.auto_booked_payments = (batch.result.auto_booked_payments ?? 0) + 1
           batch.log.info('supplier payment booked by its OCR reference', {
             transactionId: tx.id,
             supplierInvoiceId: invoiceId,

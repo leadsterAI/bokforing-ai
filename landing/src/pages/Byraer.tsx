@@ -823,7 +823,7 @@ function Build() {
     ['bok', 'Huvudboken', 'Varje klients bokföring'],
     ['betal', 'Betalningar', 'Läggs upp via API, ut som betalfil'],
     ['moms', 'Moms och AGI', 'Räknas fram ur huvudboken'],
-    ['dok', 'Dokument', 'Avlästa och kopplade kvitton och fakturor'],
+    ['dok', 'Dokument', 'Uppladdade och kopplade kvitton och fakturor'],
     ['kontroll', 'Kontroller', 'Mot banken och Skatteverket'],
     ['minne', 'Minne', 'Per klient'],
     ['kunskap', 'Kunskap', 'Svensk lag och byråns arbetssätt'],

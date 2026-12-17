@@ -14,7 +14,7 @@ function Hero() {
         <div className="mx-auto max-w-[860px] text-center">
           <p className="mb-[22px] text-[14px] text-muted">
             <Link href="/faq#bokslut" className="tap transition-colors hover:text-ink hover:underline hover:underline-offset-[3px]">
-              <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning till Bolagsverket <Pil />
+              <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning <Pil />
             </Link>
           </p>
           <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Ekonomisystemet som AI-agenter kan jobba i.</h1>

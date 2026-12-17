@@ -13,7 +13,7 @@ const body: Block[] = [
   {
     ul: [
       'Avstämningen. Banken matchas mot kund- och leverantörsfakturorna för hela månaden, och du ser undantagen.',
-      'Momsen. Rutorna tas fram ur huvudboken, och du granskar och skriver under med BankID.',
+      'Momsen. Rutorna tas fram ur huvudboken, och du granskar dem och lämnar in på Skatteverkets webbplats.',
       'Lönen. Lönekörningen läggs upp, skatten och avgifterna räknas av systemet, och du godkänner och lämnar arbetsgivardeklarationen.',
     ],
   },

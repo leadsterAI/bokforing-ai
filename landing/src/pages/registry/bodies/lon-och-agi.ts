@@ -1,7 +1,7 @@
 import type { EntryBody } from '../types'
 
 export default {
-  tldr: 'Löneflödet i MCP-servern för bokföring.ai tar månadens lönekörning från kontroll till AGI. Skatteavdrag och arbetsgivaravgifter räknas av bokföring.ai, bokningen läggs som ett förslag och underlaget till arbetsgivardeklarationen tas fram med sitt sista datum. Med Skatteverket kopplat kan AGI:n skickas, men den räknas som inlämnad först när du har skrivit under med BankID.',
+  tldr: 'Löneflödet i MCP-servern för bokföring.ai tar månadens lönekörning från kontroll till AGI. Skatteavdrag och arbetsgivaravgifter räknas av bokföring.ai, bokningen läggs som ett förslag och underlaget till arbetsgivardeklarationen tas fram med sitt sista datum. Kopplingen till Skatteverket finns inte här än, så AGI-filen laddar du ner och lämnar in på Skatteverkets webbplats.',
   md: `## Vad det är
 
 Löneflödet är ett av arbetsflödena som [MCP-servern](/community/registry/mcp-server) för bokföring.ai ger en ansluten AI-assistent. Det tar månadens lön från kontrollen av lönekörningen till bokföring och arbetsgivardeklaration (AGI). Siffrorna räknas av bokföring.ai och förklaras av genomgången; agenten räknar aldrig skatt själv.
@@ -13,7 +13,7 @@ Löneflödet är ett av arbetsflödena som [MCP-servern](/community/registry/mcp
 3. Först gås körningen igenom: finns den, är alla med och är månadens engångsposter inlagda? \`bokforing_list_employees\` visar de anställda, \`bokforing_create_salary_run\` startar en körning, \`bokforing_set_run_salary\` sätter en lön som varierar (som ägarlön i ett aktiebolag), \`bokforing_register_absence\` lägger in frånvaro och \`bokforing_add_payslip_line\` rader som övertid, bonus eller traktamente. Det som inte syns i datan frågar agenten om.
 4. \`bokforing_calculate_salary_run\` ger bruttolön, skatteavdrag efter den anställdes skattetabell, nettolön, arbetsgivaravgifter och semesterlöneskuld, och \`bokforing_get_salary_run\` visar siffrorna för var och en.
 5. Bokföringen läggs med \`bokforing_book_salary_run\`, en högriskoperation som kräver ditt uttryckliga ja. I verifikatet går lönen som kostnad på 7210 (7220 för företagsledare), den avdragna skatten till 2710, arbetsgivaravgifterna till 7510 mot 2731, semesterlöneskulden till 2920 och 2940 och nettolönen mot bolagets bankkonto, oftast 1930.
-6. \`bokforing_generate_agi\` föreslår AGI-underlaget. Med Skatteverket kopplat föreslår \`bokforing_agi_submit\` även inlämningen, som du skriver under med BankID när du har godkänt den. \`bokforing_agi_status\` visar sedan läget och kvittensnumret.
+6. \`bokforing_generate_agi\` föreslår AGI-underlaget. Kopplingen till Skatteverket finns inte här än, så inlämningen görs inte härifrån: AGI-filen laddar du ner på lönekörningen och lämnar in på Skatteverkets webbplats.
 7. Till sist en sammanställning: vad som är bokfört, var AGI:n står, när den ska vara inne och vad som är kvar.
 
 Du godkänner i appen under Att göra › Att godkänna, eller i chatten om kopplingen fick rätten Godkänn; där anropar agenten \`bokforing_approve_pending_operation\` först efter ditt ja.
@@ -82,7 +82,7 @@ Flödet hämtas från servern, och verktygen heter \`bokforing_*\` som i listan 
     },
     {
       q: 'Kan flödet lämna in AGI:n?',
-      a: 'Ja, när Skatteverket är kopplat och bolagets abonnemang omfattar inlämning. `bokforing_agi_submit` lägger inlämningen som ett förslag. Godkänner du det går underlaget iväg, och du får en länk där du skriver under med BankID. Först efter underskriften är AGI:n inlämnad. I annat fall hämtar du filen på lönekörningen och lämnar den via Skatteverkets e-tjänst.',
+      a: 'Inte här än. Kopplingen till Skatteverket finns inte här än, så du hämtar filen på lönekörningen och lämnar den via Skatteverkets e-tjänst.',
     },
     {
       q: 'Vad händer om en bokförd lönekörning är fel?',

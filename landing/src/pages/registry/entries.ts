@@ -207,7 +207,7 @@ export const ENTRIES: Entry[] = [
   {
     slug: 'lon-och-agi',
     title: 'Lön och AGI varje månad',
-    desc: `Löneflödet som MCP-servern ger din agent. Går igenom månadens lönekörning, låter ${NAME} räkna skatteavdrag och arbetsgivaravgifter, lägger bokningen som förslag och tar fram underlaget till arbetsgivardeklarationen med rätt sista dag. Med Skatteverket kopplat kan AGI:n lämnas in, och den är inlämnad först när du har signerat med BankID.`,
+    desc: `Löneflödet som MCP-servern ger din agent. Går igenom månadens lönekörning, låter ${NAME} räkna skatteavdrag och arbetsgivaravgifter, lägger bokningen som förslag och tar fram underlaget till arbetsgivardeklarationen med rätt sista dag. AGI-filen lämnar du in på Skatteverkets webbplats, eftersom kopplingen dit inte finns här än.`,
     kind: 'skill',
     author: 'bokforing',
     status: 'live',
@@ -247,7 +247,7 @@ export const ENTRIES: Entry[] = [
   {
     slug: 'momsdeklaration',
     title: 'Momsdeklarationen, ruta för ruta',
-    desc: 'Momsflödet som MCP-servern ger din agent. Tar fram underlaget ur huvudboken, stämmer av rutorna mot 26xx-kontona och mot förra perioden och pekar ut det som avviker. Varje bokning blir ett förslag du godkänner, och inget lämnas till Skatteverket förrän du har sagt ja och signerat med BankID.',
+    desc: 'Momsflödet som MCP-servern ger din agent. Tar fram underlaget ur huvudboken, stämmer av rutorna mot 26xx-kontona och mot förra perioden och pekar ut det som avviker. Varje bokning blir ett förslag du godkänner, och deklarationen lämnar du in på Skatteverkets webbplats, eftersom kopplingen dit inte finns här än.',
     kind: 'skill',
     author: 'bokforing',
     status: 'live',

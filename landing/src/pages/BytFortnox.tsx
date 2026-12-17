@@ -34,10 +34,14 @@ export type System = {
   }
 }
 
+// E-faktura via Peppol needs an access point that is not set up here yet: our side says so and leaves it
+// out of the sum. Set true when e-invoices run (and put back the sums in the comments below).
+const PEPPOL_HERE = false
+
 export const FORTNOX: System = {
   name: 'Fortnox',
   asides: [
-    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här läses underlagen av utan tak och utan pris per styck.',
+    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här kostar underlagen inget, hur många de än är. Den automatiska avläsningen finns inte här än.',
     undefined,
     'Hos Fortnox är API:t en egen modul, Integration, för 209 kr i månaden. Här ingår API, webhooks och MCP.',
     undefined,
@@ -59,16 +63,18 @@ export const FORTNOX: System = {
     month: '1218',
     year: '1799',
     yearTotal: '16,415',
-    ours: { peppol: true, month: '248', monthly: '298', year: '2976' },
-    save: '13,439',
+    // E-faktura via Peppol is not here yet (PEPPOL_HERE), so it is not in our sum. With it: 248 kr, 298 kr
+    // monthly, 2976 kr a year, saving 13,439 kr (solo 2976 and 5843).
+    ours: { peppol: true, month: '199', monthly: '249', year: '2388' },
+    save: '14,027',
     // One licence each for Bokföring and Fakturering Plus, Enkel lön (39 kr per employee) instead of
     // Lön, the rest as above: 199 + 169 + 39 + 99 + 49 + 30 = 585 kr a month, plus 1799 kr a year.
-    solo: { theirs: '8819', ours: '2976', save: '5843' },
+    solo: { theirs: '8819', ours: '2388', save: '6431' },
     notes: [
       'Källa: Fortnox prislista på fortnox.se, läst 2026-12-10. Priser utan moms, med 12 månaders avtal. Med 3 månaders avtal blir det 20 procent dyrare.',
       'Ensam i bolaget: en licens var för Bokföring och Fakturering Plus, och Enkel lön för 39 kr i månaden i stället för Lön.',
       'Inte medräknat hos Fortnox: Bokslut & Skatt för företag, 399 kr i månaden, som behövs i stället för Årsredovisning Enkel om bolaget inte ägs helt av en privatperson, har revisor eller följer K3. Inte heller introduktionsrabatter, arkivplats eller andra plustjänster.',
-      'Här ryms exemplet i det som ingår: 1000 verifikat om året och 10 betalningar via banken i månaden, och avläsningarna kostar inget hur många de än är. E-faktura via Peppol är räknat som tillägget för 49 kr i månaden.',
+      'Här ryms exemplet i det som ingår: 1000 verifikat om året, och underlagen kostar inget hur många de än är. E-faktura via Peppol finns inte här än och är inte med i vår summa.',
     ],
   },
 }
@@ -124,11 +130,12 @@ export const SPIRIS: System = {
     month: '687',
     year: '1896',
     yearTotal: '10,140',
-    ours: { peppol: true, month: '248', monthly: '298', year: '2976' },
-    save: '7164',
+    // Without Peppol (not here yet); with it 248 kr, 298 kr monthly, 2976 kr a year, saving 7164 kr.
+    ours: { peppol: true, month: '199', monthly: '249', year: '2388' },
+    save: '7752',
     notes: [
       'Källa: Spiris prissida på spiris.se/priser, läst 2026-12-10. Spiris ger Starta och Driva gratis de första sex månaderna, det är inte medräknat.',
-      'Här ryms exemplet i det som ingår i Auto. E-faktura via Peppol är räknat som tillägget för 49 kr i månaden.',
+      'Här ryms exemplet i det som ingår i Auto. E-faktura via Peppol finns inte här än och är inte med i vår summa.',
     ],
   },
 }
@@ -156,7 +163,7 @@ function SwitchTo({ sys }: { sys: System }) {
   const items: { title: string; text: string; aside?: string }[] = [
     {
       title: 'En agent tar grovjobbet',
-      text: 'Kvitton läses av, betalningar matchas mot fakturor och konteringen föreslås med konto och momsruta.',
+      text: 'Kvitton laddas upp, betalningar matchas mot fakturor och konteringen föreslås med konto och momsruta.',
       aside: sys.asides[0],
     },
     {
@@ -356,9 +363,13 @@ function Compare({ sys }: { sys: System }) {
                 <li className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-0.5 py-3">
                   <span>
                     <span className="block text-[14.5px]">E-faktura via Peppol</span>
-                    <span className="block text-[12.5px] text-muted">Tillägg, eftersom exemplet skickar e-fakturor</span>
+                    <span className="block text-[12.5px] text-muted">{PEPPOL_HERE ? 'Tillägg, eftersom exemplet skickar e-fakturor' : 'Exemplet skickar e-fakturor'}</span>
                   </span>
-                  <span className="whitespace-nowrap text-[14.5px] tabular-nums">49 kr</span>
+                  {PEPPOL_HERE ? (
+                    <span className="whitespace-nowrap text-[14.5px] tabular-nums">49 kr</span>
+                  ) : (
+                    <span className="whitespace-nowrap text-[13px] text-muted">Finns inte här än</span>
+                  )}
                 </li>
               )}
             </ul>

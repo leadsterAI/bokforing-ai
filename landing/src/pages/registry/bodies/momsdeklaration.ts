@@ -82,7 +82,7 @@ Siffrorna blir aldrig bättre än bokföringen bakom dem. Finns obokförda bankr
     },
     {
       q: 'Skickar flödet deklarationen till Skatteverket?',
-      a: 'Endast när du ber om det och bolaget har kopplat Skatteverket. Deklarationen provkörs först mot Skatteverkets kontroll, och sedan läggs inlämningen som ett förslag med hög risk. Efter ditt godkännande kommer en länk där du skriver under med BankID, och inte förrän då är den inlämnad. Har bolaget ingen koppling, eller ingår inte inlämning till Skatteverket i abonnemanget, lämnar du siffrorna som flödet har gått igenom på skatteverket.se. Deklarationen kan också laddas ner som fil i appen.',
+      a: 'Inte här än. Kopplingen till Skatteverket finns inte här än, så du lämnar siffrorna som flödet har gått igenom på skatteverket.se. Deklarationen kan också laddas ner som fil i appen.',
     },
     {
       q: 'Vad krävs för att komma igång?',

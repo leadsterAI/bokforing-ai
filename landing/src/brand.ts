@@ -47,7 +47,8 @@ export const appLink = (path: string) => {
 }
 
 /** A real booking page (a Cal.com or Calendly event), set with VITE_BOOKING_URL at build time. Without it,
- *  /boka's time picker is a stand-in that stays in the browser (LAUNCH.md). */
+ *  /boka sends the chosen time as a request, the way the forms send (LEAD_URL, else a mail), and says we
+ *  confirm it (LAUNCH.md). */
 export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined) || ''
 
 /**

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Container, appLink, useLead, LEAD_FAILED, Pil } from '../ui'
-import { BOOKING_URL, LEAD_URL } from '../brand'
+import { BOOKING_URL, LEAD_URL, BRAND } from '../brand'
 
 /*
  * Book a call: a short question flow, then a time picker and a name + e-mail
- * form. Without a booking page (VITE_BOOKING_URL) the picker is a stand-in: with a
- * form address (VITE_LEAD_URL) the request (name, e-mail, the chosen time and the
- * answers) is posted to us before the thank-you, so someone can send the invite;
- * without one nothing is sent anywhere. With a booking page, the last step asks for
+ * form. Without a booking page (VITE_BOOKING_URL) the chosen time is a request that
+ * goes to us the way every form here does (useLead): posted to the form address
+ * (VITE_LEAD_URL), or else written into a mail to us in the visitor's mail program.
+ * The last screen says which, and that we confirm the time; it never says the time
+ * is booked, since no calendar holds it. With a booking page, the last step asks for
  * name and e-mail and opens the real calendar with them and the answers filled in,
  * as theirs hands over to Cal.com.
  */
@@ -206,16 +207,16 @@ function Choices({ options, value, onPick }: { options: { id: string; name: stri
   )
 }
 
-function Title({ children, refEl }: { children: React.ReactNode; refEl: React.RefObject<HTMLHeadingElement | null> }) {
+function Title({ children, refEl, balance = false }: { children: React.ReactNode; refEl: React.RefObject<HTMLHeadingElement | null>; balance?: boolean }) {
   return (
-    <h2 ref={refEl} tabIndex={-1} id="boka-fraga" className="mt-2 font-sans text-[24px] font-semibold leading-[1.2] tracking-[-0.012em] text-ink outline-none md:text-[28px]">
+    <h2 ref={refEl} tabIndex={-1} id="boka-fraga" className={`mt-2 font-sans text-[24px] font-semibold leading-[1.2] tracking-[-0.012em] text-ink outline-none md:text-[28px] ${balance ? 'text-balance' : ''}`}>
       {children}
     </h2>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Time picker and contact form (stays in the browser)                  */
+/* Time picker and contact form                                         */
 /* ------------------------------------------------------------------ */
 
 const TIMES = ['09:00', '09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00']
@@ -240,22 +241,23 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 const dayLabel = (key: string) =>
   new Date(`${key}T12:00:00`).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })
 
-// Some slots look taken so the picker feels real. Same answer every time for a day.
-function taken(key: string, i: number) {
-  let h = 0
-  for (const c of key + i) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return h % 3 === 0
-}
-
 function TimePicker({ slot, setSlot, notes, onBooked }: { slot: Slot; setSlot: (s: Slot) => void; notes: string[]; onBooked: () => void }) {
   const days = useMemo(() => nextWeekdays(10), [])
   const [tried, setTried] = useState(false)
   const nameOk = slot.name.trim().length >= 2
   const mailOk = emailOk(slot.email)
-  // The request goes to us first when there is a form address; the thank-you follows once it is in.
+  // The request goes to us like every form here: posted to the form address, the thank-you once it is
+  // in; or written into a mail in the visitor's mail program, the thank-you at once. A request kept from
+  // an earlier time (Byt tid) starts over, so the new time can go.
   const lead = useLead('boka')
+  const sentHere = useRef(false)
   useEffect(() => {
-    if (lead.state === 'sent') onBooked()
+    if (lead.state === 'sent' || lead.state === 'mailed') lead.reset()
+    // Only when the picker opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (sentHere.current && (lead.state === 'sent' || lead.state === 'mailed')) onBooked()
   }, [lead.state, onBooked])
 
   function submit(e: React.FormEvent) {
@@ -268,8 +270,8 @@ function TimePicker({ slot, setSlot, notes, onBooked }: { slot: Slot; setSlot: (
       return
     }
     if (!slot.day || !slot.time || !nameOk || !mailOk) return
-    if (!LEAD_URL) return onBooked()
     const when = `${dayLabel(slot.day)} kl. ${slot.time}`
+    sentHere.current = true
     lead.send({
       email: slot.email,
       subject: `Samtal ${when}: ${slot.name.trim()}`,
@@ -310,22 +312,16 @@ function TimePicker({ slot, setSlot, notes, onBooked }: { slot: Slot; setSlot: (
         <p className="mt-5 text-[13px] font-medium text-muted">Tid</p>
         {slot.day ? (
           <div className="rise mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-            {TIMES.map((t, i) => {
-              const busy = taken(slot.day!, i)
+            {TIMES.map((t) => {
               const sel = slot.time === t
               return (
                 <button
                   key={t}
                   type="button"
-                  disabled={busy}
                   aria-pressed={sel}
                   onClick={() => setSlot({ ...slot, time: t })}
                   className={`press h-10 rounded-[10px] border font-mono text-[13px] transition ${
-                    busy
-                      ? 'cursor-not-allowed border-transparent bg-ink/[0.04] text-ink/30 line-through'
-                      : sel
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-line hover:border-ink/30'
+                    sel ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink/30'
                   }`}
                 >
                   {t}
@@ -430,14 +426,24 @@ function Booked({ answers, slot, notes, onChange, refEl }: { answers: Answers; s
           </a>
           <p className="mt-7 text-[15px] leading-[1.55] text-ink-2">Gör så här innan vi ses:</p>
         </>
-      ) : (
+      ) : LEAD_URL ? (
         <>
-          <Title refEl={refEl}>Tack, tiden är bokad.</Title>
+          <Title refEl={refEl} balance>Tack, vi har fått önskemålet.</Title>
           <p className="mt-3 text-[15px] leading-[1.55] text-ink-2">
             <span className="font-medium text-ink">
               {slot.day ? dayLabel(slot.day) : ''} kl {slot.time}
             </span>
-            . Bekräftelsen kommer till {slot.email.trim()}. Gör så här innan vi ses:
+            . Vi bekräftar tiden på mejl till {slot.email.trim()}. Gör så här innan vi ses:
+          </p>
+        </>
+      ) : (
+        <>
+          <Title refEl={refEl} balance>Skicka mejlet, så bekräftar vi tiden.</Title>
+          <p className="mt-3 text-[15px] leading-[1.55] text-ink-2">
+            <span className="font-medium text-ink">
+              {slot.day ? dayLabel(slot.day) : ''} kl {slot.time}
+            </span>
+            . Mejlet till {BRAND.email} har öppnats i ditt mejlprogram. Bekräftelsen kommer till {slot.email.trim()}. Gör så här innan vi ses:
           </p>
         </>
       )}
@@ -562,8 +568,9 @@ function Flow() {
     })
   }
 
-  // With a real calendar the time is chosen there, so the last step is not done when the calendar opens.
-  const label = atTime ? (booked && !BOOKING_URL ? 'Klart' : 'Sista steget') : answers.segment ? `Fråga ${idx + 1} av ${last}` : 'Fråga 1'
+  // With a real calendar the time is chosen there, and with a mail the visitor still sends it, so the last
+  // step is done only once a request has been posted.
+  const label = atTime ? (booked && !BOOKING_URL && LEAD_URL ? 'Klart' : 'Sista steget') : answers.segment ? `Fråga ${idx + 1} av ${last}` : 'Fråga 1'
   const canContinue = !atTime && step !== 'mal' && isDone(step, answers) && !(step === 'konto' && answers.konto === 'nej')
 
   const notes = [

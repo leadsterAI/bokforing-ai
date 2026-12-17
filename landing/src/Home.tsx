@@ -553,12 +553,13 @@ function Builders() {
   )
 }
 
+// The parts of the economy the Ingår list above names, so the number and the list never disagree.
 function BigNumber() {
   return (
     <section className="sky relative mb-[72px] overflow-hidden min-[900px]:mb-[88px]">
       <Painting position="50% 30%" />
       <div className="site-container relative z-10 flex min-h-[clamp(420px,52vw,640px)] flex-col items-center justify-center py-16 text-center">
-        <p className="serif text-[clamp(5.5rem,3rem+11vw,12.5rem)] leading-[0.9] tracking-[-0.035em] [text-shadow:0_0_60px_rgb(255_255_255/0.7)]">12</p>
+        <p className="serif text-[clamp(5.5rem,3rem+11vw,12.5rem)] leading-[0.9] tracking-[-0.035em] [text-shadow:0_0_60px_rgb(255_255_255/0.7)]">{MODULES.length}</p>
         <p className="serif mt-[18px] max-w-[20ch] text-balance text-[clamp(1.5rem,1rem+1.6vw,2.4rem)] leading-[1.15] tracking-[-0.015em] [text-shadow:0_0_40px_rgb(255_255_255/0.8)]">delar av ekonomin i ett och samma system.</p>
       </div>
     </section>

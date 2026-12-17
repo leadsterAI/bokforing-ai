@@ -488,7 +488,7 @@ export default function BulkTagWorkbench() {
     <div className="space-y-8">
       {/* Filter bar */}
       <Card>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 @container">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="tag-date-from" className="text-xs text-muted-foreground">
@@ -543,8 +543,11 @@ export default function BulkTagWorkbench() {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
+          {/* By the filter's own width: narrow (985 beside both menus left the
+              field ~130px, its placeholder cut to "Sök i beskriv") the search
+              takes a row of its own and the switches and Hämta share the next. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="relative min-w-0 basis-full @[44rem]:basis-0 @[44rem]:flex-1">
               <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Sök i beskrivning…"
@@ -691,7 +694,7 @@ export default function BulkTagWorkbench() {
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">
                         {formatVoucher(voucher)}
                       </span>
-                      <span className="truncate">{voucher.description}</span>
+                      <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">{voucher.description}</span>
                       {voucher.annulled && (
                         <span
                           title="Verifikatet ingår i ett storno-par"
@@ -819,7 +822,10 @@ export default function BulkTagWorkbench() {
 
       {/* Apply panel: fixed footer bar while a selection is active */}
       {selected.size > 0 && (
-        <div className="fixed bottom-[calc(var(--bottom-nav-h)+1rem)] left-1/2 z-40 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 rounded-pop p-4 md:bottom-6 bg-popover shadow-float">
+        // Centred on the page panel, not the window: beside both menus a
+        // window-centred bar lay over the area menu (as the floating bulk bar,
+        // which reads --nav-w the same way).
+        <div className="fixed bottom-[calc(var(--bottom-nav-h)+1rem)] left-1/2 z-40 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 rounded-pop p-4 md:bottom-6 md:left-[calc(50%+var(--nav-w)/2)] md:w-[calc(100vw-var(--nav-w)-3rem)] bg-popover shadow-float @container">
           {missingPairLineIds.length > 0 && (
             <div className="mb-4 flex flex-col gap-3 rounded-lg bg-secondary/40 p-3 sm:flex-row sm:items-center sm:justify-between bg-control shadow-raised">
               <div className="flex items-start gap-2">
@@ -874,17 +880,18 @@ export default function BulkTagWorkbench() {
               inputClassName="h-8"
             />
             <div>
+              {/* The length rule sits in the label: in the placeholder it was clipped on a phone and beside both menus. */}
               <Label htmlFor="tag-reason" className="text-xs text-muted-foreground">
-                Anledning
+                Anledning, minst 3 tecken
               </Label>
-              <div className="mt-1 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-1 flex flex-col gap-3 @[34rem]:flex-row">
                 <Input
                   id="tag-reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="T.ex. rättelse av projektkod (minst 3 tecken)"
+                  placeholder="T.ex. rättelse av projektkod"
                   disabled={isApplying}
-                  className="flex-1"
+                  className="@[34rem]:flex-1"
                 />
                 <Button onClick={() => void handleApply()} disabled={!canApply} loading={isApplying}>
                   {!isApplying && <HashtagIcon className="h-4 w-4" />}

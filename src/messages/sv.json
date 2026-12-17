@@ -14365,8 +14365,8 @@
     "row_collection_batch_cta": "Dagens inkassoomgång: granska och skicka. Inget skickas förrän en ägare eller administratör har godkänt den.",
     "row_reminder_batch_cta": "Dagens påminnelser: granska och skicka. Inget skickas förrän en ägare eller administratör har godkänt dem.",
     "row_expense_payout": "Betala ut utlägg till {name}",
-    "row_expense_payout_detail_one": "1 kvitto · {date}",
-    "row_expense_payout_detail_other": "{count} kvitton · äldsta {date}",
+    "row_expense_payout_detail_one": "1 kvitto · {date}",
+    "row_expense_payout_detail_other": "{count} kvitton · äldsta {date}",
     "row_supplier_invoices_to_pay": "{count, plural, one {Betala # leverantörsfaktura} other {Betala # leverantörsfakturor}}",
     "row_attested_to_pay_detail": "Närmast förfaller {date}",
     "row_attested_to_pay_detail_overdue": "{overdue, plural, one {En förfallen} other {# förfallna}} sedan {date}",
@@ -19418,8 +19418,8 @@
   "tx_expense_payout_match": {
     "title": "Bokför återbetalning av utlägg",
     "description": "Överföringen bokförs mot personens skuldkonto, utläggen markeras som utbetalda och transaktionen kopplas till verifikatet.",
-    "claims_one": "1 kvitto · {date}",
-    "claims_other": "{count} kvitton · äldsta {date}",
+    "claims_one": "1 kvitto · {date}",
+    "claims_other": "{count} kvitton · äldsta {date}",
     "outcome": "Skulden till personen blir 0 kr och raden försvinner från Att göra.",
     "cancel": "Avbryt",
     "confirm": "Bokför återbetalningen"

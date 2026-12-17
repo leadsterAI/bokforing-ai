@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Badge } from '@/components/ui/badge'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -372,7 +373,12 @@ function ListRow({ row, todayIso, t, id }: { row: NeedRow; todayIso: string; t: 
           >
             {row.label}
           </Link>
-          {row.detail && <span className="text-muted-foreground"> · {row.detail}</span>}
+          {row.detail && (
+            <span className="text-muted-foreground">
+              {' · '}
+              <KeepDates text={row.detail} />
+            </span>
+          )}
         </span>
         {/* How many the row stands for sits with its label: the amount column holds money only. */}
         {row.count !== undefined && <CountTile value={row.count.toLocaleString('sv-SE')} className="shrink-0" />}
@@ -556,7 +562,11 @@ export function GuidedSteps({
         <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-64">
             <h2 className="break-words text-xl text-strong" data-ph-mask="">{row.stepTitle ?? row.label}</h2>
-            {row.detail && <p className="mt-0.5 break-words text-[13px] text-muted-foreground" data-ph-mask="">{row.detail}</p>}
+            {row.detail && (
+              <p className="mt-0.5 break-words text-[13px] text-muted-foreground" data-ph-mask="">
+                <KeepDates text={row.detail} />
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
             {row.amount && (

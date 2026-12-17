@@ -26,9 +26,10 @@ describe('sales and purchasing layout', () => {
     expect(read(rel)).toContain('className="page-header page-header-wrap ')
   })
 
-  it('supplier invoice lines scroll inside their section from md', () => {
+  // By the section's own width (34rem), not the window's md: beside both menus a 985 window leaves a phone's room.
+  it('supplier invoice lines scroll inside their section from 34rem of its width', () => {
     const src = read('app/(dashboard)/supplier-invoices/[id]/page.tsx')
-    expect(src).toContain('<div className="hidden overflow-x-auto md:block">')
+    expect(src).toContain('<div className="hidden overflow-x-auto @[34rem]:block">')
   })
 
   it('counterparty open items truncate instead of widening the slide-over', () => {

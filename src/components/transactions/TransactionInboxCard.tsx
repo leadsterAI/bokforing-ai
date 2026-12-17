@@ -472,7 +472,7 @@ export default function TransactionInboxCard({
             a viewport too narrow for them the cell must clip instead of
             painting over the Belopp column. */}
         <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-          <span className="row-collapsible flex min-w-0 items-center gap-2">
+          <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
             {/* The bank's whole text, wrapped, never cut with "...". */}
             <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
             {/* Derived, beside the bank's text: whose giro the row shows. */}

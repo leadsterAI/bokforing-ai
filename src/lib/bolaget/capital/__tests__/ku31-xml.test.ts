@@ -6,6 +6,8 @@ import {
   KU31_COMPONENT_NAMESPACE,
   KU31_NAMESPACE,
   Ku31ValidationError,
+  kuContactEmail,
+  kuContactEmailValid,
   luhnValid,
   personIdentityKind,
   validateKu31File,
@@ -242,6 +244,18 @@ describe('the contact email check (KU31 and KU20)', () => {
     'anna@@exempel.se',
   ])('refuses %j', (email) => {
     expect(refuses(email)).toBe(true)
+  })
+
+  it('writes a domain the auth server keeps in punycode in Unicode, which the pattern takes', () => {
+    expect(kuContactEmail('test-4@xn--bokfring-q4a.ai')).toBe('test-4@bokföring.ai')
+    expect(kuContactEmail('anna@exempel.se')).toBe('anna@exempel.se')
+    expect(kuContactEmail(null)).toBe('')
+    // The stored form fails Skatteverket's pattern ("--"); written in Unicode it passes.
+    expect(refuses('test-4@xn--bokfring-q4a.ai')).toBe(true)
+    expect(refuses(kuContactEmail('test-4@xn--bokfring-q4a.ai'))).toBe(false)
+    expect(kuContactEmailValid('test-4@xn--bokfring-q4a.ai')).toBe(true)
+    expect(kuContactEmailValid('anna@exempel')).toBe(false)
+    expect(kuContactEmailValid('')).toBe(false)
   })
 
   // Each character more in a refused address used to double the time the

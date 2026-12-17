@@ -31,6 +31,7 @@ import {
 } from './structured-errors'
 import { matchSiAfterStornoMessages } from './match-si-after-storno'
 import { bankRowAlreadyBookedMessages } from './match-si-tx-already-booked'
+import { rotRutValidationMessages } from './rot-rut-validation'
 import { agiIncompleteDataMessages } from '@/lib/salary/agi/missing-company-data'
 import { peppolRefusalMessages } from '@/lib/invoices/peppol-refusal-code'
 import {
@@ -978,6 +979,12 @@ function buildResponse(
   if (alreadyBooked) {
     body.error.message = alreadyBooked.message_sv
     body.error.message_en = alreadyBooked.message_en
+  }
+  // A refused skattereduktion names the rule it broke (details.errors).
+  const rotRut = !authoredMessage ? rotRutValidationMessages(code, details) : null
+  if (rotRut) {
+    body.error.message = rotRut.message_sv
+    body.error.message_en = rotRut.message_en
   }
   // A refused AGI names only what it lacks (details.missing_fields, or the
   // generator's own sentence), not every field an AGI could lack.

@@ -1091,6 +1091,12 @@ summary,
      from; comfortably above the tallest row content (h-7 action pill). */
   max-height: 2.5rem;
 }
+/* A cell whose text wraps in full (a bank row's whole text in a narrow
+   column runs to four lines or more): the same numeric rest value, high
+   enough never to cut a line. */
+.row-collapsible.row-collapsible-text {
+  max-height: 15rem;
+}
 .row-exit .row-collapsible {
   max-height: 0;
   overflow: hidden;

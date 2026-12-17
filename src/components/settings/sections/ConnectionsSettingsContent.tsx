@@ -14,7 +14,6 @@ import {
   EllipsisHorizontalIcon,
   EnvelopeIcon,
   ExclamationTriangleIcon,
-  ShoppingCartIcon,
   Square2StackIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -744,7 +743,8 @@ export function ConnectionsSettingsContent() {
             })}
           {bankPayments === 'on' &&
             row({
-              logo: <BuildingLibraryIcon className="h-4 w-4 text-foreground" aria-hidden="true" />,
+              // Payments go from the connected bank: its logo where it has one.
+              logo: bankLogo ? <ImgLogo src={bankLogo} /> : bankLandmark,
               name: t('bank_payments'),
               help: t('bank_payments_help'),
               href: '/settings/bank-payments',
@@ -757,7 +757,8 @@ export function ConnectionsSettingsContent() {
               row opens once payments are on. */}
           {bankPayments === 'subscription' &&
             row({
-              logo: <BuildingLibraryIcon className="h-4 w-4 text-foreground" aria-hidden="true" />,
+              // Payments go from the connected bank: its logo where it has one.
+              logo: bankLogo ? <ImgLogo src={bankLogo} /> : bankLandmark,
               name: t('bank_payments'),
               help: firstSentence(t('bank_payments_help')).first,
               state: t('bank_payments_requires_subscription'),
@@ -826,7 +827,7 @@ export function ConnectionsSettingsContent() {
             })
           ))}
         {row({
-          logo: <span className="text-xs font-semibold text-foreground">P</span>,
+          logo: <ImgLogo src="/logos/peppol.png" />,
           name: t('peppol'),
           help: t('peppol_help'),
           state: launch?.peppol === false ? tLaunch('row') : status ? { receiving: t('peppol_on'), sending: t('peppol_sending'), off }[status.peppol] : null,
@@ -964,7 +965,7 @@ export function ConnectionsSettingsContent() {
             })}
           {nyehandel.configured &&
             row({
-              logo: <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />,
+              logo: <ImgLogo src="/logos/nyehandel.png" />,
               name: t('nyehandel'),
               help: t('shop_help'),
               href: '/import?mode=nyehandel',

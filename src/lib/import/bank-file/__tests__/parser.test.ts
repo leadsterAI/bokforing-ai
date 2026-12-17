@@ -1667,6 +1667,35 @@ describe('parseBankFile: camt.053 XML format', () => {
     expect(result.transactions[0].reference).toBe('OCR123456789')
   })
 
+  it('titles a payment that carries only the payer and an OCR by the payer, as a bank-feed row is titled', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+<BkToCstmrStmt><Stmt><Acct><Ccy>SEK</Ccy></Acct>
+<Ntry>
+  <BookgDt><Dt>2026-12-17</Dt></BookgDt>
+  <Amt Ccy="SEK">8688.00</Amt>
+  <CdtDbtInd>CRDT</CdtDbtInd>
+  <NtryRef>REF601</NtryRef>
+  <NtryDtls><TxDtls>
+    <RltdPties><Dbtr><Nm>EVA LINDQVIST</Nm></Dbtr></RltdPties>
+    <RmtInf><Strd><CdtrRefInf><Ref>0083</Ref></CdtrRefInf></Strd></RmtInf>
+  </TxDtls></NtryDtls>
+</Ntry>
+<Ntry>
+  <BookgDt><Dt>2026-12-17</Dt></BookgDt>
+  <Amt Ccy="SEK">95.00</Amt>
+  <CdtDbtInd>DBIT</CdtDbtInd>
+  <NtryRef>REF602</NtryRef>
+</Ntry>
+</Stmt></BkToCstmrStmt></Document>`
+    const result = parseBankFile(xml, 'statement.xml')
+
+    expect(result.transactions.map((t) => [t.description, t.counterparty, t.reference])).toEqual([
+      ['EVA LINDQVIST', 'EVA LINDQVIST', '0083'],
+      ['Unknown', null, null],
+    ])
+  })
+
   it('keeps what an international payment was made in (<InstdAmt>), signed like the row, and passes it to ingest', () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">

@@ -167,7 +167,9 @@ export default function BankFilePreviewStep({
         <CardHeader>
           <CardTitle className="text-base">Transaktioner</CardTitle>
           <CardDescription>
-            Förhandsgranskning av de {Math.min(transactions.length, 50)} första transaktionerna
+            {transactions.length === 1
+              ? 'Förhandsgranskning av transaktionen'
+              : <>Förhandsgranskning av de {Math.min(transactions.length, 50)} första transaktionerna</>}
           </CardDescription>
         </CardHeader>
         <CardContent>

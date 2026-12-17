@@ -132,7 +132,7 @@ export default function SkattekontoInboxCard({
           over the Belopp column. Same guard #2003 put on TransactionInboxCard;
           this row and the ones below never got it. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-        <span className="row-collapsible flex min-w-0 items-center gap-2">
+        <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
           {/* The whole text, wrapped, never cut with "...". */}
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {matchSuggestion && (

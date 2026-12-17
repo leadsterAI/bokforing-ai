@@ -47,6 +47,7 @@
  */
 
 import { isLegalPersonOrgNumber } from '@/lib/invariants/org-number'
+import { displayEmail } from '@/lib/email/display'
 
 export const KU31_SCHEMA_VERSION = '12.0'
 export const KU31_BLANKETT_NUMBER = '2322'
@@ -158,6 +159,22 @@ export function fileOrgNumber(orgNumber10: string): string {
  * and keep the check busy for minutes on a typo.
  */
 const EMAIL = /^[\wåäöÅÄÖ][-+.'_\wåäöÅÄÖ]*@[\wåäöÅÄÖ]+([-.][\wåäöÅÄÖ]+)*\.[\wåäöÅÄÖ]+([-.][\wåäöÅÄÖ]+)*$/
+
+/**
+ * The contact's e-mail as a Kontrolluppgifter file states it. The pattern
+ * above takes å, ä and ö in a domain but not the punycode form the auth
+ * server keeps such a domain in ("xn--bokfring-q4a.ai" has "--"), so the
+ * domain is written in Unicode, as the person reads it (test@bokföring.ai).
+ */
+export function kuContactEmail(email: string | null | undefined): string {
+  return displayEmail(email ?? '') ?? ''
+}
+
+/** Whether a contact e-mail passes the file's pattern once written (KU31_ and KU20_CONTACT_EMAIL). */
+export function kuContactEmailValid(email: string | null | undefined): boolean {
+  const value = kuContactEmail(email)
+  return value.length <= 254 && EMAIL.test(value)
+}
 
 function textOk(value: string | null | undefined, max: number): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= max

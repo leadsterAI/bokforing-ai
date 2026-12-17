@@ -27,6 +27,8 @@ import {
   UNDECRYPTABLE_PERSONAL_NUMBER_MASK,
   isMaskedPersonalNumber,
 } from '@/lib/customers/mask-personal-number'
+import { expandPersonnummerTo12 } from '@/lib/invariants/personal-number-shape'
+import { validatePersonnummer } from '@/lib/salary/personnummer-format'
 import {
   isOrgNumberRefusedOnIndividual,
   isPersonalNumberOrgNumberDisallowed,
@@ -67,6 +69,12 @@ interface CustomerFormProps {
   initialData?: Partial<CreateCustomerInput>
   /** Set by a host that owns the primary (a drawer's fixed footer): the form takes this id and renders no submit row of its own; the host's button submits it through the `form` attribute. */
   formId?: string
+}
+
+/** A personnummer (10 or 12 digits) whose date exists and whose check digit matches. */
+function personalNumberAddsUp(value: string): boolean {
+  const full = expandPersonnummerTo12(value)
+  return full !== null && validatePersonnummer(full).valid
 }
 
 export default function CustomerForm({
@@ -118,6 +126,9 @@ export default function CustomerForm({
     personal_number: z
       .string()
       .regex(PERSONAL_NUMBER_INPUT_RE, t('personal_number_invalid'))
+      // A typed number has to be one (check digit, a real date): a slip here
+      // only showed later, as a refused ROT/RUT invoice that takes the card's.
+      .refine((v) => !PERSONAL_NUMBER_INPUT_RE.test(v) || isMaskedPersonalNumber(v) || personalNumberAddsUp(v), t('personal_number_check'))
       .optional()
       .or(z.literal('')),
     language: z.enum(['sv', 'en']).optional(),

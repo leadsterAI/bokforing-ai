@@ -31,6 +31,7 @@ import {
   computeInvoiceDeductionTotal,
   computeLineDeductions,
   DEDUCTION_INVOICE_ONLY_ERROR,
+  GRON_TEKNIK_INVOICE_ERRORS,
   validateInvoice as validateRotRut,
 } from '@/lib/bookkeeping/rot-rut-rules'
 import {
@@ -53,6 +54,14 @@ import {
   usableArticleTypeAccounts,
 } from '@/lib/invoices/article-type-revenue-account'
 import { amountOnlyLineIssue } from '@/lib/invoices/amount-only-line'
+
+/**
+ * The refusal when the invoice's personnummer field was left empty and the
+ * customer card's number is not a valid personnummer: what to change, and
+ * where (lib/salary/personnummer-format.ts validatePersonnummer decides).
+ */
+export const CUSTOMER_CARD_PERSONNUMMER_INVALID =
+  'Personnumret på kundkortet stämmer inte. Rätta det på kunden, eller skriv personnumret i fältet Personnummer på fakturan.'
 
 /**
  * Shared invoice write-builder.
@@ -738,6 +747,11 @@ export async function buildInvoiceWriteData(params: {
     // write) must never be claimed on implicitly. A typed personnummer is
     // unaffected: the user is stating it explicitly.
     let customerCardPersonnummer: string | null = null
+    // The card holds a number that is no personnummer (a wrong check digit,
+    // a date that does not exist). The editor told the person an empty field
+    // takes the card's, so the refusal below names the card instead of
+    // asking for a personnummer as if none were there.
+    let customerCardPersonnummerInvalid = false
     if (
       personnummerRaw.length === 0 &&
       hasDeductionItems &&
@@ -749,6 +763,8 @@ export async function buildInvoiceWriteData(params: {
         const expanded = revealed ? expandPersonnummerTo12(revealed) : null
         if (expanded && validatePersonnummer(expanded).valid) {
           customerCardPersonnummer = expanded
+        } else if (revealed) {
+          customerCardPersonnummerInvalid = true
         }
       } catch {
         // Undecryptable customer value: same as absent.
@@ -765,10 +781,14 @@ export async function buildInvoiceWriteData(params: {
       currency: input.currency,
     })
     if (validation.errors.length > 0) {
+      const missing = new Set(['Personnummer krävs för ROT/RUT-avdrag.', GRON_TEKNIK_INVOICE_ERRORS.personnummerMissing])
+      const errors = customerCardPersonnummerInvalid
+        ? validation.errors.map((error) => (missing.has(error) ? CUSTOMER_CARD_PERSONNUMMER_INVALID : error))
+        : validation.errors
       return {
         ok: false,
         code: 'INVOICE_CREATE_ROT_RUT_VALIDATION',
-        details: { errors: validation.errors, warnings: validation.warnings },
+        details: { errors, warnings: validation.warnings },
       }
     }
 

@@ -29,6 +29,7 @@ import { loadForeignTaxIds, loadFullPersonnummer, loadRegisterParties, loadSaved
 import { loadInsiderTimeline } from './insiders'
 import { isKuLandskod } from '../capital/ku-landskod'
 import { buildKu20Xml, KU20_INCOME_YEAR, kuNameAndAddressComplete, livesAbroad, validateKu20File, type Ku20FileInput, type Ku20Recipient } from './ku20-xml'
+import { kuContactEmail, kuContactEmailValid } from '../capital/ku31-xml'
 import { famansForYear, loadLoanInterest, loadOwnerLoans, OWNER_INTEREST_WITHHOLDING } from './loans'
 
 export interface Ku20RecipientView {
@@ -178,6 +179,8 @@ export async function loadKu20Status(ctx: OperationContext, year: number): Promi
   }
   if (!settings?.contact_name || !settings.contact_phone || !settings.contact_email) {
     blockers.push({ code: 'KU20_CONTACT_MISSING', message_sv: 'Ange kontaktperson med namn, telefon och e-post under Kapital, KU31 (samma kontaktperson gäller KU20).' })
+  } else if (!kuContactEmailValid(settings.contact_email)) {
+    blockers.push({ code: 'KU20_CONTACT_EMAIL', message_sv: 'Ange en giltig e-postadress till kontaktpersonen under Kapital, KU31 (samma kontaktperson gäller KU20).' })
   }
   const company = await companyIdentity(ctx)
   if (!company.org_number) blockers.push({ code: 'KU20_PAYER_ORG_NUMBER', message_sv: 'Bolagets organisationsnummer saknas. Ange det under Inställningar → Företaget → Företagsuppgifter.' })
@@ -329,7 +332,7 @@ export async function generateKu20File(ctx: OperationContext, year: number): Pro
     income_year: year,
     payer_org_number: company.org_number ?? '',
     payer_name: company.name.slice(0, 50),
-    contact: { name: status.contact.name ?? '', phone: status.contact.phone ?? '', email: status.contact.email ?? '' },
+    contact: { name: status.contact.name ?? '', phone: status.contact.phone ?? '', email: kuContactEmail(status.contact.email) },
     created_at: stockholmTimestamp(),
     program_name: KU31_PROGRAM_NAME,
     recipients,

@@ -162,7 +162,7 @@ export default function BankFileConfirmStep({
         <div className="text-center space-y-2">
           <p className="text-lg font-medium">Importerar transaktioner...</p>
           <p className="text-sm text-muted-foreground">
-            {stats.parsed_rows} transaktioner bearbetas
+            {stats.parsed_rows === 1 ? '1 transaktion bearbetas' : `${stats.parsed_rows} transaktioner bearbetas`}
           </p>
         </div>
         <Skeleton className="h-1 w-48 rounded-full" />
@@ -387,7 +387,9 @@ export default function BankFileConfirmStep({
               <PlayIcon className="h-4 w-4" />
               {card
                 ? t('import_card_submit', { count: stats.parsed_rows - duplicateCount, card: card.name, ledger: card.ledger_account })
-                : <>Importera {stats.parsed_rows - duplicateCount} transaktioner</>}
+                : stats.parsed_rows - duplicateCount === 1
+                  ? 'Importera 1 transaktion'
+                  : <>Importera {stats.parsed_rows - duplicateCount} transaktioner</>}
             </>
           )}
         </Button>

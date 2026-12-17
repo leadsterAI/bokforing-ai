@@ -39,6 +39,7 @@ import {
 } from './structured-errors'
 import { EXTEND_FIRST_FISCAL_YEAR_SV } from './missing-fiscal-year'
 import { bankRowAlreadyBookedMessages } from './match-si-tx-already-booked'
+import { rotRutValidationMessages } from './rot-rut-validation'
 import { FOREIGN_KEY_REFUSAL_CODES, foreignKeyRefusal } from './foreign-key-refusal'
 import { DOCUMENT_PERIOD_LOCK_REFUSAL } from './document-period-lock-refusal'
 import { ACCOUNT_NUMBER_MESSAGE } from '@/lib/invariants/account-number'
@@ -832,6 +833,11 @@ function mapErrorMessage(error: unknown, options: GetErrorMessageOptions): strin
         const reason = siCreateInvalidInputMessages(structured.details)
         if (reason) return locale === 'en' ? reason.message_en : reason.message_sv
       }
+
+      // Say which skattereduktion rule refused the invoice (details.errors):
+      // the registry's one sentence named every field a claim could lack.
+      const rotRut = rotRutValidationMessages(structured.code, structured.details)
+      if (rotRut) return locale === 'en' ? rotRut.message_en : rotRut.message_sv
 
       // Name only what the AGI lacks (details.missing_fields, or the
       // generator's own sentence): the registry's one sentence listed every

@@ -431,7 +431,7 @@ function BankHistoryRow({
       {/* overflow-hidden: see #2003, the shrink-0 markers below cannot
           truncate and would paint over Belopp. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-        <span className="row-collapsible flex min-w-0 items-center gap-2">
+        <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
           {/* The bank's whole text, wrapped, never cut with "...". */}
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
           {giroCounterparty && (

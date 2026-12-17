@@ -134,11 +134,11 @@ export const camt053Format: BankFileFormat = {
         const details = extractElements(entry, 'TxDtls')
         const payment = details.length <= 1 ? entry : null
 
-        // Description: <AddtlNtryInf> or <RmtInf><Ustrd>
+        // Description: <AddtlNtryInf> or <RmtInf><Ustrd>, else the payer's or
+        // payee's name (set below), as a bank-feed row is titled (bankFeedRowTitle)
         const additionalInfo = extractTextContent(entry, 'AddtlNtryInf')
         const unstructuredRemittance = payment ? extractTextContent(payment, 'Ustrd') : null
         const batchLabel = payment ? null : `Samlingspost, ${details.length} betalningar`
-        const description = additionalInfo || unstructuredRemittance || batchLabel || 'Unknown'
 
         // OCR / structured creditor reference: only <Ref> inside <CdtrRefInf>.
         // A bare <Ref> search also hits <Refs>, which comes first in the entry.
@@ -156,6 +156,9 @@ export const camt053Format: BankFileFormat = {
           ? extractTextContent(payment, 'DbtrNm') || extractNestedText(payment, 'Dbtr', 'Nm')
           : null
         const counterparty = cdtDbtInd === 'DBIT' ? creditorName : debtorName
+        // An incoming OCR payment often carries nothing but the payer's name
+        // and the reference: "Unknown" (Okänd transaktion) hid who paid.
+        const description = additionalInfo || unstructuredRemittance || batchLabel || counterparty?.trim() || 'Unknown'
         const counterpartyIban = !payment
           ? null
           : cdtDbtInd === 'DBIT'

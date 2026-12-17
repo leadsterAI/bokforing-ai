@@ -151,6 +151,14 @@ export default function RotRutPayoutMatchDialog({
 
   const typeLabel = (deductionType: DeductionType) =>
     tInvoices(DEDUCTION_TYPE_LABEL_KEYS[deductionType] ?? 'rot_rut_type_rot')
+  // A begäran is named after its type by default ("ROT 2026-12-17"): say the
+  // type once, not "ROT ROT 2026-12-17".
+  const requestTitle = (request: (typeof requests)[number]) => {
+    const type = typeLabel(request.deduction_type)
+    return request.name.trim().toLocaleLowerCase('sv').startsWith(type.toLocaleLowerCase('sv'))
+      ? request.name
+      : t('request_name', { type, name: request.name })
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,7 +190,7 @@ export default function RotRutPayoutMatchDialog({
               {requests.map((request) => (
                 <div key={request.id} className="space-y-2">
                   <p className="font-medium">
-                    {t('request_name', { type: typeLabel(request.deduction_type), name: request.name })}
+                    {requestTitle(request)}
                   </p>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">

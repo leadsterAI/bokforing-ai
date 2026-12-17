@@ -239,6 +239,9 @@ export default function OnboardingJourney({
     complete: state.step === 'done',
   })
   const [orgShake, setOrgShake] = useState(false)
+  // A typed number that is no org or personnummer (a digit wrong, one missing):
+  // said under the field, since the shake alone told nobody why it stood still.
+  const [orgRefused, setOrgRefused] = useState(false)
   const [thinking, setThinking] = useState(false)
   const [narration, setNarration] = useState<string | null>(null)
   const [monogram, setMonogram] = useState<string | null>(null)
@@ -370,9 +373,11 @@ export default function OnboardingJourney({
       if (looksLikeOrgNumber(trimmed)) {
         const orgNumber = readOrgFieldText(trimmed)
         if (normalizeOrgNumber(orgNumber) === null) {
+          setOrgRefused(true)
           shakeOrg()
           return
         }
+        setOrgRefused(false)
         dispatch({ type: 'ORG_SUBMITTED', orgNumber })
         lookupFor(orgNumber).then((outcome) => {
           dispatch({ type: 'LOOKUP_RESULT', outcome })
@@ -777,7 +782,9 @@ export default function OnboardingJourney({
             attn={
               state.serverError === 'org_number_invalid'
                 ? t('journey_err_org_invalid')
-                : state.lookupNote === 'searcherror'
+                : orgRefused
+                  ? t('journey_err_org_check')
+                  : state.lookupNote === 'searcherror'
                   ? t('journey_search_error')
                   : state.lookupNote === 'nomatch'
                     ? t('journey_search_nomatch')
@@ -803,6 +810,7 @@ export default function OnboardingJourney({
                 onChange={(e) => {
                   // A highlight belongs to the rows for the previous text.
                   setSuggestActive(-1)
+                  setOrgRefused(false)
                   setOrgInput(e.target.value)
                 }}
                 onKeyDown={onOrgKeyDown}

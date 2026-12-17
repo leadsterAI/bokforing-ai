@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createQueuedMockSupabase, makeCustomer } from '@/tests/helpers'
-import { buildInvoiceWriteData, type InvoiceWriteInput } from '@/lib/invoices/build-invoice-write'
+import { buildInvoiceWriteData, CUSTOMER_CARD_PERSONNUMMER_INVALID, type InvoiceWriteInput } from '@/lib/invoices/build-invoice-write'
 import { encryptPersonnummer, decryptPersonnummer } from '@/lib/salary/personnummer'
 import { getAmountToPay } from '@/lib/bookkeeping/invoice-rounding'
 import { SMALL_BUSINESS_EXEMPTION_NOTICE_SV } from '@/lib/invoices/vat-rules'
@@ -726,8 +726,9 @@ describe('buildInvoiceWriteData kundkort personnummer fallback', () => {
 
     const customer = makeCustomer({
       customer_type: 'individual',
-      // Bad Luhn: must fall through to the "Personnummer krävs" error, never
-      // to a confusing "invalid personnummer" for a value the user never typed.
+      // Bad Luhn: never claimed on. The refusal names the card (the editor
+      // said an empty field takes the card's), not "Personnummer krävs" as if
+      // there were none, nor an "invalid personnummer" with no word of where.
       personal_number: '900101-9803',
     })
     const result = await buildInvoiceWriteData({
@@ -741,6 +742,29 @@ describe('buildInvoiceWriteData kundkort personnummer fallback', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect('code' in result && result.code).toBe('INVOICE_CREATE_ROT_RUT_VALIDATION')
+    const errors = ('details' in result ? (result.details as { errors?: string[] }).errors : undefined) ?? []
+    expect(errors).toContain(CUSTOMER_CARD_PERSONNUMMER_INVALID)
+    expect(errors).not.toContain('Personnummer krävs för ROT/RUT-avdrag.')
+  })
+
+  it('still asks for a personnummer when the card holds none', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({ data: { vat_registered: true }, error: null })
+
+    const customer = makeCustomer({ customer_type: 'individual', personal_number: null })
+    const result = await buildInvoiceWriteData({
+      supabase: supabase as unknown as SupabaseClient,
+      companyId: 'company-1',
+      customer,
+      documentType: 'invoice',
+      input: { ...baseHeader, items: [rutItem] },
+    })
+
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    const errors = ('details' in result ? (result.details as { errors?: string[] }).errors : undefined) ?? []
+    expect(errors).toContain('Personnummer krävs för ROT/RUT-avdrag.')
+    expect(errors).not.toContain(CUSTOMER_CARD_PERSONNUMMER_INVALID)
   })
 })
 

@@ -49,7 +49,7 @@ import { deriveFamansforetag, type FamansDerivation } from './famans'
 import { isForeignHolder } from './foreign-holders'
 import { ku31Statements, type KuStatementsPdfData } from './ku-statements'
 import { loadKuBorttag, loadKuWithdrawals, recordKuFile, type KuCarried, type KuWithdrawal } from './ku-file-identifiers'
-import { buildKu31Xml, KU31_INCOME_YEAR, KU31_SCHEMA_VERSION, validateKu31File, type Ku31FileInput, type Ku31Recipient } from './ku31-xml'
+import { buildKu31Xml, KU31_INCOME_YEAR, KU31_SCHEMA_VERSION, kuContactEmail, kuContactEmailValid, validateKu31File, type Ku31FileInput, type Ku31Recipient } from './ku31-xml'
 import { loadRegisteredRepayments, registeredRepaymentSv } from './repayment-reporting'
 
 export const KU31_PROGRAM_NAME = 'Bokföring.ai'
@@ -225,6 +225,10 @@ export async function loadKu31Status(ctx: OperationContext, year: number): Promi
   }
   if (!settings?.contact_name || !settings.contact_phone || !settings.contact_email) {
     blockers.push({ code: 'KU31_CONTACT_MISSING', message_sv: 'Ange kontaktperson med namn, telefon och e-post för filen.' })
+  } else if (!kuContactEmailValid(settings.contact_email)) {
+    // The file checks the address against Skatteverket's pattern: say so here,
+    // or the page offers a download that answers 409.
+    blockers.push({ code: 'KU31_CONTACT_EMAIL', message_sv: 'Ange en giltig e-postadress till kontaktpersonen.' })
   }
   const company = await companyIdentity(ctx)
   if (!company.org_number) {
@@ -511,7 +515,7 @@ export async function generateKu31File(ctx: OperationContext, year: number): Pro
     payer_name: company.name.slice(0, 50),
     share_name: `Aktier i ${company.name}`.slice(0, 50),
     famansforetag: settings?.famansforetag === true,
-    contact: { name: settings?.contact_name ?? '', phone: settings?.contact_phone ?? '', email: settings?.contact_email ?? '' },
+    contact: { name: settings?.contact_name ?? '', phone: settings?.contact_phone ?? '', email: kuContactEmail(settings?.contact_email) },
     created_at: stockholmTimestamp(),
     program_name: KU31_PROGRAM_NAME,
     recipients,

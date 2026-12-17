@@ -9,13 +9,14 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { AttnLine } from '@/components/ui/attn-line'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
 } from '@/components/ui/destructive-confirm-dialog'
 import { useToast } from '@/components/ui/use-toast'
-import { CubeIcon, PlusIcon } from '@/components/icons'
+import { CubeIcon, EllipsisHorizontalIcon, PlusIcon } from '@/components/icons'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import type { Asset, AssetCategory } from '@/types'
@@ -165,17 +166,19 @@ export default function AssetsPage() {
 
       {assets !== null && assets.length > 0 && (
         <>
-          <div className="-mx-2 overflow-x-auto">
+          {/* Columns by the list's own width: beside both menus at 985 px the
+              list is ~587 px, and with every column the name got 97 px. */}
+          <div className="@container -mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('th_name')}</th>
-                  <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('th_category')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>{t('th_acquired')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('th_category')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[30rem]:table-cell')}>{t('th_acquired')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('th_acquisition_cost')}</th>
-                  <th className={cn(TH_CLASS, 'hidden text-right md:table-cell')}>{t('th_useful_life')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[44rem]:table-cell')}>{t('th_useful_life')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('th_status')}</th>
-                  <th className={cn(TH_CLASS, 'w-[120px]')} aria-hidden="true"></th>
+                  <th className={cn(TH_CLASS, 'w-10')} aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -191,19 +194,31 @@ export default function AssetsPage() {
                       )}
                       onClick={!disposed ? () => setEditing(asset) : undefined}
                     >
+                      {/* The name in full, wrapped, never cut with "…" (Safari pops a box
+                          over a truncated text). A narrow list reads the category and the
+                          depreciation time under it instead of in their columns. */}
                       <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
-                        <span className="block truncate">{asset.name}</span>
+                        <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)}>{asset.name}</span>
+                        <span className="block text-xs text-muted-foreground @[44rem]:hidden">
+                          {t(CATEGORY_LABEL_KEYS[asset.category])}
+                          {' · '}
+                          {asset.k3_components && asset.k3_components.length > 0
+                            ? t('components.count', { count: asset.k3_components.length })
+                            : asset.category === 'land'
+                              ? t('not_depreciated')
+                              : t('useful_life_format', { years, months: asset.useful_life_months })}
+                        </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground md:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[44rem]:table-cell')}>
                         {t(CATEGORY_LABEL_KEYS[asset.category])}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground sm:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground @[30rem]:table-cell')}>
                         {formatDate(asset.acquisition_date)}
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums rr-mask')}>
                         {formatRowAmount(Number(asset.acquisition_cost))}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground md:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[44rem]:table-cell')}>
                         {asset.k3_components && asset.k3_components.length > 0
                           ? t('components.count', { count: asset.k3_components.length })
                           : asset.category === 'land'
@@ -224,41 +239,47 @@ export default function AssetsPage() {
                           <span className="text-muted-foreground">{t('status_active')}</span>
                         )}
                       </td>
-                      {/* Row actions as hover-revealed quiet links (concept) */}
+                      {/* The row's actions in one quiet menu, as Kundorder's rows: three
+                          words side by side took 164 px and pushed the list past its
+                          box on a phone, squeezing the name to a sliver. */}
                       <td
-                        className={cn(TD_CLASS, 'whitespace-nowrap text-right')}
+                        className={cn(TD_CLASS, 'w-10 py-[9px] text-right')}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {!disposed && (
-                          <span className={cn('inline-flex items-center gap-4', HOVER_REVEAL_CLASS)}>
-                            <button
-                              type="button"
-                              className={QUIET_LINK_CLASS}
-                              onClick={() => setEditing(asset)}
-                            >
-                              {t('action_edit')}
-                            </button>
-                            <button
-                              type="button"
-                              className={QUIET_LINK_CLASS}
-                              onClick={() => router.push(`/assets/${asset.id}/dispose`)}
-                              disabled={!canWrite}
-                              title={lockedTitle}
-                            >
-                              {t('action_dispose')}
-                            </button>
-                            {asset.deletable && (
-                              <button
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
                                 type="button"
-                                className={cn(QUIET_LINK_CLASS, 'text-destructive')}
-                                onClick={() => void handleDelete(asset)}
-                                disabled={!canWrite}
-                                title={lockedTitle}
+                                variant="ghost"
+                                size="icon"
+                                className={cn('shrink-0', HOVER_REVEAL_CLASS, 'data-[state=open]:opacity-100')}
+                                aria-label={`${tCommon('more_options')}: ${asset.name}`}
                               >
-                                {t('action_delete')}
-                              </button>
-                            )}
-                          </span>
+                                <EllipsisHorizontalIcon className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => setEditing(asset)}>
+                                {t('action_edit')}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!canWrite}
+                                onSelect={() => router.push(`/assets/${asset.id}/dispose`)}
+                              >
+                                {t('action_dispose')}
+                              </DropdownMenuItem>
+                              {asset.deletable && (
+                                <DropdownMenuItem
+                                  disabled={!canWrite}
+                                  className="text-destructive"
+                                  onSelect={() => void handleDelete(asset)}
+                                >
+                                  {t('action_delete')}
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         )}
                       </td>
                     </tr>

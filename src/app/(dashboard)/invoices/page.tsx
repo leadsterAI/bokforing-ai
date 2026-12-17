@@ -1698,8 +1698,10 @@ export default function InvoicesPage() {
                 {showRotRut && (
                   <th className={cn(TH_CLASS, 'whitespace-nowrap')}>{t('th_rot_rut')}</th>
                 )}
+                {/* Under 23rem (a 360 px phone) the status goes under the customer. */}
                 <SortableTh
                   label={t('th_status')}
+                  className="hidden @[23rem]:table-cell"
                   direction={sort?.column === 'status' ? sort.direction : null}
                   onSort={() => updateSort('status')}
                 />
@@ -1885,6 +1887,15 @@ export default function InvoicesPage() {
                           {marking}
                         </span>
                       )}
+                      {/* A 360 px phone has no room for a Status column: it reads here. */}
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 @[23rem]:hidden">
+                        {typeMarker && (
+                          <Badge variant="outline" className="font-normal">
+                            {typeMarker}
+                          </Badge>
+                        )}
+                        <RowStatus status={status} />
+                      </span>
                     </td>
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground @min-[34rem]:table-cell')}>
                       {docType === 'quote'
@@ -1915,11 +1926,11 @@ export default function InvoicesPage() {
                         {rotRutState && <RowStatus status={rotRutDescriptor(rotRutState)} />}
                       </td>
                     )}
-                    {/* One line wherever the table has room. Beside both menus with
-                        Förfaller shown (a 32rem table from sm up), the status's date
-                        goes under its word so Kund keeps its 96 px; a phone hides
-                        Förfaller and keeps the line. */}
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap sm:@max-lg:whitespace-normal')}>
+                    {/* One line wherever the table has room. In a table under 32rem
+                        (beside both menus, or a phone) the status's date goes under its
+                        word, so Kund keeps its 96 px and "Betald 2026-12-16" never runs
+                        past the box on a phone. */}
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @max-lg:whitespace-normal @[23rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">
                         {typeMarker && (
                           <Badge variant="outline" className="font-normal">

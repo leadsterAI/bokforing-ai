@@ -361,6 +361,9 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/cash-forecast-rows forecast:write d",
     "POST /companies/{companyId}/cash-forecast-rows/cancel forecast:write d",
   ],
+  "client-links": [
+    "POST /companies/{companyId}/client-links companies:write d",
+  ],
   "collections": [
     "GET /companies/{companyId}/collections/candidates invoices:read -",
     "POST /companies/{companyId}/collections/payments/{paymentId}/book invoices:write ds",

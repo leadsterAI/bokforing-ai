@@ -100,6 +100,7 @@ export const SUMMARIES_1: Record<string, string> = {
   'GET /companies/{companyId}/bank-feed/banks/{bic}': 'Hämta en banks uppgifter: hur man signerar där och sparbankerna bakom en delad BIC.',
   'GET /companies/{companyId}/bank-feed/switch-progress': 'Visa hur långt bolaget har kommit i bytet från Enable Banking till Open Payments.',
   'POST /companies/{companyId}/bank-feed/invites': 'Skicka bolagets firmatecknare en länk för att koppla banken med BankID, utan inloggning i bokföring.ai.',
+  'POST /companies/{companyId}/client-links': 'Skicka en klients företrädare en länk för att koppla företaget med BankID, utan konto i bokföring.ai: byråns fråga, banken, Skatteverket och Kivra.',
   'GET /companies/{companyId}/suppliers': 'Lista bolagets leverantörer.',
   'POST /companies/{companyId}/suppliers': 'Skapa en leverantör.',
   'GET /companies/{companyId}/suppliers/{id}': 'Hämta en leverantör med dess id.',

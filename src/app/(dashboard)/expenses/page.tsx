@@ -1277,9 +1277,10 @@ export default function ExpenseClaimsPage() {
                   ),
                 )
               }
-              className="text-left disabled:cursor-default"
+              className="group text-left disabled:cursor-default"
             >
-              <span className="text-muted-foreground">{t('outstanding_to', { name })}</span>{' '}
+              {/* A hover that says it can be clicked (it ticks the person's utlägg); none for a viewer. */}
+              <span className="text-muted-foreground transition-colors duration-150 group-enabled:group-hover:text-foreground">{t('outstanding_to', { name })}</span>{' '}
               <span className="font-medium tabular-nums">{formatCurrency(sum)}</span>
             </button>
           ))}

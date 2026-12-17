@@ -13873,7 +13873,7 @@
     "rot_rut_history_title": "Tidigare filer",
     "rot_rut_upload_help": "Efter uppladdning och signering hos Skatteverket markerar du filen som uppladdad här.",
     "rot_rut_history_empty": "Inga filer har skapats för den här avdragstypen.",
-    "rot_rut_history_meta": "{date} · {count} ärenden · {amount}",
+    "rot_rut_history_meta": "{date} · {count, plural, one {# ärende} other {# ärenden}} · {amount}",
     "rot_rut_status_generated": "Skapad",
     "rot_rut_status_submitted": "Uppladdad",
     "rot_rut_status_paid": "Beviljad",

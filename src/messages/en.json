@@ -13873,7 +13873,7 @@
     "rot_rut_history_title": "Previous files",
     "rot_rut_upload_help": "After uploading and signing at Skatteverket, mark the file as uploaded here.",
     "rot_rut_history_empty": "No files have been created for this deduction type.",
-    "rot_rut_history_meta": "{date} · {count} cases · {amount}",
+    "rot_rut_history_meta": "{date} · {count, plural, one {# case} other {# cases}} · {amount}",
     "rot_rut_status_generated": "Created",
     "rot_rut_status_submitted": "Uploaded",
     "rot_rut_status_paid": "Approved",

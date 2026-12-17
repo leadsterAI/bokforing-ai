@@ -20,6 +20,8 @@ interface VatTreatmentSelectProps<T extends VatSelectValue> {
   onValueChange: (value: T) => void
   disabled?: boolean
   allowAuto?: boolean
+  /** id of the trigger, for a host <Label htmlFor>. */
+  id?: string
 }
 
 export default function VatTreatmentSelect<T extends VatSelectValue>({
@@ -27,6 +29,7 @@ export default function VatTreatmentSelect<T extends VatSelectValue>({
   onValueChange,
   disabled,
   allowAuto,
+  id,
 }: VatTreatmentSelectProps<T>) {
   const t = useTranslations('tx_categories')
   const options: ReadonlyArray<{ value: VatSelectValue; labelKey: string; descriptionKey?: string }> =
@@ -37,7 +40,7 @@ export default function VatTreatmentSelect<T extends VatSelectValue>({
       onValueChange={(v) => { if (v) onValueChange(v as T) }}
       disabled={disabled}
     >
-      <SelectTrigger className="h-9">
+      <SelectTrigger id={id} className="h-9">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

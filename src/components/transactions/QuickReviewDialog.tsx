@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useId } from 'react'
 import { useAccounts, useCashAccounts, useCompanySettings } from '@/lib/reference-data/hooks'
 import { useAssistantReadsAvailable } from '@/contexts/CompanyContext'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
@@ -155,6 +155,8 @@ export default function QuickReviewDialog({
   paidOutSales = false,
 }: QuickReviewDialogProps) {
   const t = useTranslations('tx_quick_review')
+  // Konto and Momsbehandling, each tied to its label (a click on the label focuses the field).
+  const fieldIds = useId()
   const tCommon = useTranslations('common')
   // A catalog template's 1630 books the company's skattekonto account
   // (2012 for an enskild firma that runs it there, PH 175): the preview too.
@@ -1116,8 +1118,9 @@ export default function QuickReviewDialog({
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5">
-                <Label>{t('label_account')}</Label>
+                <Label htmlFor={`${fieldIds}-account`}>{t('label_account')}</Label>
                 <AccountCombobox
+                  id={`${fieldIds}-account`}
                   value={accountOverride}
                   accounts={accounts}
                   catalog={basCatalog}
@@ -1126,7 +1129,7 @@ export default function QuickReviewDialog({
                 />
               </div>
               <div className="min-w-0 space-y-1.5">
-                <Label>{t('label_vat_treatment')}</Label>
+                <Label htmlFor={isLiabilityAccount ? undefined : `${fieldIds}-vat`}>{t('label_vat_treatment')}</Label>
                 {isLiabilityAccount ? (
                   <>
                     <div aria-disabled="true" className={cn(FIELD_CLASS, FIELD_LINE_CLASS, 'field-disabled items-center')}>
@@ -1136,6 +1139,7 @@ export default function QuickReviewDialog({
                   </>
                 ) : (
                   <VatTreatmentSelect
+                    id={`${fieldIds}-vat`}
                     value={vatTreatment}
                     onValueChange={setVatTreatment}
                   />

@@ -4799,15 +4799,15 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
             {isSelfBilled && (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>{ts('external_number_label')}</Label>
-                  <Input placeholder={ts('external_number_placeholder')} {...register('external_invoice_number')} />
+                  <Label htmlFor="self-billing-external-number">{ts('external_number_label')}</Label>
+                  <Input id="self-billing-external-number" placeholder={ts('external_number_placeholder')} {...register('external_invoice_number')} />
                   {errors.external_invoice_number && (
                     <p className="text-sm text-destructive">{errors.external_invoice_number.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>{ts('agreement_ref_label')}</Label>
-                  <Input placeholder={ts('agreement_ref_placeholder')} {...register('self_billing_agreement_ref')} />
+                  <Label htmlFor="self-billing-agreement-ref">{ts('agreement_ref_label')}</Label>
+                  <Input id="self-billing-agreement-ref" placeholder={ts('agreement_ref_placeholder')} {...register('self_billing_agreement_ref')} />
                 </div>
                 {/* The counterparty's issue date and our received date are
                     mandatory transcription fields, not defaults: keep them
@@ -4815,8 +4815,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     silent today-default registered wrong dates on immutable
                     self-billed invoices (issue #1820). */}
                 <div className="space-y-2">
-                  <Label>{ts('invoice_date_label')}</Label>
+                  <Label htmlFor="self-billing-invoice-date">{ts('invoice_date_label')}</Label>
                   <Input
+                    id="self-billing-invoice-date"
                     type="date"
                     {...register('invoice_date')}
                     aria-required="true"
@@ -4827,8 +4828,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>{ts('received_date_label')}</Label>
+                  <Label htmlFor="self-billing-received-date">{ts('received_date_label')}</Label>
                   <Input
+                    id="self-billing-received-date"
                     type="date"
                     {...register('received_date')}
                     aria-required="true"

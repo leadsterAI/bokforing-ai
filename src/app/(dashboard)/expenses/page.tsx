@@ -1955,7 +1955,7 @@ export default function ExpenseClaimsPage() {
                   {bookingRows === null && (
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>{t('form_seller_country')}</Label>
+                        <Label htmlFor="expense-seller-country">{t('form_seller_country')}</Label>
                         {/* Two-step (Bokio-style): Sverige/utomlands here; the
                             EU vs non-EU split only matters for reverse charge
                             (ruta 21 vs 22) and is asked when RC is opted in. */}
@@ -1963,7 +1963,7 @@ export default function ExpenseClaimsPage() {
                           value={sellerCountry === 'se' ? 'se' : 'abroad'}
                           onValueChange={(v) => applyCountry(v === 'se' ? 'se' : 'abroad')}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger id="expense-seller-country">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1999,8 +1999,9 @@ export default function ExpenseClaimsPage() {
                           })
                         : !appliedTemplate && (
                             <div className="space-y-2">
-                              <Label>{t('form_expense_account')}</Label>
+                              <Label htmlFor="expense-account">{t('form_expense_account')}</Label>
                               <AccountCombobox
+                                id="expense-account"
                                 value={expenseAccount}
                                 accounts={accounts}
                                 selectedName={accountName(expenseAccount)}
@@ -2030,7 +2031,7 @@ export default function ExpenseClaimsPage() {
                       </label>
                       {reverseCharge && (
                         <div className="max-w-xs space-y-2">
-                          <Label>{t('rc_region_label')}</Label>
+                          <Label htmlFor="expense-rc-region">{t('rc_region_label')}</Label>
                           <Select
                             value={sellerCountry === 'abroad' ? undefined : sellerCountry}
                             onValueChange={(v) => {
@@ -2038,7 +2039,7 @@ export default function ExpenseClaimsPage() {
                               setBookingRows(null)
                             }}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger id="expense-rc-region">
                               <SelectValue placeholder={t('rc_region_placeholder')} />
                             </SelectTrigger>
                             <SelectContent>

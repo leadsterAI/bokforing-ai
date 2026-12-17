@@ -47,7 +47,7 @@ export const PAGES: Record<string, PageMeta> = {
     description: 'Varje klient flyttar med hela sin historik: verifikat, underlag, kunder, leverantörer och fakturor. Flytten ingår i priset.',
   },
   '/hitta-byra': {
-    title: `Hitta en redovisningsbyrå som använder ${NAME}`,
+    title: `Hitta en redovisningskonsult som använder ${NAME}`,
     description: `Byråer och konsulter med klienter i ${NAME}. Berätta vad ni behöver, så hjälper vi er att hitta rätt.`,
   },
   '/byt/fortnox': {

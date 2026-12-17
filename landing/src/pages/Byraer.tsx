@@ -334,8 +334,8 @@ function Hero() {
             <li className="inline-flex items-center gap-[7px]"><Check color="#1f8a4c" /> Flytten ingår</li>
           </ul>
           <p className="mt-[18px] text-[14px] text-muted">
-            Behöver ert eget bolag en byrå?{' '}
-            <Link href="/hitta-byra" className="whitespace-nowrap text-ink underline decoration-1 underline-offset-[3px] hover:opacity-70">Hitta en byrå</Link>
+            Söker ert eget bolag hjälp?{' '}
+            <Link href="/hitta-byra" className="whitespace-nowrap text-ink underline decoration-1 underline-offset-[3px] hover:opacity-70">Hitta en konsult</Link>
           </p>
         </div>
 

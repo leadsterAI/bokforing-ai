@@ -105,7 +105,7 @@ const FOOTER: { title: string; links: L[] }[] = [
       ['White-label', '/byraer'],
       ['Priser per klient', '/priser#byraer'],
       ['Migrering', '/byraer/flytt'],
-      ['Hitta en byrå', '/hitta-byra'],
+      ['Hitta en konsult', '/hitta-byra'],
     ],
   },
   {

@@ -240,7 +240,7 @@ function ogFor(route: string): { file: string; spec: OgSpec; alt: string; hash: 
   } else if (route === '/priser') {
     file = 'og/priser.jpg'
     alt = `${SITE_HOST}: planerna Open, Auto och Bolag, och priset per klient för byråer`
-    spec = { layout: 'priser', eyebrow: 'Priser', title: 'Gratis att börja. Betala när kopplingarna behövs.', sub: 'För bolag och för byråer.', url: `${SITE_HOST}/priser` }
+    spec = { layout: 'priser', eyebrow: 'Priser', title: 'Enkla priser.', sub: 'För bolag och för byråer.', url: `${SITE_HOST}/priser` }
   }
   const hash = createHash('sha1').update(JSON.stringify(spec)).update(OG_DRAWER).digest('hex').slice(0, 12)
   // The domain does not answer yet, so the preview's pictures come from where its files are served

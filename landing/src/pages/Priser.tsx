@@ -253,7 +253,6 @@ const COMPANY_GROUPS: Group[] = [
         notHere: NOT_HERE,
         cells: [false, 'Obegränsat', 'Obegränsat'],
       },
-      { name: 'Er agent läser underlagen', desc: 'Er agent läser av underlaget och skickar in fälten via API eller MCP, gratis.', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Egen inkorgsadress', desc: 'Bolagets inkorgsadress finns inte här än. Till dess laddar ni upp kvitton och fakturor här.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Kvittojakten', desc: 'Kopplingen till Gmail finns inte här än. Till dess laddar ni upp kvittona själva.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Kvitton via WhatsApp', desc: 'Kopplingen till WhatsApp finns inte här än. Till dess fotar ni kvittot med mobilen och laddar upp det under Dokument › Inkommande.', notHere: NOT_HERE, cells: [false, true, true] },
@@ -1084,7 +1083,7 @@ function CompanyView() {
   const ref = useRef<HTMLDivElement>(null)
   const count = countFeatures(COMPANY_GROUPS)
   return (
-    <div className="mt-12 md:mt-16">
+    <div className="mt-[38px] sm:mt-12">
       <StickyPlans plans={COMPANY_PLANS} anchor={ref} />
       {/* The plan buttons stay on screen only as long as their table does, as theirs. */}
       <div>
@@ -1220,6 +1219,11 @@ function ByraView() {
 
 type Tab = 'foretag' | 'byraer'
 
+const COMPANY_POINTS: [string, string][] = [
+  ['Ett pris för bolaget', 'I Auto ingår användare, revisor och agenter, oavsett hur många ni är.'],
+  ['Er data kostar inget', 'API och MCP ingår i alla planer, även den som är gratis.'],
+]
+
 export default function Priser() {
   const [tab, setTab] = useState<Tab>(() => (typeof window !== 'undefined' && window.location.hash === '#byraer' ? 'byraer' : 'foretag'))
 
@@ -1268,11 +1272,21 @@ export default function Priser() {
             </div>
             {/* The heading follows the tab, as theirs: the agency plans have one of their own. */}
             <h1 className="serif mx-auto mt-8 max-w-[18ch] h-display-xxl text-balance">
-              {tab === 'byraer' ? 'Ett pris per klient.' : 'Gratis att börja. Betala när kopplingarna behövs.'}
+              {tab === 'byraer' ? 'Ett pris per klient.' : 'Enkla priser.'}
             </h1>
-            <p className="mx-auto mt-5 max-w-[48ch] text-[17px] leading-[1.55] text-muted">
-              {tab === 'byraer' ? 'Planer för byråns hela portfölj. Era klienter betalar inget till oss.' : 'Planer för bolag och för byråer.'}
-            </p>
+            {tab === 'byraer' ? (
+              <p className="mx-auto mt-5 max-w-[48ch] text-[17px] leading-[1.55] text-muted">Planer för byråns hela portfölj. Era klienter betalar inget till oss.</p>
+            ) : (
+              // As theirs since 17 Dec: two short points under the heading, each under a hairline.
+              <ul className="mt-16 grid gap-x-10 gap-y-6 text-left sm:-mx-5 sm:mt-[52px] sm:grid-cols-2">
+                {COMPANY_POINTS.map(([a, b]) => (
+                  <li key={a} className="border-t border-line pt-[18px] max-sm:first:border-t-0 max-sm:first:pt-0">
+                    <p className="text-[16px] font-medium leading-[1.35] text-ink">{a}</p>
+                    <p className="mt-1.5 text-[14.5px] leading-[1.45] text-muted">{b}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div id={`vy-${tab}`} role="tabpanel" aria-labelledby={`flik-${tab}`}>

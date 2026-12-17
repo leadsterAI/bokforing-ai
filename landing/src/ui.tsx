@@ -522,7 +522,7 @@ export function FinalCta({ from = 'start' }: { from?: string }) {
           </div>
           <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[14px] text-panel-muted">
             <Link href={`/boka?fran=${from}`} className="arrow-link">Boka ett samtal</Link>
-            <Link href="/hitta-byra" className="arrow-link">Hitta en byrå</Link>
+            <Link href="/hitta-byra" className="arrow-link">Hitta en redovisningskonsult</Link>
           </p>
         </div>
       </div>

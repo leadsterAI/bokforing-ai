@@ -443,7 +443,7 @@ export default function HittaByra() {
     <main>
       <Container className="pb-8 pt-16 text-center min-[900px]:pb-12 min-[900px]:pt-24">
         <h1 id="hitta-byra-head" className="fade-up fade-d1 h-display-xxl mx-auto max-w-[16ch] text-balance text-ink">
-          Hitta en byrå som redan använder {BRAND.name}.
+          Hitta en redovisningskonsult som använder {BRAND.name}.
         </h1>
       </Container>
       <div className="site-container pb-28">

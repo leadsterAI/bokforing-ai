@@ -38,3 +38,31 @@ describe('the month-end currency revaluation setting', () => {
     expect(await save({ fx_revaluation_monthly: false })).toMatchObject({ fx_revaluation_monthly: false })
   })
 })
+
+describe('the leasing register opt-in (K3 kap. 20)', () => {
+  it('writes finance_lease_capitalisation, which the same list left out', async () => {
+    expect(await save({ finance_lease_capitalisation: true })).toMatchObject({ finance_lease_capitalisation: true })
+  })
+})
+
+/**
+ * The guard for both: every settings field the save accepts is a field the
+ * save writes. toUpdatePayload names each column by hand; a new field added to
+ * UpdateSettingsSchema alone validated, answered 200 and wrote nothing.
+ */
+describe('the settings save writes every field it accepts', () => {
+  it('lists each UpdateSettingsSchema field in toUpdatePayload, or says why not', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { UpdateSettingsSchema } = await import('@/lib/api/schemas')
+    // Not columns: recorded in the audit log by the save (accounting-method-change.ts).
+    const NOT_WRITTEN = new Set(['accounting_method_correction_reason'])
+    const source = readFileSync(join(__dirname, '..', 'settings-service.ts'), 'utf8')
+    const start = source.indexOf('function toUpdatePayload')
+    const end = source.indexOf('\n}\n', start)
+    const written = new Set([...source.slice(start, end).matchAll(/^\s+(\w+):\s*c\./gm)].map((m) => m[1]))
+    const accepted = Object.keys(UpdateSettingsSchema.shape)
+    expect(accepted.length).toBeGreaterThan(100)
+    expect(accepted.filter((key) => !written.has(key) && !NOT_WRITTEN.has(key))).toEqual([])
+  })
+})

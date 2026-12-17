@@ -231,6 +231,8 @@ function toUpdatePayload(c: CompanySettingsChanges) {
     // #523: the month-end revaluation choice (NEXT_PUBLIC_FX_MONTHLY_REVALUATION_ENABLED
     // shows it); missing here, the schema let it through and the save dropped it.
     fx_revaluation_monthly: c.fx_revaluation_monthly,
+    // K3 kap. 20 (NEXT_PUBLIC_FINANCE_LEASE_ENABLED): the leasing register's opt-in, dropped here the same way.
+    finance_lease_capitalisation: c.finance_lease_capitalisation,
     invoice_prefix: c.invoice_prefix,
     next_invoice_number: c.next_invoice_number,
     next_quote_number: c.next_quote_number,

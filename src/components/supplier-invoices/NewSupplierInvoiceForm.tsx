@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from 'react'
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useId, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useForm, Controller, useFieldArray } from 'react-hook-form'
@@ -346,6 +346,8 @@ export default function NewSupplierInvoiceForm({
   const defaultDimsPickedRef = useRef(false)
   const [defaultDimsFromSupplier, setDefaultDimsFromSupplier] = useState(false)
   const [showNewSupplier, setShowNewSupplier] = useState(false)
+  // The quick "Ny leverantör" dialog's fields, each tied to its label (a click on the label focuses it).
+  const newSupplierIds = useId()
   // The form's own box: "Ny leverantör" opens over it, so an invoice shown
   // beside the form stays readable while the card is typed from it.
   const formRootRef = useRef<HTMLDivElement>(null)
@@ -3356,20 +3358,21 @@ export default function NewSupplierInvoiceForm({
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{t('new_supplier_name_label')}</Label>
+              <Label htmlFor={`${newSupplierIds}-name`}>{t('new_supplier_name_label')}</Label>
               <Input
+                id={`${newSupplierIds}-name`}
                 placeholder={t('new_supplier_name_placeholder')}
                 value={newSupplier.name}
                 onChange={(e) => setNewSupplier((p) => ({ ...p, name: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
-              <Label>{t('new_supplier_type_label')}</Label>
+              <Label htmlFor={`${newSupplierIds}-type`}>{t('new_supplier_type_label')}</Label>
               <Select
                 value={newSupplier.supplier_type}
                 onValueChange={(v) => setNewSupplier((p) => ({ ...p, supplier_type: v }))}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${newSupplierIds}-type`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -3381,16 +3384,18 @@ export default function NewSupplierInvoiceForm({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>{t('new_supplier_org_number_label')}</Label>
+                <Label htmlFor={`${newSupplierIds}-org_number`}>{t('new_supplier_org_number_label')}</Label>
                 <Input
+                  id={`${newSupplierIds}-org_number`}
                   placeholder="XXXXXX-XXXX"
                   value={newSupplier.org_number}
                   onChange={(e) => setNewSupplier((p) => ({ ...p, org_number: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label>{t('new_supplier_vat_number_label')}</Label>
+                <Label htmlFor={`${newSupplierIds}-vat_number`}>{t('new_supplier_vat_number_label')}</Label>
                 <Input
+                  id={`${newSupplierIds}-vat_number`}
                   placeholder="SE..."
                   value={newSupplier.vat_number}
                   onChange={(e) => setNewSupplier((p) => ({ ...p, vat_number: e.target.value }))}
@@ -3398,8 +3403,9 @@ export default function NewSupplierInvoiceForm({
               </div>
             </div>
             <div className="space-y-2">
-              <Label>{t('new_supplier_address_label')}</Label>
+              <Label htmlFor={`${newSupplierIds}-address`}>{t('new_supplier_address_label')}</Label>
               <Input
+                id={`${newSupplierIds}-address`}
                 placeholder={t('new_supplier_address_placeholder')}
                 value={newSupplier.address_line1}
                 onChange={(e) => setNewSupplier((p) => ({ ...p, address_line1: e.target.value }))}
@@ -3407,16 +3413,18 @@ export default function NewSupplierInvoiceForm({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>{t('new_supplier_bankgiro_label')}</Label>
+                <Label htmlFor={`${newSupplierIds}-bankgiro`}>{t('new_supplier_bankgiro_label')}</Label>
                 <Input
+                  id={`${newSupplierIds}-bankgiro`}
                   placeholder="XXX-XXXX"
                   value={newSupplier.bankgiro}
                   onChange={(e) => setNewSupplier((p) => ({ ...p, bankgiro: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label>{t('new_supplier_plusgiro_label')}</Label>
+                <Label htmlFor={`${newSupplierIds}-plusgiro`}>{t('new_supplier_plusgiro_label')}</Label>
                 <Input
+                  id={`${newSupplierIds}-plusgiro`}
                   placeholder="XXXXXX-X"
                   value={newSupplier.plusgiro}
                   onChange={(e) => setNewSupplier((p) => ({ ...p, plusgiro: e.target.value }))}
@@ -3424,8 +3432,9 @@ export default function NewSupplierInvoiceForm({
               </div>
             </div>
             <div className="space-y-2">
-              <Label>{t('new_supplier_default_account_label')}</Label>
+              <Label htmlFor={`${newSupplierIds}-default_account`}>{t('new_supplier_default_account_label')}</Label>
               <Input
+                id={`${newSupplierIds}-default_account`}
                 placeholder={t('new_supplier_default_account_placeholder')}
                 value={newSupplier.default_expense_account}
                 onChange={(e) => setNewSupplier((p) => ({ ...p, default_expense_account: e.target.value }))}

@@ -170,12 +170,22 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
     if (header.querySelector('.page-header-parent')) header.setAttribute(SHORT_ATTR, '')
     if (titleRunsUnder(title, root)) header.setAttribute(WRAP_ATTR, '')
   }
-  const fits = header.scrollWidth <= header.clientWidth + 1 && !beside.some(isCut)
+  // Beside both menus the actions may also wrap among themselves, the
+  // primary alone on a second row under the others (Möten's årsstämma at
+  // 985): that does not fit either, so the quieter ones fold.
+  const onTwoRows = () => {
+    const tops = controls.filter((el) => el.getClientRects().length > 0).map((el) => el.getBoundingClientRect().top)
+    return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 8
+  }
+  const fits = header.scrollWidth <= header.clientWidth + 1 && !beside.some(isCut) && (phone || !onTwoRows())
   root.removeAttribute('data-topbar-measuring')
 
   const foldedIndexes = fits
     ? []
-    : pickFolded(controls.map((el) => ({ filled: isFilled(el), stays: staysInBar(el) })))
+    : // Beside both menus a view switch (the invoice editor's Formulär |
+      // Förhandsgranskning tabs) shows which view is on, as a picker shows its
+      // value, so it keeps its place; a phone folds it as before.
+      pickFolded(controls.map((el) => ({ filled: isFilled(el), stays: staysInBar(el) || (!phone && el.getAttribute('role') === 'tab') })))
   const foldedSet = new Set(foldedIndexes.map((i) => controls[i]))
 
   const folded: FoldedAction[] = foldedIndexes.map((i) => {

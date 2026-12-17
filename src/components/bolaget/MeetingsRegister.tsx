@@ -217,6 +217,12 @@ export function MeetingsRegister() {
   const [people, setPeople] = useState<Person[]>([])
   const { periods: periodRows } = useFiscalPeriods()
   const periods = useMemo(() => [...(periodRows as FiscalPeriod[])].sort((a, z) => z.period_start.localeCompare(a.period_start)), [periodRows])
+  // An årsstämma decides on a year that has ended: the newest one whose last
+  // day has passed, not the year still running (the newest in the list).
+  const arsstammaPeriodId = useMemo(() => {
+    const today = todayIsoStockholm()
+    return (periods.find((p) => p.period_end < today) ?? periods[0])?.id ?? ''
+  }, [periods])
   const [bankIdAvailable, setBankIdAvailable] = useState(false)
 
   const [createForm, setCreateForm] = useState<Record<string, string> | null>(null)
@@ -511,7 +517,7 @@ export function MeetingsRegister() {
           help={t('help')}
           action={
             canWrite ? (
-              <Button onClick={() => setCreateForm({ kind: 'arsstamma', organ: 'bolagsstamma', meeting_date: todayIsoStockholm(), meeting_time: '', place: '', fiscal_period_id: periods[0]?.id ?? '' })}>
+              <Button onClick={() => setCreateForm({ kind: 'arsstamma', organ: 'bolagsstamma', meeting_date: todayIsoStockholm(), meeting_time: '', place: '', fiscal_period_id: arsstammaPeriodId })}>
                 <PlusIcon className="h-4 w-4" />
                 {t('new_meeting')}
               </Button>

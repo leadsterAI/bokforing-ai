@@ -82,6 +82,7 @@ export function KopplingarChips({
   // Every finished check re-renders: granted hides the chip, a wait shows it.
   const ombud = useOmbudAppointWithToasts(() => router.refresh())
   const tOmbud = useTranslations('skatteverket_ombud')
+  const tLaunch = useTranslations('launch')
 
   // Sandbox companies cannot reach Skatteverket (the sandbox blocks it), and
   // the chip is pointless without the extension or the plan capability.
@@ -100,7 +101,11 @@ export function KopplingarChips({
   // An installation without a Skatteverket connection (lib/launch): the pill
   // opens Inställningar › Skatteverket, which says so and names the manual way,
   // instead of the authorize route, whose answer there is a bare 503 JSON page.
-  const skvClosed = useLaunchAvailability()?.skatteverket === false
+  const launch = useLaunchAvailability()
+  const skvClosed = launch?.skatteverket === false
+  // No bank connection here either: the chip says so and offers what runs, reading a statement in
+  // as a file (Bokföring › Import och flytt › Bankfil), instead of a connect pill.
+  const bankClosed = launch?.bank === false
 
   function connect(client: AiClient) {
     const action = aiConnectAction(client, { origin: window.location.origin, appName })
@@ -180,14 +185,14 @@ export function KopplingarChips({
           <Chip
             icon={<BuildingLibraryIcon className="h-[13px] w-[13px] text-muted-foreground" aria-hidden />}
             name={t('kopplingar_bank_short')}
-            status={t('kopplingar_bank_off')}
+            status={bankClosed ? tLaunch('row') : t('kopplingar_bank_off')}
             action={
               <Link
-                href={hasBankingExtension ? '/import?mode=psd2' : '/import?mode=bank'}
+                href={bankClosed ? '/import?mode=bank' : hasBankingExtension ? '/import?mode=psd2' : '/import?mode=bank'}
                 className={pillClass}
-                aria-label={t('kopplingar_bank_aria')}
+                aria-label={bankClosed ? t('kopplingar_bank_file_aria') : t('kopplingar_bank_aria')}
               >
-                {t('kopplingar_connect')}
+                {bankClosed ? t('kopplingar_bank_file') : t('kopplingar_connect')}
               </Link>
             }
           />
@@ -199,7 +204,7 @@ export function KopplingarChips({
               <img src="/logos/skatteverket_color.svg" alt="" className="h-[13px] w-[13px] rounded-sm dark:bg-white" />
             }
             name={t('kopplingar_skv_short')}
-            status={skvOmbudEnabled && skvOmbudWaiting ? t('kopplingar_skv_waiting') : t('kopplingar_skv_off')}
+            status={skvClosed ? tLaunch('row') : skvOmbudEnabled && skvOmbudWaiting ? t('kopplingar_skv_waiting') : t('kopplingar_skv_off')}
             action={skvOmbudEnabled ? (
               <button
                 type="button"
@@ -213,7 +218,7 @@ export function KopplingarChips({
               </button>
             ) : skvClosed ? (
               <Link href="/settings/skatteverket" className={pillClass} aria-label={t('kopplingar_skv_aria')}>
-                {t('kopplingar_connect')}
+                {t('kopplingar_skv_open')}
               </Link>
             ) : (
               // eslint-disable-next-line @next/next/no-html-link-for-pages -- /api route, not a Next page; the authorize endpoint 302s to Skatteverket, which the client router cannot follow

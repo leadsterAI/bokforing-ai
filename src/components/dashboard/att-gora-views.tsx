@@ -285,7 +285,9 @@ export function HemCalm({
       {first.length > 0 && (
         <section aria-label={t('first_title')}>
           <h2 className={SECTION_TITLE_CLASS}>{t('first_title')}</h2>
-          <ul className="-mx-2 mt-2 border-t-hairline">
+          {/* A container: the rows take the phone layout whenever the list is narrow (beside both menus at
+              768 px too), not only on a phone, so their text never has to be cut. */}
+          <ul className="@container -mx-2 mt-2 border-t-hairline">
             {first.map((row, index) =>
               row.embed ? (
                 <li key={row.key} id={anchorOf(row, index)} className="px-1">
@@ -351,7 +353,9 @@ function ListRow({ row, todayIso, t, id }: { row: NeedRow; todayIso: string; t: 
         <row.icon className="h-[15px] w-[15px]" />
       </span>
       <p className="flex min-w-0 flex-1 items-center gap-2 text-[13px]" data-ph-mask="">
-        <span className="min-w-0 truncate">
+        {/* The label and its detail are a sentence: it wraps whole instead of ending in a CSS "…"
+            (Safari pops its own box for those). */}
+        <span className="min-w-0 text-pretty">
           <Link
             href={row.href}
             title={row.hint}
@@ -383,11 +387,11 @@ function ListRow({ row, todayIso, t, id }: { row: NeedRow; todayIso: string; t: 
           )}
         </span>
       )}
-      <span className="flex shrink-0 justify-start empty:hidden sm:w-24 sm:empty:flex">
+      <span className="flex shrink-0 justify-start empty:hidden @min-[34rem]:w-24 @min-[34rem]:empty:flex">
         <WhenCell row={row} todayIso={todayIso} t={t} />
       </span>
-      <span className="shrink-0 text-right text-[13px] tabular-nums empty:hidden sm:w-24 sm:empty:block">{row.amount ? amountText(row.amount) : null}</span>
-      <ChevronRightIcon className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:block" />
+      <span className="shrink-0 text-right text-[13px] tabular-nums empty:hidden @min-[34rem]:w-24 @min-[34rem]:empty:block">{row.amount ? amountText(row.amount) : null}</span>
+      <ChevronRightIcon className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 @min-[34rem]:block" />
     </li>
   )
 }
@@ -402,12 +406,12 @@ function NeedGroups({ rows, todayIso, t }: { rows: NeedRow[]; todayIso: string; 
   const groups = groupRows(rows)
   const [openGroups, setOpenGroups] = useState<ReadonlySet<NeedGroup>>(new Set())
   return (
-    <div className="-mx-2 mt-2">
-      <div className="hidden h-8 items-center gap-3 border-b-hairline px-2 text-xs font-medium text-muted-foreground sm:flex" aria-hidden>
+    <div className="@container -mx-2 mt-2">
+      <div className="hidden h-8 items-center gap-3 border-b-hairline px-2 text-xs font-medium text-muted-foreground @min-[34rem]:flex" aria-hidden>
         <span className="min-w-0 flex-1">{t('col_what')}</span>
         <span className="w-24 shrink-0">{t('col_when')}</span>
         <span className="w-24 shrink-0 text-right">{t('col_amount')}</span>
-        <span className="hidden w-3.5 shrink-0 sm:block" />
+        <span className="hidden w-3.5 shrink-0 @min-[34rem]:block" />
       </div>
       {groups.map(({ group, rows: groupRowsOf }) => {
         const { shown, hidden } = shownRows(groupRowsOf, openGroups.has(group))

@@ -360,13 +360,13 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Bjud in** skickar ett mejl med en länk. Där skapar personen ett konto, eller loggar in med sitt befintliga.',
+          '**Bjud in** skapar inbjudan. E-postutskick finns inte här än, så länken delar ni själva: **Kopiera inbjudningslänk** visas direkt under listan. Där skapar personen ett konto, eller loggar in med sitt befintliga.',
         ],
         start: 4,
       },
     ],
     tips: [
-      'Inbjudan går ut efter 24 timmar. Knappen på personens rad skickar en ny länk, och **Kopiera inbjudningslänk** låter er dela den själva.',
+      'Inbjudan går ut efter 24 timmar. Knappen på personens rad gör en ny länk, och den visas bara då, så kopiera den direkt.',
       'Personen kommer bara åt det här bolaget, och rollen går att byta efteråt.',
       'Tar ni bort någon med papperskorgen sker det på en gång; appen frågar inte först.',
       'Vill en byrå ta in bolaget bland sina klienter dyker frågan upp under **Inställningar › Användare**, där ni godkänner eller avböjer.',

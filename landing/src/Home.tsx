@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, BRAND, appLink, StartButton, Check, Eyebrow, Card, num, FinalCta, MailIcon, Painting, Pil } from './ui'
-import Graph from './Graph'
+import Scope, { SCOPE } from './Scope'
 import HeroFlow from './HeroFlow'
 import { BuildDiagram, type BuildItem } from './builders'
 import { useProgress } from './pages/motion'
@@ -41,11 +41,6 @@ function Hero() {
   )
 }
 
-const MODULES = [
-  'Bokföring', 'Kvitton och underlag', 'Bankavstämning', 'Fakturor och offerter', 'Leverantörsfakturor och attest', 'Betalningar',
-  'Lön och AGI', 'Moms', 'Bokslut och årsredovisning', 'Rapporter', 'Aktiebok, styrelse och stämmor', 'Koncern', 'K10 och 3:12',
-]
-
 /** The grey picture area that fills the rest of a card: the window sits in the middle, with the same space on every side. */
 function Picture({ children, wide = false, className = '' }: { children: React.ReactNode; wide?: boolean; className?: string }) {
   return (
@@ -55,11 +50,6 @@ function Picture({ children, wide = false, className = '' }: { children: React.R
   )
 }
 
-// A card in the grid of four (two columns from 900 px, as theirs, so the windows never get too narrow):
-// its text and its picture line up with the card beside it.
-const CARD = 'flex flex-col min-[900px]:row-span-2 min-[900px]:grid min-[900px]:grid-rows-subgrid min-[900px]:gap-y-0'
-// Where the picture sits in a card: 22 px under the text (the card's text block ends with 24), 14 px from the edges.
-const CARD_PICTURE = '-mt-0.5 mx-[14px] mb-[14px] max-sm:-mt-1.5 max-sm:mx-2 max-sm:mb-2'
 
 /** Our app in a small window: a light frame, a label line (mark, name / page) and a white card inside. */
 function AppFrame({ page, big = false, className = '', children }: { page: string; big?: boolean; className?: string; children: React.ReactNode }) {
@@ -81,226 +71,6 @@ function AppFrame({ page, big = false, className = '', children }: { page: strin
   )
 }
 
-const CHIP: Record<JobState, string> = {
-  Klart: 'bg-[#1f8a4c]/[0.09] text-[#1a7a42]',
-  'Väntar på er': 'bg-[#2563eb]/[0.08] text-[#2563eb]',
-  Pågår: 'bg-ink/[0.05] text-muted',
-}
-
-// The agent's day. A new line comes in on top every few seconds and the oldest leaves.
-// gap: minutes since the line before (the first line's gap counts from the last line of the round before).
-type JobState = 'Klart' | 'Väntar på er' | 'Pågår'
-const TODAY_FEED: { area: string; what: string; state: JobState; gap: number }[] = [
-  { area: 'Bokslut', what: '3 punkter återstår före årsskiftet', state: 'Pågår', gap: 68 },
-  { area: 'Moms', what: 'Fjärde kvartalet klart att granska', state: 'Väntar på er', gap: 147 },
-  { area: 'Lön', what: 'Novemberlönen uträknad för 3 anställda', state: 'Väntar på er', gap: 38 },
-  { area: 'Fakturor', what: 'Faktura 1052 sparad som pdf', state: 'Klart', gap: 31 },
-  { area: 'Bokföring', what: '14 banktransaktioner bokförda', state: 'Klart', gap: 33 },
-  { area: 'Kvitton', what: '6 kvitton kopplade till bankrader', state: 'Klart', gap: 23 },
-  { area: 'Leverantörer', what: '2 fakturor redo att betalas', state: 'Väntar på er', gap: 31 },
-  { area: 'Bank', what: 'December avstämd mot kontoutdraget', state: 'Klart', gap: 44 },
-  { area: 'Rapporter', what: 'Resultatrapporten för november tas fram', state: 'Pågår', gap: 38 },
-  { area: 'Kunder', what: 'Påminnelse för faktura 1039 sparad som pdf', state: 'Klart', gap: 27 },
-]
-const FEED_ROWS = 5
-const FEED_MS = 2600
-const FEED_ROUND = TODAY_FEED.reduce((sum, j) => sum + j.gap, 0)
-
-/** The clock time of line n of the feed: the day starts 06:05, each line comes its gap later. */
-function feedClock(n: number) {
-  const k = n % TODAY_FEED.length
-  let m = 6 * 60 + 5 + Math.floor(n / TODAY_FEED.length) * FEED_ROUND
-  for (let i = 1; i <= k; i++) m += TODAY_FEED[i].gap
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-}
-
-function Today() {
-  const box = useRef<HTMLDivElement>(null)
-  // Kept like a tab (keepState.ts): a reload shows the lines that were there, and goes on from them.
-  const [count, setCount] = useKept('i-dag', FEED_ROWS, { ok: (v) => Number.isInteger(v) && (v as number) >= FEED_ROWS })
-  // A new line every few seconds while the card is on screen; none for people who ask for less motion.
-  useEffect(() => {
-    const el = box.current
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let iv = 0
-    const io = new IntersectionObserver(
-      ([e]) => {
-        window.clearInterval(iv)
-        iv = e.isIntersecting ? window.setInterval(() => setCount((c) => c + 1), FEED_MS) : 0
-      },
-      { threshold: 0.35 },
-    )
-    io.observe(el)
-    return () => {
-      io.disconnect()
-      window.clearInterval(iv)
-    }
-  }, [])
-  // Newest first. One line more than shows: it is the one sliding out under the bottom edge.
-  const rows = Array.from({ length: FEED_ROWS + 1 }, (_, k) => count - 1 - k)
-    .filter((n) => n >= 0)
-    .map((n) => ({ n, time: feedClock(n), ...TODAY_FEED[n % TODAY_FEED.length] }))
-  const waiting = rows.slice(0, FEED_ROWS).filter((r) => r.state === 'Väntar på er').length
-  return (
-    <div ref={box}>
-      <AppFrame page="I dag">
-        <div className="flex items-baseline justify-between gap-2.5 border-b border-ink/[0.06] px-0.5 pb-2.5 text-[13px] font-semibold">
-          <span>Ditt Bolag AB</span>
-          <span className={`font-medium tabular-nums ${waiting ? 'text-[#2563eb]' : 'text-[#1a7a42]'}`}>{waiting ? `${waiting} väntar på er` : 'Inget väntar på er'}</span>
-        </div>
-        {/* Five lines show. Every line is one height (60.25 px; under 640 px 78.25, room for two lines of text, a
-            one-line text sits in the middle), and the bottom 9 px of the fifth (its padding below 2 px and its rule)
-            are cut, as their last line. */}
-        <div className="h-[calc(var(--feed-row)_*_5_-_9px)] overflow-hidden [--feed-row:60.25px] max-sm:[--feed-row:78.25px]">
-          <ul key={count} className={count > FEED_ROWS ? 'feed-slide' : undefined}>
-            {rows.map((r) => (
-              <li
-                key={r.n}
-                className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-ink/[0.06] px-0.5 py-2.5 max-sm:min-h-[78.25px] max-sm:grid-cols-[minmax(0,1fr)_auto]"
-              >
-                <span className="font-mono text-[11px] text-muted max-sm:hidden">{r.time}</span>
-                <span className="flex min-w-0 flex-col gap-px">
-                  <span className="text-[13.5px] font-semibold">{r.area}</span>
-                  <span className="line-clamp-1 text-[12px] text-muted max-sm:line-clamp-2">{r.what}</span>
-                </span>
-                <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11.5px] font-medium ${CHIP[r.state]}`}>{r.state}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </AppFrame>
-    </div>
-  )
-}
-
-function Connections() {
-  const glyph = (d: React.ReactNode, size = 18) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
-  )
-  const rows: [React.ReactNode, string, string, string][] = [
-    [
-      <span className="grid h-full w-full place-items-center bg-[#d97757] text-white">{glyph(<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />, 13)}</span>,
-      'Claude', 'Via MCP', 'Kopplad',
-    ],
-    [
-      <span className="grid h-full w-full place-items-center bg-[#10a37f] text-white">{glyph(<circle cx="12" cy="12" r="6.5" />, 13)}</span>,
-      'ChatGPT', 'Via MCP', 'Kopplad',
-    ],
-    [glyph(<><circle cx="8" cy="12" r="3.5" /><path d="M11.5 12H21M17.5 12v3.5M20.5 12v2.5" /></>), 'API-nyckel', 'Läsa och skriva · ••••7c2e', 'Aktiv'],
-    [glyph(<><circle cx="12" cy="6" r="2.5" /><circle cx="6" cy="17" r="2.5" /><circle cx="18" cy="17" r="2.5" /><path d="M10.8 8.2L7.2 14.8M13.2 8.2l3.6 6.6M8.5 17h7" /></>), 'Webhooks', 'Händelser till era system', 'Aktiv'],
-    [glyph(<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5" />), 'Källkoden', 'Öppen, AGPL-3.0', 'Läs koden'],
-  ]
-  return (
-    <AppFrame page="Kopplingar">
-      <ul>
-        {rows.map(([icon, a, b, c]) => (
-          // Under 360 px the state goes under the name, so the name keeps more than 83 px.
-          <li key={a} className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-3 border-t border-ink/[0.06] px-0.5 py-2.5 first:border-t-0 first:pt-0.5 max-[359px]:grid-cols-[22px_minmax(0,1fr)] max-[359px]:gap-y-1">
-            <span className="grid h-[22px] w-[22px] place-items-center overflow-hidden rounded-md text-ink">{icon}</span>
-            <span className="flex min-w-0 flex-col gap-px text-[12px] text-muted">
-              <span className="text-[13px] font-semibold text-ink">{a}</span>
-              {b}
-            </span>
-            <span className={`whitespace-nowrap text-[12px] font-medium max-[359px]:col-start-2 ${c === 'Läs koden' ? 'text-ink-2' : 'text-[#1a7a42]'}`}>{c}</span>
-          </li>
-        ))}
-      </ul>
-    </AppFrame>
-  )
-}
-
-// Each line is checked in turn: against the bank, the receipt and what is already booked.
-// ref is the voucher number, kept on one line.
-// Each check ends one of three ways: it passes, it is stopped, or a person has to look first.
-type Outcome = 'ok' | 'stop' | 'warn'
-const CONTROL_ROWS: { what: string; ref?: string; amount: string; who: string; outcome: Outcome; chip: string; result: string }[] = [
-  { what: 'Kortköp', ref: 'V-1043', amount: '2340 kr', who: 'Claude', outcome: 'ok', chip: '4 av 4 stämmer', result: 'Beloppet stämmer med banken och kvittot.' },
-  { what: 'Leverantörs\u00adfaktura 88412', amount: '1420 kr', who: 'Claude', outcome: 'stop', chip: 'Stoppad', result: 'Fakturan är redan betald. Ingen dubbelbetalning.' },
-  { what: 'Hyra december', ref: 'V-1044', amount: '18,000 kr', who: 'Er agent', outcome: 'warn', chip: 'Bekräfta', result: 'Momsen på hyran avviker från förra månaden. Titta på den innan ni godkänner.' },
-]
-const OUTCOME: Record<Outcome, { dot: string; text: string; chip: string }> = {
-  ok: { dot: 'bg-[#1f8a4c]', text: 'text-muted', chip: 'bg-[#1f8a4c]/10 text-[#1a7a42]' },
-  stop: { dot: 'bg-[#c0392b]', text: 'text-[#c0392b]', chip: 'bg-[#c0392b]/10 text-[#c0392b]' },
-  warn: { dot: 'bg-[#d97706]', text: 'text-[#b45309]', chip: 'bg-[#d97706]/12 text-[#b45309]' },
-}
-
-function Controls() {
-  // As theirs: a quarter second after the card is half in view, the three lines are checked
-  // one after another over 3 s, and stay checked.
-  const { ref, p } = useProgress<HTMLDivElement>(3000, 250)
-  const checked = Math.floor(p * CONTROL_ROWS.length + 1e-4)
-  return (
-    <div ref={ref}>
-      <AppFrame page="Kontroller">
-        <ul>
-          {CONTROL_ROWS.map((r, i) => {
-            const done = i < checked
-            return (
-              // The outcome text sits under the line's name; on a phone it also runs under the chip,
-              // so it is not squeezed into the narrow column beside it.
-              // The chip is there from the start, unseen, so the name does not move when it shows.
-              // Under 360 px it sits under the name, which would otherwise have no room beside it.
-              <li key={r.what} className="grid grid-cols-[22px_minmax(0,1fr)_104px] items-start gap-x-2.5 gap-y-0.5 border-b border-ink/[0.06] px-0.5 py-[11px] max-sm:grid-cols-[22px_minmax(0,1fr)_auto] max-[359px]:grid-cols-[22px_minmax(0,1fr)]">
-                {done ? (
-                  <span className={`tone-in col-start-1 row-[1/3] mt-px grid h-5 w-5 place-items-center rounded-full text-white ${OUTCOME[r.outcome].dot}`}>
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      {r.outcome === 'ok' ? <path d="M3.5 8.5 6.5 11.5 12.5 4.5" /> : r.outcome === 'stop' ? <path d="M5 5l6 6M11 5l-6 6" /> : <path d="M8 4.2v4.6M8 11.6v.2" />}
-                    </svg>
-                  </span>
-                ) : (
-                  <span className="col-start-1 row-[1/3] mt-px h-5 w-5 rounded-full shadow-[inset_0_0_0_1.5px_rgb(26_20_16/0.16)]" />
-                )}
-                <span className="col-start-2 row-start-1 flex min-w-0 justify-between gap-2 text-[13.5px] font-semibold max-sm:flex-col max-sm:gap-0.5">
-                  <span className="[overflow-wrap:anywhere]">{r.ref ? <>{r.what} <span className="whitespace-nowrap">· {r.ref}</span></> : r.what}</span>
-                  <span className="whitespace-nowrap font-mono text-[11.5px] font-medium text-muted">{r.amount}</span>
-                </span>
-                <span className={`col-start-2 row-start-2 min-w-0 text-[12px] leading-[1.4] max-sm:col-[2/4] max-[359px]:col-[2/3] max-[359px]:row-start-3 ${done ? OUTCOME[r.outcome].text : 'text-muted'}`}>{done ? r.result : `${r.who} föreslår. Kontrollerar…`}</span>
-                <span className={`${done ? 'tone-in' : 'invisible'} col-start-3 row-start-1 justify-self-end whitespace-nowrap rounded-full sm:row-[1/3] max-[359px]:col-start-2 max-[359px]:row-start-2 max-[359px]:my-1 max-[359px]:justify-self-start px-2 py-[3px] text-[11.5px] font-medium ${OUTCOME[r.outcome].chip}`}>
-                  {r.chip}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="mx-0.5 mb-0.5 mt-2.5 flex items-center gap-[7px] text-[12px] text-muted">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
-            <rect x="5" y="10.5" width="14" height="10" rx="2" />
-            <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
-          </svg>
-          Inget bokfört verifikat ändras i smyg. Rättelser loggas med vem, när och hur det såg ut innan.
-        </p>
-      </AppFrame>
-    </div>
-  )
-}
-
-function Pricing() {
-  const rows = ['Användare, obegränsat antal', 'Revisorn', 'Egna agenter via API och MCP', 'Flytten från ert gamla system', 'Export av all data, när ni vill', 'Behandlingshistorik']
-  return (
-    <AppFrame page="Abonnemang" className="bob">
-      {/* Under 360 px the price takes a line of its own under the plan, so it is not squeezed to 56 px. */}
-      <div className="flex items-baseline justify-between gap-2.5 border-b border-ink/[0.06] px-0.5 pb-2.5 text-[13px] font-semibold max-[359px]:flex-wrap max-[359px]:gap-y-1.5">
-        <span>
-          Auto, ett bolag
-          <span className="mt-0.5 block text-[11.5px] font-normal text-muted">Vid årsbetalning. Månadsvis <span className="tabular-nums">249</span>{'\u00a0'}kr, exklusive moms.</span>
-        </span>
-        <Link href="/priser" className="tap font-mono text-[12.5px] hover:underline hover:underline-offset-4 max-[359px]:whitespace-nowrap">
-          <span className="tabular-nums">199</span> kr i månaden
-        </Link>
-      </div>
-      <ul>
-        {rows.map((r) => (
-          <li key={r} className="flex justify-between gap-2.5 border-t border-ink/[0.05] px-0.5 py-2 text-[13px] text-ink-2 first:border-t-0">
-            <span>{r}</span>
-            <span className="shrink-0 font-mono text-[12px] tabular-nums text-[#1a7a42]">0 kr</span>
-          </li>
-        ))}
-      </ul>
-    </AppFrame>
-  )
-}
-
-// What a move brings over. Each row counts up in its own part of the 3.2 seconds.
 type MoveRow = { name: string; count: number; a: number; b: number }
 const SYSTEM_ROWS: MoveRow[] = [
   { name: 'Verifikat sedan 2019', count: 4912, a: 0, b: 0.9 },
@@ -458,61 +228,47 @@ function Move() {
 
 function Everything() {
   return (
-    <section className="site-container pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
-      <Eyebrow>För bolag som redan kör på AI</Eyebrow>
-      <h2 className="serif mt-3.5 h-headline">Bokföring i samma takt som resten av bolaget.</h2>
+    <section className="site-container pb-[86px] pt-[72px] lg:pb-32 lg:pt-20">
+      <h2 className="serif h-headline">Allt i ekonomin på ett ställe.</h2>
 
-      <div className="cg-card mt-10">
-        <div className="cg-grid">
-          <div className="cg-text">
-            <h3 className="serif cg-title">Allt på ett ställe.</h3>
-            <p className="cg-lead">Banken, kvittona och det ni har sagt hänger ihop i samma system.</p>
-            <div className="cg-scope">
-              <p className="cg-scope-title">Ingår</p>
-              <ul>
-                {MODULES.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <Graph />
-        </div>
+      <div className="mt-10">
+        <Scope />
       </div>
 
-      <div className="mt-3 grid gap-3 min-[900px]:grid-cols-2">
-        <Card className={CARD} title="Bokföringen sköts åt er." text="Er AI bokför löpande, förbereder momsen och tar bokslutet åt er, allt enligt svenska regler.">
-          <Picture className={CARD_PICTURE}><Today /></Picture>
-        </Card>
-        <Card className={CARD} title="Er data kostar inget extra." text="API och MCP ingår i varje abonnemang, även det gratis. Det kostar inget extra när era agenter och system läser bokföringen och underlagen. Koden är öppen.">
-          <Picture className={CARD_PICTURE}><Connections /></Picture>
-        </Card>
-        <Card className={CARD} title="Fel stoppas innan de bokförs." text="Kontrollerna sitter i systemet. Det en agent bokför blir ett förslag som stäms av mot banken och underlaget först.">
-          <Picture className={CARD_PICTURE}><Controls /></Picture>
-        </Card>
-        <Card className={CARD} title="Ett pris för bolaget." text="När agenterna gör jobbet blir det fel att ta betalt per person. Användare, revisor och agenter ingår, hur många ni än blir.">
-          <Picture className={CARD_PICTURE}><Pricing /></Picture>
-        </Card>
-      </div>
-
-      <div id="byt" className="mt-3 grid scroll-mt-24 rounded-[18px] border border-line bg-[#fbfaf8] min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="px-7 pt-[26px] max-sm:px-5 max-sm:pt-[22px] min-[900px]:p-7">
-          <h3 className="serif text-[21px] leading-[1.25] tracking-[-0.01em] max-sm:text-[19px] min-[900px]:text-[clamp(1.5rem,0.9vw+1rem,1.85rem)] min-[900px]:leading-[1.15] min-[900px]:tracking-[-0.012em]">
-            Flytta utan att börja om.
-          </h3>
-          <p className="mt-1.5 max-w-[44ch] text-[16px] leading-[1.5] text-muted min-[900px]:mt-3 min-[900px]:max-w-[30ch] min-[900px]:text-[18px]">
-            Hela historiken följer med från ert gamla system, med kunder, fakturor och underlag. Flytten kostar ingenting.
+      <div id="byt" className="mt-3 grid scroll-mt-24 rounded-[18px] border border-line bg-[#fbfaf8] min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col items-start justify-center px-5 pb-5 pt-6 min-[1100px]:py-7 min-[1100px]:pl-[52px] min-[1100px]:pr-7">
+          <h3 className="serif text-[clamp(1.5rem,0.9vw+1rem,1.85rem)] font-medium leading-[1.15] tracking-[-0.012em]">Flytta utan att börja om.</h3>
+          <p className="mt-3 max-w-[32ch] text-balance text-[16px] leading-[1.5] text-muted min-[1100px]:text-[18px]">
+            Kunder, fakturor och underlag följer med från ert gamla system. Flytten kostar ingenting.
           </p>
-          <p className="mt-7 flex max-w-[26ch] flex-col gap-1.5 border-t border-line pt-[22px]">
-            <span className="serif text-[clamp(2.75rem,1.8rem+2.4vw,4rem)] leading-none tracking-[-0.03em]">1 fil</span>
-            <span className="text-[15px] leading-[1.45] text-muted">En SIE-fil från ert gamla program räcker för att komma igång.</span>
+          <p className="mt-5 flex items-baseline gap-3 text-[16px] text-muted min-[1100px]:mt-[30px]">
+            <span className="serif text-[clamp(2.75rem,1.8rem+2.4vw,3.75rem)] font-medium leading-none tracking-[-0.03em] text-ink">1 fil</span>
+            räcker för att börja
           </p>
+          <ul className="mt-3.5 grid grid-cols-[repeat(2,max-content)] gap-x-6 text-[15px] min-[640px]:gap-x-8 min-[640px]:gap-y-0.5 min-[640px]:text-[16px] min-[1100px]:mt-[26px]">
+            {MOVE_LINKS.map(([name, href]) => (
+              <li key={href}>
+                <Link href={href} className="inline-block py-[7px] text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink">
+                  Byt från {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-        <Move />
+        <div className="min-w-0 min-[1100px]:order-first">
+          <Move />
+        </div>
       </div>
     </section>
   )
 }
+
+const MOVE_LINKS: [string, string][] = [
+  ['Fortnox', '/byt/fortnox'],
+  ['Spiris', '/byt/visma-eekonomi'],
+  ['Bokio', '/byt/bokio'],
+  ['annat system', '/blogg/byta-bokforingsprogram'],
+]
 
 function Builders() {
   const own: BuildItem[] = [
@@ -530,36 +286,28 @@ function Builders() {
     ['minne', 'Minne', 'Det ni har berättat'],
     ['kunskap', 'Kunskap', 'Svenska regler och er bransch'],
   ]
-  const points: [string, string][] = [
-    ['Inget bokförs utan ert ja.', 'Allt era agenter skriver via MCP bokförs först när någon har godkänt det.'],
-    ['Era system får besked direkt.', 'En signal när en faktura blir betald eller en period låses.'],
-    ['Skriv reglerna en gång.', 'Berätta hur ni vill ha det, så följer alla agenter samma sätt.'],
-  ]
   return (
     <section className="site-container pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
       <div className="min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16">
-        <div>
-          <Eyebrow>För team som bygger egna agenter</Eyebrow>
-          <h2 className="serif h-headline mt-3.5 max-w-[20ch]">En grund att bygga på.</h2>
-        </div>
+        <h2 className="serif h-headline max-w-[20ch]">En grund att bygga på.</h2>
         <div className="mt-5 min-[900px]:mt-0">
           <Link href="/utvecklare" className="tap mt-3.5 inline-block text-[15.5px] font-medium underline decoration-ink/10 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
             Mer för utvecklare <Pil />
           </Link>
         </div>
       </div>
-      <BuildDiagram ownLabel="Ert eget" own={own} core={core} points={points} />
+      <BuildDiagram ownLabel="Ert eget" own={own} core={core} />
     </section>
   )
 }
 
-// The parts of the economy the Ingår list above names, so the number and the list never disagree.
+// The parts of the economy the tabs above name, so the number and the tabs never disagree.
 function BigNumber() {
   return (
-    <section className="sky relative mb-[72px] overflow-hidden min-[900px]:mb-[88px]">
+    <section className="sky relative overflow-hidden">
       <Painting position="50% 30%" />
       <div className="site-container relative z-10 flex min-h-[clamp(420px,52vw,640px)] flex-col items-center justify-center py-16 text-center">
-        <p className="serif text-[clamp(5.5rem,3rem+11vw,12.5rem)] leading-[0.9] tracking-[-0.035em] [text-shadow:0_0_60px_rgb(255_255_255/0.7)]">{MODULES.length}</p>
+        <p className="serif text-[clamp(5.5rem,3rem+11vw,12.5rem)] leading-[0.9] tracking-[-0.035em] [text-shadow:0_0_60px_rgb(255_255_255/0.7)]">{SCOPE.length}</p>
         <p className="serif mt-[18px] max-w-[20ch] text-balance text-[clamp(1.5rem,1rem+1.6vw,2.4rem)] leading-[1.15] tracking-[-0.015em] [text-shadow:0_0_40px_rgb(255_255_255/0.8)]">delar av ekonomin i ett och samma system.</p>
       </div>
     </section>
@@ -599,8 +347,8 @@ export default function Home() {
     <main>
       <Hero />
       <Everything />
-      <Builders />
       <BigNumber />
+      <Builders />
       <Trust />
       <FinalCta />
     </main>

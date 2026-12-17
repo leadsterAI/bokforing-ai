@@ -51,7 +51,7 @@ function CoreIcon({ name }: { name: BuildIcon }) {
 
 export type BuildItem = [BuildIcon, string, string]
 
-export function BuildDiagram({ ownLabel, own, core, points }: { ownLabel: string; own: BuildItem[]; core: BuildItem[]; points: [string, string][] }) {
+export function BuildDiagram({ ownLabel, own, core, points = [] }: { ownLabel: string; own: BuildItem[]; core: BuildItem[]; points?: [string, string][] }) {
   // When the picture comes into view it builds itself as theirs: your own boxes rise one by one,
   // their lines drop to the bus, the bus spreads, the stem runs down, the label shows, then the core boxes rise.
   const pic = useRef<HTMLDivElement>(null)
@@ -124,14 +124,14 @@ export function BuildDiagram({ ownLabel, own, core, points }: { ownLabel: string
           </ul>
         </div>
       </div>
-      <ul className="grid grid-cols-3 gap-3.5 px-12 pb-6 pt-[26px] max-[899px]:grid-cols-1 max-[899px]:gap-[18px] max-[899px]:px-4 max-[899px]:pb-[18px] max-[899px]:pt-[22px]">
+      {points.length > 0 && <ul className="grid grid-cols-3 gap-3.5 px-12 pb-6 pt-[26px] max-[899px]:grid-cols-1 max-[899px]:gap-[18px] max-[899px]:px-4 max-[899px]:pb-[18px] max-[899px]:pt-[22px]">
         {points.map(([a, b]) => (
           <li key={a} className="pr-4">
             <h3 className="text-[16px] font-semibold leading-[1.35]">{a}</h3>
             <p className="mt-1 text-[15px] leading-[1.5] text-muted">{b}</p>
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   )
 }

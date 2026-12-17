@@ -7462,6 +7462,7 @@
   "tx_rot_rut_match": {
     "title": "Confirm ROT/RUT payout",
     "description": "Book this payment from Skatteverket against the payout request? The receivable on account 1513 is cleared and the transaction is linked to the voucher.",
+    "description_cash": "Book this payment from Skatteverket against the payout request? Skatteverket's share is booked as sales and output VAT and the transaction is linked to the voucher.",
     "description_blocked": "The selected request can no longer be matched to the transaction.",
     "transaction_label": "Transaction",
     "request_label": "Payout request",

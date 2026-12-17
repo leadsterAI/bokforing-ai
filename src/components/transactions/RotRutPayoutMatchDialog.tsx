@@ -148,6 +148,9 @@ export default function RotRutPayoutMatchDialog({
   const receivableCredit = (request: (typeof requests)[number]) =>
     roundOre(legAmount(request) - (recognitions[request.id]?.amount ?? 0) + (oreRoundings[request.id] ?? 0))
   const recognitionLines = requests.flatMap((request) => recognitions[request.id]?.lines ?? [])
+  // Kontantmetoden with nothing on 1513: the payout books sales and moms, so
+  // the opening sentence must not say a 1513 receivable is cleared.
+  const recognisedOnly = recognitionLines.length > 0 && requests.every((request) => receivableCredit(request) === 0)
 
   const typeLabel = (deductionType: DeductionType) =>
     tInvoices(DEDUCTION_TYPE_LABEL_KEYS[deductionType] ?? 'rot_rut_type_rot')
@@ -166,7 +169,7 @@ export default function RotRutPayoutMatchDialog({
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            {targetBlocked ? t('description_blocked') : t('description')}
+            {targetBlocked ? t('description_blocked') : recognisedOnly ? t('description_cash') : t('description')}
           </DialogDescription>
         </DialogHeader>
 

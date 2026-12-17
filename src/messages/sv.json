@@ -7462,6 +7462,7 @@
   "tx_rot_rut_match": {
     "title": "Bekräfta ROT/RUT-utbetalning",
     "description": "Vill du bokföra denna inbetalning från Skatteverket mot begäran om utbetalning? Fordran på konto 1513 regleras och transaktionen kopplas till verifikationen.",
+    "description_cash": "Vill du bokföra denna inbetalning från Skatteverket mot begäran om utbetalning? Skatteverkets andel bokförs som försäljning och utgående moms och transaktionen kopplas till verifikationen.",
     "description_blocked": "Den valda begäran kan inte längre matchas mot transaktionen.",
     "transaction_label": "Transaktion",
     "request_label": "Begäran om utbetalning",

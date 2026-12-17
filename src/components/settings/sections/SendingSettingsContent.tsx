@@ -12,6 +12,8 @@ import { SettingsFormWrapper } from '@/components/settings/SettingsFormWrapper'
 import { SettingsLoadError } from '@/components/settings/SettingsLoadError'
 import { SettingsLoadingSkeleton } from '@/components/settings/SettingsLoadingSkeleton'
 import { SettingsSectionHeader } from '@/components/settings/SettingsRows'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useSettings } from '@/components/settings/useSettings'
 import { REMINDERS_SENDING_ENABLED } from '@/lib/invoices/reminders-enabled'
 import type { ReminderOverview } from '@/lib/reminders/overview'
@@ -26,6 +28,8 @@ import type { CompanySettings } from '@/types'
 export function SendingSettingsContent() {
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
+  const tLaunch = useTranslations('launch')
+  const mailClosed = useLaunchAvailability()?.mail === false
   const { settings, isLoading, updateSettings, refetch } = useSettings()
   const [remindersOpen, setRemindersOpen] = useState(false)
 
@@ -67,6 +71,10 @@ export function SendingSettingsContent() {
   return (
     <div>
       <SettingsSectionHeader title={tNav('sending')} intro={tIntro('sending')} />
+
+      {/* No mail provider here (lib/launch): the reply-to, copies and texts below wait for e-mail
+          sending, so the page says so first, with the way that works meanwhile. */}
+      {mailClosed && <LaunchNote className="mt-6">{tLaunch('mail_invoice')}</LaunchNote>}
 
       {/* The ways and their order: saves on drop, with Ångra on the toast */}
       <SendOrderSection settings={settings} />

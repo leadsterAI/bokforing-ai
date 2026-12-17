@@ -455,7 +455,8 @@ function BreakdownRow({
       {prefix && (
         <span className="w-8 shrink-0 font-mono text-xs text-muted-foreground">{prefix}</span>
       )}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {/* The account name wraps whole instead of a CSS "…" (no-cut rule). */}
+      <span className="min-w-0 flex-1 text-pretty">{label}</span>
       <span
         className="h-[3px] shrink-0 rounded-full bg-foreground/15"
         style={{ width: `${width}px` }}

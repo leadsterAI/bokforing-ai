@@ -74,7 +74,8 @@ export function DeadlineGroupCard({ deadlines, onEdit, onRequestToggle }: Deadli
                 onEdit && 'cursor-pointer hover:bg-secondary/35',
               )}
             >
-              <p className="min-w-0 flex-1 truncate text-sm">{deadline.title}</p>
+              {/* The title wraps whole: cut, "Arbetsgivardeklaration ja…" lost the month (no-cut rule). */}
+              <p className="min-w-0 flex-1 text-pretty text-sm">{deadline.title}</p>
               <button
                 type="button"
                 onClick={(e) => {

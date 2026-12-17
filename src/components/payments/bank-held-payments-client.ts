@@ -4,9 +4,11 @@ import type { BankHeldPaymentVia, BankHeldPaymentWarning } from '@/lib/payments/
 /**
  * How long a dialog waits for the answer about the bank's payments: past it
  * the check reads as not run, so a confirm is held no longer and Kreditera
- * opens.
+ * opens. A development server (the preview runs next dev) answers the route
+ * in about 6 s, so 2 s there said "Det gick inte att kontrollera" on every
+ * payment; it waits longer there, a built app keeps 2 s.
  */
-export const BANK_PAYMENT_CHECK_TIMEOUT_MS = 2_000
+export const BANK_PAYMENT_CHECK_TIMEOUT_MS = process.env.NODE_ENV === 'development' ? 12_000 : 2_000
 
 /** Invoices per request: what the route takes (ID_READ_CHUNK), which a gateway takes in a URL. */
 const IDS_PER_REQUEST = 100

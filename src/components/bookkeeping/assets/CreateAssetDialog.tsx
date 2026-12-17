@@ -367,7 +367,7 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
             benefits={identification.benefits}
             idPrefix="asset"
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="asset-date">Anskaffat</Label>
               <Input
@@ -398,7 +398,7 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
           {isLand ? (
             <p className="text-xs text-muted-foreground">{t('land_hint')}</p>
           ) : (
-          <div className="grid grid-cols-2 items-end gap-4">
+          <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
           {takenOver ? (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -455,7 +455,7 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
               type="button"
               onClick={() => setOpeningExpanded(true)}
               aria-expanded={false}
-              className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              className="flex w-fit items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
               <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {t('opening.disclosure')}
@@ -468,7 +468,7 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
                 </p>
                 <HelpPopover>{t(takenOver ? 'opening.hint_taken_over' : 'opening.hint')}</HelpPopover>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="asset-opening-amount">{t('opening.amount_label')}</Label>
                   <Input

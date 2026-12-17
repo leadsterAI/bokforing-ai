@@ -432,7 +432,7 @@ export function EditAssetDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit-asset-date">Anskaffat</Label>
               <Input
@@ -553,7 +553,7 @@ export function EditAssetDialog({
             <p className="text-sm font-medium">
               {t(takenOver ? 'opening.title_taken_over' : 'opening.title')}
             </p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="edit-asset-opening-amount">{t('opening.amount_label')}</Label>
                 <Input
@@ -594,7 +594,7 @@ export function EditAssetDialog({
           {isLand && <p className="text-xs text-muted-foreground">{t('land_hint')}</p>}
 
           {!useComponents && !isLand && (
-          <div className="grid grid-cols-2 items-end gap-4">
+          <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
           {takenOver ? (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">

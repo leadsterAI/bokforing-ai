@@ -1019,8 +1019,17 @@ function SIEImportWizard({
     toast({ title: isNetworkError ? flowT('network_error_title') : flowT('error_title'), description: message, variant: 'destructive' })
   }, [toast, flowT, locale])
 
-  const handleFileSelect = useCallback(async (selectedFile: File) => {
+  // What the year already holds, and what to do with it, belong to the file
+  // just read. Kept for the next file, they went with another year: a file
+  // without an import was sent as a replacement of the one picked before it.
+  const resetExistingYear = useCallback((mode: ExistingYearMode = 'append') => {
+    setDuplicateImportId(null); setExistingYearMode(mode); setAppendOnly(false)
+    setIncludePossibleDuplicates(false); setSeriesMap({}); setAppendPlan(null)
+  }, [])
+
+  const handleFileSelect = useCallback(async (selectedFile: File, existingYear?: ExistingYearMode) => {
     setFile(selectedFile)
+    resetExistingYear(existingYear)
     setBatch(null)
     setError(null)
     setErrorType(undefined)
@@ -1086,7 +1095,7 @@ function SIEImportWizard({
     } finally {
       setIsLoading(false)
     }
-  }, [toast, flowT, readSIEUpload, showParseRefusal, showReadFailure])
+  }, [toast, flowT, readSIEUpload, resetExistingYear, showParseRefusal, showReadFailure])
 
   // Several files at once: a company's fiscal years, read one after another,
   // then reviewed once and imported oldest first (sie-batch.ts).
@@ -1096,6 +1105,7 @@ function SIEImportWizard({
       return
     }
     setFile(null)
+    resetExistingYear()
     setBatch(null)
     setError(null)
     setErrorType(undefined)
@@ -1143,8 +1153,6 @@ function SIEImportWizard({
       setFile(read.find((r) => r.batchFile === lead)!.file)
       setStoragePath(lead.storagePath)
       setPreview(sieBatchPreview(plan.ordered, merged, new Set(accounts.map((a) => a.account_number))))
-      setDuplicateImportId(null)
-      setAppendOnly(false)
       setIssues(sieBatchIssues(plan.ordered))
       setBasAccounts(accounts)
       setMappings(merged)
@@ -1162,7 +1170,7 @@ function SIEImportWizard({
     } finally {
       setIsLoading(false)
     }
-  }, [toast, flowT, batchT, handleFileSelect, readSIEUpload, showParseRefusal, showReadFailure])
+  }, [toast, flowT, batchT, handleFileSelect, readSIEUpload, resetExistingYear, showParseRefusal, showReadFailure])
 
   // Back from the manual opening balances (crm#1374): without this the file
   // was dropped and the year kept only its IB. Read again, the vouchers now
@@ -1185,10 +1193,7 @@ function SIEImportWizard({
   },[showJob, locale])
 
   const handleReplace = useCallback(async (_importId:string) => {
-    setExistingYearMode('replace')
-    setDuplicateImportId(null)
-    setError(null)
-    if (file) await handleFileSelect(file)
+    if (file) await handleFileSelect(file, 'replace')
   },[file,handleFileSelect])
 
   const handleMappingChange = useCallback((sourceAccount: string, targetAccount: string, targetName: string) => {
@@ -1524,11 +1529,10 @@ function SIEImportWizard({
   const handleNewImport = () => {
     setBatch(null); setBatchProgress(null); setBatchResults([]); batchSubmission.current = null
     batchRun.current++; batchHandledJobs.current = new Set(); setBatchSending(false)
-    showJob(null); setExistingYearMode('append'); setAppendOnly(false); setIncludePossibleDuplicates(false)
-    setSeriesMap({}); setAppendPlan(null); setStoragePath(null)
+    showJob(null); resetExistingYear(); setStoragePath(null)
     setStep('upload'); setFile(null); setParsed(null); setMappings([])
     setPreview(null); setIssues([]); setImportResult(null); setError(null); setErrorType(undefined)
-    setValidationErrors([]); setValidationWarnings([]); setDuplicateImportId(null)
+    setValidationErrors([]); setValidationWarnings([])
     setSieAccounts([]); setIsCreatingAccounts(false); setTheaterModel(null); setOnlyUsedAccounts(false)
     sourceChartPick.current++; setSourceChart(null)
   }

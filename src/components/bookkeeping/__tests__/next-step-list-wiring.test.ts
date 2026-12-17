@@ -77,7 +77,10 @@ describe('where a row opens', () => {
 
 describe("today's look", () => {
   it("draws Att bokföra's table, its chips and Hem's group heading, one line per row", () => {
-    expect(LIST).toContain('<table className="w-full border-collapse text-sm sm:min-w-[720px]">')
+    // The 720 px floor holds only where the list itself is wide (a 48rem
+    // container): beside both menus the window passed sm while the list had
+    // ~587 px, and the floor scrolled it sideways (7a9453b6).
+    expect(LIST).toContain('<table className="w-full border-collapse text-sm @3xl:min-w-[720px]">')
     expect(LIST).toContain('<Badge variant="outline" className="shrink-0" data-ph-mask="">')
     expect(LIST).toContain("const BAND_CLASS = 'border-b-hairline px-2 pb-1.5 pt-4 text-left align-bottom text-xs font-medium text-muted-foreground'")
     expect(LIST).not.toMatch(/<Card\b/)

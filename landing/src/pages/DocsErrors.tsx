@@ -106,6 +106,7 @@ const ERROR_DATA: string[] = [
   "ARTICLE_NOT_FOUND|404||Artikeln kunde inte hittas.",
   "ARTICLE_REVENUE_ACCOUNT_INVALID|400||Bokföringskontot finns inte eller är inte ett aktivt balans- eller intäktskonto (klass 1-3).",
   "ARTICLE_UPDATE_FAILED|500||Artikeln kunde inte uppdateras.",
+  "ASSET_ACCOUNTS_NOT_DISTINCT|400||Tillgångskontot och kontot för ackumulerade avskrivningar blir samma konto. Välj ett annat konto för något av dem.",
   "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED|422||Bekräfta att en justeringshandling upprättas när justeringsskyldigheten överförs.",
   "ASSET_ALREADY_DISPOSED|409||Tillgången är redan avyttrad.",
   "ASSET_BUSINESS_TRANSFER_CONFIRMATION_REQUIRED|422||Bekräfta att överlåtelsen omfattar en hel verksamhet eller självständig verksamhetsgren och uppfyller villkoren i ML 5 kap. 38 §.",
@@ -1378,8 +1379,10 @@ const ERROR_DATA: string[] = [
   "MATCH_SI_NOT_EXPENSE|400||Endast utgiftstransaktioner kan matchas mot leverantörsfakturor.",
   "MATCH_SI_NOT_FOUND|404||Leverantörsfakturan kunde inte hittas.",
   "MATCH_SI_NOT_OPEN|409||Leverantörsfakturan har redan slutbetalats av en annan förfrågan.",
+  "MATCH_SI_PAYMENT_FAILED_AFTER_STORNO|500|r|Transaktionens tidigare bokföring är återförd (storno), men betalningen bokfördes inte.",
   "MATCH_SI_POSSIBLE_DUPLICATE|409||Det finns redan en bokförd verifikation på samma belopp nära samma datum. Har du redan bokfört denna betalning? Koppla leverantörsfakturan till den befintliga verifikationen, eller skapa ny verifikation ändå om de inte hör ihop.",
   "MATCH_SI_RECORD_PAYMENT_FAILED|500|r|Kunde inte registrera leverantörsfakturabetalningen.",
+  "MATCH_SI_ROW_TAKEN_AFTER_STORNO|409||Transaktionens tidigare bokföring är återförd (storno), men betalningen bokfördes inte: transaktionen bokfördes samtidigt på annat håll. Ladda om sidan.",
   "MATCH_SI_TX_ALREADY_BOOKED|409||Banktransaktionen är redan bokförd, så betalningen skulle bokföras två gånger. Inget har sparats.",
   "MATCH_SI_TX_ALREADY_LINKED|400||Transaktionen är redan kopplad till en leverantörsfaktura.",
   "MATCH_SI_UNATTENDED_FILED_VAT_PERIOD|409||Bokningen skulle ändra underlaget för en momsdeklaration som redan är inlämnad, så betalningen bokfördes inte automatiskt. Bekräfta matchningen själv om den ska bokföras.",
@@ -2377,6 +2380,7 @@ const ERROR_DATA: string[] = [
   "VOUCHER_BANK_LEG_CONSUMED|409||Verifikationens bankrad är redan kopplad till andra banktransaktioner, så den här transaktionen ryms inte i den. Är transaktionen en egen affärshändelse, bokför den som ett eget verifikat. Är den andra kopplingen fel, koppla bort den transaktionen först.",
   "VOUCHER_GAP_ALREADY_EXPLAINED|409||Luckan i verifikationsserien har redan en förklaring. En sparad förklaring kan inte ändras.",
   "VOUCHER_NEEDS_CONFIRMATION|409||Verifikationen behöver bekräftas innan den bokförs. Läs varningarna och bekräfta att den stämmer, eller rätta den.",
+  "VOUCHER_POSTED_NOT_LINKED|409||Verifikationen är bokförd, men den kunde inte kopplas till underlaget, banktransaktionen eller fakturan och den är inte återförd. Öppna verifikationen i bokföringen och koppla den där, eller återför den. Bokför inte samma sak en gång till.",
   "WEBHOOK_NOT_VERIFIED|409||Webhookens mottagaradress är inte verifierad. Inga händelser skickas dit förrän den har klarat verifieringen.",
   "WEBHOOK_VERIFICATION_FAILED|422||Webhookens mottagaradress klarade inte verifieringen. Den måste svara med samma challenge-värde som skickades.",
   "WEBSHOP_COUNTRY_RULES_INVALID|400||Kontovalet per land kunde inte sparas: minst en rad har ett konto som inte passar landet eller saknas i kontoplanen. Se raderna som är markerade.",
@@ -2506,7 +2510,7 @@ const nf = { format: num }
 
 // Each code as theirs: the code as a heading in the docs' serif, then "HTTP 409: Konflikt" in
 // the body's size with the status bold, then the message. Ours adds the retry tag from the app's
-// registry. The 2438 codes are written as one piece of HTML per group (the same markup H3, P, B and C
+// registry. The 2442 codes are written as one piece of HTML per group (the same markup H3, P, B and C
 // draw), which the browser reads in one go: drawn by React one element at a time they held the page's
 // first paint back by seconds on a phone.
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -2539,7 +2543,7 @@ const Entries = memo(function Entries({ entries }: { entries: Entry[] }) {
 })
 
 // The list comes in slices: the first with the page, then one more each frame, so a phone paints the
-// top of the page at once instead of laying out all 2438 codes first (theirs streams in as HTML). The
+// top of the page at once instead of laying out all 2442 codes first (theirs streams in as HTML). The
 // whole list at once where a place in it must be found: an address that names a code (every error's
 // docs_url does), a reload or Back that returns to a place in the list, a click on a group.
 const SLICE = 60

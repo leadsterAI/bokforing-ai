@@ -346,6 +346,21 @@ const BULK_SUMMARY_KEYS: ReadonlyArray<[BulkCommitItemStatus, string]> = [
   ['skipped', 'bulk_summary_skipped'],
 ]
 
+// A row's Godkänn and Avvisa with a mouse: over the title's end on hover or keyboard focus, left of
+// the amount, on the row's own colour (hover bg-secondary/35, open /25, ticked /40) faded in from
+// the left, so the words under them fade out instead of being cut. Unseen they take no room: beside
+// both menus (985 px) the row's 141 px of hidden buttons and an empty 7rem chip slot had left the
+// title ~140 px ("#3 K.. Fastighe…"). Touch keeps them in the row, always shown (as Verifikat's copy
+// button, JournalEntryList.tsx).
+const ACTIONS_OVER_CLASS =
+  'sm:pointer-fine:absolute sm:pointer-fine:inset-y-0 sm:pointer-fine:right-[8rem] sm:pointer-fine:pl-8 pointer-fine:pointer-events-none pointer-fine:group-hover:pointer-events-auto pointer-fine:focus-within:pointer-events-auto'
+const ACTIONS_OVER_HOVER_CLASS =
+  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_35%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
+const ACTIONS_OVER_OPEN_CLASS =
+  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_25%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
+const ACTIONS_OVER_SELECTED_CLASS =
+  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_40%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
+
 const SORT_ORDER_STORAGE_KEY = 'pending.sortOrder'
 const APPROVAL_RESULTS_STORAGE_KEY = 'pending.approvalResults'
 const SHOW_PROPOSAL_EVENT = 'pending:show-proposal'
@@ -2376,7 +2391,7 @@ export default function PendingOperationsPage() {
                 {run && (
                   // The band: who proposed, which day, how many, each once.
                   <p className="flex items-end border-b-hairline px-1 pb-1.5 pt-5 text-xs text-muted-foreground first:pt-0" title={runLabel(op)}>
-                    <span className="min-w-0 truncate font-medium" data-ph-mask="">
+                    <span className="line-clamp-1 min-w-0 break-all font-medium" data-ph-mask="">
                       {runWho(op)}
                     </span>
                     {/* .date-figures sets white-space: nowrap, which drops a
@@ -2405,7 +2420,7 @@ export default function PendingOperationsPage() {
                     }
                   }}
                   className={cn(
-                    'group flex min-h-11 cursor-pointer items-center gap-3 border-b-hairline px-1 py-2 transition-colors duration-150',
+                    'group relative flex min-h-11 cursor-pointer items-center gap-3 border-b-hairline px-1 py-2 transition-colors duration-150',
                     detailOpId === op.id ? 'bg-secondary/25' : 'hover:bg-secondary/35',
                     isSelected && 'bg-secondary/40',
                   )}
@@ -2467,13 +2482,20 @@ export default function PendingOperationsPage() {
                     )}
                   </span>
                   {/* Only a proposal that cannot be taken back is marked, in one fixed place. */}
-                  <span className="flex w-[7rem] shrink-0 justify-end max-sm:w-auto">{!isRun && <ReviewFinalChip op={op} />}</span>
+                  <span className="flex w-[7rem] shrink-0 justify-end empty:hidden max-sm:w-auto">{!isRun && <ReviewFinalChip op={op} />}</span>
                   <RowAmount op={op} />
                   {/* The two decisions, in a fixed place: shown on row hover
                       and keyboard focus with a pointer, always on touch
                       (HOVER_REVEAL_CLASS), so nothing shifts. On a phone the
                       row opens the review, where both sit in the fixed footer. */}
-                  <span className={cn('flex shrink-0 items-center justify-end gap-1 max-sm:hidden', HOVER_REVEAL_CLASS)}>
+                  <span
+                    className={cn(
+                      'flex shrink-0 items-center justify-end gap-1 max-sm:hidden',
+                      HOVER_REVEAL_CLASS,
+                      ACTIONS_OVER_CLASS,
+                      isSelected ? ACTIONS_OVER_SELECTED_CLASS : detailOpId === op.id ? ACTIONS_OVER_OPEN_CLASS : ACTIONS_OVER_HOVER_CLASS,
+                    )}
+                  >
                     {/* What the click books, shown before it on hover and
                         keyboard focus, led by the reason a locked button is
                         locked. A daily batch's button opens its own review

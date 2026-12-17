@@ -572,6 +572,7 @@ import { loadDocumentReading } from '@/lib/documents/reading/load'
 import { peppolReader } from '@/lib/invoices/peppol-reading'
 import { readInboxBankMatch, storedNoMatchReason, type BankMatch, type BankMatchItemRow } from '@/lib/documents/inbox-bank-match'
 import { checkNeverCheckedInboxItems, neverCheckedToCheck, proposeAndReadBankMatch, proposeBankMatchForInboxItem, type ItemBankMatch, type NeverCheckedRow } from '@/lib/operations/inbox-bank-match'
+import { SUPPLIER_PAYMENT_PROOF_RULES } from '@/lib/operations/supplier-invoice-payment-check'
 import type { ReadingItemRow } from '@/lib/documents/reading/resolve'
 import type { DocumentReading } from '@/lib/documents/reading/types'
 import { isPeriodLocked } from '@/lib/documents/underlag-import'
@@ -14921,7 +14922,9 @@ export const tools: McpTool[] = [
           : heldByAttest(row as unknown as AttestInvoiceFacts & { approved_at: string | null }),
       }))
       const [proofs, answerState] = await Promise.all([
-        loadSupplierInvoicePaymentProof(supabase, companyId, stateFacts, today),
+        // With the matcher's level: an invoice past due that an open bank row
+        // looks like paying answers looks_paid, with the row (bank_row).
+        loadSupplierInvoicePaymentProof(supabase, companyId, stateFacts, today, SUPPLIER_PAYMENT_PROOF_RULES),
         paymentStateAnswerer(today),
       ])
       const paymentStates = new Map(

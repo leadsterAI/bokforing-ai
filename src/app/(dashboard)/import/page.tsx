@@ -9,6 +9,7 @@ import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
 import { ImportWizardRail } from '@/components/import/ImportWizardRail'
 import { useInitialFile } from '@/components/import/use-initial-file'
 import { useOpenPaymentsAvailability } from '@/components/bank-feed/use-open-payments-availability'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { uploadSIEFile } from '@/lib/import/sie-job-client'
 import { describeImportResponseFailure, formatImportFailure } from '@/lib/import/import-failure'
 import { legacyNotices, type ImportNotice } from '@/lib/import/notices'
@@ -2210,6 +2211,9 @@ export default function ImportPage() {
   // bank on the bank settings page (crm#1363): the PSD2 choice goes there
   // rather than to the earlier provider's bank list.
   const openPayments = useOpenPaymentsAvailability()
+  // The pointer to Kopplingar names only what this installation can fetch (lib/launch).
+  const launch = useLaunchAvailability()
+  const pointerKey = !launch || (launch.bank && launch.stripe) ? 'connections_pointer' : launch.bank ? 'connections_pointer_bank' : launch.stripe ? 'connections_pointer_stripe' : 'connections_pointer_shop'
   useEffect(() => {
     if (mode === 'psd2' && openPayments.status === 'available') router.replace('/settings/banking')
   }, [mode, openPayments.status, router])
@@ -2339,7 +2343,7 @@ export default function ImportPage() {
             {/* What arrives on its own (bank, Stripe, a webshop) is set up
                 under Kopplingar: one line where five rows used to be. */}
             <p className="pt-3 text-xs leading-5 text-muted-foreground">
-              {t.rich('connections_pointer', {
+              {t.rich(pointerKey, {
                 link: (chunks) => (
                   <Link href="/settings/connections" className="text-foreground underline underline-offset-[3px]">
                     {chunks}

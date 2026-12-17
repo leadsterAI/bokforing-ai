@@ -24,6 +24,15 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { arrivalSourceRef, type ArrivalActor, type ArrivalOriginalBytes, type ArrivalSource } from '@/lib/intake/arrivals'
 import type { InboxDeliveryKind } from '@/lib/intake/partner-delivery'
 
+/**
+ * Who the connected mailbox's scheduled reader is on what it records (the
+ * arrival's fetched_by; extensions/general/mail/lib/mail-reader.ts): the
+ * mark that tells its arrivals from the receipt hunt's in the same mailbox,
+ * and the Inkorg's line about the mails it could not file
+ * (lib/inkorg/unsaved-arrivals.ts).
+ */
+export const MAILBOX_READER_ACTOR = { type: 'cron', label: 'mailbox-reader' } as const satisfies ArrivalActor
+
 /** The invoice-inbox registry service that files a received mail. */
 export const FILE_RECEIVED_MAIL_SERVICE = 'fileReceivedMail' as const
 
@@ -254,8 +263,50 @@ export function receivedMailKey(door: ReceivedMailDoorId, ref: string): string {
   return door === 'intake_email' ? ref : `${door}:${ref}`
 }
 
+/**
+ * The forms one mail's Message-ID is stored in, whichever door read it: the
+ * header as a door hands it on is "<id@host>" or the bare "id@host", and an
+ * inbox row keeps it as it came (raw_email_payload.messageId). The same mail
+ * through two doors has one Message-ID, unlike its door keys
+ * (receivedMailKey), so it is what tells two doors' copies of one mail
+ * apart from two mails. Empty for a mail without one.
+ */
+export function messageIdForms(raw: string | null | undefined): string[] {
+  const trimmed = (raw ?? '').trim()
+  const bare = (trimmed.startsWith('<') && trimmed.endsWith('>') ? trimmed.slice(1, -1) : trimmed).trim()
+  // A value a PostgREST in-list cannot carry as given is no key: the door's own key stands alone then.
+  if (bare === '' || /[,()"\\]/.test(bare)) return []
+  return [bare, `<${bare}>`]
+}
+
+/**
+ * A mail's sender as one key across doors: the address, lowercased, without
+ * the display name a door may keep with it ("Butiken <kvitto@butik.se>" and
+ * "kvitto@butik.se" are one sender). Null when no address can be read.
+ */
+export function senderAddressKey(from: string | null | undefined): string | null {
+  const text = (from ?? '').trim()
+  const bracketed = /<([^<>]+)>\s*$/.exec(text)
+  const address = (bracketed ? bracketed[1] : text).trim().toLowerCase()
+  return /^[^\s@]+@[^\s@]+$/.test(address) ? address : null
+}
+
 /** A door prefix, as receivedMailKey writes one. */
 const DOOR_PREFIX = /^[a-z_]+:/
+
+/** The doors that key a mail under a prefix (receivedMailKey). */
+const PREFIXED_DOORS: ReadonlySet<string> = new Set<ReceivedMailDoorId>(['mailbox', 'upload'])
+
+/**
+ * The door and the arrival's own id of the mail a key names: receivedMailKey
+ * read back. A key with no known door prefix is the intake address's.
+ */
+export function receivedMailKeyParts(key: string): { door: ReceivedMailDoorId; ref: string } {
+  const colon = key.indexOf(':')
+  const door = colon > 0 ? key.slice(0, colon) : ''
+  if (PREFIXED_DOORS.has(door)) return { door: door as ReceivedMailDoorId, ref: key.slice(colon + 1) }
+  return { door: 'intake_email', ref: key }
+}
 
 /**
  * Why a door may not file under this id of a mail, or null when it may. The
@@ -270,7 +321,23 @@ export function receivedMailKeyProblem(door: ReceivedMailDoorId, ref: string): s
   return null
 }
 
+/**
+ * The invoice-inbox registry service that reads a whole message as received
+ * (.eml bytes) into a ReceivedMail: the one reading of a saved mail, shared by
+ * a person's upload and a connected mailbox's reader. Its dedupeKey is the
+ * bytes' SHA-256 and its mail names provider 'eml'; a door with an id of its
+ * own for the message files under that id instead.
+ */
+export const RECEIVED_MAIL_FROM_EML_SERVICE = 'receivedMailFromEml' as const
+
+export type ReceivedMailFromEml = (
+  bytes: ArrayBuffer,
+  fileName: string,
+  now?: Date,
+) => Promise<{ mail: ReceivedMail; dedupeKey: string }>
+
 /** The invoice-inbox extension's registry services, as a mail door reads them. */
 export interface ReceivedMailServices {
   [FILE_RECEIVED_MAIL_SERVICE]: FileReceivedMail
+  [RECEIVED_MAIL_FROM_EML_SERVICE]: ReceivedMailFromEml
 }

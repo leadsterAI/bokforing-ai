@@ -44,13 +44,18 @@ import {
 } from './lib/upload-and-extract'
 import { fileInboxDelivery } from './lib/inbox-delivery'
 import { fileReceivedMail } from './lib/file-received-mail'
-import { answerSavedMailUpload } from './lib/saved-mail'
+import { answerSavedMailFromStorage, answerSavedMailUpload, receivedMailFromEml, savedMailTooLargeResponse } from './lib/saved-mail'
+import { MAX_RAW_EMAIL_BYTES } from './lib/inbound-arrival'
 import { uploadRateLimitedResponse } from './lib/upload-rate-limited'
-import { isSavedMailFile } from '@/lib/documents/upload-types'
+import { isSavedMailFile, SAVED_MAIL_TYPE } from '@/lib/documents/upload-types'
 import { RESEND_INBOUND_DOOR, receivedMailFromResend } from './lib/resend-received-mail'
 import { recordDocumentArrival } from '@/lib/intake/arrivals'
 import { withUploadPlace } from '@/lib/inkorg/underlag-place-read'
-import { FILE_RECEIVED_MAIL_SERVICE, type ReceivedMailRouting } from '@/lib/intake/received-mail'
+import {
+  FILE_RECEIVED_MAIL_SERVICE,
+  RECEIVED_MAIL_FROM_EML_SERVICE,
+  type ReceivedMailRouting,
+} from '@/lib/intake/received-mail'
 import {
   verifyInboundWebhook,
   fetchReceivingEmail,
@@ -272,6 +277,9 @@ export const invoiceInboxExtension: Extension = {
     // Every mail door: one received mail becomes documents
     // (lib/intake/received-mail.ts).
     [FILE_RECEIVED_MAIL_SERVICE]: fileReceivedMail,
+    // A whole message (.eml) read into the mail a door hands on: a saved
+    // mail's upload, and a connected mailbox's reader (extensions/general/mail).
+    [RECEIVED_MAIL_FROM_EML_SERVICE]: receivedMailFromEml,
   },
 
   eventHandlers: [
@@ -387,14 +395,18 @@ export const invoiceInboxExtension: Extension = {
         if (!parsed.success) return parsed.response
         const { file_name: fileName, mime_type: mimeType, size_bytes: sizeBytes } = parsed.data
 
-        if (!UPLOAD_ALLOWED_MIME_TYPES.has(mimeType)) {
+        // A saved mail over the platform's body limit goes this way too, under
+        // its own limit (the intake address's for a whole mail), and is filed
+        // as the mail it is on completion (answerSavedMailFromStorage).
+        if (mimeType === SAVED_MAIL_TYPE) {
+          if (sizeBytes > MAX_RAW_EMAIL_BYTES) return savedMailTooLargeResponse(ctx)
+        } else if (!UPLOAD_ALLOWED_MIME_TYPES.has(mimeType)) {
           return errorResponseFromCode('INBOX_UPLOAD_UNSUPPORTED_TYPE', ctx.log, {
             requestId: ctx.requestId,
             messageSv: `Filtypen stöds inte: ${mimeType}. Tillåtna format: PDF, JPEG, PNG, HEIC och WebP.`,
             messageEn: `Unsupported file type: ${mimeType}. Allowed: PDF, JPEG, PNG, HEIC, WebP.`,
           })
-        }
-        if (sizeBytes > MAX_FILE_SIZE) {
+        } else if (sizeBytes > MAX_FILE_SIZE) {
           return errorResponseFromCode('INBOX_UPLOAD_TOO_LARGE', ctx.log, {
             requestId: ctx.requestId,
             messageSv: `Filen är för stor. Maxstorlek är ${MAX_FILE_SIZE / 1024 / 1024} MB.`,
@@ -436,6 +448,15 @@ export const invoiceInboxExtension: Extension = {
         const parsed = await validateBody(request, CompleteSignedUploadSchema)
         if (!parsed.success) return parsed.response
         const { upload_id: uploadId, file_name: fileName, mime_type: mimeType } = parsed.data
+
+        // A saved mail is read back and filed as the mail it is, never archived as one document.
+        if (mimeType === SAVED_MAIL_TYPE) {
+          try {
+            return await answerSavedMailFromStorage(ctx, uploadId, fileName)
+          } catch (error) {
+            return uploadFailureResponse(error, ctx, 'upload/complete')
+          }
+        }
 
         // The declared type drives the magic-byte check on completion, so
         // it is gated exactly like the multipart route's file.type.

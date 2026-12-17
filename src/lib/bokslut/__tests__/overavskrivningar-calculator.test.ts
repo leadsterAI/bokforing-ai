@@ -165,6 +165,30 @@ describe('calculateOveravskrivningar', () => {
     ])
   })
 
+  // Books moved in from BAS 2025: the computer stands on 1250 (Datorer then)
+  // while the register books its depreciation on 1229. The pool's book value
+  // is 100,000 - 20,000 = 80,000, as when both sit on the register's accounts.
+  it('values a pool the ledger holds on a pre-2026 account (1250) beside the register\'s 1224/1229', async () => {
+    const asset = makeAsset({ category: 'computer', bas_asset_account: '1224', bas_accumulated_account: '1229' })
+    vi.mocked(listAssets).mockResolvedValue([asset])
+    mockPostedDepreciation(asset)
+    mockTrialBalance([
+      row('1250', { period_debit: 100_000, closing_debit: 100_000 }),
+      row('1229', { period_credit: 20_000, closing_credit: 20_000 }),
+    ])
+
+    const result = await calculateOveravskrivningar({
+      supabase: makeSupabase() as never,
+      companyId: 'company-1',
+      fiscalPeriod: PERIOD,
+      entityType: 'aktiebolag',
+    })
+
+    expect(result.status).toBe('ready')
+    expect(result.selectedRule).toBe('30-regeln')
+    expect(result.targetReserve).toBe(10_000)
+  })
+
   // Räkenskapsenlig avskrivning requires the tax deduction to be what the
   // books show (swedish-asset-accounting, references/depreciation.md: "tax
   // depreciation = book depreciation"). With an election saved, the reserve

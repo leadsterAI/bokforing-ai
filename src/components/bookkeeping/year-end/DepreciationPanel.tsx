@@ -102,9 +102,15 @@ interface DepreciationPanelProps {
    *  posted avskrivningar change the result which affects bolagsskatt etc. */
   onPosted: () => void
   onTaxDirtyChange?: (dirty: boolean) => void
+  /**
+   * The planenliga avskrivningar proposed and not booked yet (kr; 0 when none,
+   * or while nothing is loaded): the step holds its forward button until they
+   * are, since they change the result the dispositions and the tax start from.
+   */
+  onPendingChange?: (pendingAmount: number) => void
 }
 
-export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange }: DepreciationPanelProps) {
+export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPendingChange }: DepreciationPanelProps) {
   const { toast } = useToast()
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [tax, setTax] = useState<TaxView | null>(null)
@@ -141,6 +147,14 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange }: Depr
   useEffect(() => {
     void load()
   }, [load])
+
+  const pendingAmount = (proposal?.items ?? [])
+    .filter((item) => !item.existingJournalEntryId)
+    .reduce((sum, item) => sum + item.amount, 0)
+  useEffect(() => {
+    onPendingChange?.(pendingAmount)
+  }, [onPendingChange, pendingAmount])
+  useEffect(() => () => onPendingChange?.(0), [onPendingChange])
 
   const handlePost = useCallback(async () => {
     if (taxDirty) {
@@ -250,19 +264,31 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange }: Depr
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* A narrow card (a phone) puts each row's status under its name, so
+            the badge is not cut at the card's edge. */}
+        <div className="@container">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Tillgång</TableHead>
               <TableHead className="text-right">Avskrivning</TableHead>
               <TableHead className="text-right">Restvärde</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className="hidden @[28rem]:table-cell">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {proposal.items.map((item) => (
               <TableRow key={item.asset.id}>
-                <TableCell className="text-sm">{item.asset.name}</TableCell>
+                <TableCell className="text-sm">
+                  {item.asset.name}
+                  <span className="mt-1 block @[28rem]:hidden">
+                    {item.existingJournalEntryId ? (
+                      <span className="text-xs text-muted-foreground">Bokförd</span>
+                    ) : (
+                      <Badge variant="outline">Föreslagen</Badge>
+                    )}
+                  </span>
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatRowAmount(item.amount)}
                   {item.proRated && (
@@ -272,7 +298,7 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange }: Depr
                 <TableCell className="text-right tabular-nums">
                   {formatRowAmount(item.netBookValueAfter)}
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden @[28rem]:table-cell">
                   {item.existingJournalEntryId ? (
                     <span className="text-xs text-muted-foreground">Bokförd</span>
                   ) : (
@@ -283,6 +309,7 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange }: Depr
             ))}
           </TableBody>
         </Table>
+        </div>
 
         {anyPending && (
           <div className="flex justify-end">

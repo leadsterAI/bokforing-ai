@@ -186,7 +186,9 @@ export async function reconcileStatements(
     surface: 'Resultaträkning',
     family: 'operational',
     aretsResultat: truncate(incomeStatement.net_result),
-    note: 'Visar resultatet före bokslutsdispositioner och skatt.',
+    // Every year-end verifikat is left out (generateIncomeStatement), the
+    // planenliga avskrivningar booked in the bokslut too: say so.
+    note: 'Visar resultatet före bokslutets verifikat: avskrivningar, dispositioner och skatt.',
   })
 
   // ── Compare within the families that must agree ───────────────

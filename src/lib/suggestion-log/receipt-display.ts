@@ -1,6 +1,7 @@
 import { agentDisplayName, formatActorAttribution, type AttributionWords } from '@/lib/attribution/format-actor'
 import { AGENT_ACTOR_TYPES, committedActorKind, isImportedVoucher } from '@/lib/bookkeeping/voucher-actor'
 import { approvalDoorOf } from './approval-door'
+import { displayEmail } from '@/lib/email/display'
 import type { DecisionReceipt } from './receipts'
 
 /**
@@ -261,7 +262,8 @@ function renderWho(who: Who, data: BookingWhyData, o: BookingWhyOptions): string
   switch (who.kind) {
     case 'person': {
       const person = who.userId ? data.people[who.userId] : undefined
-      const name = text(person?.name)
+      // A person known only by an address reads with its domain in Unicode (test-4@bokföring.ai).
+      const name = displayEmail(text(person?.name))
       if (!name) return o.t('who_person_unknown')
       if (person?.byra) {
         const byra = text(person.byra_name)
@@ -400,6 +402,8 @@ const KNOWN_CHECKS = new Set<string>([
 ])
 
 function upperFirst(s: string): string {
+  // A sentence that opens with an address keeps it as written (test-4@bokföring.ai, not Test-4@…).
+  if (/^\S+@\S/.test(s)) return s
   return s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s
 }
 

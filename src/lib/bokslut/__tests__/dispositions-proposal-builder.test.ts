@@ -448,6 +448,33 @@ describe('buildDispositionsProposal: the result the declaration reads', () => {
     ])
   })
 
+  // An avsättning booked at the step, then a booking that lowered the result
+  // (the year's avskrivningar booked after it): 30 000 kr booked, and the
+  // result before tax, with it in, is 60 000. The cap is 25 % of 90 000.
+  it('flags a booked avsättning above the cap the ledger gives now, and not one within it', async () => {
+    const supabase = supabaseFor({ period_start: '2025-01-01', period_end: '2025-12-31' })
+    const fond2025 = (balance: number): ExistingFond => ({
+      account_number: '2125',
+      cohort_year: 2025,
+      balance,
+      opening_balance: 0,
+      must_return_this_year: false,
+    })
+    vi.mocked(listExistingPeriodiseringsfonder).mockResolvedValue([fond2025(30_000)])
+    vi.mocked(readYearResult).mockResolvedValue({ beforeDispositions: 90_000, beforeTax: 60_000 })
+
+    const over = await buildDispositionsProposal(supabase, 'company-1', 'period-1')
+    const booked = over.completedDispositions?.find((d) => d.kind === 'periodiseringsfond_avsattning')
+    expect(booked).toEqual(expect.objectContaining({ amount: 30_000, status: 'needs_correction' }))
+    expect(booked?.warnings[0]).toMatch(/^Bokförd avsättning är 30\s000\skr, men bokföringen som den ser ut nu ger högst 22\s500\skr/)
+
+    vi.mocked(readYearResult).mockResolvedValue({ beforeDispositions: 120_000, beforeTax: 90_000 })
+    const within = await buildDispositionsProposal(supabase, 'company-1', 'period-1')
+    expect(within.completedDispositions?.find((d) => d.kind === 'periodiseringsfond_avsattning')).toEqual(
+      expect.objectContaining({ amount: 30_000, status: 'booked', warnings: [] }),
+    )
+  })
+
   it('hands the same verdict to a caller that closes the year without the wizard', async () => {
     vi.mocked(readYearResult).mockResolvedValue({ beforeDispositions: 60_000, beforeTax: 60_000 })
     vi.mocked(getBookedBolagsskatt).mockResolvedValue(20_600)

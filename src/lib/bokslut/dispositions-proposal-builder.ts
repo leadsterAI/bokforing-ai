@@ -9,6 +9,7 @@ import { assessSarskildLoneskatt } from './tax-provision/sarskild-loneskatt-calc
 import {
   getPeriodiseringsfondCohortAccount,
   listExistingPeriodiseringsfonder,
+  PFOND_AB_RATE,
   proposeAvsattning,
   proposeAteforing,
   resolveSchablonintaktRate,
@@ -236,21 +237,46 @@ export function avsattningDisposition(
 ): ProposedDisposition | null {
   const alreadyProvisioned = alreadyProvisionedAvsattning(state)
   if (alreadyProvisioned > 0) return null
+  return proposeAvsattning({
+    skattemassigtResultatBeforeAvsattning: avsattningBase(state, options),
+    desiredAmount: options.desiredAmount,
+    fiscalYear: state.fiscalYear,
+    alreadyProvisioned,
+  })
+}
+
+/** Skattemässigt resultat före avsättning, the base the 25 % cap is taken of (see avsattningDisposition). */
+function avsattningBase(
+  state: DispositionState,
+  options: { pendingResultEffect: number; schablonintaktAmount: number; uppraekningAmount?: number },
+): number {
   const { taxAdjustments } = state
-  const base =
-    state.result.beforeTax + alreadyProvisioned + options.pendingResultEffect
+  return (
+    state.result.beforeTax + alreadyProvisionedAvsattning(state) + options.pendingResultEffect
     + options.schablonintaktAmount
     + (options.uppraekningAmount ?? 0)
     + taxAdjustments.nonDeductibleExpenses - taxAdjustments.nonTaxableIncome
     + state.buildingTaxAdjustment
     + (state.shareSaleTaxEffect ?? 0)
     - (taxAdjustments.deficitCarryforward ?? 0)
-  return proposeAvsattning({
-    skattemassigtResultatBeforeAvsattning: base,
-    desiredAmount: options.desiredAmount,
-    fiscalYear: state.fiscalYear,
-    alreadyProvisioned,
-  })
+  )
+}
+
+/**
+ * The year's whole avsättning cap, in whole kronor as proposeAvsattning
+ * rounds it: 25 % of the base with the booked avsättning added back. A
+ * booking made after the avsättning that lowered the result (the year's
+ * planenliga avskrivningar, a late supplier invoice) can leave a booked
+ * avsättning above it, which is not deductible (IL 30 kap. 5 §). Callers pass
+ * only pending effects that raise the base (återföring), so a proposal still
+ * to be booked never makes a booked avsättning read as too high.
+ */
+export function avsattningCap(
+  state: DispositionState,
+  options: { pendingResultEffect: number; schablonintaktAmount: number; uppraekningAmount?: number },
+): number {
+  const base = Math.max(0, Math.floor(roundOre(avsattningBase(state, options))))
+  return Math.floor(base * PFOND_AB_RATE)
 }
 
 /**
@@ -571,12 +597,24 @@ export async function buildDispositionsProposal(
   })
   if (avsattning) proposals.push(avsattning)
   if (alreadyProvisioned > 0) {
+    // Still within the cap the ledger gives now? (avsattningCap)
+    const cap = avsattningCap(state, {
+      pendingResultEffect: ateforingTotal,
+      schablonintaktAmount: ateforing.schablonintaktAmount,
+      uppraekningAmount: ateforing.uppraekning.amount,
+    })
+    const withinCap = alreadyProvisioned <= cap + 0.005
     completedDispositions.push({
       kind: 'periodiseringsfond_avsattning',
       label: 'Avsättning till periodiseringsfond',
       amount: alreadyProvisioned,
-      status: 'booked',
-      warnings: [],
+      status: withinCap ? 'booked' : 'needs_correction',
+      ...(withinCap ? {} : { account: getPeriodiseringsfondCohortAccount(state.fiscalYear) }),
+      warnings: withinCap
+        ? []
+        : [
+          `Bokförd avsättning är ${formatCurrency(alreadyProvisioned)}, men bokföringen som den ser ut nu ger högst ${formatCurrency(cap)} (25 % av det skattemässiga resultatet före avsättningen). Storna verifikationen med avsättningen och bokför den här i stället.`,
+        ],
     })
   }
 
@@ -644,6 +682,7 @@ export async function buildDispositionsProposal(
       label: 'Bolagsskatt 20,6 %',
       amount: bookedTax,
       status: matches ? 'booked' : 'needs_correction',
+      ...(matches ? {} : { account: '8910' }),
       warnings: matches ? [] : [bookedTaxMismatchWarning(bookedTax, taxBasis)],
     })
   } else if (bolagsskatt.amount > 0) {

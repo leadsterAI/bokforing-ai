@@ -134,6 +134,8 @@ export interface CompletedDisposition {
   amount: number
   status: 'booked' | 'needs_correction'
   warnings: string[]
+  /** The account whose huvudbok lists the booking, for a card that needs correcting (8910, the fond's 212x). */
+  account?: string
 }
 
 /**

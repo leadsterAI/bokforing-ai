@@ -165,6 +165,23 @@ export async function calculateOveravskrivningar(
   const accumulatedAccounts = new Set(
     relevantAssets.map((asset) => asset.bas_accumulated_account),
   )
+  // The pool is valued where the ledger holds it too: every eligible
+  // acquisition account with a balance (the gross check above made their sum
+  // the register's), with its BAS pair for ackumulerade nedskrivningar (x8)
+  // and avskrivningar (x9). Books moved in from BAS 2025 keep a computer on
+  // 1250 Datorer while the register puts it on 1224/1229; valued on the
+  // register's accounts alone, 1229's depreciation stood against an empty
+  // 1224 and the book value read as negative.
+  for (const row of trialBalance.rows) {
+    if (!isEligibleAcquisitionAccount(row.account_number)) continue
+    const opening = row.opening_debit - row.opening_credit
+    const closing = row.closing_debit - row.closing_credit
+    if (Math.abs(opening) < RECONCILIATION_TOLERANCE && Math.abs(closing) < RECONCILIATION_TOLERANCE) continue
+    acquisitionAccounts.add(row.account_number)
+    const group = row.account_number.slice(0, 3)
+    accumulatedAccounts.add(`${group}8`)
+    accumulatedAccounts.add(`${group}9`)
+  }
   const assetRows = trialBalance.rows.filter(
     (row) =>
       acquisitionAccounts.has(row.account_number)

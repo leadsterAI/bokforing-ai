@@ -148,6 +148,14 @@ describe('bookingWhy summary', () => {
     expect(bookingWhy(data({ receipts: [r] }), opts('en')).summary?.text).toBe('Anna Svensson booked it as proposed')
   })
 
+  // A person with no name in the profile is known by the address (an e-mail
+  // sign-up): its domain reads in Unicode, as everywhere else on screen.
+  it('names a person known only by an address with the domain in Unicode', () => {
+    const r = buildDecisionReceipt(bankRow(), ctx())
+    const d = data({ receipts: [r], people: { ...people, [ANNA]: { name: 'test-4@xn--bokfring-q4a.ai', byra: false, byra_name: null } } })
+    expect(bookingWhy(d, opts()).summary?.text).toBe('test-4@bokföring.ai bokförde enligt förslaget')
+  })
+
   it('says a one click was booked without a review, as the door recorded it (accounted#130)', () => {
     const oneClick = buildDecisionReceipt(bankRow({ review_shown: false }), ctx())
     expect(bookingWhy(data({ receipts: [oneClick] }), opts()).summary?.text).toBe('Anna Svensson bokförde förslaget med ett klick, utan granskning')

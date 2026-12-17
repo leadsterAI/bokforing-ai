@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
+import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
@@ -60,6 +61,23 @@ interface TaxAdjustmentDraft {
 // Why "Bokför valda dispositioner" is off while a booked bolagsskatt does not
 // match: shown under the button whenever it holds, not only after a click.
 const TAX_CORRECTION_REQUIRED = 'Rätta den bokförda bolagsskatten och ladda om sidan innan du fortsätter.'
+const AVSATTNING_CORRECTION_REQUIRED = 'Rätta den bokförda avsättningen till periodiseringsfond och ladda om sidan innan du fortsätter.'
+
+/** The sentence for what must be corrected first: the tax's own words when the tax is among them. */
+function correctionRequired(proposal: DispositionsProposal | null): string | null {
+  const needing = (proposal?.completedDispositions ?? []).filter((item) => item.status === 'needs_correction')
+  if (needing.length === 0) return null
+  return needing.some((item) => item.kind === 'bolagsskatt') || !needing.some((item) => item.kind === 'periodiseringsfond_avsattning')
+    ? TAX_CORRECTION_REQUIRED
+    : AVSATTNING_CORRECTION_REQUIRED
+}
+
+// The planenliga avskrivningar are booked first: they change the result the
+// dispositions and the tax are worked out from, and a year closed without
+// them overstates both the assets and the tax (ÅRL 4 kap. 4 §).
+function depreciationFirst(amount: number): string {
+  return `Bokför avskrivningarna ovan (${formatCurrency(amount)}) först: de ändrar resultatet som skatten räknas på.`
+}
 
 /**
  * Phase 2 bokslutsdispositioner step. Fetches proposals from the dispositions
@@ -91,6 +109,16 @@ export function DispositionsStep({
   const [adjustmentError, setAdjustmentError] = useState<string | null>(null)
   const [taxAdjustmentDraft, setTaxAdjustmentDraft] = useState<TaxAdjustmentDraft>(emptyTaxDraft)
   const [taxDepreciationDirty, setTaxDepreciationDirty] = useState(false)
+  const [pendingDepreciation, setPendingDepreciation] = useState(0)
+  // A viewer may still walk on to look; only a person who can book is held.
+  const depreciationPending = canWrite && pendingDepreciation >= 0.005
+  // Said in the step bar beside the held button, where the person looks.
+  const depreciationNote =
+    depreciationPending && !taxDepreciationDirty ? (
+      <span className="text-attn" role="status">
+        {depreciationFirst(pendingDepreciation)}
+      </span>
+    ) : undefined
   // The choices the shown tax was computed on ('' = every card as proposed).
   const [previewedQuery, setPreviewedQuery] = useState('')
   // A failed recompute, with the choices it was for: shown only while they still are.
@@ -223,8 +251,9 @@ export function DispositionsStep({
       setPostError('Spara eller återställ ändringarna i skattemässig avskrivning innan du fortsätter.')
       return
     }
-    if (proposal.completedDispositions?.some((item) => item.status === 'needs_correction')) {
-      setPostError(TAX_CORRECTION_REQUIRED)
+    const correction = correctionRequired(proposal)
+    if (correction) {
+      setPostError(correction)
       return
     }
     setPosting(true)
@@ -281,6 +310,7 @@ export function DispositionsStep({
   const hasCorrectionRequired = proposal.completedDispositions?.some(
     (item) => item.status === 'needs_correction',
   ) ?? false
+  const correctionSentence = correctionRequired(proposal) ?? TAX_CORRECTION_REQUIRED
 
   // By capability, never by form name. Depreciation applies to every form
   // (skattemässig hanteras separat). A form that files an NE return replaces
@@ -297,6 +327,7 @@ export function DispositionsStep({
           periodId={periodId}
           onPosted={() => void loadProposals()}
           onTaxDirtyChange={setTaxDepreciationDirty}
+          onPendingChange={setPendingDepreciation}
         />
         {incomeReturn === 'NE' ? (
           <EfDeclarationSection
@@ -334,7 +365,7 @@ export function DispositionsStep({
             Spara eller återställ ändringarna i skattemässig avskrivning innan du lämnar steget.
           </p>
         )}
-        <StepBar>
+        <StepBar note={depreciationNote}>
           <Button
             variant="ghost"
             onClick={onBack}
@@ -344,11 +375,13 @@ export function DispositionsStep({
           </Button>
           <Button
             onClick={onContinue}
-            disabled={taxDepreciationDirty}
+            disabled={taxDepreciationDirty || depreciationPending}
             title={
               taxDepreciationDirty
                 ? 'Spara ändringarna i skattemässig avskrivning innan du fortsätter.'
-                : undefined
+                : depreciationPending
+                  ? depreciationFirst(pendingDepreciation)
+                  : undefined
             }
           >
             Nästa: Förhandsgranska
@@ -364,6 +397,7 @@ export function DispositionsStep({
         periodId={periodId}
         onPosted={() => void loadProposals()}
         onTaxDirtyChange={setTaxDepreciationDirty}
+        onPendingChange={setPendingDepreciation}
       />
       {/* The figure the dispositions start from, as one meta line; the
           instructions live behind the wizard's "?". */}
@@ -457,6 +491,15 @@ export function DispositionsStep({
               {completed.warnings.map((warning) => (
                 <p key={warning} className="text-sm text-attn">{warning}</p>
               ))}
+              {/* The way to the verifikat to correct: the account's huvudbok for the year lists it. */}
+              {completed.status === 'needs_correction' && completed.account && (
+                <Link
+                  href={`/reports/huvudbok?account=${encodeURIComponent(completed.account)}&from_date=${proposal.fiscalPeriod.period_start}&to_date=${proposal.fiscalPeriod.period_end}`}
+                  className={QUIET_LINK_CLASS}
+                >
+                  Visa bokningen på konto {completed.account}
+                </Link>
+              )}
             </CardContent>
           )}
         </Card>
@@ -516,13 +559,13 @@ export function DispositionsStep({
         </p>
       )}
 
-      {hasCorrectionRequired && postError !== TAX_CORRECTION_REQUIRED && (
+      {hasCorrectionRequired && postError !== correctionSentence && (
         <p className="text-sm text-attn" role="status">
-          {TAX_CORRECTION_REQUIRED}
+          {correctionSentence}
         </p>
       )}
 
-      <StepBar>
+      <StepBar note={depreciationNote}>
         <Button
           variant="ghost"
           onClick={onBack}
@@ -532,15 +575,17 @@ export function DispositionsStep({
         </Button>
         <Button
           onClick={handleCommit}
-          disabled={!canWrite || hasCorrectionRequired || taxDepreciationDirty || previewStale}
+          disabled={!canWrite || hasCorrectionRequired || taxDepreciationDirty || depreciationPending || previewStale}
           loading={posting}
           title={
             lockedTitle ??
             (taxDepreciationDirty
               ? 'Spara ändringarna i skattemässig avskrivning innan du fortsätter.'
               : hasCorrectionRequired
-                ? TAX_CORRECTION_REQUIRED
-                : undefined)
+                ? correctionSentence
+                : depreciationPending
+                  ? depreciationFirst(pendingDepreciation)
+                  : undefined)
           }
         >
           {posting ? (

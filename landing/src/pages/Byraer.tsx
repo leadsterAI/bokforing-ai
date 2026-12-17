@@ -429,7 +429,7 @@ function InboxMock() {
               <b className={i === 0 ? 'font-semibold' : 'font-medium'}>{from}</b>
               <span className="flex-none text-[12px] text-muted">{time}</span>
             </span>
-            <span className="text-[13px] text-ink">{from} hittade er via {BRAND.name}</span>
+            <span className="text-[13px] text-ink">{from} vill ha en offert</span>
             <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted">{text}</span>
           </li>
         ))}

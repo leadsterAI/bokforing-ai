@@ -2048,6 +2048,7 @@ const ERROR_DATA: string[] = [
   "SI_CREATE_FAILED|500||Leverantörsfakturan kunde inte skapas.",
   "SI_CREATE_INVALID_INPUT|400||Ogiltig kombination av fakturafält. Kontrollera formuläret och försök igen.",
   "SI_CREATE_ITEM_ACCOUNT_MISSING|400||En eller flera fakturarader saknar konto. Ange konto för varje rad, eller sätt ett standardkonto för kostnader på leverantören.",
+  "SI_CREATE_KEPT_UNBOOKED|500||Fakturan sparades, men det gick inte att läsa om den hann bokföras. Öppna den under Leverantörsfakturor och välj Bokför. Går den inte att bokföra där, ta bort den och registrera den igen.",
   "SI_CREATE_NO_FISCAL_PERIOD|400||Det finns inget räkenskapsår som täcker fakturadatumet. Skapa räkenskapsåret under Inställningar → Bokföring → Räkenskapsår, eller ändra fakturadatumet. Är företagets första räkenskapsår kortare än tolv månader kan du i stället förlänga det där, till högst 18 månader.",
   "SI_CREATE_SLP_ACCRUAL|400||Särskild löneskatt kan inte kombineras med periodisering på samma rad. Löneskatten (7533/2514) beräknas på hela radbeloppet vid registrering och kan inte skjutas upp.",
   "SI_CREATE_SLP_INVALID_ACCOUNT|400||Särskild löneskatt kan bara läggas till på rader med pensionskonto 7410-7419 (t.ex. 7412 Premier för tjänstepensioner). Byt konto på raden eller ta bort löneskatten.",
@@ -2510,7 +2511,7 @@ const nf = { format: num }
 
 // Each code as theirs: the code as a heading in the docs' serif, then "HTTP 409: Konflikt" in
 // the body's size with the status bold, then the message. Ours adds the retry tag from the app's
-// registry. The 2442 codes are written as one piece of HTML per group (the same markup H3, P, B and C
+// registry. The 2443 codes are written as one piece of HTML per group (the same markup H3, P, B and C
 // draw), which the browser reads in one go: drawn by React one element at a time they held the page's
 // first paint back by seconds on a phone.
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -2543,7 +2544,7 @@ const Entries = memo(function Entries({ entries }: { entries: Entry[] }) {
 })
 
 // The list comes in slices: the first with the page, then one more each frame, so a phone paints the
-// top of the page at once instead of laying out all 2442 codes first (theirs streams in as HTML). The
+// top of the page at once instead of laying out all 2443 codes first (theirs streams in as HTML). The
 // whole list at once where a place in it must be found: an address that names a code (every error's
 // docs_url does), a reload or Back that returns to a place in the list, a click on a group.
 const SLICE = 60

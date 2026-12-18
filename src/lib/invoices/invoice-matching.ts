@@ -159,6 +159,30 @@ export function customerNameMatches(
 }
 
 /**
+ * An invoice word, then the number as a person writes it in a transfer or a
+ * Swish message: "Faktura 012", "Fakt nr 12", "Fakturanr: 7", "Invoice #12".
+ */
+const INVOICE_WORD_THEN_NUMBER = /(?:^|[^\p{L}\d])(?:fakturanummer|fakturanr|faktura|fakt|invoice|inv)\.?\s*(?:nr\.?|no\.?|#)?\s*:?\s*(\d+)(?!\d)/giu
+
+/**
+ * Whether free bank text names this invoice by a number too short for the
+ * reference hunt (under MIN_REFERENCE_KEY_DIGITS digits): only right after an
+ * invoice word, leading zeros aside. The caller also asks for the customer's
+ * name, which is what makes three digits enough.
+ */
+export function shortInvoiceNumberNamed(invoiceNumber: string | null | undefined, haystacks: readonly string[]): boolean {
+  const own = (invoiceNumber ?? '').trim()
+  if (!/^\d{1,3}$/.test(own)) return false
+  const wanted = own.replace(/^0+(?=\d)/, '')
+  return haystacks.some((text) => {
+    for (const m of text.matchAll(INVOICE_WORD_THEN_NUMBER)) {
+      if (m[1].replace(/^0+(?=\d)/, '') === wanted) return true
+    }
+    return false
+  })
+}
+
+/**
  * A Swedish mobile number standing in free text as a whole token: +46 7x,
  * 0046 7x or 07x, then eight more digits, single spaces or hyphens allowed
  * between digits; or the country code with no plus, 467 and eight digits
@@ -499,6 +523,21 @@ export function matchInvoiceCandidates(
       return needles.some((needle) => referenceHaystacks.some((text) => descriptionMentionsReference(text, needle)))
     })
     for (const invoice of mentioned) referenceInTextIds.add(invoice.id as string)
+    // A short invoice number ("Faktura 012", a new company's first hundred)
+    // is under the floor above, so a private customer who wrote it and paid a
+    // little more was offered nothing to match and the row was proposed as a
+    // new sale. Read only where no longer reference names an invoice, after
+    // an invoice word, and where the text names that invoice's customer too.
+    if (mentioned.length === 0) {
+      for (const invoice of filteredInvoices) {
+        if (
+          shortInvoiceNumberNamed(invoice.invoice_number, referenceHaystacks) &&
+          customerNameMatches(invoice.customer?.name, transaction.description ?? '', transaction.merchant_name ?? null)
+        ) {
+          referenceInTextIds.add(invoice.id as string)
+        }
+      }
+    }
   }
   const inTextMatch = (invoice: MatchableInvoice): InvoiceMatch => ({
     invoice,

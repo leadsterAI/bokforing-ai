@@ -8,6 +8,7 @@ import {
   loadInvoiceMatchPool,
   matchInvoiceCandidates,
   offeredInvoiceMatch,
+  shortInvoiceNumberNamed,
 } from '../invoice-matching'
 import { generateLengthDigitOcrReference, generateOcrReference } from '@/lib/bankgiro/luhn'
 import type { Transaction, Invoice, Customer } from '@/types'
@@ -1074,5 +1075,36 @@ describe('matchInvoiceCandidates: currency normalization', () => {
     expect(result.matches).toHaveLength(1)
     expect(result.matches[0].confidence).toBe(0.80)
     expect(result.unconvertedFxCount).toBe(0)
+  })
+})
+
+// A new company's first invoices have short numbers: "Eva Lindqvist: Faktura
+// 012" paying 1 900 kr for a 1 875 kr invoice matched nothing (three digits
+// are under the reference floor, 25 kr is past the 1 % band) and the row was
+// proposed as a new sale with moms.
+describe('a short invoice number named with its customer', () => {
+  const eva = makeCustomer({ id: 'cust-eva', name: 'Eva Lindqvist' })
+  const invoice012 = makeInvoice({ id: 'inv-012', invoice_number: '012', total: 1875, remaining_amount: 1875, status: 'sent', customer_id: 'cust-eva', customer: eva } as Partial<Invoice>)
+  const other012 = makeInvoice({ id: 'inv-x', invoice_number: '012', total: 1875, remaining_amount: 1875, status: 'sent', customer_id: 'cust-x', customer: makeCustomer({ id: 'cust-x', name: 'Nordljus Media AB' }) } as Partial<Invoice>)
+
+  it('reads the number only after an invoice word, leading zeros aside', () => {
+    expect(shortInvoiceNumberNamed('012', ['Eva Lindqvist: Faktura 012'])).toBe(true)
+    expect(shortInvoiceNumberNamed('012', ['Swish Eva fakt nr 12'])).toBe(true)
+    expect(shortInvoiceNumberNamed('012', ['Inbetalning 2026-12-12'])).toBe(false)
+    expect(shortInvoiceNumberNamed('012', ['Kortköp 012'])).toBe(false)
+    expect(shortInvoiceNumberNamed('012', ['Faktura 0123'])).toBe(false)
+    expect(shortInvoiceNumberNamed('1011', ['Faktura 1011'])).toBe(false)
+  })
+
+  it("offers the customer's invoice for an overpayment that names it", () => {
+    const tx = makeTransaction({ amount: 1900, description: 'Eva Lindqvist: Faktura 012', merchant_name: null, reference: null })
+    const { matches } = matchInvoiceCandidates(tx, { invoices: [invoice012, other012] })
+    expect(matches.map((m) => m.invoice.id)).toEqual(['inv-012'])
+    expect(matches[0].namedInText).toBe(true)
+  })
+
+  it('offers nothing when the text does not name the customer', () => {
+    const tx = makeTransaction({ amount: 1900, description: 'Faktura 012', merchant_name: null, reference: null })
+    expect(matchInvoiceCandidates(tx, { invoices: [invoice012] }).matches).toEqual([])
   })
 })

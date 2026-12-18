@@ -7428,7 +7428,7 @@
     "customer_overpayment_account_2420": "2420 Förskott från kunder",
     "customer_overpayment_hint_2420": "A debt to the customer, paid back or deducted from a later invoice.",
     "customer_overpayment_choose_first": "Choose an account for the excess to see the booking.",
-    "payment_fee_title": "The payout is {amount} less than the invoice",
+    "payment_fee_title": "The payment is {amount} less than the invoice",
     "payment_fee_description": "Did the customer pay the whole invoice through a payment provider (for example Stripe, PayPal, Klarna or SumUp) that took its fee from the payout? Then the invoice is booked as paid in full, revenue and VAT on the full amount and the fee as a cost on account 6570 without VAT.",
     "payment_fee_required_note": "Under the cash method an unbooked invoice is booked for its whole amount at once, so a partial payment cannot be booked here.",
     "payment_fee_choose": "The difference",

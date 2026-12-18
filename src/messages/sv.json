@@ -7428,7 +7428,7 @@
     "customer_overpayment_account_2420": "2420 Förskott från kunder",
     "customer_overpayment_hint_2420": "En skuld till kunden, som betalas tillbaka eller dras av på en senare faktura.",
     "customer_overpayment_choose_first": "Välj konto för överskottet så visas bokföringen.",
-    "payment_fee_title": "Utbetalningen är {amount} lägre än fakturan",
+    "payment_fee_title": "Inbetalningen är {amount} lägre än fakturan",
     "payment_fee_description": "Betalade kunden hela fakturan via en betaltjänst (till exempel Stripe, PayPal, Klarna eller SumUp) som drog sin avgift från utbetalningen? Då bokförs fakturan som betald i sin helhet, intäkt och moms på hela beloppet och avgiften som kostnad på konto 6570 utan moms.",
     "payment_fee_required_note": "Under kontantmetoden bokförs en obokförd faktura med hela beloppet på en gång, så en delbetalning kan inte bokföras här.",
     "payment_fee_choose": "Mellanskillnaden",

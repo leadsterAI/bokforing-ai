@@ -14335,6 +14335,10 @@
   },
   "accounts_v2": {
     "add_bank_desc": "Transaktioner hämtas varje natt via PSD2. Läser bara, flyttar aldrig pengar.",
+    "add_bank_closed": "Bankkopplingen finns inte här än. Till dess läser du in kontoutdraget som fil.",
+    "add_skattekonto_closed": "Kopplingen till Skatteverket finns inte här än. Till dess läser du in skattekontots kontoutdrag som fil.",
+    "add_stripe_closed": "Kopplingen till Stripe finns inte här än. Till dess bokför du utbetalningarna från bankraderna.",
+    "add_zettle_closed": "Kopplingen till Zettle finns inte här än. Till dess bokför du utbetalningarna från bankraderna.",
     "add_skattekonto_desc": "Händelser och saldo från Skatteverket.",
     "add_stripe_desc": "Utbetalningar och avgifter från Stripe.",
     "add_shopify_desc": "Ordrar och utbetalningar från din Shopify-butik.",

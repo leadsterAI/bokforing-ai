@@ -14335,6 +14335,10 @@
   },
   "accounts_v2": {
     "add_bank_desc": "Transactions arrive every night through PSD2. Read only, never moves money.",
+    "add_bank_closed": "The bank connection is not here yet. Until then, read in the account statement as a file.",
+    "add_skattekonto_closed": "The Skatteverket connection is not here yet. Until then, read in the tax account statement as a file.",
+    "add_stripe_closed": "The Stripe connection is not here yet. Until then, book the payouts from the bank rows.",
+    "add_zettle_closed": "The Zettle connection is not here yet. Until then, book the payouts from the bank rows.",
     "add_skattekonto_desc": "Events and balance from Skatteverket.",
     "add_stripe_desc": "Payouts and fees from Stripe.",
     "add_shopify_desc": "Orders and payouts from your Shopify store.",

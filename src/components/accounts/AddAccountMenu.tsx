@@ -9,6 +9,8 @@ import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import { useFeedConnector } from '@/lib/hooks/use-feed-connector'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import type { LaunchAvailability } from '@/lib/launch/types'
 import AddCardAccountDialog from './AddCardAccountDialog'
 import AddCurrencyAccountDialog from './AddCurrencyAccountDialog'
 
@@ -33,6 +35,21 @@ const SOURCES: ReadonlyArray<{ key: string; href: string; logo: string | null; e
   { key: 'nyehandel', href: '/import?mode=nyehandel', logo: '/logos/nyehandel.png', extension: 'nyehandel' },
   { key: 'zettle', href: '/import?mode=zettle', logo: '/logos/zettle.svg', extension: 'zettle' },
 ]
+
+/**
+ * A source this installation cannot connect (lib/launch): its row says so,
+ * with the way that works meanwhile, instead of promising a nightly PSD2 read
+ * or Skatteverket's saldo. The row still leads to its page, which says the
+ * same and offers the file.
+ */
+function closedNote(key: string, launch: LaunchAvailability | null): 'bank' | 'skattekonto' | 'stripe' | 'zettle' | null {
+  if (!launch) return null
+  if (key === 'bank' && !launch.bank) return 'bank'
+  if (key === 'skattekonto' && !launch.skatteverket) return 'skattekonto'
+  if (key === 'stripe' && !launch.stripe) return 'stripe'
+  if (key === 'zettle' && !launch.zettle) return 'zettle'
+  return null
+}
 
 // The enabled set is fixed at build time, so filtering once is enough.
 const LISTED_SOURCES = SOURCES.filter((s) => !s.extension || ENABLED_EXTENSION_IDS.has(s.extension))
@@ -59,6 +76,7 @@ function IconTile({ children }: { children: React.ReactNode }) {
 
 export default function AddAccountMenu() {
   const t = useTranslations('accounts_v2')
+  const launch = useLaunchAvailability()
   const [open, setOpen] = useState(false)
   const [cardOpen, setCardOpen] = useState(false)
   const [currencyOpen, setCurrencyOpen] = useState(false)
@@ -91,7 +109,13 @@ export default function AddAccountMenu() {
                         <BuildingLibraryIcon className="h-4 w-4" />
                       </IconTile>
                     )}
-                    <RowText title={t(`add_${s.key}`)} description={t(`add_${s.key}_desc`)} />
+                    <RowText
+                      title={t(`add_${s.key}`)}
+                      description={(() => {
+                        const closed = closedNote(s.key, launch)
+                        return closed ? t(`add_${closed}_closed`) : t(`add_${s.key}_desc`)
+                      })()}
+                    />
                   </Link>
                 </li>
                 {/* Right after the bank: a card is the other account a company pays from. */}

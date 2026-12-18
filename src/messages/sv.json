@@ -15973,6 +15973,7 @@
     "benefits_annual_market_value": "Årligt marknadsvärde (SEK)",
     "benefits_annual_market_value_placeholder": "t.ex. 8 400 (700 kr/mån)",
     "benefits_bike_hint": "Skatteverkets schablon: första 3 000 kr/år är skattefri. Resterande beskattas månadsvis.",
+    "benefits_car_hint": "Värdet beror på bilens nybilspris och modell. Räkna fram det per månad med Skatteverkets beräkningstjänst för bilförmån.",
     "benefits_monthly_value_preview": "Månatligt förmånsvärde:",
     "benefits_monthly_value": "Månatligt förmånsvärde (SEK)",
     "benefits_valid_from": "Gäller från",

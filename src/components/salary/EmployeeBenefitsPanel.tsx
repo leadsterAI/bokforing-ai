@@ -288,6 +288,8 @@ export function EmployeeBenefitsPanel({ employeeId, canWrite }: { employeeId: st
                   onChange={e => setMonthlyValue(e.target.value)}
                   className="max-w-xs"
                 />
+                {/* Where the figure comes from (walk 62: the bike names its rule, the car named none). */}
+                {type === 'car' && <p className="text-xs text-muted-foreground">{t('benefits_car_hint')}</p>}
               </div>
             )}
 

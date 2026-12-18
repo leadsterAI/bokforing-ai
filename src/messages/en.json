@@ -15973,6 +15973,7 @@
     "benefits_annual_market_value": "Annual market value (SEK)",
     "benefits_annual_market_value_placeholder": "e.g. 8 400 (700 kr/month)",
     "benefits_bike_hint": "Skatteverket's standard rule: the first 3 000 kr/year is tax-free. The remainder is taxed monthly.",
+    "benefits_car_hint": "The value depends on the car\u2019s new price and model. Work it out per month with Skatteverket\u2019s car benefit calculator.",
     "benefits_monthly_value_preview": "Monthly benefit value:",
     "benefits_monthly_value": "Monthly benefit value (SEK)",
     "benefits_valid_from": "Valid from",

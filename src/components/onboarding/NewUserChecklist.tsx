@@ -475,7 +475,9 @@ export default function NewUserChecklist({
               disabled={saving !== null}
               onClick={() => void goBank()}
             >
-              {t('step_bank_action')}
+              {/* Where the bank cannot be connected here the press opens the
+                  statement file import (goBank), so the button says that. */}
+              {hasBanking && bankOpen ? t('step_bank_action') : t('step_bank_action_file')}
             </Button>
           )}
           // The three banks companies here connect most, as step 1 shows three systems.

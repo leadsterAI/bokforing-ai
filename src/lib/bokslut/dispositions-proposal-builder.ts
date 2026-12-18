@@ -35,7 +35,7 @@ import type {
   DispositionsProposal,
   ProposedDisposition,
 } from './types'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatKronor } from '@/lib/utils'
 import { roundOre, sumOre } from '@/lib/money'
 import type { EntityType } from '@/types'
 import { generateINK2Declaration } from '@/lib/reports/ink2/ink2-engine'
@@ -708,7 +708,7 @@ export async function buildDispositionsProposal(
   if (deferred?.proposal) proposals.push(deferred.proposal)
   if (deferred?.snapshot.needsInputs) {
     warnings.push(
-      `Bokföringen har uppskjuten skatt (netto ${deferred.snapshot.opening} kr på 2240 och 1370) men inget underlag för uppskjuten skatt är sparat för året. Ingen uppskjuten skatt föreslås förrän underlaget är sparat, så att saldot inte återförs mot 8940 av misstag (K3 kap. 29).`,
+      `Bokföringen har uppskjuten skatt (netto ${formatKronor(deferred.snapshot.opening)} på 2240 och 1370) men inget underlag för uppskjuten skatt är sparat för året. Ingen uppskjuten skatt föreslås förrän underlaget är sparat, så att saldot inte återförs mot 8940 av misstag (K3 kap. 29).`,
     )
   }
   if (deferred && deferred.snapshot.withoutTaxPlan.length > 0) {

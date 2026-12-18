@@ -45,7 +45,7 @@ describe('withConfirmedNeSida2: the declaration both SRU doors file', () => {
     const result = await withConfirmedNeSida2({} as never, 'co', 'fp', declaration)
     expect(result.sida2Confirmed).toEqual([{ ruta: 'R43', amount: 25_000 }])
     expect(result.warnings[0]).toBe('befintlig')
-    expect(result.warnings.at(-1)).toContain('R34 bekräftades med 19000 kr men är nu 20000 kr')
+    expect(result.warnings.at(-1)).toContain('R34 bekräftades med 19\u00a0000\u00a0kr men är nu 20\u00a0000\u00a0kr')
   })
 
   it('files nothing from figures or answers carried from last year, nor without confirmations', async () => {

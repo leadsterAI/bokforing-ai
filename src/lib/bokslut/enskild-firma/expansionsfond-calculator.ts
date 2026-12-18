@@ -1,5 +1,6 @@
 import { truncateToWholeKronor, wholeKronaPercentage } from '@/lib/money'
 import type { EfDeclarationItem } from './types'
+import { formatKronor } from '@/lib/utils'
 
 /** Expansionsfondsskatt 20.6 % (samma som bolagsskatten). */
 export const EXPANSIONSFOND_TAX_RATE = 0.206
@@ -84,7 +85,7 @@ export function calculateExpansionsfondChange(input: ExpansionsfondInput): Expan
     const asked = desiredChange < 0 ? Math.min(-desiredChange, existingBalance) : 0
     actualChange = -Math.max(mandatoryMinskning, asked)
     warnings.push(
-      `Expansionsfonden (${existingBalance} kr) är större än 125,94 % av kapitalunderlaget (${maxTotalBalance} kr). ${mandatoryMinskning} kr måste återföras i år.`,
+      `Expansionsfonden (${formatKronor(existingBalance)}) är större än 125,94 % av kapitalunderlaget (${formatKronor(maxTotalBalance ?? 0)}). ${formatKronor(mandatoryMinskning)} måste återföras i år.`,
     )
   } else if (desiredChange > 0) {
     const roomUnderCap = Math.max(0, (maxTotalBalance ?? 0) - existingBalance)
@@ -93,14 +94,14 @@ export function calculateExpansionsfondChange(input: ExpansionsfondInput): Expan
     if (actualChange < desiredChange) {
       warnings.push(
         roomUnderResult < roomUnderCap
-          ? `Ökningen får vara högst överskottet före ökning av expansionsfond (R35, ${roomUnderResult} kr). Begärt belopp (${desiredChange} kr) begränsades till ${actualChange} kr.`
-          : `Begärt belopp (${desiredChange} kr) översteg taket på 125,94 % av kapitalunderlaget. Avsättningen begränsades till ${actualChange} kr.`,
+          ? `Ökningen får vara högst överskottet före ökning av expansionsfond (R35, ${formatKronor(roomUnderResult)}). Begärt belopp (${formatKronor(desiredChange)}) begränsades till ${formatKronor(actualChange)}.`
+          : `Begärt belopp (${formatKronor(desiredChange)}) översteg taket på 125,94 % av kapitalunderlaget. Avsättningen begränsades till ${formatKronor(actualChange)}.`,
       )
     }
   } else {
     actualChange = -Math.min(-desiredChange, existingBalance)
     if (-actualChange < -desiredChange) {
-      warnings.push(`Återföringen begränsades till befintligt saldo (${existingBalance} kr).`)
+      warnings.push(`Återföringen begränsades till befintligt saldo (${formatKronor(existingBalance)}).`)
     }
   }
 
@@ -131,8 +132,8 @@ export function calculateExpansionsfondChange(input: ExpansionsfondInput): Expan
       kind: isIncrease ? 'expansionsfond_avsattning' : 'expansionsfond_ateforing',
       label: isIncrease ? 'Expansionsfond: ökning' : 'Expansionsfond: minskning',
       description: isIncrease
-        ? `Ökning ${amount} kr i NE R36, förs även till Inkomstdeklaration 1 punkt 12.1. Expansionsfondsskatt 20,6 % (${Math.abs(taxOnChange)} kr) betalas i år.`
-        : `Minskning ${amount} kr i NE R37, förs även till Inkomstdeklaration 1 punkt 12.2. Tidigare betald expansionsfondsskatt (${Math.abs(taxOnChange)} kr) tillgodoräknas.`,
+        ? `Ökning ${formatKronor(amount)} i NE R36, förs även till Inkomstdeklaration 1 punkt 12.1. Expansionsfondsskatt 20,6 % (${formatKronor(Math.abs(taxOnChange))}) betalas i år.`
+        : `Minskning ${formatKronor(amount)} i NE R37, förs även till Inkomstdeklaration 1 punkt 12.2. Tidigare betald expansionsfondsskatt (${formatKronor(Math.abs(taxOnChange))}) tillgodoräknas.`,
       amount,
       ne_ruta: isIncrease ? 'R36' : 'R37',
       computation: computation as unknown as Record<string, unknown>,

@@ -4311,6 +4311,7 @@
     "step_bank_description": "Fetch transactions automatically, or import a bank statement.",
     "step_bank_sweep_note": "{matched, plural, one {# matched against the import} other {# matched against the import}}, {toReview, plural, one {# to review} other {# to review}}",
     "step_bank_action": "Connect the bank",
+    "step_bank_action_file": "Import a statement",
     "dismiss": "Hide",
     "step_skv_title": "Connect Skatteverket",
     "step_skv_description": "See the tax account and file VAT and employer declarations right from here. Connects with BankID in a couple of minutes.",

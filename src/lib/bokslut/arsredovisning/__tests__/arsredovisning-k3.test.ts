@@ -3861,7 +3861,7 @@ describe('buildArsredovisningData: comparison year never closed in the books (cr
       data.resultatrakning.find((r) => r.semantic_key === 'income_statement_result'),
     ).toMatchObject({ current: 120_000, previous: 40_000 })
     expect(data.warnings.filter((w) => w.includes('ämförelse'))).toEqual([
-      'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40000 kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.',
+      'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40\u00a0000\u00a0kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.',
     ])
     // The current year is as booked: nothing to demand, nothing derived.
     expect(data.balansrakning.total_assets).toBe(380_000)

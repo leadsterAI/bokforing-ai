@@ -7,6 +7,7 @@ import {
   bolagsskattOn,
   taxableResultInWholeTens,
 } from '@/lib/reports/ink2/corporate-tax'
+import { formatKronor } from '@/lib/utils'
 
 // Re-exported so existing importers (deferred tax, K3 transition) keep their path.
 export { BOLAGSSKATT_RATE }
@@ -165,7 +166,7 @@ export function calculateBolagsskatt(input: BolagsskattInput): ProposedDispositi
         account_number: '8910',
         debit_amount: taxAmount,
         credit_amount: 0,
-        line_description: `Bolagsskatt 20,6 % på ${taxableResultClamped} kr`,
+        line_description: `Bolagsskatt 20,6 % på ${formatKronor(taxableResultClamped)}`,
       },
       {
         account_number: '2512',

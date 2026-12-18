@@ -16,6 +16,7 @@
 
 import type { ConceptAmount, ConceptAmounts } from './types'
 import { roundWhole } from './whole-kronor'
+import { formatKronor } from '@/lib/utils'
 import type { EntityType } from '@/types'
 import { equalOre, isZeroOre, roundOre, sumOre } from '@/lib/money'
 import { isEntityType, supportsMemberCapital } from '@/lib/company/entity-type'
@@ -946,12 +947,12 @@ function unclosedYearNotice(derivation: UnclosedYearDerivation, account: string)
   const parts: string[] = []
   if (!isZeroOre(derivation.result)) {
     parts.push(
-      `Jämförelseåret avslutades aldrig i bokföringen: årets resultat (${roundWhole(derivation.result)} kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen.`,
+      `Jämförelseåret avslutades aldrig i bokföringen: årets resultat (${formatKronor(roundWhole(derivation.result))}) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen.`,
     )
   }
   if (!isZeroOre(derivation.carriedIn)) {
     parts.push(
-      `Saldot på konto ${account} (${roundWhole(derivation.carriedIn)} kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat.`,
+      `Saldot på konto ${account} (${formatKronor(roundWhole(derivation.carriedIn))}) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat.`,
     )
   }
   parts.push('Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.')
@@ -1176,7 +1177,7 @@ export function mapTrialBalancesToK2(
   }
   for (const u of unmappedAccounts) {
     warnings.push(
-      `Konto ${u.account} (${u.name}) med saldo ${u.balance} kr täcks inte av K2-mappningen: beloppet saknas i årsredovisningen.`,
+      `Konto ${u.account} (${u.name}) med saldo ${formatKronor(u.balance)} täcks inte av K2-mappningen: beloppet saknas i årsredovisningen.`,
     )
   }
 
@@ -1227,12 +1228,12 @@ export function mapTrialBalancesToK2(
   const brResult = br['AretsResultatEgetKapital'] ?? ZERO
   if (totals.aretsResultat.current !== brResult.current) {
     warnings.push(
-      `Årets resultat enligt resultaträkningen (${totals.aretsResultat.current} kr) stämmer inte med konto 2099 (${brResult.current} kr). Kontrollera att bokslutet är genomfört (resultatdisposition bokad).`,
+      `Årets resultat enligt resultaträkningen (${formatKronor(totals.aretsResultat.current)}) stämmer inte med konto 2099 (${formatKronor(brResult.current)}). Kontrollera att bokslutet är genomfört (resultatdisposition bokad).`,
     )
   }
   if (totals.tillgangar.current !== totals.egetKapitalSkulder.current) {
     warnings.push(
-      `Balansräkningen balanserar inte: Summa tillgångar ${totals.tillgangar.current} kr ≠ Summa eget kapital och skulder ${totals.egetKapitalSkulder.current} kr (kontrollera-kod 3005).`,
+      `Balansräkningen balanserar inte: Summa tillgångar ${formatKronor(totals.tillgangar.current)} ≠ Summa eget kapital och skulder ${formatKronor(totals.egetKapitalSkulder.current)} (kontrollera-kod 3005).`,
     )
   }
 
@@ -1248,12 +1249,12 @@ export function mapTrialBalancesToK2(
   if (previous && statedPrevious.length === 0) {
     if (totals.aretsResultat.previous !== brResult.previous) {
       warnings.push(
-        `Jämförelseårets resultat enligt resultaträkningen (${totals.aretsResultat.previous ?? 0} kr) stämmer inte med konto ${resultAccount} (${brResult.previous ?? 0} kr), och skillnaden kan inte förklaras av ett år som aldrig avslutades. Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning.`,
+        `Jämförelseårets resultat enligt resultaträkningen (${formatKronor(totals.aretsResultat.previous ?? 0)}) stämmer inte med konto ${resultAccount} (${formatKronor(brResult.previous ?? 0)}), och skillnaden kan inte förklaras av ett år som aldrig avslutades. Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning.`,
       )
     }
     if (totals.tillgangar.previous !== totals.egetKapitalSkulder.previous) {
       warnings.push(
-        `Jämförelseårets balansräkning balanserar inte: Summa tillgångar ${totals.tillgangar.previous ?? 0} kr ≠ Summa eget kapital och skulder ${totals.egetKapitalSkulder.previous ?? 0} kr. Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning.`,
+        `Jämförelseårets balansräkning balanserar inte: Summa tillgångar ${formatKronor(totals.tillgangar.previous ?? 0)} ≠ Summa eget kapital och skulder ${formatKronor(totals.egetKapitalSkulder.previous ?? 0)}. Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning.`,
       )
     }
   }

@@ -307,8 +307,8 @@ export async function buildDevelopmentFundProposal(
       kind: 'fond_for_utvecklingsutgifter',
       label: 'Fond för utvecklingsutgifter',
       description:
-        `Till fonden ${figures.toFund} kr (årets aktiverade egna utvecklingsutgifter ${figures.capitalised} kr), ` +
-        `från fonden ${figures.fromFund} kr (årets avskrivningar, nedskrivningar och avyttringar av eget utvecklingsarbete, ÅRL 4 kap. 8 §), mot balanserat resultat.`,
+        `Till fonden ${kr(figures.toFund)} (årets aktiverade egna utvecklingsutgifter ${kr(figures.capitalised)}), ` +
+        `från fonden ${kr(figures.fromFund)} (årets avskrivningar, nedskrivningar och avyttringar av eget utvecklingsarbete, ÅRL 4 kap. 8 §), mot balanserat resultat.`,
       amount: Math.abs(change),
       signedAmount: change,
       lines,

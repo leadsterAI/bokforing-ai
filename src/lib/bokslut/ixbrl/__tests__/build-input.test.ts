@@ -169,7 +169,7 @@ function fact(xhtml: string, name: string, contextRef: string): string[] {
 describe('buildIxbrlInput: comparison year never closed in the books (crm#1080)', () => {
   const NEVER_CLOSED = { full: PREVIOUS.preClosing, preClosing: PREVIOUS.preClosing }
   const NOTICE =
-    'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40000 kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.'
+    'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40\u00a0000\u00a0kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.'
 
   it('builds the same statements and equity roll-forward as for the year closed in the books', async () => {
     const derived = await build(NEVER_CLOSED)

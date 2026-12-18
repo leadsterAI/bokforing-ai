@@ -129,7 +129,7 @@ describe('mapTrialBalancesToK2: ekonomisk förening comparison year never closed
     expect(res.totals.tillgangar.previous).toBe(300_000)
     expect(res.totals.egetKapitalSkulder.previous).toBe(300_000)
     expect(res.warnings).toEqual([
-      'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (20000 kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.',
+      'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (20\u00a0000\u00a0kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen. Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.',
     ])
   })
 
@@ -147,7 +147,7 @@ describe('mapTrialBalancesToK2: ekonomisk förening comparison year never closed
     expect(res.totals.egetKapitalSkulder.previous).toBe(300_000)
     expect(res.warnings).toHaveLength(1)
     expect(res.warnings[0]).toContain(
-      'Saldot på konto 2099 (10000 kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat.',
+      'Saldot på konto 2099 (10\u00a0000\u00a0kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat.',
     )
   })
 })

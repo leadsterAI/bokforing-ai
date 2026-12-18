@@ -5,6 +5,7 @@ import { NE_SIDA2_RUTOR, type NeSida2Ruta } from '@/lib/reports/ne-bilaga/sida2-
 import { computeEfDeclarationPreview, type EfDeclarationPreviewInput } from './ef-declaration-preview'
 import { loadNeDeclarationInputs, type NeDeclarationInputs } from './declaration-inputs'
 import type { EfNeRutor } from './types'
+import { formatKronor } from '@/lib/utils'
 
 /**
  * The NE-bilaga sida 2 figures after R29 that go into the SRU file: those the
@@ -92,7 +93,7 @@ export async function withConfirmedNeSida2(
       ...sida1.warnings,
       ...moved.map(
         (field) =>
-          `NE-bilaga ${field.ruta} bekräftades med ${field.confirmed} kr men är nu ${field.now} kr. SRU-filen tar inte med den förrän du bekräftar den igen i bokslutets deklarationssteg.`,
+          `NE-bilaga ${field.ruta} bekräftades med ${formatKronor(field.confirmed)} men är nu ${formatKronor(field.now)}. SRU-filen tar inte med den förrän du bekräftar den igen i bokslutets deklarationssteg.`,
       ),
     ],
   }

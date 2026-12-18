@@ -509,7 +509,7 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
   }
   const CHECK = 'Stäm av jämförelsetalen mot föregående års fastställda årsredovisning.'
   const DERIVED =
-    'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40000 kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen.'
+    'Jämförelseåret avslutades aldrig i bokföringen: årets resultat (40\u00a0000\u00a0kr) står kvar på resultatkontona. Årets resultat i jämförelseårets balansräkning är därför hämtat från resultaträkningen.'
   const NOT_EXPLAINED =
     'och skillnaden kan inte förklaras av ett år som aldrig avslutades. Jämförelsetalen visas som de är bokförda: stäm av dem mot föregående års fastställda årsredovisning.'
   const AS_BOOKED =
@@ -603,7 +603,7 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.egetKapitalSkulder.previous).toBe(253_000)
     expect(figures(res)).toEqual(figures(closed))
     expect(res.warnings).toEqual([
-      `${DERIVED} Saldot på konto 2099 (15000 kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat. ${CHECK}`,
+      `${DERIVED} Saldot på konto 2099 (15\u00a0000\u00a0kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat. ${CHECK}`,
     ])
   })
 
@@ -621,8 +621,8 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.tillgangar.previous).toBe(253_000)
     expect(res.totals.egetKapitalSkulder.previous).toBe(213_000)
     expect(res.warnings).toEqual([
-      `Jämförelseårets resultat enligt resultaträkningen (40000 kr) stämmer inte med konto 2099 (15000 kr), ${NOT_EXPLAINED}`,
-      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 253000 kr ≠ Summa eget kapital och skulder 213000 kr. ${AS_BOOKED}`,
+      `Jämförelseårets resultat enligt resultaträkningen (40\u00a0000\u00a0kr) stämmer inte med konto 2099 (15\u00a0000\u00a0kr), ${NOT_EXPLAINED}`,
+      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 253\u00a0000\u00a0kr ≠ Summa eget kapital och skulder 213\u00a0000\u00a0kr. ${AS_BOOKED}`,
     ])
   })
 
@@ -642,7 +642,7 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.egetKapitalSkulder.previous).toBe(253_000)
     expect(res.warnings).toEqual([
       NOTE_8999,
-      `Jämförelseårets resultat enligt resultaträkningen (40000 kr) stämmer inte med konto 2099 (0 kr), ${NOT_EXPLAINED}`,
+      `Jämförelseårets resultat enligt resultaträkningen (40\u00a0000\u00a0kr) stämmer inte med konto 2099 (0\u00a0kr), ${NOT_EXPLAINED}`,
     ])
   })
 
@@ -652,8 +652,8 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.tillgangar).toEqual({ current: 253_000, previous: null })
     expect(res.totals.egetKapitalSkulder).toEqual({ current: 213_000, previous: null })
     expect(res.warnings).toEqual([
-      'Årets resultat enligt resultaträkningen (40000 kr) stämmer inte med konto 2099 (0 kr). Kontrollera att bokslutet är genomfört (resultatdisposition bokad).',
-      'Balansräkningen balanserar inte: Summa tillgångar 253000 kr ≠ Summa eget kapital och skulder 213000 kr (kontrollera-kod 3005).',
+      'Årets resultat enligt resultaträkningen (40\u00a0000\u00a0kr) stämmer inte med konto 2099 (0\u00a0kr). Kontrollera att bokslutet är genomfört (resultatdisposition bokad).',
+      'Balansräkningen balanserar inte: Summa tillgångar 253\u00a0000\u00a0kr ≠ Summa eget kapital och skulder 213\u00a0000\u00a0kr (kontrollera-kod 3005).',
     ])
   })
 
@@ -691,7 +691,7 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
       expect(res.totals.tillgangar.previous).toBe(100_000)
       expect(res.totals.egetKapitalSkulder.previous).toBe(100_000)
       expect(res.warnings).toEqual([
-        `Saldot på konto 2099 (30000 kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat. ${CHECK}`,
+        `Saldot på konto 2099 (30\u00a0000\u00a0kr) fanns redan vid jämförelseårets ingång och visas som Balanserat resultat. ${CHECK}`,
       ])
     })
   })
@@ -705,8 +705,8 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.tillgangar.previous).toBe(254_000)
     expect(res.totals.egetKapitalSkulder.previous).toBe(213_000)
     expect(res.warnings).toEqual([
-      `Jämförelseårets resultat enligt resultaträkningen (40000 kr) stämmer inte med konto 2099 (0 kr), ${NOT_EXPLAINED}`,
-      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 254000 kr ≠ Summa eget kapital och skulder 213000 kr. ${AS_BOOKED}`,
+      `Jämförelseårets resultat enligt resultaträkningen (40\u00a0000\u00a0kr) stämmer inte med konto 2099 (0\u00a0kr), ${NOT_EXPLAINED}`,
+      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 254\u00a0000\u00a0kr ≠ Summa eget kapital och skulder 213\u00a0000\u00a0kr. ${AS_BOOKED}`,
     ])
   })
 
@@ -724,8 +724,8 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.egetKapitalSkulder.previous).toBe(243_000)
     expect(res.warnings).toEqual([
       NOTE_8999,
-      `Jämförelseårets resultat enligt resultaträkningen (40000 kr) stämmer inte med konto 2099 (30000 kr), ${NOT_EXPLAINED}`,
-      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 253000 kr ≠ Summa eget kapital och skulder 243000 kr. ${AS_BOOKED}`,
+      `Jämförelseårets resultat enligt resultaträkningen (40\u00a0000\u00a0kr) stämmer inte med konto 2099 (30\u00a0000\u00a0kr), ${NOT_EXPLAINED}`,
+      `Jämförelseårets balansräkning balanserar inte: Summa tillgångar 253\u00a0000\u00a0kr ≠ Summa eget kapital och skulder 243\u00a0000\u00a0kr. ${AS_BOOKED}`,
     ])
   })
 
@@ -751,7 +751,7 @@ describe('mapTrialBalancesToK2: comparison year and its closing entry (crm#1080)
     expect(res.totals.aretsResultat.previous).toBe(501)
     expect(res.totals.tillgangar.previous).toBe(1_001)
     expect(res.totals.egetKapitalSkulder.previous).toBe(1_001)
-    expect(res.warnings).toEqual([`${DERIVED.replace('40000', '501')} ${CHECK}`])
+    expect(res.warnings).toEqual([`${DERIVED.replace('40\u00a0000', '501')} ${CHECK}`])
   })
 
   it('derives the current year when the caller says it has no closing entry yet, and names it instead of warning', () => {

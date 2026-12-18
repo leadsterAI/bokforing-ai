@@ -4311,6 +4311,7 @@
     "step_bank_description": "Hämta transaktioner automatiskt, eller importera ett kontoutdrag.",
     "step_bank_sweep_note": "{matched, plural, one {# matchad mot importen} other {# matchade mot importen}}, {toReview, plural, one {# att granska} other {# att granska}}",
     "step_bank_action": "Koppla banken",
+    "step_bank_action_file": "Läs in kontoutdrag",
     "dismiss": "Dölj",
     "step_skv_title": "Anslut Skatteverket",
     "step_skv_description": "Se skattekontot och lämna moms- och arbetsgivardeklarationer direkt härifrån. Ansluts med BankID på ett par minuter.",

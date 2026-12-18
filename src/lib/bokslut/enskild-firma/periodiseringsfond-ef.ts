@@ -1,5 +1,6 @@
 import { roundOre } from '@/lib/money'
 import type { EfDeclarationItem } from './types'
+import { formatKronor } from '@/lib/utils'
 
 /** EF får sätta av max 30 % av överskott (vs 25 % för AB). */
 export const PFOND_EF_RATE = 0.30
@@ -27,7 +28,7 @@ export function proposeEfPfondAvsattning(input: EfPfondAvsattningInput): EfDecla
   const warnings: string[] = []
   if (desired > max) {
     warnings.push(
-      `Begärt belopp (${desired} kr) översteg 30 %-taket. Avsättningen begränsades till ${max} kr.`,
+      `Begärt belopp (${formatKronor(desired)}) översteg 30 %-taket. Avsättningen begränsades till ${formatKronor(max)}.`,
     )
   }
 

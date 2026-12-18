@@ -41,6 +41,15 @@ vi.mock('@/lib/cash-accounts/service', async (importOriginal) => ({
   ensureManualCashAccount: (...args: unknown[]) => ensureCashAccountMock(...args),
 }))
 
+// Whether a verifikat typed before its row waits in the file's dates, and the
+// meeting of the arrived rows with it (lib/reconciliation/voucher-bank-link.ts).
+const vouchersWaitMock = vi.fn()
+const linkArrivedMock = vi.fn()
+vi.mock('@/lib/reconciliation/voucher-bank-link', () => ({
+  vouchersAwaitRows: (...args: unknown[]) => vouchersWaitMock(...args),
+  linkArrivedRowsToVouchers: (...args: unknown[]) => linkArrivedMock(...args),
+}))
+
 const sweepMock = vi.fn()
 vi.mock('@/lib/reconciliation/unattended-sweep', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/reconciliation/unattended-sweep')>()
@@ -101,6 +110,7 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
     ingestMock.mockResolvedValue(emptyIngestResult())
+    vouchersWaitMock.mockResolvedValue(false)
     sweepMock.mockResolvedValue(emptySweepResult())
     ensureCashAccountMock.mockResolvedValue('ca-1')
   })
@@ -165,6 +175,47 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
     // "undo this import" action can scope its bulk delete exactly.
     expect(ingestOptions.bankFileImportId).toBe('import-1')
     expect(sweepMock).not.toHaveBeenCalled()
+  })
+
+  it('holds rule bookings and lets the arrived rows meet a verifikat typed before them, without an SIE import (walk 58)', async () => {
+    vouchersWaitMock.mockResolvedValue(true)
+    linkArrivedMock.mockResolvedValue({ linkedTransactionIds: ['t-1'], suggestedTransactionIds: ['t-2'] })
+    enqueue({ data: { id: 'import-1' } }) // upsert
+    enqueue({ data: null }) // sie_imports overlap: none
+    enqueue({ data: [] }) // cash_accounts: no account chosen, so every bank account is asked for a mailed SIE file's verifikat; none
+    enqueue({ data: null }) // status update
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] }) // imported tx for event
+
+    const response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+
+    expect(status).toBe(200)
+    expect(vouchersWaitMock).toHaveBeenCalledWith(supabase, 'company-1', [undefined], { dateFrom: '2025-01-05', dateTo: '2025-03-10' }, expect.anything())
+    const ingestOptions = ingestMock.mock.calls[0][4] as Record<string, unknown>
+    expect(ingestOptions.skipAutoCategorization).toBe(true)
+    expect(linkArrivedMock).toHaveBeenCalledWith(supabase, 'company-1', 'user-1', {
+      transactionIds: ['t-1', 't-2'], dateFrom: '2025-01-05', dateTo: '2025-03-10',
+    }, expect.anything())
+    expect(sweepMock).not.toHaveBeenCalled()
+    expect(body.data).toMatchObject({ linked_to_vouchers: 1, voucher_suggestions: 1 })
+  })
+
+  it('counts on the result only the rows of this file that the SIE overlap sweep linked', async () => {
+    sweepMock.mockResolvedValue(emptySweepResult({ appliedTransactionIds: ['t-2', 'older-row'], suggestedTransactionIds: [] }))
+    enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
+    enqueue({ data: { id: 'sie-1' } }) // sie_imports overlap: found
+    enqueue({ data: null }) // bank_file_imports status update
+    enqueue({ data: null }) // sie_sweep stamp update
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] }) // imported tx for event
+
+    const response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+
+    expect(status).toBe(200)
+    expect(vouchersWaitMock).not.toHaveBeenCalled()
+    expect(linkArrivedMock).not.toHaveBeenCalled()
+    expect(body.data.linked_to_vouchers).toBe(1)
+    expect(body.data).not.toHaveProperty('voucher_suggestions')
   })
 
   it('suppresses auto-categorization and sweeps where a mailed SIE file booked the file\'s account in its dates', async () => {
@@ -259,6 +310,7 @@ describe('POST /api/import/bank-file/execute (settlement account)', () => {
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
     ingestMock.mockResolvedValue(emptyIngestResult())
+    vouchersWaitMock.mockResolvedValue(false)
     sweepMock.mockResolvedValue(emptySweepResult())
     ensureCashAccountMock.mockResolvedValue('ca-1')
   })
@@ -587,6 +639,7 @@ describe('POST /api/import/bank-file/execute (the file names its own account, cr
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
     ingestMock.mockResolvedValue(emptyIngestResult())
+    vouchersWaitMock.mockResolvedValue(false)
     ensureCashAccountMock.mockResolvedValue('ca-1931')
   })
 
@@ -962,6 +1015,7 @@ describe('POST /api/import/bank-file/execute (arrival)', () => {
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: COMPANY })
     ingestMock.mockResolvedValue(emptyIngestResult())
+    vouchersWaitMock.mockResolvedValue(false)
   })
 
   function execute(arrivalAnswers: Array<{ data?: unknown; error?: unknown }> = []) {
@@ -1039,6 +1093,7 @@ describe('POST /api/import/bank-file/execute (the active company switched in ano
 
   it('asks ingest to stop at a company switch', async () => {
     ingestMock.mockResolvedValue(emptyIngestResult())
+    vouchersWaitMock.mockResolvedValue(false)
     enqueue({ data: { id: 'import-1' } }) // upsert
     enqueue({ data: null }) // sie_imports overlap: none
     enqueue({ data: [] }) // cash_accounts: no account chosen, so every bank account is asked for a mailed SIE file's verifikat; none

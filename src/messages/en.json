@@ -8189,7 +8189,7 @@
     "save": "Save transaction"
   },
   "tx_review": {
-    "intro": "{count, plural, one {# bank transaction matches a voucher in your imported bookkeeping. Confirm the link and nothing gets booked twice.} other {# bank transactions match vouchers in your imported bookkeeping. Confirm the links and nothing gets booked twice.}}",
+    "intro": "{count, plural, one {# bank transaction matches a voucher already in the books. Confirm the link and nothing gets booked twice.} other {# bank transactions match vouchers already in the books. Confirm the links and nothing gets booked twice.}}",
     "rerun": "Run matching again",
     "confirm_all": "Confirm all ({count})",
     "empty_title": "No suggestions to review",
@@ -13075,6 +13075,8 @@
     "card_empty_description": "Import the card statement and its purchases land here, one voucher per purchase.",
     "card_empty_action": "Import card statement",
     "import_duplicate_result": "{count} rows were skipped because they already exist.",
+    "import_linked_vouchers": "{count, plural, one {# transaction was paired with a voucher already in the books.} other {# transactions were paired with vouchers already in the books.}}",
+    "import_voucher_suggestions": "{count, plural, one {# transaction looks like a voucher already in the books. Confirm the pair under Bank rows.} other {# transactions look like vouchers already in the books. Confirm the pairs under Bank rows.}}",
     "create_import_desc": "CSV or SIE file from your bank",
     "create_synka": "Sync bank now",
     "create_synka_desc": "Fetches new transactions from your bank",
@@ -13158,7 +13160,7 @@
     "skv_ignore_undo": "Undo",
     "mode_all": "All",
     "mode_review": "Review suggestions",
-    "review_attn_body": "{count, plural, one {# historical bank transaction matches} other {# historical bank transactions match}} your imported bookkeeping.",
+    "review_attn_body": "{count, plural, one {# bank transaction matches a voucher already in the books.} other {# bank transactions match vouchers already in the books.}}",
     "review_attn_cta": "Review the suggestions",
     "review_confirm_failed": "Could not link the suggestions",
     "review_confirm_done_title": "{count, plural, one {# transaction linked} other {# transactions linked}}",

@@ -5248,6 +5248,18 @@ export interface IngestResult {
    */
   auto_booked_payments?: number
   /**
+   * Rows of this batch linked on arrival to a verifikat that already booked
+   * them: typed before the row came (lib/reconciliation/voucher-bank-link.ts
+   * linkArrivedRowsToVouchers), or brought by an SIE import that covers the
+   * file's dates (its sweep). Set by the bank file import; omitted when none.
+   */
+  linked_to_vouchers?: number
+  /**
+   * Rows of this batch left a verifikat that may book them as a suggestion
+   * for a person to confirm (a date a few days off). Omitted when none.
+   */
+  voucher_suggestions?: number
+  /**
    * Bank-feed rows set aside because their currency is not the bank account's
    * (IngestOptions.bankRoute), counted per currency code. Not imported, not
    * duplicates and not errors: the rest of the batch goes in. Omitted when

@@ -32,10 +32,18 @@ export default function BankFileResultStep({
   // A payment booked against its invoice on arrival (its OCR number named it)
   // is neither left to book nor a match to confirm.
   const bookedPayments = result.auto_booked_payments ?? 0
+  // A row that met a verifikat already in the books on arrival (typed before
+  // the row came, or brought by an SIE import) is booked through it, or waits
+  // for a person to confirm the pair: neither is left to book by hand.
+  const linkedToVouchers = result.linked_to_vouchers ?? 0
+  const voucherSuggestions = result.voucher_suggestions ?? 0
   // A row a matcher explained (a match to confirm, or a payment booked by its
-  // OCR number) skips the mapping rules, so the three counts never overlap:
-  // what is left to book by hand is what neither a rule nor a match took.
-  const toBook = Math.max(0, result.imported - result.auto_categorized - result.auto_matched_invoices)
+  // OCR number) skips the mapping rules, so the counts never overlap: what is
+  // left to book by hand is what neither a rule, a match nor a verifikat took.
+  const toBook = Math.max(
+    0,
+    result.imported - result.auto_categorized - result.auto_matched_invoices - linkedToVouchers - voucherSuggestions,
+  )
   const toConfirm = Math.max(0, result.auto_matched_invoices - bookedPayments)
   const rows = (count: number) => (count === 1 ? '1 transaktion' : `${count} transaktioner`)
   const bookedLine =
@@ -105,10 +113,17 @@ export default function BankFileResultStep({
                 <p className="text-sm text-muted-foreground">
                   {toBook > 0
                     ? `${rows(toBook)} behöver bokföras manuellt.`
-                    : toConfirm > 0
+                    : toConfirm > 0 || linkedToVouchers > 0 || voucherSuggestions > 0
                       ? 'Inget att bokföra för hand.'
                       : 'Alla transaktioner bokfördes automatiskt.'}
                 </p>
+                {/* One fact a line: what met a verifikat already in the books. */}
+                {linkedToVouchers > 0 && (
+                  <p className="text-sm text-muted-foreground">{t('import_linked_vouchers', { count: linkedToVouchers })}</p>
+                )}
+                {voucherSuggestions > 0 && (
+                  <p className="text-sm text-muted-foreground">{t('import_voucher_suggestions', { count: voucherSuggestions })}</p>
+                )}
               </div>
             </div>
             <div className="flex items-start gap-3">

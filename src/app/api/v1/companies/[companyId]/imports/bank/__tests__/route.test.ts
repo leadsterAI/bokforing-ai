@@ -45,6 +45,11 @@ const { ingestMock, startOperationMock, completeOperationMock, failOperationMock
 )
 
 vi.mock('@/lib/transactions/ingest', () => ({ ingestTransactions: ingestMock }))
+// No verifikat waits for these rows (the file import's own tests cover the meeting).
+vi.mock('@/lib/reconciliation/voucher-bank-link', () => ({
+  vouchersAwaitRows: vi.fn().mockResolvedValue(false),
+  linkArrivedRowsToVouchers: vi.fn(),
+}))
 vi.mock('@/lib/api/v1/operations', () => ({
   startOperation: startOperationMock,
   completeOperation: completeOperationMock,

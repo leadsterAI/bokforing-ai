@@ -77,7 +77,9 @@ import type { Logger } from '@/lib/logger'
 import { createServiceClient } from '@/lib/supabase/server'
 import { MAX_CHAIN_WALK } from '@/lib/core/bookkeeping/correction-chain'
 import { addDaysIso } from '@/lib/dates/iso'
-import { MATCH_DATE_RANGE_DAYS } from './bank-reconciliation'
+import { isBankMovementEntry } from '@/lib/transactions/bank-link'
+import { DEFAULT_SETTLEMENT_ACCOUNT } from './cash-account-scope'
+import { fetchUnlinkedGLLines, MATCH_DATE_RANGE_DAYS } from './bank-reconciliation'
 import { runUnattendedReconciliationSweep } from './unattended-sweep'
 
 export interface PostedTypedVoucher {
@@ -159,6 +161,102 @@ export function linkOtherAccountRows(
   const own = new Set(bookedAccounts)
   const lines = voucher.lines.filter((line) => !own.has(line.account_number))
   return linkOpenBankRowsToVoucher(supabase, companyId, userId, { ...voucher, lines }, log)
+}
+
+/** What linkArrivedRowsToVouchers did with the arrived rows. */
+export interface ArrivedRowsLinkResult {
+  /** Arrived rows now linked to the verifikat that books them. */
+  linkedTransactionIds: string[]
+  /** Arrived rows that carry a verifikat as a suggestion. */
+  suggestedTransactionIds: string[]
+}
+
+/**
+ * Rows that come later: bank rows that arrive (a bank file) after the
+ * verifikat that books them. A row that came later met nothing unless an SIE import
+ * covered its dates (the overlap sweep in lib/import/bank-file/import-file.ts),
+ * so an owner's loan typed on the 16th, or a payment marked paid, stood under
+ * Att bokföra beside the verifikat that books it, with Bokför offering to
+ * book the money a second time, while the booking screen had promised that a
+ * row that fits is paired "nu eller när den kommer". The arrived rows now
+ * meet the unlinked verifikat of their accounts by the rule above: the same
+ * amount on the same date links (or an OCR reference within its window), a
+ * date a few days off leaves a suggestion, and a match that another open row
+ * or another verifikat rivals is left to a person. Only the arrived rows are
+ * paired; every other open row stays as it was. Every enabled bank account is
+ * run (a company with none has the one 1930 run), each scoped to its own
+ * rows, so a row unbound to an account is met where the primary account
+ * claims it. Best-effort, as above: the rows are in whatever happens here.
+ */
+export async function linkArrivedRowsToVouchers(
+  supabase: SupabaseClient,
+  companyId: string,
+  userId: string,
+  rows: { transactionIds: readonly string[]; dateFrom: string; dateTo: string },
+  log: Logger,
+): Promise<ArrivedRowsLinkResult> {
+  if (rows.transactionIds.length === 0) return { linkedTransactionIds: [], suggestedTransactionIds: [] }
+  try {
+    const sweep = await runUnattendedReconciliationSweep(supabase, companyId, userId, {
+      dateFrom: addDaysIso(rows.dateFrom, -MATCH_DATE_RANGE_DAYS),
+      dateTo: addDaysIso(rows.dateTo, MATCH_DATE_RANGE_DAYS),
+      transactionIds: rows.transactionIds,
+    })
+    if (sweep.errors > 0) {
+      log.warn('bank rows arrived, the verifikat matcher ran with errors; a row may stay open', {
+        companyId,
+        errors: sweep.errors,
+      })
+    }
+    if (sweep.applied > 0 || sweep.suggested > 0) {
+      log.info('arrived bank rows met their verifikat', { companyId, linked: sweep.applied, suggested: sweep.suggested })
+    }
+    return {
+      linkedTransactionIds: sweep.appliedTransactionIds ?? [],
+      suggestedTransactionIds: sweep.suggestedTransactionIds ?? [],
+    }
+  } catch (err) {
+    log.error('bank rows arrived but the verifikat matcher failed; they stay open', err as Error, { companyId })
+    return { linkedTransactionIds: [], suggestedTransactionIds: [] }
+  }
+}
+
+/**
+ * Whether a verifikat on these bank accounts, dated within the matcher's
+ * reach of the window, still waits for its bank row: only then can arriving
+ * rows meet one (linkArrivedRowsToVouchers), and only then does a bank file
+ * hold back booking its rows by rule meanwhile. A ledger left unnamed (rows
+ * no account took) is read as the settlement account 1930. A failed read
+ * answers yes: the run after it is harmless, a row booked by rule beside the
+ * verifikat that books it is not.
+ */
+export async function vouchersAwaitRows(
+  supabase: SupabaseClient,
+  companyId: string,
+  ledgerAccounts: ReadonlyArray<string | null | undefined>,
+  window: { dateFrom: string; dateTo: string },
+  log: Logger,
+): Promise<boolean> {
+  const accounts = [...new Set(ledgerAccounts.map((account) => account || DEFAULT_SETTLEMENT_ACCOUNT))]
+  try {
+    for (const account of accounts) {
+      const lines = await fetchUnlinkedGLLines(
+        supabase,
+        companyId,
+        account,
+        addDaysIso(window.dateFrom, -MATCH_DATE_RANGE_DAYS),
+        addDaysIso(window.dateTo, MATCH_DATE_RANGE_DAYS),
+      )
+      if (lines.some((line) => line.remaining_amount == null && isBankMovementEntry(line))) return true
+    }
+    return false
+  } catch (err) {
+    log.warn('could not read the verifikat waiting for bank rows; treating the window as having some', {
+      companyId,
+      message: err instanceof Error ? err.message : String(err),
+    })
+    return true
+  }
 }
 
 /**

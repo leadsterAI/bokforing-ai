@@ -114,6 +114,10 @@ export interface ReconciliationRunResult {
    * count query.
    */
   candidates: number
+  /** The rows this run linked to a verifikat. Absent on a dry run. */
+  appliedTransactionIds?: string[]
+  /** The rows this run left a verifikat on as a suggestion. Absent on a dry run. */
+  suggestedTransactionIds?: string[]
 }
 
 /**
@@ -418,6 +422,15 @@ export interface ReconciliationOptions {
    */
   onlyJournalEntryIds?: readonly string[]
   /**
+   * Keep only the matches of these bank rows, and of those only the ones
+   * nothing rivals, as onlyJournalEntryIds does for named verifikat. For the
+   * run a bank file makes for the rows it just brought in
+   * (lib/reconciliation/voucher-bank-link.ts linkArrivedRowsToVouchers): a row
+   * that arrives after the verifikat that books it meets it by the same rule
+   * as a verifikat typed after its row.
+   */
+  onlyTransactionIds?: readonly string[]
+  /**
    * Leave out every pair a person has turned down (rejected-pairs.ts): the row
    * is neither linked to that verifikat nor gets it as a proposal again, and
    * takes the next one that fits, or none. Off unless asked for: every other
@@ -713,6 +726,7 @@ export async function runReconciliation(
     includeUnassigned = true,
     applyOnly,
     onlyJournalEntryIds,
+    onlyTransactionIds,
     skipRejectedPairs = false,
     confidenceThreshold,
     persistSuggestions = false,
@@ -795,6 +809,13 @@ export async function runReconciliation(
       (m) => wanted.has(m.glLine.journal_entry_id) && isUnrivalledMatch(m, transactions, candidateLines, currency, rejected),
     )
   }
+  // A run for named rows, likewise: their matches only, and none rivalled.
+  if (onlyTransactionIds) {
+    const wanted = new Set(onlyTransactionIds)
+    matches = matches.filter(
+      (m) => wanted.has(m.transaction.id) && isUnrivalledMatch(m, transactions, candidateLines, currency, rejected),
+    )
+  }
 
   if (dryRun) {
     return {
@@ -842,6 +863,7 @@ export async function runReconciliation(
   let applied = 0
   let errors = 0
   const appliedLinks: BankLinkToLearn[] = []
+  const suggestedTransactionIds: string[] = []
   // A link to an imported verifikat meets guard_sie_held_attachment, which
   // refuses it for the moment an SIE import of the company holds the year
   // (55P03). Counted failed, the row stayed open next to the verifikat that
@@ -981,6 +1003,7 @@ export async function runReconciliation(
 
         if (!error && suggestedRows && suggestedRows.length > 0) {
           suggested++
+          suggestedTransactionIds.push(match.transaction.id)
           // Awaited: an unawaited promise can be frozen on serverless when the
           // response returns, silently dropping the audit row.
           await logMatchEvent(supabase, userId, match.transaction.id, 'auto_suggested', {
@@ -1007,6 +1030,8 @@ export async function runReconciliation(
     skippedBelowThreshold,
     suggested,
     candidates: transactions.length,
+    appliedTransactionIds: appliedLinks.map((link) => link.transactionId),
+    suggestedTransactionIds,
   }
 }
 

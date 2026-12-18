@@ -48,6 +48,10 @@ export interface UnattendedSweepResult {
   matchedTransactionIds: string[]
   /** Accounts whose run threw: their rows were never matched at all. */
   failedAccounts: number
+  /** The rows the sweep linked to a verifikat. */
+  appliedTransactionIds?: string[]
+  /** The rows the sweep left a verifikat on as a suggestion. */
+  suggestedTransactionIds?: string[]
 }
 
 export interface UnattendedSweepOptions {
@@ -77,6 +81,12 @@ export interface UnattendedSweepOptions {
    * it just posted.
    */
   journalEntryIds?: readonly string[]
+  /**
+   * Keep only these bank rows' matches (runReconciliation's
+   * onlyTransactionIds): the sweep a bank file runs for the rows it just
+   * brought in.
+   */
+  transactionIds?: readonly string[]
   /**
    * Leave out the pairs a person has turned down (runReconciliation's
    * skipRejectedPairs). Off unless asked for.
@@ -204,6 +214,8 @@ export async function runUnattendedReconciliationSweep(
 
   const accounts: SweepAccountResult[] = []
   const matchedTransactionIds: string[] = []
+  const appliedTransactionIds: string[] = []
+  const suggestedTransactionIds: string[] = []
 
   for (const scope of scopes) {
     const runOptions: ReconciliationOptions = {
@@ -216,11 +228,14 @@ export async function runUnattendedReconciliationSweep(
       confidenceThreshold,
       persistSuggestions,
       ...(options.journalEntryIds ? { onlyJournalEntryIds: options.journalEntryIds } : {}),
+      ...(options.transactionIds ? { onlyTransactionIds: options.transactionIds } : {}),
       ...(options.skipRejectedPairs ? { skipRejectedPairs: true } : {}),
     }
     try {
       const result = await runReconciliation(supabase, companyId, userId, runOptions)
       for (const match of result.matches) matchedTransactionIds.push(match.transaction.id)
+      appliedTransactionIds.push(...(result.appliedTransactionIds ?? []))
+      suggestedTransactionIds.push(...(result.suggestedTransactionIds ?? []))
       accounts.push({
         cashAccountId: scope.cashAccountId,
         accountNumber: scope.accountNumber,
@@ -270,5 +285,7 @@ export async function runUnattendedReconciliationSweep(
     unmatched: Math.max(0, candidates - applied - suggested),
     matchedTransactionIds,
     failedAccounts: accounts.filter((a) => a.failed).length,
+    appliedTransactionIds,
+    suggestedTransactionIds,
   }
 }

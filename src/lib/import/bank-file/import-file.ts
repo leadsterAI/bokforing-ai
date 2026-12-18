@@ -33,6 +33,7 @@ import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-m
 import type { ArrivalActor, ArrivalOriginalRef } from '@/lib/intake/arrivals'
 import type { OperationContext } from '@/lib/operations/types'
 import { runUnattendedReconciliationSweep, toSweepSummary } from '@/lib/reconciliation/unattended-sweep'
+import { linkArrivedRowsToVouchers, vouchersAwaitRows } from '@/lib/reconciliation/voucher-bank-link'
 import { announceSyncedTransactions } from '@/lib/transactions/announce-synced'
 import { ingestTransactions } from '@/lib/transactions/ingest'
 import { recordBankFileArrival } from './arrival'
@@ -488,6 +489,12 @@ export async function importBankFile(
       sieOverlap = Boolean(data) || (dateTo !== undefined && await mailedFileSyncOverlap(
         supabase, companyId, groups.map((group) => group.ledger), { fromDate: dateFrom, toDate: dateTo }, log))
     }
+    // Without an SIE import over these dates, a verifikat typed before its
+    // bank row (an owner's loan, a payment marked paid) may book a row of this
+    // file: then no rule books the rows meanwhile, and they meet their
+    // verifikat once in (linkArrivedRowsToVouchers).
+    const vouchersWait = !sieOverlap && !input.rawInsertOnly && dateFrom !== undefined && dateTo !== undefined &&
+      await vouchersAwaitRows(supabase, companyId, groups.map((group) => group.ledger), { dateFrom, dateTo }, log)
 
     // One ingest per ledger: ingest binds a batch to one account. Each row
     // keeps its index in the file, which its external id is made of.
@@ -503,7 +510,7 @@ export async function importBankFile(
       }
       if (group.ledger) ingestOptions.settlementAccount = group.ledger
       if (input.rawInsertOnly) ingestOptions.rawInsertOnly = true
-      if (sieOverlap) ingestOptions.skipAutoCategorization = true
+      if (sieOverlap || vouchersWait) ingestOptions.skipAutoCategorization = true
       if (input.stopAtCompanySwitch) ingestOptions.stopAtCompanySwitch = true
       const accountCurrency = group.ledger ? accountCurrencies.get(group.ledger) : null
       const raws = group.rows.map((tx, k) => toRawTransaction(
@@ -608,7 +615,15 @@ export async function importBankFile(
 
     // No sweep for a raw insert: it updates transactions, which a viewer cannot.
     if (sieOverlap && ingest.imported > 0 && !input.rawInsertOnly) {
-      await sweepOverlap(ctx, importId, dateFrom, dateTo)
+      const sweep = await sweepOverlap(ctx, importId, dateFrom, dateTo)
+      if (sweep) {
+        noteVoucherLinks(ingest, sweep.appliedTransactionIds ?? [], sweep.suggestedTransactionIds ?? [])
+      }
+    } else if (vouchersWait && ingest.imported > 0 && dateFrom !== undefined && dateTo !== undefined) {
+      const met = await linkArrivedRowsToVouchers(supabase, companyId, userId, {
+        transactionIds: ingest.transaction_ids, dateFrom, dateTo,
+      }, log)
+      noteVoucherLinks(ingest, met.linkedTransactionIds, met.suggestedTransactionIds)
     }
 
     await announceEntered()
@@ -647,7 +662,12 @@ export async function importBankFile(
  * persists as reviewable suggestions. Non-critical: rows stay in "Att bokföra"
  * for manual matching.
  */
-async function sweepOverlap(ctx: OperationContext, importId: string, dateFrom?: string, dateTo?: string): Promise<void> {
+async function sweepOverlap(
+  ctx: OperationContext,
+  importId: string,
+  dateFrom?: string,
+  dateTo?: string,
+): Promise<Awaited<ReturnType<typeof runUnattendedReconciliationSweep>> | null> {
   const { supabase, companyId, userId, log } = ctx
   try {
     const sweep = await runUnattendedReconciliationSweep(supabase, companyId, userId, { dateFrom, dateTo })
@@ -664,7 +684,23 @@ async function sweepOverlap(ctx: OperationContext, importId: string, dateFrom?: 
         applied: sweep.applied, suggested: sweep.suggested, unmatched: sweep.unmatched,
       })
     }
+    return sweep
   } catch (err) {
     log.warn('post-import SIE reconciliation sweep failed', err as Error)
+    return null
   }
+}
+
+/**
+ * The file's own rows that a sweep linked to a verifikat already in the
+ * books, or left one on as a suggestion, counted on its result: the result
+ * otherwise named them among the rows to book by hand. A sweep over the
+ * whole window may have linked older open rows too; those are not this file's.
+ */
+function noteVoucherLinks(ingest: IngestResult, linkedIds: readonly string[], suggestedIds: readonly string[]): void {
+  const ours = new Set(ingest.transaction_ids)
+  const linked = new Set(linkedIds.filter((id) => ours.has(id))).size
+  const suggested = new Set(suggestedIds.filter((id) => ours.has(id))).size
+  if (linked > 0) ingest.linked_to_vouchers = linked
+  if (suggested > 0) ingest.voucher_suggestions = suggested
 }

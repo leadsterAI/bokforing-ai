@@ -71,13 +71,75 @@ export function SuggestionReviewList({
     }
   }
 
+  // The suggested verifikat as a row shows it: number, date and how sure the match is.
+  const suggestionOf = (tx: TransactionWithInvoice) => {
+    const voucher = tx.potential_voucher
+    if (!voucher) return <span className="text-muted-foreground">{t('suggestion_gone')}</span>
+    return (
+      <span className="tabular-nums">
+        {formatVoucher(voucher)}
+        <span className="text-muted-foreground">
+          {' · '}
+          {formatDate(voucher.entry_date)}
+          {typeof tx.potential_match_confidence === 'number' && (
+            <> {' · '}{Math.round(tx.potential_match_confidence * 100)} %</>
+          )}
+        </span>
+      </span>
+    )
+  }
+
+  // Bekräfta and the row's menu, the same in the table and on a phone's card.
+  const actionsOf = (tx: TransactionWithInvoice, align: 'justify-end' | 'justify-start') => {
+    const busy = busyIds.has(tx.id)
+    const voucher = tx.potential_voucher
+    return (
+      <div className={cn('flex items-center gap-1', align)}>
+        <Button
+          variant="outline"
+          disabled={!canWrite || bulkBusy || !voucher}
+          title={lockedTitle}
+          loading={busy}
+          onClick={() => void runRows([tx.id], onConfirm)}
+        >
+          {busy ? null : t('confirm')}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              disabled={!canWrite || busy || bulkBusy}
+              aria-label={t('row_menu')}
+            >
+              <EllipsisHorizontalIcon className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align={align === 'justify-end' ? 'end' : 'start'}>
+            <DropdownMenuItem onClick={() => onOpenMatchVoucher(tx)}>
+              {t('open_match_dialog')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runRows([tx.id], onReject)}>
+              {t('reject')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-4">
+    // A container: whether five columns fit depends on the list's own width
+    // (beside both menus a 768 px tablet leaves it about 370 px), not the screen's.
+    <div className="space-y-4 @container">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          {t('intro', { count: items.length })}
-        </p>
-        <div className="flex items-center gap-2">
+        {/* Nothing left: the empty state below says so, not "0 banktransaktioner matchar". */}
+        {items.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {t('intro', { count: items.length })}
+          </p>
+        )}
+        <div className="ml-auto flex items-center gap-2">
           <Button
             variant="outline"
             disabled={!canWrite || bulkBusy}
@@ -87,96 +149,67 @@ export function SuggestionReviewList({
           >
             {t('rerun')}
           </Button>
-          <Button disabled={!canWrite || items.length === 0} title={lockedTitle} loading={bulkBusy} onClick={() => void confirmAll()}>
-            {t('confirm_all', { count: items.length })}
-          </Button>
+          {items.length > 0 && (
+            <Button disabled={!canWrite} title={lockedTitle} loading={bulkBusy} onClick={() => void confirmAll()}>
+              {t('confirm_all', { count: items.length })}
+            </Button>
+          )}
         </div>
       </div>
 
       {items.length === 0 ? (
         <EmptyState title={t('empty_title')} description={t('empty_description')} />
       ) : (
-        <div className="-mx-2 overflow-x-auto">
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
-              <tr>
-                <th className={TH_CLASS}>{t('th_date')}</th>
-                <th className={TH_CLASS}>{t('th_description')}</th>
-                <th className={cn(TH_CLASS, 'text-right')}>{t('th_amount')}</th>
-                <th className={TH_CLASS}>{t('th_suggestion')}</th>
-                <th className={TH_CLASS} aria-label={t('th_actions')} />
-              </tr>
-            </thead>
-            <tbody className="stagger-enter">
-              {items.map((tx) => {
-                const busy = busyIds.has(tx.id)
-                const voucher = tx.potential_voucher
-                return (
+        <>
+          <div className="-mx-2 overflow-x-auto @max-[34rem]:hidden">
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr>
+                  <th className={TH_CLASS}>{t('th_date')}</th>
+                  <th className={TH_CLASS}>{t('th_description')}</th>
+                  <th className={cn(TH_CLASS, 'text-right')}>{t('th_amount')}</th>
+                  <th className={TH_CLASS}>{t('th_suggestion')}</th>
+                  <th className={TH_CLASS} aria-label={t('th_actions')} />
+                </tr>
+              </thead>
+              <tbody className="stagger-enter">
+                {items.map((tx) => (
                   <tr key={tx.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                     <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures text-muted-foreground')}>
                       {formatDate(tx.date)}
                     </td>
                     <td className={cn(TD_CLASS, 'max-w-[280px]')}>
-                      <span className="block truncate">{tx.description}</span>
+                      {/* Clamped, not cut with "…": Safari pops its own box over a cut text. */}
+                      <span className="line-clamp-1 break-all">{tx.description}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                       {formatRowAmount(tx.amount, tx.currency)}
                     </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
-                      {voucher ? (
-                        <span className="tabular-nums">
-                          {formatVoucher(voucher)}
-                          <span className="text-muted-foreground">
-                            {' · '}
-                            {formatDate(voucher.entry_date)}
-                            {typeof tx.potential_match_confidence === 'number' && (
-                              <> {' · '}{Math.round(tx.potential_match_confidence * 100)} %</>
-                            )}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">{t('suggestion_gone')}</span>
-                      )}
-                    </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="outline"
-                          disabled={!canWrite || bulkBusy || !voucher}
-                          title={lockedTitle}
-                          loading={busy}
-                          onClick={() => void runRows([tx.id], onConfirm)}
-                        >
-                          {busy ? null : t('confirm')}
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              disabled={!canWrite || busy || bulkBusy}
-                              aria-label={t('row_menu')}
-                            >
-                              <EllipsisHorizontalIcon className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => onOpenMatchVoucher(tx)}>
-                              {t('open_match_dialog')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => void runRows([tx.id], onReject)}>
-                              {t('reject')}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </td>
+                    <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>{suggestionOf(tx)}</td>
+                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>{actionsOf(tx, 'justify-end')}</td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Without room for five columns (a phone, a tablet beside both menus) each pair is a card, its Bekräfta in view. */}
+          <ul className="stagger-enter border-t-hairline @min-[34rem]:hidden">
+            {items.map((tx) => (
+              <li key={tx.id} className="border-b-hairline py-3">
+                <div className="flex items-start justify-between gap-3 text-[13px]">
+                  <span className="min-w-0 break-words">{tx.description}</span>
+                  <span className="whitespace-nowrap tabular-nums">{formatRowAmount(tx.amount, tx.currency)}</span>
+                </div>
+                <p className="date-figures mt-0.5 text-[12px] text-muted-foreground">{formatDate(tx.date)}</p>
+                <p className="mt-2 text-[13px]">
+                  <span className="text-muted-foreground">{t('th_suggestion')}: </span>
+                  <span className="date-figures">{suggestionOf(tx)}</span>
+                </p>
+                <div className="mt-2.5">{actionsOf(tx, 'justify-start')}</div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   )

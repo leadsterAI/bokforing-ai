@@ -8189,7 +8189,7 @@
     "save": "Spara transaktion"
   },
   "tx_review": {
-    "intro": "{count, plural, one {# banktransaktion matchar ett verifikat i din importerade bokföring. Bekräfta kopplingen så bokförs ingenting dubbelt.} other {# banktransaktioner matchar verifikat i din importerade bokföring. Bekräfta kopplingarna så bokförs ingenting dubbelt.}}",
+    "intro": "{count, plural, one {# banktransaktion matchar ett verifikat som redan finns i bokföringen. Bekräfta kopplingen så bokförs ingenting dubbelt.} other {# banktransaktioner matchar verifikat som redan finns i bokföringen. Bekräfta kopplingarna så bokförs ingenting dubbelt.}}",
     "rerun": "Kör matchning igen",
     "confirm_all": "Bekräfta alla ({count})",
     "empty_title": "Inga förslag att granska",
@@ -13075,6 +13075,8 @@
     "card_empty_description": "Importera kortfakturan, så hamnar köpen här med ett verifikat per köp.",
     "card_empty_action": "Importera kortfaktura",
     "import_duplicate_result": "{count} rader hoppades över eftersom de redan finns.",
+    "import_linked_vouchers": "{count, plural, one {# transaktion parades ihop med ett verifikat som redan fanns i bokföringen.} other {# transaktioner parades ihop med verifikat som redan fanns i bokföringen.}}",
+    "import_voucher_suggestions": "{count, plural, one {# transaktion liknar ett verifikat som redan finns. Bekräfta paret under Bankrader.} other {# transaktioner liknar verifikat som redan finns. Bekräfta paren under Bankrader.}}",
     "create_import_desc": "CSV- eller SIE-fil från banken",
     "create_synka": "Synka bank nu",
     "create_synka_desc": "Hämtar nya transaktioner från banken",
@@ -13158,7 +13160,7 @@
     "skv_ignore_undo": "Ångra",
     "mode_all": "Alla",
     "mode_review": "Granska förslag",
-    "review_attn_body": "{count, plural, one {# historisk banktransaktion matchar} other {# historiska banktransaktioner matchar}} din importerade bokföring.",
+    "review_attn_body": "{count, plural, one {# banktransaktion matchar ett verifikat som redan finns i bokföringen.} other {# banktransaktioner matchar verifikat som redan finns i bokföringen.}}",
     "review_attn_cta": "Granska förslagen",
     "review_confirm_failed": "Kunde inte koppla förslagen",
     "review_confirm_done_title": "{count, plural, one {# transaktion kopplad} other {# transaktioner kopplade}}",

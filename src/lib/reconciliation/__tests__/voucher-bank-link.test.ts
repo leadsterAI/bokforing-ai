@@ -14,9 +14,11 @@ import { MAX_CHAIN_WALK } from '@/lib/core/bookkeeping/correction-chain'
 import { eventBus } from '@/lib/events/bus'
 import type { UnlinkedGLLine } from '../bank-reconciliation'
 import {
+  linkArrivedRowsToVouchers,
   linkOpenBankRowsToCorrectedVoucher,
   linkOpenBankRowsToVoucher,
   linkOtherAccountRows,
+  vouchersAwaitRows,
   type PostedTypedVoucher,
 } from '../voucher-bank-link'
 
@@ -590,5 +592,136 @@ describe('linkOpenBankRowsToCorrectedVoucher', () => {
     expect(result).toEqual({ linked: 0, suggested: 0 })
     expect(log.error).toHaveBeenCalledTimes(1)
     expect(rowWrites(db)).toEqual([])
+  })
+})
+
+/**
+ * The other order: the verifikat was typed first (an owner's loan, a payment
+ * marked paid) and its bank row comes later in a bank file (walk 58: a new
+ * company with no SIE import booked "Lån från ägaren" by hand, then the
+ * Swedbank file's +20 000 row stood under Att bokföra with a booking offered).
+ */
+describe('linkArrivedRowsToVouchers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    eventBus.clear()
+  })
+
+  const arrive = async (db: SessionDb, transactionIds: string[], dateFrom = '2026-09-01', dateTo = '2026-09-01') => {
+    const log = makeLog()
+    const result = await linkArrivedRowsToVouchers(db.supabase as never, 'company-1', 'user-1', { transactionIds, dateFrom, dateTo }, log as never)
+    return { result, log }
+  }
+
+  it('links an arrived row to the verifikat typed before it: same account, date and amount', async () => {
+    const db = makeDb({ glLines: { data: [typedLine()] }, openRows: [openRow()] })
+
+    const { result } = await arrive(db, [ROW_ID])
+
+    expect(result).toEqual({ linkedTransactionIds: [ROW_ID], suggestedTransactionIds: [] })
+    expect(rowWrites(db)).toHaveLength(1)
+    expect(rowWrites(db)[0]).toMatchObject({ journal_entry_id: VOUCHER_ID, reconciliation_method: 'auto_exact' })
+    expect(wroteRow(db, ROW_ID)).toBe(true)
+  })
+
+  it("reads the file's window widened by the reach of the date rule", async () => {
+    const db = makeDb({ glLines: { data: [typedLine()] }, openRows: [openRow()] })
+
+    await arrive(db, [ROW_ID], '2026-09-01', '2026-09-30')
+
+    const reads = db.findCalls('rpc:bank_account_unlinked_entries', 'rpc')
+    expect(reads.length).toBeGreaterThan(0)
+    for (const [args] of reads) {
+      expect(args).toMatchObject({ p_account_number: '1930', p_date_from: '2026-08-27', p_date_to: '2026-10-05' })
+    }
+  })
+
+  it('pairs only the arrived rows: an older open row that fits another verifikat is left as it was', async () => {
+    const db = makeDb({
+      glLines: { data: [typedLine(), otherLine({ credit_amount: 99 })] },
+      openRows: [openRow(), openRow({ id: OTHER_ROW_ID, amount: -99 })],
+    })
+
+    const { result } = await arrive(db, [ROW_ID])
+
+    expect(result.linkedTransactionIds).toEqual([ROW_ID])
+    expect(wroteRow(db, ROW_ID)).toBe(true)
+    expect(wroteRow(db, OTHER_ROW_ID)).toBe(false)
+  })
+
+  it('does not guess when an older open row fits the verifikat as well: both stay for a person', async () => {
+    const db = makeDb({ glLines: { data: [typedLine()] }, openRows: [openRow(), openRow({ id: OTHER_ROW_ID })] })
+
+    const { result } = await arrive(db, [ROW_ID])
+
+    expect(result).toEqual({ linkedTransactionIds: [], suggestedTransactionIds: [] })
+    expect(rowWrites(db)).toEqual([])
+  })
+
+  it('leaves a suggestion, not a link, on a row dated a day off the verifikat', async () => {
+    const db = makeDb({ glLines: { data: [typedLine({ entry_date: '2026-08-31' })] }, openRows: [openRow()] })
+
+    const { result } = await arrive(db, [ROW_ID])
+
+    expect(result).toEqual({ linkedTransactionIds: [], suggestedTransactionIds: [ROW_ID] })
+    expect(rowWrites(db)[0]).toMatchObject({ potential_journal_entry_id: VOUCHER_ID, potential_match_method: 'auto_date_range' })
+    expect(rowWrites(db)[0]).not.toHaveProperty('journal_entry_id')
+  })
+
+  it('reads nothing for a file that brought no row', async () => {
+    const db = makeDb({ glLines: { data: [typedLine()] }, openRows: [openRow()] })
+
+    const { result } = await arrive(db, [])
+
+    expect(result).toEqual({ linkedTransactionIds: [], suggestedTransactionIds: [] })
+    expect(db.tables()).toEqual([])
+  })
+
+  it('leaves the rows open and says so when the matcher cannot read the accounts', async () => {
+    const db = makeDb({ cashAccounts: { data: null, error: { message: 'down' } } })
+
+    const { result, log } = await arrive(db, [ROW_ID])
+
+    expect(result).toEqual({ linkedTransactionIds: [], suggestedTransactionIds: [] })
+    expect(rowWrites(db)).toEqual([])
+    expect(log.error).toHaveBeenCalled()
+  })
+})
+
+describe('vouchersAwaitRows', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const window = { dateFrom: '2026-09-01', dateTo: '2026-09-30' }
+
+  it('is true when a verifikat on the account still waits for its bank row in reach of the window', async () => {
+    const db = makeDb({ glLines: { data: [typedLine()] } })
+
+    expect(await vouchersAwaitRows(db.supabase as never, 'company-1', ['1930'], window, makeLog() as never)).toBe(true)
+    const [[args]] = db.findCalls('rpc:bank_account_unlinked_entries', 'rpc')
+    expect(args).toMatchObject({ p_account_number: '1930', p_date_from: '2026-08-27', p_date_to: '2026-10-05' })
+  })
+
+  it('is false when none waits, or only an opening balance or a storno does', async () => {
+    for (const lines of [[], [typedLine({ source_type: 'opening_balance' })], [typedLine({ source_type: 'storno' })]]) {
+      const db = makeDb({ glLines: { data: lines } })
+      expect(await vouchersAwaitRows(db.supabase as never, 'company-1', ['1930'], window, makeLog() as never)).toBe(false)
+    }
+  })
+
+  it('reads rows no account took as the settlement account 1930', async () => {
+    const db = makeDb({ glLines: { data: [] } })
+
+    await vouchersAwaitRows(db.supabase as never, 'company-1', [undefined], window, makeLog() as never)
+
+    const asked = db.findCalls('rpc:bank_account_unlinked_entries', 'rpc').map(([args]) => (args as { p_account_number: string }).p_account_number)
+    expect(asked).toEqual(['1930'])
+  })
+
+  it('answers yes when the read fails: the run after is harmless, a row booked twice is not', async () => {
+    const db = makeDb({ glLines: { data: null, error: { message: 'down' } } })
+    const log = makeLog()
+
+    expect(await vouchersAwaitRows(db.supabase as never, 'company-1', ['1930'], window, log as never)).toBe(true)
+    expect(log.warn).toHaveBeenCalled()
   })
 })

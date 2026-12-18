@@ -23756,6 +23756,7 @@
     "routed_away": "{count, plural, =1 {One document that came in here is not a document to book, such as a bank statement. It is in Documents.} other {# documents that came in here are not documents to book, such as bank statements. They are in Documents.}}",
     "routed_away_open": "Open Documents",
     "q_missing": "The document is missing",
+    "book_without_underlag": "Book without underlag",
     "ev_missing_portal": "The invoice is in the portal at {vendor}.",
     "ev_missing_photo": "Paid by card. Photograph the receipt and drop the picture here.",
     "ev_missing_photo_whatsapp": "Paid by card. Photograph the receipt and drop the picture here, or send it on WhatsApp.",

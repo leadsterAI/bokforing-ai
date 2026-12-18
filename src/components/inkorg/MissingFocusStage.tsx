@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowTopRightOnSquareIcon } from '@/components/icons'
@@ -48,6 +49,7 @@ export function MissingFocusStage({
   onFiles,
   onAddPortal,
   canWrite = true,
+  bookWithoutHref,
 }: {
   purchase: MissingPurchase
   decision: MissingDecision
@@ -61,6 +63,12 @@ export function MissingFocusStage({
   onAddPortal?: (url: string) => Promise<boolean>
   /** False for a read-only member: no file can be chosen or dropped. */
   canWrite?: boolean
+  /**
+   * The row's booking screen, for a purchase that needs no document of its
+   * own (a bank fee, interest: the bank statement is the record). Without it
+   * a fee listed under Hitta could only be given a file.
+   */
+  bookWithoutHref?: string
 }) {
   const t = useTranslations('inkorg')
   const tCommon = useTranslations('common')
@@ -173,6 +181,17 @@ export function MissingFocusStage({
               </button>
             </div>
           ))}
+        {bookWithoutHref && canWrite && (
+          <div className="flex">
+            {/* 12 px text: on a touch screen its hit area grows to about 40 px tall (::after), nothing moves. */}
+            <Link
+              href={bookWithoutHref}
+              className={`${QUIET_LINK_CLASS} relative pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3`}
+            >
+              {t('book_without_underlag')}
+            </Link>
+          </div>
+        )}
       </section>
 
       <WhatWeKnow context={affar} shows={{ view: 'purchase', bankRowShown: true }} />

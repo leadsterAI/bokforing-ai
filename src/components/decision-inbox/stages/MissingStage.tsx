@@ -5,6 +5,8 @@ import { MissingFocusStage } from '@/components/inkorg/MissingFocusStage'
 import { useAttachUnderlag } from '@/components/inkorg/use-attach-underlag'
 import { useMissingContext } from '@/components/inkorg/use-missing-context'
 import { missingDecision } from '@/lib/inkorg/missing'
+import { bookingScreenHref } from '@/lib/bookkeeping/booking-screen'
+import { toBookScreenSubject } from '@/lib/bookkeeping/to-book'
 import type { StageContext } from '../stage-context'
 import BankStage from './BankStage'
 
@@ -36,6 +38,8 @@ export default function MissingStage({ transactionId, ctx }: { transactionId: st
         if (ctx.canWrite) void attach(purchase.id, files)
       }}
       canWrite={ctx.canWrite}
+      // A fee or interest needs no file: the row books on its booking screen, back to Inkorg.
+      bookWithoutHref={bankRow ? bookingScreenHref(toBookScreenSubject(bankRow), ctx.backHref) : undefined}
     />
   )
 }

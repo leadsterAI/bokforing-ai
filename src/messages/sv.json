@@ -23756,6 +23756,7 @@
     "routed_away": "{count, plural, =1 {Ett dokument som kom in här är inget underlag att bokföra, till exempel ett kontoutdrag. Det ligger i Dokument.} other {# dokument som kom in här är inget underlag att bokföra, till exempel kontoutdrag. De ligger i Dokument.}}",
     "routed_away_open": "Öppna Dokument",
     "q_missing": "Underlaget saknas",
+    "book_without_underlag": "Bokför utan underlag",
     "ev_missing_portal": "Fakturan finns i portalen hos {vendor}.",
     "ev_missing_photo": "Betalt med kort. Fota kvittot och släpp bilden här.",
     "ev_missing_photo_whatsapp": "Betalt med kort. Fota kvittot och släpp bilden här, eller skicka den i WhatsApp.",

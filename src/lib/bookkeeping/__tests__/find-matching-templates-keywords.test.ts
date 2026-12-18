@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeTransaction } from '@/tests/helpers'
-import { findMatchingTemplates } from '../booking-templates'
+import { BOOKING_TEMPLATES, findMatchingTemplates, transferFitsDirection } from '../booking-templates'
 
 const top = (description: string) =>
   findMatchingTemplates(makeTransaction({ description, merchant_name: null, amount: -1230.97, mcc_code: null }))[0]?.template.id
@@ -188,4 +188,35 @@ describe('the word moms alone proposes no rent', () => {
       expect(ids(description)).not.toContain('premises_rent_vat')
     },
   )
+})
+
+// A transfer template has its bank on one side: "Överföring: Från privatkonto"
+// (money in) was offered Eget uttag (EF), which books 1930 in credit, and the
+// booking then refused it (TRANSACTION_BOOK_BANK_LINE_DIRECTION).
+describe('a transfer template is offered only for the way its bank leg moves money', () => {
+  const ids = (description: string, amount: number) =>
+    findMatchingTemplates(makeTransaction({ description, merchant_name: null, amount, mcc_code: null }), 'enskild_firma').map((m) => m.template.id)
+
+  it('offers Egen insättning, never Eget uttag, for a transfer in from the private account', () => {
+    expect(ids('Överföring: Från privatkonto', 5000)).toContain('private_deposit_ef')
+    expect(ids('Överföring: Från privatkonto', 5000)).not.toContain('private_withdrawal_ef')
+  })
+
+  it('offers Eget uttag, never Egen insättning, for a transfer out to it', () => {
+    expect(ids('Överföring: Till privatkonto', -15000)).toContain('private_withdrawal_ef')
+    expect(ids('Överföring: Till privatkonto', -15000)).not.toContain('private_deposit_ef')
+  })
+
+  it('reads no owner deposit into a private customer paying', () => {
+    expect(ids('Inbetalning från privatperson Eva Lind', 3000)).not.toContain('private_deposit_ef')
+  })
+
+  it('keeps every catalog transfer to the side its 19xx leg is on', () => {
+    for (const t of BOOKING_TEMPLATES.filter((x) => x.direction === 'transfer')) {
+      const out = transferFitsDirection(t, 'expense')
+      const into = transferFitsDirection(t, 'income')
+      expect(out && into, t.id).toBe(false)
+      expect(out || into, t.id).toBe(true)
+    }
+  })
 })

@@ -9,6 +9,7 @@ import type {
 } from '@/types'
 import { bankRowVatLines, reverseChargeKindForSupplierType } from './vat-entries'
 import { resolveSekAmount } from './currency-utils'
+import { isCashLedger } from './bank-leg'
 import { templateAccountForForm } from '@/lib/company/entity-type'
 import {
   resolveSkattekontoAccount,
@@ -1617,7 +1618,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0,
     deductibility: 'non_deductible',
     mcc_codes: [],
-    keywords: ['egen insättning', 'insättning', 'deposit', 'tillskott'],
+    keywords: ['egen insättning', 'insättning', 'deposit', 'tillskott', 'privatkonto'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 8,
@@ -2646,6 +2647,20 @@ export function keywordMatcher(text: string): (keyword: string) => boolean {
 }
 
 /**
+ * Whether a template fits a bank row that moves money this way. Expense and
+ * income templates say so in their direction; a 'transfer' template is
+ * offered for both, but its bank is on one side of it: one that credits a
+ * 19xx ledger (eget uttag, amortering, skattekonto, utlägg) is money out,
+ * one that debits it (egen insättning, ägarlån, aktiekapital) money in.
+ * Booked against the other sign it puts the bank on the wrong side, which
+ * the booking refuses (TRANSACTION_BOOK_BANK_LINE_DIRECTION).
+ */
+export function transferFitsDirection(t: Pick<BookingTemplate, 'direction' | 'debit_account' | 'credit_account'>, direction: 'expense' | 'income'): boolean {
+  if (t.direction !== 'transfer') return t.direction === direction
+  return direction === 'expense' ? !isCashLedger(t.debit_account) : !isCashLedger(t.credit_account)
+}
+
+/**
  * Multi-signal matching against a transaction.
  * Returns top matches sorted by confidence descending.
  */
@@ -2675,7 +2690,13 @@ export function findMatchingTemplates(
     // Filter direction
     if (t.direction === 'expense' && !isExpense) continue
     if (t.direction === 'income' && !isIncome) continue
-    // 'transfer' templates match both directions
+    // 'transfer' templates match both directions, except against their own
+    // bank leg: one that credits the bank (an eget uttag, an amortering) is
+    // money out, one that debits it (an egen insättning, a loan received) is
+    // money in. Offered for the other sign it books the bank on the wrong
+    // side, which the booking refuses (TRANSACTION_BOOK_BANK_LINE_DIRECTION):
+    // "Överföring från privatkonto" was offered Eget uttag (EF).
+    if (t.direction === 'transfer' && !transferFitsDirection(t, isExpense ? 'expense' : 'income')) continue
 
     // A text that says it is something else (a gift is not a meal) keeps
     // the template out, a restaurant MCC included.

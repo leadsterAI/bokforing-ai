@@ -18,6 +18,7 @@ import {
   getCommonTemplates,
   getAdvancedTemplates,
   searchTemplates,
+  transferFitsDirection,
   type BookingTemplate,
   type TemplateGroup,
 } from '@/lib/bookkeeping/booking-templates'
@@ -397,14 +398,16 @@ export default function TemplatePicker({
     [entityType, templateDirection, bothDirections]
   )
 
-  // Also include transfer templates in both directions
+  // Also include transfer templates in both directions, each on the side
+  // its bank leg allows (transferFitsDirection): Egen insättning is not
+  // offered for money out, nor Eget uttag for money in.
   const commonTransfers = useMemo(
-    () => getCommonTemplates(entityType, 'transfer'),
-    [entityType]
+    () => getCommonTemplates(entityType, 'transfer').filter((tt) => bothDirections || transferFitsDirection(tt, templateDirection)),
+    [entityType, bothDirections, templateDirection]
   )
   const advancedTransfers = useMemo(
-    () => getAdvancedTemplates(entityType, 'transfer'),
-    [entityType]
+    () => getAdvancedTemplates(entityType, 'transfer').filter((tt) => bothDirections || transferFitsDirection(tt, templateDirection)),
+    [entityType, bothDirections, templateDirection]
   )
 
   const allCommon = useMemo(
@@ -477,7 +480,7 @@ export default function TemplatePicker({
       ...Array.from(systemGrouped.values()).flat().filter(matchesLibrary),
     ]
     const staticMatches = searchTemplates(searchQuery, entityType).filter((tt) => {
-      return bothDirections || tt.direction === templateDirection || tt.direction === 'transfer'
+      return bothDirections || transferFitsDirection(tt, templateDirection)
     })
     const accountMatches = accountSearchEnabled
       ? searchAccounts(accountIndex, searchQuery, ACCOUNT_RESULT_LIMIT)

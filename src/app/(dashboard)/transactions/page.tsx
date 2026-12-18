@@ -4890,9 +4890,14 @@ export default function TransactionsPage() {
                 {tCommon('clear_search')}
               </Button>
             </div>
-          ) : effectiveSourceFilter !== 'all' || (periodBounds && !(noRowsInAnyYear && yearListEmpty)) ? (
+          ) : effectiveSourceFilter !== 'all' ||
+            (periodBounds && (inboxScope.outsidePeriod > 0 || (yearListEmpty && !noRowsInAnyYear))) ? (
+            // The period line only where the period hides something: rows to
+            // book in another period (the footer counts them), or a period
+            // with no rows while other years have some. A period whose rows
+            // are all booked is inbox zero, not "inga transaktioner".
             <p className="py-3 text-[13px] text-muted-foreground">
-              {effectiveSourceFilter !== 'all' ? t('source_empty') : t('period_empty')}
+              {effectiveSourceFilter !== 'all' ? t('source_empty') : yearListEmpty ? t('period_empty') : t('period_done')}
             </p>
           ) : (
             <InboxZeroState hasTransactions={transactions.length > 0 || skvRows.length > 0} />
@@ -5352,7 +5357,7 @@ export default function TransactionsPage() {
           <div className="flex min-w-0 items-center justify-between gap-3 border-b-hairline px-3 py-2 text-xs">
             {templatePickerTransaction && (
               <>
-                <span className="min-w-0 truncate" title={templatePickerTransaction.description} data-ph-mask>{templatePickerTransaction.description}</span>
+                <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere]" title={templatePickerTransaction.description} data-ph-mask>{templatePickerTransaction.description}</span>
                 <span className="shrink-0 font-medium tabular-nums" data-ph-mask>
                   {templatePickerTransaction.amount > 0 ? '+' : ''}{formatCurrency(templatePickerTransaction.amount, templatePickerTransaction.currency)}
                 </span>

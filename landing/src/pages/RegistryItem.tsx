@@ -81,7 +81,7 @@ function InstallBox({ code }: { code: string }) {
               window.setTimeout(() => setDone(false), 1600)
             })
           }
-          className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+          className="tap font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
           aria-live="polite"
         >
           {done ? 'Kopierad' : 'Kopiera'}
@@ -128,7 +128,7 @@ function Head({ e }: { e: Entry }) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted">
             <span className="inline-flex items-center gap-2">
               <span>Byggt av</span>
-              <Link href={authorHref(a.id)} className="text-ink transition-colors hover:text-accent">
+              <Link href={authorHref(a.id)} className="tap text-ink transition-colors hover:text-accent">
                 {a.name}
               </Link>
               <span>· {a.role}</span>

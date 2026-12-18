@@ -57,7 +57,7 @@ export default function InstruktionerSkill() {
     <main>
       <section className="pb-10 pt-12 md:pt-16 lg:pt-20">
         <div className="site-container">
-          <Link href="/instruktioner#kunskap" className="inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
+          <Link href="/instruktioner#kunskap" className="tap inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M10 3.5 5.5 8l4.5 4.5" />
             </svg>

@@ -131,7 +131,7 @@ function BlockView({ b }: { b: Block }) {
     const id = headingId(b.h)
     return (
       <h2 id={id}>
-        <a href={`#${id}`}>{b.h}</a>
+        <a href={`#${id}`} className="tap">{b.h}</a>
       </h2>
     )
   }
@@ -139,7 +139,7 @@ function BlockView({ b }: { b: Block }) {
     const id = headingId(b.h3)
     return (
       <h3 id={id}>
-        <a href={`#${id}`}>{b.h3}</a>
+        <a href={`#${id}`} className="tap">{b.h3}</a>
       </h3>
     )
   }
@@ -248,7 +248,7 @@ export default function BlogPost() {
       <article>
         <section className="pb-8 pt-16 lg:pb-10 lg:pt-24">
           <Container className="text-center">
-            <Link href={dev ? '/blog' : '/blogg'} className="inline-flex items-center gap-1 text-[15px] text-muted transition-colors hover:text-ink">
+            <Link href={dev ? '/blog' : '/blogg'} className="tap inline-flex items-center gap-1 text-[15px] text-muted transition-colors hover:text-ink">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M15 5.5 8.5 12l6.5 6.5" />
               </svg>

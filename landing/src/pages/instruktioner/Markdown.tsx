@@ -78,7 +78,7 @@ export function Markdown({ source, anchors = false }: { source: string; anchors?
       const id = anchors && Tag === 'h2' ? headingId(text.replace(/[`*]/g, '')) : undefined
       blocks.push(
         <Tag key={k} id={id} data-level={level}>
-          {id ? <a href={`#${id}`}>{inline(text)}</a> : inline(text)}
+          {id ? <a href={`#${id}`} className="tap">{inline(text)}</a> : inline(text)}
         </Tag>,
       )
       i++

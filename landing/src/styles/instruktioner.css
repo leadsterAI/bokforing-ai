@@ -29,7 +29,9 @@
   border: 1px solid var(--ins-line); border-radius: 9999px; background: #fff; color: var(--color-muted);
 }
 .ins-search:focus-within { border-color: var(--color-accent); }
-.ins-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 13.5px; color: var(--color-ink); }
+.ins-search input { flex: 1; align-self: stretch; min-width: 0; border: 0; outline: none; background: none; font-size: 13.5px; color: var(--color-ink); }
+/* On a touch screen the pill's 40 px hit area (index.css) lies under the field, so a tap in the text still places the caret. */
+.ins-search input { position: relative; z-index: 1; }
 .ins-search input::placeholder { color: rgb(110 98 84 / 0.8); }
 .ins-share {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 16px; border-radius: 9999px;

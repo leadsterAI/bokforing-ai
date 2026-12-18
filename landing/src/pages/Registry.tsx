@@ -32,7 +32,7 @@ export default function Registry() {
           {/* As theirs: one chip per kind with its count, each a jump to its section. */}
           <div className="mt-12 flex flex-wrap gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
             {ORDER.map((k) => (
-              <a key={k} href={`#${k}`} className="press inline-flex h-8 items-center gap-2 rounded-full border border-line px-3 transition-colors hover:border-ink">
+              <a key={k} href={`#${k}`} className="tap press inline-flex h-8 items-center gap-2 rounded-full border border-line px-3 transition-colors hover:border-ink">
                 <span className="text-ink">{KINDS[k].one}</span>
                 <span className="tabular-nums">{of(k).length}</span>
               </a>

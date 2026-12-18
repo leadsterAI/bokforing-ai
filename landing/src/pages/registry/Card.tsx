@@ -53,7 +53,7 @@ export function EntryGrid({ items, cols = 3, className = 'mt-12' }: { items: Ent
 /** "← Registry" above a page's name. */
 export function BackToRegistry() {
   return (
-    <Link href="/community/registry" className="inline-flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
+    <Link href="/community/registry" className="tap inline-flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M10 3.5 5.5 8l4.5 4.5" />
       </svg>

@@ -638,11 +638,11 @@ html[data-as-left] :is(.logo-pop, .mem-dot, .tone-in, .label-fade, .rise, .feed-
 @layer components {
   /* Layered, so a control placed with absolute or sticky keeps its place (it is positioned already). */
   @media (pointer: coarse) {
-    :is(.tap, .arrow-link, .flow-all, .flow-agent[data-link]) { position: relative; }
+    :is(.tap, .arrow-link, .flow-all, .flow-agent[data-link], .ins-tab, .ins-share, .ins-dark-btn, .ins-search) { position: relative; }
   }
 }
 @media (pointer: coarse) {
-  :is(.tap, .arrow-link, .flow-all, .flow-agent[data-link])::after {
+  :is(.tap, .arrow-link, .flow-all, .flow-agent[data-link], .ins-tab, .ins-share, .ins-dark-btn, .ins-search)::after {
     content: "";
     position: absolute;
     top: min(0px, calc(50% - 20px));

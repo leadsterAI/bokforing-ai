@@ -136,7 +136,7 @@ export default function LathundGuide() {
       <article>
         <Container className="pt-12 md:pt-16 xl:pt-20">
           <div className="mx-auto max-w-[624px] xl:max-w-[592px]">
-            <Link href="/lathund" className="inline-flex items-center gap-1.5 text-[15px] text-muted transition-colors hover:text-ink">
+            <Link href="/lathund" className="tap inline-flex items-center gap-1.5 text-[15px] text-muted transition-colors hover:text-ink">
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M10 3.5 5.5 8l4.5 4.5" />
               </svg>

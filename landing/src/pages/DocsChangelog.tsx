@@ -60,7 +60,7 @@ function Entry({ e }: { e: Change }) {
         <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">{e.area}</span>
       </p>
       <h3 id={e.id} className="group serif mt-2.5 scroll-mt-24 text-[18.4px] font-semibold leading-[1.25] tracking-[-0.005em] text-ink xl:text-[19.2px]">
-        <a href={`#${e.id}`}>
+        <a href={`#${e.id}`} className="tap">
           {e.title}
           <span className="ml-2 text-[14px] font-normal text-muted opacity-0 transition group-hover:opacity-100">#</span>
         </a>
@@ -92,7 +92,7 @@ export default function DocsChangelog() {
           <a
             key={g.id}
             href={`#${g.id}`}
-            className="press inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
+            className="tap press inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
           >
             {g.title}
             <span className="ml-1.5 font-mono text-[11px] text-muted">{g.items.length}</span>

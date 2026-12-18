@@ -258,7 +258,10 @@
   background: hsl(var(--background));
   transition: background-color 150ms var(--ease-out);
 }
-.jny-mchip:hover { background: color-mix(in srgb, hsl(var(--secondary)) 60%, transparent); }
+/* Only where a pointer hovers: on a phone the tint stuck on the chip that slid under the last tap. */
+@media (hover: hover) {
+  .jny-mchip:hover { background: color-mix(in srgb, hsl(var(--secondary)) 60%, transparent); }
+}
 .jny-mchip.is-sel { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
 .jny-dp-days { max-width: 420px; gap: 6px; }
 .jny-dp-days .jny-mchip { min-width: 32px; padding: 0; font-variant-numeric: tabular-nums; }

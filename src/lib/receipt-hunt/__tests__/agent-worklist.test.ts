@@ -17,6 +17,16 @@ import { nextStepKind, resolveAgentWorklist, UNDERLAG_ARCHIVED_ELSEWHERE_REASON,
 
 type Row = Record<string, unknown>
 
+// The receipt address exists only with an inbound mail domain (lib/launch
+// inboxMail): the tests below read the sentences that name it. The case
+// without one is asked on its own at the end of the file.
+beforeEach(() => {
+  vi.stubEnv('RESEND_INBOUND_DOMAIN', 'inbox.example.se')
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 function mockSupabase(tables: Record<string, Row[]>, rpc: unknown) {
   const client = {
     rpc: vi.fn(() => Promise.resolve({ data: rpc, error: null })),
@@ -469,6 +479,18 @@ describe('resolveAgentWorklist: what a verifikat booked', () => {
     const { items } = await resolveAgentWorklist(supabase, 'co-1')
     return (n: number) => items.find((i) => i.journal_entry_id === `je-${n}`)!
   }
+
+  it('without a receipt address, ends a mail errand in an upload, never in an address that bounces', async () => {
+    vi.stubEnv('RESEND_INBOUND_DOMAIN', '')
+    const item = await worklist(
+      [verifikat(1, 'Flyg SF KLM · KLM flyg Stockholm-New York, tjänsteresa. Utrikes flyg 0% moms. Kvitto saknas i Bokföring.ai.', 12000)],
+      [line(1, '1930', 0, 12000), line(1, '5890', 12000)],
+    )
+    expect(item(1)).toMatchObject({
+      mail_searchable: true,
+      next_step: 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkommande.',
+    })
+  })
 
   it('searches mail for a purchase whose description notes its VAT', async () => {
     const item = await worklist(

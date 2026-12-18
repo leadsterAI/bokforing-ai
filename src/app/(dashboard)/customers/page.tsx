@@ -29,6 +29,7 @@ import { customerListIdentifier } from '@/lib/customers/mask-personal-number'
 import { compareCustomerNumbers } from '@/lib/customers/sort'
 import { dominantPartyType, partyTypeSuffix } from '@/lib/parties/list-type-suffix'
 import { invoiceTermsFor } from '@/lib/invoices/due-date'
+import { displayEmail } from '@/lib/email/display'
 
 const CustomerForm = dynamic(
   () => import('@/components/customers/CustomerForm'),
@@ -399,10 +400,10 @@ function CustomersPageInner() {
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
                         {identifier || ''}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell')} title={customer.email || undefined}>
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell')} title={displayEmail(customer.email) || undefined}>
                         {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
                             not break-all: the address keeps its full width when the column has room. */}
-                        <span className="line-clamp-1 [overflow-wrap:break-word]">{customer.email || ''}</span>
+                        <span className="line-clamp-1 [overflow-wrap:break-word]">{displayEmail(customer.email) || ''}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground sm:table-cell')}>
                         {customer.city || ''}

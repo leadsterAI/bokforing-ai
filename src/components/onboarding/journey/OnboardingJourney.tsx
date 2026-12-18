@@ -1546,10 +1546,13 @@ function FyMonthStep({
     ? Number(getCurrentFiscalYearStart({ fiscal_year_start_month: (m % 12) + 1 }).slice(0, 4))
     : stockholmYearMonth().year
   const span: [number, number] | null = m ? (m === 12 ? [0, 11] : [m, m + 11]) : null
+  // The last day of the end month in the year the band's span ends in, so a
+  // broken year reads "1 juli – 30 juni" like the calendar year's "31 december".
+  const endDay = m ? new Date(Date.UTC(m === 12 ? year0 : year0 + 1, m, 0)).getUTCDate() : 0
   const label = m
     ? m === 12
       ? `1 ${monthLong[0]} – 31 ${monthLong[11]}`
-      : `1 ${monthLong[m % 12]} – ${monthLong[m - 1]}`
+      : `1 ${monthLong[m % 12]} – ${endDay} ${monthLong[m - 1]}`
     : ''
   return (
     <Question title={t('journey_fymonth_title')} sub={t('journey_fymonth_sub')} info={t('journey_fymonth_info')}>
@@ -1566,7 +1569,12 @@ function FyMonthStep({
             key={name}
             type="button"
             className={`jny-mchip${sel === i + 1 ? ' is-sel' : ''}`}
-            onMouseEnter={() => setHover(i + 1)}
+            // Previewed on a real pointer move, not on enter: pressing a month
+            // shows Använd detta, the question re-centres, and the chip that
+            // slides under the resting pointer ("dec" under "juni") got an
+            // enter of its own, so the band read "1 januari – 31 december"
+            // beside a pressed juni.
+            onMouseMove={() => setHover(i + 1)}
             onMouseLeave={() => setHover(0)}
             onClick={() => setSel(i + 1)}
           >

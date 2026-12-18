@@ -188,6 +188,7 @@ import {
   type InvoiceMailboxView,
   type MailboxSendBlock,
 } from '@/lib/invoices/digital-mailbox-view'
+import { displayEmail } from '@/lib/email/display'
 
 /** Minimized Peppol delivery projection from GET /api/invoices/[id]/peppol/deliveries. */
 interface PeppolDeliveryView {
@@ -3482,7 +3483,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   <DefRow label={t('def_email')}>
                     {customer.email ? (
                       <a href={`mailto:${customer.email}`} className="break-all hover:underline">
-                        {customer.email}
+                        {displayEmail(customer.email)}
                       </a>
                     ) : (
                       <DefEmpty />

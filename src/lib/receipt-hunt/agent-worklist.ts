@@ -271,7 +271,14 @@ export const UNDERLAG_ARCHIVED_ELSEWHERE_REASON = 'Underlag arkiverat utanför B
  * one place, one action. Never mentions searching, agents or what failed. By
  * the time this is read, the reader only wants the errand.
  */
-function nextStep(kind: NextStepKind, portal: AgentWorklistItem['portal']): string {
+function nextStep(
+  kind: NextStepKind,
+  portal: AgentWorklistItem['portal'],
+  // The company's receipt address exists only with an inbound mail domain
+  // (lib/launch inboxMail). Without it the errand ends in an upload, never in
+  // an address that bounces.
+  inboxMailOpen = !!process.env.RESEND_INBOUND_DOMAIN,
+): string {
   switch (kind) {
     case 'imported':
       // Its underlag is expected where the earlier books were kept
@@ -292,9 +299,13 @@ function nextStep(kind: NextStepKind, portal: AgentWorklistItem['portal']): stri
     case 'kivra':
       return 'Kvittot ligger troligen i Kivra: öppna det, tryck Dela och välj Bokföring.ai.'
     case 'paper':
-      return 'Papperskvitto: fota det med mobilen och skicka det till kvittoadressen.'
+      return inboxMailOpen
+        ? 'Papperskvitto: fota det med mobilen och skicka det till kvittoadressen.'
+        : 'Papperskvitto: fota det med mobilen och ladda upp det i Bokföring.ai under Inkommande.'
     case 'mail':
-      return 'Leta i mejlen och vidarebefordra kvittot till kvittoadressen.'
+      return inboxMailOpen
+        ? 'Leta i mejlen och vidarebefordra kvittot till kvittoadressen.'
+        : 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkommande.'
   }
 }
 

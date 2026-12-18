@@ -48,6 +48,7 @@ import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { postalPlaceLine } from '@/lib/invoices/postal-address'
 import { parseSendWay } from '@/lib/invoices/send-order'
 import { DIGITAL_MAILBOX_PROVIDER_NAMES } from '@/lib/digital-mailboxes/sending-status'
+import { displayEmail } from '@/lib/email/display'
 
 const CUSTOMER_TYPE_KEY: Record<CustomerType, string> = {
   individual: 'type_individual',
@@ -389,7 +390,7 @@ export default function CustomerDetailPage({
         <DefRow label={t('def_email')}>
           {customer.email ? (
             <a href={`mailto:${customer.email}`} className="break-all hover:underline">
-              {customer.email}
+              {displayEmail(customer.email)}
             </a>
           ) : (
             <DefEmpty />

@@ -55,6 +55,7 @@ import { clearableField } from '@/lib/salary/clearable-field'
 import { companyWorkplaceOf, workplaceEditPatch, workplaceModeOf, type WorkplaceMode } from '@/lib/salary/agi/workplace'
 import { SAMMALONEREGELN_KOLLEKTIVAVTAL_KEY, sammaloneregelnDegreeChange } from '@/lib/salary/employee-update-rules'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
+import { displayEmail } from '@/lib/email/display'
 
 const EMPLOYMENT_LABEL_KEYS: Record<string, string> = {
   employee: 'form_employment_type_employee',
@@ -567,7 +568,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         <DefRow label={t('form_email')}>
           {employee.email ? (
             <a href={`mailto:${employee.email}`} className="hover:underline">
-              {employee.email}
+              {displayEmail(employee.email)}
             </a>
           ) : (
             <DefEmpty />

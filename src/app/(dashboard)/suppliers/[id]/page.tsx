@@ -35,6 +35,7 @@ import type { SupplierInvoiceListRow } from '@/lib/supplier-invoices/supplier-in
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { useCompanySettings } from '@/components/settings/useSettings'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
+import { displayEmail } from '@/lib/email/display'
 
 // Supplier invoices carry their own currency; "kr" is only correct for SEK.
 function amountWithCurrency(amount: number, currency?: string | null): string {
@@ -329,7 +330,7 @@ export default function SupplierDetailPage() {
 
       <DetailSection kicker={t('contact_section_title')}>
         <DefRow label={t('def_email')}>
-          {supplier.email ? <span className="break-all">{supplier.email}</span> : <DefEmpty />}
+          {supplier.email ? <span className="break-all">{displayEmail(supplier.email)}</span> : <DefEmpty />}
         </DefRow>
         <DefRow label={t('def_phone')}>
           {supplier.phone || <DefEmpty />}

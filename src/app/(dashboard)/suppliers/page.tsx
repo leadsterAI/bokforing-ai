@@ -25,6 +25,7 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import type { Supplier, SupplierType, CreateSupplierInput } from '@/types'
 import { dominantPartyType, partyTypeSuffix } from '@/lib/parties/list-type-suffix'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
+import { displayEmail } from '@/lib/email/display'
 
 const SupplierForm = dynamic(
   () => import('@/components/suppliers/SupplierForm'),
@@ -269,10 +270,10 @@ export default function SuppliersPage() {
                       {/* 220px below xl, where Namn needs the room; from xl the
                           column fits a normal address (a 30-character one
                           was cut at 1440px while Namn stood mostly empty). */}
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell xl:max-w-[320px]')} title={supplier.email || undefined}>
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell xl:max-w-[320px]')} title={displayEmail(supplier.email) || undefined}>
                         {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
                             not break-all: the address keeps its full width when the column has room. */}
-                        <span className="line-clamp-1 [overflow-wrap:break-word]">{supplier.email || ''}</span>
+                        <span className="line-clamp-1 [overflow-wrap:break-word]">{displayEmail(supplier.email) || ''}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
                         {formatOrgNumberDisplay(supplier.org_number)}

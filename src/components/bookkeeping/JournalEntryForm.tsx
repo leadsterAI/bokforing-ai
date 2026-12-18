@@ -222,6 +222,10 @@ interface Props {
    *  the rows it filled (the booking screen's used suggestion) stops naming
    *  them. */
   onTemplateApplied?: () => void
+  /** The total "Använd mall" starts from: the bank row's amount on the
+   *  booking screen, so a template applied there does not start at 0,00. The
+   *  person can still change it in the picker. */
+  templateDefaultAmount?: number
   /** A wider surface that also takes a dropped file for the form's own
    *  upload zone (the booking screen: a drop anywhere on the page). */
   uploadDropSurfaceRef?: React.RefObject<HTMLElement | null>
@@ -296,6 +300,7 @@ export default function JournalEntryForm({
   onUploadedFilesChange,
   onPickedInboxDocsChange,
   onTemplateApplied,
+  templateDefaultAmount,
   uploadDropSurfaceRef,
   beforeActions,
 }: Props) {
@@ -2350,6 +2355,7 @@ export default function JournalEntryForm({
             <TemplateApplyButton
               onApply={handleTemplateApply}
               entityType={company?.entity_type}
+              defaultAmount={templateDefaultAmount}
             />
             {derivedTemplateLines.length >= 2 && (
               <Button variant="outline" onClick={() => setShowSaveTemplate(true)}>

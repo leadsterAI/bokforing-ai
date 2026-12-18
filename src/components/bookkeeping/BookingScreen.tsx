@@ -697,6 +697,9 @@ function TransactionBooking({
                   chosenAccountRow={!used && account ? BANK_ROW_COUNTER_INDEX : undefined}
                   initialDate={transaction.date}
                   initialDescription={transaction.description}
+                  // "Använd mall" starts from the row's amount (in kronor; a row
+                  // in another currency leaves the total to the person).
+                  templateDefaultAmount={!transaction.currency || transaction.currency === 'SEK' ? Math.abs(transaction.amount) : undefined}
                   submitUrl={`/api/transactions/${transaction.id}/book`}
                   extraBody={clearingBody}
                   sourceType="bank_transaction"

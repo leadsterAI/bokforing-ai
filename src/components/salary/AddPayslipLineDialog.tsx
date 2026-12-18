@@ -524,7 +524,7 @@ export function AddPayslipLineDialog({
               : aboveCap
               ? t('add_line_above_cap', {
                   cap: formatCurrency(aboveCap.cap),
-                  unit: t(`add_line_unit_${aboveCap.unit}`),
+                  unit: t(`add_line_unit_one_${aboveCap.unit}`),
                   taxable: t(`li_${taxableCounterpart(type)}`),
                 })
               : invalid

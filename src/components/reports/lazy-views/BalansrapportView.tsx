@@ -18,6 +18,7 @@ import {
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
 import { cn, formatAmount } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { formatLatestVouchers } from '@/lib/reports/latest-vouchers-format'
 import type { DateRangeValue } from '@/components/common/ReportDateRange'
 import type { ComputedResultCheck } from '@/lib/reports/computed-result-check'
@@ -25,6 +26,16 @@ import type { BalansrapportReport, BalansrapportSection } from '@/types'
 
 /** Konto, Kontonamn, Ingående balans, Ingående saldo, Förändring, Utgående balans. */
 const COLUMNS = 6
+
+// Which amount columns a narrow table shows (a container query on the
+// table's own box): Utgående balans always, the period's Förändring from
+// 34rem, the year's Ingående balans from 44rem and the period's Ingående
+// saldo from 52rem. Beside both menus at 985 px the six columns (683 px) ran
+// past a 571 px box, Utgående balans behind a sideways scroll; on a phone
+// only Ingående balans showed. Print and the PDF keep every column.
+const COL_CHANGE = 'hidden @[34rem]:table-cell print:table-cell'
+const COL_YEAR_IB = 'hidden @[44rem]:table-cell print:table-cell'
+const COL_IB = 'hidden @[52rem]:table-cell print:table-cell'
 
 export default function BalansrapportView({ periodId, dateRange, drilldown }: { periodId: string; dateRange: DateRangeValue; drilldown: AccountDrilldown }) {
   const t = useTranslations('reports')
@@ -68,19 +79,19 @@ export default function BalansrapportView({ periodId, dateRange, drilldown }: { 
 
       <Card>
         <CardContent>
-          <div className="overflow-x-auto print:overflow-visible">
+          <div className="@container overflow-x-auto print:overflow-visible">
             <table className="w-full text-sm print:text-[11px] print:[&_td]:px-1.5 print:[&_th]:px-1.5">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
                   <th className="text-left font-medium px-4 py-2 w-20">Konto</th>
                   <th className="text-left font-medium px-4 py-2">Kontonamn</th>
-                  <th className="text-right font-medium px-4 py-2 w-32 tabular-nums" title={t('balansrapport_col_year_ib_hint')}>
+                  <th className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_YEAR_IB)} title={t('balansrapport_col_year_ib_hint')}>
                     {t('balansrapport_col_year_ib')}
                   </th>
-                  <th className="text-right font-medium px-4 py-2 w-32 tabular-nums" title={t('balansrapport_col_ib_hint')}>
+                  <th className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_IB)} title={t('balansrapport_col_ib_hint')}>
                     {t('balansrapport_col_ib')}
                   </th>
-                  <th className="text-right font-medium px-4 py-2 w-32 tabular-nums">{t('balansrapport_col_change')}</th>
+                  <th className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_CHANGE)}>{t('balansrapport_col_change')}</th>
                   <th className="text-right font-medium px-4 py-2 w-32 tabular-nums">{t('balansrapport_col_ub')}</th>
                 </tr>
               </thead>
@@ -215,10 +226,11 @@ function BalansrapportSectionRows({
           <td className="px-4 py-1.5">
             <AccountNumber number={row.account_number} name={row.account_name} />
           </td>
-          <td className="px-4 py-1.5"><Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link></td>
-          <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(row.year_ib)}</td>
-          <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(row.ib)}</td>
-          <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(row.period_change)}</td>
+          {/* lang + WRAP_WHOLE_CLASS: a long name splits in Swedish instead of holding a phone's table wider than its box. */}
+          <td lang="sv" className={cn('px-4 py-1.5', WRAP_WHOLE_CLASS)}><Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link></td>
+          <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_YEAR_IB)}>{formatAmount(row.year_ib)}</td>
+          <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_IB)}>{formatAmount(row.ib)}</td>
+          <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_CHANGE)}>{formatAmount(row.period_change)}</td>
           <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(row.ub)}</td>
         </tr>
       ))}
@@ -254,9 +266,9 @@ function BalansrapportTotalRow({
       <td colSpan={2} className="px-4 py-1.5 text-right text-muted-foreground">
         {label}
       </td>
-      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(yearIb)}</td>
-      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(ib)}</td>
-      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{formatAmount(change)}</td>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_YEAR_IB)}>{formatAmount(yearIb)}</td>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_IB)}>{formatAmount(ib)}</td>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_CHANGE)}>{formatAmount(change)}</td>
       <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(ub)}</td>
     </tr>
   )

@@ -17,10 +17,16 @@ import {
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
 import { cn, formatAmount } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { formatLatestVouchers } from '@/lib/reports/latest-vouchers-format'
 import type { DateRangeValue } from '@/components/common/ReportDateRange'
 import type { DimensionFilterValue } from '@/components/reports/DimensionFilter'
 import type { BudgetComparison, ResultatrapportReport, ResultatrapportRow, ResultatrapportSubgroup } from '@/types'
+
+// Föregående waits for a 30rem table (a container query on its own box): in
+// a 358 px phone box Konto, Kontonamn, Innevarande and Föregående needed 466
+// px, and the year before ran off behind a sideways scroll. Print keeps it.
+const COL_PRIOR = 'hidden @[30rem]:table-cell print:table-cell'
 
 /** A deviation's percent, one decimal ("12,5 %"); blank without a budget. */
 function formatPercent(percent: number | null): string {
@@ -56,7 +62,7 @@ function SumRow({ label, current, prior, budget, hasBudget, hasPrior }: {
       </td>
       <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(current)}</td>
       {hasBudget && <BudgetCells figures={budget} />}
-      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
         {hasPrior ? formatAmount(prior) : '-'}
       </td>
     </tr>
@@ -105,12 +111,13 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
       <td className="px-4 py-1.5">
         <AccountNumber number={row.account_number} name={row.account_name} />
       </td>
-      <td className="px-4 py-1.5">
+      {/* lang + WRAP_WHOLE_CLASS: a long name splits in Swedish instead of holding a phone's table wider than its box. */}
+      <td lang="sv" className={cn('px-4 py-1.5', WRAP_WHOLE_CLASS)}>
         {drilldown ? <Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link> : row.account_name}
       </td>
       <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(row.current_period)}</td>
       {hasBudget && <BudgetCells figures={row.budget} />}
-      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
         {hasPrior ? formatAmount(row.prior_period) : '-'}
       </td>
     </tr>
@@ -150,7 +157,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
 
       <Card>
         <CardContent>
-          <div className="overflow-x-auto">
+          <div className="@container overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
@@ -175,7 +182,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                     </>
                   )}
                   <th
-                    className="text-right font-medium px-4 py-2 w-32 tabular-nums"
+                    className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_PRIOR)}
                     title={hasPrior ? `${data.prior_period!.start} till ${data.prior_period!.end}` : undefined}
                   >
                     Föregående
@@ -200,7 +207,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                             <td colSpan={2} className="px-4 py-2">{data.result_after_financial.label}</td>
                             <td className="px-4 py-2 text-right tabular-nums">{formatAmount(data.result_after_financial.current)}</td>
                             {hasBudget && <BudgetCells figures={data.result_after_financial.budget} />}
-                            <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                            <td className={cn('px-4 py-2 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
                               {hasPrior ? formatAmount(data.result_after_financial.prior) : '-'}
                             </td>
                           </tr>

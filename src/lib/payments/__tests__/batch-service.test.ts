@@ -515,7 +515,7 @@ describe('createSupplierPaymentBatch', () => {
     })
     expect(args.p_batch_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
     const msgId = args.p_msg_id as string
-    // The brand's head in A-Z and 0-9 only (bank-file-brand.ts): BOKFORINGAI here, ACCOUNTED upstream.
+    // The brand's head in A-Z and 0-9 only, at most nine (bank-file-brand.ts): BOKFORING here, ACCOUNTED upstream.
     expect(msgId.startsWith(`${bankFileBrand()}-5566778899-B`)).toBe(true)
     expect(msgId).toMatch(/^[A-Z0-9]+-5566778899-B[0-9A-F]{8}$/)
     expect(msgId.length).toBeLessThanOrEqual(35)

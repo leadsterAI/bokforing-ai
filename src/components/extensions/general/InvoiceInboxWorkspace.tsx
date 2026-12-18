@@ -3170,12 +3170,16 @@ function FieldsRail({
 
   // Surface a quiet hint when extraction caught a supplier name but no existing
   // supplier matched. The actual creation flow lives on the leverantörsfaktura
-  // form (Skapa & välj), so we don't render a separate button here.
+  // form (Skapa & välj), so we don't render a separate button here. Only
+  // where a leverantörsfaktura is the way: a receipt the company paid is
+  // matched to its bank row and creates no supplier (walk 61: a Biltema card
+  // receipt read "... Den skapas när du gör leverantörsfakturan.").
   const extractedSupplierName = data?.supplier?.name?.trim() || null
   const showNoMatchHint =
     !isResolved &&
     !item.matched_supplier_id &&
-    !!extractedSupplierName
+    !!extractedSupplierName &&
+    (payer === 'unpaid' || resolvedKind === 'supplier_invoice' || resolvedKind === 'credit_note')
 
   const handleRetry = async () => {
     // Retry overwrites extracted_data wholesale server-side, including any

@@ -3256,7 +3256,7 @@ export default function NewSupplierInvoiceForm({
               </div>
             )}
             <div className="flex items-baseline justify-between pt-4">
-              <span className="text-[15px] font-medium text-strong">{t('total_payable_label')}</span>
+              <span className="text-[15px] font-medium text-strong">{t(asCredit ? 'total_credit_label' : 'total_payable_label')}</span>
               <span className="font-display text-xl tabular-nums">
                 {formatCurrency(figures.toPay, watchedCurrency)}
               </span>

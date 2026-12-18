@@ -1087,7 +1087,7 @@ export default function SupplierInvoiceDetailPage() {
         }))
       : []),
     ...(canMarkPaid
-      ? [{ key: 'mark_paid', label: t('mark_paid'), icon: canWrite ? CreditCardIcon : LockClosedIcon, onSelect: () => setIsPayDialogOpen(true) }]
+      ? [{ key: 'mark_paid', label: t(standaloneCredit ? 'credit_mark_refunded' : 'mark_paid'), icon: canWrite ? CreditCardIcon : LockClosedIcon, onSelect: () => setIsPayDialogOpen(true) }]
       : []),
   ].map((option) => ({ ...option, disabled: isProcessing || !canWrite, disabledTitle: payDisabledTitle }))
   // "Kvitta mot fakturor": a supplier's credit against its open invoices.
@@ -1662,10 +1662,11 @@ export default function SupplierInvoiceDetailPage() {
                 </label>
               </DefRow>
             )}
-            <DefRow label={t('paid_label')}>
+            {/* A credit is set off or paid back, never paid: its rows say so (walk 65). */}
+            <DefRow label={t(standaloneCredit ? 'credit_settled_label' : 'paid_label')}>
               <span className="tabular-nums">{formatCurrency(invoice.paid_amount, invoice.currency)}</span>
             </DefRow>
-            <DefRow label={t('remaining_label')}>
+            <DefRow label={t(standaloneCredit ? 'credit_remaining_label' : 'remaining_label')}>
               <span className={cn('tabular-nums', invoice.status === 'partially_paid' && 'text-attn')}>
                 {formatCurrency(invoice.remaining_amount, invoice.currency)}
               </span>

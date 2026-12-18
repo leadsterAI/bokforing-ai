@@ -10,14 +10,14 @@
         {
           "fiscal_period_id": "00000000-0000-4000-8000-00000000f001",
           "entry_date": "2026-05-31",
-          "description": "Milersättning 2026-05-01 till 2026-05-31 (2 resor, 14.25 mil)",
+          "description": "Milersättning 2026-05-01 till 2026-05-31 (2 resor, 14,25 mil)",
           "source_type": "manual",
           "lines": [
             {
               "account_number": "7331",
               "debit_amount": 356.25,
               "credit_amount": 0,
-              "line_description": "Milersättning egen bil: 14.25 mil × 25 kr"
+              "line_description": "Milersättning egen bil: 14,25 mil × 25 kr"
             },
             {
               "account_number": "2820",
@@ -48,7 +48,7 @@
               "account_number": "7331",
               "debit_amount": 57,
               "credit_amount": 0,
-              "line_description": "Milersättning förmånsbil (el): 6 mil × 9.5 kr"
+              "line_description": "Milersättning förmånsbil (el): 6 mil × 9,5 kr"
             },
             {
               "account_number": "7331",
@@ -78,7 +78,7 @@
         {
           "fiscal_period_id": "00000000-0000-4000-8000-00000000f001",
           "entry_date": "2026-07-31",
-          "description": "Milersättning 2026-07-01 till 2026-07-31 (1 resor, 23 mil)",
+          "description": "Milersättning 2026-07-01 till 2026-07-31 (1 resa, 23 mil)",
           "source_type": "manual",
           "lines": [
             {
@@ -109,14 +109,14 @@
         {
           "fiscal_period_id": "00000000-0000-4000-8000-00000000f001",
           "entry_date": "2026-08-31",
-          "description": "Milersättning 2026-08-01 till 2026-08-31 (1 resor, 1.8 mil)",
+          "description": "Milersättning 2026-08-01 till 2026-08-31 (1 resa, 1,8 mil)",
           "source_type": "manual",
           "lines": [
             {
               "account_number": "7331",
               "debit_amount": 45,
               "credit_amount": 0,
-              "line_description": "Milersättning egen bil: 1.8 mil × 25 kr"
+              "line_description": "Milersättning egen bil: 1,8 mil × 25 kr"
             },
             {
               "account_number": "1930",

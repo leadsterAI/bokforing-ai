@@ -350,6 +350,16 @@ function mileageEntryHead(from: string, to: string): string {
   return `Milersättning ${from} till ${to}`
 }
 
+/** "1 resa", "3 resor": the count of trips in a verifikationstext or a payslip line. */
+function tripsText(count: number): string {
+  return count === 1 ? '1 resa' : `${count} resor`
+}
+
+/** Mil as Swedish writes it: "6,4", not "6.4" (String() of a number). */
+function milText(mil: number): string {
+  return mil.toLocaleString('sv-SE', { maximumFractionDigits: 2 })
+}
+
 /** The period a verifikationstext written by mileageEntryHead names. */
 const MILEAGE_ENTRY_HEAD = /^Milersättning (\d{4}-\d{2}-\d{2}) till (\d{4}-\d{2}-\d{2})/
 
@@ -553,14 +563,14 @@ export async function bookMileagePeriod(
       input: {
         fiscal_period_id: periodId,
         entry_date: params.entryDate,
-        description: `${mileageEntryHead(params.from, params.to)} (${trips.length} resor, ${totalMil} mil${motpart})`,
+        description: `${mileageEntryHead(params.from, params.to)} (${tripsText(trips.length)}, ${milText(totalMil)} mil${motpart})`,
         source_type: 'manual',
         lines: [
           ...summaries.map((s) => ({
             account_number: MILEAGE_TAXFREE_ACCOUNT,
             debit_amount: s.amount,
             credit_amount: 0,
-            line_description: `Milersättning ${VEHICLE_TYPE_LABELS[s.vehicle_type]}: ${s.total_mil} mil × ${s.rate_per_mil} kr`,
+            line_description: `Milersättning ${VEHICLE_TYPE_LABELS[s.vehicle_type]}: ${milText(s.total_mil)} mil × ${milText(s.rate_per_mil)} kr`,
           })),
           {
             account_number: counterAccount,
@@ -713,7 +723,7 @@ export async function pushMileageToSalaryRun(
       salary_run_employee_id: sre.id,
       company_id: companyId,
       item_type: 'mileage_taxfree',
-      description: `Milersättning ${VEHICLE_TYPE_LABELS[s.vehicle_type]} ${params.from} till ${params.to} (${s.trip_count} resor)`,
+      description: `Milersättning ${VEHICLE_TYPE_LABELS[s.vehicle_type]} ${params.from} till ${params.to} (${tripsText(s.trip_count)})`,
       quantity: s.total_mil,
       unit_price: s.rate_per_mil,
       amount: s.amount,

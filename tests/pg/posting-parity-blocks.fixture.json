@@ -384,7 +384,7 @@
         "voucher_series": "A",
         "voucher_number": 8,
         "entry_date": "2026-04-30",
-        "description": "Milersättning 2026-04-01 till 2026-04-30 (2 resor, 14.25 mil)",
+        "description": "Milersättning 2026-04-01 till 2026-04-30 (2 resor, 14,25 mil)",
         "source_type": "manual",
         "status": "posted",
         "lines": [
@@ -397,7 +397,7 @@
             "credit_amount": "0",
             "exchange_rate": null,
             "account_number": "7331",
-            "line_description": "Milersättning egen bil: 14.25 mil × 25 kr",
+            "line_description": "Milersättning egen bil: 14,25 mil × 25 kr",
             "amount_in_currency": null
           },
           {
@@ -436,7 +436,7 @@
             "credit_amount": "0",
             "exchange_rate": null,
             "account_number": "7331",
-            "line_description": "Milersättning förmånsbil (el): 6 mil × 9.5 kr",
+            "line_description": "Milersättning förmånsbil (el): 6 mil × 9,5 kr",
             "amount_in_currency": null
           },
           {
@@ -474,7 +474,7 @@
         "voucher_series": "A",
         "voucher_number": 10,
         "entry_date": "2026-06-30",
-        "description": "Milersättning 2026-06-01 till 2026-06-30 (1 resor, 1.8 mil)",
+        "description": "Milersättning 2026-06-01 till 2026-06-30 (1 resa, 1,8 mil)",
         "source_type": "manual",
         "status": "posted",
         "lines": [
@@ -487,7 +487,7 @@
             "credit_amount": "0",
             "exchange_rate": null,
             "account_number": "7331",
-            "line_description": "Milersättning egen bil: 1.8 mil × 25 kr",
+            "line_description": "Milersättning egen bil: 1,8 mil × 25 kr",
             "amount_in_currency": null
           },
           {

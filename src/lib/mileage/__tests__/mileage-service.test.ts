@@ -769,7 +769,7 @@ describe('bookMileagePeriod after a booking whose verifikat posted but whose tri
           id: 'je-june',
           company_id: 'company-1',
           status: 'posted',
-          description: 'Milersättning 2026-06-01 till 2026-06-30 (1 resor, 10 mil)',
+          description: 'Milersättning 2026-06-01 till 2026-06-30 (1 resa, 10 mil)',
           created_at: new Date(claimedAt + 1000).toISOString(),
         },
       ],

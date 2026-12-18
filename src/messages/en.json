@@ -10496,6 +10496,7 @@
     "title_credit_note": "Credit note {number}",
     "def_org_number": "Org. no.",
     "def_credits": "Credits",
+    "def_credit_note": "Credit note",
     "payment_section": "Payment",
     "view_voucher": "View verifikat",
     "ore_rounding": "Öre rounding",

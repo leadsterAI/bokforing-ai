@@ -476,6 +476,34 @@ describe('GET /api/supplier-invoices/[id]', () => {
     expect(findCalls('invoice_inbox_items', 'eq')).toEqual([])
   })
 
+  it('names the standing credit note of a credited invoice, company-scoped, after the inbox lookup', async () => {
+    enqueue({
+      data: { id: 'si-1', status: 'credited', is_credit_note: false, credited_invoice_id: null, registration_journal_entry_id: 'je-1', items: [], payments: [] },
+      error: null,
+    })
+    // releasesItsUnderlagNow: a booked original never releases its document.
+    enqueue({ data: [], error: null })
+    // The credit notes, newest first: an undone one is passed over.
+    enqueue({
+      data: [
+        { id: 'cn-2', supplier_invoice_number: 'KREDIT-5513', arrival_number: 3, status: 'credited' },
+        { id: 'cn-1', supplier_invoice_number: 'K-1', arrival_number: 2, status: 'reversed' },
+      ],
+      error: null,
+    })
+
+    const { status, body } = await parseJsonResponse<{ data: { credit_note: unknown } }>(await getRequest('si-1'))
+    expect(status).toBe(200)
+    expect(body.data.credit_note).toEqual({ id: 'cn-2', supplier_invoice_number: 'KREDIT-5513', arrival_number: 3, status: 'credited' })
+    expect(findCalls('supplier_invoices', 'eq')).toEqual(
+      expect.arrayContaining([
+        ['company_id', 'company-1'],
+        ['credited_invoice_id', 'si-1'],
+        ['is_credit_note', true],
+      ]),
+    )
+  })
+
   it('leaves credited_original null on an ordinary invoice without a second query', async () => {
     enqueue({ data: { id: 'si-1', is_credit_note: false, credited_invoice_id: null, items: [], payments: [] }, error: null })
 

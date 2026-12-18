@@ -893,6 +893,11 @@ export default function SupplierInvoiceDetailPage() {
     (invoice as SupplierInvoice & {
       credited_original?: { id: string; supplier_invoice_number: string | null; arrival_number: number } | null
     }).credited_original ?? null
+  // The credit note that cancels this invoice (credited invoices only).
+  const creditNoteOfInvoice =
+    (invoice as SupplierInvoice & {
+      credit_note?: { id: string; supplier_invoice_number: string | null; arrival_number: number; status: string } | null
+    }).credit_note ?? null
 
   // Display-only öresavrundning: the same figures the editor and the review
   // step showed. The stored total/booked verifikat keep the exact öre; a null
@@ -1738,6 +1743,14 @@ export default function SupplierInvoiceDetailPage() {
               <DefRow label={t('payment_voucher')}>
                 <Link href={`/bookkeeping/${invoice.payment_journal_entry_id}`} className="hover:underline">
                   {t('view_voucher')}
+                </Link>
+              </DefRow>
+            )}
+            {creditNoteOfInvoice && (
+              <DefRow label={t('def_credit_note')}>
+                <Link href={`/supplier-invoices/${creditNoteOfInvoice.id}`} className="hover:underline">
+                  {creditNoteOfInvoice.supplier_invoice_number ??
+                    t('arrival_header', { number: creditNoteOfInvoice.arrival_number })}
                 </Link>
               </DefRow>
             )}

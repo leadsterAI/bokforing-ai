@@ -64,6 +64,24 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
     registerAgainInboxItemId = (item as { id: string } | null)?.id ?? null
   }
 
+  // The credit note that cancels a credited invoice: the forward half of the
+  // link the credit note's own Krediterar row gives (sambandskravet), as a
+  // customer invoice names its kreditfaktura. Read only for a credited
+  // original, so an ordinary invoice stays one query.
+  let creditNote: { id: string; supplier_invoice_number: string | null; arrival_number: number; status: string } | null = null
+  if (!invoice.is_credit_note && invoice.status === 'credited') {
+    const { data: notes } = await supabase
+      .from('supplier_invoices')
+      .select('id, supplier_invoice_number, arrival_number, status')
+      .eq('company_id', companyId)
+      .eq('credited_invoice_id', id)
+      .eq('is_credit_note', true)
+      .order('created_at', { ascending: false })
+      .limit(5)
+    const list = (notes ?? []) as Array<{ id: string; supplier_invoice_number: string | null; arrival_number: number; status: string }>
+    creditNote = list.find((n) => n.status !== 'reversed') ?? null
+  }
+
   // What the attest policy holds back from payment (paymentWaitsForAttest,
   // the payment file's attest_required), as the list says it per row: the
   // page's bank-app code waits for the same attest. Null when the policy
@@ -82,6 +100,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
       ...invoice,
       payments: payments.map((p) => (unlinkable.has(p.id) ? { ...p, can_unlink_voucher: true } : p)),
       credited_original: creditedOriginal,
+      credit_note: creditNote,
       register_again_inbox_item_id: registerAgainInboxItemId,
       waits_for_attest: waitsForAttest,
     },

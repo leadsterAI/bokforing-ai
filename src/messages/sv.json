@@ -10496,6 +10496,7 @@
     "title_credit_note": "Kreditfaktura {number}",
     "def_org_number": "Org.nr",
     "def_credits": "Krediterar",
+    "def_credit_note": "Kreditfaktura",
     "payment_section": "Betalning",
     "view_voucher": "Visa verifikation",
     "ore_rounding": "Öresavrundning",

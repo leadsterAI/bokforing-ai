@@ -97,6 +97,7 @@ export function BookingScreen({ transaction, account, found, foundFailed = false
   const backHref = back ?? origin
   const backLabel = {
     '/att-bokfora': t('back_to_book'),
+    '/att-gora': t('back_to_inbox'),
     '/transactions': t('back_transactions'),
     '/bookkeeping': t('back_vouchers'),
     '/inkorg': t('back_inbox'),

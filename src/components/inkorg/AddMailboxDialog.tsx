@@ -38,6 +38,8 @@ import { unitPriceOreFor } from '@/lib/usage/kinds'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { useFormat } from '@/lib/hooks/use-format'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { ConnectHeader } from '@/components/connect/connect-header'
+import { ConnectDialogSlot, useConnectDialog, type ConnectStep } from '@/components/connect/use-connect-dialog'
 import { DoorMark } from './door-icon'
 import { useKivraActivation, type KivraActivationEvent, type KivraAsk, type KivraMoment } from './use-kivra-activation'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
@@ -521,6 +523,12 @@ export interface DigitalRowProps {
   connectLabel?: string
   /** Leaves out the sending line: only what comes in is shown. */
   receiveOnly?: boolean
+  /**
+   * The connect press first says what connecting means (Kivra: the connect
+   * dialog; Billo: the picture on its own create dialog). Vägar in and
+   * Kopplingar ask for it; the onboarding's list keeps its rows as they are.
+   */
+  explained?: boolean
 }
 
 /** The frame in this dialog: the state and its notes take the place of the door's description. */
@@ -887,6 +895,7 @@ export function KivraRow({
   connectLabel,
   receiveOnly = false,
   refusalInRow = false,
+  explained = false,
   onActivation,
 }: DigitalRowProps & {
   /** Keeps a refused connect under the row; a toast when left out. */
@@ -915,6 +924,7 @@ export function KivraRow({
     return { ok: false, waiting: answer.code === 'DIGITAL_MAILBOX_NOT_CONNECTED', code: answer.code, message: answer.message }
   }, [locale])
   const activation = useKivraActivation({ receive: view?.receive ?? null, reload, ask, onEvent: onActivation })
+  const connectDialog = useConnectDialog()
 
   if (slot.status !== 'ready' || !view) return <DigitalPlaceholderRow door="kivra" status={slot.status === 'ready' ? 'loading' : slot.status} Row={Row} />
   const status = <DigitalStatus provider="kivra" view={view} />
@@ -929,7 +939,13 @@ export function KivraRow({
     else actions.toast({ title, description: answer.message, variant: 'destructive' })
   }
 
-  async function connect({ afterBankId = false }: { afterBankId?: boolean } = {}) {
+  /**
+   * Activates the mailbox. From the connect dialog (`fromDialog`) a refusal
+   * that is only a sentence is said in the dialog's footer; one that needs
+   * the BankID step, or a later check, closes the dialog and is said under
+   * the row, where that step lives.
+   */
+  async function connect({ afterBankId = false, fromDialog = false }: { afterBankId?: boolean; fromDialog?: boolean } = {}): Promise<ConnectStep> {
     // Opened on the click itself, so the browser allows it, and pointed at
     // Kivra once the answer is in. No 'noopener' feature: with it
     // window.open returns null; the opener link is cut by hand. The connect
@@ -943,8 +959,12 @@ export function KivraRow({
     actions.setBusy(null)
     if (!answer.ok) {
       tab?.close()
+      if (fromDialog) {
+        const notice = kivraRefusalNotice(answer, { canBankId: isBankIdEnabled(), afterBankId })
+        if (notice.kind === 'refused') return { text: notice.message }
+      }
       refused(t('digital_connect_failed', { provider: actions.name }), answer, afterBankId)
-      return
+      return 'done'
     }
     setRefusal(null)
     onConnection(answer.data.connection)
@@ -952,7 +972,7 @@ export function KivraRow({
     if (answer.data.connection.receive_state === 'active') {
       tab?.close()
       void activation.celebrate()
-      return
+      return 'done'
     }
     const url = httpsUrl(answer.data.onboarding_url)
     setOnboardingUrl(url)
@@ -962,6 +982,7 @@ export function KivraRow({
       tab.location.href = url
       activation.arm()
     } else tab?.close()
+    return 'done'
   }
 
   /** The BankID step ended: connect again, or say what kept it from going through. */
@@ -1030,10 +1051,15 @@ export function KivraRow({
     return (
       <Row door="kivra" status={companyMailboxLine} connected={false} extra={under}>
         {bankIdFirst ? null : (
-          <Button variant={connectVariant} loading={busy === 'connect'} onClick={() => void connect()}>
+          <Button
+            variant={connectVariant}
+            loading={busy === 'connect' && !connectDialog.busy}
+            onClick={() => (explained ? connectDialog.ask() : void connect())}
+          >
             {connectLabel ?? t('connect_kivra')}
           </Button>
         )}
+        <ConnectDialogSlot dialog={connectDialog} service="kivra" onContinue={() => connect({ fromDialog: true })} />
       </Row>
     )
   }
@@ -1074,7 +1100,7 @@ export function KivraRow({
  * Billo: the company's business mailbox is created from here, with the
  * admin (BankID) as its representative, and read from then on.
  */
-export function BilloRow({ slot, onConnection, reload, Row = DialogDigitalRow, connectVariant, connectLabel, receiveOnly = false }: DigitalRowProps) {
+export function BilloRow({ slot, onConnection, reload, Row = DialogDigitalRow, connectVariant, connectLabel, receiveOnly = false, explained = false }: DigitalRowProps) {
   const actions = useDigitalMailboxActions('billo', { onConnection, reload })
   const { t, busy } = actions
   const [creating, setCreating] = useState(false)
@@ -1099,6 +1125,7 @@ export function BilloRow({ slot, onConnection, reload, Row = DialogDigitalRow, c
         </Button>
         <BilloCreateDialog
           open={creating}
+          explained={explained}
           onOpenChange={setCreating}
           onCreated={(connection) => {
             setCreating(false)
@@ -1130,10 +1157,13 @@ export function BilloRow({ slot, onConnection, reload, Row = DialogDigitalRow, c
 
 function BilloCreateDialog({
   open,
+  explained = false,
   onOpenChange,
   onCreated,
 }: {
   open: boolean
+  /** Wears the connect dialog's picture over its title (DigitalRowProps.explained). */
+  explained?: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (connection: ConnectionSummary) => void
 }) {
@@ -1141,6 +1171,7 @@ function BilloCreateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="confirm">
+        {explained ? <ConnectHeader service="billo" /> : null}
         <DialogHeader>
           <DialogTitle>{t('billo_dialog_title')}</DialogTitle>
           <DialogDescription>{t('billo_dialog_intro')}</DialogDescription>

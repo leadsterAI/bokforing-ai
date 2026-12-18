@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
 import { checkStatus, readOverview, sendReturn, type Overview, type Refusal, type Sent } from '@/components/reports/income-tax-filing'
@@ -30,8 +31,11 @@ interface Props {
  * either way.
  */
 export function IncomeTaxSkatteverketStatus(props: Props) {
+  // Where this installation has no Skatteverket connection (lib/launch), the
+  // overview only answers 503: nothing to ask, as while the API is off.
+  const closed = useLaunchAvailability()?.skatteverket === false
   // Another year starts afresh: what was sent or went wrong is about this one.
-  return SKV_ENABLED && props.periodId ? <YearAtSkatteverket key={props.periodId} {...props} /> : null
+  return SKV_ENABLED && !closed && props.periodId ? <YearAtSkatteverket key={props.periodId} {...props} /> : null
 }
 
 function YearAtSkatteverket({ periodId, refreshKey = 0, unsaved = false }: Props) {

@@ -1763,6 +1763,30 @@ describe('parseBankFile: camt.053 XML format', () => {
     expect(result.transactions[0].description).toBe('SPOTIFY AB')
   })
 
+  it("keeps the payment's message (<Ustrd>) beside the statement's line (<AddtlNtryInf>), each once", () => {
+    const entry = (ref: string, info: string, ...messages: string[]) => `<Ntry>
+  <BookgDt><Dt>2026-12-18</Dt></BookgDt>
+  <Amt Ccy="SEK">3000.00</Amt>
+  <CdtDbtInd>CRDT</CdtDbtInd>
+  <NtryRef>${ref}</NtryRef>
+  <NtryDtls><TxDtls><RmtInf>${messages.map((m) => `<Ustrd>${m}</Ustrd>`).join('')}</RmtInf></TxDtls></NtryDtls>
+  <AddtlNtryInf>${info}</AddtlNtryInf>
+</Ntry>`
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+<BkToCstmrStmt><Stmt><Acct><Ccy>SEK</Ccy></Acct>
+${entry('R1', 'BG-INSÄTTNING', 'Faktura 1043', 'Nordljus Media')}
+${entry('R2', 'BG 5402-7719 TRYGGHETSPENSION PREMIE DEC', 'PREMIE DEC')}
+${entry('R3', 'Faktura', 'Faktura 1044')}
+</Stmt></BkToCstmrStmt></Document>`
+
+    expect(parseBankFile(xml, 'statement.xml').transactions.map((t) => t.description)).toEqual([
+      'BG-INSÄTTNING Faktura 1043 Nordljus Media',
+      'BG 5402-7719 TRYGGHETSPENSION PREMIE DEC',
+      'Faktura 1044',
+    ])
+  })
+
   it('extracts currency from Amount element', () => {
     const result = parseBankFile(CAMT053_XML, 'statement.xml')
 

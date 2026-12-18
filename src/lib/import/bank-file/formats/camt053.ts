@@ -28,6 +28,7 @@ import { ISO_DATE_RE } from '@/lib/invariants'
 import { parseSwedishAmount } from '@/lib/money'
 import { accountIdentity, sharedAccountIdentity } from '../account-identity'
 import {
+  extractAllText,
   extractAmount,
   extractElements,
   extractEntryDate,
@@ -35,6 +36,25 @@ import {
   extractTextContent,
   stripNamespacePrefixes,
 } from '../../shared/iso20022-xml'
+
+/**
+ * A row's text from the pieces a statement gives it, in order, each once: a
+ * piece another one already holds ("PREMIE DEC" inside "BG 5402-7719
+ * TRYGGHETSPENSION PREMIE DEC") adds nothing. Null when none has text.
+ */
+function joinBankTexts(pieces: Array<string | null | undefined>): string | null {
+  const kept: string[] = []
+  const key = (s: string) => s.replace(/\s+/g, ' ').trim().toLocaleLowerCase('sv-SE')
+  for (const raw of pieces) {
+    const text = raw?.replace(/\s+/g, ' ').trim()
+    if (!text) continue
+    if (kept.some((k) => key(k).includes(key(text)))) continue
+    // A longer piece that holds an earlier one takes its place.
+    for (let i = kept.length - 1; i >= 0; i--) if (key(text).includes(key(kept[i]))) kept.splice(i, 1)
+    kept.push(text)
+  }
+  return kept.length ? kept.join(' ') : null
+}
 
 /** Markers of a camt.053 statement: its namespace, root element or long name. */
 const CAMT053_MARKERS = ['camt.053', 'bktocstmrstmt', 'banktocustomerstatement']
@@ -134,10 +154,13 @@ export const camt053Format: BankFileFormat = {
         const details = extractElements(entry, 'TxDtls')
         const payment = details.length <= 1 ? entry : null
 
-        // Description: <AddtlNtryInf> or <RmtInf><Ustrd>, else the payer's or
-        // payee's name (set below), as a bank-feed row is titled (bankFeedRowTitle)
+        // Description: the statement's own line (<AddtlNtryInf>) and the
+        // payment's message (<RmtInf><Ustrd>, the giro "meddelande", where a
+        // payer writes "Faktura 1043" when there is no OCR), both, as bank sync
+        // joins every remittance line; else the payer's or payee's name (set
+        // below), as a bank-feed row is titled (bankFeedRowTitle)
         const additionalInfo = extractTextContent(entry, 'AddtlNtryInf')
-        const unstructuredRemittance = payment ? extractTextContent(payment, 'Ustrd') : null
+        const statementText = joinBankTexts([additionalInfo, ...(payment ? extractAllText(payment, 'Ustrd') : [])])
         const batchLabel = payment ? null : `Samlingspost, ${details.length} betalningar`
 
         // OCR / structured creditor reference: only <Ref> inside <CdtrRefInf>.
@@ -158,7 +181,7 @@ export const camt053Format: BankFileFormat = {
         const counterparty = cdtDbtInd === 'DBIT' ? creditorName : debtorName
         // An incoming OCR payment often carries nothing but the payer's name
         // and the reference: "Unknown" (Okänd transaktion) hid who paid.
-        const description = additionalInfo || unstructuredRemittance || batchLabel || counterparty?.trim() || 'Unknown'
+        const description = statementText || batchLabel || counterparty?.trim() || 'Unknown'
         const counterpartyIban = !payment
           ? null
           : cdtDbtInd === 'DBIT'

@@ -437,7 +437,7 @@ export default function HeroFlow() {
             </li>
           ))}
         </ul>
-        <Link href="/kopplingar" className="flow-all">
+        <Link href="/kopplingar" className="flow-all press">
           <span className="flow-all-marks" aria-hidden>
             {MORE.map((m, i) => (
               <span key={i} style={{ background: m.bg }}>{m.glyph}</span>
@@ -456,7 +456,7 @@ export default function HeroFlow() {
             {AGENTS.map((a) => (
               <li key={a.name}>
                 {a.link ? (
-                  <Link href={a.link} data-k="agent" data-link="1" className="flow-agent">
+                  <Link href={a.link} data-k="agent" data-link="1" className="flow-agent press">
                     {a.tile}
                     <span className="flow-agent-link">
                       {a.name}

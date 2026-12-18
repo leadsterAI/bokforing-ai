@@ -60,7 +60,7 @@ function Everything() {
           <ul className="mt-3.5 grid grid-cols-[repeat(2,max-content)] gap-x-6 text-[15px] min-[640px]:gap-x-8 min-[640px]:gap-y-0.5 min-[640px]:text-[16px] min-[1100px]:mt-[26px]">
             {MOVE_LINKS.map(([name, href]) => (
               <li key={href}>
-                <Link href={href} className="inline-block py-[7px] text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink">
+                <Link href={href} className="inline-block py-[7px] text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink pointer-coarse:py-[8.5px]">
                   Byt från {name}
                 </Link>
               </li>

@@ -482,7 +482,7 @@ export function PauseButton({ paused, onToggle, className = '' }: { paused: bool
       onClick={onToggle}
       aria-pressed={paused}
       aria-label={paused ? 'Spela upp animationen' : 'Pausa animationen'}
-      className={`tap z-[3] grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-line bg-white text-ink shadow-[0_1px_2px_rgb(26_20_16/0.06)] transition-transform duration-[120ms] ease-out focus-visible:outline-ink active:scale-[.94] motion-reduce:hidden ${className}`}
+      className={`tap z-[3] grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-line bg-white text-ink shadow-[0_1px_2px_rgb(26_20_16/0.06)] [transition:transform_.12s_ease-out,border-color_.15s_ease,box-shadow_.15s_ease] hover:border-ink/25 hover:shadow-[0_0_0_.5px_rgb(28_24_18/.12),0_1px_1px_-1px_rgb(28_24_18/.12),0_1px_3px_0_rgb(28_24_18/.07)] focus-visible:outline-ink active:scale-[.94] motion-reduce:hidden ${className}`}
     >
       {paused ? (
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M3.2 1.8 10.2 6l-7 4.2z" fill="currentColor" /></svg>

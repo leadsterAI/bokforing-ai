@@ -425,7 +425,7 @@ export default function Scope() {
             </button>
           ))}
         </div>
-        <Link href="/priser" className="sc-all">
+        <Link href="/priser" className="sc-all tap">
           Alla funktioner <Pil />
         </Link>
       </div>

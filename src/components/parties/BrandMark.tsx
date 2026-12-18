@@ -29,11 +29,25 @@ function hueFor(name: string): number {
   return HUES[h % HUES.length]!
 }
 
+/**
+ * Words a bank's text puts before the counterpart, never its name: how the
+ * money moved. "BG 5402-7719 TRYGGHETSPENSION" read "B5", "Swish 0701234567
+ * Anna Lind" "S0".
+ */
+const PAYMENT_WORDS = new Set([
+  'bg', 'pg', 'bankgiro', 'plusgiro', 'swish', 'kortköp', 'kort', 'autogiro', 'ag', 'ocr',
+  'betalning', 'överföring', 'insättning', 'uttag', 'lb', 'girering',
+])
+
 export function initialsFor(name: string): string {
-  const words = name
+  const all = name
     .replace(/[^\p{L}\p{N} ]+/gu, ' ')
     .split(' ')
     .filter(Boolean)
+  // The counterpart's words: numbers (a bankgiro, a phone number, a date) and
+  // the payment's own words go when a word with letters is left.
+  const named = all.filter((word) => /\p{L}/u.test(word) && !PAYMENT_WORDS.has(word.toLowerCase()))
+  const words = named.length > 0 ? named : all
   if (!words.length) return '?'
   if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
   return (words[0]![0]! + words[1]![0]!).toUpperCase()

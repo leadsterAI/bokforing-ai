@@ -111,18 +111,24 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
     : door === 'salary_run' && row.suggestion?.kind === 'salary_to_book'
       ? t('q_salary', { period: row.suggestion.period })
       : t('q_book')
+  // An exact match to a customer or supplier invoice books the payment when
+  // it is confirmed (a supplier's premie paid without its OCR read "the
+  // verifikat books the payment already, link without a new booking"); only
+  // a match to a verifikat links to a booking that is there.
   const evidence =
-    readyMatch || door === 'match_voucher'
-      ? t('ev_match_voucher')
-      : door === 'bank_rows'
-        ? t('ev_match_invoice')
-        : door === 'salary_run'
-          ? t('ev_salary')
-          : row.underlag === 'found'
-            ? t('ev_book_found')
-            : row.underlag === 'attached'
-              ? t('ev_book_attached')
-              : t('ev_book_missing')
+    readyMatch && readyMatch.kind !== 'voucher'
+      ? t('ev_match_invoice')
+      : readyMatch || door === 'match_voucher'
+        ? t('ev_match_voucher')
+        : door === 'bank_rows'
+          ? t('ev_match_invoice')
+          : door === 'salary_run'
+            ? t('ev_salary')
+            : row.underlag === 'found'
+              ? t('ev_book_found')
+              : row.underlag === 'attached'
+                ? t('ev_book_attached')
+                : t('ev_book_missing')
 
   // Where the row steers: the account the books name for it, picked on the booking screen.
   const steered = door === 'screen' ? steeredAccount(affar) : null

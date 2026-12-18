@@ -39,7 +39,7 @@ function first(value: QueryValue): string | null {
  * view (`/`, a Börja step `/?vy=borja&steg=…`): the address is kept, the
  * origin is Hem.
  */
-export const BOOKING_SCREEN_RETURN_PATHS = ['/bookkeeping', '/transactions', '/att-bokfora', '/'] as const
+export const BOOKING_SCREEN_RETURN_PATHS = ['/bookkeeping', '/transactions', '/att-bokfora', '/inkorg', '/'] as const
 export type BookingScreenOrigin = (typeof BOOKING_SCREEN_RETURN_PATHS)[number]
 
 /** The page a path lands on, of those the screen returns to. */

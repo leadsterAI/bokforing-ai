@@ -69,7 +69,8 @@ import { createClient } from '@/lib/supabase/client'
 import { subscribeAsUser } from '@/lib/supabase/realtime-subscribe'
 import { fetchWithTimeout } from '@/lib/http/fetch-with-timeout'
 import { copyInboxAddress, type AddressCopyState } from '@/components/extensions/general/inbox-address-copy'
-import { useAssistantAvailable, useAssistantChatEnabled, useCapability, useCompanyOptional } from '@/contexts/CompanyContext'
+import { useAssistantAvailable, useAssistantChatEnabled, useBookingScreenEnabled, useCapability, useCompanyOptional } from '@/contexts/CompanyContext'
+import { bookingScreenHref } from '@/lib/bookkeeping/booking-screen'
 import { RemovedItemsLink } from '@/components/inkorg/RemovedItems'
 import { UnsavedArrivalsLine } from '@/components/inkorg/UnsavedArrivalsLine'
 import { useUndoRemoval } from '@/components/inkorg/use-undo-removal'
@@ -3058,6 +3059,7 @@ function FieldsRail({
   onRetryRequested: () => Promise<void>
 }) {
   const { toast } = useToast()
+  const bookingScreen = useBookingScreenEnabled()
   const tArkivRail = useTranslations('arkiv')
   const tLaunchDetail = useTranslations('launch')
   const hasAi = useCapability(CAPABILITY.ai)
@@ -3667,7 +3669,7 @@ function FieldsRail({
                 there is not, so there is no separate "book manually" path to
                 choose between. Nothing posts from here without the form's own
                 review step (convention 14). */}
-            {showBookingBridge && (
+            {showBookingBridge && (proposal?.lines.length || !bookingScreen || !item.matched_transaction_id ? (
               <Button
                 variant="outline"
                 className="w-full"
@@ -3675,7 +3677,18 @@ function FieldsRail({
               >
                 {proposal?.lines.length ? t('review_and_book') : t('book_manually')}
               </Button>
-            )}
+            ) : (
+              // No proposal of the inbox's own (it reads rules, and nothing read
+              // this document): the bank row's booking screen proposes from the
+              // row's text as Bankrader does, holds this underlag and checks it
+              // against the kontering, and comes back here (walk 61, where the
+              // dialog opened with one 249,00 row and no moms).
+              <Button asChild variant="outline" className="w-full">
+                <Link href={bookingScreenHref({ kind: 'transaction', transactionId: item.matched_transaction_id, account: null }, '/inkorg')}>
+                  {t('book_on_bank_row')}
+                </Link>
+              </Button>
+            ))}
             <button
               type="button"
               onClick={async () => {

@@ -163,3 +163,15 @@ describe('bankRowBookHref', () => {
     expect(bookingScreenOrigin(back, true)).toBe('/transactions')
   })
 })
+
+// Walk 61: a receipt matched in Inkommande without a proposal of the inbox's
+// own opens its bank row's booking screen, and the screen comes back there.
+describe('the way back to Inkommande', () => {
+  it('takes Inkommande as a return page and names it as the origin', () => {
+    expect(safeReturnPath('/inkorg')).toBe('/inkorg')
+    expect(bookingScreenHref({ kind: 'transaction', transactionId: TX, account: null }, '/inkorg')).toBe(
+      `/bokfor?transaktion=${TX}&tillbaka=%2Finkorg`,
+    )
+    expect(bookingScreenOrigin('/inkorg', true)).toBe('/inkorg')
+  })
+})

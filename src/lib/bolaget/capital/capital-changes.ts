@@ -42,6 +42,7 @@ import {
   type FondemissionSourceAccount,
   type MinskningPurpose,
 } from './types'
+import { formatKronor } from '@/lib/utils'
 
 export interface Allotment {
   party_id: string | null
@@ -229,7 +230,7 @@ export async function createCapitalChange(
     premium = roundOre(paid - capital)
     premiumBound = roundOre(input.premium_bound_amount ?? 0)
     if (premiumBound < 0 || premiumBound > premium) {
-      return { ok: false, code: 'VALIDATION_ERROR', messageSv: `Den bundna överkursfonden kan få högst hela överkursen (${premium} kr).` }
+      return { ok: false, code: 'VALIDATION_ERROR', messageSv: `Den bundna överkursfonden kan få högst hela överkursen (${formatKronor(premium)}).` }
     }
     if (allotments.length > 0) {
       const allotted = allotments.reduce((n, a) => n + a.share_count, 0)

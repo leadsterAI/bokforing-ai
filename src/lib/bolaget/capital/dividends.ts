@@ -58,6 +58,7 @@ import {
   type DividendStatus,
   type RecordDateBasis,
 } from './types'
+import { formatKronor } from '@/lib/utils'
 
 export interface DividendRow {
   id: string
@@ -218,8 +219,8 @@ function equityWarnings(check: FreeEquityCheck, prudenceConfirmed: boolean, bloc
     if (check.exceeds && !blocking) {
       out.push(warning(
         'DIVIDEND_EXCEEDS_FREE_EQUITY',
-        `Utdelningen (${check.amount} kr) överstiger det fria egna kapitalet som finns kvar (${check.available} kr). Den kan inte bokföras (17 kap. 3 § ABL).`,
-        `The dividend (${check.amount} kr) exceeds the free equity left (${check.available} kr). It cannot be booked (ABL 17:3).`,
+        `Utdelningen (${formatKronor(check.amount)}) överstiger det fria egna kapitalet som finns kvar (${formatKronor(check.available ?? 0)}). Den kan inte bokföras (17 kap. 3 § ABL).`,
+        `The dividend (${formatKronor(check.amount)}) exceeds the free equity left (${formatKronor(check.available ?? 0)}). It cannot be booked (ABL 17:3).`,
       ))
     }
   }
@@ -315,7 +316,7 @@ async function aboveBoardProposal(
     ok: false,
     code: 'DIVIDEND_ABOVE_BOARD_PROPOSAL',
     details: { proposed_dividend: proposed, decided_total: decided, fiscal_period_id: check.fiscal_period_id },
-    messageSv: `Årsstämman beslutade ${decided} kr i utdelning, mer än styrelsens förslag i årsredovisningen (${proposed} kr). Stämman får besluta om mer än styrelsen föreslagit eller godkänt bara om bolagsordningen kräver det eller en minoritet begärt det (18 kap. 1 och 11 §§ ABL). Har styrelsen godkänt det högre beloppet, ändra förslaget i årsredovisningen först.`,
+    messageSv: `Årsstämman beslutade ${formatKronor(decided)} i utdelning, mer än styrelsens förslag i årsredovisningen (${formatKronor(proposed)}). Stämman får besluta om mer än styrelsen föreslagit eller godkänt bara om bolagsordningen kräver det eller en minoritet begärt det (18 kap. 1 och 11 §§ ABL). Har styrelsen godkänt det högre beloppet, ändra förslaget i årsredovisningen först.`,
   }
 }
 
@@ -818,8 +819,8 @@ export async function payDividend(ctx: OperationContext, input: PayDividendInput
     if (roundOre(debit) !== roundOre(dividend.total_amount)) {
       warnings.push(warning(
         'DIVIDEND_PAYOUT_AMOUNT_DIFFERS',
-        `Verifikatet debiterar 2898 med ${debit} kr, utdelningen är ${dividend.total_amount} kr. Kontrollera att hela utdelningen är utbetald.`,
-        `The verifikat debits 2898 by ${debit} kr; the dividend is ${dividend.total_amount} kr. Check the whole dividend was paid.`,
+        `Verifikatet debiterar 2898 med ${formatKronor(debit)}, utdelningen är ${formatKronor(dividend.total_amount)}. Kontrollera att hela utdelningen är utbetald.`,
+        `The verifikat debits 2898 by ${formatKronor(debit)}; the dividend is ${formatKronor(dividend.total_amount)}. Check the whole dividend was paid.`,
       ))
     }
     if (dryRun) {
@@ -1287,7 +1288,7 @@ export async function recordLedgerDividend(
       ok: false,
       code: 'DIVIDEND_RECIPIENTS_MISMATCH',
       details: { recipients_total: total, payout: debit },
-      messageSv: `Mottagarnas belopp (${total} kr) stämmer inte med utbetalningen på 2898 (${debit} kr).`,
+      messageSv: `Mottagarnas belopp (${formatKronor(total)}) stämmer inte med utbetalningen på 2898 (${formatKronor(debit)}).`,
     }
   }
   if (amounts.some((a) => !(a > 0))) return { ok: false, code: 'VALIDATION_ERROR', messageSv: 'Varje mottagare ska ha ett belopp över noll.' }

@@ -31,6 +31,7 @@ import { isKuLandskod } from '../capital/ku-landskod'
 import { buildKu20Xml, KU20_INCOME_YEAR, kuNameAndAddressComplete, livesAbroad, validateKu20File, type Ku20FileInput, type Ku20Recipient } from './ku20-xml'
 import { kuContactEmail, kuContactEmailValid } from '../capital/ku31-xml'
 import { famansForYear, loadLoanInterest, loadOwnerLoans, OWNER_INTEREST_WITHHOLDING } from './loans'
+import { formatKronor } from '@/lib/utils'
 
 export interface Ku20RecipientView {
   party_id: string
@@ -169,7 +170,7 @@ export async function loadKu20Status(ctx: OperationContext, year: number): Promi
       blockers.push({ code: 'KU20_TIN_COUNTRY_MISSING', party_id: r.party_id, message_sv: `${r.name || 'En mottagare'} har ett utländskt skatteregistreringsnummer (TIN) utan landet som utfärdat det. Välj landet ${KU20_PARTICULARS_WHERE}.` })
     }
     if (r.tax_withheld !== r.expected_tax) {
-      warnings.push({ code: 'KU20_WITHHOLDING_EXPECTED', party_id: r.party_id, message_sv: `${r.name}: bolaget gör skatteavdrag med 30 % på ränta till en fysisk person (${r.expected_tax} kr, 10 kap. 15 § SFL), registrerat är ${r.tax_withheld} kr. Inget avdrag görs för den som är begränsat skattskyldig.` })
+      warnings.push({ code: 'KU20_WITHHOLDING_EXPECTED', party_id: r.party_id, message_sv: `${r.name}: bolaget gör skatteavdrag med 30 % på ränta till en fysisk person (${formatKronor(r.expected_tax)}, 10 kap. 15 § SFL), registrerat är ${formatKronor(r.tax_withheld)}. Inget avdrag görs för den som är begränsat skattskyldig.` })
     }
   }
   if (famans.famansforetag === null && recipients.length > 0) {

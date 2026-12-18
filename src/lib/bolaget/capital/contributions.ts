@@ -25,6 +25,7 @@ import { checkFreeEquity } from './free-equity'
 import { contributionLines, contributionRepaymentLines, postCapitalEntry } from './postings'
 import { resolvePrimaryBankAccount } from '@/lib/bookkeeping/settlement-account'
 import type { CapitalDecidedBy, ContributionKind } from './types'
+import { formatKronor } from '@/lib/utils'
 
 export interface ContributionRow {
   id: string
@@ -113,7 +114,7 @@ export async function createShareholderContribution(
     if (!original.conditional) return { ok: false, code: 'CONTRIBUTION_NOT_CONDITIONAL' }
     const repaid = sumOre(all.filter((c) => c.kind === 'repayment' && c.repays_contribution_id === original.id && c.status === 'booked').map((c) => c.amount))
     const left = roundOre(original.amount - repaid)
-    if (amount > left) return { ok: false, code: 'CONTRIBUTION_REPAYMENT_EXCEEDS', details: { left }, messageSv: `Det återstår ${left} kr av tillskottet att återbetala.` }
+    if (amount > left) return { ok: false, code: 'CONTRIBUTION_REPAYMENT_EXCEEDS', details: { left }, messageSv: `Det återstår ${formatKronor(left)} av tillskottet att återbetala.` }
     partyRef = { party_id: original.party_id }
     conditional = true
     const stamma = input.decided_by === 'arsstamma' || input.decided_by === 'extra_stamma'
@@ -126,7 +127,7 @@ export async function createShareholderContribution(
         ok: false,
         code: 'CONTRIBUTION_REPAYMENT_EXCEEDS_FREE_EQUITY',
         details: { amount: check.amount, available: check.available, free_equity: check.free_equity, later_transfers: check.later_transfers, balance_date: check.balance_date },
-        messageSv: `Återbetalningen (${amount} kr) överstiger det fria egna kapitalet som fanns kvar på beslutsdagen (${check.available} kr). En återbetalning får bara ske ur fritt eget kapital (17 kap. 3 § ABL).`,
+        messageSv: `Återbetalningen (${formatKronor(amount)}) överstiger det fria egna kapitalet som fanns kvar på beslutsdagen (${formatKronor(check.available ?? 0)}). En återbetalning får bara ske ur fritt eget kapital (17 kap. 3 § ABL).`,
       }
     }
     if (!check.adopted_on) {

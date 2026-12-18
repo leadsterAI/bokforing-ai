@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTableMockSupabase } from '@/tests/helpers'
 import type { OperationContext } from '@/lib/operations/types'
+import { formatKronor } from '@/lib/utils'
 
 vi.mock('@/lib/bolaget/share-register', () => ({ loadShareRegisterData: vi.fn() }))
 vi.mock('@/lib/bolaget/capital/dividends', () => ({ loadDividends: vi.fn(), loadDistributions: vi.fn(), listLedgerDividendPayouts: vi.fn() }))
@@ -614,7 +615,7 @@ describe('setLoanInterest', () => {
     mock.setTable('owner_loans', { data: loanRow({ party_id: BO }) })
     const person = await setLoanInterest(ctx, { owner_loan_id: LOAN, income_year: 2026, interest_amount: 8_000, tax_withheld: 0 }, { dryRun: false })
     expect(person.ok && !person.dryRun && person.warnings?.map((w) => w.code)).toEqual(['KU20_WITHHOLDING_EXPECTED'])
-    expect(person.ok && !person.dryRun && person.warnings?.[0]?.message_sv).toContain('fysisk person (2400 kr på 8000 kr)')
+    expect(person.ok && !person.dryRun && person.warnings?.[0]?.message_sv).toContain(`fysisk person (${formatKronor(2400)} på ${formatKronor(8000)})`)
     mock.setTable('owner_loans', { data: loanRow({ party_id: HOLDING }) })
     const company = await setLoanInterest(ctx, { owner_loan_id: LOAN, income_year: 2026, interest_amount: 8_000, tax_withheld: 0 }, { dryRun: false })
     expect(company.ok && !company.dryRun && company.warnings).toBeUndefined()

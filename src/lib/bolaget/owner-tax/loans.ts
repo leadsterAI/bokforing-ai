@@ -26,6 +26,7 @@ import {
   type LoanRelation,
   type LoanStatus,
 } from './types'
+import { formatKronor } from '@/lib/utils'
 
 export interface OwnerLoanRow {
   id: string
@@ -489,8 +490,8 @@ export async function setLoanInterest(ctx: OperationContext, input: LoanInterest
       if (party?.kind !== 'company' && tax !== expected) {
         warnings.push(warning(
           'KU20_WITHHOLDING_EXPECTED',
-          `Bolaget gör skatteavdrag med 30 % på ränta till en fysisk person (${expected} kr på ${interest} kr) och lämnar kontrolluppgift KU20 (10 kap. 15 § och 11 kap. 25 § SFL), om långivaren inte är begränsat skattskyldig. Kontrollera den avdragna skatten.`,
-          `The company withholds 30 % tax on interest to a natural person (${expected} kr on ${interest} kr) and files a KU20 (SFL 10:15 and 11:25), unless the lender has limited tax liability in Sweden. Check the tax withheld.`,
+          `Bolaget gör skatteavdrag med 30 % på ränta till en fysisk person (${formatKronor(expected)} på ${formatKronor(interest)}) och lämnar kontrolluppgift KU20 (10 kap. 15 § och 11 kap. 25 § SFL), om långivaren inte är begränsat skattskyldig. Kontrollera den avdragna skatten.`,
+          `The company withholds 30 % tax on interest to a natural person (${formatKronor(expected)} on ${formatKronor(interest)}) and files a KU20 (SFL 10:15 and 11:25), unless the lender has limited tax liability in Sweden. Check the tax withheld.`,
         ))
       }
     }

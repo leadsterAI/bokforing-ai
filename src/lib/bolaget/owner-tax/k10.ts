@@ -64,6 +64,7 @@ import { K10_FIRST_YEAR, k10Parameters, serviceCeiling, supportedK10Years, type 
 import { accountRangeBalance, accountRangeMovement } from './ledger'
 import { ownerTaxFailure } from './loans'
 import { boardFeesFromPayroll, evenlyPaidFrom, loadPayrollCashPay, ownPayFromPayroll, payrollPaidFrom, type PayrollYear } from './payroll'
+import { formatKronor } from '@/lib/utils'
 
 export interface K10OwnerInputs {
   saved_dividend_space: number
@@ -410,7 +411,7 @@ export async function loadK10Year(ctx: OperationContext, year: number): Promise<
               : figure(
                   cost.amount,
                   'register',
-                  `Aktieboken ${roundOre(cost.register_amount)} kr${cost.contributions_amount > 0 ? ` och ovillkorade aktieägartillskott ${cost.contributions_amount} kr` : ''}${cost.complete ? '' : ' (ofullständigt)'}`,
+                  `Aktieboken ${formatKronor(roundOre(cost.register_amount))}${cost.contributions_amount > 0 ? ` och ovillkorade aktieägartillskott ${formatKronor(cost.contributions_amount)}` : ''}${cost.complete ? '' : ' (ofullständigt)'}`,
                 ),
           saved_dividend_space: figure(ownerInputs.saved_dividend_space, 'owner', `Från din K10 för ${year - 1}`),
           dividend: figure(dividend, 'ledger', dividend > 0 ? `Bokförd utdelning med betalningsdag ${year}` : `Ingen utdelning med betalningsdag ${year}`),

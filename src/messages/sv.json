@@ -1533,7 +1533,7 @@
       "connect_pos_venue": "Koppla kassa {0} ({1})",
       "convert_invoice": "Konvertera {0} → {1}: {2} {3} {4}{5}",
       "copy_budget_actuals": "Budget från förra årets utfall",
-      "copy_budget_actuals_change": "Budget från förra årets utfall {0}{1} %",
+      "copy_budget_actuals_change": "Budget från förra årets utfall {0}{1} %",
       "corporate_decision_andrad_bolagsordning": "ändrad bolagsordning",
       "corporate_decision_ansvarsfrihet": "ansvarsfrihet",
       "corporate_decision_arvoden": "arvoden",

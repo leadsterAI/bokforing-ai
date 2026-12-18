@@ -62,6 +62,7 @@ import {
   isForeignSupplierType,
 } from '@/lib/vat/supplier-invoice-line-checks'
 import { SLP_RATE, isSlpPensionAccount } from '@/lib/bookkeeping/slp-lines'
+import { isInsurancePremiumAccount, purchaseRowDefaultVatRate } from '@/lib/vat/insurance-premium-accounts'
 import { netVat } from '@/lib/bookkeeping/gross-split'
 import { PERSONBIL_HIRE_VAT_SHARE } from '@/lib/bookkeeping/personbil-hire-vat'
 import { roundOre, parseAmountInput } from '@/lib/money'
@@ -1045,21 +1046,32 @@ export default function NewSupplierInvoiceForm({
   }, [suppliers, getValues, setValue])
 
   function handleAccountChange(index: number, accountNumber: string) {
+    const previousAccount = getValues(`items.${index}.account_number`)
     setValue(`items.${index}.account_number`, accountNumber)
     const currentDesc = watch(`items.${index}.description`)
     const accountName = accountNameForRow(accountNumber, accounts)
     if (!currentDesc && accountName) setValue(`items.${index}.description`, accountName)
     // Auto-fill the rad's moms from the konto's configured default (e.g.
     // öresavrundning 3740 = ingen moms), so a rounding line stops inheriting
-    // the 25 % rad-default. Only when the konto carries an explicit default;
-    // otherwise the user's current rate stands. Reverse charge uses its own
-    // rate field, so leave that flow untouched. PostgREST serialises numeric
-    // columns as strings, so coerce: strict === comparisons on vat_rate
-    // (inferVatTreatment) expect a number.
+    // the 25 % rad-default. Only when the konto carries an explicit default,
+    // or is an insurance premium konto (0 %: a pension premium on 7412 kept
+    // 25 % and became 2 400 + 600 moms); otherwise the user's current rate
+    // stands. Reverse charge uses its own rate field, so leave that flow
+    // untouched. PostgREST serialises numeric columns as strings, so coerce:
+    // strict === comparisons on vat_rate (inferVatTreatment) expect a number.
     const acct = accounts.find((a) => a.account_number === accountNumber)
-    const defaultRate = acct?.default_vat_rate == null ? null : Number(acct.default_vat_rate)
+    const defaultRate = purchaseRowDefaultVatRate(accountNumber, acct?.default_vat_rate)
     if (vatRegistered && !watchedReverseCharge && defaultRate != null && Number.isFinite(defaultRate)) {
       setValue(`items.${index}.vat_rate`, defaultRate, { shouldDirty: true })
+    } else if (
+      vatRegistered &&
+      !watchedReverseCharge &&
+      isInsurancePremiumAccount(previousAccount) &&
+      Number(getValues(`items.${index}.vat_rate`)) === 0
+    ) {
+      // Leaving an insurance premium konto for one without a default: its
+      // 0 % was the konto's, not the person's, so the row's 25 % comes back.
+      setValue(`items.${index}.vat_rate`, 0.25, { shouldDirty: true })
     }
     // Särskild löneskatt only applies to 741x pension premiums: leaving the
     // range clears the flag so a stale opt-in can never reach the API.
@@ -1097,7 +1109,7 @@ export default function NewSupplierInvoiceForm({
   // plant. Returns the new row's index.
   function appendRowForAccount(accountNumber: string): number {
     const acct = accounts.find((a) => a.account_number === accountNumber)
-    const defaultRate = acct?.default_vat_rate == null ? null : Number(acct.default_vat_rate)
+    const defaultRate = purchaseRowDefaultVatRate(accountNumber, acct?.default_vat_rate)
     const vatRate = !vatRegistered
       ? 0
       : !watchedReverseCharge && defaultRate != null && Number.isFinite(defaultRate)

@@ -247,7 +247,9 @@ export function SupplierInvoiceReviewContent({
               <th className="py-2 w-20">{t('col_account')}</th>
               <th className="py-2">{t('col_description')}</th>
               <th className="py-2 w-28 text-right">{t('col_amount')}</th>
-              <th className="py-2 w-16 text-right">{t('col_vat_rate')}</th>
+              {/* pl-4: "Momssats" is wider than its column and ran into
+                  "Belopp" ("BeloppMomssats" at 985 px). */}
+              <th className="py-2 w-16 pl-4 text-right">{t('col_vat_rate')}</th>
               <th className="py-2 w-24 text-right">{t('col_vat')}</th>
             </tr>
           </thead>
@@ -278,7 +280,7 @@ export function SupplierInvoiceReviewContent({
                     )}
                   </td>
                   <td className="py-2 text-right tabular-nums">{formatAmount(item.amount)}</td>
-                  <td className="py-2 text-right">{Math.round(displayRate * 100)}%</td>
+                  <td className="py-2 pl-4 text-right whitespace-nowrap">{Math.round(displayRate * 100)}{'\u00a0'}%</td>
                   <td className="py-2 text-right tabular-nums">{formatAmount(vatAmount)}</td>
                 </tr>
               )

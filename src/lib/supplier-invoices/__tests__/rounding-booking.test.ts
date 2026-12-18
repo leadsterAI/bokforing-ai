@@ -17,7 +17,7 @@ vi.mock('@/lib/bookkeeping/engine', () => ({
 }))
 // No momskoder configured: the reverse-charge registration reads them (crm#1096).
 vi.mock('@/lib/bookkeeping/chart-vat-treatments', () => ({ fetchChartVatTreatments: vi.fn(async () => new Map()) }))
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'sv' }))
 vi.mock('@/components/ui/account-number', () => ({ AccountNumber: ({ number }: { number: string }) => number }))
 
 const form: SupplierInvoiceFormData = {

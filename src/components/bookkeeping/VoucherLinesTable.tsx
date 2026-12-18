@@ -122,7 +122,14 @@ export function VoucherLinesTable({
     const text = line.description?.trim() ?? ''
     const givenName = line.account_name || accountNames?.[line.account_number] || null
     const accountName = givenName || (accountNames ? null : getAccountDescription(line.account_number)?.name)
-    return { line, text, givenName, showText: lineTextAddsSomething(text, accountName, redundantTexts) }
+    return {
+      line,
+      // A figure keeps its "%" on its line ("(24,26 %)" broke before the %
+      // in a narrow column); the stored text keeps its plain space.
+      text: text.replace(/(\d) %/g, '$1\u00a0%'),
+      givenName,
+      showText: lineTextAddsSomething(text, accountName, redundantTexts),
+    }
   })
   // The text column only when some line has a text of its own (or an extra):
   // a head over an empty column says nothing.

@@ -1216,7 +1216,7 @@ function EndpointRow({ row, anchor }: { row: string; anchor?: string }) {
         <Method m={m} />
         <span className="min-w-0">
           {anchor ? (
-            <a href={`#${anchor}`} className="hover:underline hover:decoration-ink/30 hover:underline-offset-4">
+            <a href={`#${anchor}`} className="tap hover:underline hover:decoration-ink/30 hover:underline-offset-4">
               <EndpointPath path={path} />
             </a>
           ) : (
@@ -1343,14 +1343,14 @@ function GuidePage({ i }: { i: number }) {
       {Body ? <Body /> : <div className="min-h-[80vh]" aria-busy="true" />}
       <nav aria-label="Fler guider" className="mt-12 flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[14px]">
         {prev ? (
-          <DocLink href={apiGuideHref(prev.slug)} className="text-ink-2 hover:text-ink">
+          <DocLink href={apiGuideHref(prev.slug)} className="tap text-ink-2 hover:text-ink">
             ← {prev.title}
           </DocLink>
         ) : (
           <span />
         )}
         {next && (
-          <DocLink href={apiGuideHref(next.slug)} className="text-ink-2 hover:text-ink">
+          <DocLink href={apiGuideHref(next.slug)} className="tap text-ink-2 hover:text-ink">
             {next.title} →
           </DocLink>
         )}
@@ -1399,7 +1399,7 @@ export function DocsReference() {
             // As theirs: each resource a docs heading with its link, and its line as body text.
             <div key={r.slug}>
               <H3>
-                <DocLink href={refHref(r.slug)} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+                <DocLink href={refHref(r.slug)} className="tap underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                   {r.label}
                 </DocLink>
                 <span className="ml-2 font-sans text-[12px] font-normal tracking-normal text-muted">
@@ -1603,14 +1603,14 @@ export function DocsResource() {
       {detail && <ResourceDetail slug={r.slug} rows={detail} />}
       <nav aria-label="Fler resurser" className="mt-12 flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[14px]">
         {prev ? (
-          <DocLink href={refHref(prev.slug)} className="text-ink-2 hover:text-ink">
+          <DocLink href={refHref(prev.slug)} className="tap text-ink-2 hover:text-ink">
             ← {prev.label}
           </DocLink>
         ) : (
           <span />
         )}
         {next && (
-          <DocLink href={refHref(next.slug)} className="text-ink-2 hover:text-ink">
+          <DocLink href={refHref(next.slug)} className="tap text-ink-2 hover:text-ink">
             {next.label} →
           </DocLink>
         )}

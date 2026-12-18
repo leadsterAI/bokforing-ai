@@ -2535,7 +2535,7 @@ function entryHtml(e: Entry): string {
   return (
     `<div id="${esc(id)}" class="scroll-mt-[184px]">` +
     `<h3 class="serif mt-[33px] scroll-mt-24 text-[18.4px] font-semibold leading-[1.2] tracking-[-0.005em] text-ink xl:text-[19.2px]">` +
-    `<a href="#${esc(id)}" class="[overflow-wrap:anywhere] hover:underline hover:decoration-ink/30 hover:underline-offset-4">${esc(e.code)}</a></h3>` +
+    `<a href="#${esc(id)}" class="tap [overflow-wrap:anywhere] hover:underline hover:decoration-ink/30 hover:underline-offset-4">${esc(e.code)}</a></h3>` +
     `<p class="${P_CLS}"><b class="font-semibold text-ink">HTTP <code class="${C_CLS}">${e.status}</code></b>` +
     `${STATUS[e.status] ? esc(`: ${STATUS[e.status]}`) : ''}${e.retry ? RETRY : ''}</p>` +
     `<p class="${P_CLS}">${esc(e.sv)}</p></div>`
@@ -2646,10 +2646,10 @@ export default function DocsErrors() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Sök på kod, text eller status, till exempel PERIOD_LOCKED eller 409"
-            className="min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 self-stretch bg-transparent text-[14.5px] outline-none placeholder:text-muted"
           />
           {q && (
-            <button type="button" onClick={() => setQ('')} className="text-[13px] text-muted hover:text-ink">
+            <button type="button" onClick={() => setQ('')} className="tap text-[13px] text-muted hover:text-ink">
               Rensa
             </button>
           )}
@@ -2664,7 +2664,7 @@ export default function DocsErrors() {
           <a
             key={domain.id}
             href={`#${domain.id}`}
-            className={`rounded-full px-3 py-1 text-[12.5px] shadow-[0_0_0_0.5px_rgb(26_20_16/0.12)] transition ${entries.length ? 'bg-white text-ink-2 hover:text-ink' : 'pointer-events-none bg-transparent text-muted/60'}`}
+            className={`tap rounded-full px-3 py-1 text-[12.5px] shadow-[0_0_0_0.5px_rgb(26_20_16/0.12)] transition ${entries.length ? 'bg-white text-ink-2 hover:text-ink' : 'pointer-events-none bg-transparent text-muted/60'}`}
           >
             {domain.label} <span className="font-mono text-[11px] text-muted">{entries.length}</span>
           </a>

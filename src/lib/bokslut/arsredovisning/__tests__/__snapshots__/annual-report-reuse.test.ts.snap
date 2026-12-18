@@ -1562,7 +1562,7 @@ exports[`annual report over a ledger: aktiebolag > builds the canonical model, i
       "start": "2024-01-01",
     },
     "programvara": {
-      "namn": "Arcim Technology AB - Accounted",
+      "namn": "Bokföring.ai",
       "version": "1.0",
     },
     "rr": {
@@ -2894,7 +2894,7 @@ exports[`annual report over a ledger: aktiebolag > builds the iXBRL input on its
     "start": "2024-01-01",
   },
   "programvara": {
-    "namn": "Arcim Technology AB - Accounted",
+    "namn": "Bokföring.ai",
     "version": "1.0",
   },
   "rr": {
@@ -4625,7 +4625,7 @@ exports[`annual report over a ledger: enskild_firma > builds the canonical model
       "start": "2024-01-01",
     },
     "programvara": {
-      "namn": "Arcim Technology AB - Accounted",
+      "namn": "Bokföring.ai",
       "version": "1.0",
     },
     "rr": {
@@ -5902,7 +5902,7 @@ exports[`annual report over a ledger: enskild_firma > builds the iXBRL input on 
     "start": "2024-01-01",
   },
   "programvara": {
-    "namn": "Arcim Technology AB - Accounted",
+    "namn": "Bokföring.ai",
     "version": "1.0",
   },
   "rr": {

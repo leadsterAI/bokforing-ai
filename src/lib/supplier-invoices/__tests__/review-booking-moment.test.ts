@@ -7,7 +7,7 @@ import { invoiceBookingMoment, type InvoiceBookingMoment } from '@/lib/bookkeepi
 import { formatAmount } from '@/lib/utils'
 import { chartVatTreatmentsOf, type ChartVatTreatments } from '@/lib/bookkeeping/vat-entries'
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'sv' }))
 vi.mock('@/components/ui/account-number', () => ({ AccountNumber: ({ number }: { number: string }) => number }))
 
 // The review dialog opened before an AB registers a supplier invoice. It used

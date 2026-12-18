@@ -43,6 +43,8 @@ import {
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useFiledVatPeriod } from '@/lib/hooks/use-filed-vat-period'
+import { invoiceDateLock } from '@/lib/invoices/editor/details'
+import { KeepDates } from '@/components/ui/keep-dates'
 import BankTransactionPicker from '@/components/transactions/BankTransactionPicker'
 import AccrualPeriodControl from '@/components/bookkeeping/AccrualPeriodControl'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
@@ -688,6 +690,17 @@ export default function NewSupplierInvoiceForm({
   // a late invoice dated in a filed period books there, and its moms then
   // changes a declaration already filed.
   const bookedDateFiledVat = useFiledVatPeriod(bookedDateHere, willBookAtRegistration && !invoiceDateOutsidePeriod)
+  // The same date against the lock date and the fiscal year's lock, by the
+  // rules the triggers refuse it by (lib/invoices/editor/details): said here,
+  // before Granska, instead of a refusal at Bekräfta (PERIOD_LOCKED).
+  const bookedDateLock =
+    willBookAtRegistration && periodsLoaded && !invoiceDateOutsidePeriod
+      ? invoiceDateLock({
+          date: bookedDateHere,
+          lockedThrough: companySettingsRow?.bookkeeping_locked_through,
+          periods,
+        })
+      : null
 
   // Advisory nudge (#863 item 2): reverse charge purchases are normally booked
   // on cost accounts (4xxx/5xxx), so flag lines sitting on a class 1 or 6
@@ -2672,7 +2685,33 @@ export default function NewSupplierInvoiceForm({
                 {t('opens_fiscal_year', { from: opensFiscalYear.start, to: opensFiscalYear.end })}
               </p>
             )}
-            {bookedDateFiledVat && (
+            {bookedDateLock && (
+              <div role="alert" className="bg-destructive/8 mt-4 flex items-start gap-3 rounded-lg p-3">
+                <ExclamationCircleIcon className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
+                <div className="flex-1 text-sm text-destructive">
+                  <p className="font-medium">
+                    <KeepDates
+                      text={t(`booked_date_lock_${bookedDateLock}`, {
+                        date: formatDate(bookedDateHere),
+                        through: companySettingsRow?.bookkeeping_locked_through
+                          ? formatDate(companySettingsRow.bookkeeping_locked_through)
+                          : '',
+                      })}
+                    />
+                  </p>
+                  <p className="mt-0.5">
+                    <KeepDates
+                      text={t(`booked_date_lock_help_${bookedDateLock}`, {
+                        through: companySettingsRow?.bookkeeping_locked_through
+                          ? formatDate(companySettingsRow.bookkeeping_locked_through)
+                          : '',
+                      })}
+                    />
+                  </p>
+                </div>
+              </div>
+            )}
+            {bookedDateFiledVat && !bookedDateLock && (
               <p className="mt-4 text-xs text-muted-foreground">
                 {t('booked_date_filed_vat', {
                   booked: formatDate(bookedDateHere),

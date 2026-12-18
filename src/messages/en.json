@@ -7230,7 +7230,7 @@
     "undo": "Undo",
     "remove": "Remove",
     "empty_title": "Nothing waits for you",
-    "empty_description": "New rows come from the bank, the mailboxes and your questions.",
+    "empty_description": "New rows come when you import a bank statement or upload documents.",
     "load_error": "Could not load what waits for you"
   },
   "to_book_list": {
@@ -7257,7 +7257,7 @@
     "underlag_document": "Document",
     "underlag_skatteverket": "Skatteverket",
     "empty_all_title": "Everything is booked",
-    "empty_all_description": "New rows come from the bank and the mailboxes.",
+    "empty_all_description": "New rows come when you import a bank statement or upload documents.",
     "empty_filter_title": "Nothing here right now",
     "load_error": "Could not load what waits to be booked",
     "filter_suggested": "To match",

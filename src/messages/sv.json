@@ -7230,7 +7230,7 @@
     "undo": "Ångra",
     "remove": "Ta bort",
     "empty_title": "Inget väntar på dig",
-    "empty_description": "Nya rader kommer från banken, brevlådorna och dina frågor.",
+    "empty_description": "Nya rader kommer när du läser in ett kontoutdrag eller laddar upp underlag.",
     "load_error": "Kunde inte ladda det som väntar på dig"
   },
   "to_book_list": {
@@ -7257,7 +7257,7 @@
     "underlag_document": "Underlag",
     "underlag_skatteverket": "Skatteverket",
     "empty_all_title": "Allt är bokfört",
-    "empty_all_description": "Nya rader kommer från banken och brevlådorna.",
+    "empty_all_description": "Nya rader kommer när du läser in ett kontoutdrag eller laddar upp underlag.",
     "empty_filter_title": "Inget här just nu",
     "load_error": "Kunde inte ladda det som väntar på att bokföras",
     "filter_suggested": "Att matcha",

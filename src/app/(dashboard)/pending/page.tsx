@@ -26,6 +26,7 @@ import { ContextPicker } from '@/components/common/ContextPicker'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { RowSelectCheckbox, HOVER_REVEAL_CLASS, LIST_BLEED_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
 import {
   SlideOver,
   SlideOverContent,
@@ -650,6 +651,11 @@ export default function PendingOperationsPage() {
   // in-flight flag used to disable every row's button meanwhile, and the
   // clicks on it went nowhere). A refused approval brings its row back.
   const [approvingIds, setApprovingIds] = useState<ReadonlySet<string>>(new Set())
+  // An approved row leaves the list at once and its request runs after: a tab
+  // closed or reloaded in between would drop it without a word (on a slow
+  // server that window is seconds). While any approval is on its way the
+  // browser asks before leaving.
+  useUnsavedChanges(approvingIds.size > 0)
   const approvalChain = useRef<Promise<void>>(Promise.resolve())
   const approvalsLeft = useRef(0)
   // Approvals the booking's duplicate guard stopped: the proposal is still

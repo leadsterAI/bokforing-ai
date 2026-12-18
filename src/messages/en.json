@@ -14556,7 +14556,7 @@
     "missing_underlag_next_kivra": "{count, plural, =1 {One receipt is probably in Kivra} other {# receipts are probably in Kivra}}",
     "missing_underlag_next_paper": "{count, plural, =1 {One is a paper receipt: photograph it} other {# are paper receipts: photograph them}}",
     "missing_underlag_next_portal": "{count, plural, =1 {One needs a sign-in at the vendor} other {# need a sign-in at the vendor}}",
-    "missing_underlag_next_not_mail": "{count, plural, =1 {One is not in your mail: payslip, tax account or statement} other {# are not in your mail: payslip, tax account or statement}}",
+    "missing_underlag_next_not_mail": "{count, plural, =1 {One has a payslip, the tax account or a statement as its record} other {# have a payslip, the tax account or a statement as their record}}",
     "missing_underlag_next_no_purchase": "{count, plural, =1 {One is not a purchase: bank or payment provider statement} other {# are not purchases: bank or payment provider statement}}",
     "missing_underlag_next_imported": "{count, plural, =1 {One is imported: its document is where the books were kept before} other {# are imported: their documents are where the books were kept before}}",
     "row_pending_ops": "To review",

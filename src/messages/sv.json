@@ -14556,7 +14556,7 @@
     "missing_underlag_next_kivra": "{count, plural, =1 {Ett kvitto ligger troligen i Kivra} other {# kvitton ligger troligen i Kivra}}",
     "missing_underlag_next_paper": "{count, plural, =1 {Ett är ett papperskvitto: fota det} other {# är papperskvitton: fota dem}}",
     "missing_underlag_next_portal": "{count, plural, =1 {Ett hämtas genom att logga in hos leverantören} other {# hämtas genom att logga in hos leverantören}}",
-    "missing_underlag_next_not_mail": "{count, plural, =1 {Ett finns inte i mejlen: lönespec, skattekonto eller kontoutdrag} other {# finns inte i mejlen: lönespec, skattekonto eller kontoutdrag}}",
+    "missing_underlag_next_not_mail": "{count, plural, =1 {Ett har lönespec, skattekonto eller kontoutdrag som underlag} other {# har lönespec, skattekonto eller kontoutdrag som underlag}}",
     "missing_underlag_next_no_purchase": "{count, plural, =1 {Ett är inget inköp: kontoutdrag eller betalleverantörens rapport} other {# är inga inköp: kontoutdrag eller betalleverantörens rapport}}",
     "missing_underlag_next_imported": "{count, plural, =1 {Ett är importerat: underlaget finns där bokföringen fördes tidigare} other {# är importerade: underlagen finns där bokföringen fördes tidigare}}",
     "row_pending_ops": "Att granska",

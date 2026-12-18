@@ -27554,6 +27554,8 @@
     "row_webshop_stripe": "Payment links and Stripe are not available here yet",
     "row_webshop_zettle": "Zettle is not available here yet",
     "mail": "Sending by email isn't available here yet.",
+    "spend": "Card purchase connections aren't available here yet. Until then, book card purchases from the bank rows with the receipt attached, or import the card statement as a file.",
+    "pos": "POS connections aren't available here yet. Until then, book each day's takings by hand with the POS daily report attached.",
     "attest_mail": "Email about attest isn't available here yet. Until then, the invoices waiting for you are on Home, under Needs you.",
     "mail_invoice": "Sending by email isn't available here yet. Until then, download the PDF, send it yourself and choose Mark as sent.",
     "reminder": "Email reminders aren't available here yet. Until then, download the PDF and send it to the customer yourself.",

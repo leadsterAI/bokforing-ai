@@ -24,6 +24,8 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
 import { usePosHealthText } from '@/components/pos-sales/reason-text'
 import { tenderAmount, type PosClearingBalanceJson, type PosConnectionJson, type PosDayJson } from '@/components/pos-sales/types'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 const PosDayDialog = dynamic(() => import('@/components/pos-sales/PosDayDialog'), { ssr: false })
 
@@ -39,6 +41,8 @@ const PAGE_SIZE = 60
  */
 export default function PosSalesPage() {
   const t = useTranslations('pos_sales')
+  const tLaunch = useTranslations('launch')
+  const posClosed = useLaunchAvailability()?.pos === false
   const errorLocale = useLocale() as ErrorLocale
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
@@ -220,6 +224,10 @@ export default function PosSalesPage() {
         />
       ) : loadFailed ? (
         <LoadError title={t('load_failed')} onRetry={() => void load()} />
+      ) : noConnection && posClosed ? (
+        // No POS connection runs here (lib/launch pos): the start card's
+        // Koppla led to a page saying so. Said here, with the manual way.
+        <LaunchNote>{tLaunch('pos')}</LaunchNote>
       ) : noConnection ? (
         <EmptyState
           icon={BuildingStorefrontIcon}

@@ -27554,6 +27554,8 @@
     "row_webshop_stripe": "Betallänkar och Stripe finns inte här än",
     "row_webshop_zettle": "Zettle finns inte här än",
     "mail": "E-postutskick finns inte här än.",
+    "spend": "Kopplingar för kortköp finns inte här än. Till dess bokför du kortköpen från bankraderna, med kvittot som underlag, eller läser in kortets utdrag som fil.",
+    "pos": "Kopplingar till kassasystem finns inte här än. Till dess bokför du dagskassan för hand, med kassans dagsrapport som underlag.",
     "attest_mail": "Mejl om attest finns inte här än. Till dess står fakturorna som väntar på dig på Hem, under Behöver dig.",
     "mail_invoice": "E-postutskick finns inte här än. Till dess laddar du ner pdf:en, skickar den själv och väljer Markera som skickad.",
     "reminder": "Påminnelser per e-post finns inte här än. Till dess laddar du ner pdf:en och skickar den själv till kunden.",

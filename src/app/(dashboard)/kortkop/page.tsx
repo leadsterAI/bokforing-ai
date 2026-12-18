@@ -22,6 +22,7 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useSpendFetchToast, useSpendHealthText, useSpendKindText, type SpendFetchResultJson } from '@/components/spend/reason-text'
 import type { SpendConnectionJson, SpendItemJson } from '@/components/spend/types'
+import { LaunchNote } from '@/components/launch/LaunchNote'
 
 const SpendItemDialog = dynamic(() => import('@/components/spend/SpendItemDialog'), { ssr: false })
 
@@ -62,6 +63,7 @@ async function fetchReady(): Promise<ReadyExpense[]> {
  */
 export default function SpendPage() {
   const t = useTranslations('spend')
+  const tLaunch = useTranslations('launch')
   const errorLocale = useLocale() as ErrorLocale
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
@@ -72,6 +74,8 @@ export default function SpendPage() {
   const [items, setItems] = useState<SpendItemJson[]>([])
   const [total, setTotal] = useState(0)
   const [connections, setConnections] = useState<SpendConnectionJson[] | null>(null)
+  // Whether a spend platform can be connected here at all (the connections answer's own `available`).
+  const [spendAvailable, setSpendAvailable] = useState(true)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const [filter, setFilter] = useState<StatusFilter>('all')
@@ -102,7 +106,7 @@ export default function SpendPage() {
       ])
       if (!itemsRes.ok || !connectionsRes.ok) throw new Error('spend list failed')
       const itemsJson = (await itemsRes.json()) as { data: { items: SpendItemJson[]; total: number } }
-      const connectionsJson = (await connectionsRes.json()) as { data: { connections: SpendConnectionJson[] } }
+      const connectionsJson = (await connectionsRes.json()) as { data: { connections: SpendConnectionJson[]; available?: boolean } }
       if (requestId !== latestLoad.current) return
       // Booking the last expense on the last page empties it: step back to the last page that has rows.
       const lastPage = Math.max(0, Math.ceil(itemsJson.data.total / PAGE_SIZE) - 1)
@@ -113,6 +117,7 @@ export default function SpendPage() {
       setItems(itemsJson.data.items)
       setTotal(itemsJson.data.total)
       setConnections(connectionsJson.data.connections)
+      setSpendAvailable(connectionsJson.data.available !== false)
       setReady(readyNow)
       setLoadFailed(false)
     } catch {
@@ -260,6 +265,11 @@ export default function SpendPage() {
             {t('retry')}
           </Button>
         </div>
+      ) : noConnection && !spendAvailable ? (
+        // No spend platform can be connected here (lib/spend: no connector
+        // config): the start card's Koppla led to a page saying so. Said
+        // here instead, with the way that works meanwhile.
+        <LaunchNote>{tLaunch('spend')}</LaunchNote>
       ) : noConnection ? (
         <EmptyState
           icon={CreditCardIcon}

@@ -31,6 +31,7 @@ import type { Transaction } from '@/types'
 import { linkBasisColumns } from '@/lib/links/stamp'
 import { refuseImportVatWithoutBase } from '@/lib/bookkeeping/import-vat-base'
 import { recordVoucherWarningsAcknowledged, runVoucherWarningsGuard } from '@/lib/bookkeeping/voucher-warnings-guard'
+import { markPostedNoDocumentRequired } from '@/lib/bookkeeping/no-doc-required'
 
 export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
   'transaction.book',
@@ -39,7 +40,7 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
 
     const validation = await validateBody(request, BookTransactionSchema)
     if (!validation.success) return validation.response
-    const { fiscal_period_id, entry_date, description, lines, force, expected_duplicate_transaction_id, expected_duplicate_journal_entry_id, acknowledged_warnings, clearing_ref } = validation.data
+    const { fiscal_period_id, entry_date, description, lines, force, expected_duplicate_transaction_id, expected_duplicate_journal_entry_id, acknowledged_warnings, clearing_ref, no_document_required } = validation.data
 
     // Fetch transaction (validates ownership)
     const { data: transaction, error: fetchError } = await supabase
@@ -510,6 +511,23 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
       })
     } catch {
       // Non-critical
+    }
+
+    // "Inget underlag krävs" chosen in the review (a bank fee, interest): marked
+    // on the verifikat just posted. The booking stands either way, so a mark
+    // that failed is answered as no_document_required: false beside it.
+    if (no_document_required) {
+      const marked = await markPostedNoDocumentRequired(
+        { supabase, companyId, userId: user.id, log },
+        journalEntry.id,
+        no_document_required.reason || null,
+      )
+      return NextResponse.json({
+        data: journalEntry,
+        journal_entry_id: journalEntry.id,
+        success: true,
+        no_document_required: marked,
+      })
     }
 
     return NextResponse.json({

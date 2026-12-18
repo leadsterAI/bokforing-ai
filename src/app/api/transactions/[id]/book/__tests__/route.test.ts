@@ -19,6 +19,11 @@ const { supabase: mockSupabase, enqueue, reset, findCalls } = createQueuedMockSu
 const mockLinkOther = vi.fn()
 // The other accounts' rows a booking links (its own reads) are covered in
 // lib/reconciliation, not by this file's queued client.
+const mockMarkNoDoc = vi.fn()
+vi.mock('@/lib/bookkeeping/no-doc-required', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/bookkeeping/no-doc-required')>()),
+  markPostedNoDocumentRequired: (...args: unknown[]) => mockMarkNoDoc(...args),
+}))
 vi.mock('@/lib/reconciliation/voucher-bank-link', () => ({
   linkOtherAccountRows: (...args: unknown[]) => mockLinkOther(...args),
 }))
@@ -550,6 +555,45 @@ describe('POST /api/transactions/[id]/book', () => {
       { id: 'counter_legs', result: 'pass', detail: null },
       { id: 'bank_line_direction', result: 'pass', detail: null },
     ])
+  })
+
+  it('marks the posted verifikat "Inget underlag krävs" when the review chose it, and says so', async () => {
+    enqueue({ data: makeTransaction({ id: 'tx-1', amount: -95, journal_entry_id: null }), error: null })
+    mockCreateJournalEntry.mockResolvedValue(makeJournalEntry({ id: 'je-fee' }))
+    enqueue({ data: [{ id: 'tx-1' }], error: null })
+    mockMarkNoDoc.mockResolvedValue(true)
+
+    const response = await POST(
+      createMockRequest('/api/transactions/tx-1/book', {
+        method: 'POST',
+        body: { ...validBody, no_document_required: { reason: 'Bankavgift, kontoutdraget räcker' } },
+      }),
+      createMockRouteParams({ id: 'tx-1' }),
+    )
+    const { status, body } = await parseJsonResponse<{ success: boolean; no_document_required?: boolean }>(response)
+
+    expect(status).toBe(200)
+    expect(body.no_document_required).toBe(true)
+    expect(mockMarkNoDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 'company-1', userId: 'user-1' }),
+      'je-fee',
+      'Bankavgift, kontoutdraget räcker',
+    )
+  })
+
+  it('books without marking when the review did not choose "Inget underlag krävs"', async () => {
+    enqueue({ data: makeTransaction({ id: 'tx-1', amount: -95, journal_entry_id: null }), error: null })
+    mockCreateJournalEntry.mockResolvedValue(makeJournalEntry({ id: 'je-fee' }))
+    enqueue({ data: [{ id: 'tx-1' }], error: null })
+
+    const response = await POST(
+      createMockRequest('/api/transactions/tx-1/book', { method: 'POST', body: validBody }),
+      createMockRouteParams({ id: 'tx-1' }),
+    )
+    const { body } = await parseJsonResponse<{ no_document_required?: boolean }>(response)
+
+    expect(body.no_document_required).toBeUndefined()
+    expect(mockMarkNoDoc).not.toHaveBeenCalled()
   })
 
   it('creates journal entry and links to transaction (happy path)', async () => {

@@ -3114,6 +3114,13 @@ export const BookTransactionSchema = z
     // on the booking screen or in the dialog): the lines post as typed, and
     // the record is claimed and settled with them, as on categorize.
     clearing_ref: ClearingRefSchema.optional(),
+    // "Inget underlag krävs" chosen in the booking screen's review (a bank
+    // fee, interest: the statement is the record): the route marks the
+    // verifikat it posts, as POST /journal-entries does.
+    no_document_required: z
+      .object({ reason: z.string().trim().max(200).nullable().optional() })
+      .strict()
+      .optional(),
   })
   .refine((v) => !v.force || !!v.expected_duplicate_transaction_id || !!v.expected_duplicate_journal_entry_id, {
     message: 'expected_duplicate_transaction_id or expected_duplicate_journal_entry_id is required when force=true',

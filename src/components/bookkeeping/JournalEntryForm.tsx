@@ -185,6 +185,10 @@ interface Props {
    *  until the person picks a series. The standalone form reads its own
    *  uploads instead. */
   underlagDocumentIds?: readonly string[]
+  /** Offer "Inget underlag krävs" in the review step while no underlag is
+   *  attached (the bank row's booking screen: a fee or interest has only the
+   *  statement); the host's endpoint must take no_document_required. */
+  noDocChoiceInReview?: boolean
   /** Fired after the duplicate guard's match action links the transaction to
    *  the existing voucher (no new entry was created). */
   onDuplicateMatched?: (journalEntryId: string) => void
@@ -270,6 +274,7 @@ export default function JournalEntryForm({
   seriesPicker,
   cashAccountId,
   underlagDocumentIds,
+  noDocChoiceInReview = false,
   onDuplicateMatched,
   onHasContentChange,
   onUploadedFilesChange,
@@ -389,12 +394,13 @@ export default function JournalEntryForm({
   // through the manual journal-entry door (not a draft edit, a bank row or
   // another door that answers its own way), for a source type that needs
   // underlag, while none is attached.
+  // A host that asks for it (the bank row's booking screen) gets it in the
+  // review while neither the form nor the host holds an underlag.
   const offerNoDocChoice =
-    !embedded &&
-    !editEntryId &&
-    !submitUrl &&
+    (noDocChoiceInReview ? !editEntryId : !embedded && !editEntryId && !submitUrl) &&
     NEEDS_DOC.has(effectiveSourceType) &&
-    attachedUnderlagCount === 0
+    attachedUnderlagCount === 0 &&
+    (underlagDocumentIds?.length ?? 0) === 0
   const sendNoDocRequired = offerNoDocChoice && noDocRequired
   // The receipts series (Inställningar > Bokföring, Kvitton;
   // lib/bookkeeping/receipt-voucher-series.ts): until the person picks a
@@ -2558,6 +2564,7 @@ export default function JournalEntryForm({
           showBalanceBadge={!embedded}
           hideDate={!!embedded}
         />
+        {noDocChoiceInReview && noDocChoice && <div className="mt-4">{noDocChoice}</div>}
       </ConfirmationDialog>
 
       {/* Warning dialog when no documents attached */}

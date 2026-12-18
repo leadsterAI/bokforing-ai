@@ -189,16 +189,15 @@ function Principles() {
         <div className="grid grid-cols-1 gap-x-12 gap-y-12 border-t border-line pt-12 md:grid-cols-3">
           {cols.map((c) => (
             <div key={c.k}>
-              <p className="text-[13px] font-medium text-muted">{c.k}</p>
-              <p className="mt-4 text-[17px] font-semibold leading-[1.4]">{c.t}</p>
-              <p className="mt-3 text-[15px] leading-[1.6] text-ink-2">{c.d}</p>
+              <p className="text-[17px] font-medium leading-[1.4] text-ink">{c.t}</p>
+              <p className="mt-3 break-words text-[14.5px] leading-[1.6] text-muted">{c.d}</p>
               {c.link &&
                 (c.link.href.startsWith('/') ? (
-                  <Link href={c.link.href} className="tap mt-3 inline-block text-[14px] underline underline-offset-4 hover:text-ink-2">
+                  <Link href={c.link.href} className="tap mt-3 inline-block text-[14px] text-ink underline underline-offset-4 transition-colors hover:text-[#2563eb]">
                     {c.link.label}
                   </Link>
                 ) : (
-                  <a href={c.link.href} className="tap mt-3 inline-block text-[14px] underline underline-offset-4 hover:text-ink-2">
+                  <a href={c.link.href} className="tap mt-3 inline-block text-[14px] text-ink underline underline-offset-4 transition-colors hover:text-[#2563eb]">
                     {c.link.label}
                   </a>
                 ))}

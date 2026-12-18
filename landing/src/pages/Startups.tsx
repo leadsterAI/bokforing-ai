@@ -213,7 +213,6 @@ function Connections() {
   return (
     <Block id="kopplingar">
       <SectionHead
-        eyebrow="Kopplingar"
         title="Hela flödet i ett system."
         side="Kontoutdraget läses in som fil. Skatteverket, Bolagsverket och revisorn får sitt underlag härifrån. Claude, ChatGPT och Gemini läser och bokför via MCP."
         link={['Alla kopplingar', '/kopplingar']}
@@ -276,7 +275,7 @@ function List({ rows }: { rows: [string, string][] }) {
 function Specifics() {
   return (
     <Block>
-      <SectionHead eyebrow="För startups" title="Det startups behöver finns redan med." />
+      <SectionHead title="Det startups behöver finns redan med." />
       <div className="mt-10 grid gap-3 min-[900px]:grid-cols-2">
         <div className="fade-up rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
@@ -312,7 +311,6 @@ function Api() {
   return (
     <Block>
       <SectionHead
-        eyebrow="API"
         title="Bygger ni egna dashboards?"
         side="Hela huvudboken finns i ett modernt REST-API."
         link={['Läs API-referensen', '/docs/api']}
@@ -361,7 +359,7 @@ function Api() {
 function Price() {
   return (
     <Block>
-      <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
+      <SectionHead title="Gratis att börja. Betala när kopplingarna behövs." />
       <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between min-[900px]:px-8 min-[900px]:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>

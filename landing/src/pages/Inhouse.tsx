@@ -22,10 +22,10 @@ function DarkLink({ href, label }: { href: string; label: string }) {
   )
 }
 
-function Head({ eyebrow, title }: { eyebrow: string; title: string }) {
+function Head({ title }: { title: string }) {
   return (
     <div className="fade-up">
-      <SectionHead eyebrow={eyebrow} title={title} />
+      <SectionHead title={title} />
     </div>
   )
 }
@@ -311,7 +311,7 @@ function Month() {
   return (
     <section className="pt-[72px] lg:pt-20">
       <Container>
-        <Head eyebrow="Månaden" title="En månad, före och efter." />
+        <Head title="En månad, före och efter." />
         <div ref={ref} data-on={seen ? '1' : undefined} data-as-left={asLeft ? '' : undefined} className="fade-up fade-d1 mt-10 rounded-[18px] border border-line bg-white p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-[13.5px] text-muted">
             <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[2px] bg-[#2563eb]" />Någon hos er gör det manuellt</span>
@@ -385,7 +385,7 @@ function Remove() {
   return (
     <section className="pt-36 lg:pt-44">
       <Container>
-        <Head eyebrow="Det vi tar bort" title="Det som upprepas varje månad gör systemet." />
+        <Head title="Det som upprepas varje månad gör systemet." />
         <ul className="fade-up fade-d1 mt-10 divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
           {REMOVE.map(([t, d]) => (
             <li key={t} className="grid grid-cols-1 gap-x-10 gap-y-2 px-6 py-5 md:grid-cols-12 md:px-8 md:py-6">
@@ -414,7 +414,7 @@ function Steps() {
   return (
     <section className="pb-[72px] pt-36 lg:pb-24 lg:pt-44">
       <Container>
-        <Head eyebrow="Så går det till" title="Från samtal till drift." />
+        <Head title="Från samtal till drift." />
         <ol className="fade-up fade-d1 mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([t, d], i) => (
             <li key={t} className="flex flex-col rounded-[18px] border border-line bg-white p-7">

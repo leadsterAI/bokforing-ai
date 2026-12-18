@@ -4,33 +4,29 @@ import { POSTS, postHref } from './blogPosts'
 // The articles live in blogPosts.ts. A topic shows once it has an article. As theirs, a topic's
 // heading is its pillar article's title, with a short line and a link to that article beside it.
 type Post = { title: string; type: 'Pelarsida' | 'Artikel'; minutes: number; href: string }
-type Topic = { id: string; eyebrow: string; title: string; side: string; posts: Post[] }
+type Topic = { id: string; title: string; side: string; posts: Post[] }
 
 const TOPICS: Topic[] = [
   {
     id: 'byta-system',
-    eyebrow: 'Byta system',
     title: 'Byta bokföringsprogram utan att tappa något',
     side: 'Hur flytten går till, från SIE-filen till första månaden i det nya systemet.',
     posts: [],
   },
   {
     id: 'byra',
-    eyebrow: 'Byrå',
     title: 'Byrån när agenterna gör jobbet',
     side: 'White-label, automatiska flöden åt klienterna och vad det gör med priset.',
     posts: [],
   },
   {
     id: 'tillvaxt',
-    eyebrow: 'Tillväxt',
     title: 'Bokföringen som underlag för beslut',
     side: 'Huvudboken är bolagets mest kompletta data. Så får du nytta av den.',
     posts: [],
   },
   {
     id: 'ai',
-    eyebrow: 'AI',
     title: 'Bokföring med AI',
     side: 'Vad det betyder i praktiken, och hur du bygger vidare ovanpå.',
     posts: [],
@@ -45,7 +41,7 @@ function TopicSection({ t }: { t: Topic }) {
   return (
     <section id={t.id} aria-labelledby={`amne-${t.id}`} className="scroll-mt-24 pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
       <Container>
-        <SectionHead eyebrow={t.eyebrow} title={pillar?.title ?? t.title} id={`amne-${t.id}`} side={t.side} link={pillar ? ['Läs pelarsidan', pillar.href] : undefined} />
+        <SectionHead title={pillar?.title ?? t.title} id={`amne-${t.id}`} side={t.side} link={pillar ? ['Läs pelarsidan', pillar.href] : undefined} />
         <ul className="mt-10 divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
           {t.posts.map((p) => (
             <li key={p.href}>

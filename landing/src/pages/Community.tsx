@@ -108,7 +108,7 @@ function Open() {
     <section className="pb-[72px] pt-36 lg:pb-24 lg:pt-44">
       <Container>
         <div className="fade-up">
-          <SectionHead eyebrow="Kom igång" title="Allt ligger öppet." side="Börja där det passar dig." />
+          <SectionHead title="Allt ligger öppet." side="Börja där det passar dig." />
         </div>
         <ul className="fade-up fade-d1 mt-10 divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
           {ROWS.map((r) => (

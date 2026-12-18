@@ -262,7 +262,6 @@ function Build() {
   return (
     <section className="site-container pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
       <SectionHead
-        eyebrow="För er som bygger eget"
         title="Lägg ert system på en färdig huvudbok."
         side="Bokföringen är det ingen vill bygga och underhålla själv. Huvudboken, de svenska reglerna och kopplingarna finns redan. Lägg tiden på det som bara ni gör."
         link={['Läs API-dokumentationen', '/docs/api']}
@@ -289,7 +288,7 @@ function StartHere() {
   return (
     <section id="mcp" className="site-container scroll-mt-24 pb-[88px] pt-[72px] lg:pb-28 lg:pt-20">
       <div className="fade-up">
-        <SectionHead eyebrow="Kom igång" title="Börja här." side="Dokumentationen ligger öppen. Er kodagent kan läsa hela API:t på en gång." />
+        <SectionHead title="Börja här." side="Dokumentationen ligger öppen. Er kodagent kan läsa hela API:t på en gång." />
       </div>
       <ul className="fade-up fade-d1 mt-10 overflow-hidden rounded-[18px] border border-line bg-white">
         {START.map((x) => {

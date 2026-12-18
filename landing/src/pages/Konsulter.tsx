@@ -95,7 +95,6 @@ function Calculator() {
   return (
     <Block>
       <SectionHead
-        eyebrow="Räknaren"
         title="Vad kostar bokföringen med ditt timpris?"
         side="Timmarna försvinner på kvällar och helger. Ingen av dem går att fakturera."
         link={['Jämför också priset med ditt nuvarande system', '/priskalkylator']}
@@ -149,7 +148,6 @@ function Ledger() {
   return (
     <Block id="manaden">
       <SectionHead
-        eyebrow="Månaden"
         title="En månad i ett konsultbolag, post för post."
         side="Systemet tar grovjobbet. Det tar in kontoutdragen, läser kvitton och föreslår konton."
       />
@@ -208,7 +206,6 @@ function Knowledge() {
   return (
     <Block>
       <SectionHead
-        eyebrow="Branschkunskap"
         title="Agenten kan konsultbolag."
         side="Uppslaget hos Bolagsverket finns inte här än, så bolagets SNI-kod hämtas inte av sig själv."
         link={['Kunskapen är öppen, granska den själv', '/community/registry']}
@@ -246,7 +243,7 @@ const TODAY: [string, string][] = [
 function Specifics() {
   return (
     <Block>
-      <SectionHead eyebrow="För konsulter" title="Det konsulter behöver finns redan med." />
+      <SectionHead title="Det konsulter behöver finns redan med." />
       <div className="mt-10 grid gap-3 min-[900px]:grid-cols-2">
         <div className="fade-up rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">
           <p className="text-[13px] font-medium text-muted">Fungerar i dag</p>
@@ -284,7 +281,6 @@ function Move() {
   return (
     <Block>
       <SectionHead
-        eyebrow="Byta system"
         title="Ta med hela historiken."
         side="Flytten kostar inget. Vill du ha hjälp? Boka ett samtal så gör vi den tillsammans."
       />
@@ -329,7 +325,7 @@ function Move() {
 function Price() {
   return (
     <Block>
-      <SectionHead eyebrow="Priset" title="Gratis att börja. Betala när kopplingarna behövs." />
+      <SectionHead title="Gratis att börja. Betala när kopplingarna behövs." />
       <div className="fade-up mt-10 flex flex-col gap-7 rounded-[18px] border border-line bg-white p-6 md:flex-row md:items-end md:justify-between min-[900px]:px-8 min-[900px]:py-7">
         <div className="flex flex-wrap items-end gap-x-14 gap-y-6">
           <div>

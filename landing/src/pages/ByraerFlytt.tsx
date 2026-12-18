@@ -1,4 +1,4 @@
-import { Link, BRAND, GhostButton, Check, Eyebrow, Container } from '../ui'
+import { Link, BRAND, GhostButton, Check, Container } from '../ui'
 import { MoveBox } from './move'
 import { ContactBand, Chevron } from './contact'
 import { Overview } from './agency'
@@ -80,8 +80,7 @@ function Hero() {
   return (
     <section className="pb-10 pt-[72px] min-[900px]:pt-28">
       <Container>
-        <p className="m-0 text-[19px] text-muted">Flytt för byråer</p>
-        <h1 id="flytt-rubrik" className="h-display-xxl mt-[18px] max-w-[16ch] text-ink">Vi flyttar in hela byrån.</h1>
+        <h1 id="flytt-rubrik" className="h-display-xxl max-w-[16ch] text-ink">Vi flyttar in hela byrån.</h1>
         <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.55] text-muted">
           Varje klient kommer med all sin historik, och flytten ingår i priset. Konsulterna jobbar vidare med det löpande under tiden.
         </p>

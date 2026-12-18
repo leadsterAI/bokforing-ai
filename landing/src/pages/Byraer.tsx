@@ -497,7 +497,6 @@ function Value() {
     <section className="pb-[72px] pt-[72px] lg:pb-24 lg:pt-20">
       <Container>
         <SectionHead
-          eyebrow="Det byrån vinner"
           title="Kom närmare era klienter."
           side="Rutinarbetet sköter sig själv i allt högre grad. Konsulternas tid går då till råd och till relationen med klienten. Den relationen ska tillhöra byrån."
         />
@@ -623,7 +622,6 @@ function Program() {
     <section id="program" className="scroll-mt-20 pb-24 pt-[72px]">
       <Container>
         <SectionHead
-          eyebrow="AI-native byrå"
           title="Vi bygger AI-byrån tillsammans med er."
           side="Ett program för byråer som vill jobba med AI på riktigt. Vi sköter flytten och utbildar teamet, och vi stöttar er ända tills arbetssättet är vardag. Vi tar in några byråer åt gången."
         />
@@ -760,7 +758,7 @@ function Pricing() {
   return (
     <section id="pris" className="scroll-mt-20 pb-24 pt-[72px]">
       <Container>
-        <SectionHead eyebrow="Priser" title="Ni betalar per klient." side="Fyra planer som följer byrån, från den första klienten till egna verktyg ovanpå systemet." />
+        <SectionHead title="Ni betalar per klient." side="Fyra planer som följer byrån, från den första klienten till egna verktyg ovanpå systemet." />
         {/* Separate cards on a phone; from 900 px one table of four columns whose rows line up (subgrid). */}
         <div className="mt-10 grid gap-3 min-[900px]:grid-cols-4 min-[900px]:grid-rows-[repeat(5,auto)] min-[900px]:gap-0 min-[900px]:overflow-hidden min-[900px]:rounded-[18px] min-[900px]:border min-[900px]:border-line min-[900px]:bg-white">
           {PLANS.map((p, i) => (
@@ -837,7 +835,6 @@ function Build() {
     <section className="pb-24 pt-[72px]">
       <Container>
         <SectionHead
-          eyebrow="För den tekniska byrån"
           title="Bygg era egna verktyg på vår grund."
           side="Vi sköter det tunga under ytan: huvudboken, kopplingarna och kontrollerna. Ni bygger det som klienterna möter, och era agenter arbetar hos alla klienter samtidigt."
           link={['Läs API-dokumentationen', '/docs/api']}

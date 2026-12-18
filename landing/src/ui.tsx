@@ -288,16 +288,15 @@ export function Section({
 }
 
 /**
- * A section's head as theirs: eyebrow and H2 on the left, a muted line and a link on the right
+ * A section's head as theirs: the H2 on the left, a muted line and a link on the right
  * (side by side from 900 px, aligned at the bottom; stacked below).
  */
-export function SectionHead({ eyebrow, title, id, side, link }: { eyebrow?: string; title: string; id?: string; side?: string; link?: [string, string] }) {
+export function SectionHead({ title, id, side, link }: { title: string; id?: string; side?: string; link?: [string, string] }) {
   const split = Boolean(side || link)
   return (
     <div className={split ? 'min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16' : ''}>
       <div>
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h2 id={id} className={`serif max-w-[20ch] h-headline ${eyebrow ? 'mt-3.5' : ''}`}>{title}</h2>
+        <h2 id={id} className="serif max-w-[20ch] h-headline text-balance">{title}</h2>
       </div>
       {split && (
         <div className="mt-5 min-[900px]:mt-0">

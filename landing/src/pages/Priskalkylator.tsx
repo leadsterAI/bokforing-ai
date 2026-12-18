@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, BRAND, Container, Eyebrow, num, copyText } from '../ui'
+import { Link, BRAND, Container, num, copyText } from '../ui'
 import { Chevron } from './contact'
 import { useKept } from '../keepState'
 
@@ -970,14 +970,13 @@ function Recommendation({ rows }: { rows: Row[] }) {
 // Page
 // ---------------------------------------------------------------------------
 
-/** Section head: eyebrow and serif heading on the left, one sentence on the right, as our
+/** Section head: serif heading on the left, one sentence on the right, as our
  *  SectionHead (its sentence may carry links): side by side from 900 px, as theirs, stacked below. */
-function Head({ eyebrow, title, side }: { eyebrow: string; title: string; side?: ReactNode }) {
+function Head({ title, side }: { title: string; side?: ReactNode }) {
   return (
     <div className={side ? 'min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16' : ''}>
       <div>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="serif mt-3.5 max-w-[20ch] h-headline">{title}</h2>
+        <h2 className="serif max-w-[20ch] h-headline text-balance">{title}</h2>
       </div>
       {side && <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.5] text-muted min-[900px]:mt-0">{side}</p>}
     </div>
@@ -1021,7 +1020,7 @@ export default function Priskalkylator() {
 
       <section className="pt-[72px] lg:pt-20">
         <Container>
-          <Head eyebrow="Det som inte syns" title="Inget av det här står på prislappen." />
+          <Head title="Inget av det här står på prislappen." />
           <ul className="mt-10 grid grid-cols-1 gap-3 lg:grid-cols-3">
             {HIDDEN_COSTS.map((c) => (
               <li key={c.t} className="rounded-[18px] border border-line bg-[#fbfaf8] p-6 sm:p-7">
@@ -1035,7 +1034,7 @@ export default function Priskalkylator() {
 
       <section className="pb-[72px] pt-36 lg:pb-24 lg:pt-44">
         <Container>
-          <Head eyebrow="Källorna" title="Räkna gärna själv." side="Varje pris är taget ur leverantörens egen prislista, med datum på varje rad." />
+          <Head title="Räkna gärna själv." side="Varje pris är taget ur leverantörens egen prislista, med datum på varje rad." />
           <ul className="mt-10 rounded-[18px] border border-line bg-white px-6 sm:px-8">
             {SYSTEMS.map((s) => (
               <li key={s.id} className="grid grid-cols-1 gap-x-6 gap-y-1.5 border-b border-line py-4 last:border-b-0 sm:grid-cols-12">

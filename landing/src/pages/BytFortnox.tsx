@@ -186,7 +186,7 @@ function SwitchTo({ sys }: { sys: System }) {
   return (
     <section id="till" className="scroll-mt-20 pt-[76px] lg:pt-[82px]">
       <Container>
-        <SectionHead eyebrow={`Från ${sys.name} till ${BRAND.name}`} title="Det här byter du till." />
+        <SectionHead title="Det här byter du till." />
         <ul className="fade-up mt-10 grid gap-3 min-[720px]:grid-cols-2">
           {items.map((it) => (
             <li key={it.title} className="flex flex-col rounded-[18px] border border-line bg-[#fbfaf8] px-7 pb-[26px] pt-7 lg:px-9 lg:pb-[30px] lg:pt-8">
@@ -266,7 +266,6 @@ function WithAi({ sys }: { sys: System }) {
     <section className="pt-36 lg:pt-44">
       <Container>
         <SectionHead
-          eyebrow="Med din AI"
           title="Funkar med AI-verktygen du redan har."
           side="Koppla Claude och låt agenten läsa rapporter, lägga förslag i din godkännandekö och sköta själva flytten hit."
           link={['Koppla Claude till huvudboken', '/docs/api/connect-claude']}
@@ -302,7 +301,7 @@ function Compare({ sys }: { sys: System }) {
   return (
     <section id="jamforelsen" className="scroll-mt-20 pt-36 lg:pt-44">
       <Container>
-        <SectionHead eyebrow="Priset" title="Ett bolag, två fakturor." side={c.example} link={['Räkna på era egna siffror', '/priskalkylator']} />
+        <SectionHead title="Ett bolag, två fakturor." side={c.example} link={['Räkna på era egna siffror', '/priskalkylator']} />
 
         {/* Side by side from 900 px, as theirs: their invoice, then ours with a soft lift. */}
         <div className="fade-up mt-10 grid gap-3 min-[900px]:grid-cols-2">
@@ -419,7 +418,7 @@ function Move({ sys }: { sys: System }) {
   return (
     <section className="pt-36 lg:pt-44">
       <Container>
-        <SectionHead eyebrow="Flytten" title="Flytten i tre steg." />
+        <SectionHead title="Flytten i tre steg." />
         {/* As theirs: a light frame with the two systems as chips and what moves between them, left-aligned on a phone, in a row from 900 px */}
         <div
           className="fade-up mt-10 grid items-center gap-3.5 rounded-[18px] border border-line bg-[#fbfaf8] p-[22px] min-[900px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[900px]:gap-6 min-[900px]:px-7 min-[900px]:py-6"
@@ -462,7 +461,7 @@ function Questions({ sys }: { sys: System }) {
   return (
     <section className="pt-36 lg:pt-44">
       <Container>
-        <SectionHead eyebrow="Frågor" title="Innan du byter." link={['Fler frågor och svar', '/faq']} />
+        <SectionHead title="Innan du byter." link={['Fler frågor och svar', '/faq']} />
         {/* A question and its answer on one row from 900 px, as theirs */}
         <ul className="mt-10 border-t border-line">
           {qa.map(([q, a]) => (

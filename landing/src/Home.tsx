@@ -132,7 +132,7 @@ function Trust() {
       'Koden',
       'Öppen källkod',
       <>Hela systemet är öppet under <span className="whitespace-nowrap">AGPL-3.0</span>. Ni kan läsa varje rad och köra det själva.</>,
-      <Link href="/sakerhet" className="tap mt-3 inline-block text-[14px] text-ink underline underline-offset-4 transition-colors hover:text-muted">Läs om säkerheten</Link>,
+      <Link href="/sakerhet" className="tap mt-3 inline-block text-[14px] text-ink underline underline-offset-4 transition-colors hover:text-[#2563eb]">Läs om säkerheten</Link>,
     ],
     ['Bokföringen', 'Låst när den är bokförd', 'Verifikat får löpande nummer och ändras aldrig utan spår. Varje rättelse loggas med vem och när, som lagen kräver.'],
     ['Er data', 'Ut när ni vill', 'SIE-export och hela arkivet som en fil, när som helst och utan kostnad.'],
@@ -143,8 +143,7 @@ function Trust() {
       <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
         {cols.map(([k, a, b, more]) => (
           <div key={k}>
-            <p className="text-[13px] font-medium text-muted">{k}</p>
-            <p className="mt-4 text-[16px] leading-[1.4] text-ink">{a}</p>
+            <p className="text-[17px] font-medium leading-[1.4] text-ink">{a}</p>
             <p className="mt-3 break-words text-[14.5px] leading-[1.6] text-muted">{b}</p>
             {more}
           </div>

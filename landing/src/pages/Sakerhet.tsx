@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, BRAND, appLink, Container, Eyebrow, GhostButton, FinalCta } from '../ui'
+import { Link, BRAND, appLink, Container, GhostButton, FinalCta } from '../ui'
 
 const linkCls = 'text-ink underline underline-offset-4 transition-colors duration-150 hover:text-accent'
 
@@ -172,8 +172,7 @@ export default function Sakerhet() {
               as theirs, stacked below (768 px set them side by side). */}
           <div className="min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:items-end min-[900px]:gap-16">
             <div>
-              <Eyebrow>Så skyddas bokföringen</Eyebrow>
-              <h2 className="serif mt-3.5 max-w-[20ch] h-headline">Från inloggningen till verifikatet.</h2>
+              <h2 className="serif max-w-[20ch] h-headline text-balance">Från inloggningen till verifikatet.</h2>
             </div>
             <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.5] text-muted min-[900px]:mt-0">
               Mer finns i vår <a href={appLink('/privacy')} className={linkCls}>integritetspolicy</a>, vårt{' '}

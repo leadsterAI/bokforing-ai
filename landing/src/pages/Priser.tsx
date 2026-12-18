@@ -1121,9 +1121,8 @@ function CompanyView() {
 
       <div className="mx-auto mt-14 max-w-[760px]">
         <article className="flex h-full flex-col rounded-[14px] border border-line bg-paper p-6 sm:p-8">
-          <p className="text-[13px] font-medium text-muted">Inhouse</p>
-          <h2 className="serif mt-3 text-[20px] leading-[1.05] tracking-[-0.018em] text-ink">Vi bygger bort det som upprepas</h2>
-          <p className="mt-2 text-[14.5px] leading-[1.55] text-muted">Vi skriver koden. Ni behåller redovisningen.</p>
+          <h2 className="serif text-[20px] leading-[1.05] tracking-[-0.018em] text-ink">Vi bygger bort det som upprepas</h2>
+          <p className="mt-2 text-[14.5px] leading-[1.55] text-muted">Med Inhouse står vi för koden, och redovisningen stannar hos er.</p>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
             <p className="flex items-baseline gap-1.5">
               <span className="text-[12.5px] text-muted">från</span>

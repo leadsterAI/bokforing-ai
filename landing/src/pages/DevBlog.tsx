@@ -37,8 +37,7 @@ function PillarSection({ p }: { p: Pillar }) {
       <Container className="py-20 lg:py-28">
         <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <span className="text-[13px] font-medium tracking-[-0.005em] text-muted">Pelare</span>
-            <h2 className="serif mt-4 max-w-[20ch] h-display-lg">{p.title}</h2>
+            <h2 className="serif max-w-[20ch] h-display-lg text-balance">{p.title}</h2>
             <p className="mt-5 max-w-[40ch] text-[16px] leading-[1.55] text-muted">{p.text}</p>
             <Link
               href={p.cta[1]}

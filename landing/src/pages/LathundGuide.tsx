@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { useRoute } from 'wouter'
 import { Link, Container } from '../ui'
-import { GUIDES, guideById, guideHref, categoryById } from './lathundGuides'
+import { GUIDES, guideById, guideHref } from './lathundGuides'
 import { BODIES, type Block } from './lathundBodies'
 import { WriteToUs } from './contact'
 
@@ -142,8 +142,7 @@ export default function LathundGuide() {
               </svg>
               Lathundar
             </Link>
-            <p className="mt-8 text-[13px] font-medium tracking-[-0.005em] text-muted">{categoryById(guide.category).title}</p>
-            <h1 className="h-display-xl mt-3 text-balance text-ink">{guide.title}</h1>
+            <h1 className="h-display-xl mt-8 text-balance text-ink">{guide.title}</h1>
             <p className="mt-[18px] text-[18.5px] leading-[1.55] text-ink-2">
               <Rich t={guide.text} />
             </p>

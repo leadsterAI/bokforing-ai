@@ -4084,14 +4084,24 @@ export function EditableFieldsList({
           }
         )
         if (!res.ok) {
-          // 409 means the item is already linked to a supplier invoice and
-          // the server has rejected the edit. Name that in the title; the
-          // description carries the specific Swedish message ("Posten är
-          // redan kopplad…") for every status.
+          // A 409 is either a lock (the item is already linked to a supplier
+          // invoice: INBOX_ITEM_EDIT_LOCKED) or a conflict (someone else saved
+          // the row at the same moment: INBOX_ITEM_EDIT_CONFLICT). Only the
+          // lock is named in the title; the description carries the specific
+          // Swedish message ("Posten är redan kopplad…", "Posten ändrades
+          // samtidigt…") for every status.
+          const code =
+            res.status === 409
+              ? await res
+                  .clone()
+                  .json()
+                  .then((json) => (json?.error?.code as string | undefined) ?? undefined)
+                  .catch(() => undefined)
+              : undefined
           const failure = await resolveFailure(res)
           toast({
             variant: 'destructive',
-            title: res.status === 409 ? 'Posten är låst' : 'Kunde inte spara',
+            title: code === 'INBOX_ITEM_EDIT_LOCKED' ? 'Posten är låst' : 'Kunde inte spara',
             description: failure.message,
           })
           setDrafts((prev) => ({ ...prev, [key]: readField(data, key) }))

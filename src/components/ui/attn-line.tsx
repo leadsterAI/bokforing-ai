@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { StatusGlyph, type StatusTone } from '@/components/ui/status-glyph'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 interface AttnLineProps {
   children: React.ReactNode
@@ -22,8 +23,8 @@ interface AttnLineProps {
  * sentence instead of at its end (the chat's removal notice), so both read
  * as the same kind of link.
  */
-export const ATTN_ACTION_CLASS =
-  'font-medium text-strong underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60'
+// One per page, alone on its line: on a touch screen it takes a 40 px tap (TAP_AREA_CLASS).
+export const ATTN_ACTION_CLASS = `font-medium text-strong underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60 ${TAP_AREA_CLASS}`
 
 /**
  * Attention is one sentence, not a banner (UI-migration convention 6, Stil

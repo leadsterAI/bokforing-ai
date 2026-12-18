@@ -16,3 +16,10 @@ export const TD_CLASS = 'h-11 px-2 py-3 border-b-hairline align-top'
 // resort.
 export const WRAP_WHOLE_CLASS =
   'hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] [overflow-wrap:anywhere]'
+
+// A small text action's tap area on a touch screen (a 16-20 px line): an
+// ::after 12 px above and below makes it 40 px tall without moving anything
+// or showing anything. Only for an action with nothing else tappable within
+// 12 px above or below it (where the later one in the page would win).
+export const TAP_AREA_CLASS =
+  'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3'

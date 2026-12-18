@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { BuildingLibraryIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import type { PaymentReason, SummaryPart } from '@/lib/invoices/editor/payment-summary'
 
 interface PaymentSummaryProps {
@@ -188,12 +188,13 @@ export function PaymentSummary({
       </div>
       <div className="mt-3 flex items-center justify-between gap-3 border-t-hairline pt-3">
         {terms.length > 0 ? (
-          <p className="min-w-0 truncate text-muted-foreground">{t('terms', { texts: terms.join(' · ') })}</p>
+          // In full, wrapped, never cut with "…" (Safari pops its own box over a cut text).
+          <p className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{t('terms', { texts: terms.join(' · ') })}</p>
         ) : (
           <p className="text-muted-foreground">{t('terms_none')}</p>
         )}
         {canEditCompany ? (
-          <button type="button" className={`${QUIET_LINK_CLASS} shrink-0`} onClick={onOpenPanel}>
+          <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS} shrink-0`} onClick={onOpenPanel}>
             {terms.length > 0 ? t('change') : t('terms_add')}
           </button>
         ) : null}

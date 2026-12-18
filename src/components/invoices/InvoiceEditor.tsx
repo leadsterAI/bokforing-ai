@@ -26,7 +26,7 @@ import { HelpPopover } from '@/components/ui/help-popover'
 import { useToast } from '@/components/ui/use-toast'
 import { Button } from '@/components/ui/button'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
-import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import {
   deriveInvoiceVatHeader,
   explainVatTreatment,
@@ -4456,7 +4456,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
               !selectedCustomer && canWrite ? (
                 <button
                   type="button"
-                  className={QUIET_LINK_CLASS}
+                  className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
                   onClick={() => {
                     setCreateCustomerPrefill('')
                     setIsCreateCustomerOpen(true)
@@ -4465,7 +4465,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                   + {tForm('new_customer')}
                 </button>
               ) : selectedCustomer && canWrite ? (
-                <button type="button" className={QUIET_LINK_CLASS} onClick={() => setIsEditCustomerOpen(true)}>
+                <button type="button" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)} onClick={() => setIsEditCustomerOpen(true)}>
                   {tForm('edit_customer')}
                 </button>
               ) : null

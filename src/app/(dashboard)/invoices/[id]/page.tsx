@@ -18,7 +18,7 @@ import { RecordHeader } from '@/components/ui/record-header'
 import { PageHeaderOverflowItems } from '@/components/ui/page-header-actions'
 import { DocumentPreview } from '@/components/bookkeeping/DocumentPreview'
 import { DetailSection, DefRow, DefEmpty } from '@/components/ui/detail-section'
-import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS, TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -252,9 +252,9 @@ const itemHasAccrual = (item: InvoiceItem): boolean =>
 
 
 // In-row text actions inside DefRow values: always underlined so they read as
-// actions next to plain values, the hairline underline darkening on hover.
-const ROW_ACTION_CLASS =
-  'underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:decoration-foreground disabled:opacity-50'
+// actions next to plain values, the hairline underline darkening on hover. On a
+// touch screen each takes a 40 px tap (the rows are farther apart than that).
+const ROW_ACTION_CLASS = `underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:decoration-foreground disabled:opacity-50 ${TAP_AREA_CLASS}`
 
 /**
  * The file the customer received, in the page as the file itself (V7: an
@@ -3486,7 +3486,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               {customer ? (
                 <>
                   <DefRow label={t('def_customer')}>
-                    <Link href={`/customers/${customer.id}`} className="hover:underline">
+                    <Link href={`/customers/${customer.id}`} className={cn('hover:underline', TAP_AREA_CLASS)}>
                       {customer.name}
                     </Link>
                   </DefRow>
@@ -3500,7 +3500,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   )}
                   <DefRow label={t('def_email')}>
                     {customer.email ? (
-                      <a href={`mailto:${customer.email}`} className="break-all hover:underline">
+                      <a href={`mailto:${customer.email}`} className={cn('break-all hover:underline', TAP_AREA_CLASS)}>
                         {displayEmail(customer.email)}
                       </a>
                     ) : (
@@ -3838,7 +3838,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                           {p.journal_entry_id && voucherLabel ? (
                             <Link
                               href={`/bookkeeping/${p.journal_entry_id}`}
-                              className="ml-auto whitespace-nowrap text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums"
+                              className={cn('ml-auto whitespace-nowrap text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums', TAP_AREA_CLASS)}
                             >
                               {t('payment_status_view_voucher', { label: voucherLabel })}
                             </Link>

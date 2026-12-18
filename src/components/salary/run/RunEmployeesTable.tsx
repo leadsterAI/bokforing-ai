@@ -295,8 +295,11 @@ export function RunEmployeesTable({
             <thead>
               <tr>
                 <th className={cn(TH_CLASS, 'pl-0')}>{t('th_employee')}</th>
+                {/* From a 40rem table: narrower, the column (mostly empty) pushed
+                    Netto and the payslip off a phone and the table 39 px past its
+                    box beside both menus at 985; there a change reads under the name. */}
                 {showDiff && previous && (
-                  <th className={TH_CLASS}>{t('th_diff', { period: periodLabelOf(previous) })}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[40rem]:table-cell')}>{t('th_diff', { period: periodLabelOf(previous) })}</th>
                 )}
                 <th className={numericTh}>
                   {showInputSalary ? (anyHourlyInput ? t('th_pay') : t('th_monthly_salary')) : t('th_gross')}
@@ -372,7 +375,9 @@ export function RunEmployeesTable({
                     className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35"
                     onClick={() => router.push(`/salary/runs/${runId}/employees/${sre.employee_id}`)}
                   >
-                    <td className={cn(TD_CLASS, 'pl-0 whitespace-nowrap')}>
+                    {/* Under a 30rem table a long name may wrap: on a 360 phone the
+                        payslip link sat past the box. */}
+                    <td className={cn(TD_CLASS, 'pl-0 whitespace-nowrap @max-[30rem]:whitespace-normal')}>
                       {rowReview && (
                         // The Kontroll mark and what to look at, before the name.
                         <span className="mr-2 inline-flex items-center gap-2 align-middle" onClick={e => e.stopPropagation()}>
@@ -407,6 +412,11 @@ export function RunEmployeesTable({
                           {dimLabel}
                         </span>
                       )}
+                      {showDiff && previous && diffNode(sre) && (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1 whitespace-normal text-xs text-muted-foreground @[40rem]:hidden">
+                          {t('th_diff', { period: periodLabelOf(previous) })}:{diffNode(sre)}
+                        </span>
+                      )}
                       {/* The one warning that asks for something to be paid (the final pay's
                           semesterersättning, which no row here adds): said under the name, not
                           only behind the glyph every row with missing bank details shares. */}
@@ -418,7 +428,7 @@ export function RunEmployeesTable({
                           </span>
                         ))}
                     </td>
-                    {showDiff && <td className={TD_CLASS}>{diffNode(sre)}</td>}
+                    {showDiff && <td className={cn(TD_CLASS, 'hidden @[40rem]:table-cell')}>{diffNode(sre)}</td>}
                     <td className={numericTd}>
                       <span className="inline-flex items-center justify-end gap-2">
                         {editableSalary ? (
@@ -538,7 +548,7 @@ export function RunEmployeesTable({
               <tfoot>
                 <tr>
                   <td className={cn(totalTd, 'pl-0')}>{t('th_total')}</td>
-                  {showDiff && <td className={totalTd} />}
+                  {showDiff && <td className={cn(totalTd, 'hidden @[40rem]:table-cell')} />}
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_gross)}</td>
                   <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(totals.total_tax)}</td>
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_net)}</td>

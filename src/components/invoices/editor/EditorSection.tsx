@@ -24,7 +24,10 @@ export function EditorSection({ label, aside, id, className, children }: EditorS
         {/* The section kicker (as DetailSection): font-sans because h2 takes
             the display serif from the global heading style. */}
         <h2 className="font-sans text-xs font-medium text-muted-foreground">{label}</h2>
-        {aside ? <div className="min-w-0 truncate text-xs text-muted-foreground">{aside}</div> : null}
+        {/* Read in full, wrapped at the right, never cut with "…" (Safari pops
+            its own box over a cut text), and nothing clipped: a quiet action
+            here keeps its touch tap area (TAP_AREA_CLASS). */}
+        {aside ? <div className="min-w-0 text-right text-xs text-muted-foreground [overflow-wrap:anywhere]">{aside}</div> : null}
       </div>
       {children}
     </section>

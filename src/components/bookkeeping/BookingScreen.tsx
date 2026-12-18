@@ -34,7 +34,7 @@ import { BOOKING_SCREEN_PATH, bookingScreenHref, bookingScreenOrigin } from '@/l
 import { bookingWalk, bookingWalkOfBack, bookingWalkRows, toBookAmountLabel, toBookScreenSubject, type ToBookRow } from '@/lib/bookkeeping/to-book'
 import { focusKeyAction, focusPosition, neighbour } from '@/lib/inkorg/focus'
 import { isEditableTarget, isOverlayBlocking } from '@/lib/hooks/detail-pager-guards'
-import { categorizeBodyFor, statedAtShare, type BookingProposal } from '@/lib/bookkeeping/proposal'
+import { categorizeBodyFor, statedAtShare, templateBehind, type BookingProposal } from '@/lib/bookkeeping/proposal'
 import { resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import { rowProposal, type SuggestedTemplate } from '@/lib/transactions/category-suggestions'
 import { fetchProposalPreview } from '@/lib/hooks/use-proposal-preview'
@@ -407,6 +407,19 @@ function TransactionBooking({
   const proposal = useRowProposal(transaction.id, account === null)
   const whyFor = useProposalWhy()
   const [used, setUsed] = useState<{ proposal: BookingProposal; lines: ProposalLine[]; filled: boolean } | null>(null)
+  // The used template's own rules, one line under it, as the quick review
+  // shows them (QuickReviewDialog's ruleLine): what the bank text cannot
+  // know, such as a representation's participants and its moms cap per
+  // person, or an enklare förtäring's limit.
+  const usedTemplate = used ? templateBehind(used.proposal) : undefined
+  const usedRules = usedTemplate
+    ? [
+        usedTemplate.special_rules_sv,
+        usedTemplate.deductibility_note_sv && !(usedTemplate.special_rules_sv ?? '').includes(usedTemplate.deductibility_note_sv)
+          ? usedTemplate.deductibility_note_sv
+          : null,
+      ].filter((x): x is string => !!x)
+    : []
   const [applying, setApplying] = useState(false)
   const [filling, setFilling] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
@@ -618,15 +631,24 @@ function TransactionBooking({
               {...pointing.handlers}
             >
               {used ? (
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
-                  <span className="text-foreground/80">{t('offer_used', { name: used.proposal.name_sv })}</span>
-                  {/* Filled without a press: the why the offer showed stays beside it. */}
-                  {used.filled && <span className="text-xs text-muted-foreground">{whyFor(used.proposal)}</span>}
-                  <Button variant="ghost" onClick={() => setUsed(null)}>
-                    {t('offer_undo')}
-                  </Button>
-                </div>
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
+                    <span className="text-foreground/80">{t('offer_used', { name: used.proposal.name_sv })}</span>
+                    {/* Filled without a press: the why the offer showed stays beside it. */}
+                    {used.filled && <span className="text-xs text-muted-foreground">{whyFor(used.proposal)}</span>}
+                    <Button variant="ghost" onClick={() => setUsed(null)}>
+                      {t('offer_undo')}
+                    </Button>
+                  </div>
+                  {usedRules.length > 0 && (
+                    <div className="-mt-2 max-w-prose space-y-1 text-xs text-muted-foreground">
+                      {usedRules.map((rule) => (
+                        <p key={rule}>{rule}</p>
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : proposal ? (

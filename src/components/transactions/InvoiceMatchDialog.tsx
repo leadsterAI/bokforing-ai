@@ -892,7 +892,12 @@ export default function InvoiceMatchDialog({
                     in which currency, beside the line that the kronor differ. */}
                 {matchReading !== 'payment_reference' && paidInInvoiceCurrency
                   ? t(`${MATCH_REASON_KEY[matchReading]}_foreign`, { currency: supplierInvoiceCurrency })
-                  : t(MATCH_REASON_KEY[matchReading])}
+                  : matchReading === 'fuzzy_name' && amountsMatch
+                    ? // The name pass also takes an exact amount paid outside the
+                      // credit period (a late payment): "Nästan" would then
+                      // contradict "Beloppen stämmer" below.
+                      t('reason_exact_name')
+                    : t(MATCH_REASON_KEY[matchReading])}
               </p>
             )}
 

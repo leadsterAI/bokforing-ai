@@ -407,6 +407,16 @@ export function RunEmployeesTable({
                           {dimLabel}
                         </span>
                       )}
+                      {/* The one warning that asks for something to be paid (the final pay's
+                          semesterersättning, which no row here adds): said under the name, not
+                          only behind the glyph every row with missing bank details shares. */}
+                      {rowReview?.warnings
+                        .filter((w) => w.code === 'employment_ends')
+                        .map((w) => (
+                          <span key={w.code} data-ph-mask="" className="mt-0.5 block whitespace-normal text-xs text-attn">
+                            {warningText(w)}
+                          </span>
+                        ))}
                     </td>
                     {showDiff && <td className={TD_CLASS}>{diffNode(sre)}</td>}
                     <td className={numericTd}>

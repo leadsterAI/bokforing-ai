@@ -12,6 +12,7 @@ import { formatMegabytes, INBOX_MAX_UPLOAD_BYTES } from '@/lib/documents/upload-
 import { uploadAnswer, type UploadedFile } from '@/lib/inkorg/upload-answer'
 import { formatDateLong } from '@/lib/utils'
 import { uploadSavedMail, uploadToInbox, type UploadOutcome } from './attach-underlag'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * Ladda upp, the page's primary action in the top bar: files chosen here
@@ -65,6 +66,9 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
   const locale = useLocale() === 'en' ? 'en' : 'sv'
   const router = useRouter()
   const { toast } = useToast()
+  // Where nothing reads underlag (no AI provider here), the toast says where
+  // the file is and that its details are filled in there, not that it "läses nu".
+  const reading = useLaunchAvailability()?.documentReading !== false
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [waitSec, setWaitSec] = useState<number | null>(null)
@@ -127,7 +131,7 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
         toast({
           title: answer.name ? t('uploaded_named', { name: answer.name }) : t('uploaded', { count: answer.count }),
           description: [
-            t('uploaded_body', { count: answer.count }),
+            t(reading ? 'uploaded_body' : 'uploaded_body_unread', { count: answer.count }),
             answer.alreadyHad + mailsHad > 0 ? t('uploaded_also_had', { count: answer.alreadyHad + mailsHad }) : null,
             overCap,
           ]

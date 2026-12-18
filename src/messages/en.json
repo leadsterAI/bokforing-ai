@@ -23858,6 +23858,7 @@
     "uploaded": "{count, plural, =1 {Uploaded} other {# files uploaded}}",
     "uploaded_named": "{name} is uploaded",
     "uploaded_body": "{count, plural, =1 {It is in Incoming and is being read.} other {They are in Incoming and are being read.}}",
+    "uploaded_body_unread": "{count, plural, =1 {It is in Incoming, where you fill in its details.} other {They are in Incoming, where you fill in their details.}}",
     "uploaded_also_had": "{count, plural, =1 {You had already sent in one of the files.} other {You had already sent in # of the files.}}",
     "upload_mail_already_had": "{count, plural, =1 {Everything in the mail came in before, so nothing was added again.} other {Everything in the mails came in before, so nothing was added again.}}",
     "upload_mail_over_cap": "{count, plural, =1 {1 attachment in the mail was not read: the mail had too many. Upload it as a file of its own.} other {# attachments in the mail were not read: the mail had too many. Upload them as files of their own.}}",

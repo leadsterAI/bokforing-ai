@@ -23858,6 +23858,7 @@
     "uploaded": "{count, plural, =1 {Uppladdad} other {# filer uppladdade}}",
     "uploaded_named": "{name} är uppladdad",
     "uploaded_body": "{count, plural, =1 {Den ligger i Inkommande och läses nu.} other {De ligger i Inkommande och läses nu.}}",
+    "uploaded_body_unread": "{count, plural, =1 {Den ligger i Inkommande, där du fyller i uppgifterna.} other {De ligger i Inkommande, där du fyller i uppgifterna.}}",
     "uploaded_also_had": "{count, plural, =1 {En av filerna hade du redan skickat in.} other {# av filerna hade du redan skickat in.}}",
     "upload_mail_already_had": "{count, plural, =1 {Allt i mejlet har kommit in förut, så inget lades in en gång till.} other {Allt i mejlen har kommit in förut, så inget lades in en gång till.}}",
     "upload_mail_over_cap": "{count, plural, =1 {1 bilaga i mejlet lästes inte: mejlet hade för många. Ladda upp den som en egen fil.} other {# bilagor i mejlet lästes inte: mejlet hade för många. Ladda upp dem som egna filer.}}",

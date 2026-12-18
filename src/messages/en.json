@@ -7801,6 +7801,7 @@
     "email_body_label": "Email content",
     "email_body_empty": "The email had no text.",
     "doc_kind_label": "Type",
+    "doc_kind_choose": "Choose what it is",
     "doc_kind_receipt": "Receipt",
     "doc_kind_supplier_invoice": "Supplier invoice",
     "doc_kind_government_letter": "Government letter",

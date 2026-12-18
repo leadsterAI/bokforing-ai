@@ -85,7 +85,9 @@ import {
   inboxKindLabelKey,
   isOwnIssuedInvoice,
   resolveInboxKind,
+  type InboxDocumentKind,
 } from '@/lib/documents/inbox-kind'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { newEditorHref } from '@/lib/invoices/editor/new-editor-params'
 import BookDirectlyDialog from '@/components/extensions/general/BookDirectlyDialog'
 import { planVatCode } from '@/components/inkorg/plan-vat-code'
@@ -3009,6 +3011,9 @@ function ProposedBooking({
 
 // ── Fields rail ──────────────────────────────────────────────
 
+/** The kinds a person can give a document nothing read (the rail's Typ). */
+const CHOOSABLE_KINDS: readonly InboxDocumentKind[] = ['supplier_invoice', 'credit_note', 'receipt']
+
 function FieldsRail({
   item,
   docMime,
@@ -3062,6 +3067,28 @@ function FieldsRail({
   const { appName } = useBranding()
   const data = item.extracted_data
   const resolvedKind = resolveInboxKind(item)
+  // A document nothing read: its kind is the person's to say (CHOOSABLE_KINDS).
+  const [choosingKind, setChoosingKind] = useState(false)
+  const chooseKind = async (kind: InboxDocumentKind) => {
+    if (kind === resolvedKind) return
+    setChoosingKind(true)
+    try {
+      const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${item.id}/fields`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentKind: kind }),
+      })
+      if (!res.ok) {
+        const failure = await resolveFailure(res)
+        toast({ variant: 'destructive', title: 'Kunde inte spara', description: failure.message })
+        return
+      }
+      const json = await res.json()
+      if (json.data?.extracted_data) onFieldsUpdated(json.data.extracted_data as InvoiceExtractionResult)
+    } finally {
+      setChoosingKind(false)
+    }
+  }
   const [proposal, setProposal] = useState<SuggestedBooking | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   // A proposal belongs to one item; carrying it to the next would offer the
@@ -3095,6 +3122,10 @@ function FieldsRail({
   // (skeleton fields, no actions); the realtime flip re-enables everything.
   const isExtracting = !item.isPlaceholder && item.status === 'processing'
   const inFlight = !!item.isPlaceholder || isExtracting
+  // Nothing read this document (extraction skipped: no AI provider here), so
+  // the person chooses its kind; a read document's kind is the reader's, with
+  // the credit panel's own correction.
+  const choosesKind = item.extraction_skipped && !isResolved && !inFlight
   const [isUnmatchingTx, setIsUnmatchingTx] = useState(false)
   const [isRetrying, setIsRetrying] = useState(false)
   // Larger edit surface for the extracted fields (the rail is deliberately
@@ -3287,7 +3318,33 @@ function FieldsRail({
       {/* AI classification: what kind of document this is and how it was
           paid. Read-only context above the editable fields; absent for
           extractions from before the fields existed. */}
-      {(resolvedKind ||
+      {choosesKind && (
+        // Nothing read the document (no AI provider here), so the person says
+        // what it is: a credit note printed with plus amounts and typed as
+        // printed would otherwise register as a cost (walk 65).
+        <div className="border-b px-4 py-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground w-14 shrink-0">{t('doc_kind_label')}</span>
+            <Select
+              value={resolvedKind ?? ''}
+              onValueChange={(v) => void chooseKind(v as InboxDocumentKind)}
+              disabled={choosingKind}
+            >
+              <SelectTrigger aria-label={t('doc_kind_choose')} className="h-8 w-auto min-w-[12rem] text-xs">
+                <SelectValue placeholder={t('doc_kind_choose')} />
+              </SelectTrigger>
+              <SelectContent>
+                {CHOOSABLE_KINDS.map((kind) => (
+                  <SelectItem key={kind} value={kind} className="text-xs">
+                    {t(`doc_kind_${kind}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
+      {((resolvedKind && !choosesKind) ||
         data?.payment?.method ||
         data?.pages ||
         (data?.totals?.total == null &&
@@ -3295,7 +3352,7 @@ function FieldsRail({
         <div className="border-b px-4 py-3 text-xs space-y-1">
           {/* Same resolution as the list row (sender's +lev / +ver hint first,
               then the AI), so the pane never contradicts the badge. */}
-          {resolvedKind && (
+          {resolvedKind && !choosesKind && (
             <div className="flex gap-2">
               <span className="text-muted-foreground w-14 shrink-0">{t('doc_kind_label')}</span>
               <span>{t(inboxKindLabelKey(resolvedKind, data) ?? `doc_kind_${resolvedKind}`)}</span>
@@ -3996,7 +4053,7 @@ export function EditableFieldsList({
 
   const currency = data.invoice?.currency ?? 'SEK'
 
-  const persist = useCallback(
+  const persistNow = useCallback(
     async (key: FieldKey, raw: string) => {
       const body = buildPatchBody(key, raw, currency)
       if (!body) {
@@ -4044,6 +4101,22 @@ export function EditableFieldsList({
       }
     },
     [itemId, currency, data, onUpdated, toast]
+  )
+
+  // One save at a time. Each PATCH is a read-merge-write guarded by the
+  // row's updated_at, so two fields saved at once conflicted and the later
+  // one was lost (its value reverted under a "Posten är låst" toast) when a
+  // person typed from field to field faster than the server answered: walk
+  // 65 lost Org.nr and Totalt of six fields typed on the preview. Each body
+  // names only its own field, so a save that waited sends what it would have.
+  const saveChainRef = useRef<Promise<void>>(Promise.resolve())
+  const persist = useCallback(
+    (key: FieldKey, raw: string): Promise<void> => {
+      const next = saveChainRef.current.then(() => persistNow(key, raw))
+      saveChainRef.current = next.catch(() => {})
+      return next
+    },
+    [persistNow]
   )
 
   const onChange = useCallback(

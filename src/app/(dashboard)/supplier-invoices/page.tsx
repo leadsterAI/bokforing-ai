@@ -1190,7 +1190,11 @@ export default function SupplierInvoicesPage() {
                   direction={sort?.column === 'status' ? sort.direction : null}
                   onSort={() => updateSort('status')}
                 />
-                <th className={cn(TH_CLASS, 'hidden text-right @min-[34rem]:table-cell @min-[34rem]:w-[108px]')}>
+                {/* From a 44rem table: beside both menus (a 587 px table) the row's
+                    action column (108 px, "I banken" on every unpaid row) pushed
+                    the table 36 px past its box and cut names to one word; there
+                    the action reads under the supplier, as on a phone. */}
+                <th className={cn(TH_CLASS, 'hidden text-right @min-[44rem]:table-cell @min-[44rem]:w-[108px]')}>
                   {/* The extra columns, chosen per person. It sits on the
                       table it changes, as on Transaktioner, and only where
                       the columns have room. */}
@@ -1288,8 +1292,8 @@ export default function SupplierInvoicesPage() {
                     : null
                 // The row's next step: Godkänn while attest is pending, the
                 // I banken bock once attested. In the trailing slot from a
-                // 34rem table; in a narrower one (a phone, an iPad beside both
-                // menus) under the supplier's name, shown at rest, where the
+                // 44rem table; in a narrower one (a phone, 985 or an iPad beside
+                // both menus) under the supplier's name, shown at rest, where the
                 // slot had run past the edge and cut the name to "Svea…".
                 const nextStep = (under: boolean) =>
                   canApprove || showBankEntered ? (
@@ -1385,7 +1389,7 @@ export default function SupplierInvoicesPage() {
                     )}
                     <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={inv.supplier?.name || undefined}>{inv.supplier?.name || '-'}</span>
+                        <span className="line-clamp-2 min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={inv.supplier?.name || undefined}>{inv.supplier?.name || '-'}</span>
                         {payeeMarkers.has(inv.id) && (
                           <Badge variant="warning" className="shrink-0 font-normal">
                             {t('payee_alert_badge')}
@@ -1397,8 +1401,18 @@ export default function SupplierInvoicesPage() {
                           {referenceHit}
                         </span>
                       )}
+                      {/* A phone has no Status column: the state reads here, as
+                          Fakturor's does on a 360 phone (paid and unpaid looked alike). */}
+                      <span className="mt-1 flex @min-[34rem]:hidden">
+                        <PaymentStateChips
+                          invoice={inv}
+                          state={paymentState}
+                          attests={attests}
+                          hideMarkers={showBankEntered ? ['bank_entered'] : undefined}
+                        />
+                      </span>
                       {(canApprove || showBankEntered) && (
-                        <span className="mt-1 flex items-center @min-[34rem]:hidden" onClick={(e) => e.stopPropagation()}>
+                        <span className="mt-1 flex items-center @min-[44rem]:hidden" onClick={(e) => e.stopPropagation()}>
                           {nextStep(true)}
                         </span>
                       )}
@@ -1498,7 +1512,7 @@ export default function SupplierInvoicesPage() {
                     {/* Attest as a hover action on registered rows (concept):
                         approval gates payment, so it lives right on the row. */}
                     <td
-                      className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right @min-[34rem]:table-cell')}
+                      className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right @min-[44rem]:table-cell')}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {nextStep(false)}

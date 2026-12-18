@@ -1695,8 +1695,11 @@ export default function InvoicesPage() {
                   direction={sort?.column === 'amount' ? sort.direction : null}
                   onSort={() => updateSort('amount')}
                 />
+                {/* From a 40rem table: narrower, the column pushed Status off a
+                    phone and past the box beside both menus (its state then
+                    reads under the customer). */}
                 {showRotRut && (
-                  <th className={cn(TH_CLASS, 'whitespace-nowrap')}>{t('th_rot_rut')}</th>
+                  <th className={cn(TH_CLASS, 'hidden whitespace-nowrap @min-[40rem]:table-cell')}>{t('th_rot_rut')}</th>
                 )}
                 {/* Under 23rem (a 360 px phone) the status goes under the customer. */}
                 <SortableTh
@@ -1760,7 +1763,7 @@ export default function InvoicesPage() {
                             )}
                             aria-hidden="true"
                           />
-                          <span className="truncate" title={name}>
+                          <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" title={name}>
                             {name}
                           </span>
                           <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
@@ -1778,8 +1781,8 @@ export default function InvoicesPage() {
                           )
                           .join(' · ')}
                       </td>
-                      {showRotRut && <td className={TD_CLASS} />}
-                      <td className={TD_CLASS} />
+                      {showRotRut && <td className={cn(TD_CLASS, 'hidden @min-[40rem]:table-cell')} />}
+                      <td className={cn(TD_CLASS, 'hidden @[23rem]:table-cell')} />
                     </tr>
                   )
                 }
@@ -1896,6 +1899,13 @@ export default function InvoicesPage() {
                         )}
                         <RowStatus status={status} />
                       </span>
+                      {/* Under a 40rem table the Skattereduktion column gives way: its state reads here, named. */}
+                      {rotRutState && (
+                        <span className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground @min-[40rem]:hidden">
+                          <span>{t('rot_rut_filter_label')}:</span>
+                          <RowStatus status={rotRutDescriptor(rotRutState)} />
+                        </span>
+                      )}
                     </td>
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right date-figures text-muted-foreground @min-[34rem]:table-cell')}>
                       {docType === 'quote'
@@ -1922,7 +1932,7 @@ export default function InvoicesPage() {
                       {formatRowAmount(displayedTotal, invoice.currency, { listMixesCurrencies: mixesCurrencies })}
                     </td>
                     {showRotRut && (
-                      <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[40rem]:table-cell')}>
                         {rotRutState && <RowStatus status={rotRutDescriptor(rotRutState)} />}
                       </td>
                     )}

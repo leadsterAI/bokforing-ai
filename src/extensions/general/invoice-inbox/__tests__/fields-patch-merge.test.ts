@@ -17,6 +17,13 @@ import { createQueuedMockSupabase, createMockRequest, parseJsonResponse } from '
 import type { ExtensionContext } from '@/lib/extensions/types'
 import type { InvoiceExtractionResult } from '@/types'
 
+// A corrected supplier is looked up in the register (inbox-item-actions.ts);
+// these tests pin the merge, so the lookup finds nothing.
+vi.mock('@/lib/suppliers/match-supplier', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/suppliers/match-supplier')>()),
+  matchSupplierByIdentity: vi.fn().mockResolvedValue(null),
+}))
+
 const fieldsRoute = invoiceInboxExtension.apiRoutes!.find(
   (r) => r.method === 'PATCH' && r.path === '/items/:id/fields',
 )!

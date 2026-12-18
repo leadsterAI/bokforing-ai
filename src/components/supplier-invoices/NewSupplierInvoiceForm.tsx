@@ -622,19 +622,27 @@ export default function NewSupplierInvoiceForm({
     accrualThresholdFor: accrualLimitFor,
   })
 
+  // The fields a person wrote on the inbox item (personFields,
+  // lib/documents/person-corrections.ts): theirs, never marked as AI's. On a
+  // document nothing read (no AI provider here) that is every filled field.
+  const personFieldsRaw = (originalExtracted as { personFields?: unknown } | null | undefined)?.personFields
+  const personPaths = new Set(
+    Array.isArray(personFieldsRaw) ? personFieldsRaw.filter((p): p is string => typeof p === 'string') : [],
+  )
   // Returns true when the field currently matches whatever the AI wrote
   // when the form first loaded. Edits diverge it, hiding the dot.
-  function stillFromAi(value: string | null | undefined, original: string | null | undefined): boolean {
-    if (!original) return false
+  function stillFromAi(value: string | null | undefined, original: string | null | undefined, path: string): boolean {
+    if (!original || personPaths.has(path)) return false
     return (value ?? '') === (original ?? '')
   }
   const aiFlags = {
-    invoiceNumber: stillFromAi(watchedInvoiceNumber, originalExtracted?.invoice?.invoiceNumber ?? null),
-    invoiceDate: stillFromAi(watchedInvoiceDate, originalExtracted?.invoice?.invoiceDate ?? null),
-    dueDate: stillFromAi(watchedDueDate, originalExtracted?.invoice?.dueDate ?? null),
+    invoiceNumber: stillFromAi(watchedInvoiceNumber, originalExtracted?.invoice?.invoiceNumber ?? null, 'invoice.invoiceNumber'),
+    invoiceDate: stillFromAi(watchedInvoiceDate, originalExtracted?.invoice?.invoiceDate ?? null, 'invoice.invoiceDate'),
+    dueDate: stillFromAi(watchedDueDate, originalExtracted?.invoice?.dueDate ?? null, 'invoice.dueDate'),
     paymentReference: stillFromAi(
       watchedPaymentReference,
       originalExtracted?.invoice?.paymentReference ?? null,
+      'invoice.paymentReference',
     ),
   }
 

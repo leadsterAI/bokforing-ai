@@ -181,6 +181,11 @@ export function InboxCreditNotePanel({
   // way out is correcting them, not the label.
   const negativeAmounts = readsAsCredit(extracted as never, { labelled: true })
 
+  // No invoice to pick is for the note's whole amount: Kreditera (which takes
+  // one whole) fits none of them, and the note is registered on its own.
+  const noWholeMatch = target != null && target.credit_total != null && target.candidates.length > 0 &&
+    !target.candidates.some((c) => Math.round(c.total * 100) === Math.round(target.credit_total! * 100))
+
   const numberOf = (c: CreditTargetCandidate) => c.supplier_invoice_number ?? String(c.arrival_number ?? '')
   const amountOf = (c: CreditTargetCandidate) => formatCurrency(c.total, c.currency)
 
@@ -234,6 +239,13 @@ export function InboxCreditNotePanel({
     )
   } else if (target.candidates.length > 0) {
     const chosen = target.candidates.find((c) => c.supplier_invoice_id === picked) ?? null
+    // Kreditera takes the chosen invoice whole. A credit note with no number
+    // to go by (typed by hand, or its reference unread) was offered every
+    // open invoice of the supplier, and a pick of one larger than the note
+    // credited all of it: so a pick whose total is not the note's says what
+    // it is instead, and only the note's own registration is offered.
+    const chosenDiffers = chosen != null && target.credit_total != null &&
+      Math.round(chosen.total * 100) !== Math.round(target.credit_total * 100)
     body = (
       <>
         <p className="text-[13px]">
@@ -253,9 +265,21 @@ export function InboxCreditNotePanel({
             ))}
           </SelectContent>
         </Select>
-        <Button className="w-full" loading={busy} disabled={!chosen} onClick={() => chosen && credit(chosen)}>
-          {t('credit_note_pick_button')}
-        </Button>
+        {chosen && chosenDiffers ? (
+          <AttnLine>
+            {target.credit_total! < chosen.total
+              ? t(registersOwn ? 'credit_note_partial_own' : 'credit_note_partial', {
+                  number: numberOf(chosen),
+                  credit: formatCurrency(target.credit_total!, chosen.currency),
+                  total: amountOf(chosen),
+                })
+              : t('credit_note_amount_differs', { number: numberOf(chosen) })}
+          </AttnLine>
+        ) : noWholeMatch ? null : (
+          <Button className="w-full" loading={busy} disabled={!chosen} onClick={() => chosen && credit(chosen)}>
+            {t('credit_note_pick_button')}
+          </Button>
+        )}
       </>
     )
   } else {
@@ -265,7 +289,8 @@ export function InboxCreditNotePanel({
   // Kreditera takes one whole invoice: whatever is not that is registered on
   // its own. Not when the invoice it references is credited already.
   const offersOwn = registersOwn && target != null && target.status !== 'matched' && target.status !== 'already_credited'
-  const ownIsTheWay = target?.status === 'partial' || (target?.status === 'none' && target.candidates.length === 0)
+  // ...and the way whenever no invoice to pick is for the note's whole amount.
+  const ownIsTheWay = target?.status === 'partial' || (target?.status === 'none' && (target.candidates.length === 0 || noWholeMatch))
 
   return (
     <div className="space-y-2">

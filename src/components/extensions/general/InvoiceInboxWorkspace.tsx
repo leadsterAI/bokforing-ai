@@ -2122,19 +2122,22 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                 // underlag can be posted twice.
                 await Promise.all([fetchItems(), fetchPurchases(), handleSelect(selected.id)])
               }}
-              onFieldsUpdated={(nextData) => {
+              onFieldsUpdated={(nextData, matchedSupplierId) => {
                 // Guard against stale closure: if the user navigated to a
                 // different item between sending the PATCH and the response
                 // arriving, the captured `selected` is no longer the
                 // currently-selected one. Without the id check we'd write
                 // item A's payload onto item B's row.
                 const targetId = selected.id
+                // A typed supplier is matched to the register on the server:
+                // its answer moves the "finns inte upplagd än" hint at once.
+                const supplierPatch = matchedSupplierId === undefined ? {} : { matched_supplier_id: matchedSupplierId }
                 setSelected((prev) =>
-                  prev?.id === targetId ? { ...prev, extracted_data: nextData } : prev
+                  prev?.id === targetId ? { ...prev, extracted_data: nextData, ...supplierPatch } : prev
                 )
                 setItems((prev) =>
                   prev.map((it) =>
-                    it.id === targetId ? { ...it, extracted_data: nextData } : it
+                    it.id === targetId ? { ...it, extracted_data: nextData, ...supplierPatch } : it
                   )
                 )
               }}
@@ -2464,11 +2467,12 @@ function InboxRow({
   // Staged upload: the row is real (that IS the "mottaget" ack) but the
   // deferred AI extraction is still in flight. The realtime refetch flips it.
   const isExtracting = status === 'processing'
+  // Wraps whole (the date never splits) where the list is narrow, never cut.
   const receivedMeta = (
-    <span className="truncate">
+    <span>
       {timeAgo(item.email_received_at ?? item.created_at)}
       {invoiceDate && (
-        <> · <span className="tabular-nums">{formatDate(invoiceDate)}</span></>
+        <> · <span className="tabular-nums whitespace-nowrap">{formatDate(invoiceDate)}</span></>
       )}
     </span>
   )
@@ -2534,7 +2538,8 @@ function InboxRow({
           ) : (
             <ArrowUpTrayIcon className="h-3 w-3 text-muted-foreground shrink-0" />
           )}
-          <span className="text-sm font-medium truncate flex-1 min-w-0">
+          {/* Clamped, not cut with "…": Safari pops its own box over a cut text. */}
+          <span className="text-sm font-medium line-clamp-1 flex-1 min-w-0">
             {isPlaceholder
               ? (item.fileName ?? 'Nytt dokument')
               : (supplierName ?? item.email_subject ?? 'Okänt dokument')}
@@ -2552,11 +2557,13 @@ function InboxRow({
             <CheckIcon className="h-3 w-3 text-success shrink-0" aria-label="Bokförd" />
           )}
         </div>
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        {/* The badges wrap under one another rather than run under the amount
+            (Kreditfaktura + Inte AI-tolkad + the time overlapped it in a narrow list). */}
+        <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
           {isPlaceholder ? (
             <span className="italic">Tolkar dokument med AI…</span>
           ) : (
-            <span className="flex items-center gap-1.5 min-w-0">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
               {/* Document kind (#2129): sender's +lev / +ver hint first, then
                   the AI classification. Nothing when neither is known. */}
               {kind && (
@@ -2580,7 +2587,7 @@ function InboxRow({
             </span>
           )}
           {!isPlaceholder && amount != null && (
-            <span className="tabular-nums shrink-0">
+            <span className="tabular-nums shrink-0 leading-5">
               {formatCurrency(amount, pickCurrency(item))}
             </span>
           )}
@@ -3040,7 +3047,7 @@ function FieldsRail({
   onUnmatchTransaction: () => Promise<void>
   onAskAssistant?: (transactionId: string) => void
   isDeleting: boolean
-  onFieldsUpdated: (data: InvoiceExtractionResult) => void
+  onFieldsUpdated: (data: InvoiceExtractionResult, matchedSupplierId?: string | null) => void
   /** Re-read the item after this rail posted a verifikat for it. */
   onBookedLocally?: () => void
   onRetryRequested: () => Promise<void>
@@ -3532,6 +3539,7 @@ function FieldsRail({
             data={data ?? emptyExtraction()}
             disabled={isResolved}
             onUpdated={onFieldsUpdated}
+            aiRead={!item.extraction_skipped}
           />
         )}
           </div>
@@ -3794,6 +3802,7 @@ function FieldsRail({
             disabled={isResolved}
             onUpdated={onFieldsUpdated}
             variant="expanded"
+            aiRead={!item.extraction_skipped}
           />
         </DialogContent>
       </Dialog>
@@ -3890,11 +3899,18 @@ export function EditableFieldsList({
   disabled,
   onUpdated,
   variant = 'rail',
+  aiRead = true,
 }: {
   itemId: string
   data: InvoiceExtractionResult
   disabled: boolean
-  onUpdated: (data: InvoiceExtractionResult) => void
+  /** The corrected reading, and the supplier the typed one matched in the register (null: none; absent: not asked). */
+  onUpdated: (data: InvoiceExtractionResult, matchedSupplierId?: string | null) => void
+  /**
+   * Whether a reader read the document at all. When not (extraction_skipped:
+   * no AI provider here), no value came from AI, so none is marked "Ifyllt av AI".
+   */
+  aiRead?: boolean
   /** 'rail' = the compact inline list in the side rail; 'expanded' = the
    *  larger two-column layout inside the fields dialog. Same behavior,
    *  different density. */
@@ -3908,6 +3924,14 @@ export function EditableFieldsList({
   // from the extraction) and flips to user-verified once the user edits it:
   // mirrors the create form's AiFilledIndicator. Reset when switching items.
   const [edited, setEdited] = useState<Partial<Record<FieldKey, boolean>>>({})
+  // The paths a person has written (personFields on the reading,
+  // lib/documents/person-corrections.ts): typed by hand, never AI's, also
+  // after a reload.
+  const personSet = new Set(
+    Array.isArray((data as { personFields?: unknown }).personFields)
+      ? ((data as { personFields?: unknown[] }).personFields ?? []).filter((p): p is string => typeof p === 'string')
+      : [],
+  )
   // Per-document fold for the invoice-only fields on a receipt.
   const [showAllFields, setShowAllFields] = useState(false)
   const timersRef = useRef<Partial<Record<FieldKey, ReturnType<typeof setTimeout>>>>({})
@@ -4001,7 +4025,10 @@ export function EditableFieldsList({
         }
         const json = await res.json()
         if (json.data?.extracted_data) {
-          onUpdated(json.data.extracted_data as InvoiceExtractionResult)
+          onUpdated(
+            json.data.extracted_data as InvoiceExtractionResult,
+            json.data.matched_supplier_id === undefined ? undefined : (json.data.matched_supplier_id as string | null),
+          )
         }
       } catch (err) {
         toast({
@@ -4079,7 +4106,7 @@ export function EditableFieldsList({
               {f.label}
             </label>
             <AiFilledIndicator
-              active={drafts[f.key].trim() !== '' && !edited[f.key]}
+              active={aiRead && drafts[f.key].trim() !== '' && !edited[f.key] && !personSet.has(f.key)}
               title="Ifyllt av AI: kontrollera mot dokumentet"
             />
           </div>

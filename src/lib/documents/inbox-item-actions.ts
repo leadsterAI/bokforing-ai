@@ -49,6 +49,7 @@ import { passed } from '@/lib/suggestion-log/checks'
 import { intakeSourceForInboxItem, type IntakeSourceId } from '@/lib/intake/sources'
 import { mirrorCorrectedReadingToDocument } from '@/lib/documents/reading-correction'
 import { correctionPaths, withPersonFields } from '@/lib/documents/person-corrections'
+import { matchSupplierByIdentity, supplierIdentityFrom } from '@/lib/suppliers/match-supplier'
 import { resolveInboxPurchaseCategories, type InboxPurchaseCategory } from '@/lib/categories/inbox-purchase-category'
 import type { DocumentReadingLoader } from '@/lib/documents/reading/load'
 import type { ReadingItemRow } from '@/lib/documents/reading/resolve'
@@ -718,7 +719,7 @@ export async function updateInboxItemFields(
   inboxItemId: string,
   body: UpdateInboxItemFieldsInput,
   options: { dryRun?: boolean } = {},
-): Promise<OperationOutcome<{ id: string; extracted_data: Record<string, unknown> }>> {
+): Promise<OperationOutcome<{ id: string; extracted_data: Record<string, unknown>; matched_supplier_id: string | null }>> {
   const { data: item, error: fetchError } = await ctx.supabase
     .from('invoice_inbox_items')
     .select('id, document_id, extracted_data, created_supplier_invoice_id, updated_at')
@@ -741,13 +742,34 @@ export async function updateInboxItemFields(
     }
   }
 
+  // A supplier typed by hand meets the register as a read one does (org.nr,
+  // VAT number, then name: matchSupplierByIdentity). The item's
+  // matched_supplier_id was otherwise set by the reading alone, so on a
+  // document nothing read, a supplier typed with the org.nr of one in the
+  // register still stood as "finns inte upplagd än" beside it. A failed
+  // lookup leaves the match as it was; a supplier that is not there clears it.
+  const touchesSupplier = !!body.supplier &&
+    ('name' in body.supplier || 'orgNumber' in body.supplier || 'vatNumber' in body.supplier)
+  let matchedSupplierId: string | null | undefined
+  if (touchesSupplier) {
+    try {
+      const match = await matchSupplierByIdentity(ctx.supabase, ctx.companyId, supplierIdentityFrom(merged.supplier))
+      matchedSupplierId = match?.supplierId ?? null
+    } catch {
+      matchedSupplierId = undefined
+    }
+  }
+
   const { data: updated, error: updateError } = await ctx.supabase
     .from('invoice_inbox_items')
-    .update({ extracted_data: merged as unknown as Record<string, unknown> })
+    .update({
+      extracted_data: merged as unknown as Record<string, unknown>,
+      ...(matchedSupplierId !== undefined ? { matched_supplier_id: matchedSupplierId } : {}),
+    })
     .eq('id', inboxItemId)
     .eq('company_id', ctx.companyId)
     .eq('updated_at', (item as { updated_at: string }).updated_at)
-    .select('id, extracted_data')
+    .select('id, extracted_data, matched_supplier_id')
     .maybeSingle()
   if (updateError) return failed(updateError)
   if (!updated) return { ok: false, code: 'INBOX_ITEM_EDIT_CONFLICT' }
@@ -758,6 +780,10 @@ export async function updateInboxItemFields(
   })
   return {
     ok: true,
-    data: { id: updated.id as string, extracted_data: updated.extracted_data as Record<string, unknown> },
+    data: {
+      id: updated.id as string,
+      extracted_data: updated.extracted_data as Record<string, unknown>,
+      matched_supplier_id: ((updated as { matched_supplier_id?: string | null }).matched_supplier_id ?? null),
+    },
   }
 }

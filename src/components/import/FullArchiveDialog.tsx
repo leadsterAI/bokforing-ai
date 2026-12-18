@@ -22,6 +22,7 @@ import { startBrowserDownload } from '@/lib/browser/download-file'
 import { FiscalYearSelector } from '@/components/common/FiscalYearSelector'
 import type { ApiResponse, ArchiveEstimate } from '@/types'
 import { ArrowDownTrayIcon } from '@/components/icons'
+import { formatFileSize } from '@/lib/format-file-size'
 
 type Scope = 'all' | 'period'
 type ArchiveMode = 'active-company' | 'migration-reset-source'
@@ -222,7 +223,7 @@ export function FullArchiveDialog({
                 <>
                   {t('archive_estimated_size')}{' '}
                   <strong className="font-medium tabular-nums text-foreground">
-                    {formatBytes(plannedSizeBytes)}
+                    {formatFileSize(plannedSizeBytes, errorLocale)}
                   </strong>{' '}
                   ({estimate.document_count}{' '}
                   {estimate.document_count === 1
@@ -256,11 +257,3 @@ export function FullArchiveDialog({
   )
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} kB`
-  const mb = kb / 1024
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
-}

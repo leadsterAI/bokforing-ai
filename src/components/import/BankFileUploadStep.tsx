@@ -2,7 +2,8 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatFileSize } from '@/lib/format-file-size'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FileDropzone } from '@/components/ui/file-dropzone'
 import { Badge } from '@/components/ui/badge'
@@ -85,6 +86,7 @@ export default function BankFileUploadStep({
   skattekontoDetected,
 }: BankFileUploadStepProps) {
   const t = useTranslations('import')
+  const locale = useLocale()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [formatOverride, setFormatOverride] = useState<BankFileFormatId | undefined>(undefined)
 
@@ -205,7 +207,7 @@ export default function BankFileUploadStep({
                 <div>
                   <p className="font-medium">{selectedFile.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {(selectedFile.size / 1024).toFixed(1)} KB
+                    {formatFileSize(selectedFile.size, locale)}
                   </p>
                   <Badge variant="secondary" className="mt-2">
                     {detectedLogo ? (

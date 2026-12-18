@@ -85,12 +85,14 @@ export default function JournalEntryTransactionLinks({
               <li key={`${ref.kind}-${ref.id}`} className="py-1 first:pt-0 last:pb-0">
                 <Link
                   href={linkedTransactionHref(ref)}
-                  className="inline-flex max-w-full items-center gap-2 hover:underline"
+                  // 40 px tall on a touch screen (the rows lie 28 px apart, too close for an ::after).
+                  className="inline-flex max-w-full items-center gap-2 hover:underline pointer-coarse:min-h-10"
                   title={t('show')}
                 >
                   <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="shrink-0 tabular-nums text-muted-foreground">{formatDate(ref.date)}</span>
-                  <span className="truncate" data-ph-mask>{ref.description}</span>
+                  {/* Two lines at most, never a CSS "…" (Safari pops its own box over one). */}
+                  <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-ph-mask>{ref.description}</span>
                   <span className={cn('shrink-0 tabular-nums', ref.amount > 0 && 'text-success')} data-ph-mask>
                     {signedAmount(ref)}
                   </span>

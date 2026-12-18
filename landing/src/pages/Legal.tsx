@@ -7,6 +7,8 @@ import { BOOKING_URL, LEAD_URL, COMPANY } from '../brand'
 // what is true today and nothing more.
 
 const linkCls = 'text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink'
+// The page list at the foot: 40 px tall on a touch screen (its two rows lie 8 px apart).
+const navLinkCls = `${linkCls} inline-flex items-center pointer-coarse:min-h-10`
 const mail = <a href={`mailto:${BRAND.emailHref}`} className={linkCls}>{BRAND.email}</a>
 
 type Part = { h: string; body: ReactNode[] }
@@ -49,10 +51,10 @@ function LegalPage({ title, lead, parts, updated }: { title: string; lead: React
               </section>
             ))}
             <nav aria-label="Juridiska sidor" className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-6 text-[15px]">
-              <Link href="/integritetspolicy" className={linkCls}>Integritetspolicy</Link>
-              <Link href="/villkor" className={linkCls}>Villkor</Link>
-              <Link href="/dpa" className={linkCls}>Personuppgiftsbiträdesavtal</Link>
-              <Link href="/sakerhet" className={linkCls}>Säkerhet</Link>
+              <Link href="/integritetspolicy" className={navLinkCls}>Integritetspolicy</Link>
+              <Link href="/villkor" className={navLinkCls}>Villkor</Link>
+              <Link href="/dpa" className={navLinkCls}>Personuppgiftsbiträdesavtal</Link>
+              <Link href="/sakerhet" className={navLinkCls}>Säkerhet</Link>
             </nav>
           </div>
         </Container>

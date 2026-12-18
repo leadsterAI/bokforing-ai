@@ -4,6 +4,9 @@ import { AUTHORS, entriesBy, type AuthorId } from './registry/entries'
 import { BackToRegistry, EntryGrid } from './registry/Card'
 import '../styles/registry.css'
 
+// A 17 px link alone in the facts line: 40 px to tap on a touch screen, nothing moves.
+const TAP = 'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3'
+
 // /community/registry/byggt-av/<id>: who built what, as theirs. The name, a line about them, where
 // to find them and how many entries they have, a few paragraphs, then their entries as cards.
 
@@ -54,11 +57,11 @@ export default function RegistryAuthor() {
             {a.place && <span>{a.place}</span>}
             {a.link &&
               (ext ? (
-                <a href={a.link.href} target="_blank" rel="noopener noreferrer" className="text-ink transition-colors hover:text-accent">
+                <a href={a.link.href} target="_blank" rel="noopener noreferrer" className={`text-ink transition-colors hover:text-accent ${TAP}`}>
                   {a.link.label} ↗
                 </a>
               ) : (
-                <Link href={a.link.href} className="text-ink transition-colors hover:text-accent">
+                <Link href={a.link.href} className={`text-ink transition-colors hover:text-accent ${TAP}`}>
                   {a.link.label} <Pil />
                 </Link>
               ))}

@@ -1176,9 +1176,9 @@ export default function JournalEntryDetailPage({ params }: { params: Promise<{ i
                       const Icon = ref.type === 'salary_run' ? UsersIcon : DocumentTextIcon
                       return (
                         <li key={`${ref.type}-${ref.id}`} className="py-1 first:pt-0 last:pb-0">
-                          <Link href={href} className="inline-flex items-center gap-2 hover:underline">
+                          <Link href={href} className="inline-flex items-center gap-2 hover:underline pointer-coarse:min-h-10">
                             <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                            <span className="truncate">{label}</span>
+                            <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{label}</span>
                           </Link>
                         </li>
                       )

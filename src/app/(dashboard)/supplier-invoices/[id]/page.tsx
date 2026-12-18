@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DetailSection, DefRow } from '@/components/ui/detail-section'
 import { FocusDocumentPreview, useDocumentMeta } from '@/components/inkorg/FocusDocumentPreview'
-import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS, TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -165,7 +165,7 @@ function InlineAccountCell({
     <>
       <button
         type="button"
-        className="-mx-1 rounded-md px-1 transition-colors duration-150 hover:bg-secondary/60"
+        className={cn('-mx-1 rounded-md px-1 transition-colors duration-150 hover:bg-secondary/60', TAP_AREA_CLASS)}
         aria-label={label}
         onClick={(e) => {
           setManual('')
@@ -1695,11 +1695,12 @@ export default function SupplierInvoiceDetailPage() {
                     <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
                       <span className="tabular-nums text-muted-foreground">{formatDate(p.payment_date)}</span>
                       <span className="tabular-nums">{formatCurrency(p.amount, p.currency)}</span>
-                      {p.notes && <span className="min-w-0 truncate text-muted-foreground">{p.notes}</span>}
+                      {/* In full, wrapped: never a CSS "…" (Safari pops its own box over it). */}
+                      {p.notes && <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{p.notes}</span>}
                       {p.journal_entry_id && (
                         <Link
                           href={`/bookkeeping/${p.journal_entry_id}`}
-                          className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
+                          className={cn('ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline', TAP_AREA_CLASS)}
                         >
                           {t('view_voucher')}
                         </Link>
@@ -1729,7 +1730,7 @@ export default function SupplierInvoiceDetailPage() {
           <DetailSection kicker={t('vouchers_title')}>
             <DefRow label={t('registration_voucher')}>
               {invoice.registration_journal_entry_id ? (
-                <Link href={`/bookkeeping/${invoice.registration_journal_entry_id}`} className="hover:underline">
+                <Link href={`/bookkeeping/${invoice.registration_journal_entry_id}`} className={cn('hover:underline', TAP_AREA_CLASS)}>
                   {t('view_voucher')}
                 </Link>
               ) : canBookAfterwards ? (
@@ -1759,14 +1760,14 @@ export default function SupplierInvoiceDetailPage() {
             </div>
             {invoice.payment_journal_entry_id && (
               <DefRow label={t('payment_voucher')}>
-                <Link href={`/bookkeeping/${invoice.payment_journal_entry_id}`} className="hover:underline">
+                <Link href={`/bookkeeping/${invoice.payment_journal_entry_id}`} className={cn('hover:underline', TAP_AREA_CLASS)}>
                   {t('view_voucher')}
                 </Link>
               </DefRow>
             )}
             {creditNoteOfInvoice && (
               <DefRow label={t('def_credit_note')}>
-                <Link href={`/supplier-invoices/${creditNoteOfInvoice.id}`} className="hover:underline">
+                <Link href={`/supplier-invoices/${creditNoteOfInvoice.id}`} className={cn('hover:underline', TAP_AREA_CLASS)}>
                   {creditNoteOfInvoice.supplier_invoice_number ??
                     t('arrival_header', { number: creditNoteOfInvoice.arrival_number })}
                 </Link>

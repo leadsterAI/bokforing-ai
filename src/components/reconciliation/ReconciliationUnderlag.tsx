@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatFileSize } from '@/lib/format-file-size'
 import { PaperClipIcon } from '@/components/icons'
 import { QUIET_LINK_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
@@ -28,14 +29,10 @@ interface ReconciliationUnderlagProps {
 }
 
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export function ReconciliationUnderlag({ accountKey, throughDate, canWrite = true }: ReconciliationUnderlagProps) {
   const t = useTranslations('reconciliation_underlag')
+  const locale = useLocale()
   const { toast } = useToast()
   const [attachments, setAttachments] = useState<ReconciliationAttachment[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -158,7 +155,7 @@ export function ReconciliationUnderlag({ accountKey, throughDate, canWrite = tru
                 {a.file_name}
               </a>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatSize(a.size_bytes)} · {formatDate(a.uploaded_at)}
+                {formatFileSize(a.size_bytes, locale)} · {formatDate(a.uploaded_at)}
               </span>
               {canWrite && (
                 <button

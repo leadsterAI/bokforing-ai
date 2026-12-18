@@ -19,6 +19,8 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDate } from '@/lib/utils'
+import { formatFileSize } from '@/lib/format-file-size'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { openDeferredTab } from '@/lib/browser/deferred-tab'
 import { DocumentPreview } from '@/components/bookkeeping/DocumentPreview'
 import { documentPreviewKind } from '@/lib/documents/preview-kind'
@@ -126,11 +128,6 @@ const PANEL_VIEWER_EMPTY_CLASS = 'hidden @min-[960px]:block @min-[960px]:min-h-6
 /** Beside the verifikat a long list scrolls in what the viewer leaves, never past the panel's height. */
 const PANEL_LIST_CLASS = '@min-[960px]:min-h-0 @min-[960px]:overflow-y-auto'
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export default function JournalEntryAttachments({
   journalEntryId,
@@ -496,7 +493,9 @@ export default function JournalEntryAttachments({
             const shownInPanel = inViewer?.id === doc.id
             return (
               <div key={doc.id}>
-                <div className={cn('flex items-center gap-2 text-sm py-1.5 px-2 rounded-sm', shownInPanel ? 'bg-secondary' : 'bg-muted/50')}>
+                {/* Where the row is narrow (a phone), the badges, size and buttons wrap
+                    under the file name, which keeps at least 10rem: it was cut to "kg-…". */}
+                <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm py-1.5 px-2 rounded-sm', shownInPanel ? 'bg-secondary' : 'bg-muted/50')}>
                   {panel ? (
                     // The panel shows the underlag at once, never folded: a
                     // row picks which one its viewer shows, whatever the kind
@@ -505,7 +504,7 @@ export default function JournalEntryAttachments({
                       type="button"
                       onClick={() => setPickedDoc(doc.id)}
                       aria-pressed={shownInPanel}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-primary transition-colors"
+                      className={cn('flex min-w-[10rem] flex-1 items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
                     >
                       {kind === 'image' ? (
                         <PhotoIcon className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -522,7 +521,7 @@ export default function JournalEntryAttachments({
                       type="button"
                       onClick={() => handlePreviewToggle(doc)}
                       aria-expanded={isExpanded}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-primary transition-colors"
+                      className={cn('flex min-w-[10rem] flex-1 items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
                     >
                       {isExpanded ? (
                         <ChevronUpIcon className="h-4 w-4 shrink-0" />
@@ -541,7 +540,7 @@ export default function JournalEntryAttachments({
                   ) : (
                     <>
                       <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('line-clamp-1 min-w-[8rem] flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </>
                   )}
                   {struck && (
@@ -555,7 +554,7 @@ export default function JournalEntryAttachments({
                     </Badge>
                   )}
                   <span className="text-xs text-muted-foreground shrink-0">
-                    {formatFileSize(doc.file_size_bytes)}
+                    {formatFileSize(doc.file_size_bytes, errorLocale)}
                   </span>
 
                   {!doc.referenced && !struck && (

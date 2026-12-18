@@ -31,12 +31,15 @@ vi.mock('../calculation-engine', async (importOriginal) => {
 
 import { calculateSalary } from '../calculation-engine'
 import { runSalaryCalculation } from '../run-calculation'
+import { formatKronor } from '@/lib/utils'
 
 const CO = 'company-vacation'
 const RUN = 'run-vacation-2026-07'
 const EMP = 'emp-vera'
 const SRE = `sre-${RUN}-${EMP}`
 const MONTHLY = 40000
+/** Vera's dagslön (månadslön / 21 on a five-day week), as the refusal writes it. */
+const DAY_PAY_SV = formatKronor(MONTHLY / 21)
 
 /** The flags "Lägg till rad" gives a vacation line (manual-payslip-lines.ts). */
 const VACATION_FLAGS = {
@@ -358,6 +361,21 @@ describe('runSalaryCalculation: vacation days taken (crm#1331, #85)', () => {
               employee: 'Vera Testsson',
               message: expect.stringContaining('saknar godkända lönebesked för 9 månader mellan 2025-04 och 2025-12'),
               message_en: expect.stringContaining('no approved, paid or booked payslip'),
+            },
+          ],
+        },
+        messageSv: expect.stringMatching(/^Vera Testsson: semesterlönen enligt procentregeln är 12 %/),
+      })
+      // A typed amount is paid as it stands: the refusal names the dagslön to take off.
+      const issue = (result as { details: { issues: { message: string; message_en: string }[] } }).details.issues[0]!
+      expect(issue.message).toContain(`räkna av en dagslön, ${DAY_PAY_SV}, per ledig dag`)
+      expect(issue.message_en).toContain(`subtract one day's pay, ${DAY_PAY_SV}, per day off`)
+      expect(result).toMatchObject({
+        ok: false,
+        details: {
+          issues: [
+            {
+              employee: 'Vera Testsson',
             },
           ],
         },

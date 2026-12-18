@@ -106,6 +106,7 @@ import type { MoneyLineItemType } from './account-mapping'
 import { RECURRING_TEXT_SORT_ORDER, isTextRow } from './text-rows'
 import { computePremiumLines, premiumPayBasis } from './shift-premium-engine'
 import { roundOre } from '@/lib/money'
+import { formatKronor } from '@/lib/utils'
 import { isMissingColumnError } from '@/lib/pending-operations/agent-reason'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { effectiveRow } from './effective-figures'
@@ -178,6 +179,18 @@ const CALENDAR_VACATION_HINT_SV =
   ' Semestern är registrerad i lönekalendern: ta bort den där om du i stället lägger in dagarna som en semesterrad på lönebeskedet.'
 const CALENDAR_VACATION_HINT_EN =
   ' The vacation is registered in the payroll calendar: remove it there if you put the days on a vacation line on the payslip instead.'
+
+/**
+ * Monthly pay under procentregeln: the derived vacation pay takes the salary
+ * for the days off back (one dagslön per day, vacation-days-pay.ts), but an
+ * amount typed on the vacation line is paid as it stands. Walk 68 (a company
+ * moved in mid-year, so its base year is not here): the semesterlön typed
+ * alone paid the whole månadslön on top. The refusal names the dagslön.
+ */
+const manualVacationAmountHintSv = (dayPay: string) =>
+  ` Ett belopp du anger på raden betalas som det står, och lönen för dagarna dras inte då: räkna av en dagslön, ${dayPay}, per ledig dag.`
+const manualVacationAmountHintEn = (dayPay: string) =>
+  ` An amount you enter on the line is paid as it stands and the salary for the days is not taken back then: subtract one day's pay, ${dayPay}, per day off.`
 
 /** Roster row updates in flight at once (step 9e). */
 const ROSTER_WRITE_CONCURRENCY = 10
@@ -1726,10 +1739,22 @@ export async function runSalaryCalculation(
       if (!vacationPay.ok) {
         // The reason says what to change on the vacation line. Days from the
         // calendar have no line to change, so the way there is said too.
+        const dayPay =
+          emp.vacation_rule === 'procentregeln' && !hourlyPay
+            ? formatKronor(
+                degreeAdjustedMonthlySalary(runMonthlySalary, emp.employment_degree) / dailyDivisor(emp.workdays_per_week),
+              )
+            : null
         vacationPayIssues.push({
           employee: employeeName,
-          message: vacationPay.reason.sv + (calendarDaysOff > 0 ? CALENDAR_VACATION_HINT_SV : ''),
-          message_en: vacationPay.reason.en + (calendarDaysOff > 0 ? CALENDAR_VACATION_HINT_EN : ''),
+          message:
+            vacationPay.reason.sv +
+            (dayPay ? manualVacationAmountHintSv(dayPay) : '') +
+            (calendarDaysOff > 0 ? CALENDAR_VACATION_HINT_SV : ''),
+          message_en:
+            vacationPay.reason.en +
+            (dayPay ? manualVacationAmountHintEn(dayPay) : '') +
+            (calendarDaysOff > 0 ? CALENDAR_VACATION_HINT_EN : ''),
         })
         continue
       }

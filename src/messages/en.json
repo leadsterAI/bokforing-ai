@@ -7117,7 +7117,7 @@
   },
   "decision_inbox": {
     "title": "Inbox",
-    "help": "Everything waiting for you, from the bank, the mailboxes, uploads, questions and proposals, one row per transaction and ordered by what to do next. Open a row to see the underlag and the next step. What you do leaves the list, shows under Done, and the next row opens. J and K browse, Esc goes back to the list.",
+    "help": "Everything waiting for you, from imported bank statements, uploads and the agents' proposals, one row per transaction and ordered by what to do next. Open a row to see the underlag and the next step. What you do leaves the list, shows under Done, and the next row opens. J and K browse, Esc goes back to the list.",
     "incoming_link": "Incoming",
     "overdue": "Overdue",
     "row_gone": "This is no longer waiting for you.",

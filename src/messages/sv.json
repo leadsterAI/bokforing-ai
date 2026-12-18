@@ -7117,7 +7117,7 @@
   },
   "decision_inbox": {
     "title": "Inkorg",
-    "help": "Allt som väntar på dig, från banken, brevlådorna, uppladdningar, frågor och förslag, en rad per affär och ordnat efter vad som ska göras härnäst. Öppna en rad så ser du underlaget och nästa steg. Det du gör lämnar listan, syns under Gjort, och nästa rad öppnas. J och K bläddrar, Esc går tillbaka till listan.",
+    "help": "Allt som väntar på dig, från inlästa kontoutdrag, uppladdningar och agenternas förslag, en rad per affär och ordnat efter vad som ska göras härnäst. Öppna en rad så ser du underlaget och nästa steg. Det du gör lämnar listan, syns under Gjort, och nästa rad öppnas. J och K bläddrar, Esc går tillbaka till listan.",
     "incoming_link": "Inkommande",
     "overdue": "Förfallen",
     "row_gone": "Det här väntar inte längre på dig.",

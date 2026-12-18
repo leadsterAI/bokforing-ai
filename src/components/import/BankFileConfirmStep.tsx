@@ -94,7 +94,10 @@ export default function BankFileConfirmStep({
     .sort((a, b) => a.account_number.localeCompare(b.account_number))
     .map((a) => ({ account_number: a.account_number, account_name: a.account_name })), [accounts])
   const bankAccounts = useMemo<BankAccount[]>(() => {
-    if (!accountMatch) return chartBankAccounts
+    // A number an earlier file taught (no bank holds the account) is a
+    // default, not a lock: every bank account stays a choice, and the
+    // number moves to the one picked (lib/import/bank-file/import-file.ts).
+    if (!accountMatch || !accountMatch.held) return chartBankAccounts
     return accountMatch.ledger_accounts.map((ledger) => ({
       account_number: ledger,
       account_name: chartBankAccounts.find((a) => a.account_number === ledger)?.account_name ?? '',
@@ -202,7 +205,14 @@ export default function BankFileConfirmStep({
                 <span className="text-xs">Period</span>
               </div>
               <p className="text-sm font-medium">
-                {date_from}: {date_to}
+                {/* A range as the rest of the app writes one: the dates whole, a dash between. */}
+                <span className="whitespace-nowrap">{date_from}</span>
+                {date_to && date_to !== date_from && (
+                  <>
+                    {' – '}
+                    <span className="whitespace-nowrap">{date_to}</span>
+                  </>
+                )}
               </p>
             </div>
 
@@ -292,6 +302,14 @@ export default function BankFileConfirmStep({
                 <BuildingLibraryIcon className="h-4 w-4 text-muted-foreground" />
                 Bankkonto
               </Label>
+              {/* The file names a bank account none of the company's accounts holds
+                  yet (a savings account's first statement, or the very first file):
+                  say which, so it is not booked on the default 1930 unread. */}
+              {!accountMatch && parseResult.account && (
+                <p className="text-xs text-muted-foreground">
+                  {t('import_file_account_unknown', { account: fileAccountLabel(parseResult.account) })}
+                </p>
+              )}
               <Select value={selectedAccount} onValueChange={setSelectedAccount}>
                 <SelectTrigger className="w-full sm:w-72">
                   <SelectValue />
@@ -323,12 +341,14 @@ export default function BankFileConfirmStep({
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                {t('import_file_account_matched', {
+                {t(accountMatch.held ? 'import_file_account_matched' : 'import_file_account_learned', {
                   account: fileAccountLabel(parseResult.account),
-                  ledger: matchedAccount.account_number,
+                  ledger: accountMatch.held ? matchedAccount.account_number : accountMatch.ledger_account,
                 })}
               </p>
-              <p className="text-xs text-muted-foreground">{t('import_file_account_change_hint')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(accountMatch.held ? 'import_file_account_change_hint' : 'import_file_account_learned_hint')}
+              </p>
             </div>
           )}
 

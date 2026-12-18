@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
+  fileAccountIdentityColumns,
   fileAccountLabel,
   isFileAccount,
   loadFileAccountMatch,
   matchFileAccount,
+  rememberFileAccount,
   type FileAccountCandidate,
 } from '../file-account'
 import { createQueuedMockSupabase } from '@/tests/helpers'
@@ -134,7 +136,7 @@ describe('matchFileAccount', () => {
       row({ ledger_account: '1930', iban: SWEDBANK_OTHER_IBAN, bank_connection_id: 'conn-1' }),
       row({ ledger_account: '1931', iban: SWEDBANK_IBAN, bank_connection_id: 'conn-1', is_primary: true }),
     ]
-    expect(matchFileAccount(identity, rows, 'SEK')).toEqual({ ledger_account: '1931', ledger_accounts: ['1931'] })
+    expect(matchFileAccount(identity, rows, 'SEK')).toEqual({ ledger_account: '1931', ledger_accounts: ['1931'], held: true })
   })
 
   it('prefers the bank-fed enabled twin and still allows every twin', () => {
@@ -145,6 +147,7 @@ describe('matchFileAccount', () => {
     expect(matchFileAccount(identity, rows, 'SEK')).toEqual({
       ledger_account: '1935',
       ledger_accounts: ['1935', '1930'],
+      held: true,
     })
   })
 
@@ -153,7 +156,7 @@ describe('matchFileAccount', () => {
       row({ ledger_account: '1940', iban: SWEDBANK_IBAN, bank_connection_id: 'old', bank_connection: { status: 'revoked' } }),
       row({ ledger_account: '1941', iban: SWEDBANK_IBAN, bank_connection_id: 'new', bank_connection: { status: 'active' } }),
     ]
-    expect(matchFileAccount(identity, rows, 'SEK')).toEqual({ ledger_account: '1941', ledger_accounts: ['1941', '1940'] })
+    expect(matchFileAccount(identity, rows, 'SEK')).toEqual({ ledger_account: '1941', ledger_accounts: ['1941', '1940'], held: true })
   })
 
   it('keeps the other currency pockets of a multi-currency IBAN out', () => {
@@ -163,7 +166,7 @@ describe('matchFileAccount', () => {
       row({ ledger_account: '1941', iban, currency: 'USD', bank_connection_id: 'c' }),
     ]
     const file = { iban, clearing: null, account_number: null }
-    expect(matchFileAccount(file, rows, 'usd')).toEqual({ ledger_account: '1941', ledger_accounts: ['1941'] })
+    expect(matchFileAccount(file, rows, 'usd')).toEqual({ ledger_account: '1941', ledger_accounts: ['1941'], held: true })
     expect(matchFileAccount(file, rows, 'SEK')).toBeNull()
   })
 
@@ -173,8 +176,8 @@ describe('matchFileAccount', () => {
       row({ ledger_account: '1932', iban: SWEDBANK_IBAN, currency: 'EUR', bank_connection_id: 'c' }),
       row({ ledger_account: '1930', iban: SWEDBANK_IBAN, currency: 'SEK', bank_connection_id: 'c' }),
     ]
-    expect(matchFileAccount(identity, rows, null)).toEqual({ ledger_account: '1930', ledger_accounts: ['1930'] })
-    expect(matchFileAccount(identity, rows)).toEqual({ ledger_account: '1930', ledger_accounts: ['1930'] })
+    expect(matchFileAccount(identity, rows, null)).toEqual({ ledger_account: '1930', ledger_accounts: ['1930'], held: true })
+    expect(matchFileAccount(identity, rows)).toEqual({ ledger_account: '1930', ledger_accounts: ['1930'], held: true })
   })
 
   it('takes another currency\'s pocket for a file that states none only when no kronor pocket is its account', () => {
@@ -182,7 +185,7 @@ describe('matchFileAccount', () => {
       row({ ledger_account: '1932', iban: SWEDBANK_IBAN, currency: 'EUR' }),
       row({ ledger_account: '1930', iban: SWEDBANK_OTHER_IBAN, currency: 'SEK' }),
     ]
-    expect(matchFileAccount(identity, rows, null)).toEqual({ ledger_account: '1932', ledger_accounts: ['1932'] })
+    expect(matchFileAccount(identity, rows, null)).toEqual({ ledger_account: '1932', ledger_accounts: ['1932'], held: false })
   })
 })
 
@@ -214,5 +217,74 @@ describe('loadFileAccountMatch', () => {
     await expect(
       loadFileAccountMatch(supabase as never, 'company-1', printed('8327-9', '1234567890')),
     ).rejects.toThrow('boom')
+  })
+})
+
+// Walk 64: a company without a bank connection imports statements as files.
+// The first file to an account with no number teaches it the file's, so the
+// next one finds it and a savings account's file is not taken for it.
+describe('fileAccountIdentityColumns and rememberFileAccount', () => {
+  const swedbank: BankFileAccountIdentity = { iban: null, clearing: '8327-9', account_number: '912 345 678-0' }
+
+  it('gives a Swedish export its BBAN, which the next file of that account matches and another does not', () => {
+    const columns = fileAccountIdentityColumns(swedbank)
+    expect(columns).toEqual({ bban: '832799123456780' })
+    const learned = row({ ...(columns as { bban: string }) })
+    expect(isFileAccount(swedbank, learned)).toBe(true)
+    expect(isFileAccount({ iban: null, clearing: '8327-9', account_number: '913 777 001-5' }, learned)).toBe(false)
+    expect(matchFileAccount(swedbank, [row({ ledger_account: '1940' }), learned])?.ledger_account).toBe('1930')
+  })
+
+  it('gives a file that prints an IBAN the IBAN, and nothing for too few digits', () => {
+    expect(fileAccountIdentityColumns({ iban: 'se12 8000 0832 7912 3456 7890', clearing: null, account_number: null })).toEqual({ iban: SWEDBANK_IBAN })
+    expect(fileAccountIdentityColumns({ iban: null, clearing: '8327-9', account_number: '12345' })).toBeNull()
+  })
+
+  it('writes only an account no number names and no bank connection holds, never the printed payee fields', async () => {
+    const { supabase, enqueue, findCall, calls } = createQueuedMockSupabase()
+    enqueue({ data: null })
+    const log = { warn: () => {} }
+
+    await rememberFileAccount(supabase as never, 'company-1', 'ca-1', swedbank, log)
+
+    expect(findCall('cash_accounts', 'update')?.[0]).toEqual({ bban: '832799123456780' })
+    const nulls = calls.filter((c) => c.table === 'cash_accounts' && c.method === 'is').map((c) => c.args[0])
+    expect(nulls).toEqual(['bank_connection_id', 'iban', 'bban', 'clearing_number', 'account_number'])
+  })
+
+  it('writes nothing for a file without an account number', async () => {
+    const { supabase } = createQueuedMockSupabase()
+    await rememberFileAccount(supabase as never, 'company-1', 'ca-1', { iban: null, clearing: null, account_number: null }, { warn: () => {} })
+    expect(supabase.from).not.toHaveBeenCalled()
+  })
+})
+
+describe('a number learned from a file (walk 64)', () => {
+  const swedbank: BankFileAccountIdentity = { iban: null, clearing: '8327-9', account_number: '912 345 678-0' }
+
+  it('matches but is not held: no bank connection holds the account', () => {
+    const learned = row({ ledger_account: '1930', bban: '832799123456780' })
+    expect(matchFileAccount(swedbank, [learned])).toEqual({ ledger_account: '1930', ledger_accounts: ['1930'], held: false })
+    const revoked = row({ ledger_account: '1930', bban: '832799123456780', bank_connection_id: 'old', bank_connection: { status: 'revoked' } })
+    expect(matchFileAccount(swedbank, [revoked])?.held).toBe(false)
+  })
+
+  it('forgetFileAccount takes only the learned value off unheld accounts of the named ledgers', async () => {
+    const { supabase, enqueue, findCall, calls } = createQueuedMockSupabase()
+    enqueue({ data: null })
+
+    const { forgetFileAccount } = await import('../file-account')
+    await forgetFileAccount(supabase as never, 'company-1', ['1930'], swedbank, { warn: () => {} })
+
+    expect(findCall('cash_accounts', 'update')?.[0]).toEqual({ bban: null })
+    const filters = calls.filter((c) => c.table === 'cash_accounts' && c.method !== 'update').map((c) => [c.method, ...c.args])
+    expect(filters).toEqual(
+      expect.arrayContaining([
+        ['eq', 'company_id', 'company-1'],
+        ['in', 'ledger_account', ['1930']],
+        ['is', 'bank_connection_id', null],
+        ['eq', 'bban', '832799123456780'],
+      ]),
+    )
   })
 })

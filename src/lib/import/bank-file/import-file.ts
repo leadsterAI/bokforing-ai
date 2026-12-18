@@ -28,7 +28,7 @@ import { cashAccountCurrencyMismatch, ensureManualCashAccount } from '@/lib/cash
 import { findCardCashAccount } from '@/lib/cash-accounts/load-card-ledgers'
 import { isCardLedgerAccount } from '@/lib/cash-accounts/card-ledger'
 import { currencyKey } from '@/lib/cash-accounts/ledger-slots'
-import { loadFileAccountMatch, type FileAccountMatch } from '@/lib/cash-accounts/file-account'
+import { forgetFileAccount, loadFileAccountMatch, rememberFileAccount, type FileAccountMatch } from '@/lib/cash-accounts/file-account'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import type { ArrivalActor, ArrivalOriginalRef } from '@/lib/intake/arrivals'
 import type { OperationContext } from '@/lib/operations/types'
@@ -162,6 +162,11 @@ interface BankFileLedgerPlan {
   ledger: string | undefined
   /** The manual cash account the ledger needs, in this currency; null for a card or no ledger. */
   cashAccount: { ledger: string; currency: string } | null
+  /**
+   * The ledgers that had learned this file's number from an earlier file,
+   * when the person picked another: the number moves to the picked one.
+   */
+  relearnFrom?: string[]
 }
 
 /**
@@ -201,6 +206,7 @@ async function planBankFileLedger(
   // Null: the file states no currency, so its rows take the account's.
   const stated = dominantCurrency(input.transactions)
   let ledger = input.settlementAccount
+  let relearnFrom: string[] | undefined
 
   if (input.account) {
     let match: FileAccountMatch | null
@@ -216,6 +222,10 @@ async function planBankFileLedger(
     }
     if (match && ledger === undefined) {
       ledger = match.ledger_account
+    } else if (match && !match.held && typeof ledger === 'string' && !match.ledger_accounts.includes(ledger)) {
+      // A number an earlier file taught (no bank holds the account): the
+      // person's pick is the account, and the number moves to it.
+      relearnFrom = match.ledger_accounts
     } else if (match && typeof ledger === 'string' && !match.ledger_accounts.includes(ledger)) {
       return {
         ok: false,
@@ -287,7 +297,7 @@ async function planBankFileLedger(
       const mismatch = cashAccountCurrencyMismatch(ledger, await loadLedgerCurrency(supabase, companyId, ledger), currency)
       if (mismatch) throw mismatch
     }
-    return { ok: true, ledger, cashAccount: { ledger, currency } }
+    return { ok: true, ledger, cashAccount: { ledger, currency }, ...(relearnFrom ? { relearnFrom } : {}) }
   } catch (err) {
     log.error('settlement cash account unavailable', err as Error, { settlementAccount: ledger })
     return settlementAccountUnavailable(ledger, err)
@@ -360,16 +370,26 @@ export async function chooseBankFileLedgers(
     if (!plan.ok) return plan
     plans.push({ group, plan })
   }
+  // One file is one physical account: when it settles on one cash account
+  // that no number names yet, that account learns the file's, so the next
+  // statement finds it and a statement of another account (a savings
+  // account's) is not taken for it (rememberFileAccount).
+  const oneAccount = plans.filter(({ plan }) => plan.cashAccount).length === 1
   for (const { plan } of plans) {
     if (!plan.cashAccount) continue
     const { ledger, currency } = plan.cashAccount
+    let cashAccountId: string
     try {
       // Named after the ledger, not the currency: two manual accounts in the
       // same currency must stay distinguishable in the account pickers.
-      await ensureManualCashAccount(supabase, companyId, ledger, currency, `Bankkonto ${ledger}`)
+      cashAccountId = await ensureManualCashAccount(supabase, companyId, ledger, currency, `Bankkonto ${ledger}`)
     } catch (err) {
       log.error('settlement cash account unavailable', err as Error, { settlementAccount: ledger, currency })
       return settlementAccountUnavailable(ledger, err)
+    }
+    if (oneAccount && input.account) {
+      if (plan.relearnFrom) await forgetFileAccount(supabase, companyId, plan.relearnFrom, input.account, log)
+      await rememberFileAccount(supabase, companyId, cashAccountId, input.account, log)
     }
   }
   const settled = plans.find(({ group }) => group.ledger === input.settlementAccount)

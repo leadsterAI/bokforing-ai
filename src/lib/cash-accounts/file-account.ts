@@ -50,6 +50,13 @@ export interface FileAccountMatch {
   ledger_account: string
   /** Every ledger whose cash account is the file's bank account (twins after a reconnect). */
   ledger_accounts: string[]
+  /**
+   * A bank connection holds the account: its ledger is the connection's, and
+   * a statement of it is refused on another one. Otherwise the number was
+   * learned from an earlier file (rememberFileAccount), and a person's choice
+   * of another ledger moves it there (forgetFileAccount).
+   */
+  held: boolean
 }
 
 /** Fewest digits an account number alone must carry to stand for an account. */
@@ -153,11 +160,88 @@ export function matchFileAccount(
   return {
     ledger_account: matches[0].ledger_account,
     ledger_accounts: [...new Set(matches.map((row) => row.ledger_account))],
+    held: matches.some(isHeldByBank),
   }
 }
 
 function orIfNone<T>(first: T[], rest: T[]): T[] {
   return first.length > 0 ? first : rest
+}
+
+/**
+ * What a cash account that no number names yet learns from the first file
+ * imported to it, so the next statement of that account finds it
+ * (matchFileAccount) and a statement of another account does not: the
+ * bank's identity columns only. A file that prints an IBAN gives the IBAN;
+ * one that prints clearing and account numbers gives the Swedish BBAN
+ * (clearing number then account number, digits only), the shape a bank
+ * connection writes. Never the payee columns (clearing_number,
+ * account_number): those print on invoices and are an admin's to set. null
+ * when the file names too few digits to be an account.
+ */
+export function fileAccountIdentityColumns(identity: BankFileAccountIdentity): { iban: string } | { bban: string } | null {
+  const iban = normalizeIban(identity.iban)
+  if (iban) return { iban }
+  const account = digits(identity.account_number)
+  if (account.length < MIN_ACCOUNT_DIGITS) return null
+  return { bban: digits(identity.clearing) + account }
+}
+
+/**
+ * Give the cash account the file's bank identity when it has none at all:
+ * no IBAN, BBAN or typed number, and no bank connection (a connected
+ * account's identity is the bank's to write). Best effort: a refusal (the
+ * IBAN held by another account, a viewer's session) is logged and the
+ * import goes on.
+ */
+export async function rememberFileAccount(
+  supabase: SupabaseClient,
+  companyId: string,
+  cashAccountId: string,
+  identity: BankFileAccountIdentity,
+  log: { warn: (message: string, meta?: Record<string, unknown>) => void },
+): Promise<void> {
+  const columns = fileAccountIdentityColumns(identity)
+  if (!columns) return
+  const { error } = await supabase
+    .from('cash_accounts')
+    .update(columns)
+    .eq('id', cashAccountId)
+    .eq('company_id', companyId)
+    .is('bank_connection_id', null)
+    .is('iban', null)
+    .is('bban', null)
+    .is('clearing_number', null)
+    .is('account_number', null)
+  if (error) log.warn('the file\'s bank account was not remembered on its cash account', { cashAccountId, code: error.code ?? null })
+}
+
+/**
+ * Take a number learned from a file off the accounts of these ledgers, when a
+ * person imports a statement of that account to another ledger: the first
+ * file went to the wrong account, and the person's choice now is the account.
+ * Only the learned value (the file's own BBAN or IBAN) on an account no bank
+ * connection holds; a connected account's identity is the bank's. Best
+ * effort, as rememberFileAccount.
+ */
+export async function forgetFileAccount(
+  supabase: SupabaseClient,
+  companyId: string,
+  ledgers: readonly string[],
+  identity: BankFileAccountIdentity,
+  log: { warn: (message: string, meta?: Record<string, unknown>) => void },
+): Promise<void> {
+  const columns = fileAccountIdentityColumns(identity)
+  if (!columns || ledgers.length === 0) return
+  const [column, value] = 'iban' in columns ? ['iban', columns.iban] : ['bban', columns.bban]
+  const { error } = await supabase
+    .from('cash_accounts')
+    .update({ [column]: null })
+    .eq('company_id', companyId)
+    .in('ledger_account', [...ledgers])
+    .is('bank_connection_id', null)
+    .eq(column, value)
+  if (error) log.warn('a number learned from a file was not taken off its earlier account', { code: error.code ?? null })
 }
 
 /** The file's account as the bank prints it, for the wizard. */

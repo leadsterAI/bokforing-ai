@@ -202,7 +202,7 @@ describe('POST /api/import/bank-file/parse (account match)', () => {
 
     expect(response.status).toBe(200)
     expect(body.data.parse_result.account).toEqual({ iban: null, clearing: '8327-9', account_number: '123 456 789-0' })
-    expect(body.data.account_match).toEqual({ ledger_account: '1931', ledger_accounts: ['1931'] })
+    expect(body.data.account_match).toEqual({ ledger_account: '1931', ledger_accounts: ['1931'], held: true })
   })
 
   it('still parses when the cash accounts cannot be read, leaving the choice to the user', async () => {

@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server'
 import { createQueuedMockSupabase, createMockRequest, parseJsonResponse } from '@/tests/helpers'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 
-const { supabase, enqueue, reset, findCall } = createQueuedMockSupabase()
+const { supabase, enqueue, reset, findCall, calls } = createQueuedMockSupabase()
 
 const requireAuthMock = vi.fn()
 vi.mock('@/lib/auth/require-auth', () => ({
@@ -667,6 +667,7 @@ describe('POST /api/import/bank-file/execute (the file names its own account, cr
   it('imports onto the matched ledger, so ingest guards duplicates against the feed rows', async () => {
     enqueue({ data: CASH_ACCOUNTS }) // cash_accounts for the match
     enqueue({ data: { account_number: '1931' } }) // chart_of_accounts
+    enqueue({ data: null }) // cash_accounts: remember the file's account (held by the bank feed: no row changes)
     enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
     enqueue({ data: null }) // sie_imports overlap: none
     enqueue({ data: [] }) // imported_entries: no mailed SIE file booked the account in the file's dates
@@ -688,6 +689,7 @@ describe('POST /api/import/bank-file/execute (the file names its own account, cr
   it('settles on the matched ledger when the request names none', async () => {
     enqueue({ data: CASH_ACCOUNTS })
     enqueue({ data: { account_number: '1931' } })
+    enqueue({ data: null }) // cash_accounts: remember the file's account
     enqueue({ data: { id: 'import-1' } })
     enqueue({ data: null })
     enqueue({ data: null })
@@ -707,6 +709,7 @@ describe('POST /api/import/bank-file/execute (the file names its own account, cr
   it('imports a file of an account the company does not know onto the chosen ledger', async () => {
     enqueue({ data: CASH_ACCOUNTS }) // no row is this account
     enqueue({ data: { account_number: '1940' } })
+    enqueue({ data: null }) // cash_accounts: 1940 learns the file's account
     enqueue({ data: { id: 'import-1' } })
     enqueue({ data: null })
     enqueue({ data: null })
@@ -725,6 +728,31 @@ describe('POST /api/import/bank-file/execute (the file names its own account, cr
     expect(response.status).toBe(200)
     const ingestOptions = ingestMock.mock.calls[0][4] as Record<string, unknown>
     expect(ingestOptions.settlementAccount).toBe('1940')
+    // The next statement of this account finds 1940 (walk 64): its BBAN, never the printed fields.
+    expect(findCall('cash_accounts', 'update')?.[0]).toEqual({ bban: '832795556667778' })
+  })
+
+  it('lets a person move a number an earlier file taught to another ledger (walk 64): no refusal, the number moves', async () => {
+    // 1930 learned this statement's account from the first file (no bank holds it).
+    const learned = [{ ledger_account: '1930', iban: null, bban: '832791234567890', clearing_number: null, account_number: null, currency: 'SEK', enabled: true, is_primary: true, bank_connection_id: null }]
+    enqueue({ data: learned }) // cash_accounts for the match
+    enqueue({ data: { account_number: '1940' } }) // chart_of_accounts
+    enqueue({ data: null }) // cash_accounts: the number taken off 1930
+    enqueue({ data: null }) // cash_accounts: 1940 learns it
+    enqueue({ data: { id: 'import-1' } })
+    enqueue({ data: null })
+    enqueue({ data: null })
+    enqueue({ data: [{ id: 't-1' }] })
+
+    const response = await POST(createMockRequest('/api/import/bank-file/execute', {
+      method: 'POST',
+      body: makeBody({ format: 'swedbank', settlement_account: '1940', account: SWEDBANK_ACCOUNT }),
+    }), emptyParams)
+
+    expect(response.status).toBe(200)
+    expect((ingestMock.mock.calls[0][4] as Record<string, unknown>).settlementAccount).toBe('1940')
+    const updates = calls.filter((c) => c.table === 'cash_accounts' && c.method === 'update').map((c) => c.args[0])
+    expect(updates).toEqual([{ bban: null }, { bban: '832791234567890' }])
   })
 
   it('returns 400 for a malformed account, before any read or write', async () => {

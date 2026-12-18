@@ -104,7 +104,8 @@ describe.each(DOORS)('as_of_date at $door', ({ get, generator }) => {
   it('ages against a real date', async () => {
     const res = await call(get, '?as_of_date=2026-06-30')
     expect(res.status).toBe(200)
-    expect(generator).toHaveBeenCalledWith(mockSupabase, 'company-1', '2026-06-30')
+    // The supplier ledger's PDF also asks for the invoices behind each row.
+    expect(vi.mocked(generator).mock.calls[0]?.slice(0, 3)).toEqual([mockSupabase, 'company-1', '2026-06-30'])
   })
 
   it('reads no date as today', async () => {

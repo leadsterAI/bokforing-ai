@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import type { ArsredovisningData } from './types'
 import { StatementTable, StatementTableHead, statementsNoteColumn } from './statement-table-pdf'
 import { formatPdfKronor } from './pdf-format'

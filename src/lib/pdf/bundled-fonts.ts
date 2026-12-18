@@ -8,6 +8,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Font } from '@react-pdf/renderer'
+import './hyphenation'
 
 export type BundledPdfFontFamily = 'Source Sans 3' | 'Source Serif 4'
 

@@ -118,7 +118,7 @@ describe('GET /api/reports/supplier-ledger/pdf', () => {
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
     expect(res.headers.get('Content-Disposition')).toContain('leverantorsreskontra')
     expect(res.headers.get('Content-Disposition')).toContain('20260630')
-    expect(generateSupplierLedger).toHaveBeenCalledWith(mockSupabase, 'company-1', '2026-06-30')
+    expect(generateSupplierLedger).toHaveBeenCalledWith(mockSupabase, 'company-1', '2026-06-30', { includeInvoices: true })
   })
 
   it('returns 500 when the generator throws', async () => {

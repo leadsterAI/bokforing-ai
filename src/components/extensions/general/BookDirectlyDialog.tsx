@@ -835,7 +835,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
                   <p className={HELP_CLASS}>Hämtar perioder …</p>
                 ) : derivedPeriod ? (
                   <p className={cn(HELP_CLASS, 'tabular-nums', derivedPeriodBlocked && 'text-destructive')}>
-                    Räkenskapsperiod {derivedPeriod.period_start}: {derivedPeriod.period_end}
+                    Räkenskapsperiod {derivedPeriod.period_start} – {derivedPeriod.period_end}
                     {(derivedPeriod.locked_at || derivedPeriod.is_closed) && (
                       <>
                         {' '}({derivedPeriod.locked_at ? 'låst' : 'stängd'})

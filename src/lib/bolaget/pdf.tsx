@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import {
   companyLine,
   formatCount,

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { swedishMonthName } from '@/lib/dates/swedish-months'
 import { pdfText, pdfAmount } from '@/lib/pdf/number-text'
 import { roundOre } from '@/lib/money'

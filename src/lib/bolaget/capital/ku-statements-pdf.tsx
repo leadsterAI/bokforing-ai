@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { Footer, Header } from '../pdf'
 import { companyLine } from '../pdf-data'
 import type { KuStatement, KuStatementsPdfData } from './ku-statements'

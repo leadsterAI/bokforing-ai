@@ -189,7 +189,7 @@ const RULES: Rule[] = [
       : null,
   (input) =>
     exceedsFiscalYearCap(input.period.start, input.period.end)
-      ? issue('1046', 'error', `Räkenskapsåret ${input.period.start}: ${input.period.end} är längre än 18 månader.`)
+      ? issue('1046', 'error', `Räkenskapsåret ${input.period.start} – ${input.period.end} är längre än 18 månader.`)
       : null,
   (input) =>
     input.faststallelseintyg.arsstammaDatum &&

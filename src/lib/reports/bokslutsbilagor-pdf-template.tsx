@@ -1,5 +1,6 @@
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import type { BilagaAccount, BilagaChecklistItem, BokslutsbilagorReport } from '@/lib/reports/bokslutsbilagor-types'
 import { formatStockholmTimestamp } from '@/lib/reports/behandlingshistorik'
 

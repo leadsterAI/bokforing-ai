@@ -8,6 +8,7 @@
  * CRLF line endings and a UTF-8 BOM so å/ä/ö render correctly.
  */
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
+import { summaLabel } from './summa-label'
 import type {
   TrialBalanceRow,
   IncomeStatementReport,
@@ -80,7 +81,7 @@ function sectionRows(
     for (const row of section.rows) {
       out.push([section.title, row.account_number, row.account_name, row.amount])
     }
-    out.push([`Summa ${section.title.toLowerCase()}`, '', '', section.subtotal])
+    out.push([summaLabel(section.title), '', '', section.subtotal])
   }
 }
 

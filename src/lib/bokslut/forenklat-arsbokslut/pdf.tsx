@@ -1,4 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { formatDateSv, pdfAmount, pdfText } from '@/lib/pdf/number-text'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import type { ForenklatArsbokslut } from './service'

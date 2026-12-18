@@ -5,6 +5,7 @@ import {
   View,
   StyleSheet,
 } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { formatDateSv, pdfAmount } from '@/lib/pdf/number-text'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import type { CompanySettings } from '@/types'
@@ -132,8 +133,11 @@ const styles = StyleSheet.create({
     width: 60,
     paddingRight: 6,
   },
+  // Two dates side by side: the padding keeps "2026-12-05" off the next
+  // column's "2027-01-04" (they ran together at width 56).
   colInvDate: {
-    width: 56,
+    width: 64,
+    paddingRight: 8,
     fontFamily: 'Courier',
   },
   colInvAmount: {

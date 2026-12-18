@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Text, View } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import type { ArsredovisningData } from './types'
 import { arsredovisningDatering } from './datering'
 import {

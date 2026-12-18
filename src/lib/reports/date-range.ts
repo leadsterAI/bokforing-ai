@@ -39,13 +39,13 @@ export function parseReportDateRange(
   if (fromDate && (fromDate < period.period_start || fromDate > period.period_end)) {
     return {
       ok: false,
-      error: `from_date måste ligga inom räkenskapsåret (${period.period_start}: ${period.period_end}).`,
+      error: `from_date måste ligga inom räkenskapsåret (${period.period_start} – ${period.period_end}).`,
     }
   }
   if (toDate && (toDate < period.period_start || toDate > period.period_end)) {
     return {
       ok: false,
-      error: `to_date måste ligga inom räkenskapsåret (${period.period_start}: ${period.period_end}).`,
+      error: `to_date måste ligga inom räkenskapsåret (${period.period_start} – ${period.period_end}).`,
     }
   }
   if (fromDate && toDate && fromDate > toDate) {

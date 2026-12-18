@@ -6,6 +6,8 @@ import {
   StyleSheet,
 } from '@react-pdf/renderer'
 import { formatDateSv, pdfAmount } from '@/lib/pdf/number-text'
+import '@/lib/pdf/hyphenation'
+import { summaLabel } from './summa-label'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import type { CompanySettings } from '@/types'
 
@@ -249,7 +251,7 @@ export function FinancialStatementPDF({
 }: FinancialStatementPDFProps) {
   const companyDisplayName = company.company_name || ''
   const periodLabel = period.start && period.end
-    ? `${formatDateSv(period.start)}: ${formatDateSv(period.end)}`
+    ? `${formatDateSv(period.start)} – ${formatDateSv(period.end)}`
     : ''
 
   return (
@@ -304,7 +306,7 @@ export function FinancialStatementPDF({
                   })}
                   {section.rows.length > 1 && (
                     <View style={styles.sectionSubtotalRow}>
-                      <Text style={styles.sectionSubtotalLabel}>Summa {section.title.toLowerCase()}</Text>
+                      <Text style={styles.sectionSubtotalLabel}>{summaLabel(section.title)}</Text>
                       <Text style={styles.sectionSubtotalAmount}>
                         {pdfAmount(group.negate ? -section.subtotal : section.subtotal)}
                       </Text>

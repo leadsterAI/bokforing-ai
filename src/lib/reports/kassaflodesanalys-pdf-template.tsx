@@ -6,6 +6,7 @@ import {
   View,
   StyleSheet,
 } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { formatDateSv, pdfAmount } from '@/lib/pdf/number-text'
 import type { KassaflodesanalysFullReport } from './kassaflodesanalys'
 import {
@@ -212,7 +213,7 @@ export function KassaflodesanalysPDF({
   generatedAt,
 }: KassaflodePDFProps) {
   const companyName = company.company_name || ''
-  const periodLabel = `${formatDateSv(report.period_start)}: ${formatDateSv(report.period_end)}`
+  const periodLabel = `${formatDateSv(report.period_start)} – ${formatDateSv(report.period_end)}`
   const { current, previous } = report.statement
   const recon = current.reconciliation
   const reconStyles = [

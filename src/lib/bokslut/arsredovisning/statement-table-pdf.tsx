@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { printsNoteColumn } from './note-references'
 import { formatPdfKronor } from './pdf-format'
 import { PDF_TABLE_HEADER, PDF_TABLE_ROW } from './pdf-table-styles'

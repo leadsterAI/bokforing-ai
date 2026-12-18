@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { Footer, Header } from '../pdf'
 import { companyLine, type PdfCompany } from '../pdf-data'
 import type { K10OwnerView, K10YearView } from './k10'

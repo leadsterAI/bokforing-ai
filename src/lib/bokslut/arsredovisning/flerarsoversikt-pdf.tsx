@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { roundThousands } from '@/lib/bokslut/ixbrl/thousand-kronor'
 import { flerarsoversiktTable } from './flerarsoversikt-table'
 import { formatPdfKronor, formatPdfPercent } from './pdf-format'

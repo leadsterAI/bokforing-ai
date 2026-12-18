@@ -6,6 +6,7 @@ import {
   View,
   StyleSheet,
 } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { pdfNumberText, formatDateSv } from '@/lib/pdf/number-text'
 import type { CompanySettings } from '@/types'
 import type { ManualFilingRow } from '@/lib/reports/vat-manual-filing'
@@ -136,7 +137,7 @@ export function VatDeclarationPDF({
             {periodLabel && <Text style={styles.subtitle}>{periodLabel}</Text>}
             {period.start && period.end && (
               <Text style={styles.period}>
-                Period: {formatDateSv(period.start)}: {formatDateSv(period.end)}
+                Period: {formatDateSv(period.start)} – {formatDateSv(period.end)}
               </Text>
             )}
           </View>

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { pdfNumberText, pdfAmount } from '@/lib/pdf/number-text'
 import { STOCK_CATEGORY_ACCOUNTS, type CategoryTotal, type StockCategory } from './valuation'
 

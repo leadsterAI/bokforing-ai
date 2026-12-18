@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { swedishMonthName } from '@/lib/dates/swedish-months'
 import { ledgerTableStyles } from '@/lib/pdf/ledger-table-styles'
 import { pdfAmount } from '@/lib/pdf/number-text'

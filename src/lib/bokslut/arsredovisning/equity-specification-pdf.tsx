@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { formatPdfKronor } from './pdf-format'
 import type { EquityRowLabels } from './equity-kinds'
 import { equitySpecificationTable, type EquitySpecificationYear } from './equity-specification'

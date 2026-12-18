@@ -174,7 +174,7 @@ export function FiscalPeriodEditor() {
       void invalidateReferenceData('ref:fiscal-periods')
       toast({
         title: t('fp_updated_title'),
-        description: `${formatSwedishDate(body.data.period_start)}: ${formatSwedishDate(body.data.period_end)}`,
+        description: `${formatSwedishDate(body.data.period_start)} – ${formatSwedishDate(body.data.period_end)}`,
       })
     } catch (err) {
       toast({

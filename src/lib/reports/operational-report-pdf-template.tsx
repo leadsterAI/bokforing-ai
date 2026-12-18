@@ -6,6 +6,7 @@ import {
   View,
   StyleSheet,
 } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { pdfNumberText, formatDateSv } from '@/lib/pdf/number-text'
 import type {
   BudgetComparison,
@@ -319,7 +320,7 @@ interface CommonHeaderProps {
 function HeaderBlock({ title, company, period, filterNote, budgetNote, latestVouchers }: CommonHeaderProps) {
   const companyDisplayName = company.company_name || ''
   const periodLabel = period.start && period.end
-    ? `${formatDateSv(period.start)}: ${formatDateSv(period.end)}`
+    ? `${formatDateSv(period.start)} – ${formatDateSv(period.end)}`
     : ''
   const vouchersLabel = formatLatestVouchers(latestVouchers)
   return (

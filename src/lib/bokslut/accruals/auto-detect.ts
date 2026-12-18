@@ -179,8 +179,8 @@ function buildSuggestion(args: {
 
   const isSupplier = sourceType === 'supplier_invoice'
   let reason = isSupplier
-    ? `Leverantörsfakturan löper ${parsed.startDate}: ${parsed.endDate}. ${daysAfterPeriodEnd} av ${totalDays} dagar avser nästa räkenskapsår.`
-    : `Kundfakturan löper ${parsed.startDate}: ${parsed.endDate}. ${daysAfterPeriodEnd} av ${totalDays} dagar avser nästa räkenskapsår.`
+    ? `Leverantörsfakturan löper ${parsed.startDate} – ${parsed.endDate}. ${daysAfterPeriodEnd} av ${totalDays} dagar avser nästa räkenskapsår.`
+    : `Kundfakturan löper ${parsed.startDate} – ${parsed.endDate}. ${daysAfterPeriodEnd} av ${totalDays} dagar avser nästa räkenskapsår.`
 
   // Materiality floor: an invoice under the limit normally need not be
   // accrued (K1/K2 2.4), so downgrade to "low" (the wizard only pre-ticks

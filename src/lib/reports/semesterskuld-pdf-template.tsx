@@ -1,6 +1,7 @@
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { roundOre } from '@/lib/money'
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import type { VacationLiabilityCheck, VacationLiabilityReport } from '@/lib/reports/vacation-liability'
 
 /**

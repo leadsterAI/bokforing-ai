@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { formatDateSv, pdfNumberText, pdfText } from '@/lib/pdf/number-text'
 import { ink3IsPercent, ink3Sections, ink3SignMark } from './presentation'

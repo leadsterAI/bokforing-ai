@@ -1,5 +1,6 @@
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import '@/lib/pdf/hyphenation'
 import {
   BEHANDLINGSHISTORIK_CATEGORIES,
   BEHANDLINGSHISTORIK_CATEGORY_LABELS,

@@ -220,3 +220,21 @@ describe('a transfer template is offered only for the way its bank leg moves mon
     }
   })
 })
+
+// The hotel's "logi" matched inside words: "Slack Technologies LLC" and
+// "DB Schenker Logistics" were proposed Hotell (5830, 12 % moms).
+describe('"logi" is a hotel night only as a word of its own', () => {
+  const first = (description: string) =>
+    findMatchingTemplates(makeTransaction({ description, merchant_name: null, amount: -500, mcc_code: null }))[0]?.template.id
+
+  it.each(['Slack Technologies LLC', 'DB Schenker Logistics', 'PostNord Logistik AB', 'Teknologi Konsult AB'])(
+    'no hotel for "%s"',
+    (description) => {
+      expect(first(description)).not.toBe('travel_hotel')
+    },
+  )
+
+  it('still a hotel for "Logi Stockholm"', () => {
+    expect(first('Logi Stockholm')).toBe('travel_hotel')
+  })
+})

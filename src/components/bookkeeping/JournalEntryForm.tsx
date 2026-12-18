@@ -199,6 +199,10 @@ interface Props {
    *  Inkorgen"), which the form links with the uploads once the verifikat
    *  exists. */
   onPickedInboxDocsChange?: (docs: AvailableInboxDoc[]) => void
+  /** Fired when "Använd mall" has replaced the rows, so a host that named
+   *  the rows it filled (the booking screen's used suggestion) stops naming
+   *  them. */
+  onTemplateApplied?: () => void
   /** A wider surface that also takes a dropped file for the form's own
    *  upload zone (the booking screen: a drop anywhere on the page). */
   uploadDropSurfaceRef?: React.RefObject<HTMLElement | null>
@@ -270,6 +274,7 @@ export default function JournalEntryForm({
   onHasContentChange,
   onUploadedFilesChange,
   onPickedInboxDocsChange,
+  onTemplateApplied,
   uploadDropSurfaceRef,
   beforeActions,
 }: Props) {
@@ -1216,6 +1221,7 @@ export default function JournalEntryForm({
     category?: BookingTemplateCategory,
   ) => {
     setLines(templateLines)
+    onTemplateApplied?.()
     if (!description) setDescription(templateDescription)
     // Route templates whose category maps to a dedicated source type (VAT ->
     // vat_settlement) so the entry books into that type's configured series.

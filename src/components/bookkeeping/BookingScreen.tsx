@@ -407,11 +407,16 @@ function TransactionBooking({
   const proposal = useRowProposal(transaction.id, account === null)
   const whyFor = useProposalWhy()
   const [used, setUsed] = useState<{ proposal: BookingProposal; lines: ProposalLine[]; filled: boolean } | null>(null)
+  // "Använd mall" replaced the rows the used suggestion filled: the line
+  // naming it (and its rules) would then speak of rows no longer there. Kept
+  // apart from `used`, which keys the form: clearing it would refill the rows.
+  const [usedReplaced, setUsedReplaced] = useState<{ proposal: BookingProposal } | null>(null)
+  const usedShown = used && usedReplaced?.proposal !== used.proposal ? used : null
   // The used template's own rules, one line under it, as the quick review
   // shows them (QuickReviewDialog's ruleLine): what the bank text cannot
   // know, such as a representation's participants and its moms cap per
   // person, or an enklare förtäring's limit.
-  const usedTemplate = used ? templateBehind(used.proposal) : undefined
+  const usedTemplate = usedShown ? templateBehind(usedShown.proposal) : undefined
   const usedRules = usedTemplate
     ? [
         usedTemplate.special_rules_sv,
@@ -630,13 +635,13 @@ function TransactionBooking({
               onFocusCapture={markStarted}
               {...pointing.handlers}
             >
-              {used ? (
+              {usedShown ? (
                 <>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
-                    <span className="text-foreground/80">{t('offer_used', { name: used.proposal.name_sv })}</span>
+                    <span className="text-foreground/80">{t('offer_used', { name: usedShown.proposal.name_sv })}</span>
                     {/* Filled without a press: the why the offer showed stays beside it. */}
-                    {used.filled && <span className="text-xs text-muted-foreground">{whyFor(used.proposal)}</span>}
+                    {usedShown.filled && <span className="text-xs text-muted-foreground">{whyFor(usedShown.proposal)}</span>}
                     <Button variant="ghost" onClick={() => setUsed(null)}>
                       {t('offer_undo')}
                     </Button>
@@ -649,7 +654,7 @@ function TransactionBooking({
                     </div>
                   )}
                 </>
-              ) : filling ? (
+              ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : proposal ? (
                 <div className="space-y-1">
@@ -697,6 +702,7 @@ function TransactionBooking({
                   cashAccountId={transaction.cash_account_id ?? null}
                   underlagDocumentIds={attachments.documentIds}
                   onEntryCreated={(entryId) => void handleBooked(entryId)}
+                  onTemplateApplied={() => setUsedReplaced(used ? { proposal: used.proposal } : null)}
                   duplicateMatchTransaction={{
                     id: transaction.id,
                     cash_account_id: transaction.cash_account_id ?? null,

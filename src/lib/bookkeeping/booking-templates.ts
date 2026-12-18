@@ -647,7 +647,8 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'full',
     special_rules_sv: 'Frukost särredovisas från logikostnaden.',
     mcc_codes: [3501, 3502, 3503, 3504, 7011],
-    keywords: ['hotell', 'hotel', 'logi', 'övernattning', 'scandic', 'elite', 'best western', 'booking', 'airbnb'],
+    // 'logi' as a whole word: inside a word it read "Technologies" and "Logistik" as a hotel night.
+    keywords: ['hotell', 'hotel', '=logi', 'övernattning', 'scandic', 'elite', 'best western', 'booking', 'airbnb'],
     risk_level: 'LOW',
     requires_review: false,
     impact_score: 6,

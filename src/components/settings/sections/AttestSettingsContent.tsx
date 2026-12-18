@@ -23,6 +23,9 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import { ATTEST_MAX_SUPPLIER_RULES, byteOrder, sameIdSet, type SupplierAttestRule } from '@/lib/supplier-invoices/attest-policy'
 import { parseAmountInput } from '@/lib/money'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { displayEmail } from '@/lib/email/display'
+import { LaunchNote } from '@/components/launch/LaunchNote'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface Candidate {
   user_id: string
@@ -232,6 +235,8 @@ export function AttestSettingsContent() {
   const t = useTranslations('settings_attest')
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
+  const tLaunch = useTranslations('launch')
+  const mailClosed = useLaunchAvailability()?.mail === false
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
 
@@ -302,7 +307,8 @@ export function AttestSettingsContent() {
 
   const cash = data.accounting_method === 'cash'
   const editable = data.can_edit && !cash
-  const nameOf = (c: Candidate) => c.name ?? c.email ?? t('unnamed_member')
+  // An address as the person reads it (bokföring.ai, not xn--): lib/email/display.
+  const nameOf = (c: Candidate) => c.name ?? displayEmail(c.email) ?? t('unnamed_member')
 
   async function save() {
     if (!draft || thresholdInvalid || twoStepInvalid || limitsInvalid || projectsIncomplete) return
@@ -581,8 +587,8 @@ export function AttestSettingsContent() {
                     <span data-ph-mask="">{nameOf(c)}</span>
                     {c.role === 'viewer' ? <span className="ml-1.5 text-xs text-muted-foreground">{t('candidate_viewer')}</span> : null}
                     {c.name && c.email ? (
-                      <span className="block truncate text-xs text-muted-foreground" data-ph-mask="">
-                        {c.email}
+                      <span className="block line-clamp-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
+                        {displayEmail(c.email)}
                       </span>
                     ) : null}
                   </span>
@@ -778,14 +784,20 @@ export function AttestSettingsContent() {
 
       {data.policy.enabled && !cash && (
         <SettingsGroup label={t('group_mail')}>
-          <SettingsRow label={t('mail_label')} help={t('mail_help')}>
-            <Switch
-              checked={data.mail_enabled}
-              onCheckedChange={(enabled) => void toggleMail(enabled)}
-              disabled={mailSaving}
-              aria-label={t('mail_label')}
-            />
-          </SettingsRow>
+          {/* No mail provider here (lib/launch): the switch would promise mails
+              that never come, so the note says where the invoices are instead. */}
+          {mailClosed ? (
+            <LaunchNote>{tLaunch('attest_mail')}</LaunchNote>
+          ) : (
+            <SettingsRow label={t('mail_label')} help={t('mail_help')}>
+              <Switch
+                checked={data.mail_enabled}
+                onCheckedChange={(enabled) => void toggleMail(enabled)}
+                disabled={mailSaving}
+                aria-label={t('mail_label')}
+              />
+            </SettingsRow>
+          )}
         </SettingsGroup>
       )}
 

@@ -27554,6 +27554,7 @@
     "row_webshop_stripe": "Betallänkar och Stripe finns inte här än",
     "row_webshop_zettle": "Zettle finns inte här än",
     "mail": "E-postutskick finns inte här än.",
+    "attest_mail": "Mejl om attest finns inte här än. Till dess står fakturorna som väntar på dig på Hem, under Behöver dig.",
     "mail_invoice": "E-postutskick finns inte här än. Till dess laddar du ner pdf:en, skickar den själv och väljer Markera som skickad.",
     "reminder": "Påminnelser per e-post finns inte här än. Till dess laddar du ner pdf:en och skickar den själv till kunden.",
     "inbox_mail": "Bolagets inkorgsadress finns inte här än. Till dess laddar du upp kvitton och fakturor här.",

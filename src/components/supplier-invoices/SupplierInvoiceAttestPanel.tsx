@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { displayEmail } from '@/lib/email/display'
 
 interface AttestPerson {
   user_id: string
@@ -81,7 +82,8 @@ export function useSupplierInvoiceAttest(invoiceId: string | null) {
   )
 }
 
-const nameOf = (p: AttestPerson | null | undefined, fallback: string) => p?.name ?? p?.email ?? fallback
+// An address as the person reads it (bokföring.ai, not xn--): lib/email/display.
+const nameOf = (p: AttestPerson | null | undefined, fallback: string) => p?.name ?? displayEmail(p?.email) ?? fallback
 
 /**
  * The invoice page's attest section: who attested, who is left, the latest

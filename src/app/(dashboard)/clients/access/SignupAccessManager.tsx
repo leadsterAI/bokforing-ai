@@ -13,6 +13,7 @@ import { TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDate } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
+import { displayEmail } from '@/lib/email/display'
 
 interface AllowlistEntry {
   id: string
@@ -278,7 +279,7 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
             <tbody>
               {data.entries.map((entry) => (
                 <tr key={entry.id} className="hover:bg-secondary/35">
-                  <td className={TD_CLASS}>{entry.email}</td>
+                  <td className={TD_CLASS}>{displayEmail(entry.email)}</td>
                   <td className={`${TD_CLASS} text-muted-foreground`}>
                     {entry.note || ''}
                   </td>

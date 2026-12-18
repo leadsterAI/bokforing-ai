@@ -27,6 +27,7 @@ import {
 import { isInviteExpired } from '@/components/settings/invite-expiry'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDateLong } from '@/lib/utils'
+import { displayEmail } from '@/lib/email/display'
 
 // Role dropdowns use the Radix Select for its styled popup (the native
 // <select> list cannot be styled and clashes with the panel), but the
@@ -415,11 +416,11 @@ export function TeamPanel() {
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/60">
               <span className="text-xs font-medium text-muted-foreground">
-                {member.email.charAt(0).toUpperCase()}
+                {displayEmail(member.email).charAt(0).toUpperCase()}
               </span>
             </div>
-            <p className="min-w-0 flex-1 truncate text-sm">
-              {member.email}
+            <p className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere] text-sm">
+              {displayEmail(member.email)}
               {member.is_current_user && (
                 <span className="ml-1 text-muted-foreground">{t('you_suffix')}</span>
               )}
@@ -489,8 +490,8 @@ export function TeamPanel() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
                 <EnvelopeIcon className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
-              <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                {inv.email}
+              <p className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere] text-sm text-muted-foreground">
+                {displayEmail(inv.email)}
                 <span className="ml-1 text-xs">
                   ·{' '}
                   {expired

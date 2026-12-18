@@ -27554,6 +27554,7 @@
     "row_webshop_stripe": "Payment links and Stripe are not available here yet",
     "row_webshop_zettle": "Zettle is not available here yet",
     "mail": "Sending by email isn't available here yet.",
+    "attest_mail": "Email about attest isn't available here yet. Until then, the invoices waiting for you are on Home, under Needs you.",
     "mail_invoice": "Sending by email isn't available here yet. Until then, download the PDF, send it yourself and choose Mark as sent.",
     "reminder": "Email reminders aren't available here yet. Until then, download the PDF and send it to the customer yourself.",
     "inbox_mail": "The company's inbox address isn't available here yet. Until then, upload receipts and invoices here.",

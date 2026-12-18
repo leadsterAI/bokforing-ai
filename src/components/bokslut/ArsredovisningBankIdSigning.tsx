@@ -31,6 +31,7 @@ import { createdSignerForSlot, expiredBlockingRequests, type ArsredovisningSigni
 import type { CreatedSigningRequest, SigningRequestView } from '@/lib/signing/requests'
 import { SIGNING_DEFAULT_TTL_DAYS, SIGNING_MAX_TTL_DAYS, SIGNING_MESSAGE_MAX } from '@/lib/signing/types'
 import { annualReportStepAnchor } from './StepSectionHeader'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * The BankID signing requests of one locked version, newest first; null
@@ -410,7 +411,7 @@ export function ArsredovisningBankIdSigning({ fiscalPeriodId, versionId, slots, 
                             <DropdownMenuContent align="start">
                               {pickable.map((m) => (
                                 <DropdownMenuItem key={m.user_id} onSelect={() => setMember(slot.id, m)}>
-                                  <span data-ph-mask="">{m.email}</span>
+                                  <span data-ph-mask="">{displayEmail(m.email)}</span>
                                 </DropdownMenuItem>
                               ))}
                             </DropdownMenuContent>

@@ -12,6 +12,7 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import type { SignerView, SigningRequestView } from '@/lib/signing/requests'
 import { CopyLink } from './CopyLink'
 import { cancelSigningRequest, remindSigner, signingErrorBody } from './signing-client'
+import { displayEmail } from '@/lib/email/display'
 
 /** Where a request stands, as one quiet word; a chip only where it went wrong (convention 5). */
 export function SigningRequestState({ request }: { request: SigningRequestView }) {
@@ -160,7 +161,7 @@ export function SigningRequestCard({ request, available, onChanged, showHeading 
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="min-w-0" data-ph-mask="">
                   {s.name}
-                  {s.email ? <span className="text-muted-foreground">{` ${s.email}`}</span> : null}
+                  {s.email ? <span className="text-muted-foreground">{` ${displayEmail(s.email)}`}</span> : null}
                   {s.lock !== 'none' ? <span className="ml-2 text-xs text-muted-foreground">{t('signer_locked')}</span> : null}
                 </span>
                 <span className="flex items-baseline gap-3">

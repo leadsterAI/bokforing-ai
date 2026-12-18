@@ -439,7 +439,7 @@ export function CompanyMembersSection() {
       >
         <SelectTrigger
           className={cn(ROLE_TRIGGER_CLASS, 'text-xs text-muted-foreground hover:text-foreground')}
-          aria-label={t('members_role_change_aria', { email })}
+          aria-label={t('members_role_change_aria', { email: displayEmail(email) })}
         >
           <SelectValue />
         </SelectTrigger>
@@ -484,7 +484,7 @@ export function CompanyMembersSection() {
     )
   }
 
-  const ownerEmail = members.find((m) => m.role === 'owner' && !m.is_current_user)?.email ?? null
+  const ownerEmail = displayEmail(members.find((m) => m.role === 'owner' && !m.is_current_user)?.email ?? null)
 
   // The rows remove and the role picker apply to: never one's own, the
   // owner's, or a team-sourced one (its role follows the team role).
@@ -577,7 +577,7 @@ export function CompanyMembersSection() {
               variant="ghost"
               size="icon"
               className="shrink-0 text-muted-foreground hover:text-foreground"
-              aria-label={t('members_resend_aria', { email: inv.email })}
+              aria-label={t('members_resend_aria', { email: displayEmail(inv.email) })}
               onClick={() => void handleResendInvite(inv)}
               disabled={revokingId === inv.id}
               loading={resendingId === inv.id}

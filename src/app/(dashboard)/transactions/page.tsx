@@ -5008,7 +5008,7 @@ export default function TransactionsPage() {
                         label={t('th_date')}
                         direction={txSort.column === 'date' ? txSort.direction : null}
                         onSort={() => toggleSort('date')}
-                        className="hidden !pl-0 sm:table-cell"
+                        className="hidden !pl-0 @2xl:sm:table-cell"
                       />
                     )}
                     <th className={cn(TH_CLASS, 'w-full')}>{t('th_description')}</th>

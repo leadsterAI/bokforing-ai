@@ -123,7 +123,7 @@ export default function SkattekontoInboxCard({
       {/* Datum, Kategori and Konto hide on a phone (below sm), as on the bank
           rows; the date moves under the text there (see below). */}
       {show('date') && (
-        <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground sm:table-cell')}>
+        <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground @2xl:sm:table-cell')}>
           {formatDate(row.transaktionsdatum)}
         </td>
       )}
@@ -146,7 +146,7 @@ export default function SkattekontoInboxCard({
             the date goes under the text there: Skatteverket's text alone
             ("Debiterad preliminärskatt", "Slutlig skatt") doesn't say which
             month or year a row belongs to. */}
-        <span className="block date-figures text-xs text-muted-foreground sm:hidden">
+        <span className="block date-figures text-xs text-muted-foreground @2xl:sm:hidden">
           {formatDate(row.transaktionsdatum)}
         </span>
       </td>

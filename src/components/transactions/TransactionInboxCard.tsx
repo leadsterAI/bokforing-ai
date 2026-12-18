@@ -293,6 +293,21 @@ export default function TransactionInboxCard({
           ? t('match_expense_payout_btn', { name: transaction.potential_expense_payout!.claimant_name })
           : null
 
+  // The match's label where the table is narrow (below 52rem; "Granska"
+  // does the same below 42rem): beside both menus at 985 px the whole
+  // "Matcha Leverantörsfaktura 7802" ran past the table's edge and left the
+  // bank's text 86 px, and at 1100 px it would leave it 83 px. At 1280 px
+  // (an 882 px table) the whole label leaves it 263 px.
+  const matchShortLabel = hasInvoiceMatch
+    ? t('match_short_btn', { number: transaction.potential_invoice!.invoice_number ?? '' })
+    : hasSupplierInvoiceMatch
+      ? t('match_short_btn', { number: transaction.potential_supplier_invoice!.supplier_invoice_number ?? '' })
+      : hasRotRutPayoutMatch
+        ? t('match_rot_rut_short_btn')
+        : hasExpensePayoutMatch
+          ? t('match_expense_payout_short_btn')
+          : null
+
   // A booked salary run's net pay: matched to the run's verifikat in the
   // existing-verifikat matcher, which opens with it picked; booking the row
   // again would count the salary twice.
@@ -462,9 +477,12 @@ export default function TransactionInboxCard({
         </td>
         {/* Datum, Kategori and Konto hide on a phone (below sm), where the
             row is the description, the amount and Bokför; the drawer shows
-            all three. */}
+            all three. Datum also waits for a 42rem table: beside both menus
+            at 768 px (a 370 px table) it pushed the row past its edge, and at
+            985 px it left the bank's text 91 px, five lines broken mid-word;
+            there the date goes under the bank's text instead. */}
         {show('date') && (
-          <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground sm:table-cell')}>
+          <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground @2xl:sm:table-cell')}>
             {formatDate(transaction.date)}
           </td>
         )}
@@ -533,6 +551,13 @@ export default function TransactionInboxCard({
               </span>
             )}
           </span>
+          {/* The date under the text where its column waits for a wider table
+              (not on a phone, whose row leaves it to the drawer). */}
+          {show('date') && (
+            <span className="hidden date-figures text-xs text-muted-foreground sm:@max-2xl:block">
+              {formatDate(transaction.date)}
+            </span>
+          )}
         </td>
         {columns.has('category') && (
           <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')} onClick={(e) => e.stopPropagation()}>
@@ -603,6 +628,11 @@ export default function TransactionInboxCard({
                 <>
                   <span className="@2xl:hidden">{t('review')}</span>
                   <span className="hidden @2xl:inline">{primaryLabel}</span>
+                </>
+              ) : matchLabel && matchShortLabel ? (
+                <>
+                  <span className="@[52rem]:hidden">{matchShortLabel}</span>
+                  <span className="hidden @[52rem]:inline">{matchLabel}</span>
                 </>
               ) : (
                 primaryLabel

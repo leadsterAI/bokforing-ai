@@ -3,7 +3,8 @@ import { withRouteContext } from '@/lib/api/with-route-context'
 import { companyRedovisare } from '@/lib/company/org-number'
 import { maskEmployeeForResponse } from '@/lib/salary/personnummer'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
-import { errorResponseFromCode } from '@/lib/errors/get-structured-error'
+import { errorResponse, errorResponseFromCode } from '@/lib/errors/get-structured-error'
+import { foreignKeyRefusal } from '@/lib/errors/foreign-key-refusal'
 import { updateDraftSalaryRun, type SalaryRunHeaderPatch } from '@/lib/salary/update-run'
 import { deleteDraftSalaryRun } from '@/lib/salary/delete-run'
 
@@ -54,6 +55,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
         // column. Effective values (overrides coalesced) so the diff matches
         // what was actually booked and AGI-reported.
         (async (): Promise<PreviousRun | null> => {
+          // read-error-ignored: only the page's change-since-last-month column; an unread previous run shows no comparison, and nothing is decided or written
           const { data: prev } = await supabase
             .from('salary_runs')
             .select('id, period_year, period_month')
@@ -69,6 +71,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
 
           if (!prev) return null
 
+          // read-error-ignored: only the page's change-since-last-month column; an unread row shows no comparison, and nothing is decided or written
           const { data: prevEmployees } = await supabase
             .from('salary_run_employees')
             .select('employee_id, gross_salary, tax_withheld, tax_withheld_override, net_salary')
@@ -94,6 +97,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
         // Reverse correction link so corrected originals can point forward.
         (async (): Promise<string | null> => {
           if (run.status !== 'corrected') return null
+          // read-error-ignored: only the page's link from a corrected run to its correction; nothing is decided or written
           const { data: correction } = await supabase
             .from('salary_runs')
             .select('id')
@@ -202,7 +206,7 @@ export const PATCH = withRouteContext<{ params: Promise<{ id: string }> }>(
 
 export const DELETE = withRouteContext<{ params: Promise<{ id: string }> }>(
   'salary.runs.delete',
-  async (_request, { supabase, companyId }, { params }) => {
+  async (_request, { supabase, companyId, log, requestId }, { params }) => {
     const { id } = await params
 
     // Only draft runs can be deleted: past draft the run carries compliance
@@ -216,6 +220,12 @@ export const DELETE = withRouteContext<{ params: Promise<{ id: string }> }>(
         case 'SALARY_RUN_NOT_FOUND':
           return NextResponse.json({ error: 'Lönekörning hittades inte' }, { status: 404 })
         case 'DB_ERROR':
+          // A delete the database refuses on purpose (late days carried to
+          // the run, a payment file kept for seven years): a 409 with the
+          // registry's code and sentence, as the v1 DELETE answers, not a 500.
+          if (foreignKeyRefusal(result.error)) {
+            return errorResponse(result.error, log, { requestId, details: { salary_run_id: id } })
+          }
           return NextResponse.json({ error: getUserErrorMessage(result.error) }, { status: 500 })
         default:
           // Not a draft, or it left draft (or got a verifikat) after the check.

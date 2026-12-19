@@ -48,6 +48,7 @@ import { ActivateAccountsDialog } from '@/components/bookkeeping/ActivateAccount
 import { AddAccountDialog } from '@/components/bookkeeping/AddAccountDialog'
 import { splitCreateAccountPrefill } from '@/lib/bookkeeping/create-account-prefill'
 import DuplicateBookingDialog, { type DuplicateMatchTransaction } from '@/components/transactions/DuplicateBookingDialog'
+import { useVoucherDate, type CreatedVoucher } from '@/components/bookkeeping/use-voucher-run'
 import VoucherWarningsDialog from '@/components/bookkeeping/VoucherWarningsDialog'
 import NoDocRequiredChoice from '@/components/bookkeeping/NoDocRequiredChoice'
 import type { VoucherWarning } from '@/lib/bookkeeping/voucher-plausibility'
@@ -106,7 +107,6 @@ import { useCompany } from '@/contexts/CompanyContext'
 import type { UploadedFile } from '@/components/bookkeeping/DocumentUploadZone'
 import { CURRENCIES, type CreateJournalEntryLineInput, type FiscalPeriod, type JournalEntrySourceType, type Currency, type BookingTemplateLibrary, type BookingTemplateCategory } from '@/types'
 import type { BookedDuplicateCandidate } from '@/lib/transactions/booking-duplicate-detection'
-import { todayIsoStockholm } from '@/lib/dates/iso'
 import { isSaneDateString } from '@/lib/invariants/iso-date'
 import { NEEDS_DOC_SOURCE_TYPES } from '@/lib/worklist/types'
 import { ACCOUNT_NUMBER_RE } from '@/lib/invariants/account-number'
@@ -137,7 +137,8 @@ export interface FormLine {
 }
 
 interface Props {
-  onCreated?: () => void
+  /** Fired after a verifikat is posted or saved as draft, with what the next blank one takes over. */
+  onCreated?: (created: CreatedVoucher) => void
   /** Called with the new entry's id and what the booking door answered about it. */
   onEntryCreated?: (entryId: string, booked: BookedEntry) => void
   initialLines?: FormLine[]
@@ -158,6 +159,10 @@ interface Props {
   initialDescription?: string
   initialNotes?: string
   initialVoucherSeries?: string
+  /** Open on the date of the last verifikat in the series when that is where the person is (useVoucherDate). */
+  suggestDate?: boolean
+  /** The verifikat made just before this one (useVoucherRun): its date and picked series stay. */
+  previousVoucher?: CreatedVoucher | null
   sourceType?: JournalEntrySourceType
   sourceId?: string
   submitUrl?: string
@@ -282,7 +287,9 @@ export default function JournalEntryForm({
   initialDate,
   initialDescription,
   initialNotes,
-  initialVoucherSeries,
+  initialVoucherSeries: givenVoucherSeries,
+  suggestDate = false,
+  previousVoucher = null,
   sourceType,
   sourceId,
   submitUrl,
@@ -328,7 +335,6 @@ export default function JournalEntryForm({
   const { period: workingPeriod } = useFiscalScope()
   const { settings: companySettings } = useCompanySettings()
   const [selectedPeriod, setSelectedPeriod] = useState('')
-  const [entryDate, setEntryDate] = useState(initialDate ?? todayIsoStockholm())
   const [description, setDescription] = useState(initialDescription ?? '')
   const [notes, setNotes] = useState(initialNotes ?? '')
   const [showNotes, setShowNotes] = useState(false)
@@ -350,6 +356,7 @@ export default function JournalEntryForm({
     initialLines ?? [{ ...BLANK_LINE }, { ...BLANK_LINE }]
   )
   const [purchaseVatCode] = useState(initialPurchaseVatCode)
+  const initialVoucherSeries = givenVoucherSeries ?? previousVoucher?.chosenSeries ?? undefined
   const [voucherSeries, setVoucherSeries] = useState(initialVoucherSeries ?? 'A')
   // Embedded forms show the picker only on request (bank transaction dialog).
   const showSeries = !embedded || !!seriesPicker
@@ -359,9 +366,10 @@ export default function JournalEntryForm({
   // then the submit omits voucher_series so the route resolves it itself: an
   // unresolved 'A' must never override the bank account's own series.
   const [seriesResolved, setSeriesResolved] = useState(!embedded)
-  // Whether the person chose the series in the picker: the receipts series
-  // below never moves their pick.
-  const [seriesPicked, setSeriesPicked] = useState(false)
+  // The series the person chose in the picker, null until they do: the
+  // receipts series below never moves their pick, and the next verifikat keeps
+  // it (never one a mall set after it).
+  const [pickedSeries, setPickedSeries] = useState<string | null>(null)
   // The source_type the entry will be committed with. Seeded from the prop
   // (undefined -> 'manual' for the standalone form). Applying a booking template
   // whose category maps to a dedicated source type (e.g. VAT -> vat_settlement)
@@ -399,6 +407,7 @@ export default function JournalEntryForm({
   const warningsForceRef = useRef<{ force: true; expected_duplicate_journal_entry_id: string } | null>(null)
   const [showReview, setShowReview] = useState(false)
   const [isSavingDraft, setIsSavingDraft] = useState(false)
+  const chosenSeries = pickedSeries ?? previousVoucher?.chosenSeries ?? null
   const saveAsDraftRef = useRef(false)
   const [showNoDocWarning, setShowNoDocWarning] = useState(false)
   // "Inget underlag krävs" in the no-underlag step: off until the person
@@ -446,7 +455,7 @@ export default function JournalEntryForm({
         ...pickedInboxDocs.map((d) => d.document_id),
       ]
   const receiptUnderlagKey =
-    receiptSeriesSet && showSeries && !editEntryId && !seriesPicked
+    receiptSeriesSet && showSeries && !editEntryId && pickedSeries === null && !previousVoucher?.chosenSeries
       ? heldUnderlagIds.sort().slice(0, 20).join(',')
       : null
   // The bank row being booked: its pinned document and matched inbox items
@@ -484,7 +493,7 @@ export default function JournalEntryForm({
   // rates so the mall re-computes when applied to a fresh amount later.
   const [showSaveTemplate, setShowSaveTemplate] = useState(false)
   // Month (YYYY-MM) of the voucher booked before this one, read when the form
-  // opens: it closes after each booking, so the form cannot hold it itself.
+  // opens: every verifikat gets a new form, so the form cannot hold it itself.
   const [previousMonth, setPreviousMonth] = useState(() => lastPostedMonth(company?.id))
   // Per-account saldo as of entryDate, keyed by account_number.
   // undefined = not fetched, null = fetch in flight, 'unknown' = no balance
@@ -526,7 +535,17 @@ export default function JournalEntryForm({
   // so leaving one untouched asks nothing and offers nothing to clear.
   const contentKey = formContentKey(description, notes, lines)
   const [openedWith, setOpenedWith] = useState(contentKey)
-  const hasContent = contentKey !== openedWith || uploadedFiles.length > 0 || pickedInboxDocs.length > 0
+  const contentTyped = contentKey !== openedWith
+  const hasContent = contentTyped || uploadedFiles.length > 0 || pickedInboxDocs.length > 0
+  const { entryDate, chooseDate, holdDate, sameAs: dateSameAs } = useVoucherDate({
+    initialDate,
+    suggest: suggestDate && !initialDate && !editEntryId,
+    previous: previousVoucher,
+    series: voucherSeries,
+    pickedSeries,
+    started: contentTyped,
+    held: showReview || isSubmitting || isSavingDraft,
+  })
   useUnsavedChanges(hasContent)
   useEffect(() => {
     onHasContentChange?.(hasContent)
@@ -1312,8 +1331,6 @@ export default function JournalEntryForm({
   // tracking. Posted entries are immutable, so that mistag is storno-only.
   const handleClearAll = () => {
     setOpenedWith(BLANK_FORM_CONTENT)
-    // A new entry: its underlag moves the series default again.
-    setSeriesPicked(false)
     setDescription('')
     setNotes('')
     setUploadedFiles([])
@@ -1327,11 +1344,14 @@ export default function JournalEntryForm({
     setNoDocReason('')
     if (!embedded && !editEntryId) {
       const base = sourceType ?? 'manual'
-      if (base !== effectiveSourceType) {
-        setEffectiveSourceType(base)
-        effectiveSourceTypeRef.current = base
-        applySeriesForSourceType(base)
-      }
+      setEffectiveSourceType(base)
+      effectiveSourceTypeRef.current = base
+      // Back to the series the form opened on, the pick and the letter shown
+      // together: a letter left showing would post in a series the next
+      // verifikat does not keep. Its underlag moves the default again.
+      setPickedSeries(null)
+      if (initialVoucherSeries) setVoucherSeries(initialVoucherSeries)
+      else applySeriesForSourceType(base)
     }
   }
 
@@ -1606,9 +1626,9 @@ export default function JournalEntryForm({
   // 7 § requires the verifikation to reference its underlag and BFL 7 kap
   // requires that underlag to be archived with it, but the entry is already
   // committed when this runs: a failed link cannot be rolled back, only
-  // reported. Files that did not attach are KEPT in the upload zone (clearing
-  // them would erase the user's only pointer to the underlag they believed
-  // was filed); the ones that attached are dropped.
+  // reported. Files that did not attach are kept in the upload zone while the
+  // form is there; a host that closes or shows a new form drops them, so the
+  // toast names the files and links the verifikat they belong to.
   const linkUploadedDocuments = async (
     journalEntryId: string | undefined,
   ): Promise<DocumentLinkFailure[]> => {
@@ -1691,7 +1711,7 @@ export default function JournalEntryForm({
       setShowReview(false)
       setOpenedWith(BLANK_FORM_CONTENT)
       // A new entry: its underlag moves the series default again.
-      setSeriesPicked(false)
+      setPickedSeries(null)
       setDescription('')
       setNotes('')
       setLines([{ ...BLANK_LINE }, { ...BLANK_LINE }])
@@ -1701,7 +1721,7 @@ export default function JournalEntryForm({
       setForeignAmount('')
       setNoDocRequired(false)
       setNoDocReason('')
-      onCreated?.()
+      onCreated?.({ entryDate, voucher: booked.voucher_number ? voucher : null, chosenSeries })
       if (journalEntryId) {
         onEntryCreated?.(journalEntryId, booked)
       }
@@ -1815,7 +1835,7 @@ export default function JournalEntryForm({
       }
       setOpenedWith(BLANK_FORM_CONTENT)
       // A new entry: its underlag moves the series default again.
-      setSeriesPicked(false)
+      setPickedSeries(null)
       setDescription('')
       setNotes('')
       setLines([{ ...BLANK_LINE }, { ...BLANK_LINE }])
@@ -1825,7 +1845,7 @@ export default function JournalEntryForm({
       setForeignAmount('')
       setNoDocRequired(false)
       setNoDocReason('')
-      onCreated?.()
+      onCreated?.({ entryDate, voucher: null, chosenSeries })
       if (journalEntryId) {
         onEntryCreated?.(journalEntryId, booked)
       }
@@ -1984,12 +2004,13 @@ export default function JournalEntryForm({
         <div className={cn('grid gap-3 grid-cols-1', headerColumns(showHeaderDate, showSeries))}>
           {showHeaderDate && (
             // The date's figure: the underlag beside the form marks where its date stands.
-            <div data-booking-figure="date">
+            <div data-booking-figure="date" onInput={holdDate}>
               <Label className="text-xs text-muted-foreground">{t('date')}</Label>
               <Input
                 type="date"
                 value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
+                onChange={(e) => chooseDate(e.target.value)}
+                autoFocus={previousVoucher !== null}
                 className="mt-1 h-8"
               />
             </div>
@@ -2015,7 +2036,7 @@ export default function JournalEntryForm({
                 onValueChange={(v) => {
                   setVoucherSeries(v)
                   setSeriesResolved(true)
-                  setSeriesPicked(true)
+                  setPickedSeries(v)
                 }}
               >
                 <SelectTrigger className="mt-1 h-8">
@@ -2052,6 +2073,12 @@ export default function JournalEntryForm({
                   {voucherSeries}{nextVoucherNumber}
                 </span>
               )}
+            </span>
+          )}
+          {dateSameAs && (
+            // Why the date is not today's, and the number just booked.
+            <span className="text-muted-foreground" data-ph-mask="">
+              {t('date_same_as', { voucher: dateSameAs })}
             </span>
           )}
           <div className="flex items-center gap-2">
@@ -2186,7 +2213,7 @@ export default function JournalEntryForm({
             {preFyClampTarget ? (
               <Button
                 variant="outline"
-                onClick={() => setEntryDate(preFyClampTarget.period_start)}
+                onClick={() => chooseDate(preFyClampTarget.period_start)}
                 className="shrink-0"
               >
                 <CalendarIcon className="h-3.5 w-3.5" />

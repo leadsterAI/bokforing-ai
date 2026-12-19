@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { NavLink } from './NavLink'
 import { Button } from '@/components/ui/button'
 import { ArrowUpTrayIcon, ChevronRightIcon, Cog6ToothIcon, PlusIcon, StarIcon } from '@/components/icons'
@@ -18,6 +18,18 @@ export interface AreaRow {
   count: number | null
   /** "Beta" or "Ny" at the row's end. */
   tag?: string
+  /** Rows under this one, indented: the decision inbox's groups under Inkorg while it is open. */
+  children?: AreaSubRow[]
+}
+
+/** A row under a menu row: a view of that row's page, with its count; no icon, no star. */
+export interface AreaSubRow {
+  href: string
+  label: string
+  count: number | null
+  active: boolean
+  /** In the muted ink: nothing there waits for the person (På väg). */
+  quiet?: boolean
 }
 
 export interface AreaRowGroup {
@@ -131,7 +143,7 @@ export function AreaSidebar({
     const content = (
       <>
         {item.icon}
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
         {item.tag ? (
           <span className={cn('rounded-sm bg-secondary/80 px-1.5 text-xs font-medium leading-4 text-muted-foreground', star && FAVORITE_YIELD_CLASS)}>
             {item.tag}
@@ -146,7 +158,7 @@ export function AreaSidebar({
         )}
       </>
     )
-    return (
+    const parent = (
       <li key={item.href} className={star ? 'group/fav relative' : undefined}>
         {item.enabled ? (
           <NavLink
@@ -175,6 +187,31 @@ export function AreaSidebar({
           </Button>
         )}
       </li>
+    )
+    if (!item.children?.length) return parent
+    // The rows under it are items of the same list, after it: the star and the focus stay the row's own.
+    return (
+      <Fragment key={item.href}>
+        {parent}
+        {item.children.map((child) => (
+          <li key={child.href}>
+            <NavLink
+              href={child.href}
+              aria-current={child.active ? 'page' : undefined}
+              // Indented to the parent's label: its 8px padding, 16px icon and 10px gap.
+              className={cn(navRowClass(child.active, { quiet: child.quiet }), 'h-7 pl-[34px]')}
+            >
+              {/* Clamped, never cut with a CSS "…" (Safari pops its own box over a cut text). */}
+              <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">{child.label}</span>
+              {child.count !== null && (
+                <span data-ph-mask className="text-[12px] tabular-nums text-muted-foreground">
+                  {child.count > 999 ? '999+' : child.count}
+                </span>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </Fragment>
     )
   }
 

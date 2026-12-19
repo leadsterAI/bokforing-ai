@@ -452,6 +452,7 @@ export function AGIPanel(props: AGIPanelProps) {
       }
       return signed
     } catch {
+      // not confirmed: the receipt is asked for again on the next check
       return false
     }
   }, [arbetsgivare, period, onRefreshSubmission, onChange, t])

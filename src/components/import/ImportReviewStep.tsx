@@ -42,6 +42,7 @@ import type { ImportPreview, AccountMapping } from '@/lib/import/types'
 import type { TheaterModel } from '@/lib/import/theater-model'
 import { voucherSeriesLabel } from '@/lib/bookkeeping/voucher-series-resolver'
 import { stockholmYearMonth } from '@/lib/dates/iso'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const SERIES_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -338,12 +339,15 @@ export default function ImportReviewStep({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
+          {/* Three across from 34rem of the step's own width, not the window's: beside both menus a 768
+              window gave each card 107 px and the org number ran into the next card. */}
+          <div className="@container">
+          <div className="grid gap-4 @[34rem]:grid-cols-3">
             <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
               <DocumentTextIcon className="h-8 w-8 text-muted-foreground" />
               <div>
                 <p className="font-medium">{preview.companyName || tStep('unknown_company')}</p>
-                <p className="text-sm text-muted-foreground">{preview.orgNumber || tStep('no_org_number')}</p>
+                <p className="text-sm text-muted-foreground">{formatOrgNumberDisplay(preview.orgNumber) || tStep('no_org_number')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
@@ -370,6 +374,7 @@ export default function ImportReviewStep({
                 </p>
               </div>
             </div>
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -591,8 +596,8 @@ export default function ImportReviewStep({
         <div className="space-y-2">
           <AttnLine>
             {tNotice('sie_org_mismatch', {
-              fileOrg: preview.orgNumber ?? '?',
-              companyOrg: preview.companyOrgNumber ?? '?',
+              fileOrg: formatOrgNumberDisplay(preview.orgNumber) || '?',
+              companyOrg: formatOrgNumberDisplay(preview.companyOrgNumber) || '?',
             })}
           </AttnLine>
           <div className="flex items-start gap-2">

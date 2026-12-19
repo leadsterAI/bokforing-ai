@@ -14,6 +14,7 @@ import { ArrowRightIcon } from '@/components/icons'
 import type { ImportPreview, ParseIssue } from '@/lib/import/types'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { OpeningBalanceDifferencesTable } from '@/components/import/OpeningBalanceDifferencesTable'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 interface SIEPreviewStepProps {
   preview: ImportPreview
@@ -156,7 +157,7 @@ export default function SIEPreviewStep({
           {preview.companyName || t('sie_preview_not_set')}
         </DefRow>
         <DefRow label={t('sie_preview_org_number')} labelWidth={180}>
-          {preview.orgNumber || t('sie_preview_not_set')}
+          {formatOrgNumberDisplay(preview.orgNumber) || t('sie_preview_not_set')}
         </DefRow>
         <DefRow label={t('sie_preview_fiscal_year')} labelWidth={180}>
           {t('sie_preview_range', {
@@ -227,8 +228,8 @@ export default function SIEPreviewStep({
       {preview.orgNumberMismatch === true && (
         <AttnLine>
           {tNotice('sie_org_mismatch', {
-            fileOrg: preview.orgNumber ?? '?',
-            companyOrg: preview.companyOrgNumber ?? '?',
+            fileOrg: formatOrgNumberDisplay(preview.orgNumber) || '?',
+            companyOrg: formatOrgNumberDisplay(preview.companyOrgNumber) || '?',
           })}
         </AttnLine>
       )}

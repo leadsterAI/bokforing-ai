@@ -25,6 +25,7 @@ import { skippedVouchersAdjusted } from '@/lib/import/skipped-vouchers'
 import { ImportNotices } from '@/components/import/ImportNotices'
 import { MigrationRestartOffer } from '@/components/import/MigrationRestartOffer'
 import type { TheaterModel } from '@/lib/import/theater-model'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /** The lead of a skipped-voucher line: its count and kind, set apart. */
 const strong = (chunks: ReactNode) => <span className="font-medium">{chunks}</span>
@@ -55,7 +56,10 @@ export default function ImportResultStep({
   const tStep = useTranslations('import.sie_result')
   const { dialogProps, confirm } = useDestructiveConfirm()
   const { isSandbox } = useCompany()
-  const hasBanking = ENABLED_EXTENSION_IDS.has('enable-banking')
+  // A live bank connection to offer: the extension, and the installation's bank provider (lib/launch).
+  // Where the connection is not here, the file upload is the way onward, as in the sandbox.
+  const launch = useLaunchAvailability()
+  const hasBanking = ENABLED_EXTENSION_IDS.has('enable-banking') && launch?.bank !== false
   // The reveal only tells a story that is true: it needs the theater model,
   // the preview, and actual imported entries (an opening-balances-only run
   // must not claim "history in place" over an untouched constellation).

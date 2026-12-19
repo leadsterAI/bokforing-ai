@@ -21,6 +21,7 @@ import { ArrowLeftIcon, ArrowRightIcon, ExclamationTriangleIcon } from '@/compon
 import { formatCurrency, cn, formatRowAmount } from '@/lib/utils'
 import { roundOre } from '@/lib/money'
 import type { SkattekontoFileParseResult } from '@/lib/import/skattekonto-file/types'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 interface SkattekontoFilePreviewStepProps {
   parseResult: SkattekontoFileParseResult
@@ -112,7 +113,7 @@ export default function SkattekontoFilePreviewStep({
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
               {t('skattekonto_org_mismatch_body', {
-                orgNumber: parseResult.org_number ?? '?',
+                orgNumber: formatOrgNumberDisplay(parseResult.org_number) || '?',
                 companyName: parseResult.company_name ?? '?',
               })}
             </p>

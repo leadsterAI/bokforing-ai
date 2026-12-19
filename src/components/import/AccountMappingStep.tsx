@@ -60,6 +60,7 @@ import {
 } from '@/components/ui/info-tooltip'
 import { cn } from '@/lib/utils'
 import { isNotVatRegistered, type VatRegistration } from '@/lib/bookkeeping/vat-registration'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 interface AccountMappingStepProps {
   mappings: AccountMapping[]
@@ -534,7 +535,8 @@ export default function AccountMappingStep({
                 column of a 1440px window, where the sidebar turns wide
                 (#2125: 1216px overflowed, with 144px spent on a four-digit
                 source account). The arrow column is as wide as its icon, and
-                the source name is the column that gives way: it truncates and
+                the source name is the column that gives way: it wraps whole
+                (never a CSS "…", which Safari answers with its own box) and
                 keeps the whole name in its tooltip. In a narrower column (a
                 window under 1334px) the wrapper scrolls and the confirm
                 column stays sticky (#1668).
@@ -808,12 +810,14 @@ export default function AccountMappingStep({
         </CardContent>
       </Card>
 
-      {/* Actions */}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+      {/* Actions: in a row from 35rem of the step's own width, not the window's (beside both menus a
+          768 window ran "2 momskoder återstår att bekräfta" past the edge). */}
+      <div className="@container">
+      <div className="flex flex-col-reverse gap-3 @[35rem]:flex-row @[35rem]:justify-between">
         <Button variant="outline" onClick={onBack}>
           {tCommon('back')}
         </Button>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 @[35rem]:flex-row @[35rem]:items-center">
           {stats.vatConfirmable > 0 && stats.unmapped === 0 && (
             <Button
               variant="outline"
@@ -832,6 +836,7 @@ export default function AccountMappingStep({
             <ArrowRightIcon className="h-4 w-4" />
           </Button>
         </div>
+      </div>
       </div>
     </div>
   )
@@ -1030,7 +1035,7 @@ function TruncatedSourceName({ sourceName }: { sourceName: string }) {
           className="flex min-h-10 w-full min-w-0 items-center rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onClick={() => setOpen(true)}
         >
-          <span className="block min-w-0 truncate">{sourceName}</span>
+          <span lang="sv" className={cn('block min-w-0', WRAP_WHOLE_CLASS)}>{sourceName}</span>
         </button>
       </TooltipTrigger>
       <TooltipContent

@@ -184,6 +184,8 @@ export function ConnectionsSettingsContent() {
   // Services this installation cannot run yet (lib/launch): their rows say
   // when they come, and open the page that says it in full.
   const launch = useLaunchAvailability()
+  const skatteverketClosed = launch?.skatteverket === false
+  const spendClosed = launch?.spend === false
   const locale = useLocale()
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
@@ -287,7 +289,9 @@ export function ConnectionsSettingsContent() {
     // Skatteverket sessions are per user (each user signs their own BankID
     // consent). The readout asks /status, the panel's own source, so a
     // stored but expired session reads as such instead of as Ansluten.
-    const skvState: Promise<Status['skv']> = hasSkatteverket
+    // Where the installation has no Skatteverket connection (lib/launch) the
+    // row says so itself; the status could only answer 503.
+    const skvState: Promise<Status['skv']> = hasSkatteverket && !skatteverketClosed
       ? fetch('/api/extensions/ext/skatteverket/status').then(async (res) =>
           res.ok ? skvConnectionState((await res.json()) as SkvStatusLike) : 'unknown',
         )
@@ -432,14 +436,15 @@ export function ConnectionsSettingsContent() {
     return () => {
       cancelled = true
     }
-  }, [companyId])
+  }, [companyId, skatteverketClosed])
 
   // Kortköp is offered once Accounted Connect lists a spend provider for this
   // company (the switch-on lives there, with the provider's credentials); a
   // company that already has a connection keeps the row whatever Connect says.
   const [spendOffered, setSpendOffered] = useState(false)
   useEffect(() => {
-    if (!companyId) return
+    // Without the connector (lib/launch) no provider can be listed: nothing to ask.
+    if (!companyId || spendClosed) return
     let cancelled = false
     fetch('/api/spend/providers')
       .then(async (res) => {
@@ -452,7 +457,7 @@ export function ConnectionsSettingsContent() {
     return () => {
       cancelled = true
     }
-  }, [companyId])
+  }, [companyId, spendClosed])
 
   // Betaltjänster is offered once Accounted Connect lists a payment provider
   // for this company; a company that already has a connection keeps the row

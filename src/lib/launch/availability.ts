@@ -43,6 +43,8 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     zettle: !!(env.ZETTLE_CLIENT_ID && env.ZETTLE_CLIENT_SECRET && env.ZETTLE_CREDENTIALS_ENCRYPTION_KEY),
     // The same test the POS service answers with (isPosConnectConfigured).
     pos: getConnectorConfig() !== null,
+    // The same test the spend service answers with (isSpendConnectConfigured).
+    spend: getConnectorConfig() !== null,
     // The same tests the backup's providers answer with (CloudStorageProvider.isConfigured).
     cloudBackup: isGoogleOAuthConfigured() || isDropboxOAuthConfigured(),
   }

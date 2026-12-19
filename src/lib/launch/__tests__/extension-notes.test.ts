@@ -16,6 +16,7 @@ const closed: LaunchAvailability = {
   stripe: false,
   zettle: false,
   pos: false,
+  spend: false,
   cloudBackup: false,
 }
 

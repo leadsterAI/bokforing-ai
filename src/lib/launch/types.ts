@@ -62,6 +62,12 @@ export interface LaunchAvailability {
    */
   pos: boolean
   /**
+   * Kortköp (spend platforms): the same connector service
+   * (lib/spend/connect-client.ts isSpendConnectConfigured); without it
+   * GET /api/spend/providers answers 503 SPEND_CONNECT_UNCONFIGURED.
+   */
+  spend: boolean
+  /**
    * Cloud backup to Google Drive or Dropbox: an OAuth app for either
    * (extensions/general/cloud-backup/lib/google-oauth.ts, dropbox-oauth.ts).
    */

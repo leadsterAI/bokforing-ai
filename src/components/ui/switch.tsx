@@ -11,8 +11,10 @@ const Switch = React.forwardRef<
   <SwitchPrimitives.Root
     className={cn(
       // Stil v3: the track is the one pill left in the app besides dots and
-      // avatars; off is the ink wash, on is the ink.
-      "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-primary/88 data-[state=unchecked]:bg-foreground/20",
+      // avatars; off is the ink wash, on is the ink. On a touch screen the
+      // 36x20 track takes a 40 px tap (an ::after 10 px above and below, 2 px
+      // at the sides) that takes no room.
+      "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-2.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-primary/88 data-[state=unchecked]:bg-foreground/20",
       className
     )}
     {...props}

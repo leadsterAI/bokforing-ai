@@ -44,6 +44,7 @@ import {
 } from '@/lib/support/attachments'
 import { shrinkImageForUpload } from '@/lib/documents/shrink-image'
 import { isShrinkableImage } from '@/lib/documents/upload-size'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import {
   currentTicketId,
   displayStatus,
@@ -648,6 +649,7 @@ export function SupportLink({
         type="button"
         className={cn(
           'inline-flex items-center gap-1 text-primary hover:text-primary/80 underline-offset-4 hover:underline transition-colors text-sm cursor-pointer',
+          TAP_AREA_CLASS,
           className
         )}
       >

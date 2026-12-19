@@ -487,7 +487,8 @@ export function SettingsSeg<T extends string>({
   disabled,
 }: SettingsSegProps<T>) {
   return (
-    <div role="group" aria-label={ariaLabel} className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5">
+    // 44 px on a touch screen, so each choice is a 40 px tap.
+    <div role="group" aria-label={ariaLabel} className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5 pointer-coarse:h-11">
       {options.map((o) => (
         <button
           key={o.value}

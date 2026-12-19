@@ -27,6 +27,7 @@ import { getBranding } from '@/lib/branding/service'
 import { getErrorMessage as getUserErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { CompanyMigrationResetDialog } from '@/components/settings/CompanyMigrationResetDialog'
 import { CompanyMigrationArchiveRow } from '@/components/settings/CompanyMigrationArchiveRow'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import {
   afterCompanyDeleteHref,
   type CompanyDeleteDoor,
@@ -119,7 +120,7 @@ export function CompanyDangerZone({ deleteDoor, onDeleteDoorChange }: CompanyDan
             <button
               type="button"
               onClick={() => setShowResetDialog(true)}
-              className="text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80"
+              className={`text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80 ${TAP_AREA_CLASS}`}
             >
               {t('reset_row_action')}
             </button>
@@ -138,7 +139,7 @@ export function CompanyDangerZone({ deleteDoor, onDeleteDoorChange }: CompanyDan
             <button
               type="button"
               onClick={() => onDeleteDoorChange('danger_zone')}
-              className="text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80"
+              className={`text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80 ${TAP_AREA_CLASS}`}
             >
               {t('danger_delete_row_action')}
             </button>

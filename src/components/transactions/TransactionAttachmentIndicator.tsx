@@ -29,6 +29,9 @@ interface Props {
   /** Opens the attach dialog from the negative state. Omit for viewers:
    *  the badge then renders non-interactive. */
   onAttach?: () => void
+  /** Icon only for an attached underlag (a phone's line under the description):
+   *  the aria-label and title still say it. */
+  compact?: boolean
   className?: string
   /** Show the word "Underlag" only where the @container table is 64rem wide (AttachedLabel). */
   wordFromWideTable?: boolean
@@ -71,6 +74,7 @@ export function TransactionAttachmentIndicator({
   missing,
   earlierSystem,
   onAttach,
+  compact,
   className,
   wordFromWideTable = false,
 }: Props) {
@@ -127,7 +131,7 @@ export function TransactionAttachmentIndicator({
           ) : (
             <PaperClipIcon className="h-3 w-3" />
           )}
-          <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>
+          {!compact && <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>}
         </Badge>
       </button>
     )
@@ -144,7 +148,7 @@ export function TransactionAttachmentIndicator({
       >
         <Badge variant="secondary" className={badgeClass}>
           <PaperClipIcon className="h-3 w-3" />
-          <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>
+          {!compact && <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>}
         </Badge>
       </Link>
     )

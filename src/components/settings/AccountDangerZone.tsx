@@ -32,6 +32,7 @@ import {
 } from '@/components/settings/SettingsRows'
 import { ACCOUNT_DELETION_HASH } from '@/lib/company/no-company-routes'
 import { displayEmail, sameEmail } from '@/lib/email/display'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 export function AccountDangerZone() {
   const t = useTranslations('settings_account_danger')
@@ -240,7 +241,7 @@ export function AccountDangerZone() {
               onClick={() => setShowDialog(true)}
               disabled={!canDelete}
               aria-describedby={canDelete ? undefined : errorId}
-              className="text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`text-sm font-medium text-destructive underline underline-offset-2 transition-colors duration-150 hover:text-destructive/80 disabled:cursor-not-allowed disabled:opacity-50 ${TAP_AREA_CLASS}`}
             >
               {t('delete_button')}
             </button>

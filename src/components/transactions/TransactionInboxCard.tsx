@@ -477,10 +477,11 @@ export default function TransactionInboxCard({
         </td>
         {/* Datum, Kategori and Konto hide on a phone (below sm), where the
             row is the description, the amount and Bokför; the drawer shows
-            all three. Datum also waits for a 42rem table: beside both menus
-            at 768 px (a 370 px table) it pushed the row past its edge, and at
-            985 px it left the bank's text 91 px, five lines broken mid-word;
-            there the date goes under the bank's text instead. */}
+            all three, and the date is also a line under the description.
+            Datum also waits for a 42rem table: beside both menus at 768 px (a
+            370 px table) it pushed the row past its edge, and at 985 px it
+            left the bank's text 91 px, five lines broken mid-word; there the
+            date goes under the bank's text instead. */}
         {show('date') && (
           <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground @2xl:sm:table-cell')}>
             {formatDate(transaction.date)}
@@ -502,7 +503,11 @@ export default function TransactionInboxCard({
                 {giroText.short(giroCounterparty)}
               </span>
             )}
-            <TransactionAttachmentIndicator documentId={attachedDocumentId} wordFromWideTable />
+            {/* On a phone the marker is on the line below, with the date: beside the
+                title it left only a few letters of the description. */}
+            <span className="hidden sm:contents">
+              <TransactionAttachmentIndicator documentId={attachedDocumentId} wordFromWideTable />
+            </span>
             {/* The markers below are desktop-only (hidden md:*): on mobile
                 they overflowed the cell into Belopp; their info stays
                 reachable in the drawer (TransactionHistoryList gates its
@@ -552,12 +557,18 @@ export default function TransactionInboxCard({
             )}
           </span>
           {/* The date under the text where its column waits for a wider table
-              (not on a phone, whose row leaves it to the drawer). */}
+              (beside both menus; a phone has its own line below). */}
           {show('date') && (
             <span className="hidden date-figures text-xs text-muted-foreground sm:@max-2xl:block">
               {formatDate(transaction.date)}
             </span>
           )}
+          {/* A phone has no Datum column: the date and the underlag marker are a line
+              under the description, as on the rows under Alla. */}
+          <span className="row-collapsible flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground sm:hidden">
+            {show('date') && <span className="date-figures">{formatDate(transaction.date)}</span>}
+            <TransactionAttachmentIndicator documentId={attachedDocumentId} compact />
+          </span>
         </td>
         {columns.has('category') && (
           <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')} onClick={(e) => e.stopPropagation()}>

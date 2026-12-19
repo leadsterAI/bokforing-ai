@@ -196,7 +196,7 @@ describe('searchTemplates', () => {
     const results = searchTemplates('pension', 'enskild_firma')
     // Should include EF-specific and 'all', but not AB-only
     for (const t of results) {
-      expect(t.entity_applicability).not.toBe('aktiebolag')
+      expect(templateAppliesToForm(t, 'enskild_firma')).toBe(true)
     }
   })
 
@@ -314,7 +314,7 @@ describe('findMatchingTemplates', () => {
     const matches = findMatchingTemplates(tx, 'enskild_firma')
     // Personnel salary is AB-only, should not appear
     for (const m of matches) {
-      expect(m.template.entity_applicability).not.toBe('aktiebolag')
+      expect(templateAppliesToForm(m.template, 'enskild_firma')).toBe(true)
     }
   })
 
@@ -848,7 +848,7 @@ describe('getCommonTemplates', () => {
   it('filters by entity type', () => {
     const efCommon = getCommonTemplates('enskild_firma')
     for (const t of efCommon) {
-      expect(t.entity_applicability).not.toBe('aktiebolag')
+      expect(templateAppliesToForm(t, 'enskild_firma')).toBe(true)
     }
   })
 
@@ -954,7 +954,7 @@ describe('new and split templates', () => {
     expect(t).toBeDefined()
     expect(t!.debit_account).toBe('1930')
     expect(t!.credit_account).toBe('2393')
-    expect(t!.entity_applicability).toBe('aktiebolag')
+    expect(t!.entity_applicability).toEqual(['aktiebolag'])
     expect(t!.common).toBe(true)
   })
 
@@ -963,7 +963,7 @@ describe('new and split templates', () => {
     expect(t).toBeDefined()
     expect(t!.debit_account).toBe('1685')
     expect(t!.credit_account).toBe('1930')
-    expect(t!.entity_applicability).toBe('aktiebolag')
+    expect(t!.entity_applicability).toEqual(['aktiebolag'])
     expect(t!.common).toBe(false)
   })
 

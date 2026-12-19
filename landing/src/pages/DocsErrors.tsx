@@ -1626,6 +1626,7 @@ const ERROR_DATA: string[] = [
   "PERIOD_HAS_UNFINISHED_SIE_IMPORT|409||Räkenskapsåret har en SIE-import som inte är klar. Slutför eller ångra importen först och försök sedan igen.",
   "PERIOD_LOCKED|400||Bokföringen är låst för denna period.",
   "PERIOD_LOCK_ALREADY_LOCKED|409||Perioden är redan låst.",
+  "PERIOD_LOCK_CHECK_FAILED|503|r|Obokförda banktransaktioner i perioden kunde inte kontrolleras, så ingen låsning har föreslagits. Försök igen.",
   "PERIOD_LOCK_HAS_DRAFTS|400||Perioden innehåller verifikationsutkast som måste bokföras eller raderas innan låsning.",
   "PERIOD_NOT_FOUND|404||Räkenskapsperioden kunde inte hittas.",
   "PERIOD_NOT_LOCKED|400||Perioden måste först låsas innan den kan stängas.",

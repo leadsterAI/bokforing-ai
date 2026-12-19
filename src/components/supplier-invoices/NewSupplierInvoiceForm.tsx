@@ -73,6 +73,12 @@ import {
   type SupplierInvoiceFormData,
   type SupplierInvoiceLineItem,
 } from '@/lib/supplier-invoices/form-payload'
+import {
+  asksNonEuPurchaseKind,
+  nonEuPurchaseKindMissing,
+  rememberedNonEuPurchaseKind,
+  type NonEuPurchaseKind,
+} from '@/lib/supplier-invoices/non-eu-purchase'
 import { plantedRowTouched, snapshotPlantedRow } from '@/lib/supplier-invoices/planted-rows'
 import { reverseChargeRateDefault, reverseChargeRateOf } from '@/lib/supplier-invoices/reverse-charge-rate'
 import {
@@ -412,6 +418,10 @@ export default function NewSupplierInvoiceForm({
   const supplierInputRef = useRef<HTMLInputElement | null>(null)
   const entryInputRef = useRef<HTMLInputElement | null>(null)
   const reverseChargeKindRef = useRef<HTMLButtonElement | null>(null)
+  // Goods or services from a supplier outside the EU (lib/supplier-invoices/non-eu-purchase.ts):
+  // the answer drives the reverse charge switch, so it lives beside the form, not in it.
+  const [nonEuKind, setNonEuKind] = useState<NonEuPurchaseKind | ''>('')
+  const nonEuKindRef = useRef<NonEuPurchaseKind | ''>('')
   const [entryResetKey, setEntryResetKey] = useState(0)
   const amountInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
   const [pendingAmountFocus, setPendingAmountFocus] = useState<number | null>(null)
@@ -726,11 +736,15 @@ export default function NewSupplierInvoiceForm({
   // for Swedish suppliers, where 0 % is a genuine exemption. Never blocks:
   // a non-EU goods purchase cleared at customs is legitimately 0 % without
   // reverse charge, and forcing the switch there would book a wrong verifikat.
-  const foreignZeroVatRows = findUnflaggedForeignZeroVatRows(
-    watchedItems ?? [],
-    watchedReverseCharge,
-    suppliers.find((s) => s.id === watchedSupplierId)?.supplier_type,
-  )
+  // Once the person has said goods from outside the EU, its 0 % rows are the answer, not a slip.
+  const foreignZeroVatRows =
+    nonEuKind === 'goods' && suppliers.find((s) => s.id === watchedSupplierId)?.supplier_type === 'non_eu_business'
+      ? []
+      : findUnflaggedForeignZeroVatRows(
+          watchedItems ?? [],
+          watchedReverseCharge,
+          suppliers.find((s) => s.id === watchedSupplierId)?.supplier_type,
+        )
 
   // The guidance on the invoice's moms (the red line when the rows carry
   // none, the caption under a moms row typed by hand) is about Swedish moms
@@ -894,6 +908,25 @@ export default function NewSupplierInvoiceForm({
         }
       })()
     }
+    // A supplier outside the EU is asked the same: services are reverse
+    // charged (ruta 22), goods take their moms at import (non-eu-purchase.ts).
+    // Its latest invoice gives the answer when there is one.
+    nonEuKindRef.current = ''
+    setNonEuKind('')
+    if (supplier.supplier_type === 'non_eu_business') {
+      ;(async () => {
+        try {
+          const res = await fetch(`/api/supplier-invoices?supplier_id=${encodeURIComponent(supplier.id)}`)
+          if (!res.ok) return
+          const json = await res.json()
+          if (cancelled || nonEuKindRef.current) return
+          const kind = rememberedNonEuPurchaseKind(Array.isArray(json?.data) ? json.data : [])
+          if (kind) chooseNonEuKind(kind)
+        } catch {
+          // Prefill is best-effort; the question stays open.
+        }
+      })()
+    }
 
     // No supplier default: fall back to the company's own booking history for
     // this counterparty (the same tiered matcher the booking flows use). Fills
@@ -1045,6 +1078,13 @@ export default function NewSupplierInvoiceForm({
     initialSupplierRef.current = null
     setValue('supplier_id', wanted)
   }, [suppliers, getValues, setValue])
+
+  // Services keep reverse charge on; goods turn it off, and their rows go to 0 % (the effect beside asksNonEuKind).
+  function chooseNonEuKind(kind: NonEuPurchaseKind) {
+    nonEuKindRef.current = kind
+    setNonEuKind(kind)
+    setValue('reverse_charge', kind === 'services', { shouldDirty: true })
+  }
 
   function handleAccountChange(index: number, accountNumber: string) {
     const previousAccount = getValues(`items.${index}.account_number`)
@@ -2088,6 +2128,7 @@ export default function NewSupplierInvoiceForm({
     onMissingField: focusMissingField,
     settleTransactionId: inboxItemId ? (settleWith?.transactionId ?? null) : null,
     euSupplier,
+    purchaseKindMissing: () => nonEuKindUnanswered,
     // The payable is not a form field: the one shown goes along, as with the debounced lookup.
     acknowledgesInReview: async (data) =>
       (await checkDuplicates({ ...data, total: figures.toPay }))?.reference?.needs_acknowledgement === true,
@@ -2140,6 +2181,29 @@ export default function NewSupplierInvoiceForm({
     isInvoiceTypeEnabled(companySettingsRow, 'self_billing_enabled') &&
     Boolean(selectedSupplier?.self_billing_agreement_ref)
   const selfBilled = selfBillingOffered && watchedSelfBilled
+  const asksNonEuKind = asksNonEuPurchaseKind({ supplierType: selectedSupplier?.supplier_type, vatRegistered, selfBilled })
+  const nonEuKindUnanswered = nonEuPurchaseKindMissing(asksNonEuKind, nonEuKind)
+  const nonEuGoods = asksNonEuKind && nonEuKind === 'goods'
+  // Goods from outside the EU carry no Swedish moms on the invoice: every row
+  // is 0 %, whatever a konto default or the 25 % row default put there. The
+  // moms comes from Tullverket's decision, booked on its own (ruta 50, 60).
+  const rowRatesKey = (watchedItems ?? []).map((item) => item.vat_rate ?? '').join('|')
+  useEffect(() => {
+    if (!nonEuGoods) return
+    const items = getValues('items') ?? []
+    items.forEach((item, index) => {
+      if (Number(item.vat_rate) !== 0) setValue(`items.${index}.vat_rate`, 0, { shouldDirty: true })
+    })
+  }, [nonEuGoods, rowRatesKey, getValues, setValue])
+  // The reverse charge switch, flipped by hand once the question is answered,
+  // answers it again: on is services, off is goods.
+  useEffect(() => {
+    if (!asksNonEuKind || !nonEuKindRef.current) return
+    const kind: NonEuPurchaseKind = watchedReverseCharge ? 'services' : 'goods'
+    if (kind === nonEuKindRef.current) return
+    nonEuKindRef.current = kind
+    setNonEuKind(kind)
+  }, [asksNonEuKind, watchedReverseCharge])
   // A supplier without an agreement (or an underlag-driven invoice) takes no
   // självfaktura: drop a choice made for another supplier.
   useEffect(() => {
@@ -2168,7 +2232,7 @@ export default function NewSupplierInvoiceForm({
         label: t('next_step_row_account', { row: rowMissingAccount + 1 }),
       }
     }
-    if (reverseChargeKindUnanswered) {
+    if (reverseChargeKindUnanswered || nonEuKindUnanswered) {
       return { field: 'reverse_charge_kind', label: t('next_step_reverse_charge_kind') }
     }
     return null
@@ -2198,6 +2262,31 @@ export default function NewSupplierInvoiceForm({
       />
     </div>
   )
+  // The same question for a supplier outside the EU; goods say where their moms comes from.
+  const nonEuKindRow = (
+    <div className="border-b-hairline py-3 text-[13px]">
+      <div className="flex items-center justify-between gap-4">
+        <span>
+          {t('reverse_charge_kind_label')}
+          <span className="block text-xs text-muted-foreground">
+            {t('non_eu_kind_help')}
+          </span>
+        </span>
+        <Select value={nonEuKind} onValueChange={(value) => chooseNonEuKind(value as NonEuPurchaseKind)}>
+          <SelectTrigger ref={reverseChargeKindRef} className="h-8 w-28 shrink-0" aria-label={t('reverse_charge_kind_label')}>
+            <SelectValue placeholder={t('reverse_charge_kind_placeholder')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="services">{t('reverse_charge_kind_services')}</SelectItem>
+            <SelectItem value="goods">{t('reverse_charge_kind_goods')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {nonEuGoods && (
+        <p className="mt-2 text-xs text-muted-foreground">{t('non_eu_goods_note')}</p>
+      )}
+    </div>
+  )
   const forvalChips: string[] = [
     willBookAtRegistration
       ? t('forval_books_at_registration')
@@ -2209,8 +2298,12 @@ export default function NewSupplierInvoiceForm({
     forvalChips.push(
       asksReverseChargeKind && watchedReverseChargeKind
         ? t(watchedReverseChargeKind === 'eu_goods' ? 'reverse_charge_chip_goods' : 'reverse_charge_chip_services')
-        : t('reverse_charge_label'),
+        : asksNonEuKind && nonEuKind === 'services'
+          ? t('reverse_charge_chip_services')
+          : t('reverse_charge_label'),
     )
+  } else if (nonEuGoods) {
+    forvalChips.push(t('non_eu_goods_chip'))
   }
   if ((watchedCurrency || 'SEK') !== 'SEK') {
     forvalChips.push(
@@ -3086,7 +3179,7 @@ export default function NewSupplierInvoiceForm({
                     {vatColsVisible && (
                       <>
                         <td className="py-2 pr-2 italic tabular-nums text-muted-foreground">
-                          25 %
+                          {nonEuGoods ? '0 %' : '25 %'}
                         </td>
                         <td className="py-2 pr-2 text-right italic text-muted-foreground">-</td>
                       </>
@@ -3118,6 +3211,9 @@ export default function NewSupplierInvoiceForm({
             {asksReverseChargeKind && !forvalOpen && (
               <div className="mt-4 border-t-hairline">{reverseChargeKindRow}</div>
             )}
+            {asksNonEuKind && !forvalOpen && (
+              <div className="mt-4 border-t-hairline">{nonEuKindRow}</div>
+            )}
             {forvalOpen && (
               <div className="mt-4 border-t-hairline">
                 <div className="flex items-center justify-between gap-4 border-b-hairline py-3 text-[13px]">
@@ -3141,6 +3237,7 @@ export default function NewSupplierInvoiceForm({
                   />
                 </div>
                 {asksReverseChargeKind && reverseChargeKindRow}
+                {asksNonEuKind && nonEuKindRow}
                 <div className="flex items-center justify-between gap-4 border-b-hairline py-3 text-[13px]">
                   <label htmlFor="si-currency">{t('currency_label')}</label>
                   <Controller

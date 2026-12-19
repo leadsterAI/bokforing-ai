@@ -141,10 +141,10 @@ const ACCOUNT_DESCRIPTIONS: Record<string, AccountDescription> = {
     explanation: 'Moms du betalat på inköp som du har rätt att dra av. Minskar din momsskuld.',
   },
   '2645': {
-    name: 'Beräknad ingående moms på EU-förvärv',
+    name: 'Beräknad ingående moms på förvärv från utlandet',
     classLabel: 'Eget kapital och skulder',
     type: 'liability',
-    explanation: 'Ingående moms du beräknar själv vid inköp från andra EU-länder (omvänd skattskyldighet).',
+    explanation: 'Ingående moms du beräknar själv vid köp från utlandet: omvänd skattskyldighet och importmoms på varor.',
   },
   '2893': {
     name: 'Lån från aktieägare',
@@ -296,10 +296,10 @@ const ACCOUNT_DESCRIPTIONS: Record<string, AccountDescription> = {
     explanation: 'Lagstadgade sociala avgifter som arbetsgivaren betalar (ca 31% av bruttolönen).',
   },
   '7820': {
-    name: 'Avskrivningar inventarier',
+    name: 'Avskrivningar på byggnader och markanläggningar',
     classLabel: 'Personal och avskrivningar',
     type: 'expense',
-    explanation: 'Årlig värdeminskning på inventarier och maskiner. Fördelas över tillgångens livslängd.',
+    explanation: 'Årlig värdeminskning på byggnader och markanläggningar. Fördelas över tillgångens livslängd. Inventarier och maskiner skrivs av på 7830-7839.',
   },
   '7960': {
     name: 'Valutakursförluster',

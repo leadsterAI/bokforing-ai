@@ -86,6 +86,12 @@ interface UseSupplierInvoiceSubmitParams {
   /** The supplier is in another EU country: its reverse charge must say goods or services. */
   euSupplier: boolean
   /**
+   * A supplier outside the EU is asked goods or services too
+   * (lib/supplier-invoices/non-eu-purchase.ts); the answer lives beside the
+   * form, so the host says whether it is still missing.
+   */
+  purchaseKindMissing?: () => boolean
+  /**
    * Whether this registration has something to acknowledge in the review
    * dialog first: a payment reference another invoice of the supplier already
    * carries, or the same document registered again
@@ -133,6 +139,7 @@ export function useSupplierInvoiceSubmit({
   onMissingField,
   settleTransactionId = null,
   euSupplier,
+  purchaseKindMissing,
   acknowledgesInReview,
 }: UseSupplierInvoiceSubmitParams) {
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -317,7 +324,7 @@ export function useSupplierInvoiceSubmit({
     }
     // Goods (ruta 20) or services (ruta 21) has no default: a silent
     // "services" booked EU goods in the wrong box (crm#1323).
-    if (reverseChargeKindMissing(data, euSupplier)) {
+    if (reverseChargeKindMissing(data, euSupplier) || purchaseKindMissing?.()) {
       if (onMissingField) onMissingField('reverse_charge_kind')
       else toast({ title: t('warning_title'), description: t('reverse_charge_kind_missing'), variant: 'destructive' })
       return

@@ -264,6 +264,9 @@ export default function ExpenseClaimsPage() {
   // time. Seller country + cost account generate them, OR an applied
   // template owns them, OR a manual edit freezes them into `bookingRows`.
   const [sellerCountry, setSellerCountry] = useState<SellerCountry>('se')
+  // Whether the person picked the seller's country (Säljarens land, or the
+  // reverse-charge region): until then the claim's currency decides it.
+  const sellerCountryPickedRef = useRef(false)
   const [reverseCharge, setReverseCharge] = useState(false)
   const [bookingMode, setBookingMode] = useState<'choose' | 'book'>('choose')
   const { templates } = useBookingTemplates()
@@ -765,10 +768,27 @@ export default function ExpenseClaimsPage() {
   }
 
   const applyCountry = (country: SellerCountry) => {
+    sellerCountryPickedRef.current = true
     setSellerCountry(country)
     setReverseCharge(false)
     setBookingRows(null)
   }
+
+  // A receipt in another currency is almost always from a seller abroad, whose
+  // VAT is no Swedish moms: a Berlin hotel's MwSt typed as Varav moms went to
+  // 2641 while the country stood at Sverige. Until the person picks a country
+  // the currency decides it: Utomlands for anything but SEK, which books the
+  // whole amount as cost (the gross hint says why).
+  useEffect(() => {
+    if (sellerCountryPickedRef.current) return
+    const byCurrency: SellerCountry = currency === 'SEK' ? 'se' : 'abroad'
+    if (sellerCountry === byCurrency) return
+    setSellerCountry(byCurrency)
+    setReverseCharge(false)
+    setBookingRows(null)
+    // Only the currency moves it: the country it sets must not run it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currency])
 
   const editRow = (key: number, patch: Partial<BookingRow>) => {
     const base = bookingRows ?? editorRows
@@ -845,6 +865,7 @@ export default function ExpenseClaimsPage() {
     setShowReceipt(true)
     setExpenseDate(todayIsoStockholm())
     setSellerCountry('se')
+    sellerCountryPickedRef.current = false
     setReverseCharge(false)
     setBookingMode('choose')
     setTemplateSearch('')
@@ -2106,6 +2127,7 @@ export default function ExpenseClaimsPage() {
                           <Select
                             value={sellerCountry === 'abroad' ? undefined : sellerCountry}
                             onValueChange={(v) => {
+                              sellerCountryPickedRef.current = true
                               setSellerCountry(v as SellerCountry)
                               setBookingRows(null)
                             }}

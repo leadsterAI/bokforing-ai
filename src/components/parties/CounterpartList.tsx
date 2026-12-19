@@ -121,18 +121,18 @@ export function CounterpartList({
                 {/* The name keeps its width and the muted detail takes what is
                     left (the w-full max-w-0 column trick), so neither widens
                     the table; a detail longer than its room wraps. */}
-                <td className={`${TD_CLASS} w-full max-w-0 min-w-[140px] @[30rem]:min-w-[220px] @[50rem]:min-w-[260px]`}>
+                <td className={`${TD_CLASS} w-full max-w-0 min-w-[120px] @[24rem]:min-w-[140px] @[30rem]:min-w-[220px] @[50rem]:min-w-[260px]`}>
                   <div className="flex min-w-0 items-center gap-2">
                     <BrandMark name={row.name} className="shrink-0" />
                     {/* Name and detail share a line while the detail has 8rem
                         beside the name; with less (a phone) it goes under it. */}
                     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                       {row.partyId ? (
-                        <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-4" onClick={() => onOpen(row)}>
+                        <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-4 @max-[30rem]:line-clamp-2" onClick={() => onOpen(row)}>
                           {row.name}
                         </button>
                       ) : (
-                        <span className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere]">{row.name}</span>
+                        <span className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere] @max-[30rem]:line-clamp-2">{row.name}</span>
                       )}
                       {row.status === 'tentative' ? (
                         <Badge variant="warning" className="shrink-0 font-normal">

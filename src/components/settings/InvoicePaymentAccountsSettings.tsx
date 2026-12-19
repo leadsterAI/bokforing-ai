@@ -798,7 +798,8 @@ export function InvoicePaymentAccountsSettings({
             return (
               <div key={account.id}>
                 <SettingsRow label={accountLabel(account)} borderless={isEditing}>
-                  <span className="min-w-0 truncate tabular-nums" data-ph-mask="">
+                  {/* Wraps whole: at 360 px "BG 5566-7786 · IBAN SE45 ..." was cut with "…". */}
+                  <span className="min-w-0 text-pretty tabular-nums [overflow-wrap:anywhere]" data-ph-mask="">
                     {summary || <span className="text-muted-foreground">{t('no_payee_details')}</span>}
                   </span>
                   {defaultFor.length > 0 && (

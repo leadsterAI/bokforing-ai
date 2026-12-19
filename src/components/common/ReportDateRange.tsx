@@ -246,7 +246,8 @@ export function ReportDateRange({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t('date_range_label')}
-        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-secondary/60"
+        // 40 px on a touch screen, as the context picker beside it (pointer-coarse:h-10).
+        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-background px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-secondary/60 pointer-coarse:h-10"
       >
         <span className="max-w-[260px] truncate tabular-nums">{summary}</span>
         <ChevronDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />

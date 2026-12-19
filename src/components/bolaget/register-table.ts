@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { TD_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS, TD_CLASS } from '@/components/ui/dry-table'
 
 /** A column a phone leaves out, so the name and the figures fit without sideways scroll. */
 export const PHONE_HIDDEN = 'hidden sm:table-cell'
@@ -15,8 +15,14 @@ export const FROM_44 = 'hidden @[44rem]:table-cell'
 /** The quiet actions that end a register row: 28px row buttons centred in the 44px row. */
 export const ROW_ACTIONS_TD = cn(TD_CLASS, 'whitespace-nowrap py-2 text-right')
 
-/** A row's own name or date when it opens the row's detail: body text, underlined on hover. */
-export const NAME_LINK_CLASS = 'text-left text-strong underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none'
+/**
+ * A row's own name or date when it opens the row's detail: body text, underlined on hover. On a touch
+ * screen it takes TAP_AREA_CLASS (40 px tall, nothing moves): the rows are 44 px, so no two meet.
+ */
+export const NAME_LINK_CLASS = cn(
+  'text-left text-strong underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none',
+  TAP_AREA_CLASS,
+)
 
 /** The heading of a preview inside a dialog: a 12px/500 muted label over a plain section, no box. */
 export const PREVIEW_LABEL_CLASS = 'text-[12px] font-medium leading-4 text-muted-foreground'

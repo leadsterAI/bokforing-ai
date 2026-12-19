@@ -477,9 +477,11 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
         {lines.map((line, i) => (
           <tr key={i} className="border-b last:border-0">
             <td className="py-1.5 pr-2 font-mono text-xs">
+              {/* 40 px tall on a touch screen: rows that fit one line lie
+                  closer than an invisible tap area could reach. */}
               <Link
                 href={`/bookkeeping/${line.journal_entry_id}`}
-                className="text-foreground underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground transition-colors"
+                className="text-foreground underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground transition-colors pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:items-center"
               >
                 {formatVoucher(line)}
               </Link>

@@ -573,11 +573,14 @@ export default function TransactionInboxCard({
         {columns.has('category') && (
           <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')} onClick={(e) => e.stopPropagation()}>
             {/* w-max: the label keeps its one line (up to 16rem, then it wraps at
-                its words), so the table never squeezes it to "V...". */}
+                its words), so the table never squeezes it to "V...". Under a 48rem
+                table (985 beside both menus) up to 10rem: a long label
+                ("Pensionsförsäkring (juridisk person)") left the bank's text 70 px,
+                five lines broken mid-word. */}
             <button
               type="button"
               className={cn(
-                'inline-flex w-max max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-3 py-0.5 text-xs transition-colors duration-150',
+                'inline-flex w-max max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-3 py-0.5 text-xs transition-colors duration-150 @max-3xl:max-w-[10rem]',
                 categoryLabel || proposal
                   ? 'text-foreground hover:bg-secondary/60'
                   : 'text-muted-foreground hover:text-foreground',
@@ -593,7 +596,7 @@ export default function TransactionInboxCard({
                   : undefined)
               }
             >
-              <span className="whitespace-normal">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
+              <span className="whitespace-normal text-left">{categoryLabel ?? proposal?.label ?? t('category_pick')}</span>
             </button>
           </td>
         )}

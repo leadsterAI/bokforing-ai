@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog'
 import useSWR from 'swr'
 import { BuildingLibraryIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, InboxIcon, LightBulbIcon } from '@/components/icons'
@@ -569,7 +569,7 @@ function TransactionBooking({
         {/* A row whose verifikat already exists is matched to it, not booked again. */}
         <p className="text-xs text-muted-foreground">
           {t('match_existing_lead')}{' '}
-          <button type="button" className={QUIET_LINK_CLASS} onClick={() => setMatchOpen(true)}>
+          <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={() => setMatchOpen(true)}>
             {t('match_existing_action')}
           </button>
         </p>

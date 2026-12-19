@@ -21,6 +21,8 @@ import {
   shareStagedReverseChargeLines,
   personbilRowDeductsAllVat,
   type LimitedDeductionRow,
+  isPersonbilPurchaseAccount,
+  personbilPurchaseRowDeductsVat,
 } from '../limited-deduction'
 import {
   buildSupplierInvoicePayload,
@@ -388,6 +390,27 @@ describe('personbilRowDeductsAllVat', () => {
     expect(personbilRowDeductsAllVat({ account_number: '5615' }, 0)).toBe(false)
     expect(personbilRowDeductsAllVat({ account_number: '5611' }, 250)).toBe(false)
     expect(personbilRowDeductsAllVat({ account_number: null }, 250)).toBe(false)
+  })
+})
+
+describe('a car bought on a car account', () => {
+  it('knows 1226 always, and 1240/1241 when the chart names them a car account', () => {
+    expect(isPersonbilPurchaseAccount('1226')).toBe(true)
+    expect(isPersonbilPurchaseAccount('1240', 'Bilar och andra transportmedel')).toBe(true)
+    expect(isPersonbilPurchaseAccount('1241', 'Personbilar')).toBe(true)
+    // BAS 2026 made 1240 a free account; without a car name it is no car account.
+    expect(isPersonbilPurchaseAccount('1240', '(Fritt konto för Maskiner och andra tekniska anläggningar)')).toBe(false)
+    expect(isPersonbilPurchaseAccount('1240')).toBe(false)
+    expect(isPersonbilPurchaseAccount('1224', 'Datorer (ej för produktion)')).toBe(false)
+    expect(isPersonbilPurchaseAccount('5615', 'Leasing av personbilar')).toBe(false)
+  })
+
+  it('flags a car row that deducts moms, until a share is given', () => {
+    expect(personbilPurchaseRowDeductsVat({ account_number: '1226', vat_deduction_share: null }, 75000)).toBe(true)
+    expect(personbilPurchaseRowDeductsVat({ account_number: '1226', vat_deduction_share: 0 }, 75000)).toBe(false)
+    expect(personbilPurchaseRowDeductsVat({ account_number: '1226', vat_deduction_share: null }, 0)).toBe(false)
+    expect(personbilPurchaseRowDeductsVat({ account_number: '1240', vat_deduction_share: null }, 75000, 'Bilar och andra transportmedel')).toBe(true)
+    expect(personbilPurchaseRowDeductsVat({ account_number: '4010', vat_deduction_share: null }, 75000)).toBe(false)
   })
 })
 

@@ -43,3 +43,10 @@ export function PersonbilFullVatRowHint() {
   // wraps inside the visible part so its last words (the %-button) are read.
   return <p className="max-w-[20rem] text-xs text-muted-foreground sm:max-w-none">{t('row_personbil_full_vat_hint')}</p>
 }
+
+/** Under a row that buys a car with its moms deducted: a personbil's moms is not deductible as a rule. */
+export function PersonbilPurchaseVatRowHint() {
+  const t = useTranslations('supplier_invoice_editor')
+  // Wraps inside a phone's visible part, as the leasing caption above.
+  return <p className="max-w-[20rem] text-xs text-muted-foreground sm:max-w-none">{t('row_personbil_purchase_vat_hint')}</p>
+}

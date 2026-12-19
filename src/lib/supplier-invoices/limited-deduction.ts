@@ -28,7 +28,7 @@
  * the share, the rest on the row's cost account.
  */
 
-import { isPersonbilLeaseOrHireAccount } from '@/lib/bookkeeping/personbil-accounts'
+import { isPersonbilLeaseOrHireAccount, isPersonbilPurchaseAccount } from '@/lib/bookkeeping/personbil-accounts'
 import { netVat } from '@/lib/bookkeeping/gross-split'
 import { multiplyOre, roundOre } from '@/lib/money'
 import { reverseChargeRateOf } from './reverse-charge-rate'
@@ -74,7 +74,7 @@ export function deductibleRowVat(row: Pick<LimitedDeductionRow, 'amount' | 'vat_
 // The personbil leasing and hire accounts have their home in the ledger,
 // beside the booking templates they are read from, so the voucher warnings
 // guard can ask them too. Re-exported for this module's callers.
-export { PERSONBIL_LEASE_HIRE_ACCOUNTS, isPersonbilLeaseOrHireAccount } from '@/lib/bookkeeping/personbil-accounts'
+export { PERSONBIL_LEASE_HIRE_ACCOUNTS, isPersonbilLeaseOrHireAccount, isPersonbilPurchaseAccount } from '@/lib/bookkeeping/personbil-accounts'
 
 /**
  * Whether a supplier invoice row deducts all the moms on leasing or hiring a
@@ -90,6 +90,21 @@ export function personbilRowDeductsAllVat(
   rowVat: number,
 ): boolean {
   return isPersonbilLeaseOrHireAccount(row.account_number) && rowVat > 0 && row.vat_deduction_share == null
+}
+
+/**
+ * Whether a supplier invoice row deducts moms on buying a car (a row on a car
+ * account, isPersonbilPurchaseAccount, with moms and no share given). A
+ * personbil's moms is not deductible as a rule, so the editor says it under
+ * the row and its % opens at nothing deducted; a lastbil keeps the full
+ * deduction by leaving the row as it is.
+ */
+export function personbilPurchaseRowDeductsVat(
+  row: { account_number?: string | null; vat_deduction_share?: number | null },
+  rowVat: number,
+  chartName?: string | null,
+): boolean {
+  return isPersonbilPurchaseAccount(row.account_number, chartName) && rowVat > 0 && row.vat_deduction_share == null
 }
 
 /**

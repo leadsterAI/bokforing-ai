@@ -87,7 +87,9 @@ import {
   deductionForStatedVat,
   invoicedRowVat,
   isPersonbilLeaseOrHireAccount,
+  isPersonbilPurchaseAccount,
   limitedDeductionApplies,
+  personbilPurchaseRowDeductsVat,
   personbilRowDeductsAllVat,
   reverseChargeDeductionRow,
 } from '@/lib/supplier-invoices/limited-deduction'
@@ -116,7 +118,7 @@ import {
   ReusedReferenceSentence,
   duplicateNumberSentence,
 } from '@/components/supplier-invoices/DuplicateWarnings'
-import { InputVatRowHint, PersonbilFullVatRowHint, RowsCarryNoVatLine } from '@/components/supplier-invoices/VatGuidanceLines'
+import { InputVatRowHint, PersonbilFullVatRowHint, PersonbilPurchaseVatRowHint, RowsCarryNoVatLine } from '@/components/supplier-invoices/VatGuidanceLines'
 import { PayerChoiceSelect } from '@/components/expenses/PayerChoiceSelect'
 import { ExpenseClaimantFields } from '@/components/expenses/ExpenseClaimantFields'
 import { isPersonPayer } from '@/lib/expenses/payer'
@@ -1413,11 +1415,27 @@ export default function NewSupplierInvoiceForm({
     return vatGuidance && !!item && personbilRowDeductsAllVat(item, invoicedRowVat(item))
   }
 
+  // The company's own name for an account (a chart from before BAS 2026 has
+  // 1240 "Bilar och andra transportmedel"; in BAS 2026 it is a free account).
+  const chartNameOf = (account: string | null | undefined) =>
+    accounts.find((a) => a.account_number === account)?.account_name ?? null
+
+  // A row that buys a car with its moms deducted: a caption says a
+  // personbil's moms is not deductible as a rule. It informs and never
+  // blocks: a lastbil, or a car for resale or a taxi, deducts in full.
+  function personbilPurchaseHintVisible(index: number): boolean {
+    const item = watchedItems?.[index]
+    return vatGuidance && !!item && personbilPurchaseRowDeductsVat(item, invoicedRowVat(item), chartNameOf(item.account_number))
+  }
+
   function toggleLimitedDeduction(index: number) {
     const item = watchedItems?.[index]
     if (!item) return
-    // Opens at half the row's moms, the personbil rule; the person adjusts it.
-    const next = item.vat_deduction_share != null ? undefined : PERSONBIL_HIRE_VAT_SHARE
+    // Opens at half the row's moms, the personbil rule for leasing and hire,
+    // and at none on a car bought (its moms goes into the car's value); the
+    // person adjusts it.
+    const opensAt = isPersonbilPurchaseAccount(item.account_number, chartNameOf(item.account_number)) ? 0 : PERSONBIL_HIRE_VAT_SHARE
+    const next = item.vat_deduction_share != null ? undefined : opensAt
     setValue(`items.${index}.vat_deduction_share`, next, { shouldDirty: true })
   }
 
@@ -1721,7 +1739,8 @@ export default function NewSupplierInvoiceForm({
   // The row's %-button shows at rest on a personbil leasing or hire row, and
   // on every row while the Moms is below the rows' moms; otherwise on hover.
   function limitedDeductionPinned(index: number): boolean {
-    return statedVatBelowRows || isPersonbilLeaseOrHireAccount(watchedItems?.[index]?.account_number)
+    const account = watchedItems?.[index]?.account_number
+    return statedVatBelowRows || isPersonbilLeaseOrHireAccount(account) || isPersonbilPurchaseAccount(account, chartNameOf(account))
   }
   const signedAmount = (amount: number) =>
     (amount > 0 ? '+' : '') + formatCurrency(amount, watchedCurrency)
@@ -2946,7 +2965,8 @@ export default function NewSupplierInvoiceForm({
                             slpRowVisible(index) ||
                             isLimitedDeductionOpen(index) ||
                             inputVatRowHintVisible(index) ||
-                            personbilFullVatHintVisible(index)
+                            personbilFullVatHintVisible(index) ||
+                            personbilPurchaseHintVisible(index)
                             ? 'border-0'
                             : 'border-b-hairline',
                           settledFields.has('items') && 'prefill-settle',
@@ -3114,10 +3134,16 @@ export default function NewSupplierInvoiceForm({
                           </span>
                         </td>
                       </tr>
-                      {(inputVatRowHintVisible(index) || personbilFullVatHintVisible(index)) && (
+                      {(inputVatRowHintVisible(index) || personbilFullVatHintVisible(index) || personbilPurchaseHintVisible(index)) && (
                         <tr className={cn((canUseAccrual && isAccrualOpen(index)) || (dimensionsEnabled && isDimOpen(index)) || slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
                           <td colSpan={vatColsVisible ? 6 : 4} className="pb-2">
-                            {inputVatRowHintVisible(index) ? <InputVatRowHint /> : <PersonbilFullVatRowHint />}
+                            {inputVatRowHintVisible(index) ? (
+                              <InputVatRowHint />
+                            ) : personbilPurchaseHintVisible(index) ? (
+                              <PersonbilPurchaseVatRowHint />
+                            ) : (
+                              <PersonbilFullVatRowHint />
+                            )}
                           </td>
                         </tr>
                       )}

@@ -252,22 +252,36 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
 
       <Card>
         <CardContent>
-          <div className={`grid gap-x-3 sm:gap-x-6 items-baseline ${hasBudget ? 'grid-cols-[1fr_auto_auto_auto]' : 'grid-cols-[1fr_auto_auto]'}`}>
+          {/* The year before shows here where the table above shows it (colPrior, by the box's own
+              width): beside both menus at 768 the table had hidden it, but this row still kept its
+              128 px "-", squeezed "Beräknat / resultat" to 56 px and ran past the card's edge. A
+              budget's line takes a row of its own under the result below 37rem, where beside it the
+              label went to two lines and the line itself to four. */}
+          <div className="@container">
+          <div
+            className={cn(
+              'grid gap-x-3 sm:gap-x-6 items-baseline',
+              hasBudget
+                ? 'grid-cols-[1fr_auto] gap-y-1 @[37rem]:grid-cols-[1fr_auto_auto] @[56rem]:grid-cols-[1fr_auto_auto_auto] print:grid-cols-[1fr_auto_auto_auto]'
+                : 'grid-cols-[1fr_auto] @[30rem]:grid-cols-[1fr_auto_auto] print:grid-cols-[1fr_auto_auto]',
+            )}
+          >
             <span className="text-sm font-medium">Beräknat resultat</span>
             <span className={`font-display text-xl tabular-nums sm:w-32 text-right ${data.net_result_current >= 0 ? 'text-success' : 'text-destructive'}`}>
               {formatAmount(data.net_result_current)} kr
             </span>
             {hasBudget && data.net_result_budget && (
-              <span className="tabular-nums text-sm text-right" title={t('budget_column')}>
+              <span className="col-span-2 tabular-nums text-sm text-right @[37rem]:col-span-1 print:col-span-1" title={t('budget_column')}>
                 {t('budget_result_line', {
                   budget: formatAmount(data.net_result_budget.budget),
                   deviation: formatAmount(data.net_result_budget.deviation),
                 })}
               </span>
             )}
-            <span className="tabular-nums text-sm text-muted-foreground sm:w-32 text-right">
+            <span className={cn('hidden tabular-nums text-sm text-muted-foreground sm:w-32 text-right print:block', hasBudget ? '@[56rem]:block' : '@[30rem]:block')}>
               {hasPrior ? `${formatAmount(data.net_result_prior)} kr` : '-'}
             </span>
+          </div>
           </div>
         </CardContent>
       </Card>

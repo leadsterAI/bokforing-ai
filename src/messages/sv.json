@@ -14960,7 +14960,7 @@
     "deviation_column": "Avvikelse",
     "deviation_percent_column": "Avv. %",
     "budget_partial_month": "Budgeten jämförs bara för hela månader. Välj ett intervall som börjar och slutar med en hel månad, till exempel Förra månaden eller Hela året.",
-    "budget_result_line": "Budget {budget} kr · avvikelse {deviation} kr",
+    "budget_result_line": "Budget {budget}\u00a0kr · avvikelse {deviation}\u00a0kr",
     "measure_actual": "Utfall",
     "resultatrapport_view_label": "Visning",
     "resultatrapport_view_period": "Period",

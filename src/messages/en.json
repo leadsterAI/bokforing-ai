@@ -14960,7 +14960,7 @@
     "deviation_column": "Deviation",
     "deviation_percent_column": "Dev. %",
     "budget_partial_month": "The budget is compared for whole months only. Pick a range that starts and ends with a whole month, such as Last month or Full year.",
-    "budget_result_line": "Budget {budget} kr · deviation {deviation} kr",
+    "budget_result_line": "Budget {budget}\u00a0kr · deviation {deviation}\u00a0kr",
     "measure_actual": "Actual",
     "resultatrapport_view_label": "View",
     "resultatrapport_view_period": "Period",

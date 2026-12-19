@@ -106,7 +106,15 @@ function useWrapWhenCrowded(bar: HTMLElement | null) {
       if (crowded()) bar.setAttribute('data-topbar-wrap', '')
     }
     run()
-    const sizes = new ResizeObserver(run)
+    // Only a new width can change the fit; the bar's own height changes with
+    // the marks above, and reacting to those would run in a loop.
+    let width = bar.getBoundingClientRect().width
+    const sizes = new ResizeObserver(() => {
+      const now = bar.getBoundingClientRect().width
+      if (now === width) return
+      width = now
+      run()
+    })
     sizes.observe(bar)
     // The help and the action arrive through their portals after the bar, and
     // the name changes with the page: the bar's content, not its own marks.

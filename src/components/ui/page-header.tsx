@@ -54,7 +54,9 @@ export function PageHeaderParent({ label, href, onClick }: { label: string; href
         href={href}
         onClick={onClick}
         aria-label={label}
-        className="-ml-2 inline-flex h-8 w-8 items-center justify-center whitespace-nowrap text-[13px] text-muted-foreground transition-colors duration-150 hover:text-foreground md:ml-0 md:inline md:h-auto md:w-auto"
+        // On a phone's touch screen the 32 px chevron gets an ::after 4 px around it:
+        // a 40 px tap that leaves the top bar's height as it is.
+        className="relative -ml-2 inline-flex h-8 w-8 items-center justify-center whitespace-nowrap text-[13px] text-muted-foreground transition-colors duration-150 hover:text-foreground max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-1 md:ml-0 md:inline md:h-auto md:w-auto"
       >
         <ChevronLeftIcon className="h-4 w-4 md:hidden" aria-hidden="true" />
         <span className="hidden md:inline">{label}</span>

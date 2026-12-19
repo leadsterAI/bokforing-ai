@@ -692,7 +692,10 @@ function VatStepper({
               : 'bokförd'
             : bookingStatus === 'draft'
               ? 'utkast finns'
-              : 'mot 2650',
+              : // The proposal's account (lib/reports/vat-settlement.ts): a refund is a claim on 1650 Momsfordran.
+                ruta49 < 0
+                ? 'mot 1650'
+                : 'mot 2650',
       done: bookingStatus === 'booked' && !partlySettled,
       warn: bookingStatus === 'booked' && partlySettled,
     },

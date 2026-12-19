@@ -15000,6 +15000,8 @@
     "vat_cadence_saved": "din momsperiod",
     "vat_cadence_change": "Ändra momsperiod i inställningarna",
     "vat_entry_counts": "{invoices} verifikat från kundfakturor · {transactions} från banktransaktioner",
+    "vat_entry_counts_with_supplier": "{invoices}\u00a0verifikat från kundfakturor · {supplier}\u00a0från leverantörsfakturor · {transactions}\u00a0från banktransaktioner",
+    "vat_entry_counts_other": "{count}\u00a0övriga",
     "vat_basis_fix_all_title": "{fixed} av {total} verifikationer korrigerade",
     "vat_basis_fix_all_created": "Storno + nya verifikationer skapade.",
     "vat_basis_fix_all_failed": "{count} kunde inte korrigeras och ligger kvar i listan.",

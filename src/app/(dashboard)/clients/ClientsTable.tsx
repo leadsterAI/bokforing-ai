@@ -34,6 +34,7 @@ import { AccessCell, AccessDialog } from './ClientAccess'
 import { ClientKycDrawer, KycCell } from './ClientKyc'
 import { ClientLinkDialog, ConnectCell } from './ClientConnect'
 import type { ClientConnectCell } from '@/lib/clients/connect-link/overview'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /** The bank connection switch campaign as the page passes it: on with its deadline, or null. */
 export interface BankSwitchCampaignView {
@@ -329,7 +330,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     <span className="font-medium text-foreground">{row.name}</span>
                     {row.orgNumber && (
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {row.orgNumber}
+                        {formatOrgNumberDisplay(row.orgNumber)}
                       </span>
                     )}
                     {pendingId === row.companyId && (

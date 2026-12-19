@@ -18,6 +18,7 @@ import {
   TD_CLASS,
   QUIET_LINK_CLASS,
   HOVER_REVEAL_CLASS,
+  TAP_AREA_CLASS,
   RowSelectCheckbox,
 } from '@/components/ui/dry-table'
 import { OpenInNewTab } from '@/components/ui/open-in-new-tab'
@@ -1366,6 +1367,9 @@ function SkattekontoTable({
       role="region"
       aria-label="Skattekontohändelser"
     >
+      {/* The container the actions column asks (34rem): the scroller's own
+          width, inside its padding. */}
+      <div className="@container">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr>
@@ -1373,7 +1377,7 @@ function SkattekontoTable({
             <th className={cn(TH_CLASS, 'w-[110px] !pl-0')}>Datum</th>
             <th className={TH_CLASS}>Händelse</th>
             <th className={cn(TH_CLASS, 'text-right')}>Belopp</th>
-            <th className={cn(TH_CLASS, 'w-[150px]')} />
+            <th className={cn(TH_CLASS, 'hidden w-[150px] @[34rem]:table-cell')} />
           </tr>
         </thead>
         <tbody className="stagger-enter">
@@ -1413,6 +1417,7 @@ function SkattekontoTable({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
@@ -1456,6 +1461,67 @@ function SkattekontoRow({
   const { canWrite, lockedTitle } = useViewerLock()
   const selectable = inBooks && canWrite && !isBooked && !isIgnoredSection
   const displayDate = rowDisplayDate(row, section)
+
+  // The row's actions: in their own column on a wide table, under the text
+  // on a narrow one (a phone, or 768 beside both menus), where the column
+  // made the table scroll sideways (411 px in a 374 px box at 390). In the
+  // column they wait for the row's hover, as before; under the text they
+  // show, or each row kept an empty line for them.
+  const renderActions = (reveal: string) => isIgnoredSection ? (
+    <span className={cn('inline-flex items-center gap-3', reveal)}>
+      <button
+        type="button"
+        onClick={() => onUnignore(row)}
+        disabled={!canWrite}
+        title={lockedTitle}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
+      >
+        {t('action_unignore')}
+      </button>
+    </span>
+  ) : isBooked ? (
+    <span className="inline-flex items-center justify-end gap-1">
+      <Link
+        href={`/bookkeeping/${row.journal_entry_id}`}
+        className={cn(QUIET_LINK_CLASS, reveal, TAP_AREA_CLASS)}
+      >
+        {t('action_show_voucher')}
+      </Link>
+      <OpenInNewTab href={`/bookkeeping/${row.journal_entry_id}`} className={reveal ? undefined : 'opacity-100'} />
+    </span>
+  ) : !inBooks ? null : (
+    <span className={cn('inline-flex items-center gap-3', reveal)}>
+      <button
+        type="button"
+        onClick={() => onIgnore(row)}
+        disabled={!canWrite}
+        title={lockedTitle}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
+      >
+        {t('ignore_action')}
+      </button>
+      <button
+        type="button"
+        onClick={() => onMatch(row)}
+        disabled={!canWrite}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
+        title={lockedTitle ?? 'Koppla till befintligt verifikat'}
+      >
+        {t('action_match')}
+      </button>
+      <button
+        type="button"
+        onClick={() => onBokfor(row.id)}
+        disabled={!canWrite}
+        title={lockedTitle}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
+      >
+        {t('action_book')}
+      </button>
+    </span>
+  )
+  const columnActions = renderActions(HOVER_REVEAL_CLASS)
+  const textActions = renderActions('')
 
   return (
     <tr
@@ -1536,6 +1602,7 @@ function SkattekontoRow({
             <span className="text-xs text-muted-foreground">{t('linked_automatically')}</span>
           )}
         </span>
+        {textActions && <div className="mt-1.5 @[34rem]:hidden">{textActions}</div>}
       </td>
       <td
         className={cn(
@@ -1546,60 +1613,12 @@ function SkattekontoRow({
       >
         {amount > 0 ? `+${formatRowAmount(amount)}` : formatRowAmount(amount)}
       </td>
-      <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>
-        {isIgnoredSection ? (
-          <span className={cn('inline-flex items-center gap-3', HOVER_REVEAL_CLASS)}>
-            <button
-              type="button"
-              onClick={() => onUnignore(row)}
-              disabled={!canWrite}
-              title={lockedTitle}
-              className={QUIET_LINK_CLASS}
-            >
-              {t('action_unignore')}
-            </button>
-          </span>
-        ) : isBooked ? (
-          <span className="inline-flex items-center justify-end gap-1">
-            <Link
-              href={`/bookkeeping/${row.journal_entry_id}`}
-              className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
-            >
-              {t('action_show_voucher')}
-            </Link>
-            <OpenInNewTab href={`/bookkeeping/${row.journal_entry_id}`} />
-          </span>
-        ) : !inBooks ? null : (
-          <span className={cn('inline-flex items-center gap-3', HOVER_REVEAL_CLASS)}>
-            <button
-              type="button"
-              onClick={() => onIgnore(row)}
-              disabled={!canWrite}
-              title={lockedTitle}
-              className={QUIET_LINK_CLASS}
-            >
-              {t('ignore_action')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onMatch(row)}
-              disabled={!canWrite}
-              className={QUIET_LINK_CLASS}
-              title={lockedTitle ?? 'Koppla till befintligt verifikat'}
-            >
-              {t('action_match')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onBokfor(row.id)}
-              disabled={!canWrite}
-              title={lockedTitle}
-              className={QUIET_LINK_CLASS}
-            >
-              {t('action_book')}
-            </button>
-          </span>
-        )}
+      {/* The row's actions sit side by side, 12 px apart, in rows 65 px
+          tall: each takes TAP_AREA_CLASS (40 px tall on a touch screen).
+          Their column shows from a 34rem table (985 beside both menus);
+          narrower, they read under the text (see Händelse). */}
+      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right @[34rem]:table-cell')}>
+        {columnActions}
       </td>
     </tr>
   )

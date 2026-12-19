@@ -63,6 +63,7 @@ import { sortArticles } from '@/lib/articles/sort'
 import { articleLineName, documentLanguageOf } from '@/lib/articles/line-name'
 import { hasDimensionValues } from '@/lib/invoices/editor-payload'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const currencies: readonly Currency[] = CURRENCIES
 
@@ -652,7 +653,7 @@ function NewRecurringScheduleForm({
                   [selectedCustomer.address_line1, selectedCustomer.postal_code, selectedCustomer.city]
                     .filter(Boolean)
                     .join(', '),
-                  selectedCustomer.org_number ? `Org.nr ${selectedCustomer.org_number}` : '',
+                  selectedCustomer.org_number ? `Org.nr ${formatOrgNumberDisplay(selectedCustomer.org_number)}` : '',
                   selectedCustomer.email ?? '',
                 ]
                   .filter(Boolean)

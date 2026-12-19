@@ -15000,6 +15000,8 @@
     "vat_cadence_saved": "your VAT period",
     "vat_cadence_change": "Change the VAT period in settings",
     "vat_entry_counts": "{invoices, plural, one {# voucher} other {# vouchers}} from customer invoices · {transactions} from bank transactions",
+    "vat_entry_counts_with_supplier": "{invoices, plural, one {#\u00a0voucher} other {#\u00a0vouchers}} from customer invoices · {supplier}\u00a0from supplier invoices · {transactions}\u00a0from bank transactions",
+    "vat_entry_counts_other": "{count}\u00a0other",
     "vat_basis_fix_all_title": "{fixed} of {total} vouchers corrected",
     "vat_basis_fix_all_created": "Reversals and new vouchers created.",
     "vat_basis_fix_all_failed": "{count} could not be corrected and remain in the list.",

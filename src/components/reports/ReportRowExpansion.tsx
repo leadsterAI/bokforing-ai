@@ -102,7 +102,9 @@ function RowExpansionToggle({
       aria-expanded={expanded}
       aria-controls={`expansion-${rowId}`}
       aria-label={expanded ? 'Dölj verifikat' : 'Visa verifikat'}
-      className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+      // 24 px to see; on a touch screen an ::after 8 px around makes it a
+      // 40 px tap that takes no room (report rows are about 42 px apart).
+      className="relative inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-2"
     >
       {expanded ? (
         <ChevronDownIcon className="h-4 w-4" />

@@ -190,6 +190,7 @@ import {
   type MailboxSendBlock,
 } from '@/lib/invoices/digital-mailbox-view'
 import { displayEmail } from '@/lib/email/display'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /** Minimized Peppol delivery projection from GET /api/invoices/[id]/peppol/deliveries. */
 interface PeppolDeliveryView {
@@ -3495,7 +3496,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   </DefRow>
                   {customer.customer_type !== 'individual' && customer.org_number && (
                     <DefRow label={t('def_org_number')}>
-                      <span className="tabular-nums">{customer.org_number}</span>
+                      <span className="tabular-nums">{formatOrgNumberDisplay(customer.org_number)}</span>
                     </DefRow>
                   )}
                   {customer.customer_type !== 'individual' && customer.vat_number && (

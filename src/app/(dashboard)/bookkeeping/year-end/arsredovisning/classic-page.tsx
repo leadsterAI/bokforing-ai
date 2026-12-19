@@ -90,6 +90,7 @@ import {
   askRegisterForRegisteredOffice,
   loadReportWithRegisteredOffice,
 } from '@/lib/bokslut/arsredovisning/registered-office-fill'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const TEXT_LINK_CLASS =
   'text-foreground underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground'
@@ -1132,7 +1133,7 @@ export default function ArsredovisningPage() {
         description={
           <span data-ph-mask="">
             {data.company.org_number
-              ? `${data.company.name} · ${data.company.org_number}`
+              ? `${data.company.name} · ${formatOrgNumberDisplay(data.company.org_number)}`
               : data.company.name}
           </span>
         }

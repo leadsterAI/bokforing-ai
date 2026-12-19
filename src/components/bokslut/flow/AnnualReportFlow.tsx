@@ -71,6 +71,7 @@ import {
   SignaturesStep,
   TaxStep,
 } from './steps'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /** Where a step change scrolls back to: the top of the step rail. */
 const FLOW_TOP_ID = 'ar-flow-top'
@@ -565,7 +566,7 @@ function AnnualReportFlowYear({ periodId, sendsReturn }: { periodId: string; sen
           title={t('title', { year: report.fiscal_period.name })}
           description={
             <span data-ph-mask="">
-              {report.company.org_number ? `${report.company.name} · ${report.company.org_number}` : report.company.name}
+              {report.company.org_number ? `${report.company.name} · ${formatOrgNumberDisplay(report.company.org_number)}` : report.company.name}
             </span>
           }
           action={

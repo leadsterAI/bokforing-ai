@@ -19,6 +19,7 @@ import {
   type KpiPeriodPreset,
 } from '@/lib/byra/kpi-aggregate'
 import type { ByraKpiClientRow } from '@/lib/byra/kpi-overview'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 // Recharts is heavy: defer the chart so the tiles and table render first
 // (same pattern as components/reports/lazy-views/IncomeStatementView.tsx).
@@ -299,7 +300,7 @@ export default function ByraKpiView({
                     <span className="font-medium text-foreground">{row.name}</span>
                     {row.orgNumber && (
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {row.orgNumber}
+                        {formatOrgNumberDisplay(row.orgNumber)}
                       </span>
                     )}
                     {pendingId === row.companyId && (

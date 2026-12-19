@@ -4290,6 +4290,16 @@ export interface VatDeclaration {
   invoiceCount: number
   /** Verifikat in the period booked from bank transactions. */
   transactionCount: number
+  /**
+   * Verifikat in the period from supplier invoices (registration, payment,
+   * cash payment, paid privately, credit note).
+   */
+  supplierInvoiceCount?: number
+  /**
+   * The period's other verifikat in the basis (manual, receipts, salary and
+   * the rest), not the momsredovisning itself.
+   */
+  otherCount?: number
   // Breakdown by source
   breakdown: {
     invoices: {

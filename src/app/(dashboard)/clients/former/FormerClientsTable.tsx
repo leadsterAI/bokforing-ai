@@ -7,6 +7,7 @@ import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table-
 import type { FormerKycClient } from '@/lib/clients/kyc-fields'
 import { cn, formatDate } from '@/lib/utils'
 import { ClientKycDrawer, KycCell } from '../ClientKyc'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * Tidigare klienter: one row per company that left the byrå team or was
@@ -43,7 +44,7 @@ export default function FormerClientsTable({ clients }: { clients: FormerKycClie
                 <td className={TD_CLASS}>
                   <span className="flex items-center gap-2 whitespace-nowrap">
                     <span className="font-medium text-foreground">{client.name}</span>
-                    {client.orgNumber && <span className="text-xs tabular-nums text-muted-foreground">{client.orgNumber}</span>}
+                    {client.orgNumber && <span className="text-xs tabular-nums text-muted-foreground">{formatOrgNumberDisplay(client.orgNumber)}</span>}
                   </span>
                 </td>
                 <td className={cn(TD_CLASS, 'whitespace-nowrap text-muted-foreground')}>

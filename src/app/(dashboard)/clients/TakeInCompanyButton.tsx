@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { TakeInCandidate } from '@/lib/clients/take-in'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * "Ta in befintligt bolag": the byrå's owners and admins ask the owner of a
@@ -137,7 +138,7 @@ export default function TakeInCompanyButton({ notice }: { notice?: { text: strin
                     {confirmingId === c.companyId ? (
                       <p className="text-xs text-muted-foreground">{t('take_in_move_confirm')}</p>
                     ) : (
-                      c.orgNumber && <p className="text-xs text-muted-foreground tabular-nums">{c.orgNumber}</p>
+                      c.orgNumber && <p className="text-xs text-muted-foreground tabular-nums">{formatOrgNumberDisplay(c.orgNumber)}</p>
                     )}
                   </div>
                   {c.ownedByYou ? (

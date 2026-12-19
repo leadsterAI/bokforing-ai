@@ -25,6 +25,7 @@ import { AgentPicture } from '@/components/agent-picture/AgentPicture'
 import { readsBriefingAtLoad, type PictureRow } from '@/lib/agent-context/wiki-views'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { ContextBar, RawText, ScopeStack, Swatch, type ScopeLevel } from './wiki-parts'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 interface ContextPayload {
   window: ContextWindow
@@ -144,7 +145,7 @@ export function ContextWindowView({ window: w, text }: { window: ContextWindow; 
   const n = (x: number) => x.toLocaleString('sv-SE')
   const levels: ScopeLevel[] = [
     ...(w.scope.group ? [{ level: 'group' as const, name: w.scope.group.name }] : []),
-    { level: 'company', name: w.scope.company.name ?? w.scope.company.company_id, detail: w.scope.company.org_number },
+    { level: 'company', name: w.scope.company.name ?? w.scope.company.company_id, detail: w.scope.company.org_number ? formatOrgNumberDisplay(w.scope.company.org_number) : w.scope.company.org_number },
   ]
   // How full the memory is, in whole percent of the fact budget. The exact
   // character figures sit behind the "?" beside it.

@@ -120,6 +120,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { RecordHeader } from '@/components/ui/record-header'
 import { PageHeaderOverflowItems } from '@/components/ui/page-header-actions'
 import type { BASAccount, EntityType } from '@/types'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 // A line is periodiserad when both period dates are set: the cost was parked
 // on the 17xx/29xx interim account and dissolves monthly via accrual_schedules.
@@ -1357,16 +1358,18 @@ export default function SupplierInvoiceDetailPage() {
 
       {/* The invoice head is one line of facts. The number is the title, the
           dates that moved are on the strip, so only the supplier and the
-          document facts remain. */}
+          document facts remain. Its links and Ändra take TAP_AREA_CLASS: on a
+          phone the strip wraps into 24 px rows of plain facts, so nothing
+          else tappable lies within 12 px above or below them. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground" data-ph-mask>
         {invoice.supplier && (
-          <Link href={`/suppliers/${invoice.supplier.id}`} className="text-foreground hover:underline">
+          <Link href={`/suppliers/${invoice.supplier.id}`} className={cn('text-foreground hover:underline', TAP_AREA_CLASS)}>
             {invoice.supplier.name}
           </Link>
         )}
         {invoice.supplier?.org_number && (
           <span>
-            {t('def_org_number')} <span className="tabular-nums text-foreground">{invoice.supplier.org_number}</span>
+            {t('def_org_number')} <span className="tabular-nums text-foreground">{formatOrgNumberDisplay(invoice.supplier.org_number)}</span>
           </span>
         )}
         <span>
@@ -1379,7 +1382,7 @@ export default function SupplierInvoiceDetailPage() {
               type="button"
               onClick={() => setIsDueDateDialogOpen(true)}
               aria-label={t('due_date_dialog_title')}
-              className="ml-1.5 text-muted-foreground underline-offset-2 hover:underline"
+              className={cn('ml-1.5 text-muted-foreground underline-offset-2 hover:underline', TAP_AREA_CLASS)}
             >
               {t('due_date_edit')}
             </button>
@@ -1401,7 +1404,7 @@ export default function SupplierInvoiceDetailPage() {
               <button
                 type="button"
                 onClick={() => setIsOcrDialogOpen(true)}
-                className={cn('text-foreground underline-offset-2 hover:underline', invoice.payment_reference && 'ml-1.5 text-muted-foreground')}
+                className={cn('text-foreground underline-offset-2 hover:underline', invoice.payment_reference && 'ml-1.5 text-muted-foreground', TAP_AREA_CLASS)}
               >
                 {invoice.payment_reference ? t('ocr_edit') : t('ocr_add')}
               </button>
@@ -1413,7 +1416,7 @@ export default function SupplierInvoiceDetailPage() {
           <span>
             {t('def_credits')}{' '}
             {creditedOriginal ? (
-              <Link href={`/supplier-invoices/${creditedOriginal.id}`} className="text-foreground hover:underline">
+              <Link href={`/supplier-invoices/${creditedOriginal.id}`} className={cn('text-foreground hover:underline', TAP_AREA_CLASS)}>
                 {creditedOriginal.supplier_invoice_number
                   ? t('title_invoice', { number: creditedOriginal.supplier_invoice_number })
                   : t('arrival_header', { number: creditedOriginal.arrival_number })}
@@ -1566,7 +1569,7 @@ export default function SupplierInvoiceDetailPage() {
                   <button
                     type="button"
                     onClick={() => setIsNoteDialogOpen(true)}
-                    className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                    className={cn('text-xs text-muted-foreground underline-offset-2 hover:underline', TAP_AREA_CLASS)}
                   >
                     {t('notes_edit')}
                   </button>
@@ -1579,7 +1582,7 @@ export default function SupplierInvoiceDetailPage() {
                 <button
                   type="button"
                   onClick={() => setIsNoteDialogOpen(true)}
-                  className="py-2 text-sm text-foreground underline-offset-2 hover:underline"
+                  className={cn('py-2 text-sm text-foreground underline-offset-2 hover:underline', TAP_AREA_CLASS)}
                 >
                   {t('notes_add')}
                 </button>

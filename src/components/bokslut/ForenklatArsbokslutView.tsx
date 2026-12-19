@@ -28,6 +28,7 @@ import { formatCurrency, formatDate } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { ForenklatArsbokslut } from '@/lib/bokslut/forenklat-arsbokslut/service'
 import type { K1StatementRow } from '@/lib/bokslut/forenklat-arsbokslut/types'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * The förenklat årsbokslut (BFNAR 2010:1) of one räkenskapsår: the checks,
@@ -314,7 +315,7 @@ export function ForenklatArsbokslutView({ periodId }: { periodId: string | null 
       <section className="space-y-2 px-1">
         <p className="text-sm" data-ph-mask="">
           {data.company.name}
-          {data.company.org_number ? ` · ${data.company.org_number}` : ''}
+          {data.company.org_number ? ` · ${formatOrgNumberDisplay(data.company.org_number)}` : ''}
         </p>
         {data.blockers.length === 0 && data.warnings.length === 0 && (
           <p className="text-sm text-muted-foreground">{t('checks_ok')}</p>

@@ -21,6 +21,7 @@ import { agreementAmount, columnsWithValues, groupUpcomingPayments } from '@/lib
 import { BolagetHeader } from '@/components/bolaget/BolagetHeader'
 import { OpenOnParam } from '@/components/ui/open-on-param'
 import { AgreementDialog, EndAgreementDialog, GroupLinkDialog, RemoveGroupLinkDialog, SecurityDialog } from './CommitmentDialogs'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 interface Overview {
   today: string
@@ -510,7 +511,7 @@ export function CommitmentsRegister() {
                           <td className={TD_CLASS} data-ph-mask="">
                             {g.counterparty_name}
                           </td>
-                          <td className={cn(TD_CLASS, 'tabular-nums text-muted-foreground')}>{g.counterparty_org_number ?? ''}</td>
+                          <td className={cn(TD_CLASS, 'tabular-nums text-muted-foreground')}>{formatOrgNumberDisplay(g.counterparty_org_number)}</td>
                           <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{g.ownership_percent == null ? '' : `${g.ownership_percent} %`}</td>
                           <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{g.voting_percent == null ? '' : `${g.voting_percent} %`}</td>
                           <td className={cn(TD_CLASS, DATE, 'text-muted-foreground')}>{validity(g.valid_from, g.valid_to)}</td>

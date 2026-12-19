@@ -7,6 +7,7 @@ import { fetchWithTimeout } from '@/lib/http/fetch-with-timeout'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import type { EInvoiceView, EInvoiceViewLine } from '@/lib/invoices/e-invoice-view'
 import type { PeppolInboundParty } from '@/lib/invoices/peppol-inbound-ubl'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const E_INVOICE_FETCH_TIMEOUT_MS = 15_000
 
@@ -182,7 +183,7 @@ function Party({ title, party, orgLabel, vatLabel }: { title: string; party: Pep
       {party.street && <p>{party.street}</p>}
       {party.additionalStreet && <p>{party.additionalStreet}</p>}
       {(place || party.countryCode) && <p>{[place, party.countryCode && party.countryCode !== 'SE' ? party.countryCode : null].filter(Boolean).join(', ')}</p>}
-      {orgNumber && <p className="text-xs text-muted-foreground">{orgLabel} {orgNumber}</p>}
+      {orgNumber && <p className="text-xs text-muted-foreground">{orgLabel} {formatOrgNumberDisplay(orgNumber)}</p>}
       {party.vatNumber && <p className="text-xs text-muted-foreground">{vatLabel} {party.vatNumber}</p>}
     </div>
   )

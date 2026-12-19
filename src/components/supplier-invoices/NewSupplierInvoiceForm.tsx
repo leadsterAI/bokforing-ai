@@ -135,6 +135,7 @@ import { fiscalYearOpenedBy } from '@/lib/bookkeeping/suggest-fiscal-period'
 import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
 import { isIsoDateShaped } from '@/lib/invariants/iso-date'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 // The form's line/field shapes live in lib/supplier-invoices/form-payload.ts
 // next to the payload builder they feed, pinned there by parity tests.
@@ -2435,7 +2436,7 @@ export default function NewSupplierInvoiceForm({
             />
             {selectedSupplier?.org_number && (
               <p className="mt-2 text-xs text-muted-foreground">
-                {t('org_number_prefix', { number: selectedSupplier.org_number })}
+                {t('org_number_prefix', { number: formatOrgNumberDisplay(selectedSupplier.org_number) })}
               </p>
             )}
             {selfBillingOffered && (

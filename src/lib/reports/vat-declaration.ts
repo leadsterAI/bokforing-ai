@@ -1380,11 +1380,20 @@ export async function computeVatDeclaration(
   const invoiceSources = new Set([
     'invoice_created', 'invoice_paid', 'invoice_cash_payment', 'credit_note',
   ])
+  const supplierInvoiceSources = new Set([
+    'supplier_invoice_registered', 'supplier_invoice_paid', 'supplier_invoice_cash_payment',
+    'supplier_invoice_privately_paid', 'supplier_credit_note',
+  ])
   let invoiceCount = 0
   let transactionCount = 0
+  let supplierInvoiceCount = 0
+  let otherCount = 0
   for (const [sourceType, n] of Object.entries(sourceTypeCounts)) {
     if (invoiceSources.has(sourceType)) invoiceCount += n
     else if (sourceType === 'bank_transaction') transactionCount += n
+    else if (supplierInvoiceSources.has(sourceType)) supplierInvoiceCount += n
+    // The momsredovisning is no part of the basis it settles.
+    else if (sourceType !== 'vat_settlement') otherCount += n
   }
 
   const declaration: VatDeclaration = {
@@ -1420,6 +1429,8 @@ export async function computeVatDeclaration(
     ...(helarsmomsDecisions ? { helarsmomsDecisions } : {}),
     invoiceCount,
     transactionCount,
+    supplierInvoiceCount,
+    otherCount,
     breakdown: {
       invoices: {
         ruta05: rutor.ruta05,

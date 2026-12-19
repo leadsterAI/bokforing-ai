@@ -45,7 +45,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
-import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import AccountCombobox from '@/components/bookkeeping/AccountCombobox'
 import InboxDocumentPicker, { type AvailableInboxDoc } from '@/components/bookkeeping/InboxDocumentPicker'
@@ -1603,7 +1603,7 @@ export default function ExpenseClaimsPage() {
                     {b.journal_entry_id && (
                       <Link
                         href={`/bookkeeping/${b.journal_entry_id}`}
-                        className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                        className={`text-muted-foreground underline-offset-2 hover:text-foreground hover:underline ${TAP_AREA_CLASS}`}
                       >
                         {t('payout_view_entry')}
                       </Link>

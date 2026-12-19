@@ -34,6 +34,7 @@ import { SIE_EXPORT_HREF, SIE_IMPORT_HREF } from '../links'
 import { FlowFooter, FlowSection, FlowStepHead, FlowStepQuestions } from '../parts'
 import { AnswerChoice, FlowQuestion, YesNo } from '../questions'
 import { useFlowSave } from '../use-flow-save'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const COMPANY_SETTINGS = '/settings/company'
 const FISCAL_YEAR_SETTINGS = '/settings/fiscal-years'
@@ -249,7 +250,7 @@ export function CompanyStep() {
             {company.name}
           </DocumentFact>
           <DocumentFact label={t('org_number')} source={<SourceLink href={COMPANY_SETTINGS}>{t('source_company')}</SourceLink>}>
-            {company.org_number}
+            {formatOrgNumberDisplay(company.org_number)}
           </DocumentFact>
           <DocumentFact
             label={t('registered_office')}

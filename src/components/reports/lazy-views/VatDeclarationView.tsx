@@ -48,7 +48,8 @@ import { useVatSettlementProposal } from '@/components/reports/use-vat-settlemen
 import { useCompanySettings } from '@/components/settings/useSettings'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { compareVatPeriods, mostRecentEndedVatPeriod, previousVatPeriod } from '@/lib/vat/period-defaults'
-import { vatLandingStep } from '@/lib/vat/landing-step'
+import { isNilVatDeclaration, vatLandingStep } from '@/lib/vat/landing-step'
+import { vatOutputSections } from '@/lib/vat/report-output-sections'
 import { partlySettledRestBooksAlone } from '@/lib/vat/partly-settled-rest'
 import { postedVatSettlements, settlementBeforePeriodEnd } from '@/lib/reports/vat-settlement'
 import { resolveInitialVatPeriodSelection } from '@/lib/vat/period-selection'
@@ -597,6 +598,7 @@ function VatStepper({
   errorCount,
   warningCount,
   ruta49,
+  nil,
   bookingStatus,
   bookedVoucher,
   partlySettled,
@@ -608,6 +610,8 @@ function VatStepper({
   errorCount: number
   warningCount: number
   ruta49: number
+  /** No amount in any ruta (isNilVatDeclaration): only then is there "ingen moms". */
+  nil: boolean
   bookingStatus: 'booked' | 'draft' | 'none' | null
   /**
    * The posted settlement's voucher ("A-217"), named in step 3's sub so the
@@ -647,7 +651,7 @@ function VatStepper({
     const observer = new ResizeObserver(check)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [stacked, errorCount, warningCount, ruta49, bookingStatus, bookedVoucher, partlySettled, filed, booked])
+  }, [stacked, errorCount, warningCount, ruta49, nil, bookingStatus, bookedVoucher, partlySettled, filed, booked])
 
   const steps = [
     {
@@ -670,7 +674,9 @@ function VatStepper({
           ? `${formatAmount(ruta49)} kr att betala`
           : ruta49 < 0
             ? `${formatAmount(Math.abs(ruta49))} kr att återfå`
-            : 'ingen moms',
+            : nil
+              ? 'ingen moms'
+              : 'inget att betala',
       done: false,
       warn: false,
     },
@@ -1378,6 +1384,17 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
     setChosenStep(vatLandingStep({ checksBlocked, rutor: data.rutor }))
   }
   const activeStep = chosenStep ?? (data ? vatLandingStep({ checksBlocked, rutor: data.rutor }) : checksBlocked ? 1 : 2)
+  // The output side of Granska (vatOutputSections): which tables show and
+  // under which one "Summa utgående moms" sits.
+  const outputSections = data ? vatOutputSections(data.rutor, data.breakdown.invoices) : null
+  const outputVatSumFoot = outputSections ? (
+    <tfoot>
+      <tr className="border-t font-medium">
+        <td className="py-2">Summa utgående moms</td>
+        <td className="py-2 text-right tabular-nums">{formatAmount(outputSections.outputVatSum)} kr</td>
+      </tr>
+    </tfoot>
+  ) : null
 
   // Settings not settled yet: the picker defaults and the gate both depend
   // on them, so hold the whole view in a skeleton.
@@ -1679,6 +1696,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
             errorCount={errorCount}
             warningCount={warningCount}
             ruta49={buildFiledAmounts(data.rutor).net}
+            nil={isNilVatDeclaration(data.rutor)}
             bookingStatus={bookingStatus}
             bookedVoucher={settlement.booked ? formatVoucher(settlement.booked) : null}
             partlySettled={settlement.proposal?.partly_settled === true}
@@ -1711,12 +1729,25 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                 count verifikat, not invoices: a paid invoice is two (its
                 booking and its payment), so the label says verifikat. */}
             <p className="px-1 text-xs tabular-nums text-muted-foreground">
-              {tReports('vat_entry_counts', { invoices: data.invoiceCount, transactions: data.transactionCount })}
+              {[
+                // Supplier invoices and the rest count too: a building firm's
+                // basis is mostly the two kinds of invoice (walk 85).
+                data.supplierInvoiceCount
+                  ? tReports('vat_entry_counts_with_supplier', {
+                      invoices: data.invoiceCount,
+                      supplier: data.supplierInvoiceCount,
+                      transactions: data.transactionCount,
+                    })
+                  : tReports('vat_entry_counts', { invoices: data.invoiceCount, transactions: data.transactionCount }),
+                data.otherCount ? tReports('vat_entry_counts_other', { count: data.otherCount }) : null,
+              ].filter(Boolean).join(' · ')}
             </p>
             <div className="mt-4 space-y-8">
               <div>
                 {/* Utgående moms */}
                 <div>
+                  {outputSections?.salesShown !== false && (
+                  <>
                   <h3 className="mb-3 font-sans text-xs font-medium text-muted-foreground">
                     Utgående moms (försäljning)
                   </h3>
@@ -1801,19 +1832,10 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                         period={period}
                       />
                     </TableBody>
-                    <tfoot>
-                      <tr className="border-t font-medium">
-                        <td className="py-2">Summa utgående moms</td>
-                        <td className="py-2 text-right tabular-nums">
-                          {formatAmount(
-                            data.rutor.ruta10 + data.rutor.ruta11 + data.rutor.ruta12 +
-                            data.rutor.ruta30 + data.rutor.ruta31 + data.rutor.ruta32 +
-                            data.rutor.ruta60 + data.rutor.ruta61 + data.rutor.ruta62
-                          )} kr
-                        </td>
-                      </tr>
-                    </tfoot>
+                    {outputSections?.sumPlace === 'sales' && outputVatSumFoot}
                   </Table>
+                  </>
+                  )}
 
                   {/* Förenklad vinstmarginalbeskattning: what ruta 07 took in
                       from earlier periods' purchases and carries on to the
@@ -1831,7 +1853,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                   {(data.rutor.ruta20 !== 0 || data.rutor.ruta21 !== 0 || data.rutor.ruta22 !== 0 || data.rutor.ruta23 !== 0 || data.rutor.ruta24 !== 0 ||
                     data.rutor.ruta30 !== 0 || data.rutor.ruta31 !== 0 || data.rutor.ruta32 !== 0) && (
                     <>
-                      <h3 className="mb-3 mt-6 font-sans text-xs font-medium text-muted-foreground">
+                      <h3 className={cn('mb-3 font-sans text-xs font-medium text-muted-foreground', outputSections?.salesShown !== false && 'mt-6')}>
                         Omvänd skattskyldighet (inköp)
                       </h3>
                       <Table>
@@ -1845,6 +1867,26 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                           <VatRutaRow ruta="31" label="Utgående moms 12% (omvänd)" amount={data.rutor.ruta31} baseAmount={0} periodType={periodType} year={year} period={period} />
                           <VatRutaRow ruta="32" label="Utgående moms 6% (omvänd)" amount={data.rutor.ruta32} baseAmount={0} periodType={periodType} year={year} period={period} />
                         </TableBody>
+                        {outputSections?.sumPlace === 'reverse_charge' && outputVatSumFoot}
+                      </Table>
+                    </>
+                  )}
+
+                  {/* Moms vid import (H, I): before section E, as on SKV 4700, so
+                      the output moms ends with it and its sum. */}
+                  {(data.rutor.ruta50 !== 0 || data.rutor.ruta60 !== 0 || data.rutor.ruta61 !== 0 || data.rutor.ruta62 !== 0) && (
+                    <>
+                      <h3 className={cn('mb-3 font-sans text-xs font-medium text-muted-foreground', (outputSections?.salesShown !== false || outputSections?.reverseChargeShown) && 'mt-6')}>
+                        Moms vid import
+                      </h3>
+                      <Table>
+                        <TableBody>
+                          <VatRutaRow ruta="50" label="Beskattningsunderlag vid import" amount={0} baseAmount={data.rutor.ruta50} noVat periodType={periodType} year={year} period={period} />
+                          <VatRutaRow ruta="60" label="Utgående moms 25% import" amount={data.rutor.ruta60} baseAmount={0} periodType={periodType} year={year} period={period} />
+                          <VatRutaRow ruta="61" label="Utgående moms 12% import" amount={data.rutor.ruta61} baseAmount={0} periodType={periodType} year={year} period={period} />
+                          <VatRutaRow ruta="62" label="Utgående moms 6% import" amount={data.rutor.ruta62} baseAmount={0} periodType={periodType} year={year} period={period} />
+                        </TableBody>
+                        {outputSections?.sumPlace === 'import' && outputVatSumFoot}
                       </Table>
                     </>
                   )}
@@ -1881,22 +1923,6 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                     </>
                   )}
 
-                  {/* Moms vid import */}
-                  {(data.rutor.ruta50 !== 0 || data.rutor.ruta60 !== 0 || data.rutor.ruta61 !== 0 || data.rutor.ruta62 !== 0) && (
-                    <>
-                      <h3 className="mb-3 mt-6 font-sans text-xs font-medium text-muted-foreground">
-                        Moms vid import
-                      </h3>
-                      <Table>
-                        <TableBody>
-                          <VatRutaRow ruta="50" label="Beskattningsunderlag vid import" amount={0} baseAmount={data.rutor.ruta50} noVat periodType={periodType} year={year} period={period} />
-                          <VatRutaRow ruta="60" label="Utgående moms 25% import" amount={data.rutor.ruta60} baseAmount={0} periodType={periodType} year={year} period={period} />
-                          <VatRutaRow ruta="61" label="Utgående moms 12% import" amount={data.rutor.ruta61} baseAmount={0} periodType={periodType} year={year} period={period} />
-                          <VatRutaRow ruta="62" label="Utgående moms 6% import" amount={data.rutor.ruta62} baseAmount={0} periodType={periodType} year={year} period={period} />
-                        </TableBody>
-                      </Table>
-                    </>
-                  )}
                 </div>
               </div>
               <div>
@@ -1916,7 +1942,10 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                         year={year}
                         period={period}
                       />
-                      {data.breakdown.transactions.ruta48 > 0 && (
+                      {/* A part of ruta 48, not the whole: the split equals
+                          ruta 48 today, and a line repeating the sum above
+                          named one source for input moms of every kind. */}
+                      {data.breakdown.transactions.ruta48 > 0 && data.breakdown.transactions.ruta48 !== data.rutor.ruta48 && (
                         <tr className="text-muted-foreground">
                           <td className="py-1 pl-6 text-xs">- från transaktioner</td>
                           <td className="py-1 text-right text-xs">
@@ -2201,15 +2230,24 @@ function VatRutaRow({
     <>
       <tr className="border-b">
         <td className="py-2">
-          {canDrill && (
-            <span className="inline-block align-middle mr-1">
-              {expansion.toggle}
+          {/* A long label (ruta 41 on a phone) wraps under itself, not under
+              the chevron and the ruta number; the amount keeps "kr". */}
+          <div className="flex items-start">
+            {canDrill && (
+              <span className="mr-1 shrink-0">
+                {expansion.toggle}
+              </span>
+            )}
+            {/* The first line sits as the inline row had it beside the 24 px
+                chevron (measured: the letters' middle 1.25 px above the
+                chevron's), and a one-line row stays 24 px tall. */}
+            <span className="flex min-w-0 items-baseline pb-[3.5px] pt-[0.5px]">
+              <span className="mr-2 shrink-0 rounded-sm bg-muted px-1 font-mono text-xs">{ruta}</span>
+              <span className="min-w-0">{label}</span>
             </span>
-          )}
-          <span className="font-mono text-xs bg-muted px-1 rounded-sm mr-2">{ruta}</span>
-          {label}
+          </div>
         </td>
-        <td className="py-2 text-right tabular-nums">{noVat ? `${formatAmount(baseAmount)} kr` : `${formatAmount(amount)} kr`}</td>
+        <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{noVat ? `${formatAmount(baseAmount)} kr` : `${formatAmount(amount)} kr`}</td>
       </tr>
       {!noVat && baseAmount > 0 && (
         <tr className="text-muted-foreground">

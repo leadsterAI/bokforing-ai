@@ -49,6 +49,7 @@ import { postalPlaceLine } from '@/lib/invoices/postal-address'
 import { parseSendWay } from '@/lib/invoices/send-order'
 import { DIGITAL_MAILBOX_PROVIDER_NAMES } from '@/lib/digital-mailboxes/sending-status'
 import { displayEmail } from '@/lib/email/display'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 const CUSTOMER_TYPE_KEY: Record<CustomerType, string> = {
   individual: 'type_individual',
@@ -433,7 +434,7 @@ export default function CustomerDetailPage({
         {customer.customer_type !== 'individual' && (
           <DefRow label={t('def_org_number')}>
             {customer.org_number ? (
-              <span className="tabular-nums">{customer.org_number}</span>
+              <span className="tabular-nums">{formatOrgNumberDisplay(customer.org_number)}</span>
             ) : (
               <DefEmpty />
             )}

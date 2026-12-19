@@ -8,7 +8,8 @@ import { StandaloneFacts } from '@/components/standalone/StandalonePage'
 import { StatusGlyph } from '@/components/ui/status-glyph'
 import { CheckIcon } from '@/components/icons'
 import { type FormationAnswers, boardMembers, deputies, founders, persons, primaryName, quotaValue } from '@/lib/formation/answers'
-import { FORMATION_BOOKING_URL } from '@/lib/formation/constants'
+import { FORMATION_BOOKING_PATH } from '@/lib/formation/constants'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 import { type FormationIssue, type FormationStep, beneficialOwners } from '@/lib/formation/rules'
 
 const kr = (n: number) => `${new Intl.NumberFormat('sv-SE').format(n)} kr`
@@ -40,6 +41,7 @@ export function FormationReview({
   onShowPackage: () => Promise<void>
 }) {
   const t = useTranslations('formation.review')
+  const bookingHref = useSiteHref(FORMATION_BOOKING_PATH)
   const roles = useTranslations('formation.board')
   const months = useTranslations('formation.months')
   const locale = useLocale()
@@ -141,7 +143,7 @@ export function FormationReview({
               {t('show_documents')}
             </Button>
             <Button asChild variant="ghost">
-              <a href={FORMATION_BOOKING_URL} target="_blank" rel="noreferrer">
+              <a href={bookingHref} target="_blank" rel="noreferrer">
                 {t('book_call')}
               </a>
             </Button>

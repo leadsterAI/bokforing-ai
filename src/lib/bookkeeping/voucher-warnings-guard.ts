@@ -1,7 +1,7 @@
 /**
  * The confirm-before-posting guard for typed verifikat: the plausibility
  * checks (voucher-plausibility.ts, with more input VAT than leasing or
- * hiring a personbil allows), a date after today (voucher-dated-ahead.ts),
+ * hiring a personbil allows and moms deducted on buying one), a date after today (voucher-dated-ahead.ts),
  * the duplicate checks (voucher-duplicate-check.ts) and the blocks' own
  * warnings (voucher-block-warnings.ts: the moms of a period already
  * declared) as one answer every typed door gives the same way.
@@ -22,8 +22,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Logger } from '@/lib/logger'
 import { appendProcessingHistory } from '@/lib/processing-history/append'
 import { VOUCHER_BLOCK_WARNINGS } from '@/lib/composition/voucher-block-warnings'
-import { isPersonbilLeaseOrHireAccount } from './personbil-accounts'
-import { checkVoucherPlausibility, personbilVatAboveHalf, type PlausibilityLine, type VoucherWarning } from './voucher-plausibility'
+import { isPersonbilLeaseOrHireAccount, isPersonbilPurchaseAccount } from './personbil-accounts'
+import {
+  checkVoucherPlausibility,
+  personbilPurchaseVat,
+  personbilVatAboveHalf,
+  type PlausibilityLine,
+  type VoucherWarning,
+} from './voucher-plausibility'
 import { voucherDatedAheadWarning } from './voucher-dated-ahead'
 import { detectVoucherDuplicates } from './voucher-duplicate-check'
 
@@ -52,11 +58,11 @@ export interface VoucherWarningsGuardOptions {
   excludeJournalEntryId?: string
   /**
    * The advice for a person at the voucher (default true): a date after
-   * today, and more input VAT than leasing or hiring a personbil allows. The
-   * v1 commit passes false: an integration posts on the date and the VAT its
-   * own system gives the entry (a salary on its payday, a car hire firm's
-   * full deduction), with no person there to confirm it, so either warning
-   * would stop it outright.
+   * today, more input VAT than leasing or hiring a personbil allows, and moms
+   * deducted on buying one. The v1 commit passes false: an integration posts
+   * on the date and the VAT its own system gives the entry (a salary on its
+   * payday, a car hire firm's full deduction), with no person there to
+   * confirm it, so any of these warnings would stop it outright.
    */
   personAdvice?: boolean
   /**
@@ -81,6 +87,8 @@ export async function runVoucherWarningsGuard(
   if (options.personAdvice !== false) {
     const personbil = personbilVatAboveHalf(input.lines, isPersonbilLeaseOrHireAccount)
     if (personbil) warnings.push(personbil)
+    const carPurchase = personbilPurchaseVat(input.lines, await personbilPurchaseAccounts(supabase, companyId, input.lines, log))
+    if (carPurchase) warnings.push(carPurchase)
     // A rättelse sent without its own date posts on its original's.
     const datedAhead = voucherDatedAheadWarning(input.entry_date || input.replaces?.entry_date || '', {
       replacesEntryDate: input.replaces?.entry_date ?? null,
@@ -110,6 +118,40 @@ export async function runVoucherWarningsGuard(
   }
   warnings.push(...(options.extra ?? []))
   return confirmVoucherWarnings(warnings, options.acknowledged)
+}
+
+/**
+ * Which of a verifikat's accounts book the purchase of a car: 1226 always,
+ * 1240/1241 when the company's chart names them car accounts (charts from
+ * before BAS 2026). The chart is read only when 1240 or 1241 is debited; a
+ * failed read leaves them out (fail-open: the warning is advice).
+ */
+async function personbilPurchaseAccounts(
+  supabase: SupabaseClient,
+  companyId: string,
+  lines: readonly PlausibilityLine[],
+  log: Logger,
+): Promise<(account: string) => boolean> {
+  const olderCarAccounts = [
+    ...new Set(lines.filter((l) => (l.account_number === '1240' || l.account_number === '1241') && Number(l.debit_amount) > 0).map((l) => l.account_number)),
+  ]
+  const names = new Map<string, string>()
+  if (olderCarAccounts.length > 0) {
+    try {
+      const { data, error } = await supabase
+        .from('chart_of_accounts')
+        .select('account_number, account_name')
+        .eq('company_id', companyId)
+        .in('account_number', olderCarAccounts)
+      if (error) throw error
+      for (const row of (data ?? []) as Array<{ account_number: string; account_name: string | null }>) {
+        names.set(row.account_number, row.account_name ?? '')
+      }
+    } catch (err) {
+      log.warn('personbil purchase account lookup failed (continuing)', err as Error)
+    }
+  }
+  return (account) => isPersonbilPurchaseAccount(account, names.get(account))
 }
 
 /**

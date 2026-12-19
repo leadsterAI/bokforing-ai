@@ -9,6 +9,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
 import { HelpPopover } from '@/components/ui/help-popover'
+import { useSupportClosed } from '@/lib/launch/use-support-closed'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -39,6 +40,8 @@ export default function AutogiroPage() {
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
   const { dialogProps, confirm } = useDestructiveConfirm()
+  // No support on this installation (lib/launch): the pilot note cannot offer "Kontakta oss".
+  const supportClosed = useSupportClosed()
 
   const [data, setData] = useState<AutogiroOverviewResponse | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -115,7 +118,12 @@ export default function AutogiroPage() {
     return (
       <div className="space-y-8">
         <PageHeader title={t('title')} />
-        <EmptyState icon={ArrowPathRoundedSquareIcon} title={t('pilot_title')} description={t('pilot_description')} supportHint />
+        <EmptyState
+          icon={ArrowPathRoundedSquareIcon}
+          title={t('pilot_title')}
+          description={supportClosed ? t('pilot_description_no_support') : t('pilot_description')}
+          supportHint={!supportClosed}
+        />
       </div>
     )
   }

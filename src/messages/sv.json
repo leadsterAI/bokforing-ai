@@ -9872,6 +9872,7 @@
     "load_failed_title": "Kunde inte läsa Autogiro",
     "pilot_title": "Autogiro är i pilot",
     "pilot_description": "Autogiro öppnar för några företag i taget medan de första dragningarna körs. Vill du dra dina kundfakturor via Autogiro? Kontakta oss så lägger vi till ditt företag.",
+    "pilot_description_no_support": "Autogiro öppnar för några företag i taget medan de första dragningarna körs. Till dess betalar kunderna fakturorna med OCR-numret som vanligt.",
     "agreement_title": "Avtal",
     "agreement_customer_number": "Kundnummer hos Bankgirot",
     "agreement_bankgiro": "Bankgiro",

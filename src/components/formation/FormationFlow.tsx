@@ -11,7 +11,8 @@ import { getErrorMessage } from '@/lib/errors/get-error-message'
 import type { FormationAnswers } from '@/lib/formation/answers'
 import { STEPS, type FormationStep, checkAnswers, issuesForStep } from '@/lib/formation/rules'
 import type { FormationView } from '@/lib/formation/store'
-import { FORMATION_BOOKING_URL } from '@/lib/formation/constants'
+import { FORMATION_BOOKING_PATH } from '@/lib/formation/constants'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 import { BoardStep, CompanyStep, DetailsStep, OwnersStep } from './FormationSteps'
 import { FormationReview } from './FormationReview'
 import { FormationPackage } from './FormationPackage'
@@ -42,6 +43,7 @@ export function FormationFlow({
   shareholderAgreement: boolean
 }) {
   const t = useTranslations('formation')
+  const bookingHref = useSiteHref(FORMATION_BOOKING_PATH)
   const locale = useLocale()
   const [formation, setFormation] = useState<FormationView | null>(initial)
   const [answers, setAnswers] = useState<FormationAnswers | null>(initial?.answers ?? null)
@@ -132,7 +134,7 @@ export function FormationFlow({
             {t('intro.start')}
           </Button>
           <Button asChild variant="ghost">
-            <a href={FORMATION_BOOKING_URL} target="_blank" rel="noreferrer">
+            <a href={bookingHref} target="_blank" rel="noreferrer">
               {t('book_call')}
             </a>
           </Button>

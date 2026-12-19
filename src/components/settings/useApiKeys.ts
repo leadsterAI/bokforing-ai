@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/components/ui/use-toast'
 import type { PickerCompany } from '@/components/settings/CompanyPickerList'
+import { useCompanyOptional } from '@/contexts/CompanyContext'
 
 /** One row of GET /api/settings/api-keys (the key value is never returned). */
 export interface ApiKeyRow {
@@ -35,6 +36,20 @@ export interface ApiKeyRow {
 }
 
 /**
+ * The last complete read, for the next mount to show at once while it reads
+ * again (our rule: a page shows what it last knew, never a bare spinner).
+ * Module memory, one per tab, gone with the page load, keyed by the company
+ * and the scope the keys were read for, as lib/lists/last-read.ts keeps a
+ * list's rows: signing out and switching company both leave with a full page
+ * load, so one company's keys never seed another's list. Browser only.
+ */
+let kept: { key: string; keys: ApiKeyRow[]; companies: PickerCompany[] } | null = null
+
+function keptFor(key: string | null) {
+  return typeof window !== 'undefined' && key !== null && kept?.key === key ? kept : null
+}
+
+/**
  * The active company's live API keys, shared by the connections list and the
  * developer section so a key created or revoked in one shows in the other.
  * With `mine` (the byrå cockpit), the caller's own keys in every company
@@ -46,9 +61,11 @@ export interface ApiKeyRow {
 export function useApiKeys({ mine = false }: { mine?: boolean } = {}) {
   const t = useTranslations('settings_api_keys')
   const { toast } = useToast()
-  const [keys, setKeys] = useState<ApiKeyRow[]>([])
-  const [companies, setCompanies] = useState<PickerCompany[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const companyId = useCompanyOptional()?.company?.id ?? null
+  const keptKey = companyId ? JSON.stringify([companyId, mine ? 'mine' : 'company']) : null
+  const [keys, setKeys] = useState<ApiKeyRow[]>(() => keptFor(keptKey)?.keys ?? [])
+  const [companies, setCompanies] = useState<PickerCompany[]>(() => keptFor(keptKey)?.companies ?? [])
+  const [isLoading, setIsLoading] = useState(() => keptFor(keptKey) === null)
   // The last read failed: what is connected is unknown, so the panel says so
   // instead of showing an empty list (and the connect-Claude hero) to a user
   // who may already be connected.
@@ -62,17 +79,18 @@ export function useApiKeys({ mine = false }: { mine?: boolean } = {}) {
         return
       }
       const json = await res.json()
-      if (json.data) {
-        setKeys(json.data.filter((k: ApiKeyRow) => !k.revoked_at))
-      }
-      setCompanies(Array.isArray(json.meta?.companies) ? json.meta.companies : [])
+      const liveKeys: ApiKeyRow[] | null = json.data ? json.data.filter((k: ApiKeyRow) => !k.revoked_at) : null
+      const readCompanies: PickerCompany[] = Array.isArray(json.meta?.companies) ? json.meta.companies : []
+      if (liveKeys) setKeys(liveKeys)
+      setCompanies(readCompanies)
       setLoadFailed(false)
+      if (keptKey && liveKeys) kept = { key: keptKey, keys: liveKeys, companies: readCompanies }
     } catch {
       setLoadFailed(true)
     } finally {
       setIsLoading(false)
     }
-  }, [mine])
+  }, [mine, keptKey])
 
   useEffect(() => {
     refetch()
@@ -92,6 +110,7 @@ export function useApiKeys({ mine = false }: { mine?: boolean } = {}) {
         const res = await fetch(`/api/settings/api-keys/${id}`, { method: 'DELETE' })
         if (!res.ok) throw new Error(String(res.status))
         setKeys((prev) => prev.filter((k) => k.id !== id))
+        if (kept) kept = { ...kept, keys: kept.keys.filter((k) => k.id !== id) }
         toast({ title: toastTitle })
       } catch {
         toast({ title: t('toast_revoke_failed'), variant: 'destructive' })

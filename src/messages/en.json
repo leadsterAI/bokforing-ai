@@ -9872,6 +9872,7 @@
     "load_failed_title": "Could not load Autogiro",
     "pilot_title": "Autogiro is in pilot",
     "pilot_description": "Autogiro opens to a few companies at a time while the first debits run. Want to collect your customer invoices by Autogiro? Contact us and we will add your company.",
+    "pilot_description_no_support": "Autogiro opens to a few companies at a time while the first debits run. Until then, customers pay their invoices with the OCR number as usual.",
     "agreement_title": "Agreement",
     "agreement_customer_number": "Bankgirot customer number",
     "agreement_bankgiro": "Bankgiro",

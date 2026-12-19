@@ -16,7 +16,8 @@ import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { fetchCompanyLookup } from '@/lib/company-lookup/fetch-company-lookup'
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import { type FormationAnswers, founders, persons, primaryName } from '@/lib/formation/answers'
-import { BOLAGSVERKET_FEES, FORMATION_BOOKING_URL, VERKSAMT_REGISTER_AB_URL } from '@/lib/formation/constants'
+import { BOLAGSVERKET_FEES, FORMATION_BOOKING_PATH, VERKSAMT_REGISTER_AB_URL } from '@/lib/formation/constants'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 import { FORMATION_CATALOG } from '@/lib/formation/documents/catalog'
 import { firstFiscalYear } from '@/lib/formation/fiscal-year'
 import { type FormationStep, beneficialOwners, isValidOrgNumber } from '@/lib/formation/rules'
@@ -76,6 +77,7 @@ export function FormationPackage({
   onStartNew: () => void
 }) {
   const t = useTranslations('formation.package')
+  const bookingHref = useSiteHref(FORMATION_BOOKING_PATH)
   const docsT = useTranslations('formation.documents')
   const locale = useLocale()
   const router = useRouter()
@@ -301,7 +303,7 @@ export function FormationPackage({
           {t('edit_answers')}
         </Button>
         <Button asChild variant="ghost">
-          <a href={FORMATION_BOOKING_URL} target="_blank" rel="noreferrer">
+          <a href={bookingHref} target="_blank" rel="noreferrer">
             {t('book_call')}
           </a>
         </Button>

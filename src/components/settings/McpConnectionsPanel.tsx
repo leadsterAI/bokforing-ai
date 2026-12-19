@@ -8,9 +8,9 @@ import {
   CommandLineIcon,
   DevicePhoneMobileIcon,
   KeyIcon,
-  SpinnerIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Badge } from '@/components/ui/badge'
@@ -255,6 +255,10 @@ function PermissionSummary({ scopes, source }: { scopes: readonly string[]; sour
   )
 }
 
+/** The connect card, real and while it loads: two columns from 34rem of its own width. */
+const CONNECT_CARD_CLASS =
+  'grid gap-6 rounded-lg p-6 @[34rem]:grid-cols-[minmax(0,1fr)_auto] @[34rem]:items-center @[34rem]:gap-8 bg-control shadow-raised'
+
 /**
  * Settings → API & MCP, the part a non-developer uses: what is connected to
  * the books, and how to connect one more. Connections are the company's live
@@ -294,6 +298,7 @@ export function McpConnectionsPanel({
   onKeysChanged?: () => void
 }) {
   const t = useTranslations('settings_api_keys')
+  const tCommon = useTranslations('common')
   const locale = useLocale()
   const { canWrite, lockedTitle } = useViewerLock()
   const targetName = useConnectTargetName()
@@ -419,11 +424,85 @@ export function McpConnectionsPanel({
     </div>
   )
 
+  // The connect card's frame on the first paint, filled in when the
+  // connections are read: never a bare spinner on the page (our rule). Its
+  // lines follow the card's own breakpoints (two columns from 34rem, one-line
+  // title and steps from 48rem), and the tiles below have theirs. The last
+  // read of this tab shows at once instead (useApiKeys).
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <SpinnerIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+    const line = (bar: string, box = 'h-5') => (
+      <div className={cn('flex items-center', box)}>
+        <Skeleton className={cn('h-3.5', bar)} />
       </div>
+    )
+    return (
+      <>
+        <SettingsGroup>
+          <LateReveal role="status" aria-label={tCommon('loading')} className="@container">
+            <div className={CONNECT_CARD_CLASS}>
+              <div className="min-w-0">
+                <div className="mb-3 flex items-center gap-3">
+                  <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1">
+                    {line('h-5 w-11/12 max-w-64', 'h-7')}
+                    <div className="@[48rem]:hidden">{line('h-5 w-1/2 max-w-32', 'h-7')}</div>
+                  </div>
+                </div>
+                <Skeleton className="h-8 w-full max-w-60 rounded-md pointer-coarse:h-11" />
+                <div className="mt-4 max-w-prose">
+                  {line('w-full')}
+                  {line('w-11/12')}
+                  <div className="@[48rem]:hidden">{line('w-full')}</div>
+                  <div className="hidden @[34rem]:block @[48rem]:hidden">{line('w-2/3')}</div>
+                </div>
+                <div className="mt-4 space-y-2">
+                  {[0, 1, 2].map((n) => (
+                    <div key={n} className="grid grid-cols-[20px_minmax(0,1fr)] gap-3">
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-5 w-5 rounded-full" />
+                      </div>
+                      <div>
+                        {line(n === 1 ? 'w-full max-w-96' : 'w-11/12 max-w-80')}
+                        <div className="@[48rem]:hidden">{line(n === 2 ? 'w-full' : 'w-1/2')}</div>
+                        {/* The last step is the longest: a third line in the narrow two-column card and on a small phone. */}
+                        {n === 2 && <div className="hidden @max-[22rem]:block @[34rem]:block @[48rem]:hidden">{line('w-1/3')}</div>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <Skeleton className="h-11 w-44 rounded-md" />
+                <Skeleton className="h-3.5 w-36" />
+                <Skeleton className="h-3.5 w-56" />
+              </div>
+            </div>
+          </LateReveal>
+        </SettingsGroup>
+        <SettingsGroup wide>
+          <LateReveal>
+            {/* The group's heading line (its label is a <p>: no placeholder block inside it). */}
+            <div className="border-b-hairline pb-2">
+              <div className="flex h-[22px] items-center">
+                <Skeleton className="h-4 w-48" />
+              </div>
+            </div>
+            <div className="@container">
+            <div className="grid grid-cols-2 gap-2 pt-3 @[34rem]:grid-cols-3">
+              {Array.from({ length: CONNECT_TARGETS.length - 1 }, (_, n) => (
+                <div key={n} className="flex min-h-[60px] items-center gap-3 rounded-lg bg-control p-3 shadow-raised">
+                  <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            </div>
+          </LateReveal>
+        </SettingsGroup>
+      </>
     )
   }
 
@@ -441,7 +520,10 @@ export function McpConnectionsPanel({
     <>
       {!hasOwnConnection && (
         <SettingsGroup>
-          <div className="grid gap-6 rounded-lg p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8 bg-control shadow-raised">
+          {/* Two columns by the card's own width (34rem, as the tiles below), not the
+              window's: beside both menus a 768 window gave the text a 33 px column. */}
+          <div className="@container">
+          <div className={CONNECT_CARD_CLASS}>
             <div className="min-w-0">
               <div className="mb-3 flex items-center gap-3">
                 <ClientMark kind="claude" size="lg" />
@@ -542,6 +624,7 @@ export function McpConnectionsPanel({
                 <ArrowUpRightIcon className="h-3 w-3" />
               </a>
             </div>
+          </div>
           </div>
         </SettingsGroup>
       )}

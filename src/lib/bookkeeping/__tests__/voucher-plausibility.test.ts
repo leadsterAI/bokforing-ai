@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { booksPurchase, checkVoucherPlausibility, movesOnlyBetweenOwnAccounts, personbilVatAboveHalf, type PlausibilityLine } from '../voucher-plausibility'
-import { isPersonbilLeaseOrHireAccount } from '../personbil-accounts'
+import { booksPurchase, checkVoucherPlausibility, movesOnlyBetweenOwnAccounts, personbilPurchaseVat, personbilVatAboveHalf, type PlausibilityLine } from '../voucher-plausibility'
+import { isPersonbilLeaseOrHireAccount, isPersonbilPurchaseAccount } from '../personbil-accounts'
 
 const D = (account_number: string, amount: number): PlausibilityLine => ({ account_number, debit_amount: amount, credit_amount: 0 })
 const C = (account_number: string, amount: number): PlausibilityLine => ({ account_number, debit_amount: 0, credit_amount: amount })
@@ -200,3 +200,45 @@ describe('personbilVatAboveHalf', () => {
   })
 })
 
+describe('personbilPurchaseVat', () => {
+  const purchase = (lines: PlausibilityLine[], chartName?: string) =>
+    personbilPurchaseVat(lines, (account) => isPersonbilPurchaseAccount(account, chartName))
+
+  it('warns when a car bought on 1226 from a bank row deducts its moms', () => {
+    const warning = purchase([D('1226', 400000), D('2641', 100000), C('1930', 500000)])
+    expect(warning).toMatchObject({
+      code: 'PERSONBIL_PURCHASE_VAT',
+      details: { accounts: ['1226'], input_vat: 100000, car_base: 400000, deductible_ceiling: 0 },
+    })
+    expect(warning?.message_sv).toContain('drar av moms på köp av personbil på 1226')
+    expect(warning?.message_sv).toContain('ML 13\u00a0kap.\u00a020\u00a0§')
+    expect(warning?.message_sv).toContain('hela beloppet med moms bokförs på 1226')
+    expect(warning?.message_sv).toContain('återförsäljning, uthyrning, taxi')
+    expect(warning?.message_sv).toContain('skåpbil på högst 3\u00a0500\u00a0kg utan separat förarhytt räknas som personbil, 2\u00a0kap.\u00a017\u00a0§')
+    expect(warning?.message_en).toContain('ML 13\u00a0kap.\u00a020\u00a0§')
+  })
+
+  it('reads 1240 as a car account only where the chart names it one', () => {
+    const lines = [D('1240', 200000), D('2641', 50000), C('2440', 250000)]
+    expect(purchase(lines, 'Bilar och andra transportmedel')?.code).toBe('PERSONBIL_PURCHASE_VAT')
+    expect(purchase(lines, 'Maskiner och inventarier')).toBeNull()
+    expect(purchase(lines)).toBeNull()
+  })
+
+  it('leaves a car booked with its moms in the value, and moms that fits the other rows, alone', () => {
+    expect(purchase([D('1226', 500000), C('1930', 500000)])).toBeNull()
+    // A service on the same invoice keeps its own moms.
+    expect(purchase([D('1226', 500000), D('5613', 4000), D('2641', 1000), C('2440', 505000)])).toBeNull()
+  })
+
+  it('leaves a sale or credit of the car, a voucher without a car and reverse charge alone', () => {
+    expect(purchase([D('1930', 500000), C('1226', 400000), C('2611', 100000)])).toBeNull()
+    expect(purchase([D('2440', 500000), C('1226', 400000), C('2641', 100000)])).toBeNull()
+    expect(purchase([D('6540', 400), D('2641', 100), C('1930', 500)])).toBeNull()
+    expect(purchase([D('1226', 400000), D('2645', 100000), C('2614', 100000), C('2440', 400000)])).toBeNull()
+  })
+
+  it('is not part of the plain plausibility checks, which do not know the car accounts', () => {
+    expect(codes([D('1226', 400000), D('2641', 100000), C('1930', 500000)])).toEqual([])
+  })
+})

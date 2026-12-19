@@ -147,6 +147,62 @@ describe('runVoucherWarningsGuard: a date ahead and a personbil lease with all i
   })
 })
 
+describe('runVoucherWarningsGuard: moms deducted on buying a personbil', () => {
+  const bought = (account: string) => [
+    { account_number: account, debit_amount: 400000, credit_amount: 0 },
+    { account_number: '2641', debit_amount: 100000, credit_amount: 0 },
+    { account_number: '1930', debit_amount: 0, credit_amount: 500000 },
+  ]
+  // A chart read that answers the names given, and records what it was asked.
+  const chart = (rows: Array<{ account_number: string; account_name: string }>, error: unknown = null) => {
+    const asked: unknown[] = []
+    const query = {
+      select: () => query,
+      eq: () => query,
+      in: (_column: string, accounts: string[]) => {
+        asked.push(accounts)
+        return Promise.resolve(error ? { data: null, error } : { data: rows.filter((r) => accounts.includes(r.account_number)), error: null })
+      },
+    }
+    return { client: { from: () => query } as unknown as SupabaseClient, asked }
+  }
+
+  it('asks the person to confirm a car on 1226 with its moms on 2641, without reading the chart', async () => {
+    const { client, asked } = chart([])
+    const input = { entry_date: '2026-12-10', description: 'Bilhallen Väst', lines: bought('1226') }
+
+    const refused = await runVoucherWarningsGuard(client, 'c-1', input, log)
+    expect(refused.ok).toBe(false)
+    if (!refused.ok) expect(refused.details.warnings.map((w) => w.code)).toEqual(['PERSONBIL_PURCHASE_VAT'])
+    expect(asked).toEqual([])
+
+    const confirmed = await runVoucherWarningsGuard(client, 'c-1', input, log, { acknowledged: ['PERSONBIL_PURCHASE_VAT'] })
+    expect(confirmed.ok).toBe(true)
+  })
+
+  it('reads 1240 by the company\'s own chart name', async () => {
+    const input = { entry_date: '2026-12-10', description: 'Bilhallen Väst', lines: bought('1240') }
+
+    const cars = chart([{ account_number: '1240', account_name: 'Bilar och andra transportmedel' }])
+    const refused = await runVoucherWarningsGuard(cars.client, 'c-1', input, log)
+    expect(refused.ok).toBe(false)
+    expect(cars.asked).toEqual([['1240']])
+
+    const free = chart([{ account_number: '1240', account_name: 'Maskiner' }])
+    expect(await runVoucherWarningsGuard(free.client, 'c-1', input, log)).toEqual({ ok: true, acknowledged: [] })
+  })
+
+  it('books on when the chart cannot be read, and leaves it to a door without a person', async () => {
+    const broken = chart([], { message: 'timeout' })
+    const input = { entry_date: '2026-12-10', description: 'Bilhallen Väst', lines: bought('1240') }
+    expect(await runVoucherWarningsGuard(broken.client, 'c-1', input, log)).toEqual({ ok: true, acknowledged: [] })
+    expect(log.warn).toHaveBeenCalled()
+
+    const integration = await runVoucherWarningsGuard(supabase, 'c-1', { ...input, lines: bought('1226') }, log, { personAdvice: false })
+    expect(integration).toEqual({ ok: true, acknowledged: [] })
+  })
+})
+
 // A door with no typed lines judges its own warning (a date after today on a
 // bank row, a samlingsverifikat or a rättelse) and asks it the same way.
 describe('confirmVoucherWarnings', () => {

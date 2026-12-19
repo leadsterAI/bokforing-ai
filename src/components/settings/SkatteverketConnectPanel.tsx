@@ -127,15 +127,18 @@ export function SkatteverketConnectPanel({
     }
   }, [])
 
-  useEffect(() => {
-    void loadSystem()
-  }, [loadSystem])
-
   // An installation without a Skatteverket connection to offer (lib/launch)
-  // says so in one line instead of a BankID button that leads to an error.
+  // says so in one line instead of a BankID button that leads to an error,
+  // and asks nothing of the connection that can only answer 503.
   const launch = useLaunchAvailability()
+  const skatteverketClosed = launch?.skatteverket === false
+  useEffect(() => {
+    if (skatteverketClosed) return
+    void loadSystem()
+  }, [loadSystem, skatteverketClosed])
+
   const tLaunch = useTranslations('launch')
-  if (launch?.skatteverket === false) {
+  if (skatteverketClosed) {
     return (
       <>
         <SettingsSectionHeader title={title} intro={t('connect_intro')} />

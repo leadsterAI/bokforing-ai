@@ -68,6 +68,9 @@ export const VOUCHER_WARNING_CODES = [
   // More input VAT than half the moms on leasing or hiring a personbil
   // allows (personbilVatAboveHalf, ML 2023:200 13 kap. 21 och 22 §§).
   'PERSONBIL_VAT_ABOVE_HALF',
+  // Input VAT deducted on buying a personbil (personbilPurchaseVat,
+  // ML 2023:200 13 kap. 20 §).
+  'PERSONBIL_PURCHASE_VAT',
   // The verifikat is dated after today in Sweden (./voucher-dated-ahead.ts).
   'VOUCHER_DATED_AHEAD',
 ] as const
@@ -371,5 +374,54 @@ export function personbilVatAboveHalf(
     message_en:
       `The voucher deducts more than half the VAT on leasing or hiring a passenger car on ${accounts.join(', ')} (input VAT ${kr(inputVat)}). ${PERSONBIL_VAT_RULE.en}`,
     details: { accounts, input_vat: inputVat, personbil_base: personbilBase, deductible_ceiling: ceiling },
+  }
+}
+
+/**
+ * A verifikat that deducts moms on buying a personbil: a debit on a car
+ * account (1226 in BAS 2026, or 1240/1241 where the company's chart names
+ * them car accounts; the caller decides with ./personbil-accounts.ts
+ * isPersonbilPurchaseAccount) beside more input VAT than the verifikat's
+ * other costs can carry. Buying or importing a personbil or motorcykel gives
+ * no deduction of its moms (ML 2023:200 13 kap. 20 §), except for resale,
+ * hiring out, taxi, transport of the dead and taxable driving instruction:
+ * the moms goes into the car's anskaffningsvärde. A van of at most 3,500 kg
+ * without a separate cab counts as a personbil (2 kap. 17 §). The supplier
+ * invoice editor says the same on the row; this is the typed doors' word (a
+ * bank row's booking screen, Ny verifikation, inbox Bokför direkt, MCP), a
+ * warning the person confirms, never a refusal.
+ *
+ * The ceiling is the most moms the other costs can carry (25 %), so a
+ * verifikat whose moms belongs to its other rows stays quiet. Reverse charge
+ * and import are left out, as in personbilVatAboveHalf: their rows follow
+ * other rules. The law references keep together on a line (no-break spaces).
+ */
+export function personbilPurchaseVat(
+  lines: readonly PlausibilityLine[],
+  isPurchaseAccount: (account: string) => boolean,
+): VoucherWarning | null {
+  const carBase = sum(lines, isPurchaseAccount, 'net_debit')
+  if (carBase <= 0) return null
+  const hasReverseChargeOrImport = lines.some(
+    (l) => isReverseChargeOutputVat(l.account_number) || isImportOutputVat(l.account_number) || isReverseChargeInputVat(l.account_number),
+  )
+  if (hasReverseChargeOrImport) return null
+  const inputVat = sum(lines, (a) => isInputVat(a) && !isReverseChargeInputVat(a), 'net_debit')
+  const otherCostBase = sum(lines, (a) => isCostBase(a) && !isPurchaseAccount(a), 'net_debit')
+  const ceiling = roundOre(Math.max(netVat(otherCostBase, MAX_VAT_RATE), 0))
+  if (inputVat <= ceiling + RATIO_TOLERANCE_KR) return null
+  const accounts = accountsWhere(lines, (l) => isPurchaseAccount(l.account_number) && Number(l.debit_amount) > 0)
+  const where = accounts.join(', ')
+  return {
+    code: 'PERSONBIL_PURCHASE_VAT',
+    message_sv:
+      `Verifikationen drar av moms på köp av personbil på ${where} (ingående moms ${kr(inputVat)}). ` +
+      `Momsen på köp av en personbil eller motorcykel får inte dras av (ML 13 kap. 20 §) utan räknas in i fordonets anskaffningsvärde, så hela beloppet med moms bokförs på ${where}. ` +
+      'Avdrag får göras bara när fordonet köps för återförsäljning, uthyrning, taxi, transport av avlidna eller skattepliktig körkortsutbildning, eller när det inte är en personbil eller motorcykel (en skåpbil på högst 3 500 kg utan separat förarhytt räknas som personbil, 2 kap. 17 §).',
+    message_en:
+      `The voucher deducts VAT on buying a passenger car on ${where} (input VAT ${kr(inputVat)}). ` +
+      `The VAT on buying a passenger car or motorcycle may not be deducted (ML 13 kap. 20 §); it goes into the vehicle's cost, so the whole amount including VAT is booked on ${where}. ` +
+      'VAT may be deducted only when the vehicle is bought for resale, hiring out, taxi, transporting the dead or taxable driving instruction, or when it is not a passenger car or motorcycle (a van of at most 3,500 kg without a separate cab counts as a passenger car, 2 kap. 17 §).',
+    details: { accounts, input_vat: inputVat, car_base: carBase, deductible_ceiling: ceiling },
   }
 }

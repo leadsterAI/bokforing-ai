@@ -45,7 +45,7 @@ async function fileOf(period: 'p-2024' | 'p-2025', closingDate: string, transfer
     },
   })
   const file = await generateSIEExport(supabase as never, COMPANY, {
-    fiscal_period_id: period, company_name: 'Test AB', org_number: '556677-8899', program_name: 'Accounted',
+    fiscal_period_id: period, company_name: 'Test AB', org_number: '556677-8899', program_name: 'Bokföring.ai',
   })
   return file.split('\r\n')
 }

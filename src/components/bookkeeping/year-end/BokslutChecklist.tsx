@@ -124,15 +124,23 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                       aria-label={label(item)}
                       className="mt-0.5"
                     />
+                    {/* A space before the chip and the date: without one they could not
+                        go to the next line, and on a phone "beräknas" ran past the column. */}
                     <span className={cn('min-w-0 flex-1', na && 'text-muted-foreground line-through')}>
                       {label(item)}
                       {item.auto && item.stored_state == null && (
-                        <span className="ml-1.5 rounded-md bg-muted px-1.5 py-px text-xs text-muted-foreground no-underline">
-                          {t('auto_chip')}
-                        </span>
+                        <>
+                          {' '}
+                          <span className="ml-0.5 whitespace-nowrap rounded-md bg-muted px-1.5 py-px text-xs text-muted-foreground no-underline">
+                            {t('auto_chip')}
+                          </span>
+                        </>
                       )}
                       {item.done_at && !item.auto && (
-                        <span className="ml-1.5 text-xs text-muted-foreground">{t('done_at', { date: formatDate(item.done_at) })}</span>
+                        <>
+                          {' '}
+                          <span className="ml-0.5 whitespace-nowrap text-xs text-muted-foreground">{t('done_at', { date: formatDate(item.done_at) })}</span>
+                        </>
                       )}
                     </span>
                     <span className="flex shrink-0 items-center gap-3">

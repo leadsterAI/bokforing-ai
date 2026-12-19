@@ -14,7 +14,7 @@ function Hero() {
               <span className="font-semibold tabular-nums text-ink">Nytt:</span> gratis årsredovisning <Pil />
             </Link>
           </p>
-          <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Bokföringen för AI-drivna bolag.</h1>
+          <h1 id="hero-rubrik" className="h-manifesto mx-auto max-w-[22ch] text-balance text-ink">Gjord för AI. Öppen för alla.</h1>
           <p className="mx-auto mt-6 max-w-[54ch] text-[18px] leading-[1.55] text-ink-2 max-sm:text-[16.5px]">
             Ett ekonomisystem med öppen källkod där agenter sköter bokföringen säkert och spårbart, med er som godkänner.
           </p>

@@ -10,6 +10,7 @@ import { ArrowLeftIcon, LockClosedIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DetailSection, DefRow } from '@/components/ui/detail-section'
+import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { AssetAccountCheckLine, useAssetAccountCheck } from '@/components/bookkeeping/assets/AssetAccountCheckLine'
 import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/ui/page-header'
@@ -207,9 +208,10 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
     vatTreatment,
   ])
 
-  const handleSubmit = useCallback(async () => {
-    if (!asset || !periodId) return
-    setSubmitting(true)
+  // The disposal as the API takes it: the press books it, and the preview
+  // below shows what it will book before the press.
+  const disposalBody = useMemo((): Record<string, unknown> | null => {
+    if (!asset || !periodId) return null
     const body: Record<string, unknown> = {
       disposal_type: disposalType,
       disposed_at: disposalDate,
@@ -226,6 +228,56 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
       body.business_transfer_confirmed = businessTransferConfirmed
       body.adjustment_document_confirmed = adjustmentDocumentConfirmed
     }
+    return body
+  }, [
+    adjustmentDocumentConfirmed,
+    asset,
+    businessTransferConfirmed,
+    disposalDate,
+    disposalType,
+    originalDeductionPercent,
+    originalInputVat,
+    periodId,
+    proceedsAccount,
+    proceedsNumber,
+    vatTreatment,
+  ])
+
+  // "Verifikation som bokförs": the lines the press will book, from the same
+  // plan the booking uses (POST .../dispose/preview), asked again a moment
+  // after the form stops changing. Nothing while the form cannot be booked:
+  // the press says why then, as before.
+  const [preview, setPreview] = useState<DisposalPreview | null>(null)
+  const previewKey = disposalBody && ISO_DATE_RE.test(disposalDate) ? JSON.stringify(disposalBody) : null
+  useEffect(() => {
+    setPreview(null)
+    if (!previewKey) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      fetch(`/api/assets/${id}/dispose/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: previewKey,
+      })
+        .then(async (response) => {
+          if (!response.ok) return
+          const json = (await response.json()) as { data?: DisposalPreview }
+          if (!cancelled && json.data) setPreview(json.data)
+        })
+        .catch(() => {
+          // A help, never a gate: without an answer the page shows no lines.
+        })
+    }, 500)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [id, previewKey])
+
+  const handleSubmit = useCallback(async () => {
+    if (!asset || !periodId || !disposalBody) return
+    setSubmitting(true)
+    const body = disposalBody
 
     try {
       const response = await fetch(`/api/assets/${id}/dispose`, {
@@ -253,23 +305,7 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
     } finally {
       setSubmitting(false)
     }
-  }, [
-    adjustmentDocumentConfirmed,
-    asset,
-    businessTransferConfirmed,
-    disposalDate,
-    disposalType,
-    id,
-    originalDeductionPercent,
-    originalInputVat,
-    periodId,
-    proceedsAccount,
-    proceedsNumber,
-    router,
-    t,
-    toast,
-    vatTreatment,
-  ])
+  }, [asset, disposalBody, id, periodId, router, t, toast])
 
   if (loading) {
     return (
@@ -566,7 +602,39 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
         )}
       </DetailSection>
 
+      {preview && preview.lines.length > 0 && (
+        <DetailSection kicker={t('preview_title')}>
+          <VoucherLinesTable
+            withCurrency
+            showTotals
+            lines={preview.lines.map((line) => ({
+              account_number: line.account_number,
+              description: withoutAssetName(line.description, asset.name),
+              debit_amount: line.debit,
+              credit_amount: line.credit,
+            }))}
+          />
+        </DetailSection>
+      )}
+
       </div>
     </div>
   )
+}
+
+/**
+ * A line's text without the asset's name, which the page's title already
+ * says: "Förlust vid avyttring av Lenovo ThinkPad X1 Carbon" reads
+ * "Förlust vid avyttring" (each line took three to five rows with it). The
+ * booked verifikat keeps the whole text.
+ */
+function withoutAssetName(text: string | null, name: string): string | null {
+  if (!text || !name || !text.includes(name)) return text
+  const rest = text.replace(name, '').trim().replace(/(?:\s+av|:)$/, '').trim()
+  return rest || text
+}
+
+/** POST /api/assets/[id]/dispose/preview's answer, the part the page shows (disposalPreviewView). */
+interface DisposalPreview {
+  lines: Array<{ account_number: string; debit: number; credit: number; description: string | null }>
 }

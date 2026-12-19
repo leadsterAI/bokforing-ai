@@ -3753,6 +3753,7 @@
     },
     "disposal": {
       "title": "Dispose of asset",
+      "preview_title": "Voucher to be booked",
       "load_failed_title": "Could not load the disposal",
       "try_again": "Please try again.",
       "submit_failed_title": "Disposal failed",

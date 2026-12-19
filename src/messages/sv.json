@@ -3753,6 +3753,7 @@
     },
     "disposal": {
       "title": "Avyttra tillgång",
+      "preview_title": "Verifikation som bokförs",
       "load_failed_title": "Kunde inte ladda avyttringen",
       "try_again": "Försök igen.",
       "submit_failed_title": "Avyttringen misslyckades",

@@ -114,7 +114,23 @@ describe('defaultRunPaymentDate', () => {
   })
 
   it('stays inside a short month: the pay day is at most 28', () => {
-    expect(defaultRunPaymentDate({ period_year: 2027, period_month: 2 }, 28)).toBe('2027-02-28')
+    // 28 February 2027 is a Sunday: paid the Friday before.
+    expect(defaultRunPaymentDate({ period_year: 2027, period_month: 2 }, 28)).toBe('2027-02-26')
+    expect(defaultRunPaymentDate({ period_year: 2026, period_month: 2 }, 27)).toBe('2026-02-27')
+  })
+
+  it('pays a weekend or holiday pay day the banking day before it', () => {
+    // Juldagen is a Friday and julafton no banking day.
+    expect(defaultRunPaymentDate({ period_year: 2026, period_month: 12 }, 25)).toBe('2026-12-23')
+    // Saturday 25 July 2026.
+    expect(defaultRunPaymentDate({ period_year: 2026, period_month: 7 }, 25)).toBe('2026-07-24')
+    // Midsommarafton 2027.
+    expect(defaultRunPaymentDate({ period_year: 2027, period_month: 6 }, 25)).toBe('2027-06-24')
+  })
+
+  it('keeps an early pay day whose banking day before is in the month before', () => {
+    // Sunday 1 March 2026: the Friday before is in February, another arbetsgivardeklaration.
+    expect(defaultRunPaymentDate({ period_year: 2026, period_month: 3 }, 1)).toBe('2026-03-01')
   })
 })
 

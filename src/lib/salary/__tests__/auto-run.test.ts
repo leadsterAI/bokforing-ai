@@ -53,9 +53,16 @@ beforeEach(() => {
 
 describe('dueAutoRun', () => {
   it('is due from the given days before payday up to the payday', () => {
-    expect(dueAutoRun('2026-12-19', 25, 5)).toBeNull()
-    expect(dueAutoRun('2026-12-20', 25, 5)).toEqual({ period: { period_year: 2026, period_month: 12 }, paymentDate: '2026-12-25' })
-    expect(dueAutoRun('2026-12-25', 25, 5)).toEqual({ period: { period_year: 2026, period_month: 12 }, paymentDate: '2026-12-25' })
+    expect(dueAutoRun('2026-11-19', 25, 5)).toBeNull()
+    expect(dueAutoRun('2026-11-20', 25, 5)).toEqual({ period: { period_year: 2026, period_month: 11 }, paymentDate: '2026-11-25' })
+    expect(dueAutoRun('2026-11-25', 25, 5)).toEqual({ period: { period_year: 2026, period_month: 11 }, paymentDate: '2026-11-25' })
+  })
+
+  it('counts from the banking day a holiday payday is paid on', () => {
+    // 25 December 2026 is paid the 23rd: due from the 18th, and over once the 23rd has passed.
+    expect(dueAutoRun('2026-12-17', 25, 5)).toBeNull()
+    expect(dueAutoRun('2026-12-18', 25, 5)).toEqual({ period: { period_year: 2026, period_month: 12 }, paymentDate: '2026-12-23' })
+    expect(dueAutoRun('2026-12-24', 25, 5)).toBeNull()
   })
 
   it("after this month's payday it looks at next month's, across the year", () => {
@@ -71,7 +78,8 @@ describe('autoRunForCompany', () => {
     expect(mocks.createSalaryRunWithEmployees).toHaveBeenCalledWith(expect.anything(), COMPANY, PERSON, {
       periodYear: 2026,
       periodMonth: 12,
-      paymentDate: '2026-12-25',
+      // The 25th is juldagen: paid the 23rd.
+      paymentDate: '2026-12-23',
     })
   })
 

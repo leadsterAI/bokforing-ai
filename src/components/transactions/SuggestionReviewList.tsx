@@ -133,8 +133,10 @@ export function SuggestionReviewList({
   }
 
   return (
-    // A container: whether five columns fit depends on the list's own width
-    // (beside both menus a 768 px tablet leaves it about 370 px), not the screen's.
+    // A container: how many columns fit depends on the list's own width (beside
+    // both menus a 985 px window leaves it about 571 px, a 768 px tablet about
+    // 354 px), not the screen's. All seven from 45rem; below it the match score
+    // gives way (the verifikat it names says the rest); below 35rem each pair is a card.
     <div className="space-y-4 @container">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Nothing left: the empty state below says so, not "0 banktransaktioner matchar". */}
@@ -165,16 +167,16 @@ export function SuggestionReviewList({
         <EmptyState title={t('empty_title')} description={t('empty_description')} />
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto @max-[34rem]:hidden">
+          <div className="-mx-2 overflow-x-auto @max-[35rem]:hidden">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={TH_CLASS}>{t('th_date')}</th>
                   <th className={TH_CLASS}>{t('th_description')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('th_amount')}</th>
-                  <th className={TH_CLASS}>{t('th_suggestion')}</th>
+                  <th className={cn(TH_CLASS, '@max-[45rem]:whitespace-normal')}>{t('th_suggestion')}</th>
                   <th className={TH_CLASS}>{t('th_voucher_date')}</th>
-                  <th className={cn(TH_CLASS, 'text-right')}>{t('th_confidence')}</th>
+                  <th className={cn(TH_CLASS, 'hidden text-right @[45rem]:table-cell')}>{t('th_confidence')}</th>
                   <th className={TH_CLASS} aria-label={t('th_actions')} />
                 </tr>
               </thead>
@@ -203,15 +205,21 @@ export function SuggestionReviewList({
                         <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures text-muted-foreground')}>
                           {formatDate(voucher.entry_date)}
                         </td>
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[45rem]:table-cell')}>
                           {typeof tx.potential_match_confidence === 'number' &&
                             `${Math.round(tx.potential_match_confidence * 100)} %`}
                         </td>
                       </>
                     ) : (
-                      <td colSpan={3} className={cn(TD_CLASS, 'whitespace-nowrap text-muted-foreground')}>
-                        {t('suggestion_gone')}
-                      </td>
+                      <>
+                        <td colSpan={3} className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[45rem]:table-cell')}>
+                          {t('suggestion_gone')}
+                        </td>
+                        {/* Without the score's column the message spans two. */}
+                        <td colSpan={2} className={cn(TD_CLASS, 'whitespace-nowrap text-muted-foreground @[45rem]:hidden')}>
+                          {t('suggestion_gone')}
+                        </td>
+                      </>
                     )}
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>{actionsOf(tx, 'justify-end')}</td>
                   </tr>
@@ -220,8 +228,8 @@ export function SuggestionReviewList({
               </tbody>
             </table>
           </div>
-          {/* Without room for five columns (a phone, a tablet beside both menus) each pair is a card, its Bekräfta in view. */}
-          <ul className="stagger-enter border-t-hairline @min-[34rem]:hidden">
+          {/* Without room for the columns (a phone, a tablet beside both menus) each pair is a card, its Bekräfta in view. */}
+          <ul className="stagger-enter border-t-hairline @min-[35rem]:hidden">
             {items.map((tx) => (
               <li key={tx.id} className="border-b-hairline py-3">
                 <div className="flex items-start justify-between gap-3 text-[13px]">

@@ -139,6 +139,20 @@ describe('parseEmployeesFile', () => {
     expect(result.notices).toContainEqual({ code: 'employees_opening_balances_detected', severity: 'info', params: { count: 2 } })
   })
 
+  it('names the day to write when the brytdatum is not a first of a month, in the columns\' words', async () => {
+    const header = 'Förnamn;Efternamn;Personnummer;Anställningsdatum;Månadslön;Skattetabell;Kommun;Bruttolön hittills i år;Skatt hittills i år;Brytdatum'
+    const result = await parse([
+      header,
+      `Anna;Andersson;${ANNA};2024-03-01;30000;33;Uppsala;330000;99000;2026-11-30`,
+      `Bo;Berg;${BO};2024-03-01;30000;33;Uppsala;1000;2000;2026-12-01`,
+    ])
+    expect(result.rows[0].validation_errors).toEqual([
+      'Brytdatum måste vara den första dagen i en månad, till exempel 2026-12-01 för saldon till och med 2026-11-30',
+    ])
+    // The opening balances' schema speaks the API's field names: the row says the columns' words.
+    expect(result.rows[1].validation_errors).toEqual(['Ingående skatt kan inte överstiga ingående bruttolön'])
+  })
+
   it('skips a blank row and refuses an unknown personnel category', async () => {
     const result = await parse([
       'Förnamn;Efternamn;Personnummer;Anställningsdatum;Månadslön;Kategori',

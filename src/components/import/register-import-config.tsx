@@ -175,6 +175,15 @@ const VAT_RATES = [25, 12, 6, 0] as const
 
 const MUTED_CELL = 'text-muted-foreground tabular-nums'
 
+// The review table folds by its own width (RegisterEditStep's @container), not
+// the window's: beside both menus a 985 px window leaves it 571 px, a 768 px
+// tablet or a phone about 320. A folded column's value is in the row's
+// unfolded fields; Namn, Status and the row's buttons always stay in view.
+/** Shown from 48rem of the table: an identifier or a detail the row's fields repeat. */
+const WIDE_ONLY = 'hidden @[48rem]:table-cell'
+/** Shown from 30rem: gone only on a phone-narrow table. */
+const NOT_NARROW = 'hidden @[30rem]:table-cell'
+
 function nameColumn<R extends ReviewRow>(header: string): EditColumn<R> {
   return {
     key: 'name',
@@ -183,7 +192,8 @@ function nameColumn<R extends ReviewRow>(header: string): EditColumn<R> {
       <Input
         value={row.name}
         onChange={(e) => update({ name: e.target.value } as Partial<R>)}
-        className="h-8"
+        // The name is what the row is checked by: never squeezed to a few letters by the columns beside it.
+        className="h-8 min-w-32 @[30rem]:min-w-40"
       />
     ),
   }
@@ -199,11 +209,13 @@ function typeColumn<R extends ReviewRow>(
   field: keyof R & string,
   options: readonly { value: string; label: string }[],
   onPick?: Partial<R>,
+  fold?: string,
 ): EditColumn<R> {
   return {
     key: field,
     header,
-    headClassName,
+    headClassName: cn(headClassName, fold),
+    cellClassName: fold,
     cell: (row, update) => (
       <Select
         value={String(row[field])}
@@ -255,8 +267,8 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
           {
             key: 'customer_number',
             header: tCustomers('col_customer_number'),
-            headClassName: 'w-24',
-            cellClassName: MUTED_CELL,
+            headClassName: cn('w-24', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, WIDE_ONLY),
             cell: (row) => row.customer_number || '-',
           },
           nameColumn(t('col_name')),
@@ -270,19 +282,23 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             })),
             // A type picked here is written onto a matched customer too.
             { customer_type_stated: 'type' },
+            NOT_NARROW,
           ),
           {
             key: 'org_number',
             header: t('col_org_number'),
-            headClassName: 'w-36',
-            cellClassName: MUTED_CELL,
+            headClassName: cn('w-36', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, WIDE_ONLY),
             cell: (row) => row.org_number || '-',
           },
           {
             key: 'email',
             header: t('col_email'),
-            cellClassName: 'text-muted-foreground truncate max-w-xs',
-            cell: (row) => row.email || '-',
+            // From 56rem: at 1280 (54rem) it had 53 px beside the name.
+            headClassName: 'hidden @[56rem]:table-cell',
+            cellClassName: 'hidden text-muted-foreground max-w-xs @[56rem]:table-cell',
+            // Clamped, not cut with "…": Safari pops its own box over a cut text.
+            cell: (row) => <span className="line-clamp-1 break-all">{row.email || '-'}</span>,
           },
         ],
       }
@@ -311,20 +327,21 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             })),
             // A type picked here is written onto a matched supplier too.
             { supplier_type_stated: 'type' },
+            NOT_NARROW,
           ),
           {
             key: 'org_number',
             header: t('col_org_number'),
-            headClassName: 'w-36',
-            cellClassName: MUTED_CELL,
+            headClassName: cn('w-36', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, WIDE_ONLY),
             cell: (row) => row.org_number || '-',
           },
           {
             key: 'bank',
             header: t('col_bank'),
-            headClassName: 'w-32',
-            cellClassName: `${MUTED_CELL} truncate max-w-[10rem]`,
-            cell: (row) => row.bankgiro || row.plusgiro || row.iban || '-',
+            headClassName: cn('w-32', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, 'max-w-[10rem]', WIDE_ONLY),
+            cell: (row) => <span className="line-clamp-1 break-all">{row.bankgiro || row.plusgiro || row.iban || '-'}</span>,
           },
         ],
       }
@@ -345,22 +362,22 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
           {
             key: 'personnummer',
             header: tEmployees('col_personnummer'),
-            headClassName: 'w-32',
-            cellClassName: `${MUTED_CELL} whitespace-nowrap`,
+            headClassName: cn('w-32', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, 'whitespace-nowrap', WIDE_ONLY),
             cell: (row) => row.personnummer_masked || '-',
           },
           {
             key: 'employee_number',
             header: tEmployees('col_employee_number'),
-            headClassName: 'w-20',
-            cellClassName: MUTED_CELL,
+            headClassName: cn('w-20', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, WIDE_ONLY),
             cell: (row) => row.employee.employee_number || '-',
           },
           {
             key: 'salary',
             header: tEmployees('col_salary'),
-            headClassName: 'text-right w-32',
-            cellClassName: 'text-right tabular-nums whitespace-nowrap',
+            headClassName: cn('text-right w-32', NOT_NARROW),
+            cellClassName: cn('text-right tabular-nums whitespace-nowrap', NOT_NARROW),
             cell: (row) => {
               const amount = row.employee.salary_type === 'hourly' ? row.employee.hourly_rate : row.employee.monthly_salary
               if (amount === undefined) return '-'
@@ -372,8 +389,8 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
           {
             key: 'tax',
             header: tEmployees('col_tax'),
-            headClassName: 'w-32',
-            cellClassName: `${MUTED_CELL} whitespace-nowrap`,
+            headClassName: cn('w-32', WIDE_ONLY),
+            cellClassName: cn(MUTED_CELL, 'whitespace-nowrap', WIDE_ONLY),
             cell: (row) =>
               row.employee.tax_table_number === undefined
                 ? '-'
@@ -384,14 +401,16 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             // here, and the kommun brings its skattetabell when the file has none.
             key: 'kommun',
             header: tEmployees('col_kommun'),
-            headClassName: 'w-44',
+            // The picker's room from 48rem; below it a kommun as text takes its own width (a picker still brings its 10rem).
+            headClassName: '@[48rem]:w-44',
             cellClassName: 'whitespace-nowrap',
             cell: (row, update) =>
               row.tax_place_errors.length > 0 || row.kommun_picked ? (
                 <MunicipalityCombobox
                   value={row.employee.tax_municipality ?? ''}
                   year={kommunYear}
-                  className="w-40"
+                  // On a phone-narrow table it takes what Namn, Status and the buttons leave.
+                  className="w-40 @max-[30rem]:w-full"
                   onSelect={(kommun, tableNumber) => update(withPickedKommun(row, kommun, tableNumber))}
                 />
               ) : (
@@ -416,8 +435,8 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
         {
           key: 'article_number',
           header: t('col_article_number'),
-          headClassName: 'w-28',
-          cellClassName: MUTED_CELL,
+          headClassName: cn('w-28', WIDE_ONLY),
+          cellClassName: cn(MUTED_CELL, WIDE_ONLY),
           cell: (row) => row.article_number || t('article_number_auto'),
         },
         nameColumn(t('col_article_name')),
@@ -426,11 +445,14 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
           'w-28',
           'type',
           (['vara', 'tjanst'] as const).map((v) => ({ value: v, label: tArticles(`type_${v}`) })),
+          undefined,
+          WIDE_ONLY,
         ),
         {
           key: 'price',
           header: t('col_price'),
-          headClassName: 'text-right w-28',
+          headClassName: cn('text-right w-28', NOT_NARROW),
+          cellClassName: NOT_NARROW,
           cell: (row, update) => (
             <div className="flex items-center gap-1.5">
               <Input
@@ -456,7 +478,8 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
         {
           key: 'vat_rate',
           header: t('col_vat'),
-          headClassName: 'w-24',
+          headClassName: cn('w-24', NOT_NARROW),
+          cellClassName: NOT_NARROW,
           cell: (row, update) => (
             <div className="flex items-center gap-1.5">
               <Select

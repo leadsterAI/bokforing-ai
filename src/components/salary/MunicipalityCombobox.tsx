@@ -72,8 +72,9 @@ export default function MunicipalityCombobox({
   const [kommuner, setKommuner] = useState<KommunRate[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  // Flush with the field (preferred width 0): a name and a table number fit it.
-  const dropdown = useAnchoredDropdown(containerRef, isOpen, 0)
+  // Flush with the field: a name and a table number fit its 10rem. A narrower
+  // field (the import's review on a phone) still opens a 10rem list.
+  const dropdown = useAnchoredDropdown(containerRef, isOpen, 160)
   const { panelRef } = dropdown
 
   // Sync external value changes into the search field

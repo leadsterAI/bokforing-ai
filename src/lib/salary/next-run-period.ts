@@ -1,4 +1,5 @@
 import { stockholmYearMonth } from '@/lib/dates/iso'
+import { bankDayOnOrBeforeIso } from '@/lib/payments/bank-days'
 /**
  * Which pay month a salary run gets when the caller names none.
  *
@@ -87,7 +88,14 @@ export const DEFAULT_SALARY_PAY_DAY = 25
  */
 export function defaultRunPaymentDate(period: RunPeriod, payDay: number | null | undefined): string {
   const day = payDay ?? DEFAULT_SALARY_PAY_DAY
-  return `${formatRunPeriod(period)}-${String(day).padStart(2, '0')}`
+  const date = `${formatRunPeriod(period)}-${String(day).padStart(2, '0')}`
+  // A pay day on a weekend or holiday is paid the banking day before it, as
+  // Swedish employers pay (25 December 2026 on the 23rd): no bank pays out on
+  // the day itself. Only within the month: a pay day early in a month whose
+  // banking day before is in the previous one keeps its date, since moving it
+  // would move the pay into that month's arbetsgivardeklaration.
+  const banked = bankDayOnOrBeforeIso(date)
+  return banked.slice(0, 7) === date.slice(0, 7) ? banked : date
 }
 
 /** How many months the start menu covers, counted back from its latest month. */

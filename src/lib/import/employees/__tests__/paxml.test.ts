@@ -205,7 +205,8 @@ describe('parseEmployeesFile with a PAXml file', () => {
       expect(row.validation_errors).toEqual(row.tax_place_errors)
     }
     expect(anna.tax_place_errors).toEqual([expect.stringMatching(/^Kommun: /)])
-    expect(bo.tax_place_errors).toEqual([expect.stringMatching(/^Skattetabell: /)])
+    // Led by its field once: "Skattetabell krävs ...", not "Skattetabell: Skattetabell krävs ...".
+    expect(bo.tax_place_errors).toEqual([expect.stringMatching(/^Skattetabell krävs /)])
   })
 
   it('carries a later avgdatum as the employment end', async () => {

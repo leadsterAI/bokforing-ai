@@ -34,8 +34,16 @@ export const EMPLOYEE_FIELD_LABELS: Readonly<Record<string, string>> = {
   vacation_paid_days_remaining: 'Kvarvarande semesterdagar',
 }
 
-/** A schema issue as one sentence, led by the field it is about. */
+/**
+ * A schema issue as one sentence, led by the field it is about. The opening
+ * balances' messages are the API's and name its fields ("cutover_date måste
+ * vara ..."): a person reads the column's word for each, and a message that
+ * already starts with its field is not led by it twice ("Kontonummer:
+ * Kontonummer måste vara ...").
+ */
 export function employeeIssueText(issue: { path: readonly PropertyKey[]; message: string }): string {
   const label = EMPLOYEE_FIELD_LABELS[String(issue.path[0] ?? '')]
-  return label ? `${label}: ${issue.message}` : issue.message
+  const message = issue.message.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (name) => EMPLOYEE_FIELD_LABELS[name]?.toLowerCase() ?? name)
+  if (!label) return message
+  return message.toLowerCase().startsWith(`${label.toLowerCase()} `) ? label + message.slice(label.length) : `${label}: ${message}`
 }

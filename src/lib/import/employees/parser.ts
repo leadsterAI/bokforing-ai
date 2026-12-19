@@ -23,6 +23,20 @@ import type {
   ParsedEmployeeRow,
 } from './types'
 
+/**
+ * The brytdatum is the first day the payroll runs here, so a month's first
+ * day; a file that states its saldon per the day before (2026-11-30) is told
+ * the day to write (2026-12-01).
+ */
+function cutoverMonthText(date: string): string {
+  const year = Number(date.slice(0, 4))
+  const month = Number(date.slice(5, 7))
+  const next = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const monthEnd = `${date.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`
+  return `Brytdatum måste vara den första dagen i en månad, till exempel ${next} för saldon till och med ${monthEnd}`
+}
+
 export interface ParseEmployeesOptions {
   /**
    * Kommun name (normalizeKommunName) -> skattetabell, for a row that names
@@ -423,7 +437,12 @@ export async function parseEmployeesFile(
         errors.push(`Brytdatum "${cutoverRaw}" i kolumnen "${header(columns.cutover_date_col)}" är inte ett datum (ange ÅÅÅÅ-MM-DD)`)
       } else {
         const obParsed = OpeningBalancesFieldsSchema.safeParse(opening_balances)
-        if (!obParsed.success) for (const issue of obParsed.error.issues) errors.push(employeeIssueText(issue))
+        if (!obParsed.success) {
+          for (const issue of obParsed.error.issues) {
+            // An old system states its saldon per a month's last day: say which day to write instead.
+            errors.push(issue.path[0] === 'cutover_date' && !cutover_date.endsWith('-01') ? cutoverMonthText(cutover_date) : employeeIssueText(issue))
+          }
+        }
       }
       cutoverRows++
     }

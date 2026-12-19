@@ -35,7 +35,8 @@ describe('buildPayrollCycle', () => {
   it('without a run: the next month on the company payday, the run to start', () => {
     const cycle = buildPayrollCycle(facts())
     expect(cycle.period).toEqual({ period_year: 2026, period_month: 12 })
-    expect(cycle.payment_date).toBe('2026-12-25')
+    // The 25th is juldagen and julafton no banking day: paid the 23rd.
+    expect(cycle.payment_date).toBe('2026-12-23')
     expect(cycle.run).toBeNull()
     expect(cycle.next_step).toBe('calculate')
     expect(stateOf(cycle)).toMatchObject({ inputs: 'done', calculate: 'current', approve: 'upcoming', book: 'upcoming' })
@@ -127,7 +128,8 @@ describe('buildPayrollCycle', () => {
 
   it('a month without a run says when it is created by itself, and that Bokföring.ai does it', () => {
     const cycle = buildPayrollCycle(facts({ autoRunDaysBefore: 5 }))
-    expect(cycle.auto_run_date).toBe('2026-12-20')
+    // Five days before the 23rd, December's payday.
+    expect(cycle.auto_run_date).toBe('2026-12-18')
     expect(cycle.steps.find((s) => s.key === 'calculate')).toMatchObject({ actor: 'accounted' })
     expect(buildPayrollCycle(facts({ runs: [run()], autoRunDaysBefore: 5 })).auto_run_date).toBeNull()
   })

@@ -48,7 +48,7 @@ import {
 import type { VatPeriodType } from '@/types'
 import { formatAmount, formatDate } from '@/lib/utils'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { cn } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 
@@ -60,6 +60,12 @@ const SUPPLIER_LABELS: Record<SupplierType, string> = {
   eu_business: 'EU-leverantör',
   non_eu_business: 'Utanför EU',
   swedish_business: 'Svensk omvänd skattskyldighet',
+}
+/** The supplier types inside a sentence: lowercased where Swedish prose has it, EU kept whole. */
+const SUPPLIER_PROSE: Record<SupplierType, string> = {
+  eu_business: 'EU-leverantör',
+  non_eu_business: 'leverantör utanför EU',
+  swedish_business: 'svensk omvänd skattskyldighet',
 }
 const SUPPLY_LABELS: Record<SupplyType, string> = {
   service: 'tjänst',
@@ -372,7 +378,7 @@ export function VatChecksCard({
         sharedCount > 0 && sharedSel.supplierType
           ? t('vat_basis_fix_all_confirm_shared', {
               count: sharedCount,
-              supplier: SUPPLIER_LABELS[sharedSel.supplierType].toLowerCase(),
+              supplier: SUPPLIER_PROSE[sharedSel.supplierType],
               supply: SUPPLY_LABELS[sharedSel.supplyType],
             })
           : null,
@@ -854,12 +860,17 @@ export function VatChecksCard({
                           </div>
                         }
                       >
-                        <div className="flex min-w-0 items-baseline gap-4 text-[13px]">
-                          <span className="w-16 shrink-0 tabular-nums">
-                            {formatVoucher({ voucher_series: gap.voucherSeries, voucher_number: gap.voucherNumber })}
-                          </span>
-                          <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{formatDate(gap.entryDate)}</span>
-                          {gap.description && <span className="min-w-0 truncate text-muted-foreground">{gap.description}</span>}
+                        {/* The verifikat's own text, whole: a CSS "…" makes Safari pop its own box.
+                            Below 20rem of the row (a phone, or beside both menus) number and date
+                            share the first line and the text takes the line under them. */}
+                        <div className="@container min-w-0">
+                          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-[13px]">
+                            <span className="shrink-0 tabular-nums @[20rem]:w-16">
+                              {formatVoucher({ voucher_series: gap.voucherSeries, voucher_number: gap.voucherNumber })}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground @[20rem]:w-24">{formatDate(gap.entryDate)}</span>
+                            {gap.description && <span lang="sv" className={cn('min-w-0 basis-full text-muted-foreground @[20rem]:basis-0 @[20rem]:grow', WRAP_WHOLE_CLASS)}>{gap.description}</span>}
+                          </div>
                         </div>
                         {/* Always visible: a failed korrigering must not hide
                             its reason behind the collapsed expansion. */}

@@ -197,7 +197,9 @@ export function SieStep({ ctx }: { ctx: BooksCtx }) {
   const company = ready[0]?.parsed?.header.companyName ?? null
   const nYears = yearsOf(ready).length || ready.length
   const totalVouchers = ready.reduce((s, f) => s + (f.parsed?.stats.totalVouchers ?? 0), 0)
-  const totalAccounts = ready.reduce((s, f) => s + (f.parsed?.stats.totalAccounts ?? 0), 0)
+  // One chart, however many years: two files of the same 59 accounts are 59
+  // accounts, not 118. A number the files share is counted once.
+  const totalAccounts = useMemo(() => new Set(ready.flatMap((f) => f.parsed?.accounts.map((a) => a.number) ?? [])).size, [ready])
   // Accounts to create (1000-8999 numbers the chart lacks) and accounts no
   // chart can hold, across every file. The second kind is never created or
   // mapped onto itself: the job refused that target (#3312).

@@ -200,8 +200,11 @@ interface Node {
   showLabel?: boolean
   hit?: number
   role?: string
-  /** The label as drawn: cut to the room left before the canvas edge (fitLabel), kept per canvas width. */
-  fit?: { width: number; text: string }
+  /**
+   * The label as drawn: cut to the room left before the canvas edge (fitLabel), and whether it has
+   * room on the screen beside the names placed before it. Kept per canvas size (draw's label pass).
+   */
+  fit?: { width: number; text: string; show: boolean }
 }
 
 interface Edge {
@@ -414,6 +417,8 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
     lastCount: 0,
     bank: null as BankStage | null,
     raf: 0,
+    /** The canvas size and node count the labels were last placed for. */
+    labelKey: '',
   }
   hub.born = performance.now()
   if (reduced || settled) nodes.forEach((n) => { n.born = performance.now() - 5000 })
@@ -574,16 +579,25 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
     const dt = Math.min(0.05, (now - (eng.last || now)) / 1000)
     eng.last = now
     const k = Math.min(W / 860, H / 480)
+    // A phone's stage is tall and narrow: k follows its width, and the tree
+    // kept to the middle third of it, so a dense quadrant's names ran over
+    // each other. The rows then spread into the height the stage has, short
+    // of the group headings; a wider stage keeps k both ways.
+    const ky = Math.max(k, Math.min(H / 480, k * 2.2, (H / 2 - 34) / 226))
     const cx = W / 2, cy = H / 2
     const t = (now - eng.t0) / 1000
     const age = (n: Node) => (n.born == null ? 0 : Math.min(1, (now - n.born) / 520))
     const grow = reduced ? 1 : 1 + 0.012 * Math.sin(now / 3200)
     const local = (n: Node) => {
       const d = n.kind === 'hub' ? 0 : n.kind === 'anchor' ? 1.2 : 2.2
-      return { x: (n.x * grow + Math.sin(now / 2900 + n.ph) * d * 0.6) * k, y: (n.y * grow + Math.cos(now / 3700 + n.ph * 1.3) * d * 0.5) * k }
+      return { x: (n.x * grow + Math.sin(now / 2900 + n.ph) * d * 0.6) * k, y: (n.y * grow + Math.cos(now / 3700 + n.ph * 1.3) * d * 0.5) * ky }
     }
     const world = (n: Node) => { const p = local(n); return { x: cx + p.x, y: cy + p.y } }
     const bl = 400 * k
+    // The group headings stand in the stage's corners: a low, wide stage
+    // (985 px: k follows the 280 px height) kept them at the tree's width,
+    // where the top and bottom rows' names ran into them.
+    const hx = Math.max(bl - 2, W / 2 - 8)
     ctx.save()
     ctx.translate(cx, cy)
     const ripple = now % 6000 < 2400 ? ((now % 6000) / 2400) * 400 * k : -1
@@ -762,7 +776,7 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
             if (q < 0.4) { const q1 = q / 0.4; x = pa.x * q1; y = pa.y * q1 }
             else { const q2 = (q - 0.4) / 0.6; x = pa.x + (pt.x - pa.x) * q2; y = pa.y + (pt.y - pa.y) * q2 }
           } else {
-            const ex = f.rx * k, ey = (150 + f.ry) * k
+            const ex = f.rx * k, ey = (150 + f.ry) * ky
             const qe = ease(q)
             x = ex * qe; y = ey * qe
           }
@@ -792,7 +806,7 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
         ctx.fillStyle = C.ochre
         ctx.globalAlpha = 0.85 * a
         ctx.beginPath()
-        ctx.arc(r.x * k + Math.sin(now / 2600 + r.x) * 0.6, r.y * k + Math.cos(now / 3100 + r.y) * 0.5, 1.7 * k, 0, Math.PI * 2)
+        ctx.arc(r.x * k + Math.sin(now / 2600 + r.x) * 0.6, r.y * ky + Math.cos(now / 3100 + r.y) * 0.5, 1.7 * k, 0, Math.PI * 2)
         ctx.fill()
       })
       ctx.globalAlpha = 1
@@ -800,7 +814,7 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
         ctx.fillStyle = C.attn
         ctx.font = `500 11px ${FONT}`
         ctx.textAlign = 'center'
-        ctx.fillText(`${B.review} ${reviewLabel}`, 0, 176 * k)
+        ctx.fillText(`${B.review} ${reviewLabel}`, 0, 176 * ky)
       }
       if (!B.done && B.spawned >= B.cfg.total && B.flow.length === 0) {
         B.done = true
@@ -808,9 +822,61 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
         B.cb?.({ matched: B.matched, review: B.review, done: true })
       }
     }
+    // Every name is measured where its node rests, once per canvas size and
+    // whenever a node joins, and drawn only where it has room on the screen:
+    // the stage scales its nodes to the window but not its 10 px type, so
+    // names ran over each other on a phone, and into the group headings and
+    // the company's name on a low stage. The headings and the name are placed
+    // first, then the heaviest accounts, then the parties. A hidden name is
+    // still the node's hover detail.
+    const labelKey = `${W}x${H}:${nodes.length}`
+    if (eng.labelKey !== labelKey) {
+      eng.labelKey = labelKey
+      const taken: { x0: number; y0: number; x1: number; y1: number }[] = []
+      const free = (b: { x0: number; y0: number; x1: number; y1: number }) =>
+        !taken.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)
+      ctx.font = `600 9px ${FONT}`
+      ;(Object.keys(anchors) as TheaterGroup[]).forEach((g) => {
+        const a = anchors[g]
+        if (!a) return
+        const G = GROUPS[g]
+        const w = ctx.measureText(a.label).width
+        const x = G.side * hx, y = G.row * (H / 2 - 10) + (G.row < 0 ? 4 : 0)
+        // Capitals: from the ring of Å down to the baseline.
+        taken.push({ x0: (G.side < 0 ? x : x - w) - 2, x1: (G.side < 0 ? x + w : x) + 2, y0: y - 8.5, y1: y + 1 })
+      })
+      ctx.font = `500 13px ${FONT}`
+      const hw = ctx.measureText(hub.label).width / 2 + 6
+      taken.push({ x0: -hw, x1: hw, y0: 22, y1: 40 })
+      nodes
+        .filter((n) => n.showLabel && (n.kind === 'account' || n.kind === 'outer'))
+        .sort((a, b) => Number(a.kind === 'outer') - Number(b.kind === 'outer') || b.w - a.w)
+        .forEach((n) => {
+          ctx.font = n.kind === 'account' ? `10.5px ${FONT}` : `10px ${FONT}`
+          const rr = n.r * k * 1.5
+          // The most its drift can add (local(): the 1.2 % breath and the sway).
+          const dx = (0.012 * Math.abs(n.x) + 1.4) * k
+          const dy = (0.012 * Math.abs(n.y) + 1.1) * ky
+          const room = W / 2 - 2 - (n.side < 0 ? -n.x * k : n.x * k) - rr - 6 - dx
+          const text = fitLabel(ctx, n.label, room)
+          const tw = ctx.measureText(text).width
+          const lx = n.x * k + n.side * (rr + 6)
+          // The glyphs: Å's ring 9 px over the baseline (drawn 3.5 px under
+          // the node), a descender 2.5 px under it.
+          const box = {
+            x0: (n.side < 0 ? lx - tw : lx) - dx - 2,
+            x1: (n.side < 0 ? lx : lx + tw) + dx + 2,
+            y0: n.y * ky - 5.5 - dy,
+            y1: n.y * ky + 6 + dy,
+          }
+          const show = text !== '' && free(box)
+          if (show) taken.push(box)
+          n.fit = { width: W, text, show }
+        })
+    }
     ctx.font = `10.5px ${FONT}`
     nodes.forEach((n) => {
-      if (n.born == null || !n.showLabel) return
+      if (n.born == null || !n.showLabel || !n.fit?.show) return
       const p = ease(age(n))
       const a = Math.max(0, p * 1.4 - 0.4)
       if (a <= 0) return
@@ -821,14 +887,6 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
       ctx.textAlign = n.side < 0 ? 'right' : 'left'
       ctx.fillStyle = isAcc ? C.ink : C.mut
       ctx.globalAlpha = a * (isAcc ? 0.88 : 0.8)
-      // Fitted once per canvas width from the node's resting place, less the
-      // most its drift can add (local(): the 1.2 % breath and the sway), so
-      // the cut does not change from frame to frame.
-      if (n.fit?.width !== W) {
-        const drift = (0.012 * Math.abs(n.x) + 1.4) * k
-        const room = W / 2 - 2 - (n.side < 0 ? -n.x * k : n.x * k) - rr - 6 - drift
-        n.fit = { width: W, text: fitLabel(ctx, n.label, room) }
-      }
       ctx.fillText(n.fit.text, q.x + n.side * (rr + 6), q.y + 3.5)
       ctx.globalAlpha = 1
       if (!isAcc) ctx.font = `10.5px ${FONT}`
@@ -843,7 +901,7 @@ export function createTheater(opts: TheaterOptions): TheaterApi {
       ctx.font = `600 9px ${FONT}`
       ctx.textAlign = G.side < 0 ? 'left' : 'right'
       ctx.globalAlpha = p
-      ctx.fillText(a.label, G.side * (bl - 2), G.row * (H / 2 - 10) + (G.row < 0 ? 4 : 0))
+      ctx.fillText(a.label, G.side * hx, G.row * (H / 2 - 10) + (G.row < 0 ? 4 : 0))
       ctx.globalAlpha = 1
     })
     ctx.fillStyle = C.ink

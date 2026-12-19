@@ -551,8 +551,10 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
         />
       </SettingsRow>
 
-      {/* Show/hide switches: compact two-column grid of small switch rows. */}
-      <div className="grid gap-x-8 md:grid-cols-2">
+      {/* Show/hide switches: compact two-column grid of small switch rows, two abreast from 32rem of
+          the group's own width (not the window's: beside both menus a 768 window cut every name). */}
+      <div className="@container">
+      <div className="grid gap-x-8 @[32rem]:grid-cols-2">
         {toggleRows.map(({ field, label, help, defaultOn }) => (
           <PdfToggleRow
             key={field}
@@ -563,6 +565,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
             onCheckedChange={(v) => void saveToggle(field, v)}
           />
         ))}
+      </div>
       </div>
 
       <SettingsRow label={t('qr_mode_label')} help={t('qr_mode_help')} align="baseline">

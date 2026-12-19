@@ -265,10 +265,14 @@ function ContextItemRow({ item }: { item: ContextItem }) {
                   ? t(`value_enums.${item.value}`)
                   : item.label === 'bank_synced'
                     ? formatDateLong(item.value)
-                    : item.value
+                    : item.label === 'org_number'
+                      ? formatOrgNumberDisplay(item.value) || item.value
+                      : item.value
       return (
-        <li className={ROW_CLASS}>
-          <div className="grid min-w-0 gap-x-4 gap-y-0.5 sm:grid-cols-[200px_minmax(0,1fr)]">
+        // The label beside its value from 28rem of the row's own width, not the window's: beside both
+        // menus (a 768 window) a 200 px label left "Flyttbola / get Test / AB" a 34 px column.
+        <li className={cn(ROW_CLASS, '@container')}>
+          <div className="grid min-w-0 gap-x-4 gap-y-0.5 @[28rem]:grid-cols-[200px_minmax(0,1fr)]">
             <span className="text-muted-foreground">{t(`values.${item.label}`)}</span>
             <span className="min-w-0 break-words" data-ph-mask="">
               {shown}

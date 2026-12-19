@@ -22,7 +22,10 @@ export default async function ExtensionsPage() {
         <h2 className="text-sm text-muted-foreground mb-4">
           {t('sector_general_name')}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-enter">
+        {/* Two abreast from 34rem of the section's own width, not the window's: beside both menus a
+            768 window gave each card ~165 px and "banktransaktionssynk" ran past the edge. */}
+        <div className="@container">
+        <div className="grid grid-cols-1 @[34rem]:grid-cols-2 gap-4 stagger-enter">
           {extensions.map(ext => (
             <ExtensionCard
               key={ext.slug}
@@ -31,6 +34,7 @@ export default async function ExtensionsPage() {
               listLocale={locale}
             />
           ))}
+        </div>
         </div>
       </section>
     </div>

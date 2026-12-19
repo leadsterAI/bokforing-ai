@@ -45,8 +45,10 @@ export function InvoiceTypesSettings() {
 
   return (
     <SettingsGroup label={t('heading')} help={t('heading_help')}>
-      {/* Compact switch rows two abreast, same grid as the PDF show/hide switches. */}
-      <div className="grid gap-x-8 md:grid-cols-2">
+      {/* Compact switch rows two abreast, same grid as the PDF show/hide switches: by the group's own
+          width (32rem), not the window's, so beside both menus (a 768 window) the names stay whole. */}
+      <div className="@container">
+      <div className="grid gap-x-8 @[32rem]:grid-cols-2">
         {INVOICE_TYPE_TOGGLES.map((toggle) => {
           const id = `invoice-type-${toggle}`
           return (
@@ -71,6 +73,7 @@ export function InvoiceTypesSettings() {
             </div>
           )
         })}
+      </div>
       </div>
     </SettingsGroup>
   )

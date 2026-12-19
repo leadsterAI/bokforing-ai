@@ -23,6 +23,7 @@ import {
   type WikiRecordView,
 } from '@/lib/agent-context/wiki-record'
 import { RawText, ScopeStack } from './wiki-parts'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 type LoadState =
   | { state: 'loading' }
@@ -172,6 +173,8 @@ function FieldsSection({ fields }: { fields: RecordField[] }) {
     if (f.label === 'doc_type' && (DOC_TYPES as readonly string[]).includes(f.value)) return tArkiv(`types.${f.value}`)
     if (f.label === 'agreement_kind' && tArkiv.has(`types.agreement.${f.value}`)) return tArkiv(`types.agreement.${f.value}`)
     if (CODED_FIELDS.has(f.label) && t.has(`record.values.${f.value}`)) return t(`record.values.${f.value}`)
+    // NNNNNN-NNNN, as every screen writes an org number (the record holds ten digits).
+    if (f.label === 'org_number') return formatOrgNumberDisplay(f.value) || f.value
     return f.value
   }
   if (fields.length === 0) return null
@@ -180,8 +183,9 @@ function FieldsSection({ fields }: { fields: RecordField[] }) {
       <SectionHead id="wiki-record-fields">{t('record.fields_title')}</SectionHead>
       <dl className="-mx-2">
         {fields.map((f) => (
-          <div key={f.label} className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b-hairline px-2 py-2.5 text-[13px] last:border-b-0">
-            <div className="grid min-w-0 gap-x-4 gap-y-0.5 sm:grid-cols-[170px_minmax(0,1fr)]">
+          // The label beside its value from 26rem of the row's own width, not the window's (beside both menus).
+          <div key={f.label} className="@container grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b-hairline px-2 py-2.5 text-[13px] last:border-b-0">
+            <div className="grid min-w-0 gap-x-4 gap-y-0.5 @[26rem]:grid-cols-[170px_minmax(0,1fr)]">
               <dt className="text-muted-foreground">{t(`record.fields.${f.label}`)}</dt>
               <dd className={cn('min-w-0 break-words', DATE_FIELDS.has(f.label) ? 'date-figures' : NUMERIC_FIELDS.has(f.label) && 'tabular-nums')} data-ph-mask="">
                 {DATE_FIELDS.has(f.label) ? (f.label === 'received' ? formatDateLong(f.value) : formatDate(f.value)) : fieldValue(f)}

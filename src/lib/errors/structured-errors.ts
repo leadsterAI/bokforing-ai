@@ -3481,7 +3481,7 @@ const INVOICE: Record<string, StructuredErrorEntry> = {
       'The invoice has a line at a VAT rate that is not Swedish, for example from an OSS sale to another EU country, and cannot be booked here.',
     remediation: {
       description:
-        'The invoice carries a non-Swedish VAT rate on a line, typically an imported OSS sale. Accounted does not book such invoices; nothing was written.',
+        'The invoice carries a non-Swedish VAT rate on a line, typically an imported OSS sale. Bokföring.ai does not book such invoices; nothing was written.',
     },
   },
   INVOICE_SEND_EMAIL_NOT_CONFIGURED: {

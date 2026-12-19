@@ -305,6 +305,18 @@ export const DOMESTIC_REVERSE_CHARGE_NOTICE = 'Omvänd betalningsskyldighet, byg
 export const OUTSIDE_SCOPE_NOTICE_SV = 'Utanför svensk mervärdesskatt: ingen omsättning i Sverige'
 
 /**
+ * Momsfri rows on an invoice to a customer in Sweden (treatment exempt: the
+ * one 0 % a domestic customer is offered, getAvailableVatRates). A faktura for
+ * an exempt supply refers to the provision or otherwise states that the
+ * supply is exempt (ML 17 kap. 24 § p. 13). Which paragraph of 10 kap.
+ * applies (premises, care, education, finance) the app is not told, so the
+ * notice names the chapter. Stamped by deriveInvoiceVatHeader; stored in
+ * Swedish, the PDF renders it in the document language (localizeVatNotice).
+ */
+export const DOMESTIC_EXEMPT_NOTICE_SV =
+  'Momsfritt (0 %): undantaget från skatteplikt enligt 10 kap. mervärdesskattelagen (2023:200)'
+
+/**
  * The small-business exemption (momsbefrielse, ML 18 kap.): a supply within
  * Sweden by a seller whose turnover stays within 18 kap. 4 § is exempt, and
  * its invoice states no VAT (18 kap. 41 §). The invoice refers to the
@@ -458,10 +470,14 @@ export function deriveInvoiceVatHeader(
   const hasZeroRatedLine = lineVatRates.length === 0 || lineVatRates.includes(0)
   const headerRules =
     !isSpecialTreatment || hasZeroRatedLine ? vatRules : getVatRules('swedish_business')
+  // A domestic invoice with a 0 % row: that row is momsfri (the only 0 % a
+  // customer in Sweden is offered; reverse charge, export and outside scope
+  // are special treatments above), and the faktura must say it is exempt.
+  const domesticExempt = !isSpecialTreatment && lineVatRates.includes(0)
   return {
     vat_treatment: headerRules.treatment,
     moms_ruta: headerRules.momsRuta,
-    reverse_charge_text: headerRules.reverseChargeText || null,
+    reverse_charge_text: headerRules.reverseChargeText || (domesticExempt ? DOMESTIC_EXEMPT_NOTICE_SV : null),
   }
 }
 

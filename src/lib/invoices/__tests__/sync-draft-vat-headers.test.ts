@@ -10,6 +10,7 @@ import {
   EXPORT_GOODS_NOTICE_SV,
   EXPORT_SERVICES_NOTICE_SV,
   SMALL_BUSINESS_EXEMPTION_NOTICE_SV,
+  DOMESTIC_EXEMPT_NOTICE_SV,
 } from '../vat-rules'
 
 const deriveInvoiceVatHeader = (
@@ -31,11 +32,15 @@ describe('deriveInvoiceVatHeader', () => {
   })
 
   it('Swedish VAT while the number is not validated', () => {
+    // The 0 % line is then the momsfri choice (getAvailableVatRates offers
+    // "0% (momsfritt)", booked on 3004, ruta 42), so the faktura says it is
+    // exempt (ML 17 kap. 24 § p. 13).
     expect(deriveInvoiceVatHeader(unvalidatedFr, [0], { vatRegistered: true })).toEqual({
       vat_treatment: 'standard_25',
       moms_ruta: '05',
-      reverse_charge_text: null,
+      reverse_charge_text: DOMESTIC_EXEMPT_NOTICE_SV,
     })
+    expect(deriveInvoiceVatHeader(unvalidatedFr, [25], { vatRegistered: true }).reverse_charge_text).toBeNull()
   })
 
   it('no reverse-charge notice when only Swedish rates are charged', () => {
@@ -352,7 +357,8 @@ describe('syncDraftVatHeadersForCustomer', () => {
         {
           vat_treatment: 'standard_25',
           moms_ruta: '05',
-          reverse_charge_text: null,
+          // The draft's 0 % line is momsfri under Swedish VAT until it is changed.
+          reverse_charge_text: DOMESTIC_EXEMPT_NOTICE_SV,
           vat_treatment_override: null,
           delivery_country: null,
         },

@@ -1,4 +1,5 @@
 import {
+  DOMESTIC_EXEMPT_NOTICE_SV,
   DOMESTIC_REVERSE_CHARGE_NOTICE,
   EXPORT_GOODS_NOTICE_SV,
   EXPORT_SERVICES_NOTICE_SV,
@@ -121,6 +122,7 @@ export const PDF_LABELS = {
     domesticReverseChargeNotice: DOMESTIC_REVERSE_CHARGE_NOTICE,
     outsideScopeNotice: OUTSIDE_SCOPE_NOTICE_SV,
     smallBusinessExemptionNotice: SMALL_BUSINESS_EXEMPTION_NOTICE_SV,
+    domesticExemptNotice: DOMESTIC_EXEMPT_NOTICE_SV,
     notVatRegisteredNotice: 'Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.',
     notVatRegisteredOrderNotice: 'Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.',
     // Footer
@@ -214,6 +216,7 @@ export const PDF_LABELS = {
     domesticReverseChargeNotice: 'Reverse charge, construction services: the buyer accounts for the VAT (ML 16 kap. 13 §, Swedish VAT Act).',
     outsideScopeNotice: 'Outside the scope of Swedish VAT: no supply in Sweden.',
     smallBusinessExemptionNotice: 'Exempt from VAT under the small business exemption (ML 18 kap. 4 §, Swedish VAT Act).',
+    domesticExemptNotice: 'VAT exempt (0 %): exempt under chapter 10 of the Swedish VAT Act (2023:200).',
     notVatRegisteredNotice: 'The seller is not VAT-registered. No VAT is charged on this invoice.',
     // On an order confirmation, which says itself that it is no invoice.
     notVatRegisteredOrderNotice: 'The seller is not VAT-registered. No VAT is charged on this order.',
@@ -249,6 +252,7 @@ export function localizeVatNotice(text: string, lang: PdfLang): string {
   if (text === DOMESTIC_REVERSE_CHARGE_NOTICE) return PDF_LABELS[lang].domesticReverseChargeNotice
   if (text === OUTSIDE_SCOPE_NOTICE_SV) return PDF_LABELS[lang].outsideScopeNotice
   if (text === SMALL_BUSINESS_EXEMPTION_NOTICE_SV) return PDF_LABELS[lang].smallBusinessExemptionNotice
+  if (text === DOMESTIC_EXEMPT_NOTICE_SV) return PDF_LABELS[lang].domesticExemptNotice
   return text
 }
 

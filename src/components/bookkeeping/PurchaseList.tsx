@@ -224,8 +224,10 @@ export function PurchaseList() {
                       {formatVoucher({ voucher_series: row.voucherSeries, voucher_number: row.voucherNumber })}
                     </td>
                     {/* min-w-40: a description that wraps whole could otherwise be
-                        squeezed to a letter's width by the nowrap columns beside it. */}
-                    <td className={cn(TD_CLASS, 'min-w-40 max-w-0')}>
+                        squeezed to a letter's width by the nowrap columns beside it.
+                        9rem in a list under 24rem: at 360 px the 10rem floor beside
+                        Datum and Belopp made the list 353 px in a 344 px box. */}
+                    <td className={cn(TD_CLASS, 'min-w-40 max-w-0 @max-[24rem]:min-w-36')}>
                       {/* The whole row opens the verifikat: a press anywhere on it presses the description's link (pressRowLink). */}
                       {/* The whole text, wrapped: clamped to one line beside both menus
                           at 985 px it read "Leverantörs…" and "PRESENTKO…". */}

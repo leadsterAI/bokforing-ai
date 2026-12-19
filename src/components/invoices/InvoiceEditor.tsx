@@ -5336,7 +5336,11 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                                         className={CELL_SELECT_TRIGGER_CLASS}
                                         aria-label={t('vat_label')}
                                       >
-                                        <SelectValue />
+                                        {/* A 0% choice reads as its rate in the narrow cell: its full
+                                            label ("0% (momsfritt)") was cut to "0…". A list has one
+                                            0% choice, the list itself names it, and the totals say
+                                            which (Moms 0 % · momsfri). */}
+                                        <SelectValue>{Number(vatField.value ?? 25) === 0 ? '0%' : undefined}</SelectValue>
                                       </SelectTrigger>
                                       <SelectContent>
                                         {/* The lawful set, not the default one: a

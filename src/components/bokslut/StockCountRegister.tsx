@@ -342,8 +342,15 @@ export function StockCountRegister() {
     const body = await res.json().catch(() => ({}))
     if (!res.ok) return fail(t('delete_failed'), body)
     toast({ title: t('deleted') })
+    // Only the list: reload() would ask again for the count just deleted
+    // (its loadCount still holds the old selection) and show "Inventeringen
+    // hittades inte". The selection effect loads whichever count the list
+    // picks next, or none.
     setSelectedId(null)
-    await reload()
+    setCount(null)
+    setAdjustments(null)
+    setLoadError(null)
+    await loadCounts()
   }
 
   async function sign() {
@@ -569,6 +576,13 @@ export function StockCountRegister() {
           description={loadError === t('load_failed') ? undefined : loadError}
           onRetry={() => void reload()}
         />
+      ) : !count && selectedId && counts.some((c) => c.id === selectedId) ? (
+        // A count the year has, on its way (just saved, or picked): never
+        // "Ingen inventering" in between, which a save showed until it came.
+        <LateReveal className="space-y-2">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </LateReveal>
       ) : !count ? (
         <EmptyState
           title={t('empty_title')}

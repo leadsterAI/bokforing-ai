@@ -7,6 +7,7 @@ import { ClipboardDocumentCheckIcon } from '@/components/icons'
 import { StatusGlyph } from '@/components/ui/status-glyph'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { cn, formatDate } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import type { CycleStep, CycleStepKey, PayrollCycle } from '@/lib/salary/payroll-cycle'
 
 /**
@@ -127,7 +128,8 @@ export function PayrollCycleSection({
           return (
             <li key={step.key} className="flex items-center gap-3 border-b-hairline py-2.5 text-[13px] leading-5 last:border-b-0">
               <Glyph state={step.state} />
-              <span className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', step.state === 'upcoming' && 'text-foreground/80', step.state === 'done' && 'text-muted-foreground')}>
+              {/* Swedish hyphenation: "Arbetsgivar-deklaration", not "Arbetsgivardeklaratio" / "n". */}
+              <span lang="sv" className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS, step.state === 'upcoming' && 'text-foreground/80', step.state === 'done' && 'text-muted-foreground')}>
                 <span className={cn(step.state !== 'done' && 'text-strong font-medium')}>{t(`step_${step.key}`)}</span>
                 <span className="text-muted-foreground"> · </span>
                 <span className="date-figures">{sentence(step)}</span>

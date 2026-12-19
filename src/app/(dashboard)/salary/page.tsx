@@ -310,13 +310,15 @@ export default function SalaryPage() {
               <EmptyState icon={BanknotesIcon} title={t('empty_runs_title')} description={t('empty_runs_description')} />
             )
           ) : (
-            <div className="-mx-2 overflow-x-auto">
+            // Anställda by the list's own width, not the window's: beside both
+            // menus a 768 px window leaves the list 370 px (416 in 370 with it).
+            <div className="@container -mx-2 overflow-x-auto">
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
                     <th className={TH_CLASS}>{t('th_period')}</th>
                     <th className={cn(TH_CLASS, 'w-full')}>{t('th_status')}</th>
-                    <th className={cn(TH_CLASS, 'hidden text-right sm:table-cell')}>{t('th_employees')}</th>
+                    <th className={cn(TH_CLASS, 'hidden text-right @[30rem]:table-cell')}>{t('th_employees')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('th_gross')}</th>
                     <th className={cn(TH_CLASS, 'text-right')}>{t('th_net')}</th>
                   </tr>
@@ -339,21 +341,27 @@ export default function SalaryPage() {
                         className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35"
                         onClick={() => router.push(`/salary/runs/${run.id}`)}
                       >
-                        <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums')}>
+                        {/* In a narrow list an extra run's period wraps after its comma
+                            ("2026-12," / "körning 2"), never inside the month, so Status
+                            keeps room for its chip. */}
+                        <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums @max-[30rem]:whitespace-normal')}>
                           <Link
                             href={`/salary/runs/${run.id}`}
                             className="hover:underline"
                             onClick={(e) => e.stopPropagation()}
                           >
+                            <span className="whitespace-nowrap">{formatRunPeriod(run)}</span>
                             {(run.run_number ?? 1) > 1
-                              ? t('run_period_extra', { period: formatRunPeriod(run), number: run.run_number ?? 1 })
-                              : formatRunPeriod(run)}
+                              ? t('run_period_extra', { period: '', number: run.run_number ?? 1 })
+                              : null}
                           </Link>
                         </td>
                         {/* overflow-hidden: see #2003, nothing in this cell
-                            truncates so it must clip. */}
-                        <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden whitespace-nowrap date-figures')}>
-                          <span className="inline-flex items-center gap-2">
+                            truncates so it must clip. The payout note wraps under
+                            the chip in a narrow list instead of being clipped
+                            ("Granskning utbetal" at 768 beside both menus). */}
+                        <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden date-figures')}>
+                          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             {statusDisplay && statusDisplay.chip === null ? (
                               <span className="text-muted-foreground">{statusLabel}</span>
                             ) : (
@@ -362,13 +370,14 @@ export default function SalaryPage() {
                               </Badge>
                             )}
                             {inFlight && (
-                              <span className="text-xs text-muted-foreground tabular-nums">
+                              // whitespace-normal: the cell's date-figures keeps its text on one line.
+                              <span className="whitespace-normal text-xs text-muted-foreground tabular-nums">
                                 {t('run_payout_note', { date: formatDate(run.payment_date) })}
                               </span>
                             )}
                           </span>
                         </td>
-                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums sm:table-cell')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[30rem]:table-cell')}>
                           {employeeCount ?? ''}
                         </td>
                         <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums rr-mask')}>

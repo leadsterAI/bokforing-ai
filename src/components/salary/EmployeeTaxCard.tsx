@@ -217,7 +217,8 @@ export default function EmployeeTaxCard({
             </Select>
           </div>
           <div className="flex items-end pb-2">
-            <label className="flex items-center gap-2 text-sm">
+            {/* 40 px tall on touch screens: the label is the tick's tap area. */}
+            <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-10">
               <input
                 type="checkbox"
                 checked={sido}
@@ -304,7 +305,7 @@ export default function EmployeeTaxCard({
                   <button
                     type="button"
                     onClick={() => setTableManual((v) => !v)}
-                    className="text-xs text-primary hover:underline underline-offset-4"
+                    className="inline-flex items-center text-xs text-primary hover:underline underline-offset-4 pointer-coarse:min-h-10"
                   >
                     {tableManual ? t('tax_table_use_municipality') : t('tax_table_enter_manually')}
                   </button>

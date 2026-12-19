@@ -466,7 +466,7 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
               type="button"
               onClick={() => setOpeningExpanded(true)}
               aria-expanded={false}
-              className="flex w-fit items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              className="flex w-fit items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground pointer-coarse:min-h-10"
             >
               <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {t('opening.disclosure')}

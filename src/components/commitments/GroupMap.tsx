@@ -7,7 +7,7 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { AttnLine } from '@/components/ui/attn-line'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverHeader } from '@/components/ui/slide-over'
 import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popover-surface'
 import { useToast } from '@/components/ui/use-toast'
@@ -486,7 +486,7 @@ export function GroupMap() {
     <div className="flex items-center gap-3">
       <NodeTile node={n} />
       <div className="min-w-0">
-        {title && <p className="truncate text-base font-medium text-strong" data-ph-mask="">{n.name}</p>}
+        {title && <p lang="sv" className={cn('text-base font-medium text-strong', WRAP_WHOLE_CLASS)} data-ph-mask="">{n.name}</p>}
         <p className="date-figures truncate text-xs text-muted-foreground">
           {[nodeMeta(n), n.kind === 'company' && n.org_number ? (n.company_id ? t('in_accounted') : t('not_in_accounted')) : null].filter(Boolean).join(' · ')}
         </p>
@@ -508,7 +508,7 @@ export function GroupMap() {
       >
         <NodeTile node={other} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-strong" data-ph-mask="">{other.name}</span>
+          <span className="line-clamp-1 [overflow-wrap:anywhere] text-sm text-strong" data-ph-mask="">{other.name}</span>
           {main && <span className="block truncate text-xs text-muted-foreground">{sourceShort(main)}</span>}
         </span>
         <span className={cn('date-figures text-sm', e.public_only ? 'text-muted-foreground' : 'font-medium text-strong')}>{shareLabel(e)}</span>
@@ -662,7 +662,7 @@ export function GroupMap() {
                   <Inspector
                     head={
                       <div className="min-w-0">
-                        <p className="truncate text-base font-medium text-strong" data-ph-mask="">{groupTitle(selectedGroup)}</p>
+                        <p lang="sv" className={cn('text-base font-medium text-strong', WRAP_WHOLE_CLASS)} data-ph-mask="">{groupTitle(selectedGroup)}</p>
                         <p className="date-figures truncate text-xs text-muted-foreground">{groupSub(selectedGroup)}</p>
                       </div>
                     }
@@ -766,8 +766,10 @@ export function GroupMap() {
                       style={{ left: p.x, top: p.y, width: CARD_W, height: CARD_H }}
                     >
                       <NodeTile node={n} />
+                      {/* A name too long for the card is clamped to its line (line-clamp), never cut by
+                          text-overflow, which Safari answers with its own box over the map. */}
                       <span className="min-w-0">
-                        <span className={cn('block truncate text-sm font-medium', ghost ? 'text-foreground/80' : 'text-strong')} data-ph-mask="">{n.name}</span>
+                        <span className={cn('line-clamp-1 [overflow-wrap:anywhere] text-sm font-medium', ghost ? 'text-foreground/80' : 'text-strong')} data-ph-mask="">{n.name}</span>
                         <span className="date-figures block truncate text-xs text-muted-foreground">{sub}</span>
                       </span>
                     </button>

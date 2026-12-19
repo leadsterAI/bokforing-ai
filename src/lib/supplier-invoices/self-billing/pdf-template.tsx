@@ -4,6 +4,7 @@ import { normalizeVatRateToFraction } from '@/lib/vat/vat-rate-unit'
 import { roundOre } from '@/lib/money'
 import type { SelfBillingParty, SelfBillingSnapshot } from './snapshot'
 import { DEFAULT_SELF_BILLING_BRANDING, type SelfBillingBranding } from './branding'
+import { postalPlaceLine } from '@/lib/invoices/postal-address'
 
 /**
  * The self-billing invoice (självfaktura) a buyer issues in its supplier's
@@ -101,7 +102,8 @@ function ratePercentText(ratePercent: number): string {
 }
 
 function addressLines(p: SelfBillingParty): string[] {
-  const cityLine = [p.postal_code, p.city].filter(Boolean).join(' ')
+  // "411 04 Göteborg", as the app's own invoices write a Swedish postnummer (lib/invoices/postal-address.ts).
+  const cityLine = postalPlaceLine({ postal_code: p.postal_code, city: p.city, country: p.country })
   return [p.address_line1, p.address_line2, cityLine, p.country && p.country !== 'SE' ? p.country : null].filter(
     (line): line is string => Boolean(line),
   )

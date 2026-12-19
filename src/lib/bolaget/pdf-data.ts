@@ -26,6 +26,7 @@ import {
   type ShareClass,
   type ShareEvent,
 } from './types'
+import { postalPlaceLine } from '@/lib/invoices/postal-address'
 
 export interface PdfCompany {
   name: string
@@ -65,7 +66,7 @@ export function forbehallLabels(c: ShareClass): string[] {
 function addressText(p: RegisterParty | undefined): string {
   if (!p?.address) return ''
   const a = p.address
-  return [a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.country && a.country !== 'SE' ? a.country : null]
+  return [a.line1, a.line2, postalPlaceLine({ postal_code: a.postal_code, city: a.city, country: a.country }), a.country && a.country !== 'SE' ? a.country : null]
     .filter((s) => s && String(s).trim())
     .join(', ')
 }

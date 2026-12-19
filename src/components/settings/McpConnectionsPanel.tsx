@@ -639,7 +639,10 @@ export function McpConnectionsPanel({
               const kind = connectionKind(key)
               const limit = keyLimitOf(key)
               // A name another row carries too: the row also says since when (from created_at).
-              const since = shared.has(rowName(key)) ? t('shared_name_since', { date: formatDateLong(key.created_at, locale) }) : null
+              // The date keeps together (no-break spaces): on a 90 px cell (a 360 phone) the text breaks only after "sedan".
+              const since = shared.has(rowName(key))
+                ? t('shared_name_since', { date: formatDateLong(key.created_at, locale).replace(/ /g, '\u00a0') })
+                : null
               // Beside that text, what can be cut gives way first: the text holds the date.
               const yields = since ? 'shrink-[100]' : 'shrink'
               const companiesLabel = [
@@ -658,8 +661,9 @@ export function McpConnectionsPanel({
                   <span className="col-start-1 inline-grid">
                     <ClientMark kind={kind} />
                   </span>
-                  {/* overflow-hidden: however narrow, the name never paints over the next column. */}
-                  <span className="col-start-2 ml-3 flex min-w-0 items-center gap-2 overflow-hidden text-[13px]">
+                  {/* overflow-hidden: however narrow, the name never paints over the next column. It wraps:
+                      what does not fit beside the name goes on a line under it. */}
+                  <span className="col-start-2 ml-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 overflow-hidden text-[13px]">
                     {/* A client's name is a word or two and must stay whole; a
                         hand-made key's name and a partner's (up to 80
                         characters) can be long and truncate, a partner's with
@@ -693,12 +697,13 @@ export function McpConnectionsPanel({
                       </Badge>
                     )}
                     {/* The viewer's own row says who connected it in the title; a colleague's row says it in its badge.
-                        Flex shrinks in proportion, so at a plain shrink it lost its last digit beside a badge that
-                        still had room to give: it shrinks only once the badge is down to its padding, which from
-                        450px of list width never happens (columnAt), and then ends in an ellipsis. */}
+                        Whole, never cut: beside both menus (a 768 window, a 354 px list) the cell clipped it to
+                        "sedan" with the last-used date beside it, which read as the wrong since-date. Where it
+                        does not fit beside the name it takes the line under it, and on a small phone it breaks
+                        after "sedan" (the date's spaces do not break). */}
                     {since && (
                       <span
-                        className="min-w-0 shrink-[0.001] truncate text-xs text-muted-foreground"
+                        className="min-w-0 text-xs text-muted-foreground"
                         title={key.is_own !== false ? t('shared_name_since_you', { date: formatDateLong(key.created_at, locale) }) : since}
                       >
                         {since}

@@ -62,7 +62,7 @@ const nameCells = (html: string): string[] =>
 
 /** The quiet text of each row that has one, with the title a pointer shows over it. */
 const quietTexts = (html: string): Array<{ text: string; title: string }> =>
-  [...html.matchAll(/<span class="min-w-0 shrink-\[0\.001\] truncate text-xs text-muted-foreground" title="([^"]*)">([^<]*)<\/span>/g)].map((m) => ({ title: m[1], text: m[2] }))
+  [...html.matchAll(/<span class="min-w-0 text-xs text-muted-foreground" title="([^"]*)">([^<]*)<\/span>/g)].map((m) => ({ title: m[1], text: m[2] }))
 
 /** The classes of each badge that names an owner or a service account. */
 const ownerBadges = (html: string): string[] => [...html.matchAll(/class="([^"]*max-w-(?:56|48) truncate[^"]*)"/g)].map((m) => m[1])
@@ -105,15 +105,16 @@ describe('the connection list', () => {
     ])
   })
 
+  // The date's spaces do not break (a 360 phone breaks the text after "sedan"); the title reads plainly.
   it("says on the viewer's own row, in the text's title, that they connected it", () => {
     const own = [row('c1'), row('c2', { created_at: '2026-02-12T10:00:00.000Z' })]
     expect(quietTexts(render(own))).toEqual([
-      { text: 'sedan 4 jan. 2026', title: 'Ansluten av dig sedan 4 jan. 2026' },
-      { text: 'sedan 12 feb. 2026', title: 'Ansluten av dig sedan 12 feb. 2026' },
+      { text: 'sedan 4\u00a0jan.\u00a02026', title: 'Ansluten av dig sedan 4 jan. 2026' },
+      { text: 'sedan 12\u00a0feb.\u00a02026', title: 'Ansluten av dig sedan 12 feb. 2026' },
     ])
     expect(quietTexts(render(own, 'en'))).toEqual([
-      { text: 'since Jan 4, 2026', title: 'Connected by you since Jan 4, 2026' },
-      { text: 'since Feb 12, 2026', title: 'Connected by you since Feb 12, 2026' },
+      { text: 'since Jan\u00a04,\u00a02026', title: 'Connected by you since Jan 4, 2026' },
+      { text: 'since Feb\u00a012,\u00a02026', title: 'Connected by you since Feb 12, 2026' },
     ])
   })
 

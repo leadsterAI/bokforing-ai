@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -70,6 +70,65 @@ const SECTION_GROUP = new Map(
   ].map((section) => [section.id, section.group]),
 )
 
+/** From here up the bar sits beside the sidebar; below it the phone rules in globals.css apply. */
+const BESIDE_MENUS_QUERY = '(min-width: 768px)'
+
+/**
+ * Beside both menus (a 768-1024 px window) the section's name with its group
+ * and "?" can need more than the row leaves beside the section's action: the
+ * name side may shrink below its text (.page-header-lead), so it ran on under
+ * the button (Företagsuppgifter's "?" under "Lägg till företag" at 768). The
+ * bar then gives way as the main bars do (page-header-actions.tsx): first the
+ * group before the name goes, as their way back gives up its label
+ * (data-topbar-short; the sidebar beside it names the group), and a name that
+ * still does not fit keeps the first row with the action on the row under it
+ * (data-topbar-wrap). Measured by the boxes themselves, not by scrollWidth,
+ * which the "?"'s widened tap area would count. A phone keeps its own rules.
+ */
+function useWrapWhenCrowded(bar: HTMLElement | null) {
+  useLayoutEffect(() => {
+    if (!bar) return
+    const media = window.matchMedia(BESIDE_MENUS_QUERY)
+    const run = () => {
+      bar.removeAttribute('data-topbar-short')
+      bar.removeAttribute('data-topbar-wrap')
+      if (!media.matches) return
+      const lead = bar.querySelector<HTMLElement>('.page-header-lead')
+      const action = bar.querySelector<HTMLElement>('.page-header-action')
+      if (!lead || !action || !action.querySelector('button, a[href], [role="button"]')) return
+      const crowded = () => {
+        const shown = Array.from(lead.querySelectorAll<HTMLElement>('*')).filter((el) => el.getClientRects().length > 0)
+        if (shown.length === 0) return false
+        return Math.max(...shown.map((el) => el.getBoundingClientRect().right)) > lead.getBoundingClientRect().right + 1
+      }
+      if (!crowded()) return
+      if (lead.querySelector('.page-header-group, .page-header-parent')) bar.setAttribute('data-topbar-short', '')
+      if (crowded()) bar.setAttribute('data-topbar-wrap', '')
+    }
+    run()
+    const sizes = new ResizeObserver(run)
+    sizes.observe(bar)
+    // The help and the action arrive through their portals after the bar, and
+    // the name changes with the page: the bar's content, not its own marks.
+    const changes = new MutationObserver(run)
+    changes.observe(bar, { childList: true, subtree: true, characterData: true })
+    media.addEventListener('change', run)
+    // The text face arriving changes every width without a mutation.
+    let mounted = true
+    void document.fonts?.ready.then(() => {
+      if (mounted) run()
+    })
+    return () => {
+      mounted = false
+      sizes.disconnect()
+      changes.disconnect()
+      media.removeEventListener('change', run)
+      bar.removeAttribute('data-topbar-short')
+      bar.removeAttribute('data-topbar-wrap')
+    }
+  }, [bar])
+}
+
 export function SettingsTopBarProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const byraScope = useByraSettingsScope()
@@ -77,7 +136,9 @@ export function SettingsTopBarProvider({ children }: { children: React.ReactNode
   const tNav = useTranslations('nav')
   const [help, setHelp] = useState<HTMLElement | null>(null)
   const [action, setAction] = useState<HTMLElement | null>(null)
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
   const slots = useMemo(() => ({ help, action }), [help, action])
+  useWrapWhenCrowded(bar)
 
   const id = /^\/settings\/([^/]+)/.exec(pathname)?.[1] ?? null
   // Inside a company the shell lists these under Agenter; in byrå scope the
@@ -98,13 +159,13 @@ export function SettingsTopBarProvider({ children }: { children: React.ReactNode
 
   return (
     <SettingsTopBarContext.Provider value={slots}>
-      <div className="page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div ref={setBar} className="page-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="page-header-lead">
           <div className="flex items-center gap-2">
             {hub ? (
               <PageHeaderParent label={t(settingsMessageKey(hub) as never)} href={`/settings/${hub}${byraScope ? '?ctx=byra' : ''}`} />
             ) : group ? (
-              <span className="hidden shrink-0 items-center gap-1 sm:flex">
+              <span className="page-header-group hidden shrink-0 items-center gap-1 sm:flex">
                 <span data-ph-unmask="" className="whitespace-nowrap text-[13px] text-muted-foreground">
                   {t(GROUP_MESSAGE_KEY[group] as never)}
                 </span>

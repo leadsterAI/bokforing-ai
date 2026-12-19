@@ -1588,6 +1588,11 @@ input[type="number"] {
   .page-header[data-topbar-short] .page-header-parent > [data-icon] {
     display: none;
   }
+  /* A settings bar (SettingsTopBar.tsx) gives up the group before the
+     section's name the same way: the sidebar beside it names the group. */
+  .page-header[data-topbar-short] .page-header-group {
+    display: none;
+  }
 }
 
 /* A folded menu button: unseen at the bar's end, where its menu opens. */

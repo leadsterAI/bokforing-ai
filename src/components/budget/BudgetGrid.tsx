@@ -3,7 +3,7 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { AccountNumber } from '@/components/ui/account-number'
-import { TH_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { cn, formatWholeKr } from '@/lib/utils'
 import { formatAmountInput, parseAmountInput } from '@/lib/money'
 import { groupGrid, rowTotal, type GridRow } from '@/lib/budgets/grid'
@@ -62,7 +62,11 @@ export function BudgetGrid({ months, rows, editable, onCellChange }: Props) {
                   <td className="sticky left-0 z-10 bg-background px-4 py-1.5 border-b-hairline">
                     <div className="flex items-center gap-2 min-w-0">
                       <AccountNumber number={row.account_number} name={row.account_name ?? ''} />
-                      <span className="truncate max-w-[160px]">{row.account_name}</span>
+                      {/* The whole name, wrapped (no "…": Safari pops a box over a cut text, and
+                          3001-3003 differ only in their end); a rate keeps its "%" on its line. */}
+                      <span lang="sv" className={cn('max-w-[160px] leading-snug', WRAP_WHOLE_CLASS)}>
+                        {(row.account_name ?? '').replace(/(\d) %/g, '$1\u00a0%')}
+                      </span>
                     </div>
                   </td>
                   {row.amounts.map((amount, i) => (

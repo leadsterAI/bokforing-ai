@@ -27,6 +27,19 @@ import type { BudgetComparison, ResultatrapportReport, ResultatrapportRow, Resul
 // a 358 px phone box Konto, Kontonamn, Innevarande and Föregående needed 466
 // px, and the year before ran off behind a sideways scroll. Print keeps it.
 const COL_PRIOR = 'hidden @[30rem]:table-cell print:table-cell'
+// With a budget the table has seven columns: beside both menus (a 571 px box
+// at 985) Kontonamn got 70 px and wrapped "Försäljning / inom / Sverige, /
+// 25 % / moms", and "−4,9 %" split before its %. Budget and Avv. % always
+// show (the % kept on one line), Avvikelse in kronor from a 44rem table, and
+// the year before from 56rem (a 1440 window); print keeps them all. A phone's
+// table scrolls inside its own box, as Huvudbok's.
+const COL_PRIOR_BESIDE_BUDGET = 'hidden @[56rem]:table-cell print:table-cell'
+const COL_DEVIATION = 'hidden @[44rem]:table-cell print:table-cell'
+
+/** An account name whose rate keeps its "%" on its line ("Sverige, 6 / % moms" split on a phone). */
+function keepRate(name: string): string {
+  return name.replace(/(\d) %/g, '$1\u00a0%')
+}
 
 /** A deviation's percent, one decimal ("12,5 %"); blank without a budget. */
 function formatPercent(percent: number | null): string {
@@ -40,8 +53,8 @@ function BudgetCells({ figures }: { figures: BudgetComparison | undefined }) {
   return (
     <>
       <td className="px-4 py-1.5 text-right tabular-nums">{figures ? formatAmount(figures.budget) : ''}</td>
-      <td className={`px-4 py-1.5 text-right tabular-nums ${tone}`}>{figures ? formatAmount(figures.deviation) : ''}</td>
-      <td className={`px-4 py-1.5 text-right tabular-nums ${tone}`}>{figures ? formatPercent(figures.deviation_percent) : ''}</td>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums', tone, COL_DEVIATION)}>{figures ? formatAmount(figures.deviation) : ''}</td>
+      <td className={cn('whitespace-nowrap px-4 py-1.5 text-right tabular-nums', tone)}>{figures ? formatPercent(figures.deviation_percent) : ''}</td>
     </>
   )
 }
@@ -62,7 +75,7 @@ function SumRow({ label, current, prior, budget, hasBudget, hasPrior }: {
       </td>
       <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(current)}</td>
       {hasBudget && <BudgetCells figures={budget} />}
-      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', hasBudget ? COL_PRIOR_BESIDE_BUDGET : COL_PRIOR)}>
         {hasPrior ? formatAmount(prior) : '-'}
       </td>
     </tr>
@@ -100,6 +113,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
   const hasPrior = data.prior_period !== null
   const hasBudget = data.budget?.applied === true
   const colCount = hasBudget ? 7 : 4
+  const colPrior = hasBudget ? COL_PRIOR_BESIDE_BUDGET : COL_PRIOR
 
   const renderRow = (row: ResultatrapportRow) => (
     <tr
@@ -113,11 +127,11 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
       </td>
       {/* lang + WRAP_WHOLE_CLASS: a long name splits in Swedish instead of holding a phone's table wider than its box. */}
       <td lang="sv" className={cn('px-4 py-1.5', WRAP_WHOLE_CLASS)}>
-        {drilldown ? <Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link> : row.account_name}
+        {drilldown ? <Link href={drilldown.href(row.account_number)} className="block">{keepRate(row.account_name)}</Link> : keepRate(row.account_name)}
       </td>
       <td className="px-4 py-1.5 text-right tabular-nums">{formatAmount(row.current_period)}</td>
       {hasBudget && <BudgetCells figures={row.budget} />}
-      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
+      <td className={cn('px-4 py-1.5 text-right tabular-nums text-muted-foreground', colPrior)}>
         {hasPrior ? formatAmount(row.prior_period) : '-'}
       </td>
     </tr>
@@ -162,7 +176,8 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
                   <th className="text-left font-medium px-4 py-2 w-20">Konto</th>
-                  <th className="text-left font-medium px-4 py-2">Kontonamn</th>
+                  {/* With a budget a phone's table scrolls in its box anyway: the name keeps 9rem instead of five lines. */}
+                  <th className={cn('text-left font-medium px-4 py-2', hasBudget && 'min-w-[9rem]')}>Kontonamn</th>
                   <th
                     className="text-right font-medium px-4 py-2 w-32 tabular-nums"
                     title={`${data.period.start} till ${data.period.end}`}
@@ -177,12 +192,12 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                       >
                         {t('budget_column')}
                       </th>
-                      <th className="text-right font-medium px-4 py-2 w-32 tabular-nums">{t('deviation_column')}</th>
-                      <th className="text-right font-medium px-4 py-2 w-24 tabular-nums">{t('deviation_percent_column')}</th>
+                      <th className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_DEVIATION)}>{t('deviation_column')}</th>
+                      <th className="whitespace-nowrap text-right font-medium px-4 py-2 w-20 tabular-nums">{t('deviation_percent_column')}</th>
                     </>
                   )}
                   <th
-                    className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', COL_PRIOR)}
+                    className={cn('text-right font-medium px-4 py-2 w-32 tabular-nums', colPrior)}
                     title={hasPrior ? `${data.prior_period!.start} till ${data.prior_period!.end}` : undefined}
                   >
                     Föregående
@@ -207,7 +222,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                             <td colSpan={2} className="px-4 py-2">{data.result_after_financial.label}</td>
                             <td className="px-4 py-2 text-right tabular-nums">{formatAmount(data.result_after_financial.current)}</td>
                             {hasBudget && <BudgetCells figures={data.result_after_financial.budget} />}
-                            <td className={cn('px-4 py-2 text-right tabular-nums text-muted-foreground', COL_PRIOR)}>
+                            <td className={cn('px-4 py-2 text-right tabular-nums text-muted-foreground', colPrior)}>
                               {hasPrior ? formatAmount(data.result_after_financial.prior) : '-'}
                             </td>
                           </tr>

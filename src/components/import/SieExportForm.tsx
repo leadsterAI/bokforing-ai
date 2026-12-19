@@ -139,11 +139,11 @@ export function SieExportFields({ form }: { form: SieExportFormState }) {
       {seriesInUse.length > 1 && (
         <fieldset>
           <legend className="text-xs font-medium">{t('export_sie_series_label')}</legend>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 pointer-coarse:gap-y-0">
             {seriesInUse.map((letter) => {
               const name = voucherSeriesLabel(letter, seriesLabels)
               return (
-                <label key={letter} className="flex cursor-pointer items-center gap-2 text-sm">
+                <label key={letter} className="flex cursor-pointer items-center gap-2 text-sm pointer-coarse:min-h-10">
                   <input
                     type="checkbox"
                     className="h-4 w-4 rounded-sm border-border"

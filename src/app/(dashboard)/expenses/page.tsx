@@ -45,7 +45,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
-import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import AccountCombobox from '@/components/bookkeeping/AccountCombobox'
 import InboxDocumentPicker, { type AvailableInboxDoc } from '@/components/bookkeeping/InboxDocumentPicker'
@@ -1293,7 +1293,7 @@ export default function ExpenseClaimsPage() {
       <EmployeeExpenseReportsPanel canWrite={canWrite} onDecided={() => void load()} />
 
       {outstandingByClaimant.length > 0 && (
-        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm pointer-coarse:gap-y-0">
           {outstandingByClaimant.map(({ key, claimant_name: name, total_sek: sum }) => (
             <button
               key={key}
@@ -1309,7 +1309,7 @@ export default function ExpenseClaimsPage() {
                   ),
                 )
               }
-              className="group text-left disabled:cursor-default"
+              className="group text-left disabled:cursor-default pointer-coarse:min-h-10"
             >
               {/* A hover that says it can be clicked (it ticks the person's utlägg); none for a viewer. */}
               <span className="text-muted-foreground transition-colors duration-150 group-enabled:group-hover:text-foreground">{t('outstanding_to', { name })}</span>{' '}
@@ -1397,18 +1397,19 @@ export default function ExpenseClaimsPage() {
                       setSelected(allSelected ? new Set() : new Set(selectableIds))
                     }
                     aria-label={t('select_all_claims')}
+                    className={ROW_CHECKBOX_HIT_AREA_CLASS}
                   />
                 </th>
               )}
-              {/* Under 23rem (a 360 px phone) the date goes under the description, so Belopp stays in view. */}
-              <th className={`${TH_CLASS} hidden @[23rem]:table-cell`}>{t('th_date')}</th>
+              {/* Under 30rem (a phone, 768 beside both menus) the date goes under the description, so Beskrivning keeps its room and Belopp stays in view. */}
+              <th className={`${TH_CLASS} hidden @[30rem]:table-cell`}>{t('th_date')}</th>
               <th className={TH_CLASS}>{t('th_description')}</th>
               {/* By the list's own width, not the window's: beside both menus a 768 px window leaves the list ~370 px. */}
               <th className={`${TH_CLASS} hidden @[34rem]:table-cell`}>{t('th_claimant')}</th>
               <th className={`${TH_CLASS} hidden lg:table-cell`}>{t('th_receipt')}</th>
               <th className={TH_CLASS}>{t('th_status')}</th>
               <th className={`${TH_CLASS} text-right`}>{t('th_amount')}</th>
-              {anyDeletable && <th className={`${TH_CLASS} hidden @[32rem]:table-cell`} />}
+              {anyDeletable && <th className={`${TH_CLASS} hidden @[40rem]:table-cell`} />}
             </tr>
           </thead>
           <tbody className="stagger-enter">
@@ -1430,11 +1431,12 @@ export default function ExpenseClaimsPage() {
                         checked={selected.has(c.id)}
                         onCheckedChange={() => toggleSelected(c.id)}
                         aria-label={t('select_claim')}
+                        className={ROW_CHECKBOX_HIT_AREA_CLASS}
                       />
                     ) : null}
                   </td>
                 )}
-                <td className={`${TD_CLASS} hidden whitespace-nowrap tabular-nums @[23rem]:table-cell`}>{formatDate(c.expense_date)}</td>
+                <td className={`${TD_CLASS} hidden whitespace-nowrap tabular-nums @[30rem]:table-cell`}>{formatDate(c.expense_date)}</td>
                 <td className={`${TD_CLASS} ${WRAP_WHOLE_CLASS}`} lang="sv">
                   {c.journal_entry_id ? (
                     <Link
@@ -1447,10 +1449,10 @@ export default function ExpenseClaimsPage() {
                   ) : (
                     c.description
                   )}
-                  <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[23rem]:hidden">
+                  <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[30rem]:hidden">
                     {formatDate(c.expense_date)}
                   </span>
-                  {/* A narrow list (a phone, 768 beside both menus) has no
+                  {/* A list under 40rem (a phone, 768 or 985 beside both menus) has no
                       room for the Ta bort column: the action sits under the
                       description instead, so it is never scrolled out of view. */}
                   {c.status === 'registered' && canWrite && (
@@ -1460,7 +1462,7 @@ export default function ExpenseClaimsPage() {
                         e.stopPropagation()
                         setDeleting(c)
                       }}
-                      className={`${QUIET_LINK_CLASS} ${HOVER_REVEAL_CLASS} mt-1 block @[32rem]:hidden`}
+                      className={`${QUIET_LINK_CLASS} ${HOVER_REVEAL_CLASS} ${TAP_AREA_CLASS} mt-1 inline-block @[40rem]:hidden`}
                     >
                       {t('row_delete')}
                     </button>
@@ -1515,9 +1517,9 @@ export default function ExpenseClaimsPage() {
                   ) : (
                     <span className="text-xs text-muted-foreground">{t(`status_${c.status}`)}</span>
                   )}
-                  {/* Under the status in a narrow list (a phone, 768 beside both menus), so the amount stays in view. */}
+                  {/* Under the status in a list under 40rem (a phone, 768 beside both menus, 985 beside both menus), so Beskrivning keeps its room and the amount stays in view. */}
                   {c.batch && (
-                    <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[32rem]:ml-2 @[32rem]:inline">
+                    <span className="block whitespace-nowrap text-xs text-muted-foreground tabular-nums @[40rem]:ml-2 @[40rem]:inline">
                       {formatDate(c.batch.payout_date)}
                     </span>
                   )}
@@ -1581,7 +1583,7 @@ export default function ExpenseClaimsPage() {
                   )}
                 </td>
                 {anyDeletable && (
-                <td className={`${TD_CLASS} hidden w-16 text-right @[32rem]:table-cell`} onClick={(e) => e.stopPropagation()}>
+                <td className={`${TD_CLASS} hidden w-16 text-right @[40rem]:table-cell`} onClick={(e) => e.stopPropagation()}>
                   {c.status === 'registered' && canWrite && (
                     <button
                       type="button"

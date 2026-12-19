@@ -17,7 +17,7 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { Switch } from '@/components/ui/switch'
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog'
-import { TD_CLASS, QUIET_LINK_CLASS, SortableTh } from '@/components/ui/dry-table'
+import { TD_CLASS, QUIET_LINK_CLASS, SortableTh, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import {
   Dialog,
   DialogContent,
@@ -395,7 +395,7 @@ export default function DimensionsManager() {
       <h1 className="page-header-title">{tNav('dimensions')}</h1>
       <PageHeaderActions className="flex items-center gap-4">
         {/* Short enough to stand beside the button on a phone: never folded. */}
-        <Link href="/dimensions/tagging" className={QUIET_LINK_CLASS} data-topbar-keep="">
+        <Link href="/dimensions/tagging" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)} data-topbar-keep="">
           {t('tag_history')}
         </Link>
         {/* There while the register loads too, so what stands beside it stays put. */}
@@ -512,7 +512,9 @@ export default function DimensionsManager() {
             placeholder={t('search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            containerClassName={TOOLBAR_SEARCH_END_CLASS}
+            // On a phone the search takes its own row: beside Redigera dimension
+            // its placeholder was cut to "Sök på kod eller na".
+            containerClassName={cn(TOOLBAR_SEARCH_END_CLASS, 'max-sm:basis-full')}
           />
         </div>
         {parentDimName && (

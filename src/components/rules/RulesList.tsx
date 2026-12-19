@@ -8,6 +8,7 @@ import { EllipsisHorizontalIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
+import { pressRowLink } from '@/components/ui/row-press'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, LIST_BLEED_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
@@ -71,11 +72,14 @@ export function OneClickControl({
   directBooking,
   disabled,
   onChange,
+  textClassName,
 }: {
   rule: RuleRow
   directBooking: DirectBookingSettings
   disabled: boolean
   onChange: (alwaysReview: boolean) => void
+  /** Classes on the words beside the switch (the list hides them in a narrow list). */
+  textClassName?: string
 }) {
   const t = useTranslations('rules')
   const oneClick = ruleOneClick(rule, directBooking)
@@ -87,7 +91,7 @@ export function OneClickControl({
         disabled={disabled}
         aria-label={t('one_click_switch_label', { rule: ruleTitle(rule) })}
       />
-      <span className={cn(oneClick.kind !== 'yes' && 'text-muted-foreground')}>{oneClickText(t, oneClick)}</span>
+      <span className={cn(oneClick.kind !== 'yes' && 'text-muted-foreground', textClassName)}>{oneClickText(t, oneClick)}</span>
     </span>
   )
 }
@@ -245,7 +249,8 @@ export default function RulesList() {
       {/* A query container: the six columns need ~680 px and scrolled sideways
           at 985 px (668 in 587). Senast shows from a 44rem list, Rättad from
           40rem, Träffar from 36rem; the rule and its Ett klick always. */}
-      <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
+      <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+        <div className="@container">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
@@ -307,15 +312,29 @@ export default function RulesList() {
               </tr>
             ) : (
               rows.map((r) => (
-                <tr key={r.id} className="group transition-colors duration-150 hover:bg-secondary/35">
+                <tr key={r.id} className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35" onClick={pressRowLink}>
                   {/* py-2.5 keeps the 22px mark inside the 44px row. */}
                   <td className={cn(TD_CLASS, 'max-w-0 min-w-[140px] py-2.5 @[36rem]:min-w-[240px]')}>
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2 @max-[36rem]:items-start">
                       <BrandMark name={counterpartyTitle(r.counterparty_name)} className="shrink-0" />
-                      <Link href={`/rules/${r.id}`} title={ruleTitle(r)} className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-4 hover:underline">
-                        <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
-                        <span className="text-muted-foreground"> → {accountLabel(ruleCategoryAccount(r))}</span>
-                      </Link>
+                      {/* The whole row opens the rule (pressRowLink). In a narrow list the
+                          account reads on its own line and the Ett klick words under it
+                          (the switch keeps its column), so "Bankavgift → Bankavgifter 6570"
+                          is never cut to "Bankavgift →…". */}
+                      <div className="min-w-0">
+                        <Link
+                          href={`/rules/${r.id}`}
+                          title={ruleTitle(r)}
+                          data-row-link
+                          className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-4 hover:underline @max-[36rem]:line-clamp-2"
+                        >
+                          <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
+                          <span className="text-muted-foreground @max-[36rem]:block"> → {accountLabel(ruleCategoryAccount(r))}</span>
+                        </Link>
+                        <span className="hidden text-xs text-muted-foreground @max-[36rem]:block">
+                          {oneClickText(t, ruleOneClick(r, directBooking))}
+                        </span>
+                      </div>
                       {/* Chips mark exceptions: a suggestion waiting for you or
                           a paused rule. A working rule carries none. */}
                       {(r.mode === 'proposed' || r.mode === 'paused') && (
@@ -337,6 +356,7 @@ export default function RulesList() {
                         directBooking={directBooking}
                         disabled={!canWrite || busyId === r.id}
                         onChange={(alwaysReview) => void setAlwaysReview(r, alwaysReview)}
+                        textClassName="@max-[36rem]:hidden"
                       />
                     </div>
                   </td>
@@ -384,6 +404,7 @@ export default function RulesList() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {pauseTarget && (

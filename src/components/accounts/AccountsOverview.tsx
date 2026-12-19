@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { useTranslations } from 'next-intl'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { DefEmpty } from '@/components/ui/detail-section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
@@ -245,7 +245,9 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
                             type="button"
                             onClick={() => setManualOpen((v) => !v)}
                             aria-expanded={manualOpen}
-                            className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-2 hover:text-foreground"
+                            // 40 px tall on touch screens (rows sit right above it, so the
+                            // area is real height, not an invisible one).
+                            className="inline-flex items-center normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-2 hover:text-foreground pointer-coarse:min-h-10"
                           >
                             {manualOpen ? tRec('v2_hide_manual') : tRec('v2_show_manual', { count: manual.length })}
                           </button>
@@ -264,7 +266,7 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
       <ChangeAccountLedgerDialog account={changing} onClose={() => setChanging(null)} onChanged={() => mutate()} />
       {/* The binder the reconciliations feed, the way there the Avstämning list carried. */}
       {!isLoading && !error && accounts.length > 0 && (
-        <Link href="/reports/bokslutsbilagor" className={cn(QUIET_LINK_CLASS, 'mt-4 inline-block')}>
+        <Link href="/reports/bokslutsbilagor" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'mt-4 inline-block')}>
           {tParm('open_parm')}
         </Link>
       )}

@@ -449,17 +449,19 @@ function BreakdownRow({
   max: number
   prefix?: string
 }) {
-  const width = max > 0 ? Math.max(3, Math.round((amount / max) * 96)) : 3
+  const ratio = max > 0 ? amount / max : 0
   return (
-    <div className="flex items-center gap-3 border-b-hairline py-3 text-[13px] last:border-b-0">
+    <div className="flex items-center gap-3 border-b-hairline py-3 text-[13px] last:border-b-0 @max-[26rem]:gap-2">
       {prefix && (
         <span className="w-8 shrink-0 font-mono text-xs text-muted-foreground">{prefix}</span>
       )}
       {/* The account name wraps whole instead of a CSS "…" (no-cut rule). */}
       <span className="min-w-0 flex-1 text-pretty">{label}</span>
+      {/* Up to 96 px long; in a narrow list up to 40 px, so the account name
+          keeps its room on a phone (Löner till tjänstemän on two lines, not three). */}
       <span
-        className="h-[3px] shrink-0 rounded-full bg-foreground/15"
-        style={{ width: `${width}px` }}
+        className="h-[3px] w-[max(3px,calc(var(--bar)*96px))] shrink-0 rounded-full bg-foreground/15 @max-[26rem]:w-[max(3px,calc(var(--bar)*40px))]"
+        style={{ '--bar': ratio } as React.CSSProperties}
         aria-hidden="true"
       />
       <span className="w-28 shrink-0 text-right tabular-nums">{formatCurrency(amount)}</span>
@@ -476,7 +478,7 @@ export function KPIBreakdown({ report }: { report: KPIReport }) {
   const max = Math.max(...accounts.map((a) => a.total), 0)
 
   return (
-    <div>
+    <div className="@container">
       <div className="mb-1 flex items-center gap-3 px-1">
         <h2 className="text-xs text-muted-foreground">
           {t('costs_title')}

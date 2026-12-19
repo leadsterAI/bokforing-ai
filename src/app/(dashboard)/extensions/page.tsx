@@ -1,5 +1,7 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { getAllExtensions } from '@/lib/extensions/sectors'
+import { launchAvailability } from '@/lib/launch/availability'
+import { extensionLaunchNote } from '@/lib/launch/extension-notes'
 import { PageHeader } from '@/components/ui/page-header'
 import ExtensionCard from '@/components/extensions/ExtensionCard'
 
@@ -7,6 +9,9 @@ export default async function ExtensionsPage() {
   const t = await getTranslations('extensions')
   const tSettings = await getTranslations('settings_nav')
   const extensions = getAllExtensions()
+  // The services this installation runs (lib/launch): a card whose service
+  // is not here says so instead of promising it.
+  const [availability, locale] = await Promise.all([launchAvailability(), getLocale()])
 
   return (
     <div className="space-y-8">
@@ -19,7 +24,12 @@ export default async function ExtensionsPage() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-enter">
           {extensions.map(ext => (
-            <ExtensionCard key={ext.slug} extension={ext} />
+            <ExtensionCard
+              key={ext.slug}
+              extension={ext}
+              launchNote={extensionLaunchNote(ext.slug, availability)}
+              listLocale={locale}
+            />
           ))}
         </div>
       </section>

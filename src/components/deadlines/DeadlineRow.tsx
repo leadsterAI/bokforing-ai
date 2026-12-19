@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Deadline } from '@/types'
 import { cn, formatDate } from '@/lib/utils'
 import { isDeadlineOverdue, parseDate, startOfDay } from '@/lib/calendar/utils'
-import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Button } from '@/components/ui/button'
 import {
@@ -225,7 +225,7 @@ export function DeadlineRow({ deadline, bookedOn, onEdit, onRequestToggle, onMar
             }}
             disabled={!canWrite}
             title={lockedTitle}
-            className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
+            className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS)}
           >
             {t('group_mark_done')}
           </button>

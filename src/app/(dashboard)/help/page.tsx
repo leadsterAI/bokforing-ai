@@ -233,7 +233,8 @@ function TermRow({ term, isExpanded, onToggle }: { term: GlossaryTerm; isExpande
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="shrink-0 text-sm font-medium">{term.term}</span>
           {term.simpleTerm && (
-            <span className="truncate text-[13px] text-muted-foreground">{term.simpleTerm}</span>
+            // Wraps whole beside the term instead of a "…" (no-cut rule).
+            <span className="min-w-0 text-pretty text-[13px] text-muted-foreground">{term.simpleTerm}</span>
           )}
         </span>
         <ChevronDownIcon
@@ -272,7 +273,14 @@ function TermRow({ term, isExpanded, onToggle }: { term: GlossaryTerm; isExpande
 // Quiet link row for the resources below the glossary: title with the muted
 // description on the same line, hairline between rows.
 const LINK_ROW_CLASS =
-  'flex items-baseline gap-3 border-b-hairline px-1 py-3 text-sm text-foreground transition-colors duration-150 hover:bg-secondary/35 hover:text-foreground hover:no-underline'
+  'flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b-hairline px-1 py-3 text-sm text-foreground transition-colors duration-150 hover:bg-secondary/35 hover:text-foreground hover:no-underline'
+
+/**
+ * A link row's description: a sentence, so it wraps whole and is never cut
+ * with "…" (our no-cut rule). On a phone it reads on its own line under the
+ * title, in line with it (past the 16 px icon and its 12 px gap).
+ */
+const LINK_ROW_DESCRIPTION_CLASS = 'min-w-0 basis-full pl-7 text-xs text-muted-foreground text-pretty sm:basis-0 sm:flex-1 sm:pl-0'
 
 export default function HelpPage() {
   const t = useTranslations('help')
@@ -385,14 +393,14 @@ export default function HelpPage() {
         <a href="/docs/arkivplan-mall.md" download className={LINK_ROW_CLASS}>
           <DocumentArrowDownIcon className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
           <span className="shrink-0 font-medium">Arkivplan</span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className={LINK_ROW_DESCRIPTION_CLASS}>
             Mall enligt BFNAR 2013:2: beskriver var räkenskapsinformation förvaras
           </span>
         </a>
         <a href="/docs/systemdokumentation-mall.md" download className={LINK_ROW_CLASS}>
           <DocumentArrowDownIcon className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
           <span className="shrink-0 font-medium">Systemdokumentation</span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className={LINK_ROW_DESCRIPTION_CLASS}>
             Mall enligt BFL 5 kap. 11 §: beskriver bokföringssystemets uppbyggnad
           </span>
         </a>
@@ -409,12 +417,12 @@ export default function HelpPage() {
         >
           <ArrowTopRightOnSquareIcon className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
           <span className="shrink-0 font-medium">Skatteverkets företagarguide</span>
-          <span className="truncate text-xs text-muted-foreground">Omfattande guide för nya företagare</span>
+          <span className={LINK_ROW_DESCRIPTION_CLASS}>Omfattande guide för nya företagare</span>
         </HelpLink>
         <HelpLink href="https://www.verksamt.se/" className={LINK_ROW_CLASS}>
           <ArrowTopRightOnSquareIcon className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
           <span className="shrink-0 font-medium">Verksamt.se</span>
-          <span className="truncate text-xs text-muted-foreground">Starta och driva företag i Sverige</span>
+          <span className={LINK_ROW_DESCRIPTION_CLASS}>Starta och driva företag i Sverige</span>
         </HelpLink>
       </section>
 

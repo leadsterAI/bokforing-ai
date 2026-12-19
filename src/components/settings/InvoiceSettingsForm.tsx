@@ -38,6 +38,7 @@ export function InvoiceSettingsForm({ settings, afterInvoiceSettings }: InvoiceS
         <SettingsRow
           label={t('next_number_label')}
           htmlFor="next_invoice_number"
+          help={t('next_number_help')}
           align="baseline"
         >
           <SettingsInput

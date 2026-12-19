@@ -34,6 +34,7 @@ import { TemplateForm } from '@/components/settings/TemplateForm'
 import { downloadFile } from '@/lib/browser/download-file'
 import type { ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import type { BookingTemplateLibrary, BookingTemplateLibraryLine } from '@/types'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { useAccounts, useBookingTemplates } from '@/lib/reference-data/hooks'
@@ -314,7 +315,7 @@ export function BookingTemplatesPanel() {
                     className="flex items-center gap-3 border-b-hairline px-1 py-3 transition-colors duration-150 hover:bg-secondary/60"
                   >
                     <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="truncate text-sm text-muted-foreground">{tt.name}</span>
+                      <span lang="sv" className={cn(WRAP_WHOLE_CLASS, 'min-w-0 text-pretty text-sm text-muted-foreground')}>{tt.name}</span>
                       <span className="text-xs text-muted-foreground">
                         {tGroup(GROUP_LABEL_KEYS[libraryTemplateGroup(tt)])}
                         {tt.entity_type !== 'all' && ` · ${ENTITY_LABELS[tt.entity_type]}`}
@@ -473,7 +474,8 @@ function TemplateSection({
                     )}
                   />
                   <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="truncate text-sm">{tt.name}</span>
+                    {/* The name reads whole, wrapped, never cut with "…": "Inköp EU-tjänster, omvänd moms 25%" lost its rate at 390. */}
+                    <span lang="sv" className={cn(WRAP_WHOLE_CLASS, 'min-w-0 text-pretty text-sm')}>{tt.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {tGroup(GROUP_LABEL_KEYS[libraryTemplateGroup(tt)])}
                       {tt.entity_type !== 'all' && ` · ${entityLabels[tt.entity_type]}`}

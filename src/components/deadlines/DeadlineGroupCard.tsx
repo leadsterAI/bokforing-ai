@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Deadline } from '@/types'
 import { cn } from '@/lib/utils'
-import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Button } from '@/components/ui/button'
 import { DeadlineMark, deadlineDateLabel } from './DeadlineRow'
@@ -84,7 +84,7 @@ export function DeadlineGroupCard({ deadlines, onEdit, onRequestToggle }: Deadli
                 }}
                 disabled={!canWrite}
                 title={lockedTitle}
-                className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, 'shrink-0')}
+                className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS, 'shrink-0')}
               >
                 {t('group_mark_done')}
               </button>

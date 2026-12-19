@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
-import { cn, formatCurrency, formatRowAmount } from '@/lib/utils'
+import { cn, formatRowAmount } from '@/lib/utils'
 import type { KPIReport } from '@/types'
 import { monthsTableRows } from './months-table'
 
@@ -16,7 +16,18 @@ export function KPIMonthsTable({ report }: { report: KPIReport }) {
   const t = useTranslations('kpi')
   if (report.months.length === 0) return null
   const { rows, total } = monthsTableRows(report)
-  const numeric = 'whitespace-nowrap text-right tabular-nums'
+  // In a narrow table the number columns keep 10 px between them instead
+  // of 16, so a company ten times this size (12 160 629,99) still fits at 360 px.
+  const numeric = 'whitespace-nowrap text-right tabular-nums @max-[26rem]:pl-0.5'
+  // The totals' "kr" only where the table has room for it: on a phone the
+  // sums read without it, as the month rows above them do, and the table
+  // fits its box instead of scrolling sideways (1 216 062,99 kr at 360 px).
+  const sum = (amount: number) => (
+    <>
+      {formatRowAmount(amount)}
+      <span className="@max-[32rem]:hidden">{'\u00a0'}kr</span>
+    </>
+  )
 
   return (
     <div>
@@ -26,14 +37,14 @@ export function KPIMonthsTable({ report }: { report: KPIReport }) {
         </h2>
         <div className="h-px flex-1 bg-border/60" />
       </div>
-      <div className="-mx-2 overflow-x-auto">
+      <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={cn(TH_CLASS, 'w-full')}>{t('months_col_month')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('trend_legend_income')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('trend_legend_expenses')}</th>
-              <th className={cn(TH_CLASS, 'text-right')}>{t('trend_legend_net')}</th>
+              <th className={cn(TH_CLASS, 'text-right @max-[26rem]:pl-0.5')}>{t('trend_legend_income')}</th>
+              <th className={cn(TH_CLASS, 'text-right @max-[26rem]:pl-0.5')}>{t('trend_legend_expenses')}</th>
+              <th className={cn(TH_CLASS, 'text-right @max-[26rem]:pl-0.5')}>{t('trend_legend_net')}</th>
             </tr>
           </thead>
           <tbody>
@@ -51,10 +62,10 @@ export function KPIMonthsTable({ report }: { report: KPIReport }) {
           <tfoot>
             <tr className="font-medium">
               <td className={cn(TD_CLASS, 'border-b-0 whitespace-nowrap')}>{t('months_total')}</td>
-              <td className={cn(TD_CLASS, 'border-b-0', numeric)}>{formatCurrency(total.income)}</td>
-              <td className={cn(TD_CLASS, 'border-b-0', numeric)}>{formatCurrency(total.expenses)}</td>
+              <td className={cn(TD_CLASS, 'border-b-0', numeric)}>{sum(total.income)}</td>
+              <td className={cn(TD_CLASS, 'border-b-0', numeric)}>{sum(total.expenses)}</td>
               <td className={cn(TD_CLASS, 'border-b-0', numeric, total.net < 0 && 'text-destructive')}>
-                {formatCurrency(total.net)}
+                {sum(total.net)}
               </td>
             </tr>
           </tfoot>

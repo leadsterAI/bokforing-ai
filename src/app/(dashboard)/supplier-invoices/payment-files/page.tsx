@@ -10,7 +10,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { EmptyState, LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import {
   Dialog,
   DialogConsequence,
@@ -177,6 +177,33 @@ export default function PaymentFilesPage() {
     }
   }
 
+  /**
+   * A created file's two actions: in their own column in a wide list, under
+   * the status in a narrow one, where they show at rest and take a 44 px
+   * touch area (TAP_AREA_CLASS).
+   */
+  function batchActions(batch: SupplierPaymentBatch, underStatus: boolean) {
+    if (batch.status !== 'created') return null
+    const linkClass = cn(QUIET_LINK_CLASS, underStatus && TAP_AREA_CLASS)
+    return (
+      <>
+        <button
+          type="button"
+          className={linkClass}
+          onClick={() => handleDownload(batch)}
+          disabled={downloadingId !== null}
+        >
+          {t('download_again')}
+        </button>
+        {canWrite && (
+          <button type="button" className={linkClass} onClick={() => setConfirmCancelId(batch.id)}>
+            {t('cancel_batch')}
+          </button>
+        )}
+      </>
+    )
+  }
+
   async function handleCancel() {
     if (!confirmCancelId || cancelling) return
     setCancelling(true)
@@ -319,15 +346,19 @@ export default function PaymentFilesPage() {
           actionHref="/supplier-invoices"
         />
       ) : (
-        <div className="-mx-2 overflow-x-auto">
+        <div className="@container -mx-2 overflow-x-auto">
+          {/* A narrow list (a phone, 768 beside both menus) leaves out Antal,
+              which the status says too ("0 av 2 betalda"), and reads the
+              file's actions under the status instead of in a 180 px column:
+              five columns took 472 px in a 374 px list at 390. */}
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t('th_created')}</th>
-                <th className={cn(TH_CLASS, 'text-right')}>{t('th_count')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[34rem]:table-cell')}>{t('th_count')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('th_total')}</th>
                 <th className={cn(TH_CLASS, 'w-full')}>{t('th_status')}</th>
-                <th className={cn(TH_CLASS, 'w-[180px]')} aria-hidden="true"></th>
+                <th className={cn(TH_CLASS, 'hidden w-[180px] @[34rem]:table-cell')} aria-hidden="true"></th>
               </tr>
             </thead>
             <tbody className="stagger-enter">
@@ -340,7 +371,7 @@ export default function PaymentFilesPage() {
                   <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
                     {formatDate(batch.created_at)}
                   </td>
-                  <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
+                  <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[34rem]:table-cell')}>
                     {batch.item_count}
                   </td>
                   <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums rr-mask')}>
@@ -359,31 +390,21 @@ export default function PaymentFilesPage() {
                         })}
                       </span>
                     )}
+                    {batch.status === 'created' && (
+                      <span
+                        className="mt-1 flex items-center gap-4 @[34rem]:hidden"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {batchActions(batch, true)}
+                      </span>
+                    )}
                   </td>
                   <td
-                    className={cn(TD_CLASS, 'whitespace-nowrap text-right')}
+                    className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right @[34rem]:table-cell')}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <span className="flex items-center justify-end gap-4 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-                      {batch.status === 'created' && (
-                        <button
-                          type="button"
-                          className={QUIET_LINK_CLASS}
-                          onClick={() => handleDownload(batch)}
-                          disabled={downloadingId !== null}
-                        >
-                          {t('download_again')}
-                        </button>
-                      )}
-                      {batch.status === 'created' && canWrite && (
-                        <button
-                          type="button"
-                          className={QUIET_LINK_CLASS}
-                          onClick={() => setConfirmCancelId(batch.id)}
-                        >
-                          {t('cancel_batch')}
-                        </button>
-                      )}
+                      {batchActions(batch, false)}
                     </span>
                   </td>
                 </tr>

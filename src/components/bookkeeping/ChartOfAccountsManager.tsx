@@ -676,7 +676,7 @@ export default function ChartOfAccountsManager() {
     <>
       <button
         type="button"
-        className={cn(QUIET_LINK_CLASS, 'mr-2 disabled:opacity-50')}
+        className={cn(QUIET_LINK_CLASS, 'mr-2 inline-flex items-center disabled:opacity-50 pointer-coarse:min-h-10')}
         onClick={() => toggleActive(account)}
         disabled={!canWrite || togglingAccount === account.account_number}
         title={lockedTitle}
@@ -870,7 +870,7 @@ export default function ChartOfAccountsManager() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </th>
-                  <th className={cn(TH_CLASS, 'pointer-fine:hidden')} aria-hidden="true"></th>
+                  <th className={cn(TH_CLASS, 'pointer-fine:hidden @max-[36rem]:hidden')} aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -934,6 +934,12 @@ export default function ChartOfAccountsManager() {
                                     </Badge>
                                   )}
                                 </span>
+                                {/* Touch in a list under 36rem (a phone, 768 beside both menus): the
+                                    actions read under the name, so the name keeps the row's width;
+                                    their own column took ~180 px at 390 and the names ran 4-5 lines. */}
+                                <span className="mt-1 hidden items-center gap-1 pointer-coarse:@max-[36rem]:flex">
+                                  {rowActions(account)}
+                                </span>
                                 {/* With a mouse: the row's actions over the end of the name, on hover
                                     or keyboard focus, on the row's own hover colour faded in from the
                                     left. Unseen, they take no clicks. */}
@@ -963,7 +969,7 @@ export default function ChartOfAccountsManager() {
                               {/* Touch: the row's actions keep their own column, always shown. With a
                                   mouse they sit over the name cell's end on hover instead (rowActions
                                   below the name), so the name has this width. */}
-                              <td className={cn(TD_CLASS, 'whitespace-nowrap text-right py-[5px] pointer-fine:hidden')}>
+                              <td className={cn(TD_CLASS, 'whitespace-nowrap text-right py-[5px] pointer-fine:hidden @max-[36rem]:hidden')}>
                                 {/* Row actions, hover-revealed. Active is the
                                     normal state, so the per-row switch column
                                     is gone: an inactive row carries the

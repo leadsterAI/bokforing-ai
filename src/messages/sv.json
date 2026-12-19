@@ -3742,6 +3742,15 @@
       "error_date_future": "Datumet för redan avskrivet belopp får inte vara senare än i dag.",
       "error_date_before_acquisition": "Datumet för redan avskrivet belopp får inte vara före anskaffningsdatumet."
     },
+    "account_check": {
+      "short": "Bokföringen har {ledger} på {account}, men registret räknar med {register} där.",
+      "short_create": "Bokföringen har {ledger} på {account}, och registret skulle räkna med {register} där.",
+      "disposal_credits": "Avyttringen krediterar {account} med {cost}.",
+      "holder": "Tillgången står troligen på {holder}, som har {balance}.",
+      "holder_create": "Står den där, välj {holder} under Välj egna konton.",
+      "holder_dispose": "Flytta den till {account} med ett verifikat innan du avyttrar: {account} debet, {holder} kredit.",
+      "new_voucher": "Ny verifikation"
+    },
     "disposal": {
       "title": "Avyttra tillgång",
       "load_failed_title": "Kunde inte ladda avyttringen",
@@ -7367,6 +7376,7 @@
     "offer_label": "Förslag: {name}",
     "offer_use": "Använd",
     "offer_used": "Förslaget används: {name}",
+    "template_used": "Mallen används: {name}",
     "offer_applying": "Fyller i mallens rader…",
     "offer_undo": "Ångra",
     "offer_failed": "Kunde inte hämta förslagets rader. Kontera själv eller försök igen.",

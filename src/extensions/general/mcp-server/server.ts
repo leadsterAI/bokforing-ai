@@ -112,7 +112,7 @@ import {
   type SaleFirstInvoice,
 } from '@/lib/invoices/sale-first'
 import { planRegistrationBeforeSettlement } from '@/lib/supplier-invoices/registration-first'
-import { ORE_ROUNDING_SETTLEMENT_MAX, roundOre, sumOre } from '@/lib/money'
+import { multiplyDivideOre, ORE_ROUNDING_SETTLEMENT_MAX, roundOre, sumOre } from '@/lib/money'
 import { grossVat, netVat } from '@/lib/bookkeeping/gross-split'
 import { invoiceDueDate, todayIsoStockholm } from '@/lib/dates/iso'
 import { currentAppVersion } from '@/lib/reports/app-version'
@@ -13434,8 +13434,8 @@ export const tools: McpTool[] = [
           trialBalance.rows,
           accountOverrides['cashPosition'],
         ),
-        outstanding_receivables: Math.round(arLedger.total_outstanding * 100) / 100,
-        overdue_receivables: Math.round(arLedger.total_overdue * 100) / 100,
+        outstanding_receivables: roundOre(arLedger.total_outstanding),
+        overdue_receivables: roundOre(arLedger.total_overdue),
         expense_ratio: calculateExpenseRatio(incomeStatement),
         avg_payment_days: averagePaymentDays(paymentDays),
         paid_invoice_count: paymentDays.invoiceCount,
@@ -17785,7 +17785,7 @@ export const tools: McpTool[] = [
           not_matched: notMatched,
           already_booked: alreadyBooked,
           not_found: notFound,
-          total_sek: Math.round(totalSek * 100) / 100,
+          total_sek: roundOre(totalSek),
           category,
           vat_treatment: args.vat_treatment ?? null,
           ...(resolvedDimensions && Object.keys(resolvedDimensions).length > 0
@@ -19761,7 +19761,7 @@ export const tools: McpTool[] = [
       // check should probe the earliest affärshändelse date in the batch.
       const earliestDate = bookable.map((r) => r.transaktionsdatum).sort()[0]
       const totalAmount =
-        Math.round(bookable.reduce((sum, r) => sum + Number(r.belopp_skatteverket), 0) * 100) / 100
+        roundOre(bookable.reduce((sum, r) => sum + Number(r.belopp_skatteverket), 0))
 
       return stage({
         supabase,
@@ -21230,7 +21230,7 @@ export const tools: McpTool[] = [
           unit: (li.unit as string) ?? 'st',
           unit_price: foreignVat === 0 || lineTotal === 0
             ? unitPrice
-            : roundOre(unitPrice * (pricedLineTotal / lineTotal)),
+            : multiplyDivideOre(unitPrice, pricedLineTotal, lineTotal),
           line_total: pricedLineTotal,
           account_number: accountNumber,
           vat_rate: vatRate,
@@ -21598,8 +21598,8 @@ export const tools: McpTool[] = [
         // The extracted subtotal is never staged: next to line-derived VAT it
         // made the header disagree with its own items (feedback seq 983757).
         subtotal: noDeductibleSellerVat ? payableNet : lineNetSum,
-        vat_amount: noDeductibleSellerVat ? 0 : Math.round(vatAmount * 100) / 100,
-        total: noDeductibleSellerVat ? payableNet : sellerVatFold ? lineNetSum : Math.round(total * 100) / 100,
+        vat_amount: noDeductibleSellerVat ? 0 : roundOre(vatAmount),
+        total: noDeductibleSellerVat ? payableNet : sellerVatFold ? lineNetSum : roundOre(total),
         notes: (args.notes as string | undefined) ?? null,
         items: lineItems,
         ...(resolvedDefaultDimensions && Object.keys(resolvedDefaultDimensions).length > 0
@@ -29355,7 +29355,7 @@ export const tools: McpTool[] = [
       // source system exports none (issue #675): so the approver sees the
       // real IB total and UB-1-only files pass the coverage check below.
       const ibCurrent = getEffectiveOpeningBalances(parsed).balances
-      const ibTotal = Math.round(ibCurrent.reduce((s, b) => s + b.amount, 0) * 100) / 100
+      const ibTotal = roundOre(ibCurrent.reduce((s, b) => s + b.amount, 0))
 
       // The job's own input validation, before approval: what to import,
       // mapping coverage (the job silently skips a line whose account is not

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
 import { StatusGlyph } from '@/components/ui/status-glyph'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { cn, formatDate } from '@/lib/utils'
 import type { CycleStep, CycleStepKey, PayrollCycle } from '@/lib/salary/payroll-cycle'
 
@@ -96,18 +96,19 @@ export function PayrollCycleSection({
   }
 
   // The link for the step to take now: the reports below, the run, or the
-  // start of the month's run.
+  // start of the month's run. Only the current step has one, in rows at
+  // least 41 px tall, so it takes TAP_AREA_CLASS (40 px on a touch screen).
   const action = (key: CycleStepKey) => {
-    if (key === 'inputs' && reports > 0) return <a href="#rapporterat" className={QUIET_LINK_CLASS}>{t('action_reports')}</a>
+    if (key === 'inputs' && reports > 0) return <a href="#rapporterat" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>{t('action_reports')}</a>
     if (!runHref) {
       if (key !== 'inputs' && key !== 'calculate') return null
       return canWrite ? (
-        <button type="button" onClick={onStartRun} className={QUIET_LINK_CLASS}>
+        <button type="button" onClick={onStartRun} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
           {t('action_start')}
         </button>
       ) : null
     }
-    return <Link href={runHref} className={QUIET_LINK_CLASS}>{t('action_open_run')}</Link>
+    return <Link href={runHref} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>{t('action_open_run')}</Link>
   }
 
   return (

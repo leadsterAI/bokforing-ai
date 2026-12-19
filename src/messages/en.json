@@ -3742,6 +3742,15 @@
       "error_date_future": "The date of the already-depreciated amount cannot be later than today.",
       "error_date_before_acquisition": "The date of the already-depreciated amount cannot be before the acquisition date."
     },
+    "account_check": {
+      "short": "The books hold {ledger} on {account}, but the register counts {register} there.",
+      "short_create": "The books hold {ledger} on {account}, and the register would count {register} there.",
+      "disposal_credits": "The disposal credits {account} with {cost}.",
+      "holder": "The asset is probably on {holder}, which holds {balance}.",
+      "holder_create": "If it is there, choose {holder} under Choose your own accounts.",
+      "holder_dispose": "Move it to {account} with a voucher before the disposal: {account} debit, {holder} credit.",
+      "new_voucher": "New voucher"
+    },
     "disposal": {
       "title": "Dispose of asset",
       "load_failed_title": "Could not load the disposal",
@@ -7367,6 +7376,7 @@
     "offer_label": "Suggestion: {name}",
     "offer_use": "Use",
     "offer_used": "Using the suggestion: {name}",
+    "template_used": "Using the template: {name}",
     "offer_applying": "Filling in the template’s lines…",
     "offer_undo": "Undo",
     "offer_failed": "Could not fetch the suggestion's lines. Enter them yourself or try again.",

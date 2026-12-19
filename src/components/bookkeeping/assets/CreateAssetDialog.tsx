@@ -46,6 +46,7 @@ import {
 } from './AssetIdentificationFields'
 import { AssetAcquisitionTypeField } from './AssetAcquisitionTypeField'
 import { arrivesDepreciated } from '@/lib/bokslut/assets/acquisition-type'
+import { AssetAccountCheckLine, useAssetAccountCheck } from './AssetAccountCheckLine'
 import { typedAssetAccountIssues } from '@/lib/bokslut/assets/asset-account-ranges'
 import {
   AssetAccountFields,
@@ -150,6 +151,16 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
   // never silently undone by an account outside 101x.
   const ownDevelopmentPair = category === 'immaterial' && isK3 && internallyGenerated
   const isLand = category === 'land'
+  // Whether this year's books carry the asset on the account it would get:
+  // a computer moved in from an older chart sits on 1250 while the default
+  // is BAS 2026's 1224, and the accounts lock once the register has posted
+  // (walk 87). Shown only when another account carries the cost.
+  const checkCost = parseFloat(acquisitionCost)
+  const accountCheck = useAssetAccountCheck(
+    !ownDevelopmentPair && Number.isFinite(checkCost) && checkCost > 0
+      ? { category, cost: checkCost, date: todayIsoStockholm(), account: accounts.asset || undefined }
+      : null,
+  )
   const optionLabel = (option: { value: AssetCategory; label: string }) =>
     option.value === 'land'
       ? t('category_land')
@@ -511,6 +522,9 @@ export function CreateAssetDialog({ open, onOpenChange, onCreated }: CreateAsset
               ownDevelopment={false}
               idPrefix="asset"
             />
+          )}
+          {accountCheck && (
+            <AssetAccountCheckLine check={accountCheck} mode="create" cost={checkCost} />
           )}
           {isK3 && !isLand && (
             <div className="space-y-3 rounded-lg p-4 bg-control shadow-raised">

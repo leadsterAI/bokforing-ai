@@ -64,6 +64,7 @@ import { articleLineName, documentLanguageOf } from '@/lib/articles/line-name'
 import { hasDimensionValues } from '@/lib/invoices/editor-payload'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { roundOre } from '@/lib/money'
 
 const currencies: readonly Currency[] = CURRENCIES
 
@@ -515,7 +516,7 @@ function NewRecurringScheduleForm({
     0,
   )
   // Round to öre using the project monetary rule, then format.
-  const subtotal = Math.round(subtotalRaw * 100) / 100
+  const subtotal = roundOre(subtotalRaw)
 
   // --- Dimension tagging (same model as the supplier-invoice form) ---
   // Closing a row's panel clears its bag so the item inherits the default.

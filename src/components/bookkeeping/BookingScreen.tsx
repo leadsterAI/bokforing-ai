@@ -35,6 +35,7 @@ import { bookingWalk, bookingWalkOfBack, bookingWalkRows, toBookAmountLabel, toB
 import { focusKeyAction, focusPosition, neighbour } from '@/lib/inkorg/focus'
 import { isEditableTarget, isOverlayBlocking } from '@/lib/hooks/detail-pager-guards'
 import { categorizeBodyFor, statedAtShare, templateBehind, type BookingProposal } from '@/lib/bookkeeping/proposal'
+import type { BookingTemplate } from '@/lib/bookkeeping/booking-templates'
 import { resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import { rowProposal, type SuggestedTemplate } from '@/lib/transactions/category-suggestions'
 import { fetchProposalPreview } from '@/lib/hooks/use-proposal-preview'
@@ -419,14 +420,16 @@ function TransactionBooking({
   // know, such as a representation's participants and its moms cap per
   // person, or an enklare förtäring's limit.
   const usedTemplate = usedShown ? templateBehind(usedShown.proposal) : undefined
-  const usedRules = usedTemplate
-    ? [
-        usedTemplate.special_rules_sv,
-        usedTemplate.deductibility_note_sv && !(usedTemplate.special_rules_sv ?? '').includes(usedTemplate.deductibility_note_sv)
-          ? usedTemplate.deductibility_note_sv
-          : null,
-      ].filter((x): x is string => !!x)
-    : []
+  const usedRules = usedTemplate ? templateRules(usedTemplate) : []
+  // A catalog template picked with "Använd mall": named, with its rules, as a
+  // used suggestion is. A julbord picked as Intern representation otherwise
+  // showed nothing of the moms cap per person the person has to apply.
+  // Keyed by the form it was applied in: a new form (another suggestion, Ångra,
+  // another bank account) starts from other rows, so the name would be stale.
+  const [appliedTemplate, setAppliedTemplate] = useState<{ template: BookingTemplate; formKey: string } | null>(null)
+  const formKey = `${transaction.id}-${bankAccount}-${account ?? 'none'}-${used ? used.proposal.template_id : 'own'}`
+  const appliedShown = !usedShown && appliedTemplate?.formKey === formKey ? appliedTemplate.template : null
+  const appliedRules = appliedShown ? templateRules(appliedShown) : []
   const [applying, setApplying] = useState(false)
   const [filling, setFilling] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
@@ -658,7 +661,7 @@ function TransactionBooking({
                 </>
               ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
-              ) : proposal ? (
+              ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-control px-3 py-2 text-sm shadow-raised">
                     <LightBulbIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -677,9 +680,24 @@ function TransactionBooking({
               ) : applyError ? (
                 <p className="text-xs text-destructive">{applyError}</p>
               ) : null}
+              {appliedShown && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
+                    <span className="text-foreground/80">{t('template_used', { name: appliedShown.name_sv })}</span>
+                  </div>
+                  {appliedRules.length > 0 && (
+                    <div className="-mt-2 max-w-prose space-y-1 text-xs text-muted-foreground">
+                      {appliedRules.map((rule) => (
+                        <p key={rule}>{rule}</p>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
               {!pickPending && (
                 <JournalEntryForm
-                  key={`${transaction.id}-${bankAccount}-${account ?? 'none'}-${used ? used.proposal.template_id : 'own'}`}
+                  key={formKey}
                   embedded
                   onPage
                   initialLines={
@@ -710,8 +728,15 @@ function TransactionBooking({
                   // A fee or interest has only the statement: the review offers "Inget underlag krävs",
                   // never while the screen shows a document (the row's own from before included).
                   noDocChoiceInReview={attachments.shown.documentId === null && !attachments.ownFromBefore}
-                  onEntryCreated={(entryId) => void handleBooked(entryId)}
-                  onTemplateApplied={() => setUsedReplaced(used ? { proposal: used.proposal } : null)}
+                  onEntryCreated={(entryId) => {
+                    // The form empties once it has booked: the template no longer names its rows.
+                    setAppliedTemplate(null)
+                    void handleBooked(entryId)
+                  }}
+                  onTemplateApplied={(template) => {
+                    setUsedReplaced(used ? { proposal: used.proposal } : null)
+                    setAppliedTemplate(template ? { template, formKey } : null)
+                  }}
                   duplicateMatchTransaction={{
                     id: transaction.id,
                     cash_account_id: transaction.cash_account_id ?? null,
@@ -798,4 +823,14 @@ function VoucherBooking({ onDone }: { onDone: () => void }) {
       />
     </>
   )
+}
+
+/** A catalog template's rules as the booking screen shows them: its special rules, and its deductibility note when they do not already say it. */
+function templateRules(template: BookingTemplate): string[] {
+  return [
+    template.special_rules_sv,
+    template.deductibility_note_sv && !(template.special_rules_sv ?? '').includes(template.deductibility_note_sv)
+      ? template.deductibility_note_sv
+      : null,
+  ].filter((x): x is string => !!x)
 }

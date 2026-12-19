@@ -20,7 +20,11 @@ import type { FormLine } from '@/components/bookkeeping/JournalEntryForm'
 import { useAccounts } from '@/lib/reference-data/hooks'
 
 interface Props {
-  onApply: (lines: FormLine[], description: string, category?: BookingTemplateCategory) => void
+  /**
+   * The lines and the description; for a catalog template also the template,
+   * so the caller can show its rules (a representation's cap per person).
+   */
+  onApply: (lines: FormLine[], description: string, category?: BookingTemplateCategory, template?: BookingTemplate) => void
   entityType?: EntityType
   /** The total the caller already knows (an underlag's amount); the person can still change it. */
   defaultAmount?: number
@@ -86,7 +90,7 @@ export default function TemplateApplyButton({ onApply, entityType, defaultAmount
       setApplying(true)
       try {
         const lines = await fetchProposalPreview({ amount: total, template_id: choice.template.id })
-        onApply(proposalLinesToFormLines(lines), choice.template.name_sv)
+        onApply(proposalLinesToFormLines(lines), choice.template.name_sv, undefined, choice.template)
         setAnchor(null)
       } catch (err) {
         toast({ title: getErrorMessage(err), variant: 'destructive' })

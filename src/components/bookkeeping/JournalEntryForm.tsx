@@ -1,6 +1,7 @@
 'use client'
 
 import { sekOfForeign } from '@/lib/bookkeeping/currency-utils'
+import type { BookingTemplate } from '@/lib/bookkeeping/booking-templates'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
@@ -220,8 +221,9 @@ interface Props {
   onPickedInboxDocsChange?: (docs: AvailableInboxDoc[]) => void
   /** Fired when "Använd mall" has replaced the rows, so a host that named
    *  the rows it filled (the booking screen's used suggestion) stops naming
-   *  them. */
-  onTemplateApplied?: () => void
+   *  them; with the catalog template when it was one, so the host can show
+   *  its rules. */
+  onTemplateApplied?: (template?: BookingTemplate) => void
   /** The total "Använd mall" starts from: the bank row's amount on the
    *  booking screen, so a template applied there does not start at 0,00. The
    *  person can still change it in the picker. */
@@ -1047,7 +1049,7 @@ export default function JournalEntryForm({
       const others = lines.filter((_, i) => i !== excludeIndex)
       const d = others.reduce((sum, l) => sum + (parseFloat(l.debit_amount) || 0), 0)
       const c = others.reduce((sum, l) => sum + (parseFloat(l.credit_amount) || 0), 0)
-      return Math.round((c - d) * 100) / 100
+      return roundOre(c - d)
     },
     [lines]
   )
@@ -1233,7 +1235,7 @@ export default function JournalEntryForm({
   const computedForeignAmount = isForeign && rate > 0
     ? (parsedForeignInput > 0
       ? parsedForeignInput
-      : (totalDebit > 0 ? Math.round(totalDebit / rate * 100) / 100 : 0))
+      : (totalDebit > 0 ? roundOre(totalDebit / rate) : 0))
     : 0
   // The expected SEK equivalent based on foreign amount × rate
   const computedSekAmount = isForeign && rate > 0 && computedForeignAmount > 0
@@ -1262,9 +1264,10 @@ export default function JournalEntryForm({
     templateLines: FormLine[],
     templateDescription: string,
     category?: BookingTemplateCategory,
+    template?: BookingTemplate,
   ) => {
     setLines(templateLines)
-    onTemplateApplied?.()
+    onTemplateApplied?.(template)
     if (!description) setDescription(templateDescription)
     // Route templates whose category maps to a dedicated source type (VAT ->
     // vat_settlement) so the entry books into that type's configured series.

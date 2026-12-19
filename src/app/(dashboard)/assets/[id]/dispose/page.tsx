@@ -10,6 +10,7 @@ import { ArrowLeftIcon, LockClosedIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DetailSection, DefRow } from '@/components/ui/detail-section'
+import { AssetAccountCheckLine, useAssetAccountCheck } from '@/components/bookkeeping/assets/AssetAccountCheckLine'
 import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
@@ -28,6 +29,7 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import type { Asset, AssetDisposalType, VatTreatment } from '@/types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { ISO_DATE_RE } from '@/lib/invariants'
 import { splitGrossVat } from '@/lib/bookkeeping/gross-split'
 import { parseAmountInput } from '@/lib/money'
 
@@ -131,6 +133,21 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
     )
     if (match) setPeriodId(match.id)
   }, [disposalDate, periods])
+
+  // Whether the books carry the asset where the register says (walk 87: a
+  // computer moved in on 1250, registered on 1224): asked for the disposal
+  // date's räkenskapsår, before anything is booked.
+  const accountCheck = useAssetAccountCheck(
+    asset && asset.bas_asset_account && Number(asset.acquisition_cost) > 0 && ISO_DATE_RE.test(disposalDate)
+      ? {
+          category: asset.category,
+          cost: Number(asset.acquisition_cost),
+          date: disposalDate,
+          account: asset.bas_asset_account,
+          assetId: asset.id,
+        }
+      : null,
+  )
 
   useEffect(() => {
     if (disposalType === 'scrap') setProceeds('0')
@@ -366,6 +383,11 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
             {`${asset.bas_asset_account} / ${asset.bas_accumulated_account} / ${asset.bas_expense_account}`}
           </span>
         </DefRow>
+        {accountCheck && (
+          <div className="pt-3">
+            <AssetAccountCheckLine check={accountCheck} mode="dispose" cost={Number(asset.acquisition_cost)} />
+          </div>
+        )}
       </DetailSection>
 
       {/* The disposal itself: flat hairline rows, label left, control right */}

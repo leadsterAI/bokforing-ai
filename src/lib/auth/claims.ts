@@ -131,6 +131,8 @@ export async function verifiedSessionAal(supabase: Pick<SupabaseClient, 'auth'>)
     if (error || !claims || !(await claimsPinnedToAuthServer(claims))) return null
     return typeof claims.aal === 'string' ? claims.aal : null
   } catch {
+    // Fails closed, as the docstring says: null is never aal2, so every
+    // caller treats a claims read that throws as a session without MFA.
     return null
   }
 }

@@ -58,8 +58,9 @@ describe('list scrollers bleed exactly the page padding', () => {
 
 // Measured at 390px the Att bokföra table was 793px wide: the description
 // showed five characters and both Belopp and the row's Bokför were off-screen.
-// Below sm a row is the description, the amount and Bokför; the drawer a tap
-// opens shows Datum, Kategori, Konto and the ⋯ actions.
+// On a phone a row is the description, the amount and Bokför; the drawer a tap
+// opens shows Datum, Kategori, Konto and the ⋯ actions. Which columns a list
+// has room for is in list-widths.test.ts.
 describe('Att bokföra rows on a phone', () => {
   const bankRow = readFileSync(join(root, 'src/components/transactions/TransactionInboxCard.tsx'), 'utf8')
   const skvRow = readFileSync(join(root, 'src/components/transactions/SkattekontoInboxCard.tsx'), 'utf8')
@@ -69,65 +70,17 @@ describe('Att bokföra rows on a phone', () => {
     return src.slice(start, src.indexOf('>', src.indexOf('<t', start)))
   }
 
-  it('hides Datum, Kategori and Konto below sm, in the head and in both kinds of row', () => {
-    for (const src of [page, bankRow, skvRow]) {
-      for (const column of ['date', 'category', 'account']) {
-        const cell = cellOf(src, column)
-        expect(cell).toContain('hidden')
-        // Kategori and Konto ask the table's own width (36rem and 48rem), which
-        // a phone never reaches.
-        expect(cell).toMatch(column === 'account' ? /@4xl:table-cell/ : column === 'category' ? /@xl:table-cell/ : /\bsm:table-cell/)
-      }
-    }
-  })
-
-  // Beside both menus at 820 px the table had ~440 px: Kategori got 67 px and
-  // its buttons read "V..." / "In...". It shows where the table is 36rem wide,
-  // and its label keeps its one line there (w-max).
-  it('shows Kategori only where the table is 36rem wide, with whole labels', () => {
-    for (const src of [page, bankRow, skvRow]) {
-      expect(cellOf(src, 'category')).not.toMatch(/\bsm:table-cell/)
-    }
-    for (const src of [bankRow, skvRow]) {
-      const start = src.indexOf("category') && (")
-      const cell = src.slice(start, src.indexOf('</td>', start))
-      expect(cell).toContain('w-max max-w-[16rem]')
-      expect(cell).not.toContain('line-clamp-1')
-    }
-  })
-
-  // At 985 px, beside both menus, the table had about 620 px: Konto (the
-  // same bank account on every row) pushed Belopp and Status out of view.
-  // Konto asks the table's own width (the @container around it), not the window:
-  // 56rem since Kategori's labels are whole (at 1280 px beside both menus the
-  // 882 px table left the bank's text 149 px).
-  it('shows Konto only where the table is 56rem wide, in the head and in both kinds of row', () => {
-    for (const src of [page, bankRow, skvRow]) {
-      const cell = cellOf(src, 'account')
-      expect(cell).toContain('@4xl:table-cell')
-      expect(cell).not.toMatch(/\bsm:table-cell/)
-    }
-    expect(page).toContain('<div className="@container overflow-x-auto')
-  })
-
   it('keeps the description, Belopp and the row action on every width', () => {
     expect(cellOf(bankRow, 'amount')).not.toContain('hidden')
     expect(bankRow).toContain("'max-w-0 w-full overflow-hidden'")
     expect(bankRow).toContain('{primaryLabel}')
   })
 
-  it('shows a skattekonto row its date below sm, where Datum is hidden and there is no drawer', () => {
+  it('shows a skattekonto row its date under the text where Datum is hidden, since it has no drawer', () => {
     // "Debiterad preliminärskatt" and "Slutlig skatt" don't name a month or a
     // year; on a phone the rows were three bare texts and amounts.
     const textCell = skvRow.slice(skvRow.indexOf('{row.transaktionstext}'), skvRow.indexOf("columns.has('category')"))
-    expect(textCell).toMatch(/<span className="[^"]*\bsm:hidden\b[^"]*">\s*\{formatDate\(row\.transaktionsdatum\)\}/)
-  })
-
-  it('hides the column chooser below sm, where the columns it toggles are hidden', () => {
-    const chooser = page.indexOf("aria-label={t('columns_button')}")
-    const button = page.slice(page.lastIndexOf('<Button', chooser), chooser)
-    expect(button).toContain('hidden')
-    expect(button).toContain('sm:inline-flex')
+    expect(textCell).toMatch(/<span className=\{NARROW_LINE_CLASS\}>\s*<span className="date-figures">\{formatDate\(row\.transaktionsdatum\)\}/)
   })
 
   it("hides the bank row's ⋯ below sm; the drawer lists the same actions", () => {

@@ -35,6 +35,7 @@ import {
   TrashIcon,
 } from '@/components/icons'
 import { TransactionAttachmentIndicator } from './TransactionAttachmentIndicator'
+import { NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_NOTE_CLASS } from './list-widths'
 import { WithCorrection } from '@/components/bookkeeping/WithCorrection'
 import { VoucherPeekLink } from '@/components/bookkeeping/VoucherPeekLink'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -57,13 +58,11 @@ import type {
  * took the description's whole place. There the date, the status word, the
  * invoice a row may match and the marker are a line under the description, as
  * the date is on the unbooked Skattekonto rows, and the last column holds the
- * actions only. The list's own width decides, not the screen's: the menus take
- * 350px of a tablet.
+ * actions only (NARROW_LINE_CLASS). The list's own width decides, not the
+ * screen's: see list-widths.ts.
  */
 const DATE_CELL_CLASS = cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground @xl:table-cell')
 const DESCRIPTION_CELL_CLASS = cn(TD_CLASS, 'max-w-0 w-full overflow-hidden @max-xl:pl-0')
-const NARROW_LINE_CLASS =
-  'row-collapsible [--row-collapsible-max:9rem] flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground @xl:hidden'
 
 type HistoryRow =
   | { source: 'bank'; date: string; amount: number; data: TransactionWithInvoice }
@@ -430,22 +429,25 @@ function BankHistoryRow({
   const matchText = hasInvoiceMatch
     ? t('possible_match_invoice', { number: transaction.potential_invoice!.invoice_number ?? '' })
     : null
-  // In the row's own line the word beside the paperclip waits for a wide table
-  // (wordFromWideTable); the phone's line under the text keeps it.
-  const underlagMarkerFor = (wide: boolean) => (
+  // Beside the bank's text the word "Underlag" waits for a wide list, as on
+  // Obokförda (labelClassName): the bank's text wraps in full here, and with
+  // the word beside it at 985 px it got 70 px and broke over five lines. The
+  // line under the text (a narrow list) keeps the word.
+  // A missing or earlier-system underlag says so in words: it asks for something.
+  const markerSaysWords = missingUnderlag || underlagInEarlierSystem
+  const underlagMarkerFor = (labelClassName?: string) => (
     <TransactionAttachmentIndicator
       documentId={transaction.document_id}
       journalEntryId={primaryEntryId}
       hasJeDoc={hasJeDoc}
       missing={missingUnderlag}
       earlierSystem={underlagInEarlierSystem}
+      labelClassName={labelClassName}
       onAttach={
         showAttachItem ? () => onOpenAttachDocument!(transaction) : undefined
       }
-      wordFromWideTable={wide}
     />
   )
-  const underlagMarker = underlagMarkerFor(false)
 
   return (
     <tr
@@ -463,42 +465,36 @@ function BankHistoryRow({
       <td className={DATE_CELL_CLASS}>
         {formatDate(transaction.date)}
       </td>
-      {/* overflow-hidden: see #2003, the shrink-0 markers below cannot
-          truncate and would paint over Belopp. */}
+      {/* overflow-hidden: see #2003, the underlag marker does not truncate
+          and would paint over Belopp. */}
       <td className={DESCRIPTION_CELL_CLASS}>
         <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
-          {/* The bank's whole text, wrapped, never cut with "...". */}
+          {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
           {giroCounterparty && (
-            <span
-              className="hidden max-w-[16rem] shrink-0 truncate text-xs text-muted-foreground @xl:md:inline-block"
-              title={giroText.sentence(giroCounterparty)}
-            >
+            <span className={cn(ROW_NOTE_CLASS, 'max-w-[16rem]')} title={giroText.sentence(giroCounterparty)}>
               {giroText.short(giroCounterparty)}
             </span>
           )}
-          <span className="hidden @xl:contents">{underlagMarkerFor(true)}</span>
-          {categoryLabel && (
-            <span className="hidden shrink-0 text-xs text-muted-foreground @xl:lg:inline">
-              {categoryLabel}
-            </span>
+          {markerSaysWords ? (
+            <span className="hidden @[62rem]:contents">{underlagMarkerFor()}</span>
+          ) : (
+            <span className="hidden @xl:contents">{underlagMarkerFor('hidden @[62rem]:inline')}</span>
           )}
-          {/* Like the underlag badge, the words wait for a table 48rem wide
-              (@container): beside both menus at 985 px the two markers took
-              the whole cell and the bank's text vanished. */}
+          {categoryLabel && <span className={ROW_NOTE_CLASS}>{categoryLabel}</span>}
           {isLinkedToInvoice && (
-            <span
-              className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground @xl:md:inline-flex"
-              title={t('linked_to_invoice')}
-            >
-              <LinkIcon className="h-3 w-3" />
+            // The link mark alone until the list is 48rem wide: clamped beside
+            // the text the words read "Koppla…" at 985 px. Its title says it.
+            <span className={ROW_NOTE_CLASS} title={t('linked_to_invoice')}>
+              <LinkIcon className="mr-1 inline-block h-3 w-3 align-[-0.125rem]" />
               <span className="hidden @3xl:inline">{t('linked_to_invoice')}</span>
             </span>
           )}
           {hasInvoiceMatch && (
-            <Badge data-ph-mask="" variant="secondary" className="hidden shrink-0 gap-1 font-normal @xl:md:inline-flex">
-              <DocumentTextIcon className="h-3 w-3" />
-              {matchText}
+            // ph-no-capture: the title names the invoice, and a replay records attributes unmasked.
+            <Badge data-ph-mask="" variant="secondary" className={cn(ROW_BADGE_CLASS, 'ph-no-capture gap-1 font-normal')} title={matchText ?? undefined}>
+              <DocumentTextIcon className="h-3 w-3 shrink-0" />
+              <span className="line-clamp-1 [overflow-wrap:anywhere]">{matchText}</span>
             </Badge>
           )}
         </span>
@@ -506,8 +502,12 @@ function BankHistoryRow({
           <span className="date-figures">{formatDate(transaction.date)}</span>
           {isIgnored ? <span>{t('ignored_badge')}</span> : isPrivate ? <span>{t('private_badge')}</span> : null}
           {hasInvoiceMatch && <span data-ph-mask="">{matchText}</span>}
-          {underlagMarker}
+          {underlagMarkerFor()}
         </span>
+        {/* A marker in words ("Underlag saknas") takes a line of its own under
+            the text until the list is 62rem wide: beside the text, which wraps
+            in full, it left the text 70 px at 985 px, five lines. */}
+        {markerSaysWords && <span className="mt-1 hidden @xl:flex @[62rem]:hidden">{underlagMarkerFor()}</span>}
       </td>
       <td
         className={cn(
@@ -525,7 +525,13 @@ function BankHistoryRow({
         {formatRowAmount(transaction.amount, transaction.currency)}
       </td>
       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right !pr-0 py-[9px]')}>
-        <span className="row-collapsible inline-flex items-center justify-end gap-2">
+        {/* A row split over several verifikat wraps its links, past the height the exit animation starts from. */}
+        <span
+          className={cn(
+            'row-collapsible inline-flex items-center justify-end gap-2',
+            linkedEntryIds.length > 1 && '[--row-collapsible-max:none]',
+          )}
+        >
           {isBooked ? (
             <>
               <span className="hidden text-muted-foreground @xl:inline">
@@ -535,19 +541,21 @@ function BankHistoryRow({
                   then each bank_line junction row, deduplicated): a split row
                   reads V200, V201 when the fetch embedded the voucher, else
                   the generic label. */}
-              {linkedEntryIds.map((entryId, index) => {
-                const link = voucherLinks.find((l) => l.journal_entry_id === entryId)
-                return (
-                  <VoucherPeekLink
-                    key={entryId}
-                    entryId={entryId}
-                    className={QUIET_LINK_CLASS}
-                  >
-                    {(link ? embeddedVoucherLabel(link) : null) ??
-                      (index === 0 ? t('view_voucher_short') : `+${index}`)}
-                  </VoucherPeekLink>
-                )
-              })}
+              <span className="flex w-max max-w-[6rem] flex-wrap justify-end gap-x-2 @xl:max-w-[9rem] @3xl:max-w-[18rem]">
+                {linkedEntryIds.map((entryId, index) => {
+                  const link = voucherLinks.find((l) => l.journal_entry_id === entryId)
+                  return (
+                    <VoucherPeekLink
+                      key={entryId}
+                      entryId={entryId}
+                      className={QUIET_LINK_CLASS}
+                    >
+                      {(link ? embeddedVoucherLabel(link) : null) ??
+                        (index === 0 ? t('view_voucher_short') : `+${index}`)}
+                    </VoucherPeekLink>
+                  )
+                })}
+              </span>
             </>
           ) : isIgnored ? (
             <>
@@ -669,7 +677,7 @@ function SkattekontoHistoryRow({
   const isBooked = !!row.journal_entry_id
   const duplicateMarker = !isBooked && row.match_suggestion && (
     <Badge variant="warning" className="h-4 max-w-full shrink-0 px-1.5 py-0 text-xs">
-      <span className="truncate">{t('possible_duplicate')}</span>
+      <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('possible_duplicate')}</span>
     </Badge>
   )
 
@@ -685,8 +693,8 @@ function SkattekontoHistoryRow({
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {/* Source marker, not an exception: muted text instead of a chip
               that would repeat on every Skatteverket row. */}
-          <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground @xl:md:inline-flex">
-            <BuildingLibraryIcon className="h-3 w-3" />
+          <span className={ROW_NOTE_CLASS}>
+            <BuildingLibraryIcon className="mr-1 inline-block h-3 w-3 align-[-0.125rem]" />
             {t('skv_badge')}
           </span>
           {duplicateMarker && <span className="hidden @xl:contents">{duplicateMarker}</span>}

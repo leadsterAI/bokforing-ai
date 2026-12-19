@@ -15,6 +15,8 @@ import {
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import type { TxColumnId } from '@/lib/transactions/columns-v2'
+import { AccountName } from './AccountName'
+import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS } from './list-widths'
 import { EllipsisHorizontalIcon, ExclamationCircleIcon, LinkIcon } from '@/components/icons'
 import type {
   SkattekontoBookingSuggestion,
@@ -91,6 +93,12 @@ export default function SkattekontoInboxCard({
           }),
         })
       : t('duplicate_title_draft')
+  const duplicateBadge = (className: string) => (
+    <Badge variant="warning" className={cn('h-4 gap-1 px-1.5 py-0 text-xs', className)} title={duplicateLabel}>
+      <ExclamationCircleIcon className="h-3 w-3 shrink-0" />
+      <span className="line-clamp-1 [overflow-wrap:anywhere]">{duplicateLabel}</span>
+    </Badge>
+  )
 
   return (
     <tr
@@ -120,62 +128,55 @@ export default function SkattekontoInboxCard({
           />
         )}
       </td>
-      {/* Datum, Kategori and Konto hide on a phone (below sm), as on the bank
-          rows; the date moves under the text there (see below). */}
+      {/* Datum, Kategori and Konto show where the list has room for them, as on
+          the bank rows; the date moves under the text (see below). */}
       {show('date') && (
-        <td className={cn(TD_CLASS, 'hidden !pl-0 whitespace-nowrap date-figures text-muted-foreground @2xl:sm:table-cell')}>
+        <td className={cn(TD_CLASS, COLUMN_SHOWN_CLASS.date, '!pl-0 whitespace-nowrap date-figures text-muted-foreground')}>
           {formatDate(row.transaktionsdatum)}
         </td>
       )}
-      {/* overflow-hidden: the shrink-0 chips below don't truncate, so on a
-          viewport too narrow for them the cell must clip instead of painting
-          over the Belopp column. Same guard #2003 put on TransactionInboxCard;
-          this row and the ones below never got it. */}
+      {/* overflow-hidden: in a list too narrow for the badge the cell must
+          clip instead of painting over the Belopp column. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
         <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
-          {/* The whole text, wrapped, never cut with "...". */}
+          {/* The whole text, wrapped, never cut with "…". */}
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
-          {matchSuggestion && (
-            <Badge variant="warning" className="h-4 shrink-0 gap-1 px-1.5 py-0 text-xs">
-              <ExclamationCircleIcon className="h-3 w-3" />
-              {duplicateLabel}
-            </Badge>
-          )}
+          {matchSuggestion && duplicateBadge(ROW_BADGE_CLASS)}
         </span>
-        {/* The Datum column hides on a phone and this row has no drawer, so
+        {/* A narrow list has no Datum column and this row has no drawer, so
             the date goes under the text there: Skatteverket's text alone
             ("Debiterad preliminärskatt", "Slutlig skatt") doesn't say which
             month or year a row belongs to. */}
-        <span className="block date-figures text-xs text-muted-foreground @2xl:sm:hidden">
-          {formatDate(row.transaktionsdatum)}
+        <span className={NARROW_LINE_CLASS}>
+          <span className="date-figures">{formatDate(row.transaktionsdatum)}</span>
+          {matchSuggestion && duplicateBadge('max-w-full')}
         </span>
       </td>
       {columns.has('category') && (
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @xl:table-cell')}>
-          {/* What Bokför will do; the dialog behind it is where the account changes.
-              w-max: the label keeps its one line, as on the bank rows. */}
+        <td className={cn(TD_CLASS, COLUMN_SHOWN_CLASS.category, 'whitespace-nowrap')}>
+          {/* What Bokför will do; the dialog behind it is where the account changes. */}
           <button
             type="button"
             className={cn(
-              'inline-flex w-max max-w-[16rem] items-center gap-1.5 rounded-md border border-border px-2.5 py-0.5 text-xs transition-colors duration-150',
+              'inline-flex max-w-[min(16rem,18cqw)] items-center gap-1.5 rounded-md border border-border px-2.5 py-0.5 text-xs transition-colors duration-150',
               suggestionLabel ? 'text-foreground hover:bg-secondary/60' : 'text-muted-foreground hover:text-foreground',
             )}
             onClick={() => onBokfor(row)}
             disabled={!canWrite || processing}
             title={lockedTitle}
           >
-            <span className="whitespace-normal">{suggestionLabel ?? t('category_pick')}</span>
+            <span lang="sv" className={cn('min-w-0 whitespace-normal text-left', WRAP_WHOLE_CLASS)}>{suggestionLabel ?? t('category_pick')}</span>
           </button>
         </td>
       )}
       {columns.has('account') && (
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @4xl:table-cell')}>
+        <td className={cn(TD_CLASS, COLUMN_SHOWN_CLASS.account, 'whitespace-nowrap text-muted-foreground')}>
           <span className="inline-flex items-center gap-2">
             {accountLogo && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={accountLogo} alt="" className="h-4 w-4 shrink-0 rounded-sm object-contain" />
             )}
-            {accountLabel ?? ''}
+            <AccountName label={accountLabel} />
           </span>
         </td>
       )}
@@ -199,10 +200,17 @@ export default function SkattekontoInboxCard({
             onClick={() => (matchSuggestion ? onMatch(row) : onBokfor(row))}
             loading={processing}
             disabled={!canWrite}
-            title={lockedTitle}
+            title={lockedTitle ?? (matchSuggestion ? t('link_to_voucher') : undefined)}
           >
-            {!processing && matchSuggestion ? <LinkIcon className="h-3 w-3" /> : null}
-            {matchSuggestion ? t('link_to_voucher') : t('book')}
+            {!processing && matchSuggestion ? <LinkIcon className="hidden h-3 w-3 @xl:block" /> : null}
+            {matchSuggestion ? (
+              <>
+                <span className={BUTTON_LABEL_CLASS.long.short}>{t('link')}</span>
+                <span className={BUTTON_LABEL_CLASS.long.whole}>{t('link_to_voucher')}</span>
+              </>
+            ) : (
+              t('book')
+            )}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

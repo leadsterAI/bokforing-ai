@@ -29,28 +29,13 @@ interface Props {
   /** Opens the attach dialog from the negative state. Omit for viewers:
    *  the badge then renders non-interactive. */
   onAttach?: () => void
-  /** Icon only for an attached underlag (a phone's line under the description):
-   *  the aria-label and title still say it. */
-  compact?: boolean
+  /** On the visible word beside an attached underlag's icon: hide it where the
+   *  row is short of room. The aria-label and title still say it. */
+  labelClassName?: string
   className?: string
-  /** Show the word "Underlag" only where the @container table is 64rem wide (AttachedLabel). */
-  wordFromWideTable?: boolean
 }
 
 const badgeClass = 'h-4 gap-1 px-1.5 py-0 text-xs font-normal'
-
-/**
- * The word beside the paperclip. With `wordFromWideTable` (both Bankrader
- * lists) the word waits for a table 64rem wide, the @container it sits in:
- * beside both menus at 985 px the word, with the row's other markers, took
- * the whole description cell and the bank's text vanished, and at 1280 px
- * (an 882 px table with whole Kategori labels) it split "Clas Ohlso / n",
- * so there the paperclip says it alone (its title and aria-label still name
- * it). An underlag that is missing keeps its words: it asks for something.
- */
-function AttachedLabel({ children, fromWideTable }: { children: React.ReactNode; fromWideTable: boolean }) {
-  return fromWideTable ? <span className="hidden @5xl:inline">{children}</span> : <>{children}</>
-}
 // Enlarges the hit area beyond the 16px badge without shifting layout: as wide
 // as its line at most, plus the padding it reaches out with.
 const hitAreaClass = 'max-w-[calc(100%+0.5rem)] shrink-0 p-1 -m-1'
@@ -74,9 +59,8 @@ export function TransactionAttachmentIndicator({
   missing,
   earlierSystem,
   onAttach,
-  compact,
+  labelClassName,
   className,
-  wordFromWideTable = false,
 }: Props) {
   const t = useTranslations('tx_underlag')
   const tCommon = useTranslations('common')
@@ -131,7 +115,7 @@ export function TransactionAttachmentIndicator({
           ) : (
             <PaperClipIcon className="h-3 w-3" />
           )}
-          {!compact && <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>}
+          <span className={labelClassName}>{t('attached_label')}</span>
         </Badge>
       </button>
     )
@@ -148,7 +132,7 @@ export function TransactionAttachmentIndicator({
       >
         <Badge variant="secondary" className={badgeClass}>
           <PaperClipIcon className="h-3 w-3" />
-          {!compact && <AttachedLabel fromWideTable={wordFromWideTable}>{t('attached_label')}</AttachedLabel>}
+          <span className={labelClassName}>{t('attached_label')}</span>
         </Badge>
       </Link>
     )
@@ -158,7 +142,7 @@ export function TransactionAttachmentIndicator({
     return (
       <span className={cn('max-w-full shrink-0', className)} title={t('earlier_system_title')}>
         <Badge variant="outline" className={cn(badgeClass, 'max-w-full text-muted-foreground')}>
-          <span className="truncate">{t('earlier_system_label')}</span>
+          <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('earlier_system_label')}</span>
         </Badge>
       </span>
     )
@@ -168,7 +152,7 @@ export function TransactionAttachmentIndicator({
     const badge = (
       <Badge variant="outline" className={cn(badgeClass, 'max-w-full text-muted-foreground')}>
         <PaperClipIcon className="h-3 w-3 shrink-0" />
-        <span className="truncate">{t('missing_label')}</span>
+        <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('missing_label')}</span>
       </Badge>
     )
     if (!onAttach) return <span className={cn('max-w-full shrink-0', className)}>{badge}</span>

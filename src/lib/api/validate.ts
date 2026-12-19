@@ -105,6 +105,8 @@ const FIELD_LABELS: Record<string, string> = {
   end_date: 'Slutdatum',
   period_start: 'Startdatum',
   period_end: 'Slutdatum',
+  // How often an amount is paid (Avtal's "Betalas"), a moms or pay period: "Period" in every form.
+  period: 'Period',
   items: 'Rader',
   lines: 'Rader',
 }

@@ -93,6 +93,19 @@ describe('validateBody', () => {
     }
   })
 
+  it('names a payment period "Period" for a person, the key unchanged in errors[]', async () => {
+    // Avtal's dialog: an amount with no "Betalas" read "Valideringsfel: period: Ange hur ofta …".
+    const PeriodSchema = z.object({ period: z.string().refine(() => false, 'Ange hur ofta beloppet ska betalas.') })
+    const result = await validateBody(createJsonRequest({ period: 'none' }), PeriodSchema)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      const body = await result.response.json()
+      expect(body.error).toBe('Valideringsfel: Period: Ange hur ofta beloppet ska betalas.')
+      expect(body.errors[0].field).toBe('period')
+    }
+  })
+
   it('summarizes at most three issues and counts the rest', async () => {
     const WideSchema = z.object({
       a: z.string(),

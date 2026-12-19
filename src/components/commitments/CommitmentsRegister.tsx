@@ -10,7 +10,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/info-tooltip'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { ArchiveBoxIcon, BriefcaseIcon, PaperClipIcon, PlusIcon } from '@/components/icons'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -57,10 +57,18 @@ interface UpcomingRow {
 const H2_CLASS = 'text-[15px] font-medium leading-[22px] text-strong'
 // A kind is a quiet label over its rows, not a band (product call 2026-10-30).
 const GROUP_LABEL_CLASS = 'px-2 pb-1 pt-4 text-xs font-medium text-muted-foreground'
-// The agreement's name takes the width that is left and truncates; the
-// figures and dates beside it never wrap (no horizontal scroll on a laptop).
-// It never truncates below a readable width: on a phone the table scrolls sideways instead.
+// The agreement's name takes the width that is left and wraps whole, never
+// cut with "…" (Safari pops its own box over a cut text); the figures and
+// dates beside it never wrap. It never narrows below a readable width: on a
+// phone the table scrolls sideways instead.
 const NAME_TD_CLASS = 'max-w-0 min-w-44 w-1/2'
+// Below 44rem of the table's own width (985 beside both menus: 587 px) the
+// counterparty goes under the agreement's name instead of a column of its
+// own: with it the six columns needed ~690 px and the dates ran past the box.
+const COUNTERPARTY_COLUMN_CLASS = 'hidden @[44rem]:table-cell'
+// There the two-word date headings ("Säg upp senast") may take two lines, so
+// their columns are as wide as a date and the name gets the room.
+const DATE_TH_CLASS = 'whitespace-normal @[44rem]:whitespace-nowrap'
 const NOWRAP = 'whitespace-nowrap tabular-nums'
 // Dates in a list are proportional figures (design.md, typography).
 const DATE = 'whitespace-nowrap date-figures'
@@ -265,7 +273,7 @@ export function CommitmentsRegister() {
                       <tr key={row.key} className="hover:bg-secondary/35">
                         <td className={cn(TD_CLASS, DATE)}>{formatDate(row.date)}</td>
                         <td className={cn(TD_CLASS, NAME_TD_CLASS)}>
-                          <span className="block truncate" data-ph-mask="">
+                          <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)} data-ph-mask="">
                             {row.title}
                           </span>
                         </td>
@@ -316,16 +324,16 @@ export function CommitmentsRegister() {
                 {...(canWrite && view === 'active' ? { actionLabel: t('agreement_add'), onAction: () => setAgreementDialog({ agreement: null }) } : {})}
               />
             ) : (
-              <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+              <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
                 <table className="stagger-enter w-full border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th className={TH_CLASS}>{t('col_agreement')}</th>
-                      {shown.has('counterparty') && <th className={TH_CLASS}>{t('col_counterparty')}</th>}
+                      {shown.has('counterparty') && <th className={cn(TH_CLASS, COUNTERPARTY_COLUMN_CLASS)}>{t('col_counterparty')}</th>}
                       {shown.has('amount') && <th className={cn(TH_CLASS, 'text-right')}>{t('col_amount')}</th>}
-                      {shown.has('next_payment') && <th className={TH_CLASS}>{t('col_next_payment')}</th>}
-                      {shown.has('notice') && <th className={TH_CLASS}>{t('col_notice')}</th>}
-                      {shown.has('ends') && <th className={TH_CLASS}>{t('col_ends')}</th>}
+                      {shown.has('next_payment') && <th className={cn(TH_CLASS, DATE_TH_CLASS)}>{t('col_next_payment')}</th>}
+                      {shown.has('notice') && <th className={cn(TH_CLASS, DATE_TH_CLASS)}>{t('col_notice')}</th>}
+                      {shown.has('ends') && <th className={cn(TH_CLASS, DATE_TH_CLASS)}>{t('col_ends')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -347,13 +355,13 @@ export function CommitmentsRegister() {
                             onClick={editable ? () => setAgreementDialog({ agreement: a }) : record ? () => router.push(record) : undefined}
                           >
                             <td className={cn(TD_CLASS, NAME_TD_CLASS)}>
-                              <span className="flex min-w-0 items-center gap-2">
+                              <span className="flex min-w-0 items-start gap-2">
                                 {record ? (
-                                  <Link href={record} className="truncate hover:underline" data-ph-mask="" onClick={(e) => e.stopPropagation()}>
+                                  <Link href={record} lang="sv" className={cn('min-w-0 hover:underline', WRAP_WHOLE_CLASS)} data-ph-mask="" onClick={(e) => e.stopPropagation()}>
                                     {a.title}
                                   </Link>
                                 ) : (
-                                  <span className="truncate" data-ph-mask="">
+                                  <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)} data-ph-mask="">
                                     {a.title}
                                   </span>
                                 )}
@@ -364,7 +372,7 @@ export function CommitmentsRegister() {
                                     rel="noreferrer"
                                     aria-label={t('open_document')}
                                     title={t('open_document')}
-                                    className="inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="mt-[3px] inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <PaperClipIcon className="h-3.5 w-3.5" />
@@ -374,7 +382,7 @@ export function CommitmentsRegister() {
                                 {a.origin === 'derived' && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span tabIndex={0} aria-label={t('origin_derived')} className="inline-flex shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                      <span tabIndex={0} aria-label={t('origin_derived')} className="mt-[3px] inline-flex shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                         <ArchiveBoxIcon className="h-3.5 w-3.5 text-muted-foreground" />
                                       </span>
                                     </TooltipTrigger>
@@ -382,10 +390,15 @@ export function CommitmentsRegister() {
                                   </Tooltip>
                                 )}
                               </span>
+                              {shown.has('counterparty') && a.counterparty_name && (
+                                <span lang="sv" className={cn('block text-muted-foreground @[44rem]:hidden', WRAP_WHOLE_CLASS)} data-ph-mask="">
+                                  {a.counterparty_name}
+                                </span>
+                              )}
                             </td>
                             {shown.has('counterparty') && (
-                              <td className={cn(TD_CLASS, 'max-w-0 min-w-28 w-1/4 text-muted-foreground')}>
-                                <span className="block truncate" data-ph-mask="">
+                              <td className={cn(TD_CLASS, COUNTERPARTY_COLUMN_CLASS, 'max-w-0 min-w-28 w-1/4 text-muted-foreground')}>
+                                <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)} data-ph-mask="">
                                   {a.counterparty_name ?? ''}
                                 </span>
                               </td>

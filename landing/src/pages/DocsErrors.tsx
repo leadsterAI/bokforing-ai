@@ -1256,7 +1256,7 @@ const ERROR_DATA: string[] = [
   "JOURNAL_RATTELSE_LOG_FAILED|500|r|Kunde inte hämta rättelsehistorik.",
   "JOURNAL_RATTELSE_PERIOD_LOCKED|409||Perioden är stängd eller låst: använd rättelseverifikat (storno). Stornot och det rättade verifikatet bokförs i första öppna period.",
   "JOURNAL_RATTELSE_REFUSED|409||Rättelsen kan inte göras i samma verifikat. Använd rättelseverifikat (storno) i stället.",
-  "K10_DIVIDENDS_UNLINKED|409||Utdelning som bokförts på 2898 under året saknar mottagare. Ange vem som fick utdelningen under Kapital.",
+  "K10_DIVIDENDS_UNLINKED|409||Utbetalningar på 2898 under året är inte kopplade till någon utdelning. Koppla dem till utdelningen under Kapital, eller ange vem som fick den om den inte finns där.",
   "K10_NOT_APPLICABLE|409||K10 gäller inte bolagets aktier det året: aktieboken saknas eller bolaget är inte ett fåmansföretag.",
   "K10_NOT_QUALIFIED|409||Aktierna är inte kvalificerade andelar, så någon K10 lämnas inte för dem.",
   "K10_OWNER_NOT_FOUND|404||Personen ägde inga aktier vid årets ingång och fick ingen utdelning under året.",

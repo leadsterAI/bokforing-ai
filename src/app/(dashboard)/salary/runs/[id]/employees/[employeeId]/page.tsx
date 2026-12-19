@@ -38,6 +38,7 @@ import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-m
 import { salaryRunStatusDisplay } from '@/lib/salary/run-status-display'
 import { calculationWarningsIn } from '@/lib/salary/calculation-warnings'
 import { calculationWarningsDescription } from '@/components/salary/calculation-warnings-description'
+import { oneOffTaxApplies } from '@/lib/salary/one-off-tax'
 
 /** Translation keys in the `salary_run_employee` namespace. */
 const LINE_ITEM_TYPE_KEYS: Record<SalaryLineItemType, string> = {
@@ -556,6 +557,7 @@ export default function SalaryRunEmployeeDetailPage({
             employmentType={employee.employment_type}
             personnelCategory={employee.personnel_category}
             vacationRule={employee.vacation_rule}
+            oneOffTax={oneOffTaxApplies(employee, run.payment_date)}
             onAdded={load}
           />
         )}
@@ -586,7 +588,18 @@ export default function SalaryRunEmployeeDetailPage({
                       <td className={cn(TD_CLASS, 'pl-0 text-muted-foreground')}>
                         {LINE_ITEM_TYPE_KEYS[li.item_type] ? t(LINE_ITEM_TYPE_KEYS[li.item_type]) : li.item_type}
                       </td>
-                      <td className={TD_CLASS}>{li.description}</td>
+                      <td className={TD_CLASS}>
+                        {li.description}
+                        {li.one_off_tax_percent != null && (
+                          // On a phone the note reads on its own line under the description,
+                          // without the brackets it needs beside it.
+                          <span className="text-muted-foreground max-sm:block max-sm:text-xs max-sm:first-letter:uppercase">
+                            <span className="max-sm:hidden"> (</span>
+                            {t('line_one_off_tax', { percent: li.one_off_tax_percent })}
+                            <span className="max-sm:hidden">)</span>
+                          </span>
+                        )}
+                      </td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{text ? null : (li.quantity ?? '-')}</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums', !canEditLines && 'pr-0')}>
                         {text ? null : formatRowAmount(li.amount)}

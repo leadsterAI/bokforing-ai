@@ -168,6 +168,16 @@ export const MANUAL_PAYSLIP_LINE_SPECS: Record<ManualPayslipLineType, ManualLine
 
 export const MANUAL_PAYSLIP_LINE_TYPES = Object.keys(MANUAL_PAYSLIP_LINE_SPECS) as ManualPayslipLineType[]
 
+/**
+ * The entries the add-line dialog offers engångsskatt on (one_off_tax_percent,
+ * lib/salary/one-off-tax.ts): pay that is not paid every month, which
+ * Skatteverket taxes by its engångstabell. Bonus, provision, övrigt (such as
+ * retroactive pay) and a korrigering, the last only with a plus amount (the
+ * line validator refuses a minus). Semesterlön rörliga lönedelar rides on the
+ * month's pay, so it is left out.
+ */
+export const ONE_OFF_TAX_LINE_TYPES: readonly ManualPayslipLineType[] = ['bonus', 'commission', 'other', 'correction']
+
 export function isManualPayslipLineType(type: string): type is ManualPayslipLineType {
   return Object.prototype.hasOwnProperty.call(MANUAL_PAYSLIP_LINE_SPECS, type)
 }

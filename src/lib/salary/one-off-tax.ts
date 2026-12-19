@@ -29,6 +29,34 @@ export const ONE_OFF_TAX_ITEM_TYPES: readonly string[] = [
 export const ONE_OFF_TAX_VALIDATION_MESSAGE =
   'Engångsskatt kräver ett positivt skattepliktigt lönetillägg (bonus, provision, övrigt, korrigering eller semesterersättning) och en procentsats mellan 0 och 100'
 
+/** The employee fields that decide which way a payslip's tax is withheld. */
+export interface OneOffTaxPathFields {
+  f_skatt_status: string
+  is_sidoinkomst: boolean
+  jamkning_percentage: number | null
+  jamkning_valid_from: string | null
+  jamkning_valid_to: string | null
+  tax_table_number: number | null
+}
+
+/**
+ * Whether a line's engångsskatt takes effect on this employee's payslip paid
+ * on `paymentDate`. Only the tax-table path splits off engångsbelopp: F-skatt,
+ * the flat 30 % (an unverified F-skatt, sidoinkomst, no table) and a jämkning
+ * valid on the payment date govern the whole payslip, bonus included, in the
+ * calculation engine's own order (calculation-engine.ts, Step 6). Skatteverket
+ * says the same: with a jämkning or a fixed percentage the engångsbelopp
+ * follows the decision. The add-line dialog offers the percentage only here.
+ */
+export function oneOffTaxApplies(employee: OneOffTaxPathFields, paymentDate: string): boolean {
+  if (employee.f_skatt_status === 'f_skatt' || employee.f_skatt_status === 'not_verified') return false
+  if (employee.is_sidoinkomst) return false
+  const from = employee.jamkning_valid_from
+  const to = employee.jamkning_valid_to
+  if (employee.jamkning_percentage != null && from && to && paymentDate >= from && paymentDate <= to) return false
+  return employee.tax_table_number != null
+}
+
 export interface OneOffTaxLineShape {
   one_off_tax_percent?: number | null
   item_type: string

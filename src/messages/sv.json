@@ -16414,6 +16414,9 @@
     "add_line_meal_kind_frukost": "Frukost",
     "add_line_meal_kind_heldag": "Helt fri kost (hel dag)",
     "add_line_invalid": "Ange ett belopp, eller antal och à-pris.",
+    "add_line_one_off_tax": "Engångsskatt (%)",
+    "add_line_hint_one_off_tax": "Procenten står i Skatteverkets engångstabell (sök på engångsbelopp), på raden för den anställdas årslön. Lämna tomt för att räkna med skattetabellen.",
+    "add_line_invalid_one_off_tax": "Ange en procent mellan 0 och 100, på ett belopp över noll.",
     "add_line_invalid_text": "Skriv en text på högst {max} tecken.",
     "add_line_above_cap": "Skattefritt är högst {cap} per {unit} det här året. Lägg den del som överstiger som {taxable}.",
     "add_line_above_normalbelopp": "Skattefritt är högst normalbeloppet, {cap} per dag. Lägg den del som överstiger som {taxable}.",
@@ -16438,6 +16441,7 @@
     "add_line_save": "Lägg till",
     "add_line_cancel": "Avbryt",
     "line_added": "Raden är tillagd",
+    "line_one_off_tax": "engångsskatt {percent, number}\u00a0%",
     "line_add_failed": "Kunde inte lägga till raden"
   },
   "salary_tax_tables": {

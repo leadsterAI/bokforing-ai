@@ -35,6 +35,7 @@ import {
   MANUAL_PAYSLIP_LINE_SPECS,
   MANUAL_PAYSLIP_LINE_TYPES,
   MEAL_BENEFIT_KINDS,
+  ONE_OFF_TAX_LINE_TYPES,
   buildManualPayslipLine,
   mealBenefitUnit,
   storedLineItemType,
@@ -45,6 +46,7 @@ import {
   type MealBenefitSchablon,
 } from '@/lib/salary/manual-payslip-lines'
 import { TEXT_ROW_MAX_LENGTH, isTextRow } from '@/lib/salary/text-rows'
+import { validateOneOffTaxLine } from '@/lib/salary/one-off-tax'
 import { isBenefitItemType } from '@/lib/salary/benefit-payments'
 import { isDeductionLineType, payslipLineFlags } from '@/lib/salary/line-item-roles'
 import { isAllowedOverrideAccount, lineAccountOverride } from '@/lib/salary/line-account-override'
@@ -80,6 +82,9 @@ const parseNumber = (s: string): number | undefined => parseDecimalInput(s) ?? u
  * Semesterlön rörliga lönedelar is offered only for an employee on
  * sammalöneregeln, and saved only once the operator confirms the central
  * kollektivavtal that lets it be paid with the salary.
+ * Bonus, provision, övrigt and korrigering take an optional engångsskatt
+ * percentage (Skatteverket's engångstabell) when the employee's tax follows
+ * the table (oneOffTax); left empty, the row is taxed with the month's pay.
  */
 export function AddPayslipLineDialog({
   open,
@@ -91,6 +96,7 @@ export function AddPayslipLineDialog({
   employmentType,
   personnelCategory,
   vacationRule,
+  oneOffTax,
   onAdded,
 }: {
   open: boolean
@@ -102,6 +108,11 @@ export function AddPayslipLineDialog({
   personnelCategory: string | null | undefined
   /** The employee's semesterregel: Semesterlön rörliga lönedelar is offered under sammalöneregeln only. */
   vacationRule?: string | null
+  /**
+   * The payslip's tax follows the table (oneOffTaxApplies), so a line's
+   * engångsskatt takes effect: only then is the percentage offered.
+   */
+  oneOffTax?: boolean
   /** Schablon per mil / per day for the run's year; a tax-free line above it is refused. */
   taxFreeCaps?: ManualLineCaps
   /** Kostförmån per meal for the run's year; empty before the first calculation. */
@@ -124,6 +135,7 @@ export function AddPayslipLineDialog({
   const [country, setCountry] = useState('')
   const [normalbelopp, setNormalbelopp] = useState('')
   const [kollektivavtalConfirmed, setKollektivavtalConfirmed] = useState(false)
+  const [oneOffPercent, setOneOffPercent] = useState('')
   // The line's own dimensions, merged over the employee's at booking
   // (salary-entries.ts). Shown under the same gate as the employee's.
   const { settings: companySettings } = useCompanySettings()
@@ -200,6 +212,22 @@ export function AddPayslipLineDialog({
   const noCountry = !built.ok && built.reason === 'no_country'
   const noNormalbelopp = !built.ok && built.reason === 'no_normalbelopp'
   const noKollektivavtal = !built.ok && built.reason === 'no_kollektivavtal'
+  // Engångsskatt: a typed percentage goes with the row; empty means the table.
+  const offersOneOff = oneOffTax === true && ONE_OFF_TAX_LINE_TYPES.includes(type)
+  const oneOffTyped = offersOneOff && oneOffPercent.trim() !== ''
+  const oneOffPercentN = oneOffTyped ? parseNumber(oneOffPercent) : undefined
+  const badOneOff =
+    oneOffTyped &&
+    (oneOffPercentN === undefined ||
+      (preview !== null &&
+        validateOneOffTaxLine({
+          one_off_tax_percent: oneOffPercentN,
+          item_type: preview.item_type,
+          amount: preview.amount,
+          ...payslipLineFlags(preview.item_type),
+        }) !== null))
+  // The amounts' own message shows only when the amounts are what is missing.
+  const amountsInvalid = invalid && preview === null
 
   function reset() {
     setType(DEFAULT_TYPE)
@@ -216,6 +244,7 @@ export function AddPayslipLineDialog({
     setCountry('')
     setNormalbelopp('')
     setKollektivavtalConfirmed(false)
+    setOneOffPercent('')
     setLineDimensions({})
     onOpenChange(false)
   }
@@ -228,7 +257,7 @@ export function AddPayslipLineDialog({
   }
 
   async function handleAdd() {
-    if (!preview) {
+    if (!preview || badOneOff) {
       setInvalid(true)
       return
     }
@@ -246,6 +275,7 @@ export function AddPayslipLineDialog({
         body: JSON.stringify({
           salary_run_employee_id: salaryRunEmployeeId,
           ...preview,
+          ...(oneOffPercentN !== undefined ? { one_off_tax_percent: oneOffPercentN } : {}),
           ...(accountNumber ? { account_number: accountNumber } : {}),
           ...(payTypeId ? { pay_type_id: payTypeId } : {}),
           ...(!isText && Object.keys(lineDimensions).length > 0 ? { dimensions: lineDimensions } : {}),
@@ -510,12 +540,12 @@ export function AddPayslipLineDialog({
                   value={product !== undefined ? String(product) : amount}
                   onChange={(e) => { setAmount(e.target.value); setInvalid(false) }}
                   disabled={computed}
-                  aria-invalid={(invalid && !noDays && !noKollektivavtal) || !!aboveCap || undefined}
+                  aria-invalid={(amountsInvalid && !noDays && !noKollektivavtal) || !!aboveCap || undefined}
                 />
               </div>
             </div>
           )}
-          <p className={invalid || aboveCap ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} aria-live="polite">
+          <p className={amountsInvalid || aboveCap ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} aria-live="polite">
             {aboveCap && isForeign
               ? t('add_line_above_normalbelopp', {
                   cap: formatCurrency(aboveCap.cap),
@@ -527,7 +557,7 @@ export function AddPayslipLineDialog({
                   unit: t(`add_line_unit_one_${aboveCap.unit}`),
                   taxable: t(`li_${taxableCounterpart(type)}`),
                 })
-              : invalid
+              : amountsInvalid
                 ? noText
                   ? t('add_line_invalid_text', { max: TEXT_ROW_MAX_LENGTH })
                   : noDays
@@ -549,6 +579,35 @@ export function AddPayslipLineDialog({
                         ? t('add_line_hint_variable_vacation_pay')
                         : t(isVacation ? 'add_line_hint_vacation' : hintKey)}
           </p>
+
+          {offersOneOff && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="payslip_line_one_off_tax">{t('add_line_one_off_tax')}</Label>
+                  <Input
+                    id="payslip_line_one_off_tax"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    inputMode="decimal"
+                    value={oneOffPercent}
+                    onChange={(e) => { setOneOffPercent(e.target.value); setInvalid(false) }}
+                    aria-invalid={(invalid && badOneOff) || undefined}
+                    aria-describedby="payslip_line_one_off_tax_hint"
+                  />
+                </div>
+              </div>
+              <p
+                id="payslip_line_one_off_tax_hint"
+                className={invalid && badOneOff ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+                aria-live="polite"
+              >
+                {invalid && badOneOff ? t('add_line_invalid_one_off_tax') : t('add_line_hint_one_off_tax')}
+              </p>
+            </div>
+          )}
 
           <LineAccountField
             id="payslip_line_account"

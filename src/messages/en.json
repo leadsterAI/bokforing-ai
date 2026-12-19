@@ -16414,6 +16414,9 @@
     "add_line_meal_kind_frukost": "Breakfast",
     "add_line_meal_kind_heldag": "Full board (whole day)",
     "add_line_invalid": "Enter an amount, or a quantity and a unit price.",
+    "add_line_one_off_tax": "One-off tax (%)",
+    "add_line_hint_one_off_tax": "The percentage is in Skatteverket's table for one-off payments (search for engångsbelopp), on the row for the employee's yearly pay. Leave it empty to use the tax table.",
+    "add_line_invalid_one_off_tax": "Enter a percentage from 0 to 100, on an amount above zero.",
     "add_line_invalid_text": "Enter a text of at most {max} characters.",
     "add_line_above_cap": "Tax-free is at most {cap} per {unit} this year. Put the part above it as {taxable}.",
     "add_line_above_normalbelopp": "Tax-free is at most the normalbelopp, {cap} per day. Put the part above it as {taxable}.",
@@ -16438,6 +16441,7 @@
     "add_line_save": "Add",
     "add_line_cancel": "Cancel",
     "line_added": "Line added",
+    "line_one_off_tax": "one-off tax {percent, number}\u00a0%",
     "line_add_failed": "Could not add the line"
   },
   "salary_tax_tables": {

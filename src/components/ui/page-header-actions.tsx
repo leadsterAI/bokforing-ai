@@ -166,9 +166,16 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   // 985: Markera som avstämd lay over the title). The way back gives up its
   // label first; a title that still runs under gets a row of its own and the
   // actions go to the row under it, all of them, before anything folds.
-  if (!phone && titleRunsUnder(title, root)) {
-    if (header.querySelector('.page-header-parent')) header.setAttribute(SHORT_ATTR, '')
-    if (titleRunsUnder(title, root)) header.setAttribute(WRAP_ATTR, '')
+  // A record's lead wraps by itself (RecordHeader: flex-wrap), so there a
+  // long title took a line of its own under the way back instead, the bar
+  // 52 px with the way back at its top edge (a supplier "Västra Götalands
+  // Plåtslageri och Ventilationsteknik AB" at 985): no fit either.
+  const parent = header.querySelector<HTMLElement>('.page-header-parent')
+  const underParent = () =>
+    !!title && !!parent && parent.getClientRects().length > 0 && title.getBoundingClientRect().top >= parent.getBoundingClientRect().bottom - 2
+  if (!phone && (titleRunsUnder(title, root) || underParent())) {
+    if (parent) header.setAttribute(SHORT_ATTR, '')
+    if (titleRunsUnder(title, root) || underParent()) header.setAttribute(WRAP_ATTR, '')
   }
   // Beside both menus the actions may also wrap among themselves, the
   // primary alone on a second row under the others (Möten's årsstämma at

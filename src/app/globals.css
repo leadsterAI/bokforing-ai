@@ -1528,6 +1528,19 @@ input[type="number"] {
     flex: 1 0 100%;
     max-width: 100%;
   }
+  /* A title longer than its whole row wraps whole beside the way back, as on
+     a phone, instead of a record's lead (RecordHeader: flex-wrap) putting it
+     on a line of its own under a lone chevron (a long supplier name at 768). */
+  .page-header[data-topbar-wrap] .page-header-lead > .flex {
+    flex-wrap: nowrap;
+  }
+  .page-header[data-topbar-wrap] .page-header-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
+  }
 }
 /* The narrowest phones (under 375px): when the title and the page's action
    do not fit one row, the action takes a row of its own under the title, so

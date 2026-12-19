@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { AccountChip } from '@/components/ui/account-chip'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table-classes'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
 import { PaymentStateChips } from '@/components/supplier-invoices/PaymentStateLabel'
 import { useSupplierInvoicePaymentFacts } from '@/components/supplier-invoices/use-payment-facts'
@@ -179,11 +179,12 @@ export function PurchaseList() {
         <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto @container')}>
           {/* Columns by the table's own width, not the window's: from sm the
               table was 820 px wide and scrolled beside both menus (985 px left
-              it 587, Konto cut and Typ out of view; 768 px 370). Under 36rem
-              the row is Datum, Vad and Belopp, as on a phone; Konto from
-              36rem, Verifikat and Typ from 50rem, Underlag from 54rem (a
-              1280 px window keeps all seven). Where Underlag has no column a
-              missing underlag is said under the description. */}
+              it 587, Konto cut and Typ out of view; 768 px 370). Under 50rem
+              the row is Datum, Vad and Belopp, as on a phone; Verifikat from
+              50rem, Underlag from 54rem, Konto and Typ from 64rem (a 1600 px
+              window keeps all seven: at 1280 their chips took 541 px and left
+              the description 39). Until then the account, the payment state and
+              a missing underlag read under the description. */}
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
@@ -191,8 +192,8 @@ export function PurchaseList() {
                 <th className={cn(TH_CLASS, 'hidden @min-[50rem]:table-cell')}>{t('col_voucher')}</th>
                 {/* w-full: the description takes the width the other columns leave, and clamps only past it. */}
                 <th className={cn(TH_CLASS, 'w-full')}>{t('col_what')}</th>
-                <th className={cn(TH_CLASS, 'hidden @min-[36rem]:table-cell')}>{t('col_account')}</th>
-                <th className={cn(TH_CLASS, 'hidden @min-[50rem]:table-cell')}>{t('col_kind')}</th>
+                <th className={cn(TH_CLASS, 'hidden @min-[64rem]:table-cell')}>{t('col_account')}</th>
+                <th className={cn(TH_CLASS, 'hidden @min-[64rem]:table-cell')}>{t('col_kind')}</th>
                 <th className={cn(TH_CLASS, 'hidden @min-[54rem]:table-cell')}>{t('col_underlag')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('col_amount')}</th>
               </tr>
@@ -222,17 +223,30 @@ export function PurchaseList() {
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap font-mono text-sm tabular-nums text-muted-foreground @min-[50rem]:table-cell')}>
                       {formatVoucher({ voucher_series: row.voucherSeries, voucher_number: row.voucherNumber })}
                     </td>
-                    <td className={cn(TD_CLASS, 'max-w-0')}>
+                    {/* min-w-40: a description that wraps whole could otherwise be
+                        squeezed to a letter's width by the nowrap columns beside it. */}
+                    <td className={cn(TD_CLASS, 'min-w-40 max-w-0')}>
                       {/* The whole row opens the verifikat: a press anywhere on it presses the description's link (pressRowLink). */}
-                      <VoucherPeekLink entryId={row.id} className="line-clamp-1 min-w-0 whitespace-normal text-strong [overflow-wrap:anywhere]" data-row-link="" data-ph-mask="">
-                        {row.description || t('unnamed')}
+                      {/* The whole text, wrapped: clamped to one line beside both menus
+                          at 985 px it read "Leverantörs…" and "PRESENTKO…". */}
+                      <VoucherPeekLink entryId={row.id} className="block min-w-0 text-strong" data-row-link="" data-ph-mask="">
+                        <span lang="sv" className={WRAP_WHOLE_CLASS}>{row.description || t('unnamed')}</span>
                       </VoucherPeekLink>
+                      {/* Under a 50rem list the account reads under the description: as
+                          a column beside it (up to 16rem) it left the description 87 px
+                          at 985 px, and narrowed it cut the account's name mid-word. */}
+                      <span className="mt-1 flex items-center gap-1.5 @min-[64rem]:hidden">
+                        <AccountChip account={row.account} name={row.accountName} />
+                        {row.otherAccounts > 0 && (
+                          <span className="text-xs text-muted-foreground">{t('more_accounts', { count: row.otherAccounts })}</span>
+                        )}
+                      </span>
                       {row.missingUnderlag ? (
                         <span className="block text-xs text-muted-foreground @min-[54rem]:hidden">{t('underlag_missing_line')}</span>
                       ) : null}
                       {/* Where the kind column is hidden, the payment state sits under the description. */}
                       {paymentFacts[row.id] && (
-                        <span className="relative mt-1 block @min-[50rem]:hidden">
+                        <span className="relative mt-1 block @min-[64rem]:hidden">
                           <PaymentStateChips
                             invoice={paymentFacts[row.id]}
                             state={supplierInvoicePaymentState(paymentFacts[row.id], { proof: paymentFacts[row.id].proof })}
@@ -240,7 +254,7 @@ export function PurchaseList() {
                         </span>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[36rem]:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[64rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">
                         <AccountChip account={row.account} name={row.accountName} />
                         {row.otherAccounts > 0 && (
@@ -249,7 +263,7 @@ export function PurchaseList() {
                       </span>
                     </td>
                     {/* A leverantörsfaktura says whether it is paid, beside its kind. */}
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 @min-[50rem]:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-foreground/80 @min-[64rem]:table-cell')}>
                       {kindLabel[row.kind]}
                       {paymentFacts[row.id] && (
                         <PaymentStateChips
@@ -278,8 +292,8 @@ export function PurchaseList() {
                   <td className={TD_CLASS} />
                   <td className={cn(TD_CLASS, 'hidden @min-[50rem]:table-cell')} />
                   <td className={cn(TD_CLASS, 'max-w-0 font-medium text-strong [overflow-wrap:anywhere]')}>{t('total', { count: total.count })}</td>
-                  <td className={cn(TD_CLASS, 'hidden @min-[36rem]:table-cell')} />
-                  <td className={cn(TD_CLASS, 'hidden @min-[50rem]:table-cell')} />
+                  <td className={cn(TD_CLASS, 'hidden @min-[64rem]:table-cell')} />
+                  <td className={cn(TD_CLASS, 'hidden @min-[64rem]:table-cell')} />
                   <td className={cn(TD_CLASS, 'hidden @min-[54rem]:table-cell')} />
                   <td className={cn(TD_CLASS, 'whitespace-nowrap text-right font-medium tabular-nums text-strong')} data-ph-mask="">
                     {formatCurrency(total.amount)}

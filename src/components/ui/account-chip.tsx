@@ -19,7 +19,8 @@ export function AccountChip({ account, name, className }: { account: string | nu
   // translate="no" on the number, not the name, as in AccountNumber.
   return (
     <span className={cn('inline-flex h-6 max-w-[16rem] items-center gap-1.5 rounded-md bg-secondary/60 px-2 text-xs', className)}>
-      <span className="truncate" translate={shown ? undefined : 'no'}>{shown || account}</span>
+      {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box over a cut text). */}
+      <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere]" translate={shown ? undefined : 'no'}>{shown || account}</span>
       {shown && <span translate="no" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{account}</span>}
     </span>
   )

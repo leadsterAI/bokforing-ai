@@ -3,6 +3,7 @@ import { roundOre } from '@/lib/money'
 import type { IncomeStatementReport, TrialBalanceRow } from '@/types'
 import { VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS } from '@/lib/reports/vat-declaration'
 import { resolveSekAmount } from '@/lib/bookkeeping/currency-utils'
+import { isImportBasisAccount, isReverseChargeBasisLeg } from '@/lib/bookkeeping/vat-entries'
 import { dbError } from '@/lib/errors/db-error'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 
@@ -90,6 +91,30 @@ export function calculateVatLiability(
     .reduce((sum, r) => sum + (r.closing_debit - r.closing_credit), 0)
 
   return roundOre(outputVat - inputVat)
+}
+
+/**
+ * Nyckeltal's "Största kostnaderna": the largest cost accounts (classes 4-7,
+ * debit-normal) of the period. The basis legs of reverse charge and import
+ * (4515-4537, 4545-4547 and their 4598 offset) are a statistic for the
+ * momsdeklaration that nets to zero, not a cost: a service bought from
+ * outside the EU listed 4531 beside its own 6550 for the same purchase.
+ */
+export function topExpenseAccounts(
+  rows: ReadonlyArray<Pick<TrialBalanceRow, 'account_class' | 'account_number' | 'account_name' | 'closing_debit' | 'closing_credit'>>,
+  limit = 5,
+): Array<{ account_number: string; account_name: string; total: number }> {
+  return rows
+    .filter((r) => r.account_class >= 4 && r.account_class <= 7)
+    .filter((r) => !isReverseChargeBasisLeg(r.account_number) && !isImportBasisAccount(r.account_number))
+    .map((r) => ({
+      account_number: r.account_number,
+      account_name: r.account_name,
+      total: roundOre(r.closing_debit - r.closing_credit),
+    }))
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, limit)
 }
 
 /**

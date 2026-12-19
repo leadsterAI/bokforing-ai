@@ -36,6 +36,7 @@ import {
   calculateVatLiability,
   aggregateTopSuppliers,
   fetchTopSupplierInvoices,
+  topExpenseAccounts as topExpenseAccountsOf,
   fetchKpiAccountOverrides,
   fetchPaymentDaysInRange,
   kpiReceivablesAsOf,
@@ -271,17 +272,8 @@ async function buildReport(
 
   // Top expense accounts (classes 4-7) for the period: the concept's
   // "Största kostnaderna" list. Same debit-normal reading as the class
-  // composition above.
-  const topExpenseAccounts = (filteredTrialBalance ?? trialBalanceResult).rows
-    .filter((r) => r.account_class >= 4 && r.account_class <= 7)
-    .map((r) => ({
-      account_number: r.account_number,
-      account_name: r.account_name,
-      total: roundOre(r.closing_debit - r.closing_credit),
-    }))
-    .filter((r) => r.total > 0)
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 5)
+  // composition above; the momsdeklaration's basis legs are left out (lib/reports/kpi.ts).
+  const topExpenseAccounts = topExpenseAccountsOf((filteredTrialBalance ?? trialBalanceResult).rows)
 
   // Top suppliers by spend within the fiscal period, in SEK. The per-row SEK
   // resolution and the FX exclusion count both live in aggregateTopSuppliers,

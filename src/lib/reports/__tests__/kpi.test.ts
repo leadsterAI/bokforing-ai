@@ -9,6 +9,7 @@ import {
   fetchTopSupplierInvoices,
   fetchPaymentDaysInRange,
   kpiReceivablesAsOf,
+  topExpenseAccounts,
 } from '../kpi'
 import { VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS } from '../vat-declaration'
 import type { IncomeStatementReport, TrialBalanceRow } from '@/types'
@@ -381,5 +382,44 @@ describe('averagePaymentDays', () => {
   it('returns null for fewer than 5 invoices', () => {
     expect(averagePaymentDays({ invoiceCount: 4, totalDays: 100 })).toBeNull()
     expect(averagePaymentDays({ invoiceCount: 0, totalDays: 0 })).toBeNull()
+  })
+})
+
+describe('topExpenseAccounts', () => {
+  const row = (account_number: string, account_class: number, closing_debit: number, closing_credit = 0) => ({
+    account_number,
+    account_name: `Konto ${account_number}`,
+    account_class,
+    closing_debit,
+    closing_credit,
+  })
+
+  it('lists the largest cost accounts of classes 4-7, largest first, five at most', () => {
+    const rows = [
+      row('3001', 3, 0, 90000),
+      row('5010', 5, 12000),
+      row('7210', 7, 40000),
+      row('6110', 6, 300),
+      row('6212', 6, 800),
+      row('6570', 6, 150),
+      row('4010', 4, 9000),
+      row('8410', 8, 500),
+    ]
+    expect(topExpenseAccounts(rows).map((r) => r.account_number)).toEqual(['7210', '5010', '4010', '6212', '6110'])
+  })
+
+  it('leaves out the momsdeklaration basis legs: reverse charge, import and their 4598 offset', () => {
+    const rows = [
+      row('6550', 6, 26149.44), // the service from outside the EU, its real cost
+      row('4531', 4, 26149.44), // ruta 22 basis
+      row('4535', 4, 2757), // ruta 21 basis
+      row('4545', 4, 26000), // ruta 50 basis
+      row('4598', 4, 0, 54906.44), // their offset
+      row('5420', 5, 2757),
+    ]
+    expect(topExpenseAccounts(rows)).toEqual([
+      { account_number: '6550', account_name: 'Konto 6550', total: 26149.44 },
+      { account_number: '5420', account_name: 'Konto 5420', total: 2757 },
+    ])
   })
 })

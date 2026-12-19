@@ -126,6 +126,7 @@ import { bookingScreenHref } from '@/lib/bookkeeping/booking-screen'
 import { stagePickedProposal } from '@/lib/bookkeeping/booking-screen-pick'
 import { forgetToBookRows } from '@/components/bookkeeping/to-book-cache'
 import { useCashAccounts } from '@/lib/reference-data/hooks'
+import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { collectPages } from '@/lib/lists/collect-pages'
 import { useRealtimeSupabase } from '@/lib/hooks/use-realtime-supabase'
@@ -2335,6 +2336,7 @@ export default function TransactionsPage() {
                     })
                     return
                   }
+                  void invalidateReferenceData('ref:accounts')
                   const activateBody = await activateRes.json()
                   if (Array.isArray(activateBody.unknown) && activateBody.unknown.length > 0) {
                     toast({
@@ -2393,6 +2395,7 @@ export default function TransactionsPage() {
                     })
                     return
                   }
+                  void invalidateReferenceData('ref:accounts')
                   const activateBody = await activateRes.json()
                   // unknown[] = numbers not in BAS reference at all. Those
                   // can't be auto-created; tell the user to add them manually.

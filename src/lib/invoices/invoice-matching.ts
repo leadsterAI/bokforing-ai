@@ -128,8 +128,8 @@ const FUZZY_TOLERANCE = 0.01
  */
 export function amountsMatchExact(transactionAmount: number, invoiceTotal: number): boolean {
   // Round to 2 decimal places for comparison
-  const txRounded = Math.round(transactionAmount * 100) / 100
-  const invRounded = Math.round(invoiceTotal * 100) / 100
+  const txRounded = roundOre(transactionAmount)
+  const invRounded = roundOre(invoiceTotal)
   return txRounded === invRounded
 }
 

@@ -12,6 +12,7 @@
  * the country has one. Pure: no client, no I/O, safe in client components.
  */
 import { normalizeCountryCode } from '@/lib/vat/country-codes'
+import { isSwedishPostalCode } from '@/lib/invariants'
 
 export interface PostalAddress {
   address_line1?: string | null
@@ -39,12 +40,25 @@ function part(value: string | null | undefined): string | null {
 }
 
 /**
+ * A Swedish postnummer as it is written, "411 04", however it was typed
+ * ("41104" printed on invoices and order confirmations as typed). An address
+ * without a country is a Swedish one here, as the forms default it.
+ */
+function writtenPostalCode(code: string | null, country: string | null | undefined): string | null {
+  if (!code) return code
+  const swedish = !part(country) || normalizeCountryCode(country) === 'SE'
+  if (!swedish || !isSwedishPostalCode(code)) return code
+  const digits = code.replace(' ', '')
+  return `${digits.slice(0, 3)} ${digits.slice(3)}`
+}
+
+/**
  * The line with the postal code and the town, or null when the address has
  * neither. A state on an address outside the US and Canada (only the API can
  * set one) follows the town.
  */
 export function postalPlaceLine(address: PostalAddress): string | null {
-  const postalCode = part(address.postal_code)
+  const postalCode = writtenPostalCode(part(address.postal_code), address.country)
   const city = part(address.city)
   const state = part(address.address_state)
   if (addressHasState(address.country)) {

@@ -7,7 +7,7 @@ import { asciiEmail, decodePunycodeLabel, displayEmail, displayEmailsIn, domainT
 describe('displayEmail', () => {
   it('shows an internationalised domain in Unicode', () => {
     expect(displayEmail('test-4@xn--bokfring-q4a.ai')).toBe('test-4@bokföring.ai')
-    expect(displayEmail('rasmus@xn--rksmrgs-5wao1o.se')).toBe('rasmus@räksmörgås.se')
+    expect(displayEmail('anna@xn--rksmrgs-5wao1o.se')).toBe('anna@räksmörgås.se')
   })
 
   it('leaves plain addresses, empty values and the local part alone', () => {
@@ -41,7 +41,7 @@ describe('displayEmailsIn', () => {
 
 describe('asciiEmail', () => {
   it('writes a domain with å, ä or ö in punycode, as the auth server keeps it', () => {
-    expect(asciiEmail('rasmus@bokföring.ai')).toBe('rasmus@xn--bokfring-q4a.ai')
+    expect(asciiEmail('anna@bokföring.ai')).toBe('anna@xn--bokfring-q4a.ai')
     // A round trip: what the form shows comes back as what is stored.
     expect(asciiEmail(displayEmail('test-4@xn--bokfring-q4a.ai'))).toBe('test-4@xn--bokfring-q4a.ai')
   })

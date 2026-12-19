@@ -20,7 +20,6 @@ describe('postalPlaceLine', () => {
   it('keeps a Swedish address exactly as before: "postnummer ort"', () => {
     const cases: Array<[string | null, string | null]> = [
       ['111 22', 'Stockholm'],
-      ['11122', 'Exempelstad'],
       ['111 22', null],
       [null, 'Stockholm'],
       [null, null],
@@ -28,6 +27,15 @@ describe('postalPlaceLine', () => {
     for (const [postal, city] of cases) {
       expect(postalPlaceLine({ postal_code: postal, city, country: 'SE' })).toBe(previousPlaceLine(postal, city))
     }
+  })
+
+  it('writes a Swedish postnummer typed without its space as it is written: "111 22"', () => {
+    expect(postalPlaceLine({ postal_code: '11122', city: 'Exempelstad', country: 'SE' })).toBe('111 22 Exempelstad')
+    expect(postalPlaceLine({ postal_code: '41104', city: 'Provstad' })).toBe('411 04 Provstad')
+    expect(postalPlaceLine({ postal_code: '41104', city: 'Provstad', country: 'Sverige' })).toBe('411 04 Provstad')
+    // Not a postnummer, or not Swedish: as typed.
+    expect(postalPlaceLine({ postal_code: '4110', city: 'Provstad', country: 'SE' })).toBe('4110 Provstad')
+    expect(postalPlaceLine({ postal_code: '20457', city: 'Exempelstadt', country: 'DE' })).toBe('20457 Exempelstadt')
   })
 
   it('writes the rest of Europe the same way', () => {

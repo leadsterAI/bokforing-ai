@@ -5270,6 +5270,13 @@ export interface IngestResult {
    */
   voucher_suggestions?: number
   /**
+   * Rows of this batch, still open, that pay out a booked salary run's net
+   * pay, whole or one employee's (lib/transactions/salary-run-payouts.ts):
+   * matched to the run's verifikat under Bankrader, never booked again. Set
+   * by the bank file import; omitted when none.
+   */
+  salary_payouts?: number
+  /**
    * Bank-feed rows set aside because their currency is not the bank account's
    * (IngestOptions.bankRoute), counted per currency code. Not imported, not
    * duplicates and not errors: the rest of the batch goes in. Omitted when

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createQueuedMockSupabase, makeTransaction } from '@/tests/helpers'
 import {
+  countSalaryPayoutRows,
   findSalaryRunPayouts,
   mergeSalaryRunPayouts,
   salaryPayoutLinkProposal,
@@ -277,6 +278,35 @@ describe('findSalaryRunPayouts', () => {
   it('throws on a read error (the caller treats it as no suggestion)', async () => {
     mock.enqueueMany([{ error: { message: 'boom' } }])
     await expect(findSalaryRunPayouts(supabase, COMPANY, [payout()])).rejects.toBeTruthy()
+  })
+})
+
+describe('countSalaryPayoutRows', () => {
+  let mock: ReturnType<typeof createQueuedMockSupabase>
+  let supabase: SupabaseClient
+
+  beforeEach(() => {
+    mock = createQueuedMockSupabase()
+    supabase = mock.supabase as unknown as SupabaseClient
+  })
+
+  it('counts the open rows a booked run pays out, leaving out a row the matcher already suggested a verifikat for', async () => {
+    mock.enqueue({
+      data: [
+        { ...payout(), potential_journal_entry_id: null },
+        { ...payout({ id: 'tx-suggested' }), potential_journal_entry_id: 'je-other' },
+      ],
+    }) // transactions: the file's open outbound rows
+    bookedRunReads(mock)
+    expect(await countSalaryPayoutRows(supabase, COMPANY, ['tx-pay', 'tx-suggested'])).toBe(1)
+    expect(mock.findCall('transactions', 'lt')).toEqual(['amount', 0])
+  })
+
+  it('reads nothing for no rows, and throws on a failed read', async () => {
+    expect(await countSalaryPayoutRows(supabase, COMPANY, [])).toBe(0)
+    expect(mock.supabase.from).not.toHaveBeenCalled()
+    mock.enqueue({ error: { message: 'boom' } })
+    await expect(countSalaryPayoutRows(supabase, COMPANY, ['tx-pay'])).rejects.toBeTruthy()
   })
 })
 

@@ -13396,6 +13396,7 @@
     "import_duplicate_result": "{count, plural, one {# row was skipped because it already exists.} other {# rows were skipped because they already exist.}}",
     "import_linked_vouchers": "{count, plural, one {# transaction was paired with a voucher already in the books.} other {# transactions were paired with vouchers already in the books.}}",
     "import_voucher_suggestions": "{count, plural, one {# transaction looks like a voucher already in the books. Confirm the pair under Bank rows.} other {# transactions look like vouchers already in the books. Confirm the pairs under Bank rows.}}",
+    "import_salary_payouts": "{count, plural, one {# transaction pays out salary that is already booked. Match it to the salary run under Bank rows.} other {# transactions pay out salary that is already booked. Match them to the salary run under Bank rows.}}",
     "create_import_desc": "CSV or SIE file from your bank",
     "create_synka": "Sync bank now",
     "create_synka_desc": "Fetches new transactions from your bank",

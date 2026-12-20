@@ -35,6 +35,7 @@ import { createLogger } from '@/lib/logger'
 import { equalOre } from '@/lib/money'
 import type { PaymentOrderRow } from '@/lib/payments/orders/types'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { readInSlices } from '@/lib/supabase/read-in-slices'
 import type { Transaction } from '@/types'
 
 const log = createLogger('salary-run-payouts')
@@ -471,6 +472,35 @@ async function findRunsToBook(
     if (row && run) toBook.set(row.id, { salary_run_id: run.id, period: periodOf(run) })
   }
   return toBook
+}
+
+/**
+ * How many of these bank rows, still open and with no verifikat suggested,
+ * pay out a booked salary run's net pay (the whole run's, or one employee's)
+ * or are a bank payment of a run not booked yet: the rows a bank file's
+ * result names apart from the ones to book by hand. Throws on a failed read.
+ */
+export async function countSalaryPayoutRows(
+  supabase: SupabaseDataClient,
+  companyId: string,
+  transactionIds: readonly string[],
+): Promise<number> {
+  if (transactionIds.length === 0) return 0
+  const read = await readInSlices<AskedRow & { potential_journal_entry_id: string | null }>(transactionIds, (slice) =>
+    supabase
+      .from('transactions')
+      .select('id, date, amount, currency, journal_entry_id, is_ignored, cash_account_id, potential_journal_entry_id')
+      .eq('company_id', companyId)
+      .in('id', slice)
+      .is('journal_entry_id', null)
+      .lt('amount', 0),
+  )
+  if (read.error) throw read.error
+  // A row the matcher already left a verifikat on is counted there.
+  const open = read.data.filter((row) => !row.potential_journal_entry_id)
+  if (open.length === 0) return 0
+  const payouts = await findSalaryRunPayouts(supabase, companyId, open)
+  return payouts.links.size + payouts.to_book.size
 }
 
 /** The hint on a net-salary proposal for a row no salary run is paid near (MCP, Swedish like `why`). */

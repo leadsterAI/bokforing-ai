@@ -13396,6 +13396,7 @@
     "import_duplicate_result": "{count, plural, one {# rad hoppades över eftersom den redan finns.} other {# rader hoppades över eftersom de redan finns.}}",
     "import_linked_vouchers": "{count, plural, one {# transaktion parades ihop med ett verifikat som redan fanns i bokföringen.} other {# transaktioner parades ihop med verifikat som redan fanns i bokföringen.}}",
     "import_voucher_suggestions": "{count, plural, one {# transaktion liknar ett verifikat som redan finns. Bekräfta paret under Bankrader.} other {# transaktioner liknar verifikat som redan finns. Bekräfta paren under Bankrader.}}",
+    "import_salary_payouts": "{count, plural, one {# transaktion betalar ut lön som redan är bokförd. Koppla den till lönekörningen under Bankrader.} other {# transaktioner betalar ut lön som redan är bokförd. Koppla dem till lönekörningen under Bankrader.}}",
     "create_import_desc": "CSV- eller SIE-fil från banken",
     "create_synka": "Synka bank nu",
     "create_synka_desc": "Hämtar nya transaktioner från banken",

@@ -40,9 +40,12 @@ export default function BankFileResultStep({
   // A row a matcher explained (a match to confirm, or a payment booked by its
   // OCR number) skips the mapping rules, so the counts never overlap: what is
   // left to book by hand is what neither a rule, a match nor a verifikat took.
+  // Rows that pay out a salary run's net pay are matched to the run's
+  // verifikat, never booked by hand: they count apart (salary_payouts).
+  const salaryPayouts = result.salary_payouts ?? 0
   const toBook = Math.max(
     0,
-    result.imported - result.auto_categorized - result.auto_matched_invoices - linkedToVouchers - voucherSuggestions,
+    result.imported - result.auto_categorized - result.auto_matched_invoices - linkedToVouchers - voucherSuggestions - salaryPayouts,
   )
   const toConfirm = Math.max(0, result.auto_matched_invoices - bookedPayments)
   const rows = (count: number) => (count === 1 ? '1 transaktion' : `${count} transaktioner`)
@@ -113,7 +116,7 @@ export default function BankFileResultStep({
                 <p className="text-sm text-muted-foreground">
                   {toBook > 0
                     ? `${rows(toBook)} behöver bokföras manuellt.`
-                    : toConfirm > 0 || linkedToVouchers > 0 || voucherSuggestions > 0
+                    : toConfirm > 0 || linkedToVouchers > 0 || voucherSuggestions > 0 || salaryPayouts > 0
                       ? 'Inget att bokföra för hand.'
                       : 'Alla transaktioner bokfördes automatiskt.'}
                 </p>
@@ -123,6 +126,9 @@ export default function BankFileResultStep({
                 )}
                 {voucherSuggestions > 0 && (
                   <p className="text-sm text-muted-foreground">{t('import_voucher_suggestions', { count: voucherSuggestions })}</p>
+                )}
+                {salaryPayouts > 0 && (
+                  <p className="text-sm text-muted-foreground">{t('import_salary_payouts', { count: salaryPayouts })}</p>
                 )}
               </div>
             </div>

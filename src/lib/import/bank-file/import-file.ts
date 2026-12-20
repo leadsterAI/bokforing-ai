@@ -35,6 +35,7 @@ import type { OperationContext } from '@/lib/operations/types'
 import { runUnattendedReconciliationSweep, toSweepSummary } from '@/lib/reconciliation/unattended-sweep'
 import { linkArrivedRowsToVouchers, vouchersAwaitRows } from '@/lib/reconciliation/voucher-bank-link'
 import { announceSyncedTransactions } from '@/lib/transactions/announce-synced'
+import { countSalaryPayoutRows } from '@/lib/transactions/salary-run-payouts'
 import { ingestTransactions } from '@/lib/transactions/ingest'
 import { recordBankFileArrival } from './arrival'
 import { dominantCurrency } from './currency-summary'
@@ -664,6 +665,7 @@ export async function importBankFile(
       }, log)
       noteVoucherLinks(ingest, met.linkedTransactionIds, met.suggestedTransactionIds)
     }
+    if (ingest.imported > 0 && !input.rawInsertOnly) await noteSalaryPayouts(ctx, ingest)
 
     await announceEntered()
 
@@ -727,6 +729,26 @@ async function sweepOverlap(
   } catch (err) {
     log.warn('post-import SIE reconciliation sweep failed', err as Error)
     return null
+  }
+}
+
+/**
+ * The file's own rows, still open, that pay out a booked salary run's net
+ * pay (the whole run's, or one employee's when the run was paid person by
+ * person), counted on the result: the result otherwise named them among the
+ * rows to book by hand, and booked by hand they count the salary twice.
+ * Best-effort: a failed read leaves the count out, nothing else.
+ */
+async function noteSalaryPayouts(ctx: OperationContext, ingest: IngestResult): Promise<void> {
+  const { supabase, companyId, log } = ctx
+  try {
+    const count = await countSalaryPayoutRows(supabase, companyId, ingest.transaction_ids)
+    if (count > 0) ingest.salary_payouts = count
+  } catch (err) {
+    log.warn('bank file rows: the salary payout read failed; the result counts them as rows to book', {
+      companyId,
+      message: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 

@@ -50,6 +50,14 @@ vi.mock('@/lib/reconciliation/voucher-bank-link', () => ({
   linkArrivedRowsToVouchers: (...args: unknown[]) => linkArrivedMock(...args),
 }))
 
+// The rows that pay out a booked salary run, counted apart on the result
+// (lib/transactions/salary-run-payouts.ts countSalaryPayoutRows).
+const salaryPayoutsMock = vi.fn()
+vi.mock('@/lib/transactions/salary-run-payouts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/transactions/salary-run-payouts')>()),
+  countSalaryPayoutRows: (...args: unknown[]) => salaryPayoutsMock(...args),
+}))
+
 const sweepMock = vi.fn()
 vi.mock('@/lib/reconciliation/unattended-sweep', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/reconciliation/unattended-sweep')>()
@@ -106,6 +114,7 @@ function emptySweepResult(overrides: Record<string, unknown> = {}) {
 describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
@@ -242,6 +251,33 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
     expect(body.data).toMatchObject({ linked_to_vouchers: 1, voucher_suggestions: 1 })
   })
 
+  it('counts apart the rows that pay out a booked salary run, and leaves the count out when its read fails', async () => {
+    salaryPayoutsMock.mockResolvedValueOnce(2)
+    enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
+    enqueue({ data: { id: 'sie-1' } }) // sie_imports overlap: found
+    enqueue({ data: null }) // bank_file_imports status update
+    enqueue({ data: null }) // sie_sweep stamp update
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] }) // imported tx for event
+    let response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    let parsed = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+    expect(parsed.status).toBe(200)
+    expect(salaryPayoutsMock).toHaveBeenCalledWith(supabase, 'company-1', ['t-1', 't-2'])
+    expect(parsed.body.data.salary_payouts).toBe(2)
+
+    reset()
+    ingestMock.mockResolvedValueOnce(emptyIngestResult()) // a fresh result: the import writes its counts on it
+    salaryPayoutsMock.mockRejectedValueOnce(new Error('boom'))
+    enqueue({ data: { id: 'import-1' } })
+    enqueue({ data: { id: 'sie-1' } })
+    enqueue({ data: null })
+    enqueue({ data: null })
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] })
+    response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    parsed = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+    expect(parsed.status).toBe(200)
+    expect(parsed.body.data).not.toHaveProperty('salary_payouts')
+  })
+
   it('on SIE overlap, asks nothing more when the sweep met every row of the file', async () => {
     sweepMock.mockResolvedValue(emptySweepResult({ appliedTransactionIds: ['t-1'], suggestedTransactionIds: ['t-2'] }))
     enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
@@ -346,6 +382,7 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
 describe('POST /api/import/bank-file/execute (settlement account)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
@@ -675,6 +712,7 @@ const CASH_ACCOUNTS = [
 describe('POST /api/import/bank-file/execute (the file names its own account, crm#1204)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
@@ -837,6 +875,7 @@ describe('POST /api/import/bank-file/execute (a file in several currencies)', ()
 
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
@@ -1032,6 +1071,7 @@ describe('POST /api/import/bank-file/execute (a file in several currencies)', ()
 describe('POST /api/import/bank-file/execute (row fields)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })
@@ -1079,6 +1119,7 @@ describe('POST /api/import/bank-file/execute (arrival)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: COMPANY })
@@ -1154,6 +1195,7 @@ describe('POST /api/import/bank-file/execute (arrival)', () => {
 describe('POST /api/import/bank-file/execute (the active company switched in another tab)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    salaryPayoutsMock.mockResolvedValue(0)
     reset()
     requireAuthMock.mockResolvedValue({ user: { id: 'user-1' }, supabase })
     getCompanyRoleMock.mockResolvedValue({ ok: true, role: 'owner', companyId: 'company-1' })

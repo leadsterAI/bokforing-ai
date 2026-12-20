@@ -736,7 +736,7 @@ export function EmployeeAbsenceClient() {
               </Button>
               <button
                 type="button"
-                className="min-h-11 text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4"
+                className="min-h-11 rounded-md text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground/60 active:bg-secondary/60"
                 onClick={() => files.current?.click()}
               >
                 {t('action_receipt_file')}

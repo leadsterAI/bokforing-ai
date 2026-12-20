@@ -2,6 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Every plan emails; the month's free emails have their own tests (lib/usage).
 const freeEmailLimitRefusal = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null))
+// The restore of an unbooked draft asks the books on the service role first:
+// here they hold no verifikat for the invoice.
+vi.mock('@/lib/supabase/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/supabase/server')>()),
+  createServiceClient: () => noBooks.supabase,
+}))
+const noBooks = createRowsMockSupabase({ journal_entries: [] })
+
 vi.mock('@/lib/usage/free-email', async () => ({ ...(await import('@/tests/free-email-fake')), freeEmailLimitRefusal }))
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -13,7 +21,7 @@ import {
   RecurringInvoiceKeptError,
   RecurringRecordNotLandedError,
 } from '@/lib/invoices/recurring-schedule-service'
-import { createQueuedMockSupabase, makeCustomer, makeCompanySettings } from '@/tests/helpers'
+import { createRowsMockSupabase, createQueuedMockSupabase, makeCustomer, makeCompanySettings } from '@/tests/helpers'
 import { eventBus } from '@/lib/events'
 import { SMALL_BUSINESS_EXEMPTION_NOTICE_SV } from '@/lib/invoices/vat-rules'
 import { InvoiceNumberSeriesBehindError } from '@/lib/invoices/ensure-invoice-number'
@@ -780,7 +788,7 @@ describe('executeRecurringSchedule auto-send', () => {
 
   it('an email that fails after issuing leaves the invoice issued and booked, archives its PDF and says so', async () => {
     enqueueHappyPath()
-    mockSendEmail.mockResolvedValue({ success: false, error: 'SMTP down' })
+    mockSendEmail.mockResolvedValue({ success: false, error: 'SMTP down', outcomeUnknown: false })
 
     const result = await executeRecurringSchedule(client, makeSchedule(), today)
 
@@ -805,7 +813,7 @@ describe('executeRecurringSchedule auto-send', () => {
     enqueueUntilSendPath({ ...company, defer_invoice_booking: true })
     enqueue({ data: [{ id: 'inv-1' }], error: null }) // status flip draft -> sent
     enqueue({ data: [{ id: 'inv-1' }], error: null }) // restore draft (nothing booked)
-    mockSendEmail.mockResolvedValue({ success: false, error: 'SMTP down' })
+    mockSendEmail.mockResolvedValue({ success: false, error: 'SMTP down', outcomeUnknown: false })
 
     const result = await executeRecurringSchedule(client, makeSchedule(), today)
 
@@ -813,6 +821,29 @@ describe('executeRecurringSchedule auto-send', () => {
     expect(result.warning).toBe('Auto-utskick misslyckades: fakturan finns som utkast och kan skickas manuellt.')
     expect(findCalls('invoices', 'update')).toEqual([[{ status: 'sent' }], [{ status: 'draft' }]])
     expect(mockUploadDocument).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['booked', company, 'Faktura F-1 är utfärdad och bokförd.'],
+    ['not booked (deferred booking)', { ...company, defer_invoice_booking: true }, 'Faktura F-1 är utfärdad.'],
+  ])('no clear answer from the provider leaves the invoice issued, so nothing sends it again, and asks to check: %s', async (_, settings, opening) => {
+    const booked = settings === company
+    if (booked) {
+      enqueueHappyPath()
+    } else {
+      enqueueUntilSendPath(settings)
+      enqueue({ data: [{ id: 'inv-1' }], error: null }) // status flip draft -> sent
+    }
+    mockSendEmail.mockResolvedValue({ success: false, error: 'timeout', outcomeUnknown: true })
+
+    const result = await executeRecurringSchedule(client, makeSchedule(), today)
+
+    expect(result.autoSent).toBe(false)
+    expect(result.warning).toContain(opening)
+    expect(result.warning).toContain('kan ha kommit fram')
+    expect(result.warning).toContain('Fråga kunden innan du skickar igen')
+    expect(mockSendEmail).toHaveBeenCalledTimes(1)
+    expect(findCalls('invoices', 'update')).not.toContainEqual([{ status: 'draft' }])
   })
 
   it('deferred booking (#967) sends without a verifikat, like every other issue path', async () => {

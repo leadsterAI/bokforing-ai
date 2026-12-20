@@ -60,6 +60,7 @@ import type { InvoiceWithRelations } from '@/components/invoices/types'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { loadBasCatalog, type CatalogAccount } from '@/lib/bookkeeping/bas-catalog-client'
 import { confirmFailure, createBeforeSend, numberBeforeCreate } from '@/lib/invoices/create-before-send'
+import { isUnconfirmedSend } from '@/lib/invoices/unconfirmed-send'
 import { preIssueRefusalText, savedDraftPreIssueRefusal } from '@/lib/invoices/editor/pre-issue-refusal'
 import { readNextNumberPreview, type NextNumberPreview } from '@/lib/invoices/next-number-preview'
 import {
@@ -118,7 +119,11 @@ interface SendInvoiceDialogProps {
 }
 
 /** Refusals of a send that leave the invoice issued: it is no longer a draft to send. */
-const ISSUED_ALL_THE_SAME = new Set(['INVOICE_MARK_SENT_BOOKING_UNREAD', 'INVOICE_SEND_ISSUED_NOT_DELIVERED'])
+const ISSUED_ALL_THE_SAME = new Set([
+  'INVOICE_MARK_SENT_BOOKING_UNREAD',
+  'INVOICE_SEND_ISSUED_NOT_DELIVERED',
+  'INVOICE_SEND_UNCONFIRMED',
+])
 
 /** The footer's left when the primary cannot go or did not: what, why, and the way to fix it where there is one. */
 interface FooterLine {
@@ -247,6 +252,8 @@ export default function SendInvoiceDialog({
   const [createdNumber, setCreatedNumber] = useState<string | null>(null)
   const [createFailed, setCreateFailed] = useState(false)
   const [issuedAnyway, setIssuedAnyway] = useState(false)
+  // The mail provider gave no clear answer: the customer may have it already.
+  const [sendUnclear, setSendUnclear] = useState(false)
   // One confirm at a time: a second press while one runs does nothing.
   const confirmingRef = useRef(false)
   // The proposed rows read as a table; "Ändra konteringen" turns them into
@@ -356,6 +363,7 @@ export default function SendInvoiceDialog({
       setCreatedNumber(null)
       setCreateFailed(false)
       setIssuedAnyway(false)
+      setSendUnclear(false)
       return
     }
 
@@ -627,6 +635,7 @@ export default function SendInvoiceDialog({
     setSubmitError(null)
     setCreateFailed(false)
     setIssuedAnyway(false)
+    setSendUnclear(false)
 
     // createsInvoice: the create first, then the send below on the number it
     // got. A press after a create whose send failed goes straight to the
@@ -721,6 +730,7 @@ export default function SendInvoiceDialog({
         // Issued all the same: read again, and never called sendable from here.
         if (ISSUED_ALL_THE_SAME.has(refusal?.error?.code ?? '')) {
           setIssuedAnyway(true)
+          setSendUnclear(isUnconfirmedSend(refusal))
           if (!numbered) onInvoiceChanged?.()
         }
         throw new Error(await getResponseErrorMessage(response, 'invoice', locale))
@@ -924,7 +934,9 @@ export default function SendInvoiceDialog({
       ? { title: tDetail('finalize_failed_title'), message: submitError }
       : failure === 'saved_not_sent'
         ? { title: tShell('toast_saved_not_sent_title'), message: tShell('toast_saved_not_sent', { error: submitError }) }
-        : { title: t(isCreditNote ? 'credit_send_failed_title' : isQuote ? 'send_quote_failed_title' : 'send_failed_title'), message: submitError }
+        : sendUnclear
+          ? { title: t('send_unclear_title'), message: submitError }
+          : { title: t(isCreditNote ? 'credit_send_failed_title' : isQuote ? 'send_quote_failed_title' : 'send_failed_title'), message: submitError }
     : mode === 'email' && recipientError
       ? { title: null, message: recipientError }
       : createRefusalFooter
@@ -1382,6 +1394,7 @@ export default function SendInvoiceDialog({
             loading={isSubmitting}
             disabled={
               !isInitialized ||
+              sendUnclear ||
               (editable && (!isBalanced || hasOrphanAmounts)) ||
               (mode === 'email' && (isSandbox || !canEmail || !!recipientError || attachmentsBusy)) ||
               payeeGap ||

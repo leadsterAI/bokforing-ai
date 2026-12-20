@@ -380,7 +380,9 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
 
   const byraArea = visibleAreas.find((area) => area.id === 'byra')
   const mobileNavItems: { href: string; label: string; icon: Icon; active: boolean }[] = cockpitMode
-    ? (byraArea ? areaItems(byraArea) : []).map((item) => ({
+    ? // As many tabs as the company bar has: the cockpit's first rows; the rest (Automationer,
+      // Nyckeltal) are under "Mer", which lists them all. Five labels beside Mer ran into each other at 390.
+      (byraArea ? areaItems(byraArea) : []).slice(0, PHONE_BAR_AREAS.length).map((item) => ({
         href: item.href,
         label: tNav(item.labelKey as never),
         icon: item.icon,

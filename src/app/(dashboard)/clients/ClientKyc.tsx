@@ -28,6 +28,7 @@ import {
 } from '@/lib/clients/kyc-fields'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { useFormat } from '@/lib/hooks/use-format'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { formatDate } from '@/lib/utils'
 import { BooksRow, ChoiceTrack, CompanyRow, KycRow, OwnersRow, RowAction } from './ClientKycRows'
 
@@ -455,6 +456,10 @@ interface KycAssessmentProps {
 /** A new assessment: what is known about the client, each row changeable, and the risk for the byrå to choose. */
 function KycAssessment({ view, form, onChange, reason, registerRead, onReadRegister, disabled }: KycAssessmentProps) {
   const t = useTranslations('clients')
+  const tLaunch = useTranslations('launch')
+  // The register read goes through the company lookup (TIC): where that is not
+  // here, Hämta could only fail, so the row says so and how to check by hand.
+  const lookupHere = useLaunchAvailability()?.companyLookup !== false
   const answer = view.client_answer
   const set = <K extends keyof KycForm>(key: K, value: KycForm[K]) => onChange((f) => ({ ...f, [key]: value }))
   // A row opens its fields when nothing is known yet, or when the byrå asks to change it.
@@ -492,6 +497,7 @@ function KycAssessment({ view, form, onChange, reason, registerRead, onReadRegis
             own={view.beneficial_owners}
             unknown={t(registerRead === 'reading' ? 'kyc_register_reading' : 'kyc_owners_unread')}
             action={
+              lookupHere &&
               view.register_check_due &&
               (registerRead === 'idle' || registerRead === 'reading' || registerRead === 'failed') && (
                 <Button variant="outline" loading={registerRead === 'reading'} disabled={disabled} onClick={onReadRegister}>
@@ -500,7 +506,11 @@ function KycAssessment({ view, form, onChange, reason, registerRead, onReadRegis
               )
             }
           >
-            <RegisterReadNote read={registerRead} />
+            {lookupHere ? (
+              <RegisterReadNote read={registerRead} />
+            ) : (
+              !view.register_check && <p className="text-[12px] leading-4 text-muted-foreground">{tLaunch('kyc_owners')}</p>
+            )}
           </OwnersRow>
         )}
         <KycRow

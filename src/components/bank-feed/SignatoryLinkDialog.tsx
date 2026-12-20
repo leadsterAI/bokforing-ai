@@ -10,6 +10,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { OPEN_PAYMENTS_SESSION_BASE, OpenPaymentsClientError } from './open-payments-client'
+import { displayEmail } from '@/lib/email/display'
 
 export interface SignatoryLinkOptions {
   /** The bank the link is for, when the row names one. */
@@ -121,7 +122,7 @@ function SignatoryLinkDialogInner({ options, onClose }: { options: SignatoryLink
 
         {issued ? (
           <div className="space-y-4">
-            <p className="text-[13px] leading-relaxed">{issued.email_sent ? t('sent_to', { email: trimmedEmail }) : t('created')}</p>
+            <p className="text-[13px] leading-relaxed">{issued.email_sent ? t('sent_to', { email: displayEmail(trimmedEmail) }) : t('created')}</p>
             <div className="flex items-center gap-2">
               <Input readOnly value={issued.url} aria-label={t('link_label')} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
               <Button variant="outline" onClick={copy}>

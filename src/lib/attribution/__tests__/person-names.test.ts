@@ -17,6 +17,13 @@ describe('resolvePersonNames', () => {
     expect(findCalls('profiles', 'in')).toEqual([['id', ['u1', 'u2', 'u3']]])
   })
 
+  it('writes an address with an IDN domain in Unicode, as a person reads it', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({ data: [{ id: 'u1', email: 'test-56@xn--bokfring-q4a.ai', full_name: null }] })
+    const names = await resolvePersonNames(supabase as never, ['u1'])
+    expect(names.get('u1')).toBe('test-56@bokföring.ai')
+  })
+
   it('reads nothing without an id', async () => {
     const { supabase, findCalls } = createQueuedMockSupabase()
     expect((await resolvePersonNames(supabase as never, [null, undefined])).size).toBe(0)

@@ -25,6 +25,7 @@ import {
 } from '@/lib/company/open-link'
 import { createClient } from '@/lib/supabase/server'
 import { OpenCompanySwitch, SignInWithAnotherAccount } from './open-company-client'
+import { displayEmail } from '@/lib/email/display'
 
 // The address names a company: never indexed, never cached.
 export async function generateMetadata(): Promise<Metadata> {
@@ -112,7 +113,7 @@ export default async function OpenCompanyPage({
       <StandalonePage>
         <StandaloneHeading
           title={t('no_access_title')}
-          sub={user.email ? t('no_access_body', { email: user.email }) : t('no_access_body_no_email')}
+          sub={user.email ? t('no_access_body', { email: displayEmail(user.email) }) : t('no_access_body_no_email')}
         />
         <StandaloneStack>
           <SignInWithAnotherAccount

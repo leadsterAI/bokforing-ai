@@ -69,6 +69,7 @@ import {
   parseInvoiceRecipientText,
   resolveInvoiceEmailRecipients,
 } from '@/lib/invoices/email-recipients'
+import { displayEmail } from '@/lib/email/display'
 
 /** GET /api/invoices/[id]/preview-email: what the send mails, and what editing starts from. */
 interface SavedEmailText {
@@ -748,7 +749,7 @@ export default function SendInvoiceDialog({
           description: data.partial
             ? t('partial_success', { message: successMessage })
             : isCreditNote
-              ? t('credit_send_success', { email: invoice.customer?.email ?? '' })
+              ? t('credit_send_success', { email: displayEmail(invoice.customer?.email ?? '') })
               : successMessage,
         })
       } else {
@@ -867,7 +868,7 @@ export default function SendInvoiceDialog({
   // where the document goes is the footer's job.
   const explainText = isQuote
     ? mode === 'email'
-      ? t('explain_quote_email', { email: customerEmail })
+      ? t('explain_quote_email', { email: displayEmail(customerEmail) })
       : t('explain_quote_manual')
     : !shouldBookOnIssue && isRealInvoice
       ? t(isCreditNote ? 'explain_credit_cash' : deferBooking ? 'explain_deferred' : 'explain_cash')

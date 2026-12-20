@@ -13,6 +13,7 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import { formatCurrency } from '@/lib/utils'
 import { PaymentsClientError } from './payments-client'
 import { cancelSigningLink, issueSigningLink, type IssuedSigningLink, type OpenSigningLink } from './signing-links-client'
+import { displayEmail } from '@/lib/email/display'
 
 /** What the dialog needs per order: the rest stays on the server. */
 export interface SigningLinkOrderSummary {
@@ -104,7 +105,7 @@ export function RequestSigningLinkPanel({ orders, onClose, onIssued, withHeader 
     return (
       <div className="space-y-4">
         {header}
-        <p className="text-[13px] leading-relaxed">{sentTo ? t('sent_to', { email: sentTo }) : t('created')}</p>
+        <p className="text-[13px] leading-relaxed">{sentTo ? t('sent_to', { email: displayEmail(sentTo) }) : t('created')}</p>
         <div className="flex items-center gap-2">
           <Input readOnly value={issued.url} aria-label={t('link_label')} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
           <Button variant="outline" onClick={() => copyUrl(issued.url)}>
@@ -236,7 +237,7 @@ export function SigningLinkRowNote({ link, canCancel, onCancelled }: { link: Ope
 
   return (
     <span className="ml-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
-      <span data-ph-mask="">{link.recipient_email ? t('waiting_for', { email: link.recipient_email }) : t('waiting_for_link')}</span>
+      <span data-ph-mask="">{link.recipient_email ? t('waiting_for', { email: displayEmail(link.recipient_email) }) : t('waiting_for_link')}</span>
       {canCancel && (
         <button type="button" className={QUIET_LINK_CLASS} onClick={cancel} disabled={busy}>
           {t('cancel_link')}

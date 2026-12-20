@@ -17,6 +17,7 @@ import { hasFormerKycClients, loadLatestAnswerByCompany, loadLatestKycByCompany 
 import { CLIENTS_KYC_PARAM } from '@/lib/clients/kyc-fields'
 import { loadClientConnectCells } from '@/lib/clients/connect-link/overview'
 import { listTakeInCandidates, takeInNotice } from '@/lib/clients/take-in'
+import { bankIdHere } from '@/lib/launch/bankid-here'
 import { getStripe } from '@/lib/stripe/client'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createLogger } from '@/lib/logger'
@@ -107,15 +108,20 @@ export default async function ClientsPage({
 
   // The Kopplat column: per client, the bank, Skatteverket and Kivra, and
   // the latest client connect link. Best-effort like the columns above: a
-  // failed read, or the table not there yet, leaves the column out.
-  const connectRead = loadClientConnectCells(
-    supabase,
-    createServiceClient(),
-    overview.clients.map((c) => c.companyId),
-  ).catch((error: unknown) => {
-    log.warn('client connections read failed: the column is left out', { error: error instanceof Error ? error.message : String(error) })
-    return null
-  })
+  // failed read, or the table not there yet, leaves the column out. The link
+  // starts with the client's BankID: where that does not run here
+  // (lib/launch/bankid-here.ts) the column and its link are left out, and
+  // Kundkännedom opens on the byrå's own assessment.
+  const connectRead = bankIdHere()
+    ? loadClientConnectCells(
+        supabase,
+        createServiceClient(),
+        overview.clients.map((c) => c.companyId),
+      ).catch((error: unknown) => {
+        log.warn('client connections read failed: the column is left out', { error: error instanceof Error ? error.message : String(error) })
+        return null
+      })
+    : Promise.resolve(null)
 
   // Whether the team has a record of a former client (left the team or
   // deleted), for the link to Tidigare klienter: one row at most, on the

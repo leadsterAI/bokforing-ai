@@ -337,7 +337,7 @@ export function CompanyMembersSection() {
       toast({
         title: sent ? t('members_invite_resent_title') : t('members_invite_renewed_title'),
         description: sent
-          ? t('members_invite_sent_description', { email: invite.email })
+          ? t('members_invite_sent_description', { email: displayEmail(invite.email) })
           : t('members_invite_mail_not_sent'),
       })
       fetchMembers()
@@ -404,7 +404,7 @@ export function CompanyMembersSection() {
         })
         return
       }
-      toast({ title: t('members_owner_transfer_done', { email: member.email }) })
+      toast({ title: t('members_owner_transfer_done', { email: displayEmail(member.email) }) })
       router.refresh()
     } catch {
       toast({ title: t('members_owner_transfer_failed'), variant: 'destructive' })

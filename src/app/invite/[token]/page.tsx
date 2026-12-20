@@ -16,6 +16,7 @@ import { INVITE_TOKEN_HEADER } from '@/lib/auth/invite-token-header'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { inviteGoneReason, type InviteGoneReason } from '@/lib/auth/invite-gone'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { displayEmail, sameEmail } from '@/lib/email/display'
 
 const branding = getBranding()
 
@@ -171,7 +172,8 @@ export default function InvitePage() {
   const isLoggedInAsInvitee =
     !!currentUserEmail &&
     !!invite &&
-    currentUserEmail.toLowerCase() === invite.email.toLowerCase()
+    // Either side may hold an IDN domain in Unicode or as xn--: sameEmail compares the stored form.
+    sameEmail(currentUserEmail, invite.email)
 
   // True when someone is signed in but with a different email than the
   // invite is for. They need to sign out first.
@@ -386,7 +388,7 @@ export default function InvitePage() {
                 <p>{t('invited_to_company')}</p>
                 <p>
                   {t.rich('logged_in_as', {
-                    email: currentUserEmail ?? '',
+                    email: displayEmail(currentUserEmail ?? ''),
                     strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
                   })}
                 </p>
@@ -405,8 +407,8 @@ export default function InvitePage() {
               <>
                 <p>
                   {t.rich('wrong_account', {
-                    invitedEmail: invite.email,
-                    currentEmail: currentUserEmail ?? '',
+                    invitedEmail: displayEmail(invite.email),
+                    currentEmail: displayEmail(currentUserEmail ?? ''),
                     strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
                   })}
                 </p>
@@ -427,7 +429,7 @@ export default function InvitePage() {
                 <p>{t('invited_to_company')}</p>
                 <p>
                   {t.rich('existing_account', {
-                    email: invite.email,
+                    email: displayEmail(invite.email),
                     appName: branding.appName.toLowerCase(),
                     strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
                   })}

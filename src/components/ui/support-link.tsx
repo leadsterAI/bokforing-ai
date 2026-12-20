@@ -68,6 +68,7 @@ import { mergeIntoDraft } from '@/lib/support/assistant-handoff'
 import { openSupportDock } from '@/lib/support/dock'
 import { stockholmYearMonth } from '@/lib/dates/iso'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { displayEmail } from '@/lib/email/display'
 
 // The AI assistant's panel is fetched when the dialog first shows it: this
 // dialog is part of every page's shell (the user menu), and a page should not
@@ -841,7 +842,7 @@ export function SupportLink({
             </div>
             <p className="text-sm font-medium">{t('sent_by_email')}</p>
             <p className="text-center text-sm text-muted-foreground break-words">
-              {sentTo ? t('reply_to_address', { email: sentTo }) : t('reply_to_own_address')}
+              {sentTo ? t('reply_to_address', { email: displayEmail(sentTo) }) : t('reply_to_own_address')}
             </p>
           </div>
         )}

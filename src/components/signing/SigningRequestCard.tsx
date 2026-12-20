@@ -67,7 +67,7 @@ export function SigningRequestCard({ request, available, onChanged, showHeading 
     try {
       const reminded = await remindSigner(request.signing_request_id, signer.signer_id, options)
       if (reminded.email_sent) {
-        toast({ title: options.revokeEarlier ? t('replaced_link', { email: signer.email ?? '' }) : t('reminded', { email: signer.email ?? '' }) })
+        toast({ title: options.revokeEarlier ? t('replaced_link', { email: displayEmail(signer.email ?? '') }) : t('reminded', { email: displayEmail(signer.email ?? '') }) })
       } else if (reminded.url) {
         setFreshLinks((prev) => ({ ...prev, [signer.signer_id]: reminded.url! }))
         if (signer.email) toast({ title: t('remind_mail_failed'), variant: 'destructive' })
@@ -85,7 +85,7 @@ export function SigningRequestCard({ request, available, onChanged, showHeading 
     const ok = await confirm(
       {
         title: t('replace_link_confirm_title', { name: signer.name }),
-        description: t('replace_link_confirm_body', { name: signer.name, email: signer.email ?? '' }),
+        description: t('replace_link_confirm_body', { name: signer.name, email: displayEmail(signer.email ?? '') }),
         confirmLabel: t('replace_link_confirm'),
         cancelLabel: t('cancel_keep'),
       },

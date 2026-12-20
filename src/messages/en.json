@@ -28017,6 +28017,7 @@
     "migration_action": "Upload SIE file",
     "company_lookup": "Lookup at Bolagsverket isn't available here yet. Until then, fill in the details yourself.",
     "company_lookup_group": "Ownership from public registers isn't available here yet. Until then, add the ownership yourself.",
+    "kyc_owners": "The lookup at Bolagsverket isn't available here yet. Until then, check the owners yourself, for example in the register of beneficial owners.",
     "peppol": "E-invoicing via Peppol isn't available here yet. Until then, send the invoice as a PDF.",
     "peppol_in": "Peppol e-invoicing isn't available here yet. Until then, receive supplier invoices as PDFs and upload them under Documents\u00a0›\u00a0Inbox.",
     "collections": "Reminders and debt collection through our partner aren't available here yet.",

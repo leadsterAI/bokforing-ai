@@ -17,6 +17,7 @@ import { CopyLink } from './CopyLink'
 import { UsageLimitDialog } from '@/components/settings/UsageLimitDialog'
 import { createSigningRequest, fetchCompanyMemberOptions, signingErrorBody, signingErrorCode, type CompanyMemberOption } from './signing-client'
 import { personalNumberValid, SIGNER_EMAIL_RE as EMAIL_RE } from './signer-fields'
+import { displayEmail } from '@/lib/email/display'
 
 interface SignerRow {
   key: number
@@ -183,7 +184,7 @@ export function RequestSignatureDialog({ documentId, fileName, onOpenChange, onC
                   <p className="m-0" data-ph-mask="">
                     <span>{s.name}</span>
                     <span className="text-muted-foreground">
-                      {` ${s.email_sent ? t('created_mailed', { email: s.email ?? '' }) : s.email ? t('created_mail_failed') : t('created_no_email')}`}
+                      {` ${s.email_sent ? t('created_mailed', { email: displayEmail(s.email ?? '') }) : s.email ? t('created_mail_failed') : t('created_no_email')}`}
                     </span>
                   </p>
                   {s.url ? <CopyLink url={s.url} label={t('link_label', { name: s.name })} /> : null}
@@ -284,7 +285,7 @@ export function RequestSignatureDialog({ documentId, fileName, onOpenChange, onC
                       <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('signer_add_members_label')}</DropdownMenuLabel>
                       {pickable.map((m) => (
                         <DropdownMenuItem key={m.user_id} onSelect={() => addRow({ userId: m.user_id, email: m.email })}>
-                          <span data-ph-mask="">{m.is_current_user ? t('member_you', { email: m.email }) : m.email}</span>
+                          <span data-ph-mask="">{m.is_current_user ? t('member_you', { email: displayEmail(m.email) }) : displayEmail(m.email)}</span>
                         </DropdownMenuItem>
                       ))}
                       <DropdownMenuSeparator />

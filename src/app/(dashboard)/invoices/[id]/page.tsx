@@ -1521,7 +1521,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
       toast({
         title: t(body?.data?.pdf_source === 'rendered' ? 'resend_fresh_sent_title' : 'resend_sent_title'),
-        description: t('resend_sent_description', { email: invoice.customer?.email ?? '' }),
+        description: t('resend_sent_description', { email: displayEmail(invoice.customer?.email ?? '') }),
       })
       await retryLoadDeliveries()
     } catch (error) {

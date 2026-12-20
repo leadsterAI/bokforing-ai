@@ -448,7 +448,7 @@ export function TeamPanel() {
               >
                 <SelectTrigger
                   className={cn(ROLE_TRIGGER_CLASS, 'text-xs')}
-                  aria-label={t('role_change_aria', { email: member.email })}
+                  aria-label={t('role_change_aria', { email: displayEmail(member.email) })}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -468,7 +468,7 @@ export function TeamPanel() {
                 variant="ghost"
                 size="icon"
                 className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t('remove_aria', { email: member.email })}
+                aria-label={t('remove_aria', { email: displayEmail(member.email) })}
                 onClick={() => setRemoveTarget(member)}
               >
                 <TrashIcon className="h-3.5 w-3.5" />
@@ -512,7 +512,7 @@ export function TeamPanel() {
                 variant="ghost"
                 size="icon"
                 className="shrink-0 text-muted-foreground hover:text-foreground"
-                aria-label={t('resend_aria', { email: inv.email })}
+                aria-label={t('resend_aria', { email: displayEmail(inv.email) })}
                 onClick={() => void handleResendInvite(inv)}
                 disabled={revokingId === inv.id}
                 loading={resendingId === inv.id}
@@ -523,7 +523,7 @@ export function TeamPanel() {
                 variant="ghost"
                 size="icon"
                 className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t('revoke_aria', { email: inv.email })}
+                aria-label={t('revoke_aria', { email: displayEmail(inv.email) })}
                 onClick={() => void handleRevokeInvite(inv)}
                 disabled={resendingId === inv.id}
                 loading={revokingId === inv.id}
@@ -542,7 +542,7 @@ export function TeamPanel() {
         <div className="px-1 pt-3" role="status" aria-live="polite">
           {shareInvite.sent ? (
             <p className="text-xs leading-5 text-muted-foreground">
-              {t('invite_link_sent', { email: shareInvite.email })}{' '}
+              {t('invite_link_sent', { email: displayEmail(shareInvite.email) })}{' '}
               <button
                 type="button"
                 onClick={() => void handleCopyInviteLink(shareInvite.url)}
@@ -558,7 +558,7 @@ export function TeamPanel() {
                 onClick: () => void handleCopyInviteLink(shareInvite.url),
               }}
             >
-              {t('invite_link_not_sent', { email: shareInvite.email })}
+              {t('invite_link_not_sent', { email: displayEmail(shareInvite.email) })}
             </AttnLine>
           )}
         </div>
@@ -649,7 +649,7 @@ export function TeamPanel() {
           }}
           description={
             accessTarget?.kind === 'member'
-              ? t('access_dialog_description', { email: accessTarget.member.email })
+              ? t('access_dialog_description', { email: displayEmail(accessTarget.member.email) })
               : t('access_dialog_description_invite')
           }
           companies={companies}

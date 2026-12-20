@@ -314,7 +314,7 @@ export function ArsredovisningBankIdSigning({ fiscalPeriodId, versionId, slots, 
                       s.signer_id === created.mineSignerId
                         ? t('created_mine')
                         : s.email_sent
-                          ? t('created_mailed', { email: s.email ?? '' })
+                          ? t('created_mailed', { email: displayEmail(s.email ?? '') })
                           : s.email
                             ? t('created_mail_failed')
                             : t('created_link')

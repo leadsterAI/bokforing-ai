@@ -295,7 +295,10 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
         />
       </div>
 
-      <div className="-mx-2 overflow-x-auto">
+      {/* Narrower than the whole row (68rem), the company's org number and a deadline's date
+          go to a second line; narrower than 48rem, Senast bokfört folds under the company and
+          the settings link goes. So the list fits its box instead of scrolling inside it. */}
+      <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
@@ -306,12 +309,12 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
               {showAttest && <th className={TH_CLASS}>{t('col_attest_waiting')}</th>}
               {showAttest && <th className={TH_CLASS}>{t('col_attest_ready')}</th>}
               <th className={TH_CLASS}>{t('col_next_deadline')}</th>
-              <th className={TH_CLASS}>{t('col_last_booked')}</th>
+              <th className={cn(TH_CLASS, '@max-[48rem]:hidden')}>{t('col_last_booked')}</th>
               {showConnect && <th className={TH_CLASS}>{t('col_connect')}</th>}
               {showKyc && <th className={TH_CLASS}>{t('col_kyc')}</th>}
               {showAccess && <th className={TH_CLASS}>{t('col_access')}</th>}
               {showBankSwitch && <th className={TH_CLASS}>{t('col_bank_switch')}</th>}
-              <th className={TH_CLASS}>
+              <th className={cn(TH_CLASS, '@max-[48rem]:hidden')}>
                 <span className="sr-only">{t('col_actions')}</span>
               </th>
             </tr>
@@ -360,14 +363,18 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       void handleEnter(row.companyId)
                     }}
                     disabled={pendingId !== null}
-                    className="flex items-center gap-2 whitespace-nowrap text-left"
+                    className="flex items-center gap-2 whitespace-nowrap text-left @max-[68rem]:flex-col @max-[68rem]:items-start @max-[68rem]:gap-0.5 @max-[68rem]:whitespace-normal"
                   >
-                    <span className="font-medium text-foreground">{row.name}</span>
+                    <span className="font-medium text-foreground text-pretty">{keepShortTail(row.name)}</span>
                     {row.orgNumber && (
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                         {formatOrgNumberDisplay(row.orgNumber)}
                       </span>
                     )}
+                    {/* Below 48rem the Senast bokfört column folds in here, as the company's last line. */}
+                    <span className="hidden text-xs text-muted-foreground @max-[48rem]:block">
+                      {t('col_last_booked')}: {row.lastBookedDate ? formatDate(row.lastBookedDate) : t('never_booked')}
+                    </span>
                     {pendingId === row.companyId && (
                       <SpinnerIcon className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                     )}
@@ -411,7 +418,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                 )}
                 <td className={TD_CLASS}>
                   {row.nextDeadline ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 @max-[68rem]:flex-wrap @max-[68rem]:gap-y-0.5">
                       {/* Chips mark exceptions: only overdue/action_needed
                           deviate; an ordinary upcoming deadline is muted text. */}
                       {row.nextDeadline.urgency === 'overdue' && (
@@ -422,11 +429,11 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       )}
                       <span
                         className={cn(
-                          'truncate',
+                          'whitespace-nowrap text-pretty @max-[68rem]:whitespace-normal',
                           row.nextDeadline.urgency === 'upcoming' && 'text-muted-foreground',
                         )}
                       >
-                        {row.nextDeadline.title}
+                        {keepShortTail(row.nextDeadline.title)}
                       </span>
                       <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDate(row.nextDeadline.dueDate)}
@@ -436,7 +443,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     <span className="text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className={cn(TD_CLASS, 'date-figures')}>
+                <td className={cn(TD_CLASS, 'date-figures @max-[48rem]:hidden')}>
                   {row.lastBookedDate ? (
                     <span className="text-muted-foreground">
                       {formatDate(row.lastBookedDate)}
@@ -500,7 +507,8 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     />
                   </td>
                 )}
-                <td className={cn(TD_CLASS, 'text-right')}>
+                {/* Below 48rem the hover link folds away: the company's settings are one press inside it. */}
+                <td className={cn(TD_CLASS, 'text-right @max-[48rem]:hidden')}>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -583,6 +591,14 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
       />
     </div>
   )
+}
+
+/**
+ * A short last word stays with the one before it ("Q4 2026", "Sextiosex AB"): where the list is
+ * narrow and a name or a deadline wraps, it never stands alone on the last line.
+ */
+function keepShortTail(text: string): string {
+  return text.replace(/ (\S{1,4})$/, '\u00a0$1')
 }
 
 interface AttestQueueCellProps {

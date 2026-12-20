@@ -9,6 +9,7 @@ import { SettingsGroup, SettingsInput, SettingsRow, SettingsRowEnd, SettingsRowN
 import { isEmail } from '@/lib/collections/activation-form'
 import type { CollectionConnectionView } from '@/lib/collections/connection'
 import { collectionsAction, useCollectionsWords, type CollectionsSettingsData } from './collections-client'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * Where the company's connection stands, in the words of build spec 1.7,
@@ -152,7 +153,7 @@ export function ConnectionStatusPanel({ data, connection, onChanged }: Props) {
             <Button variant="outline" disabled={!isEmail(signerEmail.trim())} loading={busy === 'link'} onClick={sendLink}>
               {t('sign_send_link')}
             </Button>
-            {sentTo ? <SettingsRowNote className="basis-full">{t('sign_link_sent', { email: sentTo })}</SettingsRowNote> : null}
+            {sentTo ? <SettingsRowNote className="basis-full">{t('sign_link_sent', { email: displayEmail(sentTo) })}</SettingsRowNote> : null}
           </SettingsRow>
         </SettingsGroup>
       ) : null}

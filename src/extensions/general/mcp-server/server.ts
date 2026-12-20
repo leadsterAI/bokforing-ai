@@ -212,6 +212,7 @@ import {
   type RefundCreditNoteRow,
 } from '@/lib/invoices/refund-credit-note'
 import { invoicePayableRefusal } from '@/lib/invoices/invoice-payable'
+import { unlinkedPaymentRefusal } from '@/lib/invoices/unlinked-payment'
 import { resolveInvoicePaymentAccount, resolveInvoiceSettlementAccount } from '@/lib/invoices/invoice-payee'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
 import { paidAtIssueAccountRefusal } from '@/lib/invoices/paid-at-issue-accounts'
@@ -733,6 +734,7 @@ import { normalizeSalesOrderLines } from '@/lib/sales-orders/lines'
 import { hasOpenInvoices } from '@/lib/sales-orders/write'
 import { pickLines } from '@/lib/sales-orders/create-invoice-from-order'
 import type { ServiceFailure } from '@/lib/sales-orders/result'
+import { requireSalesOrderVat } from '@/lib/sales-orders/vat-statement'
 import {
   findMatchingVouchersForInvoice,
   validateVoucherForInvoiceLink,
@@ -13125,6 +13127,8 @@ export const tools: McpTool[] = [
       if (!order.customer_id) {
         throw codedRefusal('SALES_ORDER_CUSTOMER_MISSING', `Cannot invoice sales order ${label}: SALES_ORDER_CUSTOMER_MISSING. Set a customer first.`)
       }
+      const vat = requireSalesOrderVat(order, { id: order.customer_id })
+      if (!vat.ok) throwSalesOrderFailure(vat, `Cannot invoice sales order ${label}`)
 
       // The same picker the service runs at commit, against the CURRENT
       // invoiced quantities: nothing left to bill, or a pick above
@@ -13728,6 +13732,21 @@ export const tools: McpTool[] = [
         saleFirstReceivableSek: salePlan.required ? salePlan.receivableSek : undefined,
         settlementAccount: namedAccount,
       })
+
+      // A payment already posted and not linked: the approval would refuse it.
+      const standing = await unlinkedPaymentRefusal(
+        supabase,
+        companyId,
+        invoice as Invoice,
+        paymentPreview.source_type === 'invoice_cash_payment',
+      )
+      if (standing) {
+        throw codedRefusal(
+          standing.code,
+          `gnubok_mark_invoice_as_paid: ${standing.code}. ${getErrorEntry(standing.code)?.message_en} Voucher: ${standing.details.voucher}.`,
+          { description: 'Read the voucher; link it to the invoice, or reverse it with gnubok_reverse_journal_entry. Do not book the payment again.', tool: 'gnubok_reverse_journal_entry' },
+        )
+      }
 
       return stage({
         supabase,
@@ -25136,7 +25155,7 @@ export const tools: McpTool[] = [
       properties: {
         first_name: { type: 'string' },
         last_name: { type: 'string' },
-        personnummer: { type: 'string', description: 'YYYYMMDDNNNN, encrypted at staging' },
+        personnummer: { type: 'string', description: 'YYYYMMDDNNNN' },
         employee_number: { type: 'string' },
         employment_type: { type: 'string', enum: ['employee', 'company_owner', 'board_member'] },
         personnel_category: { type: 'string', enum: ['arbetare', 'tjansteman'], description: 'arbetare 70xx, tjansteman 72xx (default)' },
@@ -25151,7 +25170,7 @@ export const tools: McpTool[] = [
         monthly_salary: { type: 'number', description: 'Required unless salary_type is hourly, which needs hourly_rate' },
         hourly_rate: { type: 'number' },
         tax_table_number: { type: 'number', description: '29-42; A-skatt, not sidoinkomst or idrott' },
-        tax_column: { type: 'number' },
+        tax_column: { type: 'number', description: 'Default by age: 1 or 3' },
         tax_municipality: { type: 'string', description: 'Folkbokföringskommun; required when tax_table_number is set' },
         is_sidoinkomst: { type: 'boolean' },
         f_skatt_status: { type: 'string', enum: ['a_skatt', 'f_skatt', 'fa_skatt', 'not_verified'] },
@@ -25215,7 +25234,9 @@ export const tools: McpTool[] = [
       if (!sealed.ok) {
         throw fieldValidationError('Invalid employee', [{ field: 'personnummer', en: 'is not a valid personnummer', sv: sealed.message }])
       }
-      const params: Record<string, unknown> = { ...fields, ...sealed.identity }
+      const { resolveTaxColumn } = await import('@/lib/salary/resolve-tax-column')
+      const taxColumn = resolveTaxColumn(fields, personnummer)
+      const params: Record<string, unknown> = { ...fields, tax_column: taxColumn.tax_column, ...sealed.identity }
 
       // The executor's own rules in dry run (EF owner #782, bank details,
       // jämkning), so staging fails early with the code the approval would.
@@ -25241,6 +25262,7 @@ export const tools: McpTool[] = [
           monthly_salary: body.monthly_salary ?? null,
           hourly_rate: body.hourly_rate ?? null,
           tax_table_number: body.tax_table_number ?? null,
+          tax_column: taxColumn.tax_column,
           ...(body.regional_support ? { regional_support: true } : {}),
           ...(body.sports_compensation ? { sports_compensation: true } : {}),
           bank_details_provided: !!(body.clearing_number && body.bank_account_number),
@@ -25250,6 +25272,7 @@ export const tools: McpTool[] = [
           description: 'After approval, attach the employee to a salary run.',
           tool: 'gnubok_create_salary_run',
         },
+        ...(taxColumn.warning ? { complianceNote: taxColumn.warning.message_sv } : {}),
       })
     },
   },

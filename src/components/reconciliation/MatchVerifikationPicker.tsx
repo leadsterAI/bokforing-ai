@@ -31,6 +31,13 @@ function confidenceMark(
 }
 
 /**
+ * The description and the marks after it. The description is what tells two
+ * verifikat apart, so it wraps and is never cut. On a phone the columns before
+ * it fill the row, so it takes the line below them.
+ */
+const DESCRIPTION_CELL = 'flex min-w-0 basis-full items-baseline sm:flex-1 sm:basis-0'
+
+/**
  * A posted journal entry line on a cash account (e.g. 1930) not yet linked to
  * any bank transaction: a candidate for manual reconciliation. Mirrors the
  * `UnlinkedGLLine` returned by GET /api/reconciliation/bank/unmatched-entries.
@@ -59,12 +66,6 @@ export interface UnlinkedGLLine {
    *  transaction can be attached to it (N:1). */
   linked_transaction_count?: number
 }
-
-// A row's text and its marks: in the row's own line where it is wide enough,
-// a line of their own under the figures where it is not (a phone: the
-// figures alone fill ~300 px, and the text got none of the rest).
-const NARROW_SECOND_LINE_CLASS =
-  'contents @max-[30rem]:order-last @max-[30rem]:flex @max-[30rem]:min-w-0 @max-[30rem]:basis-full @max-[30rem]:items-center @max-[30rem]:gap-3'
 
 interface MatchPickerProps {
   glLines: UnlinkedGLLine[]
@@ -129,14 +130,12 @@ export function MatchVerifikationPicker({
     const strength =
       (line.linked_transaction_count ?? 0) > 0 ? null : confidenceMark(line.confidence)
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-sm bg-control shadow-raised @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-secondary/40 px-3 py-2 text-sm bg-control shadow-raised sm:flex-nowrap">
         <span className="font-mono text-xs shrink-0">{formatVoucher(line)}</span>
         <span className="text-muted-foreground shrink-0 tabular-nums">{formatDate(line.entry_date)}</span>
         <span className="tabular-nums shrink-0">{formatCurrency(amount)}</span>
-        {/* Without room for one line (a phone) the text and its marks take a line of their own under the figures. */}
-        <span className={NARROW_SECOND_LINE_CLASS}>
-          {/* Clamped to a line, not cut with "…" (Safari pops its own box over a cut text). */}
-          <span className="line-clamp-1 break-all text-muted-foreground flex-1 min-w-0">{line.entry_description}</span>
+        <span className={cn(DESCRIPTION_CELL, 'order-last gap-2 sm:order-none')}>
+          <span className="min-w-0 flex-1 break-words text-muted-foreground">{line.entry_description}</span>
           {strength && (
             strength.variant ? (
               <Badge variant={strength.variant} className="shrink-0 text-xs">
@@ -156,7 +155,7 @@ export function MatchVerifikationPicker({
           type="button"
           size="icon"
           variant="ghost"
-          className="shrink-0 @max-[30rem]:ml-auto"
+          className="ml-auto shrink-0"
           onClick={onRemove}
           disabled={disabled}
           aria-label="Avmarkera verifikation"
@@ -190,7 +189,7 @@ export function MatchVerifikationPicker({
               key={line.line_id}
               type="button"
               className={cn(
-                'flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-secondary/60 focus:bg-secondary/60 focus:outline-none @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1',
+                'flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-left text-sm transition-colors hover:bg-secondary/60 focus:bg-secondary/60 focus:outline-none sm:flex-nowrap',
                 picked && 'bg-secondary/40',
               )}
               aria-pressed={picked}
@@ -206,10 +205,10 @@ export function MatchVerifikationPicker({
                 {picked && <CheckIcon className="h-3.5 w-3.5" />}
               </span>
               <span className="font-mono text-xs shrink-0 w-12">{formatVoucher(line)}</span>
-              <span className="text-muted-foreground shrink-0 tabular-nums w-24 @max-[30rem]:w-auto">{formatDate(line.entry_date)}</span>
-              <span className="tabular-nums shrink-0 w-24 text-right @max-[30rem]:ml-auto @max-[30rem]:w-auto">{formatCurrency(amount)}</span>
-              <span className={cn(NARROW_SECOND_LINE_CLASS, '@max-[30rem]:pl-7')}>
-                <span className="line-clamp-1 break-all text-muted-foreground flex-1 min-w-0">
+              <span className="text-muted-foreground shrink-0 tabular-nums w-24">{formatDate(line.entry_date)}</span>
+              <span className="tabular-nums shrink-0 w-24 text-right">{formatCurrency(amount)}</span>
+              <span className={cn(DESCRIPTION_CELL, 'gap-3 pl-7 sm:pl-0')}>
+                <span className="min-w-0 flex-1 break-words text-muted-foreground">
                   {line.line_description || line.entry_description}
                 </span>
                 {strength && (
@@ -266,7 +265,7 @@ export function MatchVerifikationPicker({
   // The list lives in normal flow so it can never be clipped by a scroll
   // container (Dialog). The enclosing modal scrolls if the whole thing is tall.
   return (
-    <div className="@container space-y-2">
+    <div className="space-y-2">
       {chips}
       {searchBox}
       <div className="overflow-hidden bg-popover">

@@ -2880,6 +2880,7 @@ async function commitMarkInvoicePaid(
           error: getErrorEntry(settled.code)?.message_sv ?? settled.code,
           errorCode: settled.code,
           status: getErrorEntry(settled.code)?.httpStatus ?? 400,
+          ...(settled.code === 'VOUCHER_POSTED_NOT_LINKED' ? { data: settled.details } : {}),
         }
     }
   }
@@ -2943,7 +2944,12 @@ async function commitCreditNoteRefund(
       return { error: 'Återbetalningen kunde inte registreras.', status: 500 }
     }
     const { code, status } = describeRefundFailure(refund)
-    return { error: getErrorEntry(code)?.message_sv ?? code, errorCode: code, status }
+    return {
+      error: getErrorEntry(code)?.message_sv ?? code,
+      errorCode: code,
+      status,
+      ...(refund.code === 'VOUCHER_POSTED_NOT_LINKED' ? { data: refund.details } : {}),
+    }
   }
   return {
     data: {
@@ -3478,6 +3484,7 @@ async function commitSendInvoice(
       error: issued.reason ?? getErrorEntry(issued.errorCode)?.message_sv ?? 'Fakturan kunde inte bokföras.',
       errorCode: issued.errorCode,
       status: getErrorEntry(issued.errorCode)?.httpStatus ?? 500,
+      ...(issued.errorCode === 'VOUCHER_POSTED_NOT_LINKED' ? { data: issued.details } : {}),
     }
   }
   const journalEntryId = issued.journalEntryId
@@ -3860,6 +3867,7 @@ async function commitMarkInvoiceSent(
           error: issued.messageSv ?? entry?.message_sv ?? issued.errorCode,
           errorCode: issued.errorCode,
           status: entry?.httpStatus ?? 400,
+          ...(issued.errorCode === 'VOUCHER_POSTED_NOT_LINKED' ? { data: issued.details } : {}),
         }
       }
     }

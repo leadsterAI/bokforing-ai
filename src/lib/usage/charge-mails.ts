@@ -18,6 +18,7 @@ import { formatCurrency } from '@/lib/utils'
 import { canTurnUsageChargeOff, USAGE_GAUGE_KINDS, USAGE_MORE_SV, USAGE_PRICES, USAGE_UNITS_SV, type UsageKind } from './kinds'
 import { usageChargeContacts } from './openers'
 import type { CompanyPayer } from './paying'
+import { displayEmail } from '@/lib/email/display'
 
 export type UsageChargeMail = 'on' | 'off' | 'ask'
 
@@ -115,7 +116,7 @@ export async function sendUsageChargeMail(
       getSenderForCompany(companyId),
     ])
     const companyName = (company.data as { name: string | null } | null)?.name?.trim() || 'företaget'
-    const name = (profile.data as { full_name: string | null } | null)?.full_name?.trim() || actor.email || 'Någon'
+    const name = (profile.data as { full_name: string | null } | null)?.full_name?.trim() || displayEmail(actor.email) || 'Någon'
     const byAddress = new Map(input.recipients.map((person) => [person.email.trim().toLowerCase(), person.userId]))
     let sent = false
     for (const [to, userId] of byAddress) {

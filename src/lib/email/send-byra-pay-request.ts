@@ -9,6 +9,7 @@ import {
 import { getEmailService } from '@/lib/email/service'
 import type { Logger } from '@/lib/logger'
 import { formatDateLong } from '@/lib/utils'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * Mail a client company's own owners and admins that their byrå asks the
@@ -54,7 +55,7 @@ export async function sendByraPayRequestMail(
     (company.data as { name: string | null } | null)?.name?.trim() ||
     ''
   const p = profile.data as { full_name: string | null; email: string | null } | null
-  const requester = p?.full_name?.trim() || p?.email?.trim() || byraName
+  const requester = p?.full_name?.trim() || displayEmail(p?.email?.trim()) || byraName
 
   const data = {
     companyName,

@@ -11,6 +11,7 @@ import {
   type AttributionOptions,
   type AttributionWords,
 } from './format-actor'
+import { displayEmail } from '@/lib/email/display'
 
 interface MemberRow {
   user_id?: string
@@ -25,7 +26,7 @@ async function fetchMemberNames(): Promise<Map<string, string>> {
   const json = (await res.json()) as { data?: { members?: MemberRow[] } }
   const names = new Map<string, string>()
   for (const m of json.data?.members ?? []) {
-    const name = m.full_name?.trim() || m.email?.trim()
+    const name = m.full_name?.trim() || displayEmail(m.email?.trim())
     if (m.user_id && name) names.set(m.user_id, name)
   }
   return names

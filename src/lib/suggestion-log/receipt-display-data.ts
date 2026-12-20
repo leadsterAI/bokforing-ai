@@ -19,6 +19,7 @@ import {
   type BookingWhyRule,
   type BookingWhySameRequest,
 } from './receipt-display'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * What the "Därför bokades den så" view needs for one verifikat, read in one
@@ -66,7 +67,7 @@ export async function resolveBookingWhyPeople(
     for (const p of (profiles.data ?? []) as { id: string; email: string | null; full_name: string | null }[]) {
       const byra = team?.kind === 'byra' && viaTeam.has(p.id)
       // A person by name: the full name when they gave one, else the e-mail.
-      people[p.id] = { name: p.full_name?.trim() || p.email || null, byra, byra_name: byra ? byraName : null }
+      people[p.id] = { name: p.full_name?.trim() || displayEmail(p.email) || null, byra, byra_name: byra ? byraName : null }
     }
   } catch (err) {
     log?.warn('booking-why people lookup failed', { error: err instanceof Error ? err.message : String(err) })

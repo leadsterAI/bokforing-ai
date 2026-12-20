@@ -33,7 +33,6 @@ export const RESOURCES: Resource[] = [
   { slug: 'bank-accounts', label: 'Bankkonton', group: 'Bank', desc: 'Bolagets bankkonton, bankkopplingarna som synkar dem och bankflödet.' },
   { slug: 'pos-sales', label: 'Kassasystem', group: 'Försäljning', desc: 'Inkopplade kassasystem, dagarna de levererar och bokföring av en dag som dagskassa.' },
   { slug: 'webshop-orders', label: 'Webbshoporder', group: 'Försäljning', desc: 'Order och returer från Shopify, WooCommerce och Zettle, eller från ett eget system via API:t, med moms per sats och land, och bokföring av en order.' },
-  { slug: 'spend', label: 'Kortutgifter', group: 'Inköp', desc: 'Företagskort och utgiftsplattformar, utgifterna de levererar med kvitton och bokföring av varje utgift.' },
   { slug: 'journal-entries', label: 'Verifikat', group: 'Bokföring', desc: 'Bokföringsmotorn: utkast, bokför, storno och rättelse.' },
   { slug: 'voucher-gap-explanations', label: 'Luckor i serien', group: 'Bokföring', desc: 'Dokumenterade förklaringar till luckor i verifikatserien enligt BFNAR 2013:2.' },
   { slug: 'fiscal-periods', label: 'Räkenskapsår', group: 'Bokföring', desc: 'Räkenskapsår och perioder: skapa, lås, lås upp, stäng, bokslut och ingående balanser. Även övergången till K3.' },

@@ -23,6 +23,7 @@ import { effectiveOrgNumber } from '@/lib/company/org-number'
 import { getCompanyTrialEnds } from '@/lib/entitlements/has-capability'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { readInSlices } from '@/lib/supabase/read-in-slices'
+import { displayEmail } from '@/lib/email/display'
 
 /** A company the byrå person belongs to that the byrå can ask to take in. */
 export interface TakeInCandidate {
@@ -385,7 +386,8 @@ export async function readPendingTakeIn(service: SupabaseClient, companyId: stri
     id: row.id,
     teamId: row.team_id,
     byraName: (team as { name: string } | null)?.name ?? '',
-    requestedBy: p?.full_name?.trim() || p?.email?.trim() || '',
+    // An address as a person reads it: an IDN domain in Unicode (lib/email/display).
+    requestedBy: p?.full_name?.trim() || displayEmail(p?.email?.trim()) || '',
     createdAt: row.created_at,
   }
 }

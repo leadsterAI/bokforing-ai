@@ -15,6 +15,7 @@ import type { ApiKeyMode, ApiKeyScope } from '@/lib/auth/api-keys'
 import { partnerClientNames, partnerSlugOf } from '@/lib/auth/oauth-partner-clients'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { listUserCompaniesForPicker, resolveCompanySelection } from '@/lib/company/company-picker'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * Optional per-key company allowlist on create. Absent or empty means the
@@ -206,7 +207,7 @@ export const GET = withRouteContext(
         log.warn('key owner names read failed', ownersError)
       } else {
         for (const owner of owners ?? []) {
-          const name = owner.full_name?.trim() || owner.email
+          const name = owner.full_name?.trim() || displayEmail(owner.email)
           if (name) ownerNames.set(owner.id, name)
         }
       }

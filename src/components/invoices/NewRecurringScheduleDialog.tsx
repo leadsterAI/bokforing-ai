@@ -61,6 +61,7 @@ import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
 import { useArticles, useCompanySettings, useCustomers } from '@/lib/reference-data/hooks'
 import { sortArticles } from '@/lib/articles/sort'
 import { articleLineName, documentLanguageOf } from '@/lib/articles/line-name'
+import { articleLinePrice } from '@/lib/articles/line-price'
 import { hasDimensionValues } from '@/lib/invoices/editor-payload'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
@@ -547,7 +548,10 @@ function NewRecurringScheduleForm({
       shouldDirty: true,
     })
     if (article.unit) setValue(`items.${index}.unit`, article.unit, { shouldDirty: true })
-    setValue(`items.${index}.unit_price`, Number(article.price_excl_vat) || 0, { shouldValidate: true, shouldDirty: true })
+    const articlePrice = articleLinePrice(article, items[index]?.unit_price)
+    if (articlePrice !== null) {
+      setValue(`items.${index}.unit_price`, articlePrice, { shouldValidate: true, shouldDirty: true })
+    }
     // A stored rate would win over the article's at each run.
     setValue(`items.${index}.vat_rate`, null, { shouldDirty: true })
   }

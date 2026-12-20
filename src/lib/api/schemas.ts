@@ -3341,6 +3341,7 @@ export const WebshopStoreSettingsUpdateSchema = z
             voucher_series: z.string().regex(/^[A-Z]$/, 'Verifikationsserie måste vara en bokstav A-Z').nullish(),
           }),
           z.object({ mode: z.literal('invoice') }),
+          z.object({ mode: z.literal('not_booked') }),
         ]),
       )
       .optional(),
@@ -3926,6 +3927,11 @@ export const MatchRotRutPayoutSchema = z
 /** Bank outflow → the registered utlägg it repays (one person). */
 export const MatchExpensePayoutSchema = z.object({
   claim_ids: z.array(uuid).min(1).max(200),
+})
+
+/** "Avvisa förslaget": the suggested supplier invoice the person saw. */
+export const DismissSupplierSuggestionSchema = z.object({
+  supplier_invoice_id: uuid,
 })
 
 export const MatchSupplierInvoiceSchema = z.object({

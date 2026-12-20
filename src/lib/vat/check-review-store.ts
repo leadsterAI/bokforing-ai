@@ -11,6 +11,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { VatCheckReview } from './check-reviews'
 import type { VatPeriodType } from '@/types'
+import { displayEmail } from '@/lib/email/display'
 
 /** A VAT period as the reviews key it: its own dates (a helårsmoms period is its räkenskapsår). */
 export interface VatCheckReviewPeriod {
@@ -37,7 +38,7 @@ async function reviewerLabels(client: SupabaseClient, userIds: string[]): Promis
   const { data, error } = await client.from('profiles').select('id, email, full_name').in('id', ids)
   if (error) return labels
   for (const row of (data ?? []) as Array<{ id: string; email: string | null; full_name: string | null }>) {
-    const label = row.full_name?.trim() || row.email?.trim()
+    const label = row.full_name?.trim() || displayEmail(row.email?.trim())
     if (label) labels.set(row.id, label)
   }
   return labels

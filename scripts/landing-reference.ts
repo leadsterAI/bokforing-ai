@@ -64,7 +64,8 @@ for (const f of fs.readdirSync(out)) if (f.endsWith('.json')) fs.rmSync(path.joi
 const bySlug = new Map<string, EndpointDefinition[]>()
 for (const ep of listEndpoints()) {
   const r = RESOURCES.find((res) => res.matcher(ep.path))
-  if (!r) continue
+  // A resource the app's docs keep unlisted (its feature switched off) gets no page on the site either.
+  if (!r || r.unlisted) continue
   bySlug.set(r.slug, [...(bySlug.get(r.slug) ?? []), ep])
 }
 let total = 0

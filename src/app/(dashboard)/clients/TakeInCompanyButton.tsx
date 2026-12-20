@@ -3,15 +3,16 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { SpinnerIcon } from '@/components/icons'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { TakeInCandidate } from '@/lib/clients/take-in'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * "Ta in befintligt bolag": the byrå's owners and admins ask the owner of a
@@ -28,6 +29,7 @@ import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
  */
 export default function TakeInCompanyButton({ notice }: { notice?: { text: string; action: string } } = {}) {
   const t = useTranslations('clients')
+  const mailHere = useLaunchAvailability()?.mail !== false
   const router = useRouter()
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
@@ -119,14 +121,21 @@ export default function TakeInCompanyButton({ notice }: { notice?: { text: strin
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('take_in_title')}</DialogTitle>
-            <DialogDescription>{t('take_in_description')}</DialogDescription>
+            {/* Without a mail provider the ask reaches the owner only in the company: say where. */}
+            <DialogDescription>{t(mailHere ? 'take_in_description' : 'take_in_description_no_mail')}</DialogDescription>
           </DialogHeader>
           {loadFailed ? (
             <p className="text-sm text-muted-foreground">{t('take_in_load_failed')}</p>
           ) : companies === null ? (
-            <div className="flex justify-center py-4" aria-busy>
-              <SpinnerIcon className="h-4 w-4 animate-spin text-muted-foreground" />
-            </div>
+            // A company row's place while the companies are read (name, org number, its button),
+            // instead of a spinner in an empty box.
+            <LateReveal className="flex items-center gap-3 py-2.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3.5 w-1/4" />
+              </div>
+              <Skeleton className="h-8 w-20 rounded-md" />
+            </LateReveal>
           ) : companies.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('take_in_empty')}</p>
           ) : (
@@ -134,7 +143,7 @@ export default function TakeInCompanyButton({ notice }: { notice?: { text: strin
               {companies.map((c) => (
                 <li key={c.companyId} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline py-2.5 last:border-b-0">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
+                    <p className="line-clamp-1 text-sm font-medium text-foreground">{c.name}</p>
                     {confirmingId === c.companyId ? (
                       <p className="text-xs text-muted-foreground">{t('take_in_move_confirm')}</p>
                     ) : (

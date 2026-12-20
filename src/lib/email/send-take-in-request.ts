@@ -9,6 +9,7 @@ import {
 } from '@/lib/email/take-in-request-templates'
 import type { Logger } from '@/lib/logger'
 import { resolveMemberEmails } from '@/lib/notifications/member-email'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * Mail the company's owners that a byrå asks to take the company in
@@ -38,7 +39,7 @@ export async function sendTakeInRequestMail(
 
   const { data: profile } = await service.from('profiles').select('full_name, email').eq('id', requesterId).maybeSingle()
   const p = profile as { full_name: string | null; email: string | null } | null
-  const requester = p?.full_name?.trim() || p?.email?.trim() || byraName
+  const requester = p?.full_name?.trim() || displayEmail(p?.email?.trim()) || byraName
 
   const emailService = await getEmailService()
   if (!emailService.isConfigured()) {

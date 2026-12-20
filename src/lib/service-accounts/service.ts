@@ -31,6 +31,7 @@ import {
   type ApiKeyScope,
   type ApiKeyServiceAccount,
 } from '@/lib/auth/api-keys'
+import { displayEmail } from '@/lib/email/display'
 
 /** Roles that may manage service accounts and that a sponsor must hold. */
 export const SERVICE_ACCOUNT_ADMIN_ROLES = ['owner', 'admin'] as const
@@ -307,7 +308,7 @@ export async function summarizeServiceAccounts(
   const names = new Map(
     ((profiles.data ?? []) as Array<{ id: string; full_name: string | null; email: string | null }>).map((p) => [
       p.id,
-      p.full_name?.trim() || p.email?.trim() || null,
+      p.full_name?.trim() || displayEmail(p.email?.trim()) || null,
     ]),
   )
   const live = new Map<string, number>()

@@ -834,17 +834,6 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/skatteverket/agi/validate-individuppgift compliance:read -",
     "GET /companies/{companyId}/skatteverket/vat-declarations compliance:read -",
   ],
-  "spend": [
-    "GET /companies/{companyId}/spend/connections transactions:read -",
-    "POST /companies/{companyId}/spend/connections/{connectionId}/disconnect companies:write ds",
-    "PATCH /companies/{companyId}/spend/connections/{connectionId}/settings companies:write ds",
-    "POST /companies/{companyId}/spend/fetch transactions:write d",
-    "GET /companies/{companyId}/spend/items transactions:read -",
-    "POST /companies/{companyId}/spend/items/book bookkeeping:write ds",
-    "GET /companies/{companyId}/spend/items/{itemId} transactions:read -",
-    "POST /companies/{companyId}/spend/items/{itemId}/book bookkeeping:write ds",
-    "POST /companies/{companyId}/spend/items/{itemId}/link-voucher bookkeeping:write ds",
-  ],
   "supplier-invoices": [
     "GET /companies/{companyId}/supplier-invoices suppliers:read -",
     "POST /companies/{companyId}/supplier-invoices suppliers:register d",

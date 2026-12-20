@@ -477,6 +477,7 @@ import {
   addCompanyToNextHint,
   addCompanyToTopLevelNext,
   assertMcpCompanyWriteAccess,
+  assertMcpConnectionLimit,
   assertMcpResourceAccess,
   codedError,
   companyEchoFromContext,
@@ -900,6 +901,7 @@ import { transactionsAttachDocument } from '@/lib/operations/documents'
 import type { DoorRule } from '@/lib/permissions/doors'
 import { mcpToolDoor } from './permission-doors'
 import { mcpCallShadow, type McpCallShadow } from './permission-shadow'
+import type { ConnectionLimits } from '@/lib/permissions/connection-limits'
 import { startPackageForTool } from '@/lib/modules/package-doors'
 import { packageOffToolError, packageStartRefusal } from '@/lib/modules/package-gate'
 import { createHash, randomUUID } from 'node:crypto'
@@ -1301,6 +1303,14 @@ export interface ActorContext {
    * refuses write-scoped tools there. Only meaningful for `type: 'api_key'`.
    */
   readOnlyCompanyIds?: string[] | null
+  /**
+   * What the byrå lets this connection do at its clients
+   * (validateApiKey().connectionLimits), and the clients where it is paused.
+   * Authorization inputs: assertMcpConnectionLimit reads the first at every
+   * tool call, the commit of a staged operation through the actor scope.
+   */
+  connectionLimits?: ConnectionLimits | null
+  pausedCompanyIds?: string[] | null
   /**
    * The company this connection is pinned to (`?company=<uuid>` on the MCP
    * URL), or null. Also the key default for the request. Tools that
@@ -7487,8 +7497,9 @@ export const tools: McpTool[] = [
       const runnerActor: ActorContext = actor ?? { type: 'api_key' }
       const run = await runAcrossCompanies(
         scope.companies.map((company) => ({ companyId: company.companyId, name: company.name })),
-        (company) =>
-          runInnerTool({
+        async (company) => {
+          assertMcpConnectionLimit(company.companyId, actor?.connectionLimits, toolPermissionDoor(inner), false)
+          return runInnerTool({
             supabase,
             inner,
             innerArgs,
@@ -7497,7 +7508,8 @@ export const tools: McpTool[] = [
             actor: runnerActor,
             requestId: null,
             keyScopes,
-          }),
+          })
+        },
         { concurrency: typeof args.concurrency === 'number' ? args.concurrency : undefined }
       )
       let anyTruncated = false
@@ -7627,6 +7639,7 @@ export const tools: McpTool[] = [
           requestedCompanyId: company.companyId,
           allowedCompanyIds: actor?.allowedCompanyIds,
           readOnlyCompanyIds: actor?.readOnlyCompanyIds,
+          pausedCompanyIds: actor?.pausedCompanyIds,
         })
         // The permission shadow, per company: the inner tool is the door.
         const shadow =
@@ -7646,6 +7659,7 @@ export const tools: McpTool[] = [
               )
             : null
         assertMcpCompanyWriteAccess(context, innerScope, shadow?.gate(context))
+        assertMcpConnectionLimit(context.companyId, actor?.connectionLimits, toolPermissionDoor(inner), true)
         const override = perCompany[company.companyId]
         const innerArgs = {
           ...sharedArgs,
@@ -31725,6 +31739,7 @@ export const tools: McpTool[] = [
               requestedCompanyId: member.company_id,
               allowedCompanyIds: reach,
               readOnlyCompanyIds: actor?.readOnlyCompanyIds,
+              pausedCompanyIds: actor?.pausedCompanyIds,
             })
             assertMcpCompanyWriteAccess(context, 'pending_operations:approve')
             row.company_name = context.companyName
@@ -33306,6 +33321,8 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
   let unattendedCommitLimit: number | null = null
   let allowedCompanyIds: string[] | null = null
   let readOnlyCompanyIds: string[] | null = null
+  let connectionLimits: ConnectionLimits | null = null
+  let pausedCompanyIds: string[] | null = null
   let serviceAccountId: string | null = null
   let agentIdentityId: string | null = null
   // `?company=<uuid>` on the URL: the connection is pinned to that company
@@ -33411,6 +33428,8 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
       allowedCompanyIds,
       readOnlyCompanyIds,
     } = authResult)
+    connectionLimits = authResult.connectionLimits ?? null
+    pausedCompanyIds = authResult.pausedCompanyIds ?? null
     agentIdentityId = authResult.agentIdentityId ?? null
     serviceAccountId = authResult.serviceAccount?.id ?? null
     // Who the key is in every record it writes, the same on every door.
@@ -33480,6 +33499,7 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
           defaultCompanyId: companyId,
           requestedCompanyId: pin.pin,
           allowedCompanyIds,
+          pausedCompanyIds,
         })
         pinnedCompanyId = pinContext.companyId
         pinnedCompanyName = pinContext.companyName
@@ -33541,6 +33561,8 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
         approvalView: approvalViewFor({ oauthProvider, requestMeta: body.params?._meta }),
         allowedCompanyIds,
         readOnlyCompanyIds,
+        connectionLimits,
+        pausedCompanyIds,
         pinnedCompanyId,
         oauthKey,
         serviceAccountId,
@@ -34182,12 +34204,19 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
             requestedCompanyId,
             allowedCompanyIds,
             readOnlyCompanyIds,
+            pausedCompanyIds,
           })
           assertMcpCompanyWriteAccess(companyContext, requiredScope, shadow?.gate(companyContext), {
             name: toolName,
             operation: OPERATION_BY_TOOL.get(toolName)?.id,
             stages: isStagingTool(tool),
           })
+          assertMcpConnectionLimit(
+            companyContext.companyId,
+            connectionLimits,
+            toolPermissionDoor(tool),
+            isStagingTool(tool) || toolArgs.dry_run === true || keyMode === 'test',
+          )
           effectiveCompanyId = companyContext.companyId
           mayWriteTransactions =
             keyMode !== 'test' &&

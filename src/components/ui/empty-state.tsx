@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ArrowTrendingUpIcon, CalendarIcon, ExclamationTriangleIcon, UsersIcon, type Icon as AppIcon } from '@/components/icons'
 import { SupportLink } from '@/components/ui/support-link'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 type StateTone = 'empty' | 'done' | 'error'
 
@@ -88,7 +89,8 @@ export function EmptyState({
 
       {supportHint && (
         <div className="mt-1">
-          <SupportLink variant="muted" subject={t('support_hint_subject')}>
+          {/* A 16 px line: on touch its tap area grows to 40 px (nothing else within 12 px). */}
+          <SupportLink variant="muted" subject={t('support_hint_subject')} className={TAP_AREA_CLASS}>
             {t('support_hint_label')}
           </SupportLink>
         </div>

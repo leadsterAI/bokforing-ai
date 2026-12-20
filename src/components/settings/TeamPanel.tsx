@@ -401,8 +401,10 @@ export function TeamPanel() {
   }
 
   return (
-    <SettingsGroup wide label={<span data-ph-mask="">{teamName || t('team_fallback')}</span>}>
-      {/* Member roster: flat hairline rows, no cards. */}
+    <SettingsGroup wide className="@container" label={<span data-ph-mask="">{teamName || t('team_fallback')}</span>}>
+      {/* Member roster: flat hairline rows, no cards. The address keeps its whole
+          width, so where the row's choices do not fit beside it they take a second
+          line (under the address below 32rem) instead of cutting it to "test-…". */}
       {members.map((member) => {
         // Role select gates mirror the API: own row stays read-only (no
         // accidental self-demotion), owner rows are owner-managed, and the
@@ -412,68 +414,70 @@ export function TeamPanel() {
         return (
           <div
             key={member.id}
-            className="flex items-center gap-3 border-b-hairline px-1 py-3"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline px-1 py-3"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/60">
               <span className="text-xs font-medium text-muted-foreground">
                 {displayEmail(member.email).charAt(0).toUpperCase()}
               </span>
             </div>
-            <p className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere] text-sm">
+            <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] line-clamp-1 [overflow-wrap:anywhere] text-sm @max-[32rem]:line-clamp-2">
               {displayEmail(member.email)}
               {member.is_current_user && (
                 <span className="ml-1 text-muted-foreground">{t('you_suffix')}</span>
               )}
             </p>
-            {/* Owners and admins always have every company: only a member
-                row carries the choice. */}
-            {canManage && companies.length > 0 && member.role === 'member' && (
-              <button
-                type="button"
-                onClick={() => setAccessTarget({ kind: 'member', member })}
-                className={cn(ROLE_TRIGGER_CLASS, 'text-xs text-muted-foreground hover:text-foreground')}
-                aria-label={t('access_aria', {
-                  access: accessLabel(memberCompanyIds(member)),
-                  email: member.email,
-                })}
-              >
-                {accessLabel(memberCompanyIds(member))}
-              </button>
-            )}
-            {roleEditable ? (
-              <Select
-                value={member.role}
-                onValueChange={(value) => void handleRoleChange(member, value)}
-                disabled={changingRoleId === member.id}
-              >
-                <SelectTrigger
-                  className={cn(ROLE_TRIGGER_CLASS, 'text-xs')}
-                  aria-label={t('role_change_aria', { email: displayEmail(member.email) })}
+            <div className="ml-auto flex shrink-0 items-center gap-3 @max-[32rem]:ml-11">
+              {/* Owners and admins always have every company: only a member
+                  row carries the choice. */}
+              {canManage && companies.length > 0 && member.role === 'member' && (
+                <button
+                  type="button"
+                  onClick={() => setAccessTarget({ kind: 'member', member })}
+                  className={cn(ROLE_TRIGGER_CLASS, 'text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-10')}
+                  aria-label={t('access_aria', {
+                    access: accessLabel(memberCompanyIds(member)),
+                    email: displayEmail(member.email),
+                  })}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {isOwner && <SelectItem value="owner">{t('role_owner')}</SelectItem>}
-                  <SelectItem value="admin">{t('role_admin')}</SelectItem>
-                  <SelectItem value="member">{t('role_member')}</SelectItem>
-                </SelectContent>
-              </Select>
-            ) : (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {roleLabel(member.role)}
-              </span>
-            )}
-            {removable && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t('remove_aria', { email: displayEmail(member.email) })}
-                onClick={() => setRemoveTarget(member)}
-              >
-                <TrashIcon className="h-3.5 w-3.5" />
-              </Button>
-            )}
+                  {accessLabel(memberCompanyIds(member))}
+                </button>
+              )}
+              {roleEditable ? (
+                <Select
+                  value={member.role}
+                  onValueChange={(value) => void handleRoleChange(member, value)}
+                  disabled={changingRoleId === member.id}
+                >
+                  <SelectTrigger
+                    className={cn(ROLE_TRIGGER_CLASS, 'text-xs')}
+                    aria-label={t('role_change_aria', { email: displayEmail(member.email) })}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {isOwner && <SelectItem value="owner">{t('role_owner')}</SelectItem>}
+                    <SelectItem value="admin">{t('role_admin')}</SelectItem>
+                    <SelectItem value="member">{t('role_member')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {roleLabel(member.role)}
+                </span>
+              )}
+              {removable && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label={t('remove_aria', { email: displayEmail(member.email) })}
+                  onClick={() => setRemoveTarget(member)}
+                >
+                  <TrashIcon className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
           </div>
         )
       })}
@@ -485,12 +489,12 @@ export function TeamPanel() {
           return (
             <div
               key={inv.id}
-              className="flex items-center gap-3 border-b-hairline px-1 py-3"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline px-1 py-3"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
                 <EnvelopeIcon className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
-              <p className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere] text-sm text-muted-foreground">
+              <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] line-clamp-1 [overflow-wrap:anywhere] text-sm text-muted-foreground @max-[32rem]:line-clamp-none">
                 {displayEmail(inv.email)}
                 <span className="ml-1 text-xs">
                   ·{' '}
@@ -505,31 +509,33 @@ export function TeamPanel() {
                   )}
                 </span>
               </p>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {roleLabel(inv.role)}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-                aria-label={t('resend_aria', { email: displayEmail(inv.email) })}
-                onClick={() => void handleResendInvite(inv)}
-                disabled={revokingId === inv.id}
-                loading={resendingId === inv.id}
-              >
-                {resendingId !== inv.id && <ArrowPathIcon className="h-3.5 w-3.5" />}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t('revoke_aria', { email: displayEmail(inv.email) })}
-                onClick={() => void handleRevokeInvite(inv)}
-                disabled={resendingId === inv.id}
-                loading={revokingId === inv.id}
-              >
-                {revokingId !== inv.id && <TrashIcon className="h-3.5 w-3.5" />}
-              </Button>
+              <div className="ml-auto flex shrink-0 items-center gap-3 @max-[32rem]:ml-11">
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {roleLabel(inv.role)}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                  aria-label={t('resend_aria', { email: displayEmail(inv.email) })}
+                  onClick={() => void handleResendInvite(inv)}
+                  disabled={revokingId === inv.id}
+                  loading={resendingId === inv.id}
+                >
+                  {resendingId !== inv.id && <ArrowPathIcon className="h-3.5 w-3.5" />}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label={t('revoke_aria', { email: displayEmail(inv.email) })}
+                  onClick={() => void handleRevokeInvite(inv)}
+                  disabled={resendingId === inv.id}
+                  loading={revokingId === inv.id}
+                >
+                  {revokingId !== inv.id && <TrashIcon className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
             </div>
           )
         })}
@@ -568,7 +574,9 @@ export function TeamPanel() {
       {canManage && (
         <form
           onSubmit={handleInvite}
-          className="flex flex-col gap-3 px-1 pt-3 sm:flex-row sm:items-center"
+          // By the group's own width, not the window's: beside both menus at 768 the
+          // window is wide but the group is 370 px, and a row left the address 97 px.
+          className="flex flex-col gap-3 px-1 pt-3 @min-[32rem]:flex-row @min-[32rem]:items-center"
         >
           <label htmlFor="team-invite-email" className="sr-only">
             {t('invite_email_label')}
@@ -582,7 +590,7 @@ export function TeamPanel() {
             disabled={isSending}
             required
             // The field class grows along the row (flex-1); stacked on a phone that same rule would collapse its height, so it holds its own there.
-            className="flex-none border-border sm:flex-1"
+            className="flex-none border-border @min-[32rem]:flex-1"
           />
           <Select
             value={inviteRole}
@@ -605,7 +613,7 @@ export function TeamPanel() {
               type="button"
               onClick={() => setAccessTarget({ kind: 'invite' })}
               disabled={isSending}
-              className={cn(ROLE_TRIGGER_CLASS, 'text-left')}
+              className={cn(ROLE_TRIGGER_CLASS, 'text-left pointer-coarse:min-h-10')}
               aria-label={t('invite_access_aria', { access: accessLabel(inviteCompanyIds) })}
             >
               {accessLabel(inviteCompanyIds)}

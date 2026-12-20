@@ -9,7 +9,8 @@ import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { AttnLine } from '@/components/ui/attn-line'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
-import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { useToast } from '@/components/ui/use-toast'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { companySwitchErrorKey, performCompanySwitch } from '@/lib/company/switch-client'
@@ -53,6 +54,12 @@ const NUMERIC_SORT_KEYS: SortKey[] = [
   'vatLiability',
   'unbookedCount',
 ]
+
+// Container widths of the table's box (the @container around it).
+const HIDE_BELOW_30 = '@max-[30rem]:hidden'
+const HIDE_BELOW_48 = '@max-[48rem]:hidden'
+const FOLD_BELOW_30 = 'hidden text-xs text-muted-foreground @max-[30rem]:block'
+const FOLD_BELOW_48 = 'hidden text-xs text-muted-foreground @max-[48rem]:block'
 
 function formatMargin(margin: number | null): string {
   if (margin === null) return '-'
@@ -182,13 +189,17 @@ export default function ByraKpiView({
     label: t(`kpi_period_${id}`),
   }))
 
-  const columns: Array<{ key: SortKey; label: string; numeric: boolean }> = [
+  // The table fits its box instead of scrolling inside it: narrower than 30rem
+  // (a phone, or beside both menus at 768) Marginal and Likvida medel go,
+  // narrower than 48rem (985 beside both menus) Moms på 26xx and the deadline
+  // too; what goes folds under the company's name (FOLD_* below).
+  const columns: Array<{ key: SortKey; label: string; numeric: boolean; hide?: string }> = [
     { key: 'name', label: tClients('col_company'), numeric: false },
     { key: 'revenue', label: t('kpi_revenue'), numeric: true },
     { key: 'result', label: t('kpi_result'), numeric: true },
-    { key: 'margin', label: t('kpi_margin'), numeric: true },
-    { key: 'cash', label: t('kpi_cash'), numeric: true },
-    { key: 'vatLiability', label: t('kpi_vat'), numeric: true },
+    { key: 'margin', label: t('kpi_margin'), numeric: true, hide: HIDE_BELOW_30 },
+    { key: 'cash', label: t('kpi_cash'), numeric: true, hide: HIDE_BELOW_30 },
+    { key: 'vatLiability', label: t('kpi_vat'), numeric: true, hide: HIDE_BELOW_48 },
     { key: 'unbookedCount', label: tClients('col_unbooked'), numeric: true },
   ]
 
@@ -202,7 +213,7 @@ export default function ByraKpiView({
           onClick={handleAllCompanies}
           aria-pressed={!hasExplicitFilter}
           className={cn(
-            'rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150',
+            'rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150 pointer-coarse:min-h-10',
             !hasExplicitFilter
               ? 'border-foreground/20 bg-secondary text-foreground'
               : 'border-border text-muted-foreground hover:bg-secondary/60',
@@ -219,7 +230,7 @@ export default function ByraKpiView({
               onClick={() => handleToggleCompany(client.companyId)}
               aria-pressed={active}
               className={cn(
-                'rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150',
+                'rounded-md border px-3 py-[5px] text-[13px] transition-colors duration-150 pointer-coarse:min-h-10',
                 active
                   ? 'border-foreground/20 bg-secondary text-foreground'
                   : 'border-border text-muted-foreground hover:bg-secondary/60',
@@ -251,7 +262,7 @@ export default function ByraKpiView({
             <dt className="text-xs font-medium text-muted-foreground">{tile.label}</dt>
             <dd
               className={cn(
-                'mt-1 truncate font-display text-2xl tabular-nums text-strong',
+                'mt-1 font-display text-2xl tabular-nums text-strong [overflow-wrap:anywhere]',
                 tile.negative && 'text-destructive',
               )}
             >
@@ -263,17 +274,17 @@ export default function ByraKpiView({
 
       <IncomeExpenseChart months={months} />
 
-      <div className="-mx-2 overflow-x-auto">
+      <div className="@container -mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className={cn(TH_CLASS, col.numeric && 'text-right')}>
+                <th key={col.key} className={cn(TH_CLASS, col.numeric && 'text-right', col.hide)}>
                   <button
                     type="button"
                     onClick={() => handleSort(col.key)}
                     className={cn(
-                      'inline-flex items-center gap-1',
+                      'inline-flex items-center gap-1 pointer-coarse:min-h-10 pointer-coarse:min-w-10',
                       col.numeric && 'flex-row-reverse',
                     )}
                   >
@@ -282,7 +293,7 @@ export default function ByraKpiView({
                   </button>
                 </th>
               ))}
-              <th className={TH_CLASS}>{tClients('col_next_deadline')}</th>
+              <th className={cn(TH_CLASS, HIDE_BELOW_48)}>{tClients('col_next_deadline')}</th>
             </tr>
           </thead>
           <tbody className="stagger-enter">
@@ -296,11 +307,36 @@ export default function ByraKpiView({
                 )}
               >
                 <td className={TD_CLASS}>
-                  <span className="flex items-center gap-2 whitespace-nowrap">
-                    <span className="font-medium text-foreground">{row.name}</span>
+                  {/* Narrower than the whole row (68rem) the org number takes a second line;
+                      what the narrower box leaves out folds in under it. */}
+                  <span className="flex items-center gap-2 whitespace-nowrap @max-[68rem]:flex-col @max-[68rem]:items-start @max-[68rem]:gap-0.5 @max-[68rem]:whitespace-normal">
+                    {/* lang="sv": a long word ("Fastighetsaktiebolaget") splits where Swedish does, so a 360 px phone keeps the numbers in view. */}
+                    <span lang="sv" className={cn('font-medium text-foreground text-pretty', WRAP_WHOLE_CLASS)}>{keepShortTail(row.name)}</span>
                     {row.orgNumber && (
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                         {formatOrgNumberDisplay(row.orgNumber)}
+                      </span>
+                    )}
+                    {!row.failed && (
+                      <>
+                        <span className={FOLD_BELOW_30}>
+                          {t('kpi_cash')}: <span className="tabular-nums">{formatRowAmount(row.cash)}</span>
+                        </span>
+                        <span className={FOLD_BELOW_48}>
+                          {t('kpi_vat')}: <span className="tabular-nums">{formatRowAmount(row.vatLiability)}</span>
+                        </span>
+                      </>
+                    )}
+                    {row.nextDeadline && (
+                      <span className={FOLD_BELOW_48}>
+                        {tClients('col_next_deadline')}: {keepShortTail(row.nextDeadline.title)},{' '}
+                        <span className="whitespace-nowrap tabular-nums">{formatDate(row.nextDeadline.dueDate)}</span>
+                        {row.nextDeadline.urgency === 'overdue' && (
+                          <Badge variant="destructive" className="ml-1.5">{tClients('deadline_overdue')}</Badge>
+                        )}
+                        {row.nextDeadline.urgency === 'action_needed' && (
+                          <Badge variant="warning" className="ml-1.5">{tClients('deadline_action_needed')}</Badge>
+                        )}
                       </span>
                     )}
                     {pendingId === row.companyId && (
@@ -309,9 +345,18 @@ export default function ByraKpiView({
                   </span>
                 </td>
                 {row.failed ? (
-                  <td className={cn(TD_CLASS, 'text-muted-foreground')} colSpan={6}>
-                    {t('kpi_row_failed')}
-                  </td>
+                  <>
+                    {/* One cell over the numbers the box shows: six, five below 48rem, three below 30rem. */}
+                    <td className={cn(TD_CLASS, 'text-muted-foreground', HIDE_BELOW_48)} colSpan={6}>
+                      {t('kpi_row_failed')}
+                    </td>
+                    <td className={cn(TD_CLASS, 'hidden text-muted-foreground @min-[30rem]:table-cell @min-[48rem]:hidden')} colSpan={5}>
+                      {t('kpi_row_failed')}
+                    </td>
+                    <td className={cn(TD_CLASS, 'hidden text-muted-foreground @max-[30rem]:table-cell')} colSpan={3}>
+                      {t('kpi_row_failed')}
+                    </td>
+                  </>
                 ) : (
                   <>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
@@ -326,7 +371,7 @@ export default function ByraKpiView({
                     >
                       {formatRowAmount(row.result)}
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground')}>
+                    <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground', HIDE_BELOW_30)}>
                       {formatMargin(row.margin)}
                     </td>
                     <td
@@ -334,11 +379,12 @@ export default function ByraKpiView({
                         TD_CLASS,
                         'text-right tabular-nums',
                         row.cash < 0 && 'text-destructive',
+                        HIDE_BELOW_30,
                       )}
                     >
                       {formatRowAmount(row.cash)}
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground')}>
+                    <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground', HIDE_BELOW_48)}>
                       {formatRowAmount(row.vatLiability)}
                     </td>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
@@ -350,9 +396,9 @@ export default function ByraKpiView({
                     </td>
                   </>
                 )}
-                <td className={TD_CLASS}>
+                <td className={cn(TD_CLASS, HIDE_BELOW_48)}>
                   {row.nextDeadline ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 @max-[68rem]:flex-wrap @max-[68rem]:gap-y-0.5">
                       {row.nextDeadline.urgency === 'overdue' && (
                         <Badge variant="destructive">{tClients('deadline_overdue')}</Badge>
                       )}
@@ -361,11 +407,11 @@ export default function ByraKpiView({
                       )}
                       <span
                         className={cn(
-                          'truncate',
+                          'whitespace-nowrap text-pretty @max-[68rem]:whitespace-normal',
                           row.nextDeadline.urgency === 'upcoming' && 'text-muted-foreground',
                         )}
                       >
-                        {row.nextDeadline.title}
+                        {keepShortTail(row.nextDeadline.title)}
                       </span>
                       <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDate(row.nextDeadline.dueDate)}

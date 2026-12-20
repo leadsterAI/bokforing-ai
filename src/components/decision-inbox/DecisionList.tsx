@@ -337,9 +337,20 @@ export function DecisionList({
       const memberFace = rowFace(member, faceSources)
       return { row: member, face: memberFace, ask: memberFace.ask ? askText(memberFace.ask) : null }
     }) : []
+    // Under the sentence on a narrow list, its first letter under the sentence's (the row's padding, the
+    // mark and the gap; with the selection column's room where a tablet keeps it).
+    // Its own padding (px-2) is part of the indent, so only the action's words are pressed, not the line.
+    // 40 px tall there, a finger's press, pulled up to the sentence it belongs to.
+    const foldActionNarrow = cn(
+      '@max-[28rem]:-mt-2 @max-[28rem]:mb-0.5 @max-[28rem]:ml-[2.125rem] @max-[28rem]:inline-flex @max-[28rem]:min-h-10 @max-[28rem]:items-center',
+      selectColumn && 'md:@max-[28rem]:ml-[3.625rem]',
+    )
+    const hasFoldAction = Boolean(action) || (fold.kind === 'previous' && Boolean(onMarkPreviousSystem))
     return (
       <Fragment key={row.key}>
-        <li className={ROW_FRAME_CLASS}>
+        {/* Where the list is narrow (a phone, or beside both menus at 768) the fold's action takes a line
+            of its own under the sentence, which then keeps the row's width instead of four squeezed lines. */}
+        <li className={cn(ROW_FRAME_CLASS, '@max-[28rem]:flex-wrap')}>
           {selectColumn && <span className="hidden w-6 shrink-0 md:flex" />}
           <button
             type="button"
@@ -367,19 +378,21 @@ export function DecisionList({
             </span>
             <ChevronDownIcon aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-180')} />
           </button>
+          {/* The line break before the action, on a narrow list only. */}
+          {hasFoldAction && <span aria-hidden="true" className="hidden h-0 basis-full @max-[28rem]:block" />}
           {action &&
             (action.external ? (
-              <a href={action.href} target="_blank" rel="noopener noreferrer" className={cn(QUIET_LINK_CLASS, 'inline-flex shrink-0 items-center gap-1 px-2 text-[13px]')}>
+              <a href={action.href} target="_blank" rel="noopener noreferrer" className={cn(QUIET_LINK_CLASS, 'inline-flex shrink-0 items-center gap-1 px-2 text-[13px]', foldActionNarrow)}>
                 {action.label}
                 <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-3.5 w-3.5" />
               </a>
             ) : (
-              <Link href={action.href} className={cn(QUIET_LINK_CLASS, 'shrink-0 px-2 text-[13px]')}>
+              <Link href={action.href} className={cn(QUIET_LINK_CLASS, 'shrink-0 px-2 text-[13px]', foldActionNarrow)}>
                 {action.label}
               </Link>
             ))}
           {fold.kind === 'previous' && onMarkPreviousSystem && (
-            <button type="button" onClick={onMarkPreviousSystem} className={cn(QUIET_LINK_CLASS, 'shrink-0 px-2 text-[13px]')}>
+            <button type="button" onClick={onMarkPreviousSystem} className={cn(QUIET_LINK_CLASS, 'shrink-0 px-2 text-[13px]', foldActionNarrow)}>
               {t('fold_previous_action')}
             </button>
           )}

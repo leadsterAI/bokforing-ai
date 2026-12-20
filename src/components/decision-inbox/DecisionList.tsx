@@ -56,6 +56,9 @@ const GROUP_ICON: Record<NextStepPlace, AppIcon> = {
  * that differs from what the group asks, the red Förfallen where it is late,
  * its amount. The press shows on the press (:active).
  */
+/** A date inside a fold row's sentence, which wraps on a phone: "30 nov." never splits over two lines. */
+const unbroken = (date: string) => date.replace(/ /g, '\u00a0')
+
 /** The source picker's first choice: every row, whatever way it came in. */
 const ALL_SOURCES = '__all__'
 
@@ -127,10 +130,12 @@ function useAskText(): (ask: RowAsk) => string {
         return t('ask_expected')
       case 'fold_feed':
         return ask.since
-          ? t('fold_feed_since', { count: ask.count, date: shortDate(ask.since, locale) })
+          ? t('fold_feed_since', { count: ask.count, date: unbroken(shortDate(ask.since, locale)) })
           : t('fold_feed', { count: ask.count })
       case 'fold_portal':
         return t('fold_portal', { count: ask.count })
+      case 'fold_previous':
+        return t('fold_previous', { count: ask.count, date: unbroken(shortDate(ask.cutoff, locale)) })
     }
   }
 }
@@ -165,6 +170,7 @@ export function DecisionList({
   notices,
   unfolded = NONE_UNFOLDED,
   onToggleFold,
+  onMarkPreviousSystem,
 }: {
   list: NextStepList
   /** The place whose rows are listed (shownPlace). */
@@ -199,6 +205,8 @@ export function DecisionList({
   unfolded?: ReadonlySet<string>
   /** Unfold or fold one. */
   onToggleFold?: (key: string) => void
+  /** Opens the confirm that marks the previous system's rows as booked there; left out, the fold offers none. */
+  onMarkPreviousSystem?: () => void
 }) {
   const t = useTranslations('decision_inbox')
   const tGroups = useTranslations('att_gora_list')
@@ -272,10 +280,19 @@ export function DecisionList({
               <Verb aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
             </GlyphMark>
           )}
-          {/* Clamped to its line, not cut with a CSS "…": Safari pops its own box over a cut text. */}
-          <span data-ph-mask="" className={cn('line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]', quiet ? 'text-muted-foreground' : 'text-strong')}>
-            {title}
-            {ask && ask !== shared && <span className="hidden text-muted-foreground @[28rem]:inline">{` · ${ask}`}</span>}
+          <span className="flex min-w-0 flex-1 flex-col">
+            {/* Clamped to its line, not cut with a CSS "…": Safari pops its own box over a cut text. */}
+            <span data-ph-mask="" className={cn('line-clamp-1 [overflow-wrap:anywhere]', quiet ? 'text-muted-foreground' : 'text-strong')}>
+              {title}
+              {ask && ask !== shared && <span className="hidden text-muted-foreground @[28rem]:inline">{` · ${ask}`}</span>}
+            </span>
+            {/* Where the date column is hidden (a phone, or the list beside both menus), the date is the
+                row's second line: a month of rent or phone bills otherwise reads as one row repeated. */}
+            {row.date && (
+              <span className={cn('date-figures text-xs @[28rem]:hidden', row.overdue ? 'text-destructive' : 'text-muted-foreground')}>
+                {formatDate(row.date)}
+              </span>
+            )}
           </span>
           {/* The one exception a row shows: late with money left. */}
           {row.overdue && (
@@ -307,13 +324,15 @@ export function DecisionList({
    */
   const renderFold = ({ row, face, ask }: (typeof faces)[number], fold: RowFold) => {
     const open = unfolded.has(row.key)
-    const title = face.title ?? tList('unnamed')
+    const title = fold.kind === 'previous' ? t('fold_previous_title') : (face.title ?? tList('unnamed'))
     const action =
       fold.kind === 'feed'
         ? fold.cashAccountId
           ? { href: `/transactions?source=acct:${fold.cashAccountId}`, label: t('fold_feed_action'), external: false }
           : null
-        : { href: fold.url, label: t('fold_portal_action'), external: true }
+        : fold.kind === 'portal'
+          ? { href: fold.url, label: t('fold_portal_action'), external: true }
+          : null
     const members = open ? fold.members.map((member: NextStepRow) => {
       const memberFace = rowFace(member, faceSources)
       return { row: member, face: memberFace, ask: memberFace.ask ? askText(memberFace.ask) : null }
@@ -329,11 +348,20 @@ export function DecisionList({
             onClick={() => onToggleFold?.(row.key)}
             className={ROW_LINE_CLASS}
           >
-            <span className="date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground sm:block">
+            {/* By the list's width, as the rows under it, so the dates stay in one column. */}
+            <span className="date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground @[28rem]:block">
               {row.date ? formatDate(row.date) : null}
             </span>
-            <BrandMark name={face.counterpart?.name ?? title} variant="mark" size={22} logoUrl={face.counterpart?.logoUrl ?? null} />
-            <span data-ph-mask="" className="min-w-0 flex-1 truncate text-strong">
+            {fold.kind === 'previous' ? (
+              <GlyphMark size={22}>
+                <ClockIcon aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
+              </GlyphMark>
+            ) : (
+              <BrandMark name={face.counterpart?.name ?? title} variant="mark" size={22} logoUrl={face.counterpart?.logoUrl ?? null} />
+            )}
+            {/* A sentence that carries its own date ("25 bankrader fram till 25 nov., redan bokförda
+                där"): it wraps whole, never ends in a CSS "…" (Safari pops its own box). */}
+            <span data-ph-mask="" className="min-w-0 flex-1 text-pretty text-strong">
               {title}
               {ask && <span className="text-muted-foreground">{` · ${ask}`}</span>}
             </span>
@@ -350,6 +378,11 @@ export function DecisionList({
                 {action.label}
               </Link>
             ))}
+          {fold.kind === 'previous' && onMarkPreviousSystem && (
+            <button type="button" onClick={onMarkPreviousSystem} className={cn(QUIET_LINK_CLASS, 'shrink-0 px-2 text-[13px]')}>
+              {t('fold_previous_action')}
+            </button>
+          )}
         </li>
         {members.map((entry) => renderRow(entry, true))}
       </Fragment>

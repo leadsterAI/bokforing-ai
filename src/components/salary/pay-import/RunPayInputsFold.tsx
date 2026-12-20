@@ -69,9 +69,10 @@ export function RunPayInputsFold({
     payInputSourceName(source, { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') }, true)
 
   // A row dated before the run's period was approved after its own month's
-  // pay and carried here: say which month it belongs to.
+  // pay and carried here: say which month it belongs to (the date beside it
+  // gives the year, so a narrow list keeps the note short).
   const monthOf = (date: string) =>
-    new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sv-SE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+    new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sv-SE', { month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
   const carriedNote = (row: PayInputListRow) => (row.date < from || row.date > to ? t('carried_from', { month: monthOf(row.date) }) : null)
 
   async function remove(source: string) {

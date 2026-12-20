@@ -206,7 +206,14 @@ export default function UserMenu({
   const rowDetails = useCompanyRowDetails(companies)
 
   const fullName = userName?.trim() || null
-  const shownName = (compact ? fullName?.split(/\s+/)[0] : fullName) || displayEmail(userEmail) || tNav('mitt_konto')
+  // On the rail (compact) a person without a name is the address's first part, as a first name
+  // stands for a name there: the whole address read "test-56…" in the rail's width. The open
+  // menu shows it whole.
+  const shownEmail = displayEmail(userEmail)
+  const shownName =
+    (compact ? fullName?.split(/\s+/)[0] : fullName) ||
+    (compact ? shownEmail?.split('@')[0] : shownEmail) ||
+    tNav('mitt_konto')
 
   const menuRow =
     'flex min-h-7.5 w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] ' +

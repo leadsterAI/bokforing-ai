@@ -29,13 +29,18 @@ describe('Konton table scroller', () => {
 // squeezed every column in) the row is the account and its balance; the
 // account's reconciliation, which the row opens, has the rest.
 describe('Konton on a phone', () => {
-  it('hides Senast läst, Avstämt t.o.m., Att granska and Oförklarat below a 36rem list', () => {
+  it('hides Avstämt t.o.m., Att granska and Oförklarat below a 36rem list, and Senast läst below 44rem', () => {
     const head = overview.slice(overview.indexOf('<thead>'), overview.indexOf('</thead>'))
-    for (const key of ["t('th_synced')", "t('th_signed_off')", "t('th_review')", "tRec('v2_th_unexplained')"]) {
+    for (const key of ["t('th_signed_off')", "t('th_review')", "tRec('v2_th_unexplained')"]) {
       const th = head.slice(head.lastIndexOf('<th', head.indexOf(key)), head.indexOf(key))
       expect(th).toContain('hidden')
       expect(th).toContain('@[36rem]:table-cell')
     }
+    // Beside both menus (985-1024 px, a 36-39rem list) its 89 px left the
+    // account name "Företag…": it waits for 44rem.
+    const synced = head.slice(head.lastIndexOf('<th', head.indexOf("t('th_synced')")), head.indexOf("t('th_synced')"))
+    expect(synced).toContain('hidden')
+    expect(synced).toContain('@[44rem]:table-cell')
     const balance = head.slice(head.lastIndexOf('<th', head.indexOf("t('th_balance')")), head.indexOf("t('th_balance')"))
     expect(balance).not.toContain('hidden')
   })

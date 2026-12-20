@@ -107,10 +107,12 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
         <td className={cn(TD_CLASS, 'max-w-0 !pl-0')}>
           <Link href={href} onClick={(e) => e.stopPropagation()} className="flex items-center gap-3">
             <AccountLogo account={a} className="h-7 w-7 text-xs" />
-            {/* One line (convention 4): number, currency and the superseded
-                marker ride muted beside the name; the source stays in the tooltip. */}
+            {/* Number, currency and the superseded marker ride muted beside
+                the name; the source stays in the tooltip. A long name (the BAS
+                accounts under Övriga balanskonton beside both menus) takes a
+                second line within the row's height rather than "Ackumulerade…". */}
             <span className="flex min-w-0 items-baseline gap-2" title={t(`source_${a.source.type}`)}>
-              <span className="line-clamp-1 whitespace-normal font-medium [overflow-wrap:anywhere]" data-ph-mask>
+              <span className="line-clamp-2 whitespace-normal font-medium [overflow-wrap:anywhere]" data-ph-mask>
                 {a.name}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -124,7 +126,9 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
         {/* On a phone (below a 36rem list) the row is the account and its balance:
             the dates, the open rows and Oförklarat are in the account's
             reconciliation, which the row opens. */}
-        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[36rem]:table-cell')}>
+        {/* Senast läst waits for a 44rem list: beside both menus (985-1024 px)
+            its 89 px left the name "Företag…". */}
+        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[44rem]:table-cell')}>
           {lastRead ? formatDate(lastRead) : <DefEmpty />}
         </td>
         {/* Normal states are muted text (convention 5): a date, or never. */}
@@ -175,16 +179,17 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
       )}
       {/* Bleeds exactly the panel padding (MainContainer px-4 md:px-6) less the
           8px list bleed: a wider bleed overshot a phone's 16px gutter and
-          scrolled the page sideways. A query container: the dates, Att granska
-          and Oförklarat show from a 36rem list (985 px beside both menus), not
-          from the window's sm, which beside both menus at 768 px squeezed six
-          columns into ~370 px and drew the account number over the date. */}
+          scrolled the page sideways. A query container: Avstämt t.o.m., Att
+          granska and Oförklarat show from a 36rem list (985 px beside both
+          menus) and Senast läst from 44rem, not from the window's sm, which
+          beside both menus at 768 px squeezed six columns into ~370 px and
+          drew the account number over the date. */}
       <div className="@container -mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={cn(TH_CLASS, '!pl-0 w-full')}>{t('th_account')}</th>
-              <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_synced')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('th_synced')}</th>
               <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_signed_off')}</th>
               <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('th_review')}</th>
               <th className={cn(TH_CLASS, 'hidden text-right @[36rem]:table-cell')}>{tRec('v2_th_unexplained')}</th>

@@ -488,7 +488,7 @@ describe('resolveAgentWorklist: what a verifikat booked', () => {
     )
     expect(item(1)).toMatchObject({
       mail_searchable: true,
-      next_step: 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkommande.',
+      next_step: 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkorg.',
     })
   })
 

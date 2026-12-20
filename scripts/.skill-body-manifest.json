@@ -84,8 +84,8 @@
     "version": 4
   },
   "horizontal/swedish-e-invoicing/swedish-cius-and-specifics": {
-    "hash": "e7307ba50aabb6f204913a71752d62b40df586fe3eaf5fa257b27de73fc6606a",
-    "version": 7
+    "hash": "1dd0c334b692b42bad23f4ba46fd6b9a20991d6b14b4205fdfa556148ca607ff",
+    "version": 8
   },
   "horizontal/swedish-ef-skatteplanering": {
     "hash": "ada339fa01a85e180882f2c5a0ad16dc657714e76a06944dc7b6f206572f4aaa",
@@ -464,8 +464,8 @@
     "version": 3
   },
   "vertical/bygg-hantverk/pagaende-arbeten": {
-    "hash": "355038e4d3ea03f0c9b9944bb0d4fde7aa8ab9c3f000744dc5f3b074011d32eb",
-    "version": 3
+    "hash": "3289ba91e5af80f85c5d4ef35f0d460cd5ff60ca7de7338cef00c1e550c64861",
+    "version": 4
   },
   "vertical/bygg-hantverk/praxis": {
     "hash": "51f74834358881fd4b6134a5a81ade323365872b6c4c595b06f6885c7cc6af35",

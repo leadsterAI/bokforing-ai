@@ -28,7 +28,7 @@ const GROUPS: Group[] = [
       ['Föreslår systemet konto och moms?', 'Ja, utifrån hur ni har bokfört samma leverantör tidigare.'],
       ['Hanteras periodiseringar?', 'Ja. De föreslås utifrån fakturan och bokförs när det är dags.'],
       ['Fungerar utländska leverantörer och omvänd moms?', 'Ja. Momsnumret kontrolleras mot VIES, och rätt rutor fylls i.'],
-      ['Kan jag skicka in ett kvitto med mobilen?', 'Ja. Fota kvittot och ladda upp det under Dokument › Inkommande, direkt i mobilen. Kopplingen till WhatsApp finns inte här än.'],
+      ['Kan jag skicka in ett kvitto med mobilen?', 'Ja. Fota kvittot och ladda upp det under Dokument › Inkorg, direkt i mobilen. Kopplingen till WhatsApp finns inte här än.'],
       ['Kan systemet hitta kvitton som jag har glömt?', 'Det visar vilka köp som saknar kvitto, under Saknar underlag. Att leta i Gmail finns inte här än.'],
       ['Går det att betala leverantörsfakturor härifrån?', 'Ja, med en betalfil som ni laddar upp och signerar i banken. Att betala direkt via banken härifrån finns inte här än.'],
     ],

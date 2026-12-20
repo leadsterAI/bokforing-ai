@@ -206,7 +206,7 @@ export const BODIES: Record<string, GuideBody> = {
       'Appen tar emot PDF och bilder i JPEG, PNG eller WebP. Ligger filerna i en zip, packa upp den innan.',
       'Pekar en fil på en låst period kopplas den inte förrän perioden är upplåst. Stäng därför åren sist.',
       'En koppling till ett bokfört verifikat går inte att flytta efteråt.',
-      'Filer utan träff kopplas inte. De kan i stället laddas upp under **Dokument › Inkommande**.',
+      'Filer utan träff kopplas inte. De kan i stället laddas upp under **Dokument › Inkorg**.',
     ],
     related: ['flytta-fran-fortnox', 'flytta-fran-visma-eller-sie', 'kvitton-och-underlag'],
   },
@@ -413,12 +413,12 @@ export const BODIES: Record<string, GuideBody> = {
     needs: ['Kvitton och fakturor som PDF eller foto'],
     blocks: [
       {
-        p: 'Allt kommer in på ett och samma ställe, **Dokument › Inkommande**, och där kopplar ni det till bankraden det hör till.',
+        p: 'Allt kommer in på ett och samma ställe, **Dokument › Inkorg**, och där kopplar ni det till bankraden det hör till.',
       },
       { h: 'Ladda upp' },
       {
         ol: [
-          '**Dokument › Inkommande.** Tryck **Ladda upp**, eller släpp filerna var som helst på listan. Flera på en gång går bra.',
+          '**Dokument › Inkorg.** Tryck **Ladda upp**, eller släpp filerna var som helst på listan. Flera på en gång går bra.',
         ],
       },
       {

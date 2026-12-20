@@ -19,7 +19,7 @@ const body: Block[] = [
   { p: 'Som på en Mac. Öppna app.bokföring.ai i Chrome eller Edge, logga in och klicka på installationsikonen i adressfältet. I Edge finns valet också under menyn Appar. Sedan ligger appen i Start-menyn och kan fästas i aktivitetsfältet.' },
   { p: 'För Windows är appen ett program som alla andra. Den syns i Alt+Tab, startar när du trycker på Windows-tangenten och skriver namnet, och tas bort under Appar om du ångrar dig. Någon registerstädning behövs inte efteråt, hur ovant det än låter för ett bokföringsprogram.' },
   { h: 'Fungerar det på iPhone och iPad?' },
-  { p: 'Ja. Öppna app.bokföring.ai i Safari, tryck på delningsknappen och välj Lägg till på hemskärmen. Appen öppnas i helskärm, och ett kvitto du fotar med telefonen ligger under Dokument, Inkommande när du sätter dig vid datorn.' },
+  { p: 'Ja. Öppna app.bokföring.ai i Safari, tryck på delningsknappen och välj Lägg till på hemskärmen. Appen öppnas i helskärm, och ett kvitto du fotar med telefonen ligger under Dokument, Inkorg när du sätter dig vid datorn.' },
   { h: 'Vad vinner jag, och vad blir jag utan?' },
   { p: 'Du får lugn och ro. Bokföringen har ett eget fönster i stället för att vara flik nummer fjorton, och den finns kvar när webbläsaren startar om. Appen kör alltid samma version som webben, så du behöver aldrig fundera på vilken version du har.' },
   { p: 'Utan uppkoppling fungerar den inte, och det är ett val vi har gjort. Varje verifikat får sitt nummer i en obruten serie i samma stund som det bokförs. En kö som bokförde i efterhand skulle kunna ge just de luckor i serien som lagen vill förhindra. Inget nät betyder ingen bokföring, och det brukar revisorn uppskatta.' },

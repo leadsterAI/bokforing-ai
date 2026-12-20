@@ -49,7 +49,7 @@ const NOT_HERE = 'Finns inte här än'
 /** Where the figures are made here but the filing is done on Skatteverket's or Bolagsverket's own site. */
 const FILING_NOT_HERE = 'Inlämningen finns inte här än'
 const BANK_NOTE = 'Bankkopplingen finns inte här än. Till dess läser ni in kontoutdrag som fil.'
-const PEPPOL_IN_NOTE = 'E-faktura via Peppol finns inte här än. Till dess tar ni emot leverantörsfakturor som pdf och laddar upp dem under Dokument › Inkommande.'
+const PEPPOL_IN_NOTE = 'E-faktura via Peppol finns inte här än. Till dess tar ni emot leverantörsfakturor som pdf och laddar upp dem under Dokument › Inkorg.'
 const PEPPOL_OUT_NOTE = 'E-faktura via Peppol finns inte här än. Till dess skickar ni fakturan som pdf.'
 const BANKID_LOGIN_NOTE = 'Inloggning med BankID finns inte här än. Till dess loggar ni in med e-post och lösenord, med tvåstegsverifiering om ni vill.'
 
@@ -255,8 +255,8 @@ const COMPANY_GROUPS: Group[] = [
       },
       { name: 'Egen inkorgsadress', desc: 'Bolagets inkorgsadress finns inte här än. Till dess laddar ni upp kvitton och fakturor här.', notHere: NOT_HERE, cells: [false, true, true] },
       { name: 'Kvittojakten', desc: 'Kopplingen till Gmail finns inte här än. Till dess laddar ni upp kvittona själva.', notHere: NOT_HERE, cells: [false, true, true] },
-      { name: 'Kvitton via WhatsApp', desc: 'Kopplingen till WhatsApp finns inte här än. Till dess fotar ni kvittot med mobilen och laddar upp det under Dokument › Inkommande.', notHere: NOT_HERE, cells: [false, true, true] },
-      { name: 'Brevlådan hos Kivra och Billo', desc: 'Kivra och Billo finns inte här än. Till dess laddar ni upp det som kommer dit under Dokument › Inkommande.', notHere: NOT_HERE, cells: all(3) },
+      { name: 'Kvitton via WhatsApp', desc: 'Kopplingen till WhatsApp finns inte här än. Till dess fotar ni kvittot med mobilen och laddar upp det under Dokument › Inkorg.', notHere: NOT_HERE, cells: [false, true, true] },
+      { name: 'Brevlådan hos Kivra och Billo', desc: 'Kivra och Billo finns inte här än. Till dess laddar ni upp det som kommer dit under Dokument › Inkorg.', notHere: NOT_HERE, cells: all(3) },
       { name: 'Köp som saknar underlag', desc: 'Listas, och för vanliga leverantörer med en länk dit fakturan finns.', cells: [false, true, true] },
       { name: 'Ladda upp kvitton själv', cells: all(3) },
       { name: 'Attest', desc: 'Fakturan måste godkännas innan den kan markeras som betald.', cells: all(3) },

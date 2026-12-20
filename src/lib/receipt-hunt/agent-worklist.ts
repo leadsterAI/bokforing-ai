@@ -301,11 +301,11 @@ function nextStep(
     case 'paper':
       return inboxMailOpen
         ? 'Papperskvitto: fota det med mobilen och skicka det till kvittoadressen.'
-        : 'Papperskvitto: fota det med mobilen och ladda upp det i Bokföring.ai under Inkommande.'
+        : 'Papperskvitto: fota det med mobilen och ladda upp det i Bokföring.ai under Inkorg.'
     case 'mail':
       return inboxMailOpen
         ? 'Leta i mejlen och vidarebefordra kvittot till kvittoadressen.'
-        : 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkommande.'
+        : 'Leta i mejlen, spara kvittot och ladda upp det i Bokföring.ai under Inkorg.'
   }
 }
 

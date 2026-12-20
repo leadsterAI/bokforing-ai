@@ -84,7 +84,7 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Få in kvitton och fakturor',
     time: '2 minuter',
-    text: 'Ladda upp filer eller fota kvittot med mobilen. Underlagen samlas under Dokument › Inkommande, där ni kopplar dem till bankraderna.',
+    text: 'Ladda upp filer eller fota kvittot med mobilen. Underlagen samlas under Dokument › Inkorg, där ni kopplar dem till bankraderna.',
   },
   {
     id: 'godkann-forslag',

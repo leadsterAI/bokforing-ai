@@ -236,6 +236,7 @@ describe('upsertAbsenceRange', () => {
         locked_dates: ['2026-03-02', '2026-03-03'],
         settled: false,
         reason: 'run_not_settled',
+        register: 'absence',
       })
     }
     expect(fromCalls()).toEqual(['employees', 'salary_runs', 'salary_absence_days'])

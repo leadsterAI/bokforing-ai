@@ -712,7 +712,7 @@ export function EmployeeAbsenceClient() {
                     className={PHONE_LIST_ROW}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-base text-strong" data-ph-mask="">
+                      <span className="block break-words text-base text-strong" data-ph-mask="">
                         {row.title}
                       </span>
                       {row.meta && <span className="block text-sm text-muted-foreground">{row.meta}</span>}

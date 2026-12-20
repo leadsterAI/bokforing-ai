@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLogger } from '@/lib/logger'
 import { clearTaxTableCache } from '../tax-tables'
 import { createPayrollFakeDb, type Row } from './payroll-fake-db'
-import { draftRun, employee, line, PAYROLL_CONFIG_2026, rosterRow, skatteverketFetch } from './payroll-fixtures'
+import { absence, draftRun, employee, line, PAYROLL_CONFIG_2026, rosterRow, skatteverketFetch } from './payroll-fixtures'
 import { OWN_HOURLY_SALARY_INPUT_MESSAGE } from '../pay-inputs'
 import { runSalaryCalculation } from '../run-calculation'
 
@@ -55,7 +55,7 @@ function input(id: string, overrides: Row = {}): Row {
  * Anna earns 42 000 kr a month, or with `hourly` 200 kr an hour for the
  * 160 hours set on the run row.
  */
-function scenario(opts: { inputs?: Row[]; payTypes?: Row[]; novemberRun?: Row; hourly?: boolean } = {}) {
+function scenario(opts: { inputs?: Row[]; payTypes?: Row[]; novemberRun?: Row; hourly?: boolean; absences?: Row[] } = {}) {
   const emp = employee(
     C,
     'emp-anna',
@@ -96,7 +96,7 @@ function scenario(opts: { inputs?: Row[]; payTypes?: Row[]; novemberRun?: Row; h
           : line(C, sre.id as string, 'li-base', { item_type: 'monthly_salary', description: 'Grundlön', amount: 42000 }),
       ],
       employee_opening_balances: [],
-      salary_absence_days: [],
+      salary_absence_days: opts.absences ?? [],
       salary_worked_days: [],
       shift_premium_rules: [],
       employee_benefits: [],
@@ -129,6 +129,17 @@ describe('runSalaryCalculation: pay inputs', () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('pays an input beside a sick day in the same calculation: every line gets its dimensions, none is sent as NULL', async () => {
+    // One insert carries every derived line; the input's line names dimensions, the sick lines did not.
+    const { result, lines } = await calculate(
+      scenario({ inputs: [input('in-1')], absences: absence(C, 'emp-anna', [['2026-11-10', 'sick']]) }),
+    )
+    expect(result.ok).toBe(true)
+    expect(lines.map((li) => li.item_type).sort()).toEqual(['other', 'sick_day2_14', 'sick_karens'])
+    expect(lines.every((li) => li.dimensions !== null && typeof li.dimensions === 'object')).toBe(true)
+    expect(lines.find((li) => li.item_type === 'sick_karens')?.dimensions).toEqual({})
   })
 
   it("pays an input in the run's window through its pay type, priced at the pay type's default price", async () => {

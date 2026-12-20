@@ -2316,9 +2316,17 @@ export async function runSalaryCalculation(
 
   // 9d. Every derived row in one insert, employee by employee in roster
   //     order. Rows without a back-link or provenance column get NULL there,
-  //     which is the column default.
+  //     which is the column default. dimensions is NOT NULL with a default:
+  //     a pay input's line names it, and a multi-row insert sends NULL for a
+  //     row without a key another row names (supabase-js defaultToNull), so
+  //     once one row names it every row does (an absence line beside a
+  //     tillägg was refused).
   if (derivedLineRows.length > 0) {
-    const { error: insertError } = await heldToSave(supabase.from('salary_line_items').insert(derivedLineRows), token)
+    const namesDimensions = derivedLineRows.some((row) => 'dimensions' in row)
+    const insertRows = namesDimensions
+      ? derivedLineRows.map((row) => (row.dimensions != null ? row : { ...row, dimensions: {} }))
+      : derivedLineRows
+    const { error: insertError } = await heldToSave(supabase.from('salary_line_items').insert(insertRows), token)
     if (insertError) {
       return stopWriting({ ok: false, code: 'DATABASE_ERROR', details: insertError })
     }

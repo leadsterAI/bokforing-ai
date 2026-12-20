@@ -106,6 +106,8 @@ export type RegisterRunLock = {
    * run that is neither paid nor declared. Null when the company has none yet.
    */
   later_salary_run?: RegisterRunRef | null
+  /** The register the write was for: a late absence is deducted in that run, late hours and tillägg are paid there. */
+  register?: RegisterKind
 }
 
 /** Why late days cannot be carried to the named run. */
@@ -239,9 +241,14 @@ export function registerRefusalMessageSv(
         door === 'dashboard'
           ? 'Registrera dem i kalendern på lönebeskedet i den körningen.'
           : 'Ange den körningens id i carried_to_run_id.'
+      // Late hours and tillägg are paid in the later run; a late absence is deducted there and reported in its AGI.
+      const there =
+        details.register === 'worked' || details.register === 'pay_input'
+          ? `betalas i ${where}`
+          : `dras i ${where}, som också redovisar frånvaron i sin arbetsgivardeklaration`
       return (
         `Dagarna ${dates} hör till lönekörning ${run}, som redan är utbetald eller deklarerad. ` +
-        `En sent känd dag registreras på sitt riktiga datum och dras i ${where}, som också redovisar frånvaron i sin arbetsgivardeklaration. ${how}`
+        `En sent känd dag registreras på sitt riktiga datum och ${there}. ${how}`
       )
     }
     if (details.reason === 'read_by_settled_run') {
@@ -648,7 +655,7 @@ interface Refusal {
  * The lock to report for a set of refusals: the earliest run by period, with
  * every date it holds for the first reason found for it.
  */
-function lockFailure(refusals: Refusal[], runs: CompanyRun[], onRoster: ReadonlySet<string>): RegisterLockFailure | null {
+function lockFailure(refusals: Refusal[], runs: CompanyRun[], onRoster: ReadonlySet<string>, register: RegisterKind): RegisterLockFailure | null {
   if (refusals.length === 0) return null
   const first = refusals.slice().sort((a, b) => byPeriod(a.run, b.run) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0]
   const same = refusals.filter((r) => r.run.id === first.run.id && r.reason === first.reason)
@@ -664,6 +671,7 @@ function lockFailure(refusals: Refusal[], runs: CompanyRun[], onRoster: Readonly
     locked_dates: lockedDates,
     settled: runIsSettled(first.run),
     reason: first.reason,
+    register,
   }
   if (first.reason === 'late_day_needs_later_run') {
     const next = nextUnsettledRun(runs, lockedDates[lockedDates.length - 1], onRoster)
@@ -1092,7 +1100,7 @@ export async function planRegisterUpsert(
   }
   lateDates.sort()
 
-  const locked = lockFailure(refusals, runs, new Set(payslips.keys()))
+  const locked = lockFailure(refusals, runs, new Set(payslips.keys()), args.kind)
   if (locked) return locked
 
   if (lateDates.length > 0 && args.carriedToRunId) {
@@ -1154,7 +1162,7 @@ export async function checkRegisterRangeDelete(
     const reader = row.carried_to_run_id ? liveCarriedReader(runs, row.carried_to_run_id) : null
     if (reader) readers.add(reader.id)
   }
-  const locked = lockFailure(refusals, runs, new Set())
+  const locked = lockFailure(refusals, runs, new Set(), args.kind)
   if (locked) return locked
   return { ok: true, carriedReaderRunIds: Array.from(readers) }
 }

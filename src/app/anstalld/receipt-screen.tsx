@@ -218,7 +218,7 @@ export function ReceiptScreen({
               {/* Sent in this sitting and never shown as being read (no reading is made): the confirmation comes here. */}
               {file && !sawReading.current && waits && <DoneChip className={cn('mb-2', SENT_CHIP_CLASS)}>{t('receipt_sent_title', { company })}</DoneChip>}
               {shown !== null && <div className="font-display text-2xl text-strong">{formatCurrency(shown)}</div>}
-              <div className={cn('truncate', PHONE_TEXT)} data-ph-mask="">
+              <div className={cn('break-words', PHONE_TEXT)} data-ph-mask="">
                 {[report.merchant ?? report.description ?? t('row_receipt'), date ? formatDate(date) : null].filter(Boolean).join(' · ')}
               </div>
               <div className={cn('mt-1', PHONE_TEXT)}>{statusLine()}</div>
@@ -255,7 +255,7 @@ export function ReceiptScreen({
                   onClick={() => void say({ description: text })}
                   data-ph-mask=""
                 >
-                  <span className="truncate">{text}</span>
+                  <span className="text-left">{text}</span>
                 </Button>
               ))}
             </div>

@@ -332,6 +332,7 @@ describe('upsertWorkedDays', () => {
         // the next run, which the company does not have yet.
         settled: true,
         reason: 'late_day_needs_later_run',
+        register: 'worked',
         later_salary_run: null,
       })
     }

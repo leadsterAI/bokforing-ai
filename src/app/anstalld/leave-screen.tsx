@@ -11,7 +11,7 @@ import type { AbsenceType } from '@/lib/salary/absence-types'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { parseDecimalInput } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { addDays, dayInWords, daysBetween, daysOfMonth, firstOfMonth, isWeekend, mondayOf, monthInWords, weekdayInWords, weekdayOf } from './days'
+import { addDays, dayInWords, daysBetween, daysOfMonth, firstOfMonth, isWorkday, mondayOf, monthInWords, weekdayInWords, weekdayOf } from './days'
 import { BottomBar, PHONE_BUTTON, PHONE_FIELD, PHONE_LEAD, PHONE_TEXT, PhoneNotice, PhoneTitle, QuietRow } from './phone'
 
 /** Leave that is planned: the kinds the screen opens with, and the ones behind "other leave". */
@@ -60,7 +60,8 @@ export function LeaveScreen({
   // Sick days and vab are reported after the fact; planned leave is ahead.
   const earliest = kind ? addDays(today, -60) : today
   const last = to ?? from
-  const weekdays = useMemo(() => (from && last ? daysBetween(from, last).filter((day) => !isWeekend(day)).length : 0), [from, last])
+  // Working days, as payroll counts them (lib/salary/workday.ts): a red day inside the range is no day away.
+  const weekdays = useMemo(() => (from && last ? daysBetween(from, last).filter(isWorkday).length : 0), [from, last])
   // Vacation is whole days (Semesterlagen 3 a §): no hours to give.
   const wholeDaysOnly = type === 'vacation'
 
@@ -189,7 +190,8 @@ export function LeaveScreen({
               className={cn(
                 'h-11 rounded-md text-base tabular-nums transition-colors duration-150',
                 isEnd ? 'bg-primary text-primary-foreground' : inRange ? 'bg-secondary text-foreground' : 'hover:bg-secondary/60 active:bg-secondary/60',
-                !inRange && (isWeekend(day) || outside) && 'text-muted-foreground',
+                // A weekend or red day reads grey, inside a range too: it is not counted as a day away.
+                !isEnd && (!isWorkday(day) || outside) && 'text-muted-foreground',
                 !inRange && day === today && 'font-semibold underline underline-offset-4',
                 outside && 'opacity-40',
               )}

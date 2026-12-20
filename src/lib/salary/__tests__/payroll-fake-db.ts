@@ -13,7 +13,9 @@
  *   - a read returns at most 1000 rows unless `.range()` pages it;
  *   - SQL comparison semantics: NULL never matches eq/neq/gt/lt/in;
  *   - a multi-row insert or upsert sends the union of the rows' keys, and a
- *     row without one of them writes NULL (supabase-js `defaultToNull`);
+ *     row without one of them writes NULL (supabase-js `defaultToNull`),
+ *     which a NOT NULL column refuses even where it has a default
+ *     (NOT_NULL_DEFAULTED);
  *     `undefined` values are dropped like JSON drops them;
  *   - an upsert checks NOT NULL on the proposed row before it resolves the
  *     conflict, so a partial upsert payload fails as it does in Postgres;
@@ -91,6 +93,15 @@ const NOT_NULL: Record<string, string[]> = {
     'salary_type',
   ],
   salary_line_items: ['salary_run_employee_id', 'company_id', 'item_type', 'description', 'amount'],
+}
+
+/**
+ * NOT NULL columns with a default: the default fills one a write leaves out,
+ * but a multi-row write that names it for one row sends NULL for a row
+ * without it (supabase-js defaultToNull), which Postgres refuses.
+ */
+const NOT_NULL_DEFAULTED: Record<string, string[]> = {
+  salary_line_items: ['dimensions'],
 }
 
 /**
@@ -275,7 +286,9 @@ export function createPayrollFakeDb(seed: Record<string, Row[]>, options: Payrol
   }
 
   const notNullViolation = (table: string, row: Row) => {
-    const column = (NOT_NULL[table] ?? []).find((c) => row[c] === null || row[c] === undefined)
+    const column =
+      (NOT_NULL[table] ?? []).find((c) => row[c] === null || row[c] === undefined) ??
+      (NOT_NULL_DEFAULTED[table] ?? []).find((c) => row[c] === null)
     return column
       ? { code: '23502', message: `null value in column "${column}" of relation "${table}" violates not-null constraint` }
       : null

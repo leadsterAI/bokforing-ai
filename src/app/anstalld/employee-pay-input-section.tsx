@@ -205,7 +205,7 @@ export function EmployeePayInputSection({
               {t('quantity_value', { quantity: report.quantity })}
             </span>
             {/* The pay type rides with the note: on a phone the status and withdraw take the row's width. */}
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block break-words text-xs text-muted-foreground">
               {report.pay_type_name}
               {' · '}
               {report.note}

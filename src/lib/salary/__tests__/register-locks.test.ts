@@ -208,6 +208,7 @@ describe('planRegisterUpsert: the window locks', () => {
         locked_dates: ['2026-09-01', '2026-09-30'],
         settled: false,
         reason: 'run_not_settled',
+        register: 'absence',
       },
     })
   })
@@ -350,6 +351,7 @@ describe('planRegisterUpsert: late days', () => {
         locked_dates: ['2026-10-19', '2026-10-20'],
         settled: true,
         reason: 'late_day_needs_later_run',
+        register: 'absence',
         later_salary_run: { salary_run_id: 'run-nov', status: 'draft', period_year: 2026, period_month: 11 },
       },
     })
@@ -624,6 +626,7 @@ describe('planRegisterUpsert: late days', () => {
         locked_dates: ['2026-11-10'],
         settled: true,
         reason: 'late_day_needs_later_run',
+        register: 'absence',
         later_salary_run: { salary_run_id: 'run-dec', status: 'draft', period_year: 2026, period_month: 12 },
       },
     })
@@ -1211,6 +1214,16 @@ describe('registerRefusalMessageSv', () => {
     expect(api).toContain('carried_to_run_id')
     expect(api).toContain('run-nov')
     expect(api).not.toMatch(/rättelse/)
+  })
+
+  it('says late hours and tillägg are paid in the later run, a late absence deducted and reported there', () => {
+    for (const register of ['worked', 'pay_input']) {
+      const paid = registerRefusalMessageSv('SALARY_REGISTER_DATES_LOCKED_BY_RUN', { ...lateLock, register }, 'dashboard')
+      expect(paid).toContain('betalas i nästa lönekörning, 2026-11 (utkast)')
+      expect(paid).not.toMatch(/dras|frånvaron/)
+    }
+    const absent = registerRefusalMessageSv('SALARY_REGISTER_DATES_LOCKED_BY_RUN', { ...lateLock, register: 'absence' }, 'dashboard')
+    expect(absent).toContain('dras i nästa lönekörning, 2026-11 (utkast), som också redovisar frånvaron')
   })
 
   it('tells an approval of a reported day to start the next run first, without absence words', () => {

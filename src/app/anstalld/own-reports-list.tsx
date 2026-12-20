@@ -70,32 +70,36 @@ export function OwnReportsList<T extends OwnReport>({
       ) : (
         <ul className="stagger-enter">
           {reports.map((report) => (
-            <li key={report.id} className="flex min-h-11 items-center gap-3 border-b-hairline py-2 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="truncate">{summary(report)}</p>
+            <li key={report.id} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline py-2 text-sm">
+              <div className="min-w-0 flex-1 basis-48">
+                {/* Wrapped whole, never cut with a CSS "…": what was reported reads in full. */}
+                <p className="break-words">{summary(report)}</p>
                 {/* The employer's own words, up to 500 characters: shown whole, on as many lines as they take. */}
                 {report.decision_note && (
                   <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">{report.decision_note}</p>
                 )}
               </div>
-              <span
-                className={cn(
-                  'whitespace-nowrap text-muted-foreground',
-                  (report.status === 'pending' || report.status === 'approving') && 'text-foreground',
-                )}
-              >
-                {statusLabel ? statusLabel(report) : statusText(report.status)}
-              </span>
-              {report.status === 'pending' && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  loading={withdrawingId === report.id}
-                  onClick={() => onWithdraw(report)}
+              {/* The status and the way back stay together: on a phone they go under what was reported. */}
+              <span className="inline-flex items-center gap-3">
+                <span
+                  className={cn(
+                    'whitespace-nowrap text-muted-foreground',
+                    (report.status === 'pending' || report.status === 'approving') && 'text-foreground',
+                  )}
                 >
-                  {t('withdraw')}
-                </Button>
-              )}
+                  {statusLabel ? statusLabel(report) : statusText(report.status)}
+                </span>
+                {report.status === 'pending' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    loading={withdrawingId === report.id}
+                    onClick={() => onWithdraw(report)}
+                  >
+                    {t('withdraw')}
+                  </Button>
+                )}
+              </span>
             </li>
           ))}
         </ul>

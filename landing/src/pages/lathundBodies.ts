@@ -430,8 +430,8 @@ export const BODIES: Record<string, GuideBody> = {
       },
     ],
     tips: [
-      '**Behöver dig** visar det som väntar på ett svar från er, till exempel vem som betalade.',
-      '**Saknar underlag** visar köp på företagskontot som inte har något kvitto. Släpp kvittot på raden det hör till.',
+      '**Att göra › Inkorg › Svara** visar det som väntar på ett svar från er, till exempel vem som betalade.',
+      '**Att göra › Inkorg › Hitta** visar köp på företagskontot som saknar kvitto. Öppna raden och släpp kvittot där.',
       'Något som inte ska vara här tar ni bort med **Ta bort ur Inkorgen** på dokumentet. Det sparas i arkivet och finns under **Senast borttagna**.',
       'Någon import från Google Drive finns inte. Markera filerna i mappen och dra in alla på en gång i stället.',
     ],

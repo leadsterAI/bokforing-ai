@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 /**
  * Underlag as a flow (UI v2 PR 7): Saknas → Inkommet → Tolkat → Matchat →
@@ -17,6 +18,10 @@ export const INBOX_PIPE_STAGES = ['missing', 'incoming', 'parsed', 'matched', 'b
 export type InboxPipeStage = (typeof INBOX_PIPE_STAGES)[number]
 
 const AUTO: ReadonlySet<InboxPipeStage> = new Set(['incoming', 'parsed'])
+/** Where no document is read (no AI provider), nothing arrives or is read by itself: an upload is a
+ *  person's or an agent's, and Tolkat holds what a person filled in. */
+const NONE_AUTO: ReadonlySet<InboxPipeStage> = new Set()
+const UNREAD_HELP: Partial<Record<InboxPipeStage, string>> = { incoming: 'pipe_incoming_help_unread', parsed: 'pipe_parsed_help_unread' }
 
 export function InboxPipeline({
   counts,
@@ -28,6 +33,8 @@ export function InboxPipeline({
   onSelect: (stage: InboxPipeStage) => void
 }) {
   const t = useTranslations('inbox_workspace')
+  const unread = useLaunchAvailability()?.documentReading === false
+  const auto = unread ? NONE_AUTO : AUTO
   // Whichever cell is chosen is in view, also where the strip scrolls.
   const activeRef = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
@@ -53,7 +60,7 @@ export function InboxPipeline({
             type="button"
             role="tab"
             aria-selected={on}
-            title={t(`pipe_${s}_help`)}
+            title={t((unread && UNREAD_HELP[s]) || `pipe_${s}_help`)}
             onClick={() => onSelect(s)}
             className={cn(
               'flex min-h-10 min-w-fit flex-1 flex-col items-center justify-center gap-0.5 border-r-hairline px-1 py-1 text-xs transition-colors duration-150 last:border-r-0 xl:h-10 xl:flex-row xl:gap-2 xl:px-2 xl:py-0',
@@ -61,7 +68,7 @@ export function InboxPipeline({
             )}
           >
             <span className="whitespace-nowrap">{t(`pipe_${s}`)}</span>
-            {AUTO.has(s) && <span className="sr-only text-xs text-muted-foreground xl:not-sr-only xl:inline">{t('pipe_auto')}</span>}
+            {auto.has(s) && <span className="sr-only text-xs text-muted-foreground xl:not-sr-only xl:inline">{t('pipe_auto')}</span>}
             <span
               className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}
               data-ph-mask

@@ -7894,6 +7894,8 @@
     "pipe_aria": "Steg i flödet",
     "pipe_incoming_help": "Allt som kommit in via mejl, WhatsApp, Peppol, uppladdning eller kvittojakt.",
     "pipe_parsed_help": "Belopp, datum och motpart är lästa. Väntar på matchning eller bokföring.",
+    "pipe_incoming_help_unread": "Allt som laddats upp här eller av en kopplad agent.",
+    "pipe_parsed_help_unread": "Belopp, datum och motpart är ifyllda. Väntar på matchning eller bokföring.",
     "pipe_matched_help": "Kopplat till en bankrad eller registrerat som faktura.",
     "pipe_booked_help": "Bokfört som verifikat.",
     "pipe_archived_help": "Arkiverat med verifikatet i sju år (BFL 7 kap.).",

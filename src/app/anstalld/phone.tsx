@@ -21,7 +21,9 @@ import { cn } from '@/lib/utils'
  *   pressed answers with a tint (PHONE_PRESS): the product's own motions,
  *   which a phone set to reduced motion does without.
  */
-export const PHONE_BUTTON = 'w-full text-base'
+// A label that names the employer ("Stämmer, skicka till {company}") can be wider than a
+// phone: it wraps whole onto a second line instead of running past both edges.
+export const PHONE_BUTTON = 'w-full text-base h-auto min-h-11 pointer-coarse:min-h-11 whitespace-normal text-balance py-2.5 leading-snug'
 export const PHONE_ROW = 'min-h-12 w-full text-base'
 export const PHONE_FIELD = 'h-11 pointer-coarse:h-11'
 export const PHONE_TEXT = 'text-base text-foreground'

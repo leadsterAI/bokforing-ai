@@ -29,6 +29,7 @@ import { packageStartRefusal } from '@/lib/modules/package-gate'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import type { ResolvedEmployment } from './employee-logins'
 import { withEmployeeNames } from './employee-names'
+import { lateDayCarryRun } from './late-day-carry'
 import { numberOrNull, upsertPayInputs } from './pay-inputs'
 import {
   approvalWriteWindow,
@@ -363,23 +364,31 @@ export async function decidePayInputReport(
   if (!claimed.ok) return claimed
   const report = claimed.data
 
-  const written = await upsertPayInputs(supabase, {
-    companyId: args.companyId,
-    request: {
-      source: EMPLOYEE_PAY_INPUT_SOURCE,
-      rows: [
-        {
-          employee_id: report.employee_id,
-          pay_type_code: report.pay_type_code,
-          date: report.input_date,
-          quantity: Number(report.quantity),
-          external_ref: report.id,
-        },
-      ],
-    },
-    stillOnTime,
-    reportClaim: { reportId: report.id, claimedAt: report.decided_at ?? '' },
-  })
+  const write = (carriedToRunId?: string) =>
+    upsertPayInputs(supabase, {
+      companyId: args.companyId,
+      request: {
+        source: EMPLOYEE_PAY_INPUT_SOURCE,
+        rows: [
+          {
+            employee_id: report.employee_id,
+            pay_type_code: report.pay_type_code,
+            date: report.input_date,
+            quantity: Number(report.quantity),
+            external_ref: report.id,
+          },
+        ],
+        ...(carriedToRunId ? { carried_to_run_id: carriedToRunId } : {}),
+      },
+      stillOnTime,
+      reportClaim: { reportId: report.id, claimedAt: report.decided_at ?? '' },
+    })
+  let written = await write()
+  // Reported after the pay: a date a paid or declared run already read is a
+  // late row, carried to the next run that is neither paid nor declared,
+  // which pays it (lib/salary/late-day-carry.ts).
+  const laterRun = lateDayCarryRun(written)
+  if (laterRun) written = await write(laterRun)
   if (!written.ok) {
     const outcome = await failedWriteOutcome({
       tookOver: report.took_over === true,

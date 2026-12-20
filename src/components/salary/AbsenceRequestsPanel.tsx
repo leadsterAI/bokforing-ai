@@ -45,8 +45,8 @@ export interface EmployeeReportsPanelProps {
   className?: string
 }
 
-/** A date that never breaks at its hyphens (U+2011), for a range that may take two lines. */
-const unbroken = (date: string) => date.replace(/-/g, '\u2011')
+/** A date that never breaks at its hyphens (a word joiner after each keeps the font's own hyphen), for a range that may take two lines. */
+const unbroken = (date: string) => date.replaceAll('-', '-\u2060')
 
 export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, className }: EmployeeReportsPanelProps) {
   const t = useTranslations('employee_absence')
@@ -149,7 +149,7 @@ export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, classNam
                 </td>
                 <td className={cn(TD_CLASS, 'hidden date-figures @[30rem]:table-cell')}>
                   {/* .date-figures keeps a cell on one line: a range may break here below 44rem, between
-                      its dates and never inside one (non-breaking hyphens). */}
+                      its dates and never inside one (unbroken). */}
                   <span className="whitespace-normal @[44rem]:whitespace-nowrap">
                     {request.date_from === request.date_to
                       ? formatDate(request.date_from)
@@ -160,7 +160,8 @@ export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, classNam
                 <td lang="sv" className={cn(TD_CLASS, 'min-w-32 max-w-0 w-full text-muted-foreground', WRAP_WHOLE_CLASS)} data-ph-mask="">
                   {/* Without room for their columns: who, what and when, over the message. */}
                   <div className="text-foreground @[44rem]:hidden">
-                    {!employeeId && <span className="mr-2">{request.employee_name}</span>}
+                    {/* inline-block: the name stays on one line when it fits, the request after it wraps */}
+                    {!employeeId && <span className="mr-2 inline-block">{request.employee_name}</span>}
                     <span className="text-muted-foreground @[30rem]:hidden">
                       {typeLabel(request.absence_type)}
                       {' · '}

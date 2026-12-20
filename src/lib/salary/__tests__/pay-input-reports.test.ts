@@ -289,6 +289,47 @@ describe('decidePayInputReport', () => {
     expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('approve', { p_claimed_at: CLAIMED_AT }))
   })
 
+  it('approving a date a paid run already read writes it as a late row, carried to the next run', async () => {
+    // Reported after the pay: the register refuses the date for the paid run and names the run it goes to.
+    service.enqueue({ data: claimed })
+    vi.mocked(upsertPayInputs)
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+        details: {
+          reason: 'late_day_needs_later_run',
+          salary_run_id: 'run-dec',
+          later_salary_run: { salary_run_id: 'run-jan', status: 'draft', period_year: 2027, period_month: 1 },
+          employee_id: EMPLOYEE_ID,
+        },
+      } as never)
+      .mockResolvedValueOnce(written as never)
+    service.enqueue({ data: { ...claimed, status: 'approved' } })
+    const result = await decidePayInputReport(client, serviceClient, args('approve'))
+    expect(result).toEqual({ ok: true, data: { id: REPORT_ID, status: 'approved' } })
+    expect(upsertPayInputs).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(upsertPayInputs).mock.calls[1][1]).toMatchObject({
+      request: { source: 'anstalld', carried_to_run_id: 'run-jan' },
+      reportClaim: { reportId: REPORT_ID, claimedAt: CLAIMED_AT },
+    })
+    expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('approve', { p_claimed_at: CLAIMED_AT }))
+  })
+
+  it('keeps the refusal when no later run takes the late row yet', async () => {
+    const noLaterRun = {
+      ok: false as const,
+      code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+      details: { reason: 'late_day_needs_later_run', salary_run_id: 'run-dec', later_salary_run: null },
+    }
+    service.enqueue({ data: claimed })
+    vi.mocked(upsertPayInputs).mockResolvedValueOnce(noLaterRun as never)
+    service.enqueue({ data: { ...claimed, status: 'pending', decided_at: null } })
+    const result = await decidePayInputReport(client, serviceClient, args('approve'))
+    expect(result).toEqual(noLaterRun)
+    expect(upsertPayInputs).toHaveBeenCalledTimes(1)
+    expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('release', { p_claimed_at: CLAIMED_AT }))
+  })
+
   it('writes the pay input only within a minute of asking for the claim', async () => {
     const now = vi.spyOn(performance, 'now')
     try {

@@ -415,6 +415,49 @@ describe('decideWorkedHoursReport', () => {
     expect(upsertWorkedDays).not.toHaveBeenCalled()
   })
 
+  it('approving a day a paid run already read registers it as a late day, carried to the next run', async () => {
+    // Reported after the pay: the calendar refuses the day for the paid run and names the run it goes to.
+    service.enqueue({ data: claimed })
+    storedDays()
+    vi.mocked(upsertWorkedDays)
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+        details: {
+          reason: 'late_day_needs_later_run',
+          salary_run_id: 'run-dec',
+          later_salary_run: { salary_run_id: 'run-jan', status: 'draft', period_year: 2027, period_month: 1 },
+        },
+      } as never)
+      .mockResolvedValueOnce({ ok: true, data: { count: 1, days: [] } })
+    service.enqueue({ data: { ...claimed, status: 'approved' } })
+    const result = await decideWorkedHoursReport(client, serviceClient, args('approve'))
+    expect(result).toEqual({ ok: true, data: { id: REPORT_ID, status: 'approved', days_registered: 1 } })
+    expect(upsertWorkedDays).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(upsertWorkedDays).mock.calls[1][1]).toMatchObject({
+      carriedToRunId: 'run-jan',
+      keepOmitted: true,
+      reportClaim: { reportId: REPORT_ID, claimedAt: CLAIMED_AT },
+    })
+    expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('approve', { p_claimed_at: CLAIMED_AT }))
+  })
+
+  it('keeps the refusal when no later run takes the late day yet', async () => {
+    const noLaterRun = {
+      ok: false as const,
+      code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+      details: { reason: 'late_day_needs_later_run', salary_run_id: 'run-dec', later_salary_run: null },
+    }
+    service.enqueue({ data: claimed })
+    storedDays()
+    vi.mocked(upsertWorkedDays).mockResolvedValueOnce(noLaterRun as never)
+    service.enqueue({ data: { ...claimed, status: 'pending', decided_at: null } })
+    const result = await decideWorkedHoursReport(client, serviceClient, args('approve'))
+    expect(result).toEqual(noLaterRun)
+    expect(upsertWorkedDays).toHaveBeenCalledTimes(1)
+    expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('release', { p_claimed_at: CLAIMED_AT }))
+  })
+
   it('a calendar refusal releases the claim, so the report waits again with no day, and comes back as it is', async () => {
     service.enqueue({ data: claimed })
     storedDays()

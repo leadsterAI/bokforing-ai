@@ -93,6 +93,15 @@ export default function SalaryPage() {
     load()
   }, [load])
 
+  // A decision on what employees reported changes the checklist's Underlag
+  // line, and an approval may change a draft run (late days carried to it):
+  // both read again, without a reload.
+  const [decisions, setDecisions] = useState(0)
+  const decided = useCallback(() => {
+    setDecisions((count) => count + 1)
+    void load()
+  }, [load])
+
   // One-click run creation: the API seeds all active employees, calculates,
   // and resolves pay-date/series defaults from settings. The period is the one
   // the button or its menu names, sent explicitly so the click creates exactly
@@ -289,7 +298,7 @@ export default function SalaryPage() {
           {/* The month's payroll as a checklist (payroll plan, phase 1): what
               is done, the step to take now, who takes it and by when. */}
           <PayrollCycleSection
-            refreshKey={runs.map((run) => `${run.id}:${run.status}`).join(',')}
+            refreshKey={`${runs.map((run) => `${run.id}:${run.status}`).join(',')}|${decisions}`}
             onStartRun={() => startRun(defaultChoice)}
             canWrite={canWrite}
           />
@@ -371,8 +380,10 @@ export default function SalaryPage() {
                             )}
                             {inFlight && (
                               // whitespace-normal: the cell's date-figures keeps its text on one line.
+                              // The note may wrap before its date, never inside it: a word joiner after each
+                              // hyphen keeps the font's own hyphen (a non-breaking hyphen draws thinner in Inter).
                               <span className="whitespace-normal text-xs text-muted-foreground tabular-nums">
-                                {t('run_payout_note', { date: formatDate(run.payment_date) })}
+                                {t('run_payout_note', { date: formatDate(run.payment_date).replaceAll('-', '-\u2060') })}
                               </span>
                             )}
                           </span>
@@ -409,11 +420,11 @@ export default function SalaryPage() {
       {/* Absence employees reported through their own login: renders only
           while something waits for a decision. The checklist links here. */}
       <div id="rapporterat" className="scroll-mt-16 space-y-8 empty:hidden">
-        <AbsenceRequestsPanel canWrite={canWrite} />
+        <AbsenceRequestsPanel canWrite={canWrite} onDecided={decided} />
         {/* Hours employees reported through their own login, likewise. */}
-        <WorkedHoursReportsPanel canWrite={canWrite} />
+        <WorkedHoursReportsPanel canWrite={canWrite} onDecided={decided} />
         {/* Tillägg (restid, mattillägg) employees reported, likewise. */}
-        <PayInputReportsPanel canWrite={canWrite} />
+        <PayInputReportsPanel canWrite={canWrite} onDecided={decided} />
       </div>
     </div>
   )

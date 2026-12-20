@@ -35,6 +35,7 @@ import {
   type ReportDecisionStep,
   type ReportResult,
 } from './report-claim'
+import { lateDayCarryRun } from './late-day-carry'
 import { listWorkedDays, upsertWorkedDays, type WorkedDayInput } from './worked-days'
 
 export type WorkedHoursReportResult<T> = ReportResult<T>
@@ -307,17 +308,20 @@ export async function decideWorkedHoursReport(
   const storedDay = stored.ok ? stored.data.find((row) => row.work_date === report.work_date) : undefined
   // A day already on the date means the calendar keeps the period: no total competes.
   const totalSet = stored.ok && !storedDay ? await periodTotalRefusal(supabase, args.companyId, report) : null
-  const written = !stored.ok
-    ? stored
-    : (totalSet ??
-      (await upsertWorkedDays(supabase, {
-        companyId: args.companyId,
-        employeeId: report.employee_id,
-        days: [dayFromReport(report)],
-        keepOmitted: true,
-        stillOnTime,
-        reportClaim: { reportId: report.id, claimedAt: report.decided_at ?? '' },
-      })))
+  const write = {
+    companyId: args.companyId,
+    employeeId: report.employee_id,
+    days: [dayFromReport(report)],
+    keepOmitted: true,
+    stillOnTime,
+    reportClaim: { reportId: report.id, claimedAt: report.decided_at ?? '' },
+  }
+  let written = !stored.ok ? stored : (totalSet ?? (await upsertWorkedDays(supabase, write)))
+  // Reported after the pay: a day a paid or declared run already read is a
+  // late day, registered on its real date and carried to the next run that
+  // is neither paid nor declared, which pays it (lib/salary/late-day-carry.ts).
+  const laterRun = lateDayCarryRun(written)
+  if (laterRun) written = await upsertWorkedDays(supabase, { ...write, carriedToRunId: laterRun })
   if (!written.ok) {
     const outcome = await failedWriteOutcome({
       tookOver: report.took_over === true,

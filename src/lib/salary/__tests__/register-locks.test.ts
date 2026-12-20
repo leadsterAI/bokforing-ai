@@ -1213,6 +1213,15 @@ describe('registerRefusalMessageSv', () => {
     expect(api).not.toMatch(/rättelse/)
   })
 
+  it('tells an approval of a reported day to start the next run first, without absence words', () => {
+    const report = registerRefusalMessageSv('SALARY_REGISTER_DATES_LOCKED_BY_RUN', { ...lateLock, later_salary_run: null }, 'report')
+    expect(report).toContain('Dagarna 2026-10-19, 2026-10-30 hör till lönekörning 2026-10 (bokförd)')
+    expect(report).toContain('nästa lönekörning, som inte är skapad än')
+    expect(report).toContain('Starta den först och godkänn sedan rapporten')
+    // Worked hours and tillägg are paid in the later run, not deducted; nothing to register by hand.
+    expect(report).not.toMatch(/dras|frånvaron|kalendern/)
+  })
+
   it('words a run to revert and a day already paid', () => {
     expect(
       registerRefusalMessageSv(

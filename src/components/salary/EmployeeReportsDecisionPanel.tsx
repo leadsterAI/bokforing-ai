@@ -186,13 +186,16 @@ export function EmployeeReportsDecisionPanel<T extends DecidableReport>({
         ) : undefined
       }
     >
-      <div className="-mx-2 overflow-x-auto">
+      {/* A container: the columns fold by the list's own width, as the absence list beside it
+          (beside both menus a 985 px window leaves it about 571 px): below 44rem the employee reads
+          over the message, below 30rem what was reported reads there too, so the buttons stay in view. */}
+      <div className="-mx-2 overflow-x-auto @container">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
-              {!employeeId && <th className={TH_CLASS}>{t('requests_th_employee')}</th>}
+              {!employeeId && <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('requests_th_employee')}</th>}
               {columns.map((column) => (
-                <th key={column.header} className={cn(TH_CLASS, column.headerClassName)}>
+                <th key={column.header} className={cn(TH_CLASS, 'hidden @[30rem]:table-cell', column.headerClassName)}>
                   {column.header}
                 </th>
               ))}
@@ -204,17 +207,30 @@ export function EmployeeReportsDecisionPanel<T extends DecidableReport>({
             {reports.map((report) => (
               <tr key={report.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                 {!employeeId && (
-                  <td className={cn(TD_CLASS, 'whitespace-nowrap')} data-ph-mask="">
+                  <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[44rem]:table-cell')} data-ph-mask="">
                     {report.employee_name}
                   </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.header} className={cn(TD_CLASS, column.cellClassName)}>
+                  <td key={column.header} className={cn(TD_CLASS, 'hidden @[30rem]:table-cell', column.cellClassName)}>
                     {column.cell(report)}
                   </td>
                 ))}
                 {/* Wrapped whole, never cut with a CSS "…": a refusal here says why the approval stopped. */}
                 <td lang="sv" className={cn(TD_CLASS, 'min-w-32 max-w-0 w-full text-muted-foreground', WRAP_WHOLE_CLASS)} data-ph-mask="">
+                  {/* Without room for their columns: who and what was reported, over the message. */}
+                  <div className="text-foreground @[44rem]:hidden">
+                    {/* inline-block: the name stays on one line when it fits, the report after it wraps */}
+                    {!employeeId && <span className="mr-2 inline-block">{report.employee_name}</span>}
+                    <span className="text-muted-foreground @[30rem]:hidden">
+                      {columns.map((column, index) => (
+                        <span key={column.header}>
+                          {index > 0 && ' · '}
+                          <span className="whitespace-nowrap">{column.cell(report)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
                   {rowError?.id === report.id ? (
                     <span className="text-foreground">{rowError.message}</span>
                   ) : (

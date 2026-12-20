@@ -192,7 +192,7 @@ const STATUS_SV: Record<string, string> = {
 }
 
 /** "2026-10 (bokförd)"; an API caller also gets the run's id to act on. */
-function runLabelSv(run: Record<string, unknown> | RegisterRunRef, door: 'dashboard' | 'api'): string {
+function runLabelSv(run: Record<string, unknown> | RegisterRunRef, door: 'dashboard' | 'api' | 'report'): string {
   const period = `${run.period_year}-${String(run.period_month).padStart(2, '0')}`
   const status = typeof run.status === 'string' ? STATUS_SV[run.status] ?? run.status : null
   const parts = [status, door === 'api' && typeof run.salary_run_id === 'string' ? run.salary_run_id : null].filter(Boolean)
@@ -208,13 +208,15 @@ function datesSv(dates: unknown): string {
  * The Swedish sentence for a register refusal, naming the run and the dates
  * and saying the way out. `door` decides how the late-day way is put: the
  * dashboard registers a day from the next run's payslip, an API caller names
- * the run in carried_to_run_id. Null for any other code, or details without
- * the fields.
+ * the run in carried_to_run_id, and an approval of what an employee reported
+ * (absence, worked hours, a tillägg) carries the days to the next run itself,
+ * so it is refused only while that run is not there. Null for any other code,
+ * or details without the fields.
  */
 export function registerRefusalMessageSv(
   code: string,
   details: Record<string, unknown> | undefined,
-  door: 'dashboard' | 'api',
+  door: 'dashboard' | 'api' | 'report',
 ): string | null {
   if (!details) return null
   if (code === SALARY_REGISTER_DATES_LOCKED_BY_RUN && typeof details.salary_run_id === 'string') {
@@ -225,6 +227,14 @@ export function registerRefusalMessageSv(
       const where = later
         ? `nästa lönekörning, ${runLabelSv(later, door)}`
         : 'nästa lönekörning, som inte är skapad än'
+      if (door === 'report') {
+        // Not "dras … frånvaron": worked hours and a tillägg are paid there, absence deducted.
+        return (
+          `Dagarna ${dates} hör till lönekörning ${run}, som redan är utbetald eller deklarerad. ` +
+          `En sent rapporterad dag går till ${where}. ` +
+          (later ? 'Godkänn rapporten igen.' : 'Starta den först och godkänn sedan rapporten.')
+        )
+      }
       const how =
         door === 'dashboard'
           ? 'Registrera dem i kalendern på lönebeskedet i den körningen.'

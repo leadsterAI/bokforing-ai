@@ -7,10 +7,11 @@ import { registerRefusalMessageSv } from './register-locks'
 const REGISTER_REFUSALS = new Set(['SALARY_REGISTER_DATES_LOCKED_BY_RUN', 'SALARY_REGISTER_LATE_DAY_REFUSED'])
 
 /**
- * The answer to a refused decision on what an employee reported (absence or
- * worked hours): a register refusal names the run and the dates that hold
- * them, in the dashboard's words; anything else is its registry code alone,
- * never database text.
+ * The answer to a refused decision on what an employee reported (absence,
+ * worked hours or a tillägg): a register refusal names the run and the dates
+ * that hold them, in the words of an approval (which carries late days to the
+ * next run itself); anything else is its registry code alone, never database
+ * text.
  */
 export function reportDecisionErrorResponse(
   failure: { code: string; details?: Record<string, unknown> },
@@ -18,7 +19,7 @@ export function reportDecisionErrorResponse(
   requestId: string,
 ): NextResponse {
   if (REGISTER_REFUSALS.has(failure.code) && failure.details) {
-    const messageSv = registerRefusalMessageSv(failure.code, failure.details, 'dashboard')
+    const messageSv = registerRefusalMessageSv(failure.code, failure.details, 'report')
     const messageEn = getErrorEntry(failure.code)?.message_en
     return errorResponseFromCode(failure.code, log, {
       requestId,

@@ -1,5 +1,6 @@
 import { getConnectorConfig } from '@/lib/connect/instance/config'
-import { hasOwnEnableBankingCredentials, hasOwnSkatteverketCredentials } from '@/lib/entitlements/own-credentials'
+import { hasOwnEnableBankingCredentials } from '@/lib/entitlements/own-credentials'
+import { skatteverketHere } from './skatteverket-here'
 import { isSelfHosted } from '@/lib/env/public-flags'
 import { getPeppolTransportAvailability } from '@/lib/invoices/peppol-transport'
 import { getEmailService } from '@/lib/email/service'
@@ -21,8 +22,7 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
   const mail = await getEmailService().then((svc) => svc.isConfigured()).catch(() => false)
   return {
     bank: hasOwnEnableBankingCredentials() || connector,
-    // The extension dispatcher answers 503 EXTENSION_DISABLED unless the flag is exactly "true".
-    skatteverket: env.SKATTEVERKET_ENABLED === 'true' && (hasOwnSkatteverketCredentials() || connector),
+    skatteverket: skatteverketHere(env),
     peppol: peppol.available,
     companyLookup: !!env.TIC_API_PROXY_URL,
     migration: {

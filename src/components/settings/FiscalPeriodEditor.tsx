@@ -76,7 +76,9 @@ export function FiscalPeriodEditor() {
     if (!company || periodsLoading) return
     if (initialisedForRef.current === company.id) return
     initialisedForRef.current = company.id
+    const companyId = company.id
     let cancelled = false
+    let finished = false
 
     async function load() {
       setIsLoading(true)
@@ -108,6 +110,7 @@ export function FiscalPeriodEditor() {
           setLoadError(err instanceof Error ? getUserErrorMessage(err) : t('fp_load_error_unknown'))
         }
       } finally {
+        finished = true
         if (!cancelled) setIsLoading(false)
       }
     }
@@ -115,6 +118,11 @@ export function FiscalPeriodEditor() {
     void load()
     return () => {
       cancelled = true
+      // Cut off before it finished (React runs an effect twice in development,
+      // and a company refresh re-runs it), the next run must load again: the
+      // guard above then left the dates empty and disabled for good (seen on
+      // the preview, 20 Dec 2026).
+      if (!finished && initialisedForRef.current === companyId) initialisedForRef.current = null
     }
   }, [company, periodsLoading, periodsError, t])
 

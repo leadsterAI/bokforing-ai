@@ -555,7 +555,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           )}
         </div>
         <PageHeaderBelow>
-          <p>{employeeFacts}</p>
+          <p data-below-facts="">{employeeFacts}</p>
         </PageHeaderBelow>
       </div>
 

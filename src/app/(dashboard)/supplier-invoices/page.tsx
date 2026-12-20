@@ -898,7 +898,7 @@ export default function SupplierInvoicesPage() {
       {/* Kept from the first paint, so the list does not move when it lands. */}
       {(reskontraLine || reskontraExpected) && (
         <PageHeaderBelow>
-          <p className="min-h-5">
+          <p data-below-facts="" className="min-h-5">
             {reskontraLine}
             <span aria-hidden="true" />
           </p>

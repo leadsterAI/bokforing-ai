@@ -26,6 +26,8 @@ interface RecordHeaderProps {
  * status and facts, the actions. From md up status and facts sit in the bar;
  * on a phone the bar has no room for them, so they are the first line under
  * it (PageHeaderBelow). Written once here, so no page renders them twice.
+ * Beside both menus the bar's measure may take them out of the bar too
+ * (page-header-actions.tsx): then they are the line under it there as well.
  */
 export function RecordHeader({ parent, title, mask, help, status, facts, actions }: RecordHeaderProps) {
   const masked = mask ? '' : undefined
@@ -46,8 +48,9 @@ export function RecordHeader({ parent, title, mask, help, status, facts, actions
         {actions ? <PageHeaderActions className="page-header-action shrink-0">{actions}</PageHeaderActions> : null}
       </div>
       <PageHeaderBelow>
-        {status}
-        {facts ? <p data-ph-mask={masked}>{facts}</p> : null}
+        {/* Marked, so that from md up the line shows only what left the bar (globals.css). */}
+        {status ? <span data-below-status="" className="contents">{status}</span> : null}
+        {facts ? <p data-below-facts="" data-ph-mask={masked}>{facts}</p> : null}
       </PageHeaderBelow>
     </>
   )

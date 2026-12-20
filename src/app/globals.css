@@ -1573,6 +1573,21 @@ input[type="number"] {
   display: none !important;
 }
 
+/* Beside both menus, a facts line or a status the measure took out of the
+   bar (data-topbar-gone: it had no room beside the title) is not lost: the
+   page's line under the bar, which a phone always shows, shows what left,
+   and only that (a status still in the bar is not said twice). A run's
+   "Utbetalning 2027-09-25 · 3 anställda" was shown nowhere at 985. */
+@media (min-width: 768px) {
+  .page-header:has(.page-header-lead [data-topbar-gone]) + .page-header-below {
+    display: flex;
+  }
+  .page-header:not(:has(.page-header-meta[data-topbar-gone])) + .page-header-below > [data-below-facts],
+  .page-header:not(:has(.page-header-lead [data-topbar-gone]:not(.page-header-meta))) + .page-header-below > [data-below-status] {
+    display: none;
+  }
+}
+
 /* Last resort, when the title would have no room at all: the primary shows
    its symbol only. The label stays in the markup, so it is still the
    button's name. */

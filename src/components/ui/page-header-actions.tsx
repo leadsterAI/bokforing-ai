@@ -101,6 +101,25 @@ function isCut(el: Element): boolean {
   return el.scrollWidth > el.clientWidth + 1
 }
 
+/**
+ * Whether a one-line text runs past its box at all. A line cut with
+ * text-overflow draws its "…" on any overflow, a fraction of a pixel too,
+ * where scrollWidth (rounded) still equals the box: Lönekörning 2027-01's
+ * facts at 985 were 221 px of text in 220.2, read as a fit by isCut and
+ * shown as "9 anställ…".
+ */
+function textOverflows(el: Element): boolean {
+  if (isCut(el)) return true
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const text = range.getBoundingClientRect()
+  if (text.width === 0) return false
+  const box = el.getBoundingClientRect()
+  const style = getComputedStyle(el)
+  const end = box.right - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderRightWidth) || 0)
+  return text.right > end + 0.01
+}
+
 /** Whether the title's end runs on under the actions (it does not push them: the lead may shrink below it). */
 function titleRunsUnder(title: HTMLElement | null, root: HTMLElement): boolean {
   if (!title) return false
@@ -229,7 +248,8 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
 
   // A status or a facts line is never shown cut: what still has no room
   // after the fold leaves the bar whole, the facts line first, then what
-  // follows the title from the end. The page shows it under the bar.
+  // follows the title from the end. The page shows it under the bar
+  // (PageHeaderBelow), beside both menus too (globals.css).
   const givesWay = [
     ...Array.from(header.querySelectorAll('.page-header-meta')),
     ...beside
@@ -246,7 +266,7 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
       .reverse(),
   ]
   for (const el of givesWay) {
-    const cut = givesWay.some((other) => !other.hasAttribute(GONE_ATTR) && other.getClientRects().length > 0 && isCut(other))
+    const cut = givesWay.some((other) => !other.hasAttribute(GONE_ATTR) && other.getClientRects().length > 0 && textOverflows(other))
     if (!cut && !(title && isCut(title))) break
     if (el.getClientRects().length > 0) el.setAttribute(GONE_ATTR, '')
   }

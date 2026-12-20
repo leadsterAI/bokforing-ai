@@ -411,8 +411,8 @@ export default function SalaryRunEmployeeDetailPage({
         )}
       </div>
       <PageHeaderBelow>
-        {statusChip}
-        <p>{payslipFacts}</p>
+        {statusChip ? <span data-below-status="" className="contents">{statusChip}</span> : null}
+        <p data-below-facts="">{payslipFacts}</p>
       </PageHeaderBelow>
 
       {/* A failed reload or recalculation is said under the bar, with the

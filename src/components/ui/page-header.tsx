@@ -115,7 +115,7 @@ export function PageHeader({ title, description, meta, reserveMeta, action, help
         page's first line under the bar. From md up it is in the bar. */}
     {meta || reserveMeta ? (
       <PageHeaderBelow>
-        <p data-ph-unmask="" className={reserveMeta ? 'min-h-5' : undefined}>
+        <p data-ph-unmask="" data-below-facts="" className={reserveMeta ? 'min-h-5' : undefined}>
           {meta}
           {/* An empty line is taken out of the page (.page-header-below > :empty); a reserved one is not. */}
           {reserveMeta && <span aria-hidden="true" />}

@@ -417,7 +417,8 @@ export function SalaryCalendar({
           const w = workedMap.get(key)
           const dayAbsences = absenceMap.get(key) ?? []
           const isSelected = selected.has(key)
-          const isWeekend = date.getDay() === 0 || date.getDay() === 6
+          // A weekend or a public holiday: not a working day, so "Fyll vardagar" leaves it out and it reads that way.
+          const offDay = !isWorkday(key)
           const hasContent = !!w || dayAbsences.length > 0
 
           return (
@@ -433,7 +434,7 @@ export function SalaryCalendar({
                 readOnly && 'cursor-default',
                 !inMonth && 'bg-muted/30 text-muted-foreground',
                 !inPeriod && inMonth && 'bg-muted/10',
-                isWeekend && inMonth && !hasContent && 'bg-muted/20',
+                offDay && inMonth && !hasContent && 'bg-muted/20',
                 today && 'ring-1 ring-inset ring-primary/40',
                 isSelected && 'ring-2 ring-inset ring-primary bg-primary/5',
               )}

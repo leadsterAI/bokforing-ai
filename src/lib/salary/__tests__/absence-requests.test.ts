@@ -258,6 +258,41 @@ describe('decideAbsenceRequest', () => {
     expect(mock.supabase.from).not.toHaveBeenCalled()
   })
 
+  it('approving days a paid run already read registers them as late days, carried to the next run', async () => {
+    // Reported after the pay: the calendar refuses the days for the paid run and names the run they go to.
+    service.enqueue({ data: claimed })
+    vi.mocked(upsertAbsenceRange)
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+        details: {
+          reason: 'late_day_needs_later_run',
+          salary_run_id: 'run-dec',
+          later_salary_run: { salary_run_id: 'run-jan', status: 'draft', period_year: 2027, period_month: 1 },
+        },
+      })
+      .mockResolvedValueOnce({ ok: true, data: { count: 2, hours_per_day: 8, days: [] } })
+    service.enqueue({ data: { ...claimed, status: 'approved' } })
+    const result = await decideAbsenceRequest(client, serviceClient, args('approve'))
+    expect(result).toEqual({ ok: true, data: { id: REQUEST_ID, status: 'approved', days_registered: 2 } })
+    expect(upsertAbsenceRange).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(upsertAbsenceRange).mock.calls[1][1]).toMatchObject({ carriedToRunId: 'run-jan', reportClaim: { reportId: REQUEST_ID, claimedAt: CLAIMED_AT } })
+    expect(service.supabase.rpc).toHaveBeenNthCalledWith(2, ...step('approve', { p_claimed_at: CLAIMED_AT }))
+  })
+
+  it('keeps the refusal when no later run takes the late days yet', async () => {
+    service.enqueue({ data: claimed })
+    vi.mocked(upsertAbsenceRange).mockResolvedValueOnce({
+      ok: false,
+      code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN',
+      details: { reason: 'late_day_needs_later_run', salary_run_id: 'run-dec', later_salary_run: null },
+    })
+    service.enqueue({ data: { ...claimed, status: 'pending' } })
+    const result = await decideAbsenceRequest(client, serviceClient, args('approve'))
+    expect(result).toMatchObject({ ok: false, code: 'SALARY_REGISTER_DATES_LOCKED_BY_RUN' })
+    expect(upsertAbsenceRange).toHaveBeenCalledTimes(1)
+  })
+
   it('approving claims first, registers the days on the member session, then approves that claim', async () => {
     service.enqueue({ data: claimed })
     vi.mocked(upsertAbsenceRange).mockResolvedValueOnce({ ok: true, data: { count: 2, hours_per_day: 8, days: [] } })

@@ -16,7 +16,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DetailSection } from '@/components/ui/detail-section'
 import { HelpPopover } from '@/components/ui/help-popover'
-import { TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDate } from '@/lib/utils'
@@ -44,6 +44,9 @@ export interface EmployeeReportsPanelProps {
   onDecided?: () => void
   className?: string
 }
+
+/** A date that never breaks at its hyphens (U+2011), for a range that may take two lines. */
+const unbroken = (date: string) => date.replace(/-/g, '\u2011')
 
 export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, className }: EmployeeReportsPanelProps) {
   const t = useTranslations('employee_absence')
@@ -113,13 +116,16 @@ export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, classNam
       kicker={t('requests_title', { count: requests.length })}
       help={<HelpPopover>{t('requests_help')}</HelpPopover>}
     >
-      <div className="-mx-2 overflow-x-auto">
+      {/* A container: the columns fold by the list's own width (beside both menus a 985 px window
+          leaves it about 571 px): below 44rem the employee reads under the message and the dates may
+          take two lines, below 30rem the type and the dates read there too, so the buttons stay in view. */}
+      <div className="-mx-2 overflow-x-auto @container">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
-              {!employeeId && <th className={TH_CLASS}>{t('requests_th_employee')}</th>}
-              <th className={TH_CLASS}>{t('requests_th_type')}</th>
-              <th className={TH_CLASS}>{t('requests_th_dates')}</th>
+              {!employeeId && <th className={cn(TH_CLASS, 'hidden @[44rem]:table-cell')}>{t('requests_th_employee')}</th>}
+              <th className={cn(TH_CLASS, 'hidden @[30rem]:table-cell')}>{t('requests_th_type')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[30rem]:table-cell')}>{t('requests_th_dates')}</th>
               <th className={cn(TH_CLASS, 'w-full')}>{t('requests_th_note')}</th>
               {canWrite && <th className={TH_CLASS} aria-label={t('requests_th_actions')} />}
             </tr>
@@ -128,11 +134,11 @@ export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, classNam
             {requests.map((request) => (
               <tr key={request.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                 {!employeeId && (
-                  <td className={cn(TD_CLASS, 'whitespace-nowrap')} data-ph-mask="">
+                  <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[44rem]:table-cell')} data-ph-mask="">
                     {request.employee_name}
                   </td>
                 )}
-                <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[30rem]:table-cell')}>
                   {typeLabel(request.absence_type)}
                   {request.hours_per_day != null && (
                     <span className="text-muted-foreground tabular-nums">
@@ -141,12 +147,30 @@ export function AbsenceRequestsPanel({ employeeId, canWrite, onDecided, classNam
                     </span>
                   )}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
-                  {request.date_from === request.date_to
-                    ? formatDate(request.date_from)
-                    : t('range', { from: formatDate(request.date_from), to: formatDate(request.date_to) })}
+                <td className={cn(TD_CLASS, 'hidden date-figures @[30rem]:table-cell')}>
+                  {/* .date-figures keeps a cell on one line: a range may break here below 44rem, between
+                      its dates and never inside one (non-breaking hyphens). */}
+                  <span className="whitespace-normal @[44rem]:whitespace-nowrap">
+                    {request.date_from === request.date_to
+                      ? formatDate(request.date_from)
+                      : t('range', { from: unbroken(formatDate(request.date_from)), to: unbroken(formatDate(request.date_to)) })}
+                  </span>
                 </td>
-                <td className={cn(TD_CLASS, 'max-w-0 w-full truncate text-muted-foreground')} data-ph-mask="">
+                {/* Wrapped whole, never cut with a CSS "…": a refusal here says why the approval stopped and what to do. */}
+                <td lang="sv" className={cn(TD_CLASS, 'min-w-32 max-w-0 w-full text-muted-foreground', WRAP_WHOLE_CLASS)} data-ph-mask="">
+                  {/* Without room for their columns: who, what and when, over the message. */}
+                  <div className="text-foreground @[44rem]:hidden">
+                    {!employeeId && <span className="mr-2">{request.employee_name}</span>}
+                    <span className="text-muted-foreground @[30rem]:hidden">
+                      {typeLabel(request.absence_type)}
+                      {' · '}
+                      <span className="date-figures">
+                        {request.date_from === request.date_to
+                          ? formatDate(request.date_from)
+                          : t('range', { from: formatDate(request.date_from), to: formatDate(request.date_to) })}
+                      </span>
+                    </span>
+                  </div>
                   {rowError?.id === request.id ? (
                     <span className="text-foreground">{rowError.message}</span>
                   ) : (

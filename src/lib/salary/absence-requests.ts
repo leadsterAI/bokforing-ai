@@ -26,6 +26,7 @@ import type { ResolvedEmployment } from './employee-logins'
 import { withEmployeeNames } from './employee-names'
 import { isWorkday } from './late-days'
 import { undeterminedVacationWeeks } from './register-vacation-days'
+import { SALARY_REGISTER_DATES_LOCKED_BY_RUN } from './register-locks'
 import { approvalWriteWindow, failedWriteOutcome } from './report-claim'
 import { defaultDayHours } from './work-schedule'
 
@@ -339,7 +340,7 @@ export async function decideAbsenceRequest(
   if (!claimed.ok) return claimed
   const request = claimed.data
 
-  const written = await upsertAbsenceRange(supabase, {
+  const write = {
     companyId: args.companyId,
     employeeId: request.employee_id,
     from: request.date_from,
@@ -349,7 +350,15 @@ export async function decideAbsenceRequest(
     notes: request.note,
     stillOnTime,
     reportClaim: { reportId: request.id, claimedAt: request.decided_at ?? '' },
-  })
+  }
+  let written = await upsertAbsenceRange(supabase, write)
+  // Reported after the pay: days a paid or declared run already read are late
+  // days, registered on their real dates and carried to the next run that is
+  // neither paid nor declared, which deducts them and reports the absence in
+  // its own AGI. The refusal names that run; approving the report is that
+  // registration, as the calendar's own late-day write would do it.
+  const laterRun = lateDayRun(written)
+  if (laterRun) written = await upsertAbsenceRange(supabase, { ...write, carriedToRunId: laterRun })
   if (!written.ok) {
     const outcome = await failedWriteOutcome({
       tookOver: request.took_over === true,
@@ -384,6 +393,19 @@ function absenceWriteRefusalCode(code: string): string {
   // Someone else holds or decided the request now: this request wrote nothing.
   if (code === 'ABSENCE_CLAIM_LOST') return 'EMPLOYEE_ABSENCE_REQUEST_IN_PROGRESS'
   return code
+}
+
+/**
+ * The run a refused write's late days go to: set when the days belong to a
+ * paid or declared run (late_day_needs_later_run) and a later run that is
+ * neither paid nor declared exists. Null otherwise: then the refusal stands,
+ * and says to start the next run first.
+ */
+function lateDayRun(written: { ok: boolean; code?: string; details?: Record<string, unknown> }): string | null {
+  if (written.ok || written.code !== SALARY_REGISTER_DATES_LOCKED_BY_RUN) return null
+  const details = written.details as { reason?: string; later_salary_run?: { salary_run_id?: string } | null } | undefined
+  if (details?.reason !== 'late_day_needs_later_run') return null
+  return details.later_salary_run?.salary_run_id ?? null
 }
 
 /** The dates an approval of the request registers: each weekday of its range, as upsertAbsenceRange writes them. */

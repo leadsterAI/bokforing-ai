@@ -19,7 +19,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DetailSection } from '@/components/ui/detail-section'
 import { HelpPopover } from '@/components/ui/help-popover'
-import { TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn } from '@/lib/utils'
@@ -213,7 +213,8 @@ export function EmployeeReportsDecisionPanel<T extends DecidableReport>({
                     {column.cell(report)}
                   </td>
                 ))}
-                <td className={cn(TD_CLASS, 'max-w-0 w-full truncate text-muted-foreground')} data-ph-mask="">
+                {/* Wrapped whole, never cut with a CSS "…": a refusal here says why the approval stopped. */}
+                <td lang="sv" className={cn(TD_CLASS, 'min-w-32 max-w-0 w-full text-muted-foreground', WRAP_WHOLE_CLASS)} data-ph-mask="">
                   {rowError?.id === report.id ? (
                     <span className="text-foreground">{rowError.message}</span>
                   ) : (

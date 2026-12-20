@@ -123,15 +123,19 @@ export async function outsideRowLabel(
 const rowCount = (count: number) =>
   count === 1 ? stagedTitle('row_count_one')`${count} rad` : stagedTitle('row_count')`${count} rader`
 
-/** `settledEntryCount`: the verifikat settled against each other when every pair is such a settlement, else null. */
+/**
+ * `rows`: the outside rows the pairs link (an N:1 pair counts each of its
+ * rows). `settledEntryCount`: the verifikat settled against each other when
+ * every pair is such a settlement, else null.
+ */
 export function reconciliationMatchTitle(
   account: AccountTitleLabel,
-  pairCount: number,
+  rows: number,
   settledEntryCount: number | null,
 ): StagedTitle {
   return settledEntryCount !== null
     ? stagedTitle('reconciliation_match_settled')`Koppla ${settledEntryCount} verifikat mot varandra på ${account}`
-    : stagedTitle('reconciliation_match')`Koppla ${rowCount(pairCount)} på ${account}`
+    : stagedTitle('reconciliation_match')`Koppla ${rowCount(rows)} på ${account}`
 }
 
 /** `row`: the outside row's label, null when it could not be read; 'settlement' for verifikat settled against each other. */

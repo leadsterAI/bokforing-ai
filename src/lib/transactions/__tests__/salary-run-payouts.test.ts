@@ -325,9 +325,15 @@ describe('salaryPayoutLinkProposal', () => {
     expect(salaryPayoutLinkProposal({ id: 'tx-pay', cash_account_id: null }, link)).toBeNull()
   })
 
-  it("offers no pair for one employee's part of the run: a pair must balance", () => {
+  it("offers one employee's row the same link, naming the employee and the pay (a bank pair of one row takes its part of the leg)", () => {
     const part = { ...link, employee: { employee_id: 'e-maja', name: 'Maja Bonusson', net_pay: 37512 } }
-    expect(salaryPayoutLinkProposal({ id: 'tx-maja', cash_account_id: 'ca-1930' }, part)).toBeNull()
+    const proposal = salaryPayoutLinkProposal({ id: 'tx-maja', cash_account_id: 'ca-1930' }, part)
+    expect(proposal).toMatchObject({
+      source: 'ledger_link',
+      books_without_review: false,
+      link_args: { account_key: 'bank:ca-1930', pairs: [{ external_ids: ['tx-maja'], journal_entry_ids: ['je-run'] }] },
+    })
+    expect(String(proposal?.why)).toMatch(/också 37\s512\skr till Maja Bonusson/)
   })
 
   it('the missing-run hint names the tool that creates the run', () => {

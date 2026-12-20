@@ -33,6 +33,7 @@ import { addDaysIso } from '@/lib/dates/iso'
 import { toError } from '@/lib/errors/to-error'
 import { createLogger } from '@/lib/logger'
 import { equalOre } from '@/lib/money'
+import { formatCurrency } from '@/lib/utils'
 import type { PaymentOrderRow } from '@/lib/payments/orders/types'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { readInSlices } from '@/lib/supabase/read-in-slices'
@@ -517,15 +518,18 @@ export function salaryPayoutLinkProposal(
   payout: SalaryRunPayout,
 ): Record<string, unknown> | null {
   if (!tx.cash_account_id) return null
-  // One employee's part of the run's net pay: a pair here must balance, and
-  // the verifikat's leg is the whole run's, so the link is a person's.
-  if (payout.employee) return null
   const voucher = payout.voucher ? `verifikat ${payout.voucher}` : 'dess verifikat'
+  // One employee's net pay of a run paid person by person: the same link, a
+  // bank pair of one row on a verifikat several rows pay (each row takes its
+  // part of the bank leg, as Bankrader's Matcha does).
+  const paid = payout.employee
+    ? `nettolönen från banken, också ${formatCurrency(payout.employee.net_pay, 'SEK')} till ${payout.employee.name}`
+    : 'nettolönen från banken'
   return {
     id: 'salary_run_payout',
     source: 'ledger_link',
     label: 'Koppla till lönekörningens verifikat',
-    why: `Lönekörningen för ${payout.period} är bokförd (${voucher}, ${payout.entry_date}) och bokför redan nettolönen från banken. Koppla raden; bokförs den igen räknas lönen två gånger.`,
+    why: `Lönekörningen för ${payout.period} är bokförd (${voucher}, ${payout.entry_date}) och bokför redan ${paid}. Koppla raden; bokförs den igen räknas lönen två gånger.`,
     confidence: 0.95,
     books_without_review: false,
     link_args: {

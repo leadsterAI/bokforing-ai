@@ -19122,7 +19122,9 @@ export const tools: McpTool[] = [
         type: 'reconciliation_match',
         title: reconciliationMatchTitle(
           await stagedAccountLabel(supabase, companyId, accountKey, args),
-          stagedPairs.length,
+          // The rows it links, not its pairs: an N:1 pair (a salary run paid
+          // person by person, three rows on one verifikat) read "Koppla 1 rad".
+          stagedPairs.reduce((rows, pair) => rows + Math.max(1, pair.external_ids.length), 0),
           stagedSettled.length === stagedPairs.length ? stagedSettled.reduce((n, s) => n + s.entries.length, 0) : null,
         ),
         params: { account_key: accountKey, pairs: stagedPairs },

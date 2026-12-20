@@ -189,3 +189,18 @@ describe('gnubok_reconcile_signoff: the staged title', () => {
     expect(findCall('cash_accounts', 'select')).toBeUndefined()
   })
 })
+
+// A salary run paid person by person stages one N:1 pair of several rows on
+// the run's verifikat: the title counts the rows it links, not its pairs
+// ("Koppla 1 rad" for three rows before).
+describe('the staged match title counts rows', () => {
+  it('passes the rows of every pair, an N:1 pair counting each of its rows', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const server = readFileSync(join(__dirname, '../server.ts'), 'utf8')
+    expect(server).toContain('stagedPairs.reduce((rows, pair) => rows + Math.max(1, pair.external_ids.length), 0)')
+    expect(reconciliationMatchTitle('Företagskonto (SEK) (1930)', 3, null).toString()).toBe(
+      'Koppla 3 rader på Företagskonto (SEK) (1930)',
+    )
+  })
+})

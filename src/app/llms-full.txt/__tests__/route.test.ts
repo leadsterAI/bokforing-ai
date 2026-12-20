@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { COOKBOOK } from '@/lib/docs/content/cookbook'
+import { publicToolNames } from '@/lib/docs/public-tool-names'
 import { GET } from '../route'
 
 function occurrences(haystack: string, needle: string): number {
@@ -17,9 +18,15 @@ describe('GET /llms-full.txt', () => {
     const recipes = new Set(COOKBOOK.map((c) => c.markdown).filter((md): md is string => md !== null))
     expect(recipes.size).toBeGreaterThan(0)
     for (const markdown of recipes) {
-      const title = markdown.trim().split('\n')[0]
+      const title = publicToolNames(markdown.trim().split('\n')[0])
       expect(title.startsWith('# '), title).toBe(true)
       expect(occurrences(body, `${title}\n`), title).toBe(1)
     }
+  })
+
+  it('names the MCP tools as a connection from the app sees them (bokforing_*)', async () => {
+    const body = await (await GET()).text()
+    expect(body).not.toMatch(/\b(?:gnubok|accounted)_(?!sk_|rt_|pk_)[a-z]/)
+    expect(body).toContain('bokforing_reverse_journal_entry')
   })
 })

@@ -503,7 +503,7 @@ export function PeriodiskSammanstallningView() {
               description="Inga EU-försäljningar med omvänd skattskyldighet under denna period. Periodisk sammanställning behöver inte lämnas in."
             >
               <a
-                href="https://www.skatteverket.se/foretag/skatterochavdrag/moms/periodisksammanstallning.html"
+                href="https://www.skatteverket.se/foretag/moms/deklareramoms/periodisksammanstallningforvarorochtjanster.4.58d555751259e4d661680001093.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"

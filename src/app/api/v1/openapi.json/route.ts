@@ -9,14 +9,19 @@ import { NextResponse } from 'next/server'
 import { generateOpenApiSpec } from '@/lib/api/v1/registry'
 import { withPublicSecurityHeaders } from '@/lib/api/v1/security-headers'
 import { getCanonicalBaseUrl } from '@/lib/api/v1/base-url'
+import { publicToolNames } from '@/lib/docs/public-tool-names'
 import '@/lib/api/v1/load-routes'
 
 export async function GET(_request: Request) {
   const spec = generateOpenApiSpec(getCanonicalBaseUrl())
 
-  return NextResponse.json(spec, {
+  // The MCP tools its descriptions name, by the names a connection from this
+  // app sees (bokforing_*). Only identifiers inside strings change, so the
+  // JSON stays the same document.
+  return new NextResponse(publicToolNames(JSON.stringify(spec)), {
     status: 200,
     headers: withPublicSecurityHeaders({
+      'Content-Type': 'application/json',
       'Cache-Control': 'public, max-age=300, s-maxage=300',
     }),
   })

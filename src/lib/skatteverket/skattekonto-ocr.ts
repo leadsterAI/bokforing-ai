@@ -21,7 +21,7 @@
  * than a second local rule: the payment reference and the declaration it pays
  * must never disagree about who the taxpayer is.
  *
- * Reference: https://www.skatteverket.se/privat/etjansterochblanketter/allaetjanster/tjanster/ocrberakning
+ * Reference: https://www.skatteverket.se/foretag/etjansterochblanketter/allaetjanster/tjanster/ocrberakning.106.233f91f71260075abe8800010991.html
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'

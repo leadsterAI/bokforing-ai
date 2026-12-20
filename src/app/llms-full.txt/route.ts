@@ -21,6 +21,7 @@ import { buildErrorReferenceMd } from '@/lib/docs/content/errors'
 import { buildReferenceOverviewMd, buildResourcePages } from '@/lib/docs/content/reference'
 import { COOKBOOK } from '@/lib/docs/content/cookbook'
 import { withPublicSecurityHeaders } from '@/lib/api/v1/security-headers'
+import { publicToolNames } from '@/lib/docs/public-tool-names'
 
 function joinSections(sections: string[]): string {
   return sections.map((s) => s.trim()).join('\n\n---\n\n')
@@ -51,7 +52,8 @@ function build(): string {
 
   sections.push(CHANGELOG_MD)
 
-  return joinSections(sections)
+  // The MCP tools by the names a connection from this app sees (bokforing_*).
+  return publicToolNames(joinSections(sections))
 }
 
 export async function GET() {

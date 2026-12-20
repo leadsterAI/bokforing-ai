@@ -33,7 +33,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'F-skatt (företagsskatt) innebär att du som företagare själv ansvarar för att betala in preliminärskatt och egenavgifter. Du betalar in en fast summa varje månad baserat på din beräknade årsinkomst. Om du betalat för lite under året kan du få restskatt.',
     category: 'skatt',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/foretagarguiden/foretagsformer/enskildnaringsverksamhet/fskatt.4.361dc8c15312eff6fd1f8a3.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/startaochregistrera/fochfaskatt.4.58d555751259e4d661680006355.html',
     relatedTerms: ['Preliminärskatt', 'Restskatt', 'Egenavgifter'],
   },
   {
@@ -49,7 +49,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'Som enskild näringsidkare betalar du egenavgifter (ca 28,97%) istället för arbetsgivaravgifter. Avgifterna finansierar socialförsäkringar som pension, sjukpenning och föräldrapenning - saker som anställda får via sin arbetsgivare.',
     category: 'skatt',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/foretagarguiden/avgifterochegenavgifter/egenavgifter.4.361dc8c15312eff6fd1e5e7.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet/egenavgifterochsarskildloneskatt.4.361dc8c15312eff6fd1f678.html',
     relatedTerms: ['Enskild firma'],
   },
   {
@@ -65,7 +65,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'Förenklade avdrag där du använder fasta belopp istället för att spara kvitton. Exempel: hemmakontor (2 000 kr/år) eller milersättning (25 kr/mil för bil). Perfekt om du inte vill krångla med att spara alla kvitton.',
     category: 'skatt',
-    skatteverketUrl: 'https://www.skatteverket.se/privat/skatter/arbeteochinkomst/avdrag.4.6efe6285127ab4f1d25800023187.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet/kostnader.4.361dc8c15312eff6fd31b34.html',
     relatedTerms: ['Avdrag', 'Hemmakontor'],
   },
   {
@@ -73,7 +73,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'En bilaga till din inkomstdeklaration där du redovisar resultatet från din enskilda näringsverksamhet. Appen hjälper dig samla underlaget - du behöver inte förstå alla detaljer.',
     category: 'skatt',
-    skatteverketUrl: 'https://www.skatteverket.se/privat/deklaration/blanketter/inkomstochfastighetsdeklaration/blankett21.4.6efe6285127ab4f1d25800023142.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet/bokforingochdeklaration.4.361dc8c15312eff6fd2c99f.html',
     relatedTerms: ['Enskild firma', 'Inkomstdeklaration'],
   },
   {
@@ -90,7 +90,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'Mervärdesskatt som läggs på varor och tjänster. Som momsregistrerad lägger du på moms på dina fakturor och drar av moms på dina inköp. Skillnaden betalar eller får du tillbaka från Skatteverket.',
     category: 'moms',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/moms.4.65fc817e1077c25b8328000206.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/moms.4.18e1b10334ebe8bc80002497.html',
     relatedTerms: ['Momsperiod', 'Ingående moms', 'Utgående moms'],
   },
   {
@@ -107,7 +107,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'När du säljer till företag i andra EU-länder betalar köparen momsen i sitt eget land. Du fakturerar 0% moms och skriver "Omvänd skattskyldighet" eller "Reverse charge" på fakturan.',
     category: 'moms',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/moms/saljavarortjanster/omvandskattskyldighetvidsaljandeinomeu.4.7be5268414bea0646940d0e.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/moms/saljavarorochtjanster/forsaljningtillandraeulander.4.18e1b10334ebe8bc80004737.html',
     relatedTerms: ['EU-försäljning', 'Momsfri export'],
   },
   {
@@ -174,7 +174,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'Den enklaste företagsformen där du och företaget är samma juridiska person. Du äger allt personligen och ansvarar personligen för skulder. Lättast att starta men du betalar skatt via din privata deklaration.',
     category: 'företag',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/foretagarguiden/foretagsformer/enskildnaringsverksamhet.4.361dc8c15312eff6fd1e5dc.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/enskildnaringsverksamhet.4.5c13cb6b1198121ee8580002518.html',
     relatedTerms: ['Aktiebolag', 'Egenavgifter', 'NE-bilaga'],
   },
   {
@@ -183,7 +183,7 @@ const glossaryTerms: GlossaryTerm[] = [
     definition:
       'Företagsform där företaget är en egen juridisk person, skild från dig. Kräver 25 000 kr i aktiekapital och mer administration, men ger begränsat personligt ansvar och andra skattemöjligheter.',
     category: 'företag',
-    skatteverketUrl: 'https://www.skatteverket.se/foretag/foretagarguiden/foretagsformer/aktiebolag.4.361dc8c15312eff6fd18a05.html',
+    skatteverketUrl: 'https://www.skatteverket.se/foretag/drivaforetag/foretagsformer/aktiebolag.4.5c13cb6b1198121ee8580002546.html',
     relatedTerms: ['Enskild firma', 'Bolagsskatt'],
   },
   {
@@ -412,7 +412,7 @@ export default function HelpPage() {
           {t('external_resources_title')}
         </h2>
         <HelpLink
-          href="https://www.skatteverket.se/foretag/foretagarguiden.4.361dc8c15312eff6fd1f87f.html"
+          href="https://www.skatteverket.se/foretag/drivaforetag.4.76a43be412206334b89800048009.html"
           className={LINK_ROW_CLASS}
         >
           <ArrowTopRightOnSquareIcon className="h-4 w-4 shrink-0 self-center text-muted-foreground" />

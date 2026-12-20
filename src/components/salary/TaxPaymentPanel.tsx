@@ -221,7 +221,7 @@ export function TaxPaymentPanel({
           // Quiet action on the kicker line: the skattekonto at Skatteverket
           // is where the payment lands, not something this page does.
           <a
-            href="https://www.skatteverket.se/foretag/skatterochavdrag/skattekonto.4.18e1b10334ebe8bc80004481.html"
+            href="https://www.skatteverket.se/foretag/skatterochavdrag/skattekontobetalaochfatillbaka.4.6a6688231259309ff1f800029122.html"
             target="_blank"
             rel="noopener noreferrer"
             className={cn(QUIET_LINK_CLASS, 'inline-flex items-center gap-1')}

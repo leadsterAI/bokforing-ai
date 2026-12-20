@@ -44,6 +44,7 @@ import { VatMarkEarlierFiledDialog, useEarlierVatPeriods } from '@/components/re
 import { PayDeclarationViaBankButton } from '@/components/payments/PayDeclarationViaBankButton'
 import { VatChecksCard } from '@/components/reports/VatChecksCard'
 import { SKATTEVERKET_DIRECT_FILING, SkatteverketPanel } from '@/components/reports/SkatteverketPanel'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useVatSettlementProposal } from '@/components/reports/use-vat-settlement-proposal'
 import { useCompanySettings } from '@/components/settings/useSettings'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -109,7 +110,7 @@ const VatDrillContext = React.createContext<{ fiscalPeriodId?: string }>({})
 // Manual filing needs no connection, so this link is the default path for
 // anyone who hasn't set up (or doesn't want) the direct-submission integration.
 const SKATTEVERKET_MOMS_URL =
-  'https://www.skatteverket.se/foretag/etjansterochblanketter/etjanster/momsocharbetsgivardeklarationer'
+  'https://www.skatteverket.se/foretag/etjansterochblanketter/allaetjanster/tjanster/lamnamomsdeklaration.4.8cd61f61691938ed1a478.html'
 
 /**
  * "Ladda ner" in the Lämna in row: the filing artifacts for filing by hand.
@@ -158,10 +159,14 @@ function VatFilingDownloadMenu({ xmlHref, pdfHref }: { xmlHref: string; pdfHref:
  */
 function VatFilingHelp({ markPrompt }: { markPrompt: string }) {
   const t = useTranslations('reports')
+  // Where this installation has no Skatteverket connection (lib/launch), the
+  // row has no Skicka till Skatteverket, so its help does not describe one.
+  const launch = useLaunchAvailability()
+  const directFiling = SKATTEVERKET_DIRECT_FILING && launch?.skatteverket !== false
   return (
     <HelpPopover>
       <div className="space-y-2">
-        {SKATTEVERKET_DIRECT_FILING && (
+        {directFiling && (
           <>
             <p>
               Skicka till Skatteverket: deklarationen kontrolleras, sparas som utkast i
@@ -177,7 +182,7 @@ function VatFilingHelp({ markPrompt }: { markPrompt: string }) {
         <ol className="list-decimal space-y-1 pl-4">
           <li>Ladda ner XML-filen under Ladda ner.</li>
           <li>Logga in på skatteverket.se med BankID.</li>
-          <li>Öppna Moms- och arbetsgivardeklarationer och välj Deklarera via fil.</li>
+          <li>Öppna e-tjänsten Lämna momsdeklaration.</li>
           <li>Ladda upp filen, granska och signera.</li>
         </ol>
         <p>

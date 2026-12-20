@@ -640,9 +640,24 @@ export async function importBankFile(
     // No sweep for a raw insert: it updates transactions, which a viewer cannot.
     if (sieOverlap && ingest.imported > 0 && !input.rawInsertOnly) {
       const sweep = await sweepOverlap(ctx, importId, dateFrom, dateTo)
-      if (sweep) {
-        noteVoucherLinks(ingest, sweep.appliedTransactionIds ?? [], sweep.suggestedTransactionIds ?? [])
+      const linked = [...(sweep?.appliedTransactionIds ?? [])]
+      const suggested = [...(sweep?.suggestedTransactionIds ?? [])]
+      // The overlap sweep reads the verifikat inside the file's own dates
+      // only. One dated a few days before the file's first row or after its
+      // last never met its row there: an expense payout made on a Sunday that
+      // the bank books on Monday, the first row of the next statement. The
+      // file's rows the sweep left open meet the verifikat as rows that arrive
+      // after their verifikat do, with the matcher's reach to each side.
+      const met = new Set([...linked, ...suggested])
+      const open = ingest.transaction_ids.filter((id) => !met.has(id))
+      if (open.length > 0 && dateFrom !== undefined && dateTo !== undefined) {
+        const edge = await linkArrivedRowsToVouchers(supabase, companyId, userId, {
+          transactionIds: open, dateFrom, dateTo,
+        }, log)
+        linked.push(...edge.linkedTransactionIds)
+        suggested.push(...edge.suggestedTransactionIds)
       }
+      noteVoucherLinks(ingest, linked, suggested)
     } else if (vouchersWait && ingest.imported > 0 && dateFrom !== undefined && dateTo !== undefined) {
       const met = await linkArrivedRowsToVouchers(supabase, companyId, userId, {
         transactionIds: ingest.transaction_ids, dateFrom, dateTo,

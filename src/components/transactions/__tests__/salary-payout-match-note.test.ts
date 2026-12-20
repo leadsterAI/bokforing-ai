@@ -64,3 +64,27 @@ describe('salary payout note copy', () => {
     },
   )
 })
+
+// A run paid out person by person: each employee's bank row is one part of
+// the run's verifikat (lib/transactions/salary-run-payouts.ts, employee).
+describe('the note for one employee\'s part of a run', () => {
+  it('names the employee and the amount, with the same instruction and warning as the whole run', () => {
+    for (const [note, doIt, dont] of [
+      [sv.transactions.salary_run_part_payout_note, 'Klicka Matcha', 'Bokför inte'],
+      [en.transactions.salary_run_part_payout_note, 'Click Match', 'Do not book'],
+    ] as const) {
+      expect(note).toContain('{name}')
+      expect(note).toContain('{amount}')
+      expect(note).toContain('{period}')
+      const parts = note.split(/(?<=\.)\s+/)
+      expect(parts.some((s) => s.startsWith(doIt))).toBe(true)
+      expect(parts.some((s) => s.startsWith(dont))).toBe(true)
+    }
+  })
+
+  it('opens the dialog with the part picked though a sibling row is already on the verifikat', () => {
+    expect(transactionsPage).toContain('preferredIsPart={Boolean(matchVoucherSalaryPayout?.employee)}')
+    expect(dialog).toContain('(preferredIsPart || !(l.linked_transaction_count ?? 0))')
+    expect(dialog).toContain('useState(preferredIsPart)')
+  })
+})

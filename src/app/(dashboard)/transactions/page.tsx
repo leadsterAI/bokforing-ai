@@ -5288,8 +5288,17 @@ export default function TransactionsPage() {
           onLinked={handleVoucherLinked}
           preferredJournalEntryId={matchVoucherSalaryPayout?.journal_entry_id ?? null}
           preferredNote={
-            matchVoucherSalaryPayout ? t('salary_run_payout_note', { period: matchVoucherSalaryPayout.period }) : null
+            matchVoucherSalaryPayout?.employee?.name
+              ? t('salary_run_part_payout_note', {
+                  period: matchVoucherSalaryPayout.period,
+                  name: matchVoucherSalaryPayout.employee.name,
+                  amount: formatCurrency(matchVoucherSalaryPayout.employee.net_pay, 'SEK'),
+                })
+              : matchVoucherSalaryPayout
+                ? t('salary_run_payout_note', { period: matchVoucherSalaryPayout.period })
+                : null
           }
+          preferredIsPart={Boolean(matchVoucherSalaryPayout?.employee)}
         />
       )}
 

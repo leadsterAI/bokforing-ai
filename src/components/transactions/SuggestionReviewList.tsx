@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { EmptyState } from '@/components/ui/empty-state'
-import { QUIET_LINK_CLASS, TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TH_CLASS, TD_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { formatDate, cn, formatRowAmount } from '@/lib/utils'
 import type { TransactionWithInvoice } from './transaction-types'
 
@@ -189,8 +189,8 @@ export function SuggestionReviewList({
                       {formatDate(tx.date)}
                     </td>
                     <td className={cn(TD_CLASS, 'max-w-[280px]')}>
-                      {/* Clamped, not cut with "…": Safari pops its own box over a cut text. */}
-                      <span className="line-clamp-1 break-all">{tx.description}</span>
+                      {/* Whole and wrapped, as on Bankrader: never cut ("JOHAN LIND…" at 985). */}
+                      <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{tx.description}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                       {formatRowAmount(tx.amount, tx.currency)}

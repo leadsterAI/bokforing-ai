@@ -51,6 +51,21 @@ export interface SalaryRunPayout {
   entry_date: string
   /** The run's period, "2026-10". */
   period: string
+  /**
+   * Set when the row pays one employee's net pay of a run paid out person by
+   * person (transfers from the internet bank, no salary service): the
+   * verifikat's bank leg is the whole run's net pay, and the row is one of
+   * the rows that together make it (N:1).
+   */
+  employee?: SalaryRunEmployeePay
+}
+
+/** One employee's net pay in a booked run, which one bank row pays. */
+export interface SalaryRunEmployeePay {
+  employee_id: string
+  /** "Maja Bonusson". */
+  name: string
+  net_pay: number
 }
 
 /** A run the bank has paid and nobody has booked yet. */
@@ -196,7 +211,7 @@ async function findBookedRunPayouts(
       .in('journal_entry_id', entryIds)
       .gt('credit_amount', 0),
     // A verifikat another bank row already books is paid out: never offered twice.
-    supabase.from('transactions').select('journal_entry_id').eq('company_id', companyId).in('journal_entry_id', entryIds),
+    supabase.from('transactions').select('journal_entry_id, amount').eq('company_id', companyId).in('journal_entry_id', entryIds),
     supabase
       .from('transaction_voucher_links')
       .select('journal_entry_id')
@@ -251,6 +266,105 @@ async function findBookedRunPayouts(
     })
     taken.add(entry.id)
   }
+
+  // A run paid out person by person: the bank has one row per employee and
+  // none is the leg's whole net pay. A leg left without its row may be paid
+  // that way; each row that pays one employee's net pay is offered the same
+  // verifikat, as one of its parts. Only where nothing is unclear: one bank
+  // leg on the verifikat, no slice of a split row on it, the employees' net
+  // pay adding up to the leg to the öre, and every row already on the
+  // verifikat paying one of them.
+  const sliced = new Set(((voucherLinksRes.data ?? []) as Array<{ journal_entry_id: string }>).map((r) => r.journal_entry_id))
+  const wholeLinked = new Set([...links.values()].map((l) => l.journal_entry_id))
+  const allLegs = ((linesRes.data ?? []) as Array<{ journal_entry_id: string; account_number: string; credit_amount: number | string }>)
+    .filter((l) => isCashLedger(l.account_number) && entries.has(l.journal_entry_id))
+  const cashLegsOf = new Map<string, typeof allLegs>()
+  for (const leg of allLegs) cashLegsOf.set(leg.journal_entry_id, [...(cashLegsOf.get(leg.journal_entry_id) ?? []), leg])
+  const ledgerOk = (tx: AskedRow, account: string): boolean => {
+    const ledger = tx.cash_account_id ? ledgerOf.get(tx.cash_account_id) : undefined
+    return !ledger || ledger === account
+  }
+  const partLegs = [...cashLegsOf.entries()]
+    .filter(([entryId, legsOfEntry]) => legsOfEntry.length === 1 && !sliced.has(entryId) && !wholeLinked.has(entryId))
+    .map(([, legsOfEntry]) => legsOfEntry[0])
+    .filter((leg) => {
+      const entry = entries.get(leg.journal_entry_id)!
+      return asked.some(
+        (tx) =>
+          !links.has(tx.id) &&
+          -ore(tx.amount) < ore(leg.credit_amount) &&
+          dayDistance(tx.date, entry.entry_date) <= SALARY_PAYOUT_WINDOW_DAYS &&
+          ledgerOk(tx, leg.account_number),
+      )
+    })
+  if (partLegs.length === 0) return links
+
+  const partRunIds = partLegs.map((leg) => runByEntry.get(leg.journal_entry_id)!.id)
+  const { data: payRows, error: payError } = await supabase
+    .from('salary_run_employees')
+    .select('salary_run_id, employee_id, net_salary, employee:employees(first_name, last_name)')
+    .eq('company_id', companyId)
+    .in('salary_run_id', partRunIds)
+  if (payError) throw payError
+  type PayRow = {
+    salary_run_id: string
+    employee_id: string
+    net_salary: number | string | null
+    // A to-one embed: an object at runtime, typed by supabase-js as a list.
+    employee: EmployeeName | EmployeeName[] | null
+  }
+  type EmployeeName = { first_name: string | null; last_name: string | null }
+  const payOf = new Map<string, SalaryRunEmployeePay[]>()
+  for (const row of (payRows ?? []) as unknown as PayRow[]) {
+    const who = Array.isArray(row.employee) ? row.employee[0] : row.employee
+    const name = [who?.first_name, who?.last_name].filter(Boolean).join(' ').trim()
+    const pay = { employee_id: row.employee_id, name, net_pay: Number(row.net_salary) }
+    payOf.set(row.salary_run_id, [...(payOf.get(row.salary_run_id) ?? []), pay])
+  }
+  const linkedAmounts = new Map<string, number[]>()
+  for (const row of (linkedRes.data ?? []) as Array<{ journal_entry_id: string | null; amount?: number | string | null }>) {
+    if (!row.journal_entry_id) continue
+    linkedAmounts.set(row.journal_entry_id, [...(linkedAmounts.get(row.journal_entry_id) ?? []), -ore(row.amount)])
+  }
+
+  for (const leg of partLegs) {
+    const entry = entries.get(leg.journal_entry_id)!
+    const run = runByEntry.get(leg.journal_entry_id)!
+    const pays = (payOf.get(run.id) ?? []).filter((p) => ore(p.net_pay) > 0)
+    // One employee's run is the whole leg, offered above or not at all.
+    if (pays.length < 2) continue
+    if (pays.reduce((sum, p) => sum + ore(p.net_pay), 0) !== ore(leg.credit_amount)) continue
+    // The rows already on the verifikat each pay one employee; any other
+    // row there leaves the verifikat to a person.
+    const open = [...pays].sort((a, b) => a.name.localeCompare(b.name, 'sv') || a.employee_id.localeCompare(b.employee_id))
+    let unclear = false
+    for (const paid of linkedAmounts.get(entry.id) ?? []) {
+      const at = open.findIndex((p) => ore(p.net_pay) === paid)
+      if (at < 0) {
+        unclear = true
+        break
+      }
+      open.splice(at, 1)
+    }
+    if (unclear) continue
+    for (const pay of open) {
+      const match = asked
+        .filter((tx) => !links.has(tx.id))
+        .filter((tx) => -ore(tx.amount) === ore(pay.net_pay))
+        .filter((tx) => dayDistance(tx.date, entry.entry_date) <= SALARY_PAYOUT_WINDOW_DAYS)
+        .filter((tx) => ledgerOk(tx, leg.account_number))
+        .sort((a, b) => dayDistance(a.date, entry.entry_date) - dayDistance(b.date, entry.entry_date) || a.id.localeCompare(b.id))[0]
+      if (!match) continue
+      links.set(match.id, {
+        journal_entry_id: entry.id,
+        salary_run_id: run.id,
+        voucher: entry.voucher_number ? formatVoucher(entry) : null,
+        entry_date: entry.entry_date,
+        period: periodOf(run),
+        employee: pay,
+      })
+    }
+  }
   return links
 }
 
@@ -275,7 +389,7 @@ export function mergeSalaryRunPayouts(
   for (const [id, payout] of Object.entries(all)) {
     const row = rowOf(id)
     if (!row) continue
-    const leg = `${payout.journal_entry_id}|${row.cash_account_id ?? ''}|${ore(row.amount)}`
+    const leg = `${payout.journal_entry_id}|${row.cash_account_id ?? ''}|${ore(row.amount)}|${payout.employee?.employee_id ?? ''}`
     legOf.set(id, leg)
     const distance = dayDistance(row.date, payout.entry_date)
     const current = keeper.get(leg)
@@ -357,6 +471,9 @@ export function salaryPayoutLinkProposal(
   payout: SalaryRunPayout,
 ): Record<string, unknown> | null {
   if (!tx.cash_account_id) return null
+  // One employee's part of the run's net pay: a pair here must balance, and
+  // the verifikat's leg is the whole run's, so the link is a person's.
+  if (payout.employee) return null
   const voucher = payout.voucher ? `verifikat ${payout.voucher}` : 'dess verifikat'
   return {
     id: 'salary_run_payout',

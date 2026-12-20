@@ -55,6 +55,13 @@ interface MatchVoucherDialogProps {
   preferredJournalEntryId?: string | null
   /** Said under the list while the preferred verifikat is the one picked. */
   preferredNote?: string | null
+  /**
+   * The preferred verifikat is paid by several rows and this is one of them
+   * (a salary run paid person by person): it is listed and picked though a
+   * sibling row is already on it, and its larger amount is no difference to
+   * point out.
+   */
+  preferredIsPart?: boolean
 }
 
 // ±30 days around the transaction date: wide enough to catch a salary or
@@ -69,6 +76,7 @@ export function MatchVoucherDialog({
   onLinked,
   preferredJournalEntryId = null,
   preferredNote = null,
+  preferredIsPart = false,
 }: MatchVoucherDialogProps) {
   const { toast } = useToast()
   const tCommon = useTranslations('common')
@@ -94,7 +102,9 @@ export function MatchVoucherDialog({
   // Opt-in: also surface vouchers already matched to another bank transaction,
   // so several transactions can settle one verifikat (N:1: a salary run paid in
   // multiple transfers, an invoice paid in instalments).
-  const [includeMatched, setIncludeMatched] = useState(false)
+  // A part of a verifikat several rows pay opens with it listed: a sibling
+  // row may already be on it.
+  const [includeMatched, setIncludeMatched] = useState(preferredIsPart)
   // Session-cached (lib/reference-data): resolving the settlement account no
   // longer costs a /api/cash-accounts round trip per candidate load.
   const { cashAccounts } = useCashAccounts()
@@ -146,7 +156,9 @@ export function MatchVoucherDialog({
         // user still confirms; the button names how many.
         // A verifikat the caller knows pays the row comes before the ranking.
         const preferred = preferredJournalEntryId
-          ? lines.find((l) => l.journal_entry_id === preferredJournalEntryId && !(l.linked_transaction_count ?? 0))
+          ? lines.find(
+              (l) => l.journal_entry_id === preferredJournalEntryId && (preferredIsPart || !(l.linked_transaction_count ?? 0)),
+            )
           : undefined
         const top = lines[0]
         const strong = preferred
@@ -168,7 +180,7 @@ export function MatchVoucherDialog({
         if (!signal.cancelled) setLoading(false)
       }
     },
-    [cashAccounts, preferredJournalEntryId],
+    [cashAccounts, preferredJournalEntryId, preferredIsPart],
   )
 
   // (Re)load whenever the dialog opens for a transaction, the range widens, or
@@ -187,9 +199,9 @@ export function MatchVoucherDialog({
     setSelected([])
     setProposal(null)
     setWideRange(false)
-    setIncludeMatched(false)
+    setIncludeMatched(preferredIsPart)
     setAccountFallback(false)
-  }, [open])
+  }, [open, preferredIsPart])
 
   const isMatched = (id: string) =>
     (glLines.find((l) => l.journal_entry_id === id)?.linked_transaction_count ?? 0) > 0
@@ -231,7 +243,11 @@ export function MatchVoucherDialog({
   // exactly here. Not shown for a matched pick (N:1), where a difference is
   // the expected shape.
   const singleDiffers =
-    amountMeetsLines && selectedLine !== null && !isMatched(selectedLine.journal_entry_id) && !split.balanced
+    amountMeetsLines &&
+    selectedLine !== null &&
+    !isMatched(selectedLine.journal_entry_id) &&
+    !(preferredIsPart && selectedLine.journal_entry_id === preferredJournalEntryId) &&
+    !split.balanced
   const showingProposal =
     proposal !== null &&
     proposal.length === selected.length &&

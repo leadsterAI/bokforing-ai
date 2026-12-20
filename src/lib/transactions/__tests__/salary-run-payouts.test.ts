@@ -210,6 +210,70 @@ describe('findSalaryRunPayouts', () => {
     })
   })
 
+  // A run paid out person by person: one bank row per employee, none the leg's whole net pay.
+  describe('a run paid out person by person', () => {
+    const maja = { salary_run_id: 'run-10', employee_id: 'e-maja', net_salary: 37512, employee: { first_name: 'Maja', last_name: 'Bonusson' } }
+    const karin = { salary_run_id: 'run-10', employee_id: 'e-karin', net_salary: 22184, employee: { first_name: 'Karin', last_name: 'Jämksson' } }
+    const rowOfMaja = payout({ id: 'tx-maja', amount: -37512, date: '2026-10-23' })
+    const rowOfKarin = payout({ id: 'tx-karin', amount: -22184, date: '2026-10-23' })
+
+    it("offers each employee's row the run's verifikat, naming the employee", async () => {
+      bookedRunReads(mock)
+      mock.enqueue({ data: [maja, karin] }) // salary_run_employees
+      const { links } = await findSalaryRunPayouts(supabase, COMPANY, [rowOfMaja, rowOfKarin])
+      expect(links.get('tx-maja')).toEqual({
+        journal_entry_id: 'je-run',
+        salary_run_id: 'run-10',
+        voucher: 'L12',
+        entry_date: '2026-10-25',
+        period: '2026-10',
+        employee: { employee_id: 'e-maja', name: 'Maja Bonusson', net_pay: 37512 },
+      })
+      expect(links.get('tx-karin')?.employee).toEqual({ employee_id: 'e-karin', name: 'Karin Jämksson', net_pay: 22184 })
+      expect(mock.findCall('salary_run_employees', 'in')).toEqual(['salary_run_id', ['run-10']])
+    })
+
+    it('counts a row already on the verifikat as one employee paid, and offers the others', async () => {
+      bookedRunReads(mock, { linked: [{ journal_entry_id: 'je-run', amount: -37512 }] })
+      mock.enqueue({ data: [maja, karin] })
+      const { links } = await findSalaryRunPayouts(supabase, COMPANY, [rowOfKarin, payout({ id: 'tx-maja-again', amount: -37512 })])
+      expect([...links.keys()]).toEqual(['tx-karin'])
+    })
+
+    it('leaves the verifikat to a person when a row on it pays no one employee', async () => {
+      bookedRunReads(mock, { linked: [{ journal_entry_id: 'je-run', amount: -10000 }] })
+      mock.enqueue({ data: [maja, karin] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [rowOfKarin])).links.size).toBe(0)
+    })
+
+    it("leaves a run alone when its employees' net pay does not add up to the leg", async () => {
+      bookedRunReads(mock)
+      mock.enqueue({ data: [maja, { ...karin, net_salary: 22000 }] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [rowOfMaja])).links.size).toBe(0)
+    })
+
+    it('never splits a split row, nor a verifikat with two bank legs', async () => {
+      bookedRunReads(mock, { voucherLinks: [{ journal_entry_id: 'je-run' }] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [rowOfMaja])).links.size).toBe(0)
+      bookedRunReads(mock, { lines: [{ ...netLeg, credit_amount: 40000 }, { ...netLeg, account_number: '1940', credit_amount: 19696 }] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [rowOfMaja])).links.size).toBe(0)
+      expect(mock.supabase.from).not.toHaveBeenCalledWith('salary_run_employees')
+    })
+
+    it('needs the same öre inside the window, and no part for a run of one employee', async () => {
+      bookedRunReads(mock)
+      mock.enqueue({ data: [maja, karin] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [payout({ id: 'off', amount: -37511, date: '2026-10-23' })])).links.size).toBe(0)
+      bookedRunReads(mock)
+      mock.enqueue({ data: [maja, karin] })
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [{ ...rowOfMaja, date: '2026-10-10' }])).links.size).toBe(0)
+      bookedRunReads(mock, { lines: [{ ...netLeg, credit_amount: 37512 }] })
+      mock.enqueue({ data: [{ ...maja }] })
+      // The whole leg in one row: the link above, no part.
+      expect((await findSalaryRunPayouts(supabase, COMPANY, [rowOfMaja])).links.get('tx-maja')?.employee).toBeUndefined()
+    })
+  })
+
   it('throws on a read error (the caller treats it as no suggestion)', async () => {
     mock.enqueueMany([{ error: { message: 'boom' } }])
     await expect(findSalaryRunPayouts(supabase, COMPANY, [payout()])).rejects.toBeTruthy()
@@ -229,6 +293,11 @@ describe('salaryPayoutLinkProposal', () => {
 
   it('offers nothing for a row with no cash account', () => {
     expect(salaryPayoutLinkProposal({ id: 'tx-pay', cash_account_id: null }, link)).toBeNull()
+  })
+
+  it("offers no pair for one employee's part of the run: a pair must balance", () => {
+    const part = { ...link, employee: { employee_id: 'e-maja', name: 'Maja Bonusson', net_pay: 37512 } }
+    expect(salaryPayoutLinkProposal({ id: 'tx-maja', cash_account_id: 'ca-1930' }, part)).toBeNull()
   })
 
   it('the missing-run hint names the tool that creates the run', () => {
@@ -267,6 +336,12 @@ describe('mergeSalaryRunPayouts', () => {
   it('keeps a row on another bank account: another leg', () => {
     const merged = mergeSalaryRunPayouts({ 'tx-near': hint }, { 'tx-other-account': hint }, rowOf)
     expect(Object.keys(merged).sort()).toEqual(['tx-near', 'tx-other-account'])
+  })
+
+  it("keeps two employees' rows with the same pay apart: each is a part of its own", () => {
+    const part = (employee_id: string) => ({ ...hint, employee: { employee_id, name: employee_id, net_pay: 59696 } })
+    const merged = mergeSalaryRunPayouts({ 'tx-near': part('e-1') }, { 'tx-far': part('e-2') }, rowOf)
+    expect(Object.keys(merged).sort()).toEqual(['tx-far', 'tx-near'])
   })
 
   it('keeps hints for other verifikat, and a row the list no longer holds', () => {

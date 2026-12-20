@@ -112,6 +112,7 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
     ingestMock.mockResolvedValue(emptyIngestResult())
     vouchersWaitMock.mockResolvedValue(false)
     sweepMock.mockResolvedValue(emptySweepResult())
+    linkArrivedMock.mockResolvedValue({ linkedTransactionIds: [], suggestedTransactionIds: [] })
     ensureCashAccountMock.mockResolvedValue('ca-1')
   })
 
@@ -213,9 +214,48 @@ describe('POST /api/import/bank-file/execute (SIE overlap)', () => {
 
     expect(status).toBe(200)
     expect(vouchersWaitMock).not.toHaveBeenCalled()
-    expect(linkArrivedMock).not.toHaveBeenCalled()
+    // The file's row the sweep left open meets a verifikat just outside the file's dates.
+    expect(linkArrivedMock).toHaveBeenCalledWith(supabase, 'company-1', 'user-1', {
+      transactionIds: ['t-1'], dateFrom: '2025-01-05', dateTo: '2025-03-10',
+    }, expect.anything())
     expect(body.data.linked_to_vouchers).toBe(1)
     expect(body.data).not.toHaveProperty('voucher_suggestions')
+  })
+
+  it('on SIE overlap, pairs the file\'s rows the sweep left open with a verifikat a few days outside the file\'s dates', async () => {
+    // The sweep reads verifikat inside the file's dates only: an expense payout
+    // dated on a Sunday, booked by the bank on Monday, the file's first day.
+    sweepMock.mockResolvedValue(emptySweepResult({ appliedTransactionIds: ['t-2'], suggestedTransactionIds: [] }))
+    linkArrivedMock.mockResolvedValue({ linkedTransactionIds: [], suggestedTransactionIds: ['t-1'] })
+    enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
+    enqueue({ data: { id: 'sie-1' } }) // sie_imports overlap: found
+    enqueue({ data: null }) // bank_file_imports status update
+    enqueue({ data: null }) // sie_sweep stamp update
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] }) // imported tx for event
+
+    const response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+
+    expect(status).toBe(200)
+    expect(linkArrivedMock).toHaveBeenCalledTimes(1)
+    expect(linkArrivedMock.mock.calls[0][3]).toEqual({ transactionIds: ['t-1'], dateFrom: '2025-01-05', dateTo: '2025-03-10' })
+    expect(body.data).toMatchObject({ linked_to_vouchers: 1, voucher_suggestions: 1 })
+  })
+
+  it('on SIE overlap, asks nothing more when the sweep met every row of the file', async () => {
+    sweepMock.mockResolvedValue(emptySweepResult({ appliedTransactionIds: ['t-1'], suggestedTransactionIds: ['t-2'] }))
+    enqueue({ data: { id: 'import-1' } }) // bank_file_imports upsert
+    enqueue({ data: { id: 'sie-1' } }) // sie_imports overlap: found
+    enqueue({ data: null }) // bank_file_imports status update
+    enqueue({ data: null }) // sie_sweep stamp update
+    enqueue({ data: [{ id: 't-1' }, { id: 't-2' }] }) // imported tx for event
+
+    const response = await POST(createMockRequest('/api/import/bank-file/execute', { method: 'POST', body: makeBody() }), emptyParams)
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(response)
+
+    expect(status).toBe(200)
+    expect(linkArrivedMock).not.toHaveBeenCalled()
+    expect(body.data).toMatchObject({ linked_to_vouchers: 1, voucher_suggestions: 1 })
   })
 
   it('suppresses auto-categorization and sweeps where a mailed SIE file booked the file\'s account in its dates', async () => {

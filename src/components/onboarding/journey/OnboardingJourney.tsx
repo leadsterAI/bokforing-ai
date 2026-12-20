@@ -220,7 +220,9 @@ export default function OnboardingJourney({
 
   const [state, dispatch] = useReducer(
     journeyReducer,
-    { mode, initialOrgNumber, initialEntityType, initialLegalName },
+    // SCB fills an aktiebolag's säte at creation where its credentials exist (the same check as the
+    // company search); elsewhere the journey asks for it (reducer seatToAsk).
+    { mode, initialOrgNumber, initialEntityType, initialLegalName, seatFromRegister: companySearchEnabled },
     initJourney,
   )
 
@@ -1109,6 +1111,29 @@ export default function OnboardingJourney({
               skipLabel={t('journey_addr_skip')}
               onSubmit={(v) => dispatch({ type: 'ADDRESS_SUBMITTED', ...v })}
             />
+          </Question>
+        )
+
+      case 'seat':
+        return (
+          <Question title={t('journey_seat_title')} sub={t('journey_seat_sub')}>
+            <NameInput
+              key={state.step}
+              initial={s.registered_office ?? ''}
+              placeholder={t('journey_seat_placeholder')}
+              hint={
+                <>
+                  {t('journey_press')} <b>Enter</b>
+                </>
+              }
+              onSubmit={(office) => dispatch({ type: 'SEAT_SUBMITTED', office })}
+              onChange={(office) => dispatch({ type: 'DRAFT_SETTINGS', settings: { registered_office: office } })}
+            />
+            <div className="jny-qactions">
+              <Button variant="ghost" className="text-muted-foreground" onClick={() => dispatch({ type: 'SEAT_SUBMITTED' })}>
+                {t('journey_addr_skip')}
+              </Button>
+            </div>
           </Question>
         )
 

@@ -1194,3 +1194,48 @@ describe('journeyReducer: a company without an org number', () => {
     expect(s.settings.vat_registered).toBe(true)
   })
 })
+
+describe('journeyReducer: säte where no register fills it', () => {
+  /** A manual aktiebolag up to the address, on an installation without SCB. */
+  function abAtAddress(seatFromRegister: boolean, entityType: 'aktiebolag' | 'enskild_firma' = 'aktiebolag'): JourneyState {
+    return run(
+      initJourney({ seatFromRegister }),
+      { type: 'ORG_SUBMITTED', orgNumber: entityType === 'aktiebolag' ? '559999-9999' : '199001011239' },
+      { type: 'LOOKUP_RESULT', outcome: { status: 'not_found' } },
+      { type: 'NOTFOUND_CONTINUE' },
+      ...(entityType === 'aktiebolag' ? [{ type: 'ENTITY_PICKED', entityType } as JourneyAction] : []),
+      { type: 'NAME_SUBMITTED', name: 'Testbolaget AB' },
+    )
+  }
+
+  it('asks an aktiebolag for its säte after the address, and keeps the answer for the company', () => {
+    const atSeat = journeyReducer(abAtAddress(false), { type: 'ADDRESS_SUBMITTED' })
+    expect(atSeat.step).toBe('seat')
+    expect(stationOfStep('seat')).toBe(0)
+    const answered = journeyReducer(atSeat, { type: 'SEAT_SUBMITTED', office: '  Göteborg ' })
+    expect(answered).toMatchObject({ step: 'fskatt', seatAsked: true })
+    expect(answered.settings.registered_office).toBe('Göteborg')
+  })
+
+  it('lets the säte wait: skipped, nothing is stored and it is not asked again', () => {
+    const atSeat = journeyReducer(abAtAddress(false), { type: 'ADDRESS_SUBMITTED' })
+    const typed = journeyReducer(atSeat, { type: 'DRAFT_SETTINGS', settings: { registered_office: 'Gö' } })
+    const skipped = journeyReducer(typed, { type: 'SEAT_SUBMITTED' })
+    expect(skipped).toMatchObject({ step: 'fskatt', seatAsked: true })
+    expect(skipped.settings.registered_office).toBeUndefined()
+    const back = journeyReducer(skipped, { type: 'BACK' })
+    expect(back).toMatchObject({ step: 'seat', seatAsked: false })
+  })
+
+  it('never asks where the register fills it (SCB), nor a firm whose number is a personnummer', () => {
+    expect(journeyReducer(abAtAddress(true), { type: 'ADDRESS_SUBMITTED' }).step).toBe('fskatt')
+    expect(journeyReducer(abAtAddress(false, 'enskild_firma'), { type: 'ADDRESS_SUBMITTED' }).step).toBe('fskatt')
+    expect(initJourney().seatFromRegister).toBe(true)
+  })
+
+  it('keeps the installation’s answer when a draft is restored', () => {
+    const draft = journeyReducer(abAtAddress(true), { type: 'ADDRESS_SUBMITTED' })
+    const restored = journeyReducer(initJourney({ seatFromRegister: false }), { type: 'RESTORE', state: draft })
+    expect(restored.seatFromRegister).toBe(false)
+  })
+})

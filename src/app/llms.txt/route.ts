@@ -55,7 +55,7 @@ declarations, ingest SIE files, and subscribe to webhooks for state changes.
 
 ## Resources
 
-- Command line for agents and scripts in a terminal (every MCP tool, writes staged for approval): \`npm install -g accounted\` with \`ACCOUNTED_URL=${base}\`, docs at ${base}/docs/api/cli
+- Command line for agents and scripts in a terminal (every MCP tool, writes staged for approval): \`npm install -g accounted\` with \`ACCOUNTED_URL=${base}\`; \`accounted --help\` lists the commands
 - OpenAPI 3.1 spec: ${base}/api/v1/openapi.json
 - Skills catalogue: ${base}/.well-known/skills/index.json
 - Health check: ${base}/api/v1/health
@@ -65,8 +65,8 @@ declarations, ingest SIE files, and subscribe to webhooks for state changes.
 
 ## Schema discovery
 
-Every \`.md\` URL under /docs/api is served as plain Markdown so agents can
-ingest it without HTML parsing.
+The docs as plain Markdown in one file, ${base}/llms-full.txt, so agents can
+ingest them without HTML parsing.
 
 ## Versioning
 

@@ -49,6 +49,7 @@ export type JourneyStep =
   | 'form'
   | 'name'
   | 'address'
+  | 'seat'
   | 'fskatt'
   | 'fy'
   | 'fymonth'
@@ -69,6 +70,7 @@ const STATION_OF: Record<JourneyStep, JourneyStation> = {
   form: 0,
   name: 0,
   address: 0,
+  seat: 0,
   fskatt: 0,
   fy: 1,
   fymonth: 1,
@@ -107,6 +109,8 @@ interface JourneySnapshot {
    */
   lookupNote: 'none' | 'error' | 'nomatch' | 'searcherror'
   addressAsked: boolean
+  /** The säte question was answered or skipped (seatToAsk). */
+  seatAsked: boolean
   /** F-skatt was read from a register, not answered by the user. */
   fSkattFromRegister: boolean
   /** EF only: the verksamhetsnamn question was explicitly answered. */
@@ -131,6 +135,13 @@ export interface JourneyState extends JourneySnapshot {
   searchHits: CompanySearchHit[]
   /** BankID CompanyRoles prefill present (name/entity trusted without lookup). */
   viaPrefill: boolean
+  /**
+   * A register fills the säte when the company is created (SCB, through
+   * lib/company/registered-office.ts). Where it cannot (no SCB credentials),
+   * an aktiebolag is asked for it (seatToAsk). A fact of the installation,
+   * not an answer: never snapshotted, and a restored draft keeps today's.
+   */
+  seatFromRegister: boolean
   mode: 'first' | 'add'
   submitting: boolean
   serverError: JourneyServerError
@@ -144,6 +155,8 @@ export interface JourneyInit {
   initialOrgNumber?: string
   initialEntityType?: EntityType
   initialLegalName?: string
+  /** False where no register can fill the säte at creation (no SCB credentials). Default true. */
+  seatFromRegister?: boolean
 }
 
 export type JourneyAction =
@@ -165,6 +178,7 @@ export type JourneyAction =
   | { type: 'ENTITY_PICKED'; entityType: EntityType }
   | { type: 'NAME_SUBMITTED'; name: string }
   | { type: 'ADDRESS_SUBMITTED'; addressLine1?: string; postalCode?: string; city?: string }
+  | { type: 'SEAT_SUBMITTED'; office?: string }
   | { type: 'FSKATT_ANSWERED'; fskatt: boolean }
   | { type: 'FY_CALENDAR_CONFIRMED' }
   | { type: 'FY_OTHER_SELECTED' }
@@ -188,6 +202,7 @@ function snapshotOf(s: JourneySnapshot): JourneySnapshot {
     lookupRan: s.lookupRan,
     lookupNote: s.lookupNote,
     addressAsked: s.addressAsked,
+    seatAsked: s.seatAsked,
     fSkattFromRegister: s.fSkattFromRegister,
     nameConfirmedForEf: s.nameConfirmedForEf,
     plannedForm: s.plannedForm,
@@ -227,6 +242,7 @@ export function initJourney(init: JourneyInit = {}): JourneyState {
     lookupRan: false,
     lookupNote: 'none',
     addressAsked: false,
+    seatAsked: false,
     fSkattFromRegister: false,
     nameConfirmedForEf: false,
     plannedForm: null,
@@ -238,6 +254,7 @@ export function initJourney(init: JourneyInit = {}): JourneyState {
     lookupPending: false,
     searchHits: [],
     viaPrefill: Boolean(init.initialOrgNumber && (init.initialEntityType || init.initialLegalName)),
+    seatFromRegister: init.seatFromRegister ?? true,
     mode: init.mode ?? 'first',
     submitting: false,
     serverError: null,
@@ -309,13 +326,14 @@ function continueManually(state: JourneyState): JourneyState {
 
 /**
  * The Företaget station asks only what is still unknown, then hands over to
- * the fiscal-year station. Order: name → address → F-skatt.
+ * the fiscal-year station. Order: name → address → säte → F-skatt.
  * - A company_name from the lookup (or BankID roles) skips the name
  *   question for every form: the orgnr answers it, Enter is the whole step
  *   (product call 2026-09-11). A form whose org number is the owner's
  *   personnummer (enskild firma) has no registered name, so without lookup
  *   data it still names its verksamhet; the name stays editable in Settings.
  * - Address is asked only when the lookup did not provide one.
+ * - Säte only where no register fills it (seatToAsk).
  * - F-skatt is asked whenever it is not lookup data.
  */
 function nextCompanyStep(state: JourneyState): JourneyStep {
@@ -327,8 +345,24 @@ function nextCompanyStep(state: JourneyState): JourneyStep {
       : Boolean(s.company_name) && state.nameConfirmedForEf === true
   if (!nameKnown) return 'name'
   if (!state.lookupRan && !state.addressAsked) return 'address'
+  if (seatToAsk(state)) return 'seat'
   if (s.f_skatt === undefined) return 'fskatt'
   return 'fy'
+}
+
+/**
+ * An aktiebolag's säte, the municipality its bolagsordning names: printed
+ * beside the org.nr on its invoices and stated in the årsredovisning
+ * (lib/invoices/seller-registered-office.ts). The original takes it from SCB
+ * when the company is created; where no register can (seatFromRegister
+ * false), it is asked once, after the address, and can be left for later.
+ * A form whose org number is the owner's personnummer has no säte.
+ */
+function seatToAsk(state: JourneyState): boolean {
+  const type = state.settings.entity_type
+  if (state.seatFromRegister !== false || state.seatAsked) return false
+  if (!isEntityType(type) || usesPersonnummerAsOrgNumber(type)) return false
+  return !state.settings.registered_office
 }
 
 /**
@@ -443,6 +477,9 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
         settings: sameNumber ? { ...action.state.settings, ...state.settings } : action.state.settings,
         // Follows the f_skatt it describes.
         fSkattFromRegister: (sameNumber && state.settings.f_skatt !== undefined ? state : action.state).fSkattFromRegister,
+        // A draft from before the säte question has none: it counts as not asked.
+        seatAsked: action.state.seatAsked ?? false,
+        seatFromRegister: state.seatFromRegister,
         submitting: false, lookupPending: false, searchHits: [], serverError: null,
       }
     }
@@ -658,6 +695,15 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
         },
         addressAsked: true,
       })
+      return go(patched, nextCompanyStep(patched))
+    }
+
+    case 'SEAT_SUBMITTED': {
+      const office = action.office?.trim()
+      const settings = { ...state.settings }
+      if (office) settings.registered_office = office
+      else delete settings.registered_office
+      const patched = stay(state, { settings, seatAsked: true })
       return go(patched, nextCompanyStep(patched))
     }
 

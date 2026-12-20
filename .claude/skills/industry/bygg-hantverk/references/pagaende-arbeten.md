@@ -82,7 +82,7 @@ Vid slutförande (godkänd slutbesiktning enligt AB 04 kap. 7):
 
 ## Källor
 
-- BFNAR 2012:1 (K3) https://www.bfn.se/wp-content/uploads/vl12-1-k3-kons.pdf
+- BFNAR 2012:1 (K3) https://www.bfn.se/wp-content/uploads/vl12-1-k3-kons2026.pdf
 - BFNAR 2016:10 (K2 ÅR) bfn.se
 - IL (1999:1229) 17 kap. https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/inkomstskattelag-19991229_sfs-1999-1229/
 - SKV A 2016:6 och 2016:7

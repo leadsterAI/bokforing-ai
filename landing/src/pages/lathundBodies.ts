@@ -594,7 +594,7 @@ export const BODIES: Record<string, GuideBody> = {
         fig: {
           src: 'kor-lonen/2-lonekorning',
           alt: 'En bokförd lönekörning, med stegen Beräkna, Godkänn, Lönebesked, Betala, Bokför och AGI & skatt',
-          caption: 'Körningens steg står överst. Under AGI & skatt laddar ni ner AGI-filen och ser vad som ska betalas till skattekontot.',
+          caption: 'Körningens steg står överst. Under AGI & skatt laddar ni ner AGI-filen, markerar den som inlämnad och ser vad som ska betalas till skattekontot.',
           h: 1360,
         },
       },
@@ -604,6 +604,7 @@ export const BODIES: Record<string, GuideBody> = {
           '**Ladda ner betalfil** och lägg in filen i internetbanken, där ni signerar utbetalningen. Att betala via banken direkt härifrån finns inte här än.',
           '**Bokför** körningen när pengarna har gått ut.',
           '**Ladda ner AGI-fil** och lämna in den hos Skatteverket, där ni skriver under med er e-legitimation. Att skicka AGI direkt härifrån går inte än.',
+          '**Markera som inlämnad** när AGI:n är inne, med dagen ni lämnade den. Det noterar bara inlämningen, inget skickas härifrån.',
           '**Inbetalning till Skattekontot.** Skatt och arbetsgivaravgifter betalar ni från banken, med betalfilen eller direkt i internetbanken.',
         ],
         start: 3,

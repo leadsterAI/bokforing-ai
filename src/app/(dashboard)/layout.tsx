@@ -35,6 +35,7 @@ import { FiscalScopeProvider } from '@/components/providers/FiscalScopeProvider'
 import { AllMessagesProvider } from '@/components/providers/AllMessagesProvider'
 import OnboardingBackdrop from '@/components/onboarding/OnboardingBackdrop'
 import { getCompanyEntitlements } from '@/lib/entitlements/has-capability'
+import { isStripeConfigured } from '@/lib/stripe/client'
 import { CAPABILITY } from '@/lib/entitlements/keys'
 import { readFreeEmailAllowance } from '@/lib/usage/free-email'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -753,6 +754,7 @@ export default async function DashboardLayout({
     trialEndsAt: entitlements.trialEndsAt,
     entitlementState: entitlements.entitlementState,
     trialExpiredAt: entitlements.trialExpiredAt,
+    subscriptionsOpen: isStripeConfigured(),
     lockedCompanyIds: [...dormantCompanyIds],
     addCompanyHref: companyAddHref,
     offeredCompanies,
@@ -897,6 +899,7 @@ export default async function DashboardLayout({
               state={entitlements.entitlementState}
               companyId={companyId}
               initialAcknowledged={!!uiState.trial_expired_ack?.[companyId]}
+              subscriptionsOpen={isStripeConfigured()}
             />
           )}
           {/* The palette lists the shell's own rows, gated as the sidebar gates them. */}

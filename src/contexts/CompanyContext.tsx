@@ -100,6 +100,12 @@ interface CompanyContextValue {
   /** When the lapsed trial ran out; set only while entitlementState is 'trial_expired'. */
   trialExpiredAt: string | null
   /**
+   * Whether a subscription can be started on this installation (checkout
+   * configured, isStripeConfigured). Absent = yes, the original's hosted
+   * shape. When it cannot, nothing after the trial asks for one.
+   */
+  subscriptionsOpen?: boolean
+  /**
    * Companies in `companies` that are FROZEN for this user (non-owner
    * membership, multi_user lapsed past grace): the switcher renders them
    * greyed with a lock instead of hiding them. Optional; absent = none.

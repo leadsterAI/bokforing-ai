@@ -32,10 +32,17 @@ export function TrialExpiredDialog({
   state,
   companyId,
   initialAcknowledged,
+  subscriptionsOpen = true,
 }: {
   state: EntitlementState
   companyId: string
   initialAcknowledged: boolean
+  /**
+   * Whether a subscription can be started here (isStripeConfigured). When it
+   * cannot, there is nothing to invite to: the dialog's "alla kopplingar och
+   * förmåner" would sell what Abonnemang says is not here yet.
+   */
+  subscriptionsOpen?: boolean
 }) {
   const t = useTranslations('trial_expired_dialog')
   const router = useRouter()
@@ -43,7 +50,7 @@ export function TrialExpiredDialog({
   const [open, setOpen] = useState(true)
 
   const lapsed = state === 'trial_expired' || state === 'lapsed_subscription'
-  if (!lapsed || initialAcknowledged || pathname.startsWith('/settings')) {
+  if (!lapsed || initialAcknowledged || !subscriptionsOpen || pathname.startsWith('/settings')) {
     return null
   }
 

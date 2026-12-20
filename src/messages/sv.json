@@ -157,6 +157,8 @@
     "members_roles": "Teamet",
     "subscription": "Abonnemang",
     "trial_expired_cta": "Uppgradera",
+    "trial_expired_free": "Utan abonnemang",
+    "subscriptions_not_here": "Abonnemang finns inte här än",
     "subscription_lapsed_cta": "Abonnemanget har avslutats · Aktivera",
     "discord_community": "Discord-community",
     "v2_todo": "Att göra",

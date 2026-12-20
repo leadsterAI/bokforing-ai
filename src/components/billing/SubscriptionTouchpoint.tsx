@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ChevronRightIcon, ClockIcon, LockClosedIcon } from '@/components/icons'
+import { ChevronRightIcon, ClockIcon, CreditCardIcon, LockClosedIcon } from '@/components/icons'
 import { useCompany } from '@/contexts/CompanyContext'
 
 /**
@@ -31,7 +31,7 @@ export function SubscriptionTouchpoint({
   variant: 'sidebar' | 'mobile'
   onNavigate?: () => void
 }) {
-  const { entitlementState, trialEndsAt, isSandbox } = useCompany()
+  const { entitlementState, trialEndsAt, isSandbox, subscriptionsOpen = true } = useCompany()
   const tNav = useTranslations('nav')
 
   // Trial countdown. Computed in an effect (not during render) so server and
@@ -61,18 +61,27 @@ export function SubscriptionTouchpoint({
     entitlementState === 'trial' && trialDaysLeft !== null
   if (!lapsed && !showCountdown) return null
 
-  const label = lapsed
-    ? tNav(
-        entitlementState === 'lapsed_subscription'
-          ? 'subscription_lapsed_cta'
-          : 'trial_expired_cta',
-      )
-    : tNav('trial_days_left', { days: trialDaysLeft ?? 0 })
+  // After the trial where no subscription can be started (no checkout here):
+  // the free plan by its own name, and why there is nothing to upgrade to,
+  // in Abonnemang's words, never "Uppgradera" to a page that cannot sell one.
+  const freeOnly = lapsed && !subscriptionsOpen
+  const label = freeOnly
+    ? tNav('trial_expired_free')
+    : lapsed
+      ? tNav(
+          entitlementState === 'lapsed_subscription'
+            ? 'subscription_lapsed_cta'
+            : 'trial_expired_cta',
+        )
+      : tNav('trial_days_left', { days: trialDaysLeft ?? 0 })
   // A running trial ends in the free plan: no card is on file and no
   // subscription exists until the owner starts one in checkout, so the pill
   // says so where trial users look.
   const sublabel = showCountdown && !lapsed ? tNav('trial_then_free') : null
-  const Icon = lapsed ? LockClosedIcon : ClockIcon
+  // The free plan after the trial says why there is nothing to start (the
+  // countdown's own line never shows on a lapsed pill).
+  const secondLine = freeOnly ? tNav('subscriptions_not_here') : sublabel
+  const Icon = freeOnly ? CreditCardIcon : lapsed ? LockClosedIcon : ClockIcon
 
   if (variant === 'mobile') {
     return (
@@ -84,7 +93,7 @@ export function SubscriptionTouchpoint({
         <Icon className="h-[18px] w-[18px] flex-shrink-0 text-muted-foreground" />
         <span className="flex-1">
           <span className="block text-sm">{label}</span>
-          {sublabel && <span className="block text-xs text-muted-foreground">{sublabel}</span>}
+          {secondLine && <span className="block text-xs text-muted-foreground">{secondLine}</span>}
         </span>
         <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
       </Link>
@@ -102,7 +111,7 @@ export function SubscriptionTouchpoint({
           {/* Both lines wrap in full: a "..." cut ("Provperiod: 30 dag...")
               makes Safari pop its own box with the whole sentence. */}
           <span className="block">{label}</span>
-          {sublabel && <span className="block text-xs opacity-80">{sublabel}</span>}
+          {secondLine && <span className="block text-xs opacity-80">{secondLine}</span>}
         </span>
         <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 opacity-50" />
       </Link>

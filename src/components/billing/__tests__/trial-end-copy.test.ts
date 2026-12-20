@@ -57,4 +57,19 @@ describe('trial end copy', () => {
     const src = readFileSync(join(__dirname, '../SubscriptionTouchpoint.tsx'), 'utf8')
     expect(src).toContain("const sublabel = showCountdown && !lapsed ? tNav('trial_then_free') : null")
   })
+
+  // Where no subscription can be started (no checkout here), nothing after the
+  // trial asks for one: the dialog stays away, and the chip names the free plan
+  // and says why in Abonnemang's own words.
+  it('after the trial, an installation that sells no subscription asks for none', () => {
+    const chip = readFileSync(join(__dirname, '../SubscriptionTouchpoint.tsx'), 'utf8')
+    expect(chip).toContain('const freeOnly = lapsed && !subscriptionsOpen')
+    expect(chip).toContain("const secondLine = freeOnly ? tNav('subscriptions_not_here') : sublabel")
+    const dialog = readFileSync(join(__dirname, '../TrialExpiredDialog.tsx'), 'utf8')
+    expect(dialog).toContain('!subscriptionsOpen ||')
+    expect(navSv('trial_expired_free')).toBe(billSv('free_title'))
+    expect(navSv('subscriptions_not_here')).toBe(billSv('cta_coming_soon'))
+    expect(navEn('trial_expired_free')).toBe(billEn('free_title'))
+    expect(navEn('subscriptions_not_here')).toBe(billEn('cta_coming_soon'))
+  })
 })

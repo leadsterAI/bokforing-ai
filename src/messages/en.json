@@ -157,6 +157,8 @@
     "members_roles": "The team",
     "subscription": "Subscription",
     "trial_expired_cta": "Upgrade",
+    "trial_expired_free": "Without a subscription",
+    "subscriptions_not_here": "Subscriptions are not available here yet",
     "subscription_lapsed_cta": "Subscription ended · Reactivate",
     "discord_community": "Discord community",
     "v2_todo": "To do",

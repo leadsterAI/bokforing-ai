@@ -279,12 +279,18 @@ export default function ByraKpiView({
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className={cn(TH_CLASS, col.numeric && 'text-right', col.hide)}>
+                <th
+                  key={col.key}
+                  className={cn(TH_CLASS, col.numeric && 'text-right', col.hide)}
+                  aria-sort={sort.key === col.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+                >
+                  {/* The hover and the sort state of the shared SortableTh (ui/dry-table), with
+                      this table's look: the arrow only on the sorted column. */}
                   <button
                     type="button"
                     onClick={() => handleSort(col.key)}
                     className={cn(
-                      'inline-flex items-center gap-1 pointer-coarse:min-h-10 pointer-coarse:min-w-10',
+                      '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 transition-colors duration-150 hover:text-foreground pointer-coarse:min-h-10 pointer-coarse:min-w-10',
                       col.numeric && 'flex-row-reverse',
                     )}
                   >

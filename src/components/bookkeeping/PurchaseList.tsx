@@ -225,9 +225,10 @@ export function PurchaseList() {
                     </td>
                     {/* min-w-40: a description that wraps whole could otherwise be
                         squeezed to a letter's width by the nowrap columns beside it.
-                        9rem in a list under 24rem: at 360 px the 10rem floor beside
-                        Datum and Belopp made the list 353 px in a 344 px box. */}
-                    <td className={cn(TD_CLASS, 'min-w-40 max-w-0 @max-[24rem]:min-w-36')}>
+                        8rem in a list under 24rem: at 360 px the 10rem floor beside
+                        Datum and Belopp made the list 353 px in a 344 px box, and 9rem
+                        still 356 px beside a real company's "40 954,34 kr". */}
+                    <td className={cn(TD_CLASS, 'min-w-40 max-w-0 @max-[24rem]:min-w-32')}>
                       {/* The whole row opens the verifikat: a press anywhere on it presses the description's link (pressRowLink). */}
                       {/* The whole text, wrapped: clamped to one line beside both menus
                           at 985 px it read "Leverantörs…" and "PRESENTKO…". */}
@@ -238,7 +239,7 @@ export function PurchaseList() {
                           a column beside it (up to 16rem) it left the description 87 px
                           at 985 px, and narrowed it cut the account's name mid-word. */}
                       <span className="mt-1 flex items-center gap-1.5 @min-[64rem]:hidden">
-                        <AccountChip account={row.account} name={row.accountName} />
+                        <AccountChip account={row.account} name={row.accountName} wrap />
                         {row.otherAccounts > 0 && (
                           <span className="text-xs text-muted-foreground">{t('more_accounts', { count: row.otherAccounts })}</span>
                         )}

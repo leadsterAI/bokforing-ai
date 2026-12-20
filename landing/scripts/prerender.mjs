@@ -19,6 +19,11 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(here, '../dist')
 const base = process.env.LANDING_BASE ?? '/bokf%C3%B6ring.ai/'
+// The public address the pages are read at: the preview path's host (aisetups.ai), or on the site's
+// own domain build (base '/') SITE_ORIGIN from brand-core.ts. The snapshot and llms-full.txt name it,
+// never the local server the pages are drawn on.
+const SITE_ORIGIN = fs.readFileSync(path.join(here, '../src/brand-core.ts'), 'utf8').match(/SITE_ORIGIN = '([^']+)'/)?.[1] ?? 'https://xn--bokfring-q4a.ai'
+const publicOrigin = base !== '/' ? (process.env.LANDING_ORIGIN ?? 'https://aisetups.ai') : SITE_ORIGIN
 // The files may be served from another path than the pages (see vite.config.ts); serve dist/ under both.
 const fileBase = process.env.LANDING_FILE_BASE ?? base
 const plainBases = [...new Set([decodeURIComponent(base), decodeURIComponent(fileBase)])]
@@ -129,7 +134,10 @@ try {
     // A long list that comes in slices (/docs/api/errors) is snapshot whole.
     await page.waitForFunction(() => !document.querySelector('[data-filling]'), null, { timeout: 30000 }).catch(() => {})
     await page.waitForTimeout(250)
-    let html = await page.evaluate(snapshot)
+    // Links built from the page's own address (a share link) name the local server: give them the public one.
+    let html = (await page.evaluate(snapshot))
+      .split(encodeURIComponent(origin)).join(encodeURIComponent(publicOrigin))
+      .split(origin).join(publicOrigin)
     if (route.startsWith('/docs/')) docs.push([route, await page.title(), html])
     await page.close()
     // A very long page (the error codes) keeps only its headings, so its HTML stays light.
@@ -160,7 +168,7 @@ try {
       .replace(/[ \t]+\n/g, '\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
-  const origin = (process.env.LANDING_ORIGIN ?? 'https://aisetups.ai') + base.replace(/\/$/, '')
+  const origin = publicOrigin + base.replace(/\/$/, '')
   // Only the page's own article: the docs header and side menu are the same on every page.
   const own = (html) => html.match(/<article[^>]*>[\s\S]*<\/article>/)?.[0] ?? html
   const body = docs.map(([r, title, html]) => `<page url="${origin}${r}" title="${title}">\n${text(own(html))}\n</page>`).join('\n\n')

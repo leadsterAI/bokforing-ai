@@ -20,6 +20,7 @@ import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { isBankIdEnabled } from '@/lib/auth/bankid-flags'
 import { useFormat } from '@/lib/hooks/use-format'
+import { displayEmail } from '@/lib/email/display'
 
 type LoginState = 'none' | 'invited' | 'expired' | 'active'
 
@@ -157,7 +158,8 @@ export function EmployeeAbsenceLoginPanel({ employeeId, canWrite }: { employeeId
         )}
       </DefRow>
       <DefRow label={t('login_email')}>
-        {email ? <span data-ph-mask="">{email}</span> : <DefEmpty />}
+        {/* The domain as a person reads it (bokföring.ai, not xn--bokfring-q4a.ai). */}
+        {email ? <span data-ph-mask="">{displayEmail(email)}</span> : <DefEmpty />}
       </DefRow>
       {!status.employee_active && status.state === 'none' && (
         <p className="py-2 text-sm text-muted-foreground">{t('login_employee_inactive')}</p>

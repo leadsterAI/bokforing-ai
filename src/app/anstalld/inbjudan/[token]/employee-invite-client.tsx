@@ -14,6 +14,7 @@ import { fetchSessionUser, reloadTo, signOutAndNavigate } from '@/lib/auth/sessi
 import { isBankIdEnabled } from '@/lib/auth/bankid-flags'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { EMPLOYEE_HOME_PATH } from '@/lib/company/no-company-routes'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * Accept the employer's invite to report absence, as the signed-in account.
@@ -76,7 +77,7 @@ export function EmployeeInviteClient({ token }: { token: string }) {
     <StandalonePage width="link">
       <StandaloneHeading
         title={t('invite_title')}
-        sub={email ? t('invite_signed_in_as', { email }) : undefined}
+        sub={email ? t('invite_signed_in_as', { email: displayEmail(email) }) : undefined}
       />
       <p className="mt-3 text-sm text-foreground">{t('invite_body')}</p>
       <StandaloneStack>

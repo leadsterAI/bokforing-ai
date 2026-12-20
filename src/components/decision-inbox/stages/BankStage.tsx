@@ -230,11 +230,18 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
             matching !== 'suggested'
               ? null
               : row.suggestion?.kind === 'salary'
-                ? tList('match_note_salary', { period: row.suggestion.period })
+                ? row.suggestion.employee?.name
+                  ? tList('match_note_salary_part', {
+                      period: row.suggestion.period,
+                      name: row.suggestion.employee.name,
+                      amount: formatCurrency(row.suggestion.employee.netPay, 'SEK'),
+                    })
+                  : tList('match_note_salary', { period: row.suggestion.period })
                 : row.suggestion?.kind === 'voucher'
                   ? tList('match_note_voucher')
                   : null
           }
+          preferredIsPart={matching === 'suggested' && row.suggestion?.kind === 'salary' && Boolean(row.suggestion.employee)}
         />
       )}
       {confirming && readyMatch && (

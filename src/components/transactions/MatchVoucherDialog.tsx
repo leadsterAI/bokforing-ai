@@ -192,6 +192,12 @@ export function MatchVoucherDialog({
     return () => { signal.cancelled = true }
   }, [open, transaction, wideRange, includeMatched, loadCandidates, attempt])
 
+  // A part the caller learns after the dialog opened (Bankrader's payouts
+  // arrive after its rows): the verifikat a sibling row is on is listed then.
+  useEffect(() => {
+    if (open && preferredIsPart) setIncludeMatched(true)
+  }, [open, preferredIsPart])
+
   // Reset transient state when the dialog closes so the next open starts clean.
   useEffect(() => {
     if (open) return

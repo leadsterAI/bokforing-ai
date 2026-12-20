@@ -19,7 +19,7 @@ import {
   type ToBookSuggestionSources,
 } from '@/lib/bookkeeping/to-book'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
-import { findSalaryRunPayouts, salaryRunHref } from '@/lib/transactions/salary-run-payouts'
+import { findSalaryRunPayouts, salaryRunHref, salaryRunMatch } from '@/lib/transactions/salary-run-payouts'
 import { createClient } from '@/lib/supabase/client'
 import { useCompany } from '@/contexts/CompanyContext'
 import { useCashAccounts } from '@/lib/reference-data/hooks'
@@ -180,11 +180,11 @@ async function readSuggestions(companyId: string, rows: readonly ToBookBankRow[]
   }
   const expensePayouts = new Map<string, { name: string | null }>()
   for (const [id, person] of expenses?.byTransaction ?? []) expensePayouts.set(id, { name: person.claimant_name })
-  const salaryRuns = new Map<string, { journalEntryId: string; period: string }>()
+  const salaryRuns = new Map<string, ReturnType<typeof salaryRunMatch>>()
   for (const row of asked) {
     const payout = salary?.links.get(row.id)
     // Only a row with a cash account: the match names the bank account (as on Bankrader).
-    if (payout && row.cash_account_id) salaryRuns.set(row.id, { journalEntryId: payout.journal_entry_id, period: payout.period })
+    if (payout && row.cash_account_id) salaryRuns.set(row.id, salaryRunMatch(payout))
   }
   const salaryToBook = new Map<string, { href: string; period: string }>()
   for (const [id, run] of salary?.to_book ?? []) salaryToBook.set(id, { href: salaryRunHref(run), period: run.period })

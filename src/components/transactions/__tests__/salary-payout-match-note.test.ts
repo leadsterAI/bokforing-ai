@@ -18,6 +18,7 @@ const read = (rel: string) => fs.readFileSync(path.resolve(__dirname, rel), 'utf
 const dialog = read('../MatchVoucherDialog.tsx')
 const toBookList = read('../../bookkeeping/ToBookList.tsx')
 const transactionsPage = read('../../../app/(dashboard)/transactions/page.tsx')
+const bankStage = read('../../decision-inbox/stages/BankStage.tsx')
 
 describe('the salary payout note in the match dialog', () => {
   it('shows only while the run verifikat is the one picked, so "the selected voucher" is that verifikat', () => {
@@ -82,7 +83,15 @@ describe('the note for one employee\'s part of a run', () => {
     }
   })
 
+  it('is the same text behind Bankrader and Att göra', () => {
+    expect(sv.to_book_list.match_note_salary_part).toBe(sv.transactions.salary_run_part_payout_note)
+    expect(en.to_book_list.match_note_salary_part).toBe(en.transactions.salary_run_part_payout_note)
+  })
+
   it('opens the dialog with the part picked though a sibling row is already on the verifikat', () => {
+    expect(bankStage).toContain(
+      "preferredIsPart={matching === 'suggested' && row.suggestion?.kind === 'salary' && Boolean(row.suggestion.employee)}",
+    )
     expect(transactionsPage).toContain('preferredIsPart={Boolean(matchVoucherSalaryPayout?.employee)}')
     expect(dialog).toContain('(preferredIsPart || !(l.linked_transaction_count ?? 0))')
     expect(dialog).toContain('useState(preferredIsPart)')

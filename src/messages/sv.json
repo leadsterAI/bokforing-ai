@@ -7357,6 +7357,7 @@
     "suggestion_voucher": "Verifikat {voucher}",
     "suggestion_ledger": "Finns i bokföringen",
     "match_note_salary": "Lönekörningen för {period} har redan bokfört nettolönen i det valda verifikatet. Klicka Matcha så kopplas raden till det, utan ny bokföring. Bokför inte raden separat, då räknas lönen två gånger.",
+    "match_note_salary_part": "Lönekörningen för {period} har bokfört hela nettolönen i det valda verifikatet, också de {amount} som gick till {name}. Klicka Matcha så kopplas raden till det, utan ny bokföring. Bokför inte raden separat, då räknas lönen två gånger.",
     "match_note_voucher": "Verifikatet är det som ser ut att höra till raden. Kontrollera och klicka Matcha.",
     "ready_line": "{count, plural, one {# rad har ett färdigt förslag:} other {# rader har ett färdigt förslag:}}",
     "ready_action": "matcha",

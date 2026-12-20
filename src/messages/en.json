@@ -7357,6 +7357,7 @@
     "suggestion_voucher": "Voucher {voucher}",
     "suggestion_ledger": "Already in the ledger",
     "match_note_salary": "The salary run for {period} has already booked the net pay in the selected voucher. Click Match to link the row to it, without a new entry. Do not book the row separately, or the salary is counted twice.",
+    "match_note_salary_part": "The salary run for {period} has booked the whole net pay in the selected voucher, including the {amount} paid to {name}. Click Match to link the row to it, without a new entry. Do not book the row separately, or the salary is counted twice.",
     "match_note_voucher": "This voucher looks like the one that belongs to the row. Check it and click Match.",
     "ready_line": "{count, plural, one {# row has a ready match:} other {# rows have a ready match:}}",
     "ready_action": "match",

@@ -134,10 +134,20 @@ export type ToBookSuggestion =
   | { kind: 'supplier_invoice'; number: string | null }
   | { kind: 'rot_rut' }
   | { kind: 'expense_payout'; name: string | null }
-  | { kind: 'salary'; journalEntryId: string; period: string }
+  | { kind: 'salary'; journalEntryId: string; period: string; employee?: ToBookSalaryPart }
   | { kind: 'salary_to_book'; href: string; period: string }
   | { kind: 'voucher'; journalEntryId: string; voucher: string }
   | { kind: 'ledger' }
+
+/**
+ * One employee's net pay in a run paid out person by person: the row is one
+ * of the rows that together pay the run's verifikat
+ * (lib/transactions/salary-run-payouts.ts, employee).
+ */
+export interface ToBookSalaryPart {
+  name: string
+  netPay: number
+}
 
 /** What was found for the open bank rows, each keyed by bank row id. */
 export interface ToBookSuggestionSources {
@@ -145,7 +155,7 @@ export interface ToBookSuggestionSources {
   supplierInvoices?: ReadonlyMap<string, { number: string | null }>
   rotRut?: ReadonlySet<string>
   expensePayouts?: ReadonlyMap<string, { name: string | null }>
-  salary?: ReadonlyMap<string, { journalEntryId: string; period: string }>
+  salary?: ReadonlyMap<string, { journalEntryId: string; period: string; employee?: ToBookSalaryPart }>
   salaryToBook?: ReadonlyMap<string, { href: string; period: string }>
   vouchers?: ReadonlyMap<string, { journalEntryId: string; voucher: string }>
   /** Rows the ledger already explains (GET /api/transactions/migration-coverage). */
@@ -169,7 +179,14 @@ export function pickToBookSuggestion(transactionId: string, found: ToBookSuggest
   const payout = found.expensePayouts?.get(transactionId)
   if (payout) return { kind: 'expense_payout', name: payout.name }
   const salary = found.salary?.get(transactionId)
-  if (salary) return { kind: 'salary', journalEntryId: salary.journalEntryId, period: salary.period }
+  if (salary) {
+    return {
+      kind: 'salary',
+      journalEntryId: salary.journalEntryId,
+      period: salary.period,
+      ...(salary.employee ? { employee: salary.employee } : {}),
+    }
+  }
   const voucher = found.vouchers?.get(transactionId)
   if (voucher) return { kind: 'voucher', journalEntryId: voucher.journalEntryId, voucher: voucher.voucher }
   if (found.ledger?.has(transactionId)) return { kind: 'ledger' }

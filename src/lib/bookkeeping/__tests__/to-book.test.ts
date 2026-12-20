@@ -216,6 +216,22 @@ describe('a bank row the product already has a match for', () => {
     expect(row('plain').suggestion).toBeNull()
   })
 
+  it("carries one employee's part of a run paid person by person", () => {
+    const parts = buildToBookRows(
+      [bank({ id: 'maja', amount: -37512 })],
+      [],
+      [],
+      { salary: new Map([['maja', { journalEntryId: 'je-salary', period: '2026-12', employee: { name: 'Maja Bonusson', netPay: 37512 } }]]) },
+    )
+    expect(parts[0].suggestion).toEqual({
+      kind: 'salary',
+      journalEntryId: 'je-salary',
+      period: '2026-12',
+      employee: { name: 'Maja Bonusson', netPay: 37512 },
+    })
+    expect(suggestedJournalEntryId(parts[0])).toBe('je-salary')
+  })
+
   it('never opens on the booking screen, where the row would be booked a second time', () => {
     for (const id of ['inv', 'sup', 'rot', 'out', 'pay', 'ver', 'led']) expect(opensInBookingScreen(row(id))).toBe(false)
     expect(opensInBookingScreen(row('plain'))).toBe(true)

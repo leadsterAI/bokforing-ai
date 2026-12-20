@@ -75,6 +75,22 @@ export interface SalaryRunToBook {
   period: string
 }
 
+/**
+ * A booked run's payout as Att göra carries it on a row's suggestion: the
+ * verifikat, the period, and the employee whose net pay the row is.
+ */
+export function salaryRunMatch(payout: SalaryRunPayout): {
+  journalEntryId: string
+  period: string
+  employee?: { name: string; netPay: number }
+} {
+  return {
+    journalEntryId: payout.journal_entry_id,
+    period: payout.period,
+    ...(payout.employee ? { employee: { name: payout.employee.name, netPay: payout.employee.net_pay } } : {}),
+  }
+}
+
 /** Where a run is read and booked. */
 export function salaryRunHref(run: SalaryRunToBook): string {
   return `/salary/runs/${run.salary_run_id}`

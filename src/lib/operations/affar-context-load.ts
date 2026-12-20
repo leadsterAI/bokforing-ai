@@ -75,7 +75,7 @@ import { factsSpeakingOf, memoryAccountsFor, type MemoryFact } from '@/lib/trans
 import { fetchMigrationCoverageEnd, fetchOpenPreMigrationRows } from '@/lib/transactions/migration-coverage'
 import { loadOwnTransferProposals } from '@/lib/transactions/own-transfer'
 import { readTransactionWithVouchers, type TransactionWithVouchers } from '@/lib/transactions/read-with-vouchers'
-import { findSalaryRunPayouts, salaryRunHref, SALARY_PAYOUT_WINDOW_DAYS } from '@/lib/transactions/salary-run-payouts'
+import { findSalaryRunPayouts, salaryRunHref, salaryRunMatch, SALARY_PAYOUT_WINDOW_DAYS } from '@/lib/transactions/salary-run-payouts'
 import { readBankLegHolders } from '@/lib/transactions/voucher-bank-leg'
 import { sellerCountry } from '@/lib/vat/seller-country'
 import type { InboxChannelContext, InvoiceExtractionResult, Transaction } from '@/types'
@@ -1127,7 +1127,7 @@ export async function loadAffarContext(
       rotRut: rotRut.value.hinted ? new Set([id]) : undefined,
       expensePayouts: expenses.value ? new Map([[id, { name: expenses.value.claimant_name }]]) : undefined,
       // Only a row with a cash account: the match names the bank account (as on Bankrader).
-      salary: salary.value.link && row.cash_account_id ? new Map([[id, { journalEntryId: salary.value.link.journal_entry_id, period: salary.value.link.period }]]) : undefined,
+      salary: salary.value.link && row.cash_account_id ? new Map([[id, salaryRunMatch(salary.value.link)]]) : undefined,
       salaryToBook: salary.value.toBook ? new Map([[id, { href: salaryRunHref(salary.value.toBook), period: salary.value.toBook.period }]]) : undefined,
       vouchers: posted ? new Map([[id, { journalEntryId: posted.id, voucher: formatVoucher(posted) }]]) : undefined,
       ledger: ledger.value ? new Set([id]) : undefined,

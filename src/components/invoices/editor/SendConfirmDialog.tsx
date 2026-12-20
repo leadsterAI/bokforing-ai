@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import type { VoucherLineView } from '@/lib/bookkeeping/voucher-line-view'
+import { KeepDates } from '@/components/ui/keep-dates'
 
 export type ConfirmVoucher =
   /** `note`: what the send books besides this verifikat (periodiseringar). */
@@ -115,7 +116,10 @@ export function SendConfirmDialog({
               className="grid min-h-9 grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-x-4 border-b-hairline py-2"
             >
               <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="min-w-0 tabular-nums">{row.value}</dd>
+              {/* An ISO date never splits at its hyphen ("2027-01-" / "19" on a phone). */}
+              <dd className="min-w-0 tabular-nums text-pretty">
+                <KeepDates text={row.value} />
+              </dd>
             </div>
           ))}
         </dl>

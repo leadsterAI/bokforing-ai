@@ -1310,7 +1310,8 @@ function BankMatchEvidence({ evidence, item }: { evidence: Extract<DecisionEvide
       >
         <BrandMark name={evidence.counterparty ?? supplier ?? '?'} variant="mark" size={22} logoUrl={item.logo_url} />
         <span className="shrink-0 tabular-nums">{shortDate(evidence.date, locale)}</span>
-        <span data-ph-mask="" className="min-w-0 flex-1 truncate font-mono text-xs">
+        {/* The bank's whole text, wrapped where it is long: it is what the match is read from, never cut with a "…" (our rule). */}
+        <span data-ph-mask="" className="min-w-0 flex-1 font-mono text-xs [overflow-wrap:anywhere]">
           {bankText}
         </span>
         <span data-ph-mask="" className="shrink-0 tabular-nums">

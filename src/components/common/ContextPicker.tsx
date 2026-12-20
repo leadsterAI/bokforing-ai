@@ -137,7 +137,8 @@ export function ContextPicker({
           className,
         )}
       >
-        <span className="truncate max-w-[220px]">{triggerLabel}</span>
+        {/* A long label keeps one line by a clamp, never a CSS "…" that Safari answers with its own box (our rule). */}
+        <span className="line-clamp-1 max-w-[220px] whitespace-normal text-left [overflow-wrap:anywhere]">{triggerLabel}</span>
         {!hideChevron && (
           <ChevronDownIcon className={cn('flex-shrink-0 text-muted-foreground', variant === 'quiet' ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5')} />
         )}
@@ -173,7 +174,8 @@ export function ContextPicker({
                     setOpen(false)
                   }}
                   className={cn(
-                    'flex min-h-7.5 w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-[13px] transition-colors duration-150',
+                    // 40px to a finger, as every menu row (MENU_ITEM_CLASS).
+                    'flex min-h-7.5 w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-[13px] transition-colors duration-150 pointer-coarse:min-h-10',
                     item.disabled
                       ? 'text-muted-foreground/60 cursor-not-allowed'
                       : item.id === value
@@ -181,7 +183,8 @@ export function ContextPicker({
                         : 'text-foreground hover:bg-secondary/60',
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {/* A choice reads in full: a long one wraps to a second line rather than hiding its end. */}
+                  <span className="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]">{item.label}</span>
                   {item.annotation && (
                     <span className="flex-shrink-0 text-right text-[12px] text-muted-foreground">
                       {item.annotation}

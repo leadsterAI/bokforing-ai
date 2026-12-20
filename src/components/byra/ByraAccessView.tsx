@@ -206,7 +206,7 @@ function AccessLine({ name, role, may, mayMuted, reach, onOpen }: { name: ReactN
             onOpen()
           }}
           // One line of name is 20 px: on touch it takes the row's 40 px (TAP_AREA_CLASS).
-          className={cn('flex w-full min-w-0 items-center gap-1.5 rounded-md text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', TAP_AREA_CLASS)}
+          className={cn('flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', TAP_AREA_CLASS)}
         >
           {name}
         </button>
@@ -232,7 +232,8 @@ function ConnectionLine({ connection, name, reach, onOpen }: { connection: Acces
       name={
         <>
           <ConnectionIcon connection={connection} />
-          <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
+          {/* At least 7rem of the name stays beside its icon: a chip that does not fit beside it goes under. */}
+          <span className="min-w-[min(100%,7rem)] line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
           <ConnectionChip connection={connection} />
         </>
       }

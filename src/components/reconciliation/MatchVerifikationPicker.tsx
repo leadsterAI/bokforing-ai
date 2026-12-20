@@ -59,6 +59,12 @@ export interface UnlinkedGLLine {
   linked_transaction_count?: number
 }
 
+// A row's text and its marks: in the row's own line where it is wide enough,
+// a line of their own under the figures where it is not (a phone: the
+// figures alone fill ~300 px, and the text got none of the rest).
+const NARROW_SECOND_LINE_CLASS =
+  'contents @max-[30rem]:order-last @max-[30rem]:flex @max-[30rem]:min-w-0 @max-[30rem]:basis-full @max-[30rem]:items-center @max-[30rem]:gap-3'
+
 interface MatchPickerProps {
   glLines: UnlinkedGLLine[]
   disabled?: boolean
@@ -122,30 +128,34 @@ export function MatchVerifikationPicker({
     const strength =
       (line.linked_transaction_count ?? 0) > 0 ? null : confidenceMark(line.confidence)
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-sm bg-control shadow-raised">
+      <div className="flex items-center gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-sm bg-control shadow-raised @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
         <span className="font-mono text-xs shrink-0">{formatVoucher(line)}</span>
         <span className="text-muted-foreground shrink-0 tabular-nums">{formatDate(line.entry_date)}</span>
         <span className="tabular-nums shrink-0">{formatCurrency(amount)}</span>
-        <span className="truncate text-muted-foreground flex-1 min-w-0">{line.entry_description}</span>
-        {strength && (
-          strength.variant ? (
-            <Badge variant={strength.variant} className="shrink-0 text-xs">
-              {strength.label}
+        {/* Without room for one line (a phone) the text and its marks take a line of their own under the figures. */}
+        <span className={NARROW_SECOND_LINE_CLASS}>
+          {/* Clamped to a line, not cut with "…" (Safari pops its own box over a cut text). */}
+          <span className="line-clamp-1 break-all text-muted-foreground flex-1 min-w-0">{line.entry_description}</span>
+          {strength && (
+            strength.variant ? (
+              <Badge variant={strength.variant} className="shrink-0 text-xs">
+                {strength.label}
+              </Badge>
+            ) : (
+              <span className="shrink-0 text-xs text-muted-foreground">{strength.label}</span>
+            )
+          )}
+          {(line.linked_transaction_count ?? 0) > 0 && (
+            <Badge variant="secondary" className="shrink-0 text-xs">
+              Redan matchad
             </Badge>
-          ) : (
-            <span className="shrink-0 text-xs text-muted-foreground">{strength.label}</span>
-          )
-        )}
-        {(line.linked_transaction_count ?? 0) > 0 && (
-          <Badge variant="secondary" className="shrink-0 text-xs">
-            Redan matchad
-          </Badge>
-        )}
+          )}
+        </span>
         <Button
           type="button"
           size="icon"
           variant="ghost"
-          className="shrink-0"
+          className="shrink-0 @max-[30rem]:ml-auto"
           onClick={onRemove}
           disabled={disabled}
           aria-label="Avmarkera verifikation"
@@ -179,7 +189,7 @@ export function MatchVerifikationPicker({
               key={line.line_id}
               type="button"
               className={cn(
-                'flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-secondary/60 focus:bg-secondary/60 focus:outline-none',
+                'flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-secondary/60 focus:bg-secondary/60 focus:outline-none @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1',
                 picked && 'bg-secondary/40',
               )}
               aria-pressed={picked}
@@ -195,25 +205,27 @@ export function MatchVerifikationPicker({
                 {picked && <CheckIcon className="h-3.5 w-3.5" />}
               </span>
               <span className="font-mono text-xs shrink-0 w-12">{formatVoucher(line)}</span>
-              <span className="text-muted-foreground shrink-0 tabular-nums w-24">{formatDate(line.entry_date)}</span>
-              <span className="tabular-nums shrink-0 w-24 text-right">{formatCurrency(amount)}</span>
-              <span className="truncate text-muted-foreground flex-1">
-                {line.line_description || line.entry_description}
-              </span>
-              {strength && (
-                strength.variant ? (
-                  <Badge variant={strength.variant} className="shrink-0 text-xs">
-                    {strength.label}
+              <span className="text-muted-foreground shrink-0 tabular-nums w-24 @max-[30rem]:w-auto">{formatDate(line.entry_date)}</span>
+              <span className="tabular-nums shrink-0 w-24 text-right @max-[30rem]:ml-auto @max-[30rem]:w-auto">{formatCurrency(amount)}</span>
+              <span className={cn(NARROW_SECOND_LINE_CLASS, '@max-[30rem]:pl-7')}>
+                <span className="line-clamp-1 break-all text-muted-foreground flex-1 min-w-0">
+                  {line.line_description || line.entry_description}
+                </span>
+                {strength && (
+                  strength.variant ? (
+                    <Badge variant={strength.variant} className="shrink-0 text-xs">
+                      {strength.label}
+                    </Badge>
+                  ) : (
+                    <span className="shrink-0 text-xs text-muted-foreground">{strength.label}</span>
+                  )
+                )}
+                {(line.linked_transaction_count ?? 0) > 0 && (
+                  <Badge variant="secondary" className="shrink-0 text-xs">
+                    Matchad
                   </Badge>
-                ) : (
-                  <span className="shrink-0 text-xs text-muted-foreground">{strength.label}</span>
-                )
-              )}
-              {(line.linked_transaction_count ?? 0) > 0 && (
-                <Badge variant="secondary" className="shrink-0 text-xs">
-                  Matchad
-                </Badge>
-              )}
+                )}
+              </span>
             </button>
           )
         })}
@@ -253,7 +265,7 @@ export function MatchVerifikationPicker({
   // The list lives in normal flow so it can never be clipped by a scroll
   // container (Dialog). The enclosing modal scrolls if the whole thing is tall.
   return (
-    <div className="space-y-2">
+    <div className="@container space-y-2">
       {chips}
       {searchBox}
       <div className="overflow-hidden bg-popover">

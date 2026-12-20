@@ -23,6 +23,10 @@ import { findLiveCorrections, liveCorrectionSentence } from './sie-live-correcti
 import { planSIEAppend, type SIEAppendOptions, type SIEAppendPlan, type SIEAppendRefusal } from './sie-append'
 import { migrationRestartSentence } from './migration-restart'
 import { readMigrationRestart } from './migration-restart-read'
+import { fillCompanyAddressFromSie } from '@/lib/company/address-from-sie'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('import.sie-jobs')
 
 export interface SIEJobOptions {
   filename: string
@@ -683,6 +687,16 @@ export async function submitSIEJob(supabase: SupabaseClient, companyId: string, 
     await recordSIEImportArrival(supabase, { companyId, importId: job.id, filename: options.filename,
       fileHash: sourceHash, fiscalYear: input.fiscalYear ?? null, original: archived,
       door: arrival ?? appSIEArrivalDoor(userId) })
+    // bokföring.ai: without the company lookup a company may have no
+    // address yet; its own file names it (lib/company/address-from-sie.ts).
+    // Best effort: nothing here can fail the submission.
+    try {
+      await fillCompanyAddressFromSie(supabase, companyId, parsed.header.addressParts, orgCheck)
+    } catch (err) {
+      log.warn('Company address could not be filled from the SIE file', {
+        companyId, importId: job.id, error: err instanceof Error ? err.message : String(err),
+      })
+    }
   }
   return job
 }

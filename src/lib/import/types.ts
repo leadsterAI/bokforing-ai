@@ -39,11 +39,21 @@ export interface SIEHeader {
   companyName: string | null       // #FNAMN
   orgNumber: string | null         // #ORGNR
   address: string | null           // #ADRESS
+  /** #ADRESS field by field (kontakt, utdelningsadr, postadr, tel); absent when the file has none. */
+  addressParts?: SIEAddressParts | null
 
   // Fiscal year info
   fiscalYears: FiscalYearInfo[]    // #RAR
   currency: string                 // #VALUTA (default SEK)
   kontoPlanType: string | null     // #KPTYP (e.g. 'BAS95', 'BAS96', 'EUBAS')
+}
+
+/** The four fields of #ADRESS as written, each '' when left out. */
+export interface SIEAddressParts {
+  contact: string
+  street: string
+  postal: string
+  phone: string
 }
 
 /**

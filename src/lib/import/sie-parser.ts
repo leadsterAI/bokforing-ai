@@ -728,6 +728,14 @@ export function parseSIEFile(content: string): ParsedSIEFile {
             .filter(Boolean)
             .map(parseStringField)
             .join(', ')
+          // Field by field too: the street and the postal line fill a moved
+          // company's empty address (lib/company/address-from-sie.ts).
+          header.addressParts = {
+            contact: parseStringField(fields[1]).trim(),
+            street: parseStringField(fields[2]).trim(),
+            postal: parseStringField(fields[3]).trim(),
+            phone: parseStringField(fields[4]).trim(),
+          }
           break
 
         case 'VALUTA':

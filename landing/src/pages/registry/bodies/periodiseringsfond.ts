@@ -76,7 +76,7 @@ Ett konto per år gör att varje avsättning går att följa som en egen fond ä
 
 ## Behörigheter
 
-För att läsa behövs \`reports:read\` och \`agent:read\`. Med \`bookkeeping:write\` kan agenten lägga verifikaten och bokslutet som förslag, och med \`pending_operations:approve\` kan du godkänna dem direkt i samtalet. Du kan också godkänna i appen, under Att göra › Att godkänna.
+För att läsa behövs \`reports:read\` och \`agent:read\`. Med \`bookkeeping:write\` kan agenten lägga verifikaten och bokslutet som förslag, och med \`pending_operations:approve\` kan du godkänna dem direkt i samtalet. Du kan också godkänna i appen, under Att göra › Inkorg › Godkänn.
 
 ## Begränsningar
 

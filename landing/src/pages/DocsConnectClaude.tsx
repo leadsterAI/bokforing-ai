@@ -6,8 +6,7 @@ import { CLAUDE_ADD } from '../brand'
 
 const MCP_URL = `${API_HOST}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`
 const CONNECTOR_URL = `${MCP_URL}&client=claude-connector&auth=required`
-// Claude's add-connector dialog with our server filled in, or, while the app does not answer yet,
-// the stand-in's Koppla en agent page, so the button never hands Claude an address it cannot reach.
+// Claude's add-connector dialog with our server filled in, at the address that answers today.
 const CLAUDE_LINK = CLAUDE_ADD
 
 const PROMPTS = [
@@ -38,7 +37,7 @@ export default function DocsConnectClaude() {
       </P>
       <CodeBlock code={MCP_URL} />
       <P>
-        Det finns tre sätt att koppla in, beroende på klient. Alla tre når samma verktyg och fungerar på samma sätt. Läsverktyg svarar direkt. Skrivverktyg, som att kontera, markera betald, skapa ett verifikat eller köra bokslut, <B>lägger upp ett väntande godkännande</B>. Det godkänner du i appen under <B>Att göra › Att godkänna</B> (<B>/pending</B>), eller i chatten om du bockade i <B>Godkänn</B> när du kopplade in. Först då bokförs något.
+        Det finns tre sätt att koppla in, beroende på klient. Alla tre når samma verktyg och fungerar på samma sätt. Läsverktyg svarar direkt. Skrivverktyg, som att kontera, markera betald, skapa ett verifikat eller köra bokslut, <B>lägger upp ett väntande godkännande</B>. Det godkänner du i appen under <B>Att göra › Inkorg › Godkänn</B>, eller i chatten om du bockade i <B>Godkänn</B> när du kopplade in. Först då bokförs något.
       </P>
 
       <H2 id="vag-a">Väg A: claude.ai eller Claude Desktop, ett klick</H2>

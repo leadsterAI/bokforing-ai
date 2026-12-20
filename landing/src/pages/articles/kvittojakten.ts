@@ -38,7 +38,7 @@ const body: Block[] = [
   { p: 'Papperskvitton finns aldrig i mejlen. Fotograferar du dem med telefonen och bilderna synkas till Bilder på din Mac kan Kvittojakten hitta dem. AI:n söker efter kvittobilder i biblioteket, läser texten på din egen dator med macOS egen textigenkänning och jämför handlare, summa och datum.' },
   { p: 'Bara träffarna lämnar datorn. En bild som inte svarar mot något i listan laddas aldrig upp, beskrivs aldrig och sparas aldrig.' },
   { h: 'Steg 6: Godkänn i bokföring.ai' },
-  { p: 'Allt AI:n gör i bokföringen är förslag. Varje koppling, ett dokument till ett verifikat eller till en bankrad, läggs under Att godkänna i appen.' },
+  { p: 'Allt AI:n gör i bokföringen är förslag. Varje koppling, ett dokument till ett verifikat eller till en bankrad, läggs under Att göra › Inkorg › Godkänn i appen.' },
   { p: 'I Claude öppnas en ruta där du godkänner eller nekar varje förslag med ett klick. I appen ser du varje dokument bredvid verifikatet det ska till, och inget kopplas förrän du har sagt ja. Loggen visar att AI:n föreslog kopplingen och vem som godkände den.' },
   { h: 'Steg 7: Det den inte hittar listar den' },
   { p: 'Allt kan en agent inte hämta. På slutet listar AI:n det som är kvar och vad varje rad behöver från dig, och rader med samma nästa steg samlas, till exempel:' },
@@ -67,7 +67,7 @@ const body: Block[] = [
   { h: 'Prova på din egen bokföring' },
   { p: 'När de fyra sakerna ovan är på plats startar du en ny session och skickar:' },
   { code: 'Kör Kvittojakten för [ditt bolag]' },
-  { p: 'Sedan godkänner du förslagen under Att godkänna i appen. Har du inget konto ännu, [skapa ett](app:/register). Fler instruktioner som fungerar på samma sätt finns under [Instruktioner](/instruktioner).' },
+  { p: 'Sedan godkänner du förslagen under Att göra › Inkorg › Godkänn i appen. Har du inget konto ännu, [skapa ett](app:/register). Fler instruktioner som fungerar på samma sätt finns under [Instruktioner](/instruktioner).' },
 ]
 
 export default body

@@ -57,7 +57,7 @@ const body: Block[] = [
   }
 }`,
   },
-  { p: 'Inget kommer in i huvudboken förrän en människa har sagt ja, i chatten eller under Att godkänna i appen. Loggen sparar vilken agent som föreslog vad och vem som godkände det, så det går alltid att se hur ett verifikat kom till.' },
+  { p: 'Inget kommer in i huvudboken förrän en människa har sagt ja, i chatten eller under Att göra › Inkorg › Godkänn i appen. Loggen sparar vilken agent som föreslog vad och vem som godkände det, så det går alltid att se hur ett verifikat kom till.' },
   { p: 'Risknivån visar vad som står på spel. Att kontera en bankrad är medel, att låsa en period eller bokföra en lönekörning är hög, och det som har hög risk godkänns aldrig i klump. Någon inställning där agenten bokför själv finns inte: den togs bort i maj 2026, och fälten för den finns inte ens kvar i databasen.' },
   { p: 'Samma tanke gäller behörigheterna. En nyckel som både får lägga förslag och godkänna dem flaggas som en konflikt, och den rätten ger du bara om du verkligen vill släppa på uppdelningen.' },
   { h: 'Börja med att bara låta den läsa' },

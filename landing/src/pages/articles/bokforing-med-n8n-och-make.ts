@@ -91,7 +91,7 @@ Content-Type: application/json
       '**Attestera.** `POST /supplier-invoices/{id}/approve` när den som ska attestera har sagt ja.',
     ],
   },
-  { p: 'Genom MCP heter stegen `bokforing_get_inbox_item` och `bokforing_create_supplier_invoice_from_inbox`, och där väntar registreringen på ditt godkännande under Att godkänna i appen. Lägg gärna in en spärr som aldrig registrerar en faktura över till exempel 50,000 kr av sig själv, så att inget flöde missar en utländsk leverantör med omvänd skattskyldighet.' },
+  { p: 'Genom MCP heter stegen `bokforing_get_inbox_item` och `bokforing_create_supplier_invoice_from_inbox`, och där väntar registreringen på ditt godkännande under Att göra › Inkorg › Godkänn i appen. Lägg gärna in en spärr som aldrig registrerar en faktura över till exempel 50,000 kr av sig själv, så att inget flöde missar en utländsk leverantör med omvänd skattskyldighet.' },
   { h: 'Recept 3: Hur hamnar runway i Slack varje morgon?' },
   { p: 'Det är här Make och n8n gör sig bäst.' },
   {

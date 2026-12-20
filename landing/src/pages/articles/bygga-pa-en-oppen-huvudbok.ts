@@ -95,7 +95,7 @@ docker compose -f docker-compose.yml \\
   "period_status": { "status": "open" }
 }`,
   },
-  { p: 'Du godkänner i chatten eller under Att göra, Att godkänna. Nivån säger vad som står på spel: att kontera en bankrad är `medium`, att låsa en period eller lämna en deklaration `high`, och sådant godkänns ett i taget med en uttrycklig bekräftelse. Att en agent bokför själv togs bort i maj 2026.' },
+  { p: 'Du godkänner i chatten eller under Att göra › Inkorg › Godkänn. Nivån säger vad som står på spel: att kontera en bankrad är `medium`, att låsa en period eller lämna en deklaration `high`, och sådant godkänns ett i taget med en uttrycklig bekräftelse. Att en agent bokför själv togs bort i maj 2026.' },
   { p: 'Över REST bokför en skrivning direkt, så i din egen kod är det du som ansvarar för granskningen. Vill du ha förslag även där lägger du till `?stage=true` på en endpoint som kan lägga förslag. En endpoint som inte kan det svarar `STAGE_NOT_SUPPORTED` i stället för att bokföra.' },
   { h: 'REST eller MCP' },
   { p: 'REST passar kod som du själv skriver: schemalagda jobb, mottagare för webhooks och funktioner i din egen produkt. MCP passar när en AI styr. Båda går genom samma kontroller och lämnar samma spår i loggen.' },

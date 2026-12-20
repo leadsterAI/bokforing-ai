@@ -16,7 +16,7 @@ Löneflödet är ett av arbetsflödena som [MCP-servern](/community/registry/mcp
 6. \`bokforing_generate_agi\` föreslår AGI-underlaget. Kopplingen till Skatteverket finns inte här än, så inlämningen görs inte härifrån: AGI-filen laddar du ner på lönekörningen och lämnar in på Skatteverkets webbplats.
 7. Till sist en sammanställning: vad som är bokfört, var AGI:n står, när den ska vara inne och vad som är kvar.
 
-Du godkänner i appen under Att göra › Att godkänna, eller i chatten om kopplingen fick rätten Godkänn; där anropar agenten \`bokforing_approve_pending_operation\` först efter ditt ja.
+Du godkänner i appen under Att göra › Inkorg › Godkänn, eller i chatten om kopplingen fick rätten Godkänn; där anropar agenten \`bokforing_approve_pending_operation\` först efter ditt ja.
 
 ## Manuell inlämning
 

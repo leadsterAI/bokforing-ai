@@ -73,7 +73,7 @@ Låsdatumet gäller allt som ligger före det, så månaderna måste låsas i tu
   faq: [
     {
       q: 'Behöver jag godkänna allt?',
-      a: 'Ja. Allt som skrivs blir först ett förslag som du kan se. Säger du ja i chatten, och kopplingen fick rätten Godkänn, godkänner agenten med `bokforing_approve_pending_operation`; annars godkänner du själv i appen under Att göra › Att godkänna. En högriskoperation kräver också `confirmed: true`.',
+      a: 'Ja. Allt som skrivs blir först ett förslag som du kan se. Säger du ja i chatten, och kopplingen fick rätten Godkänn, godkänner agenten med `bokforing_approve_pending_operation`; annars godkänner du själv i appen under Att göra › Inkorg › Godkänn. En högriskoperation kräver också `confirmed: true`.',
     },
     {
       q: 'Vad gör flödet om banken inte stämmer?',

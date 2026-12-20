@@ -1,4 +1,4 @@
-import { API_HOST, MCP_URL, COMPANY } from './brand-core'
+import { API_HOST, MCP_URL, COMPANY, LAUNCH_API_HOST } from './brand-core'
 
 // One place for our name and links. Change the name here and it changes everywhere.
 export const BRAND = {
@@ -21,9 +21,10 @@ export const siteFile = (p: string) => import.meta.env.BASE_URL + p.replace(/^\/
 // Every way into the app goes to the app itself, as theirs go to app.accounted.se: Logga in to its
 // /login, Kom igång to its /register, a page of the app to that page. The address is VITE_APP_URL,
 // set once in vite.config.ts.
-// The app's own domain (API_HOST: the API, its OpenAPI spec and the MCP server) answers only once
-// bokföring.ai is launched, with VITE_API_LIVE=1 in that build. Until then the docs keep this site's
-// copy of the spec and of the app's files for agents.
+// The app's own domain (app.bokföring.ai: the API, its OpenAPI spec and the MCP server) answers only
+// once bokföring.ai is launched, with VITE_API_LIVE=1 in that build. Until then API_HOST and MCP_URL
+// are the app's address today (src/brand-core.ts), and the docs keep this site's copy of the spec and
+// of the app's files for agents.
 export const API_LIVE = import.meta.env.VITE_API_LIVE === '1'
 // The legal documents are pages here, also once the app is live: the app's own name another company,
 // so the app forwards its /terms, /privacy, /dpa and /subprocessors here too (src/lib/legal/on-site.ts
@@ -61,14 +62,14 @@ export const LEAD_URL = (import.meta.env.VITE_LEAD_URL as string | undefined) ||
 
 // The app's public address for the API and the MCP server, as the docs show it.
 export { API_HOST, MCP_URL, COMPANY }
+/** A text written with the launch address (an article's code sample, a registry page, an address to
+ *  copy) as it works today: app.bokföring.ai becomes the address the app answers at, until launch. */
+export const withApiHost = (t: string) => (API_HOST === LAUNCH_API_HOST ? t : t.replaceAll(LAUNCH_API_HOST, API_HOST))
 /** The OpenAPI spec: the app's own once it is live, until then a copy this site serves. */
 export const OPENAPI_URL = API_LIVE ? `${API_HOST}/api/v1/openapi.json` : siteFile('api/v1/openapi.json')
 
-// The link that opens Claude's add-connector dialog with the MCP server filled in.
-// Until the app's own domain answers, Claude could not reach that server, so the button opens the
-// app's own Koppla en agent page (Inställningar › API) instead.
-export const CLAUDE_ADD = API_LIVE
-  ? `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(
-      BRAND.name,
-    )}&connectorUrl=${encodeURIComponent(`${MCP_URL}&client=claude-connector&auth=required`)}`
-  : `${BRAND.appUrl}/settings/api`
+// The link that opens Claude's add-connector dialog with the MCP server filled in: the address that
+// answers today (MCP_URL), as the app's own "Öppna Claude" hands out.
+export const CLAUDE_ADD = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(
+  BRAND.name,
+)}&connectorUrl=${encodeURIComponent(`${MCP_URL}&client=claude-connector&auth=required`)}`

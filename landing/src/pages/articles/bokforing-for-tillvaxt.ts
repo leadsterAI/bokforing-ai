@@ -40,7 +40,7 @@ const body: Block[] = [
     ul: [
       'Läs först, skriv sedan. En rapport är ett bättre första projekt än en agent, eftersom du lär dig vad som finns utan att något kan gå fel.',
       'Ge varje integration en egen nyckel med bara de behörigheter den behöver. En dashboard behöver bara läsa rapporter. Ska en nyckel både få föreslå och godkänna måste du bekräfta det särskilt när du skapar den.',
-      'Låt det som skriver lägga förslag. Det en agent vill bokföra via MCP hamnar under Att godkänna, där en person säger ja.',
+      'Låt det som skriver lägga förslag. Det en agent vill bokföra via MCP hamnar under Att göra › Inkorg › Godkänn, där en person säger ja.',
       'Bygg bara det som någon kommer att använda.',
     ],
   },

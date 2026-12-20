@@ -6,7 +6,7 @@ import path from 'node:path'
 import type { Plugin } from 'vite'
 import type { OutputChunk } from 'rollup'
 import { PAGES, NOT_FOUND, SITE_ORIGIN, type PageMeta } from './src/seo'
-import { COMPANY } from './src/brand-core'
+import { COMPANY, LAUNCH_API_HOST } from './src/brand-core'
 import { postBySlug } from './src/pages/blogPosts'
 import { FAQS } from './src/pages/blogFaqs'
 import { switchQuestions, SWITCH_PAGES } from './src/pages/switchQuestions'
@@ -437,6 +437,10 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_APP_URL': JSON.stringify(process.env.VITE_APP_URL ?? appUrl()),
     'import.meta.env.VITE_PAGE_BASE': JSON.stringify(base),
     'import.meta.env.VITE_API_LIVE': JSON.stringify(process.env.VITE_API_LIVE ?? ''),
+    // The API and MCP address the pages show (src/brand-core.ts): the app's own until bokföring.ai answers.
+    __BF_API_HOST__: JSON.stringify(
+      process.env.VITE_API_LIVE === '1' ? LAUNCH_API_HOST : (process.env.VITE_APP_URL ?? appUrl()).replace(/\/$/, ''),
+    ),
     'import.meta.env.VITE_BOOKING_URL': JSON.stringify(process.env.VITE_BOOKING_URL ?? ''),
     'import.meta.env.VITE_LEAD_URL': JSON.stringify(process.env.VITE_LEAD_URL ?? ''),
   },

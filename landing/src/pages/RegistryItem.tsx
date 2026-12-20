@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRoute } from 'wouter'
 import { Link, appLink, copyText } from '../ui'
+import { withApiHost } from '../brand'
 import { Chevron } from './contact'
 import { AUTHORS, KINDS, authorHref, entryBySlug, entryHref, fmtDate, moreLike, type Entry } from './registry/entries'
 import type { EntryBody } from './registry/types'
@@ -172,9 +173,9 @@ function Body({ e, b }: { e: Entry; b: EntryBody }) {
     <>
       <p className="tldr">
         <span className="tldr-label">TL;DR</span>
-        {inline(b.tldr)}
+        {inline(withApiHost(b.tldr))}
       </p>
-      <Markdown source={b.md} anchors />
+      <Markdown source={withApiHost(b.md)} anchors />
       {(b.scopes?.length || b.tools?.length) && (
         <section className="border-t border-line pt-10">
           {b.scopes?.length ? (
@@ -198,7 +199,7 @@ function Body({ e, b }: { e: Entry; b: EntryBody }) {
             {b.faq.map(({ q, a }) => (
               <div key={q} className="border-b border-line py-5">
                 <dt className="text-[20px] font-medium leading-[1.15] tracking-[-0.005em] text-ink">{inline(q)}</dt>
-                <dd className="mt-3 text-[16px] leading-[1.65] text-muted">{inline(a)}</dd>
+                <dd className="mt-3 text-[16px] leading-[1.65] text-muted">{inline(withApiHost(a))}</dd>
               </div>
             ))}
           </dl>

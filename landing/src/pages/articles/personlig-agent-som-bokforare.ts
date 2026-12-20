@@ -1,7 +1,7 @@
 // The text of the article personlig-agent-som-bokforare; its title, lead and date are in ../blogPosts.ts.
 // Checked 12 Dec 2026: dots reached ChatGPT's paid plans in Europe on 2 Dec 2026 (OpenAI) and Muse
 // opened in the EU on 7 Dec 2026 (Meta). In the app: the consent page (src/app/api/mcp-oauth/authorize,
-// "Tillåt åtkomst", Godkänn unticked), Att göra › Att godkänna, the company memory
+// "Tillåt åtkomst", Godkänn unticked), Att göra › Inkorg › Godkänn, the company memory
 // (gnubok_remember_fact), Koppla en agent, and any client= marker is taken as a label.
 import type { Block } from '../blogPosts'
 
@@ -50,7 +50,7 @@ const body: Block[] = [
   { p: 'Den är densamma för båda. Kör den för hand första gången och läs vad som kommer tillbaka.' },
   { prompt: 'Gå igenom min bokföring, ta reda på vad som skulle hjälpa mig mest just nu och gör det. Är du osäker på något, fråga mig i stället för att gissa.' },
   { p: 'Den börjar med det som gör mest nytta, och oftast är det banken. Den hittar transaktionerna som inte är bokförda och föreslår ett konto för var och en, kopplar de kvitton den hittar och berättar vilka kunder som inte har betalat.' },
-  { p: 'Inget av det är bokfört ännu. Gå till Att göra › Att godkänna i bokföring.ai, öppna ett förslag, läs bokningen och skälet till den, och godkänn.' },
+  { p: 'Inget av det är bokfört ännu. Gå till Att göra › Inkorg › Godkänn i bokföring.ai, öppna ett förslag, läs bokningen och skälet till den, och godkänn.' },
   { h: 'Varje måndag' },
   { p: 'När den första körningen ser rätt ut lägger du den på schema.' },
   { prompt: 'Varje måndag klockan 8, svensk tid: sköt bokföringen och berätta hur det går för bolaget, med pengarna på banken, vem som är skyldig mig pengar och vad jag har att betala. Bekräfta schemat innan du börjar.' },

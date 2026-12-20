@@ -529,7 +529,7 @@ const BYRA_GROUPS: Group[] = [
   {
     title: 'Arbetet med klienterna',
     rows: [
-      { name: 'Att göra per klient', desc: 'Att bokföra och Att godkänna, för varje klient.', cells: all(4) },
+      { name: 'Att göra per klient', desc: 'Det som ska bokföras och godkännas, för varje klient.', cells: all(4) },
       { name: 'Förslag som granskas', desc: 'Inget som agenterna föreslår bokförs innan en person har tittat.', cells: all(4) },
       { name: 'Stickprov innan allt godkänns', desc: 'Ett urval av förslagen plockas fram för kontroll innan resten godkänns.', cells: all(4) },
       // The question list is switched off on this installation (COMPANY_QUESTIONS_COMPANY_IDS unset).

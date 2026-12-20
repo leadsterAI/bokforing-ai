@@ -91,7 +91,7 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Godkänn förslag',
     time: 'Några minuter',
-    text: 'AI:n bokför ingenting på egen hand. Förslagen samlas under Att göra › Att godkänna, med underlaget direkt bredvid.',
+    text: 'AI:n bokför ingenting på egen hand. Förslagen samlas under Att göra › Inkorg › Godkänn, med underlaget direkt bredvid.',
   },
   {
     id: 'skicka-faktura',

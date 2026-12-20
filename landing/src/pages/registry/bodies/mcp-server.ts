@@ -18,7 +18,7 @@ export default {
 | Godkännande | \`bokforing_list_pending_operations\`, \`bokforing_approve_pending_operation\` | \`pending_operations:read\` / \`:approve\` |
 | Revision | \`bokforing_audit_package\`, \`bokforing_export_sie\`, \`bokforing_query_journal\` | \`reports:read\` |
 
-Ett skrivverktyg som rör bokföringen lägger bara upp ett förslag, en \`pending_operation\`, som visar vad som skulle bokföras. Förslaget väntar på ett ja, i appen under Att göra › Att godkänna eller uttryckligen i chatten. Det som aldrig når bokföringen, som att ladda upp ett underlag, görs direkt. En inlämning till Skatteverket blir dessutom av först när du har signerat med BankID.
+Ett skrivverktyg som rör bokföringen lägger bara upp ett förslag, en \`pending_operation\`, som visar vad som skulle bokföras. Förslaget väntar på ett ja, i appen under Att göra › Inkorg › Godkänn eller uttryckligen i chatten. Det som aldrig når bokföringen, som att ladda upp ett underlag, görs direkt. En inlämning till Skatteverket blir dessutom av först när du har signerat med BankID.
 
 Kopplingen får de behörigheter du lämnar ikryssade när du ger åtkomst, aldrig fler än din roll i bolaget tillåter, och den når alla dina bolag om du inte begränsar den. Agenten listar dem med \`bokforing_list_companies\` och väljer bolag med \`company_id\`. Utan det gäller det förvalda bolaget.
 
@@ -150,7 +150,7 @@ Hur en klient hittar inloggningen och registrerar sig bygger på tre standarder:
     },
     {
       q: 'Kan agenten bokföra direkt i huvudboken?',
-      a: 'Nej. Ett skrivverktyg som rör bokföringen lägger upp ett förslag med förhandsvisning, och det bokförs först när det godkänns. Det gör du i appen under Att göra › Att godkänna, eller i chatten, där agenten anropar bokforing_approve_pending_operation efter att du uttryckligen har sagt ja. Det senare kräver behörigheten pending_operations:approve, och åtgärder med hög risk kräver även confirmed: true. Att ge en koppling rätt att både lägga upp och godkänna förslag kräver ett uttryckligt medgivande, som loggas. Ett bokfört verifikat tas aldrig bort: en rättelse läggs upp med bokforing_correct_entry (storno och en rättad post) eller bokforing_reverse_journal_entry.',
+      a: 'Nej. Ett skrivverktyg som rör bokföringen lägger upp ett förslag med förhandsvisning, och det bokförs först när det godkänns. Det gör du i appen under Att göra › Inkorg › Godkänn, eller i chatten, där agenten anropar bokforing_approve_pending_operation efter att du uttryckligen har sagt ja. Det senare kräver behörigheten pending_operations:approve, och åtgärder med hög risk kräver även confirmed: true. Att ge en koppling rätt att både lägga upp och godkänna förslag kräver ett uttryckligt medgivande, som loggas. Ett bokfört verifikat tas aldrig bort: en rättelse läggs upp med bokforing_correct_entry (storno och en rättad post) eller bokforing_reverse_journal_entry.',
     },
   ],
 } satisfies EntryBody

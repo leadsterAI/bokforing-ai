@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRoute } from 'wouter'
 import { Link, Container, appLink, copyText } from '../ui'
+import { withApiHost } from '../brand'
 import { Chevron } from './contact'
 import { DEV_PILLAR_OF, POSTS, postBySlug, postHref, type Block } from './blogPosts'
 import { FAQS, type Faq } from './blogFaqs'
@@ -110,7 +111,8 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 /** Running text as theirs: `code` is a name or a value (mono on a grey tint), **words** a bold lead in ink,
  *  and [words](/path) a link with their thin underline. */
 const MARKS = /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g
-function Txt({ t, cell = false }: { t: string; cell?: boolean }) {
+function Txt({ t: written, cell = false }: { t: string; cell?: boolean }) {
+  const t = withApiHost(written)
   if (!/[`*[]/.test(t)) return <>{t}</>
   const out: ReactNode[] = []
   let at = 0
@@ -179,12 +181,12 @@ function BlockView({ b }: { b: Block }) {
       </div>
     )
   }
-  if ('prompt' in b) return <Prompt text={b.prompt} />
-  if ('address' in b) return <Prompt text={b.address} label="Kopiera adressen" />
+  if ('prompt' in b) return <Prompt text={withApiHost(b.prompt)} />
+  if ('address' in b) return <Prompt text={withApiHost(b.address)} label="Kopiera adressen" />
   if ('code' in b)
     return (
       <pre tabIndex={0} className="!my-[1.6em] overflow-x-auto bg-ink px-[1.25em] py-[1.1em] font-mono text-[13.5px] leading-[1.6] text-[#f6f5f3]">
-        <code>{b.code}</code>
+        <code>{withApiHost(b.code)}</code>
       </pre>
     )
   if ('tldr' in b)

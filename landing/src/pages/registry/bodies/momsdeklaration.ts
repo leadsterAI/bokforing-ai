@@ -18,7 +18,7 @@ Instruktionerna om rutorna, omvänd skattskyldighet, EU-handel, import och repre
 6. Momsredovisningen bokas före inlämningen: \`bokforing_book_vat_settlement\` lägger verifikatet som för periodens moms till 2650 (1650 vid återbetalning) som ett förslag du godkänner.
 7. Vill du lämna in och är Skatteverket kopplat: \`bokforing_vat_declaration_validate\` provkör deklarationen hos Skatteverket och kontrollerar att den är komplett, \`bokforing_vat_declaration_status\` visar om perioden redan är deklarerad och \`bokforing_vat_declaration_submit\` lägger inlämningen som ett förslag. Efter ditt godkännande skriver du under med BankID. Saknas kopplingen gör du inlämningen själv.
 
-Du godkänner i appen under Att göra › Att godkänna, eller i chatten om kopplingen fick rätten Godkänn; där anropar agenten \`bokforing_approve_pending_operation\` först efter ditt ja. En högriskoperation, som inlämningen, kräver också \`confirmed: true\`.
+Du godkänner i appen under Att göra › Inkorg › Godkänn, eller i chatten om kopplingen fick rätten Godkänn; där anropar agenten \`bokforing_approve_pending_operation\` först efter ditt ja. En högriskoperation, som inlämningen, kräver också \`confirmed: true\`.
 
 ## Installera
 

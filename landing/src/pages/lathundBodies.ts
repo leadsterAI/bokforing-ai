@@ -311,7 +311,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
     ],
     tips: [
-      'Förslagen från AI:n samlas under **Att göra › Att godkänna** och bokförs först när någon godkänner dem.',
+      'Förslagen från AI:n samlas under **Att göra › Inkorg › Godkänn** och bokförs först när någon godkänner dem.',
       'Med **Godkänn** ibockad godkänner AI:n själv. Tryck då **Ingen beloppsgräns** på kopplingens rad och ange ett belopp; det som är större väntar på en person.',
       'Vill ni ändra behörigheter tar ni bort kopplingen med **Koppla från** och ansluter på nytt.',
       'En agent ni har kopplat själva påverkas inte av **AI-funktioner** under **Inställningar › Datadelning och AI**, som bara styr appens egen AI.',
@@ -438,36 +438,38 @@ export const BODIES: Record<string, GuideBody> = {
     related: ['godkann-forslag', 'koppla-banken', 'koppla-din-ai'],
   },
   'godkann-forslag': {
+    // The app as it is since the decision inbox (18 Dec): proposals wait in Att göra › Inkorg's Godkänn group,
+    // decided ones are listed under Hanterat; Att godkänna (/pending) is the list for many at once.
     needs: ['Rollen Ägare, Admin eller Medlem', 'Abonnemang, eller en egen AI kopplad'],
     blocks: [
       {
         ol: [
-          '**Att göra › Att godkänna.** Här väntar varje förslag tills någon säger ja eller nej.',
+          '**Att göra › Inkorg › Godkänn.** Här väntar varje förslag tills någon säger ja eller nej. Gruppen syns så länge något väntar.',
         ],
       },
       {
         fig: {
-          src: 'godkann-forslag/1-att-godkanna',
-          alt: 'Sidan Att godkänna med ett förslag som väntar och knappen Godkänn 1 förslag',
-          caption: 'Att godkänna. Öppna ett förslag för att se kontona det bokför och varför.',
+          src: 'godkann-forslag/1-inkorg-godkann',
+          alt: 'Inkorgens grupp Godkänn med ett förslag öppet: rubriken, knapparna Godkänn och Avvisa och vad som bokförs',
+          caption: 'Godkänn. Förslaget visar vad som bokförs och varför, med underlaget till vänster.',
           h: 1360,
         },
       },
       {
         ol: [
-          '**Granska en i taget.** Varje förslag visas med underlaget, verifikatet det bokför och en rad om varför. Med piltangenterna går ni till nästa.',
-          '**Godkänn** bokför förslaget direkt som ett verifikat.',
-          '**Godkänn, kan inte ångras** visas för förslag som inte går att ta tillbaka. Tryck en gång till för att godkänna.',
-          '**Avvisa** öppnar en ruta där ni anger **Anledning**, till exempel Fel belopp eller Dubblett. En notering hjälper agenten att göra rätt nästa gång.',
+          '**Det här bokförs** visar kontona och beloppen, och **Varför** agentens skäl. Med pilarna överst går ni till nästa förslag.',
+          '**Godkänn** bokför förslaget som ett verifikat. Går det inte att ta tillbaka står det **Godkänn, kan inte ångras**: tryck en gång till för att godkänna.',
+          '**Avvisa** frågar varför: Fel kategori / konto, Fel belopp, Dubblett, Fel period eller Annat, och ni kan skriva en notering. Agenten ser anledningen nästa gång.',
+          '**Jag gör det själv** lägger förslaget åt sidan och öppnar raden, så bokför ni den på egen hand.',
         ],
         start: 2,
       },
     ],
     tips: [
+      'Många förslag på en gång: **Öppna i Att godkänna** listar alla som väntar, med **Granska en i taget** och en knapp som godkänner alla.',
       'Blev något fel efter godkännandet rättar ni verifikatet med **Rätta** under **Bokföring › Verifikat**. Rättelsen läggs till som ett nytt verifikat.',
       'Efter 30 dagar utan beslut stängs ett förslag av sig självt, utan att något bokförs.',
-      'Avgjorda förslag finns under fliken **Historik** och under **Att göra › Gjort**.',
-      'Fliken **Kan inte ångras** samlar förslag som inte går att ta tillbaka.',
+      'Avgjorda förslag finns under **Att göra › Hanterat**, med Godkänd eller Avvisad.',
       'Den som har **Läsbehörighet** kan läsa förslagen men inte besluta om dem.',
     ],
     related: ['koppla-din-ai', 'kvitton-och-underlag', 'koppla-banken'],

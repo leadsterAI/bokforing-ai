@@ -147,7 +147,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Är det riskfritt att låta automationer läsa bokföringen?',
-      'Ja, med en egen nyckel per integration och bara de behörigheter den behöver. En dashboard får en nyckel som bara läser rapporter. Det en agent vill bokföra hamnar under Att godkänna, och loggen visar vem som ändrade vad.',
+      'Ja, med en egen nyckel per integration och bara de behörigheter den behöver. En dashboard får en nyckel som bara läser rapporter. Det en agent vill bokföra hamnar under Att göra › Inkorg › Godkänn, och loggen visar vem som ändrade vad.',
     ],
     [
       'Hur färska är siffrorna?',
@@ -219,7 +219,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Förlorar jag kontrollen när en AI bokför?',
-      'Nej. Allt en assistent vill bokföra blir ett förslag under Att godkänna, och systemet stoppar verifikat som inte balanserar och ändringar i låsta perioder. Loggen visar vem som gjorde vad, och assistentens ändringar står där bredvid människornas.',
+      'Nej. Allt en assistent vill bokföra blir ett förslag under Att göra › Inkorg › Godkänn, och systemet stoppar verifikat som inte balanserar och ändringar i låsta perioder. Loggen visar vem som gjorde vad, och assistentens ändringar står där bredvid människornas.',
     ],
     [
       'Vad krävs för att börja?',
@@ -241,7 +241,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Kan assistenten bokföra utan mig?',
-      'Inte om du inte vill. Allt som ska bokföras blir ett förslag under Att godkänna. Rätten att godkänna är avslagen från början, och först om du slår på den kan assistenten godkänna sina egna förslag i chatten.',
+      'Inte om du inte vill. Allt som ska bokföras blir ett förslag under Att göra › Inkorg › Godkänn. Rätten att godkänna är avslagen från början, och först om du slår på den kan assistenten godkänna sina egna förslag i chatten.',
     ],
     [
       'Vilka assistenter fungerar?',
@@ -255,7 +255,7 @@ export const FAQS: Record<string, Faq[]> = {
     ],
     [
       'Kan AI:n bokföra något utan mitt godkännande?',
-      'Nej, om du inte själv ger den rätten. Det den vill ändra blir ett förslag under Att godkänna i appen. Frågor som bara läser, som rapporter och listor, svarar den på direkt.',
+      'Nej, om du inte själv ger den rätten. Det den vill ändra blir ett förslag under Att göra › Inkorg › Godkänn i appen. Frågor som bara läser, som rapporter och listor, svarar den på direkt.',
     ],
     [
       'Vad händer om assistenten gör fel?',

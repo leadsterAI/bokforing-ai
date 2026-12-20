@@ -26,11 +26,14 @@ export function PayInputsTable({
   employeeName,
   showSource = true,
   variant = 'ledger',
+  rowNote,
 }: {
   rows: PayInputListRow[]
   employeeName: (id: string) => string
   showSource?: boolean
   variant?: 'ledger' | 'list'
+  /** A short line under the pay type (the run fold: a row carried in from an earlier month). */
+  rowNote?: (row: PayInputListRow) => string | null
 }) {
   const list = variant === 'list'
   const TH = list ? TH_CLASS : VTH_CLASS
@@ -66,6 +69,7 @@ export function PayInputsTable({
                 <span className="font-mono text-xs text-muted-foreground">{row.pay_type_code ?? ''}</span>
                 {row.description ? ` ${row.description}` : ''}
                 {showSource && <span className="block text-xs text-muted-foreground @[34rem]:hidden">{sourceName}</span>}
+                {rowNote?.(row) && <span className="block text-xs text-muted-foreground">{rowNote(row)}</span>}
               </td>
               <td className={cn(TD, 'text-right tabular-nums')}>{row.quantity !== null ? formatRowAmount(row.quantity) : ''}</td>
               <td className={cn(TD, 'text-right tabular-nums', PRICE_COL)}>{row.unit_price !== null ? formatRowAmount(row.unit_price) : ''}</td>

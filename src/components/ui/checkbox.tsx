@@ -14,8 +14,10 @@ const Checkbox = React.forwardRef<
     className={cn(
       // Stil v3: a 16px box on the control surface with a hairline ring at
       // rest (strong enough for 3:1 against the panel), filled ink when
-      // checked; the check is drawn 1.8px.
-      "peer h-4 w-4 shrink-0 rounded-sm bg-control shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.45)] transition-[background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-primary/88 data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-none data-[state=indeterminate]:bg-primary/88 data-[state=indeterminate]:text-primary-foreground data-[state=indeterminate]:shadow-none",
+      // checked; the check is drawn 1.8px. bokföring.ai: under the pointer
+      // an empty box's ring deepens (45 to 70 % ink) and a ticked one eases
+      // to 80 %, as the switch does.
+      "peer h-4 w-4 shrink-0 rounded-sm bg-control shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.45)] transition-[background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-primary/88 data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-none data-[state=indeterminate]:bg-primary/88 data-[state=indeterminate]:text-primary-foreground data-[state=indeterminate]:shadow-none enabled:hover:data-[state=unchecked]:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.7)] enabled:hover:data-[state=checked]:bg-primary/80 enabled:hover:data-[state=indeterminate]:bg-primary/80",
       className
     )}
     {...props}

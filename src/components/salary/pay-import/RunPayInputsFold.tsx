@@ -21,12 +21,15 @@ import type { PayInputListRow } from './types'
  * them). `reloadKey` changes after a file is read in.
  */
 export function RunPayInputsFold({
+  runId,
   from,
   to,
   removable,
   reloadKey,
   onChanged,
 }: {
+  /** The run: its own rows are read (lib/salary/pay-inputs-run-view.ts), rows carried to it included. */
+  runId: string
   from: string
   to: string
   /** A draft run, and a member who may write. */
@@ -44,7 +47,7 @@ export function RunPayInputsFold({
 
   useEffect(() => {
     let live = true
-    void fetch(`/api/salary/pay-inputs?from=${from}&to=${to}`)
+    void fetch(`/api/salary/pay-inputs?from=${from}&to=${to}&run_id=${runId}`)
       .then((res) => (res.ok ? res.json() : { data: [] }))
       .then((body: { data?: PayInputListRow[] }) => {
         if (live) setRows(body.data ?? [])
@@ -52,7 +55,7 @@ export function RunPayInputsFold({
     return () => {
       live = false
     }
-  }, [from, to, reloadKey, ownReload])
+  }, [runId, from, to, reloadKey, ownReload])
 
   const employeeName = useMemo(() => {
     const names = new Map(employees.map((e) => [e.id, `${e.first_name} ${e.last_name}`.trim()]))
@@ -64,6 +67,12 @@ export function RunPayInputsFold({
   // The sender's name in a sentence: an employee's report carries a key, not a name.
   const inSentence = (source: string) =>
     payInputSourceName(source, { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') }, true)
+
+  // A row dated before the run's period was approved after its own month's
+  // pay and carried here: say which month it belongs to.
+  const monthOf = (date: string) =>
+    new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sv-SE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+  const carriedNote = (row: PayInputListRow) => (row.date < from || row.date > to ? t('carried_from', { month: monthOf(row.date) }) : null)
 
   async function remove(source: string) {
     await confirm(
@@ -87,7 +96,7 @@ export function RunPayInputsFold({
 
   return (
     <RunFoldSection kicker={t('fold_title', { count: rows.length })}>
-      <PayInputsTable rows={rows} employeeName={employeeName} showSource={sources.length > 1} />
+      <PayInputsTable rows={rows} employeeName={employeeName} showSource={sources.length > 1} rowNote={carriedNote} />
       {removable && (
         <div className="flex flex-wrap gap-2 pt-3">
           {sources.map((source) => (

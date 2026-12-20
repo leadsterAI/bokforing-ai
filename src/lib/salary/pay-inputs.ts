@@ -1001,6 +1001,8 @@ export async function listCompanyPayInputs(
     source?: string
     from?: string
     to?: string
+    /** bokföring.ai: only the rows carried to this run (a run's Löneunderlag fold, lib/salary/pay-inputs-run-view.ts). */
+    carriedToRunId?: string
     page: { limit: number; cursor: string | null; updatedSince: string | null }
   },
 ): Promise<{ ok: true; data: PayInputRow[]; payTypeCodes: Map<string, string> } | { ok: false; cause: unknown }> {
@@ -1015,6 +1017,7 @@ export async function listCompanyPayInputs(
   if (args.source) query = query.eq('source', args.source)
   if (args.from) query = query.gte('input_date', args.from)
   if (args.to) query = query.lte('input_date', args.to)
+  if (args.carriedToRunId) query = query.eq('carried_to_run_id', args.carriedToRunId)
 
   const { data, error } = await applyListPage(query, { ...args.page, createdAscending: true })
   if (error) return { ok: false, cause: error }

@@ -1490,6 +1490,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
       {/* The pay inputs other systems sent for the run's avvikelseperiod,
           folded like the underlag; shown only when there are any. */}
       <RunPayInputsFold
+        runId={id}
         from={runWindow.start}
         to={runWindow.end}
         removable={run.status === 'draft' && canWrite}

@@ -11,6 +11,7 @@ import {
   toPayInputResource,
 } from '@/lib/salary/pay-inputs'
 import { registerRefusalMessageSv } from '@/lib/salary/register-locks'
+import { runPayInputs } from '@/lib/salary/pay-inputs-run-view'
 
 /**
  * The pay-input register for the dashboard (lib/salary/pay-inputs.ts): the
@@ -19,7 +20,9 @@ import { registerRefusalMessageSv } from '@/lib/salary/register-locks'
  * GET    ?from&to (YYYY-MM-DD, at most 92 days) and optional ?source and
  *        ?employee_id: the rows dated in the window, oldest first, with their
  *        pay type code. A window is a month or a run's avvikelseperiod, so it
- *        is the page.
+ *        is the page. With ?run_id (bokföring.ai) the run's own rows instead:
+ *        the window's rows not carried to another run, and the rows carried
+ *        to it from any date (lib/salary/pay-inputs-run-view.ts).
  * DELETE ?source&from&to and optional ?employee_id: one sender's rows in the
  *        window, refused when a run past draft reads any of them. The v1
  *        DELETE and gnubok_delete_pay_inputs run the same service.
@@ -37,7 +40,7 @@ const inWindow = (v: { from: string; to: string }) =>
   v.from <= v.to && (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 < MAX_WINDOW_DAYS
 
 const ListQuery = z
-  .object({ ...windowFields, source: PayInputSourceSchema.optional() })
+  .object({ ...windowFields, source: PayInputSourceSchema.optional(), run_id: z.string().uuid().optional() })
   .refine(inWindow, { message: `from must be <= to, at most ${MAX_WINDOW_DAYS} days`, path: ['from'] })
 const DeleteQuery = z
   .object({ ...windowFields, source: PayInputSourceSchema })
@@ -48,7 +51,7 @@ export const GET = withRouteContext(
   async (request, { supabase, companyId, log, requestId }) => {
     const query = validateQuery(request, ListQuery)
     if (!query.success) return query.response
-    const { from, to, source, employee_id } = query.data
+    const { from, to, source, employee_id, run_id } = query.data
     const result = await listCompanyPayInputs(supabase, {
       companyId,
       from,
@@ -58,7 +61,18 @@ export const GET = withRouteContext(
       page: { limit: MAX_ROWS, cursor: null, updatedSince: null },
     })
     if (!result.ok) return errorResponseFromCode('INTERNAL_ERROR', log, { requestId })
-    const rows = result.data.slice(0, MAX_ROWS)
+    let rows = result.data.slice(0, MAX_ROWS)
+    if (run_id) {
+      const carried = await listCompanyPayInputs(supabase, {
+        companyId,
+        source,
+        employeeId: employee_id,
+        carriedToRunId: run_id,
+        page: { limit: MAX_ROWS, cursor: null, updatedSince: null },
+      })
+      if (!carried.ok) return errorResponseFromCode('INTERNAL_ERROR', log, { requestId })
+      rows = runPayInputs(rows, carried.data.slice(0, MAX_ROWS), run_id)
+    }
     return NextResponse.json({
       data: rows.map((row) => toPayInputResource(row, result.payTypeCodes)),
       truncated: result.data.length > MAX_ROWS,

@@ -27892,6 +27892,7 @@
     "remove_employee_reports": "Remove the employees' rows",
     "remove_employee_reports_month": "Remove the employees' rows for {month}",
     "remove_employee_reports_title": "Remove the employees' rows?",
+    "carried_from": "From {month}",
     "previous_month": "Previous month",
     "next_month": "Next month",
     "empty_title": "No pay inputs for {month}",

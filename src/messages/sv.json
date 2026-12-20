@@ -27892,6 +27892,7 @@
     "remove_employee_reports": "Ta bort de anställdas rader",
     "remove_employee_reports_month": "Ta bort de anställdas rader för {month}",
     "remove_employee_reports_title": "Ta bort de anställdas rader?",
+    "carried_from": "Från {month}",
     "previous_month": "Föregående månad",
     "next_month": "Nästa månad",
     "empty_title": "Inget löneunderlag för {month}",

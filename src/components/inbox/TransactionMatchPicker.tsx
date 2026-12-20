@@ -21,6 +21,8 @@ import type { InvoiceExtractionResult } from '@/types'
 import { useUnderlagBankCandidates } from './use-underlag-bank-candidates'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { POSSIBLE_MATCH_CONFIDENCE, STRONG_MATCH_CONFIDENCE } from '@/lib/documents/underlag-bank-candidates'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { isUnreadUnderlag } from '@/lib/launch/unread-underlag'
 
 // TransactionMatchPicker
 //
@@ -89,6 +91,8 @@ export default function TransactionMatchPicker({
     amountMatchUnavailable,
   } = useUnderlagBankCandidates({ open, extractedData, search })
   const { total, currency: receiptCurrency, supplier, prominentAmounts } = facts
+  // Here no document is read: an underlag with nothing typed in says why nothing is suggested.
+  const unread = isUnreadUnderlag(facts, useLaunchAvailability())
   const rawInvoiceDate = facts.invoiceDate
   const hasInvoiceDate = rawInvoiceDate != null
 
@@ -235,7 +239,7 @@ export default function TransactionMatchPicker({
                 </Button>
               </div>
             ) : notSuggested > 0 ? (
-              <p className="py-3 text-[13px] text-muted-foreground">{tInbox('bank_rows_none_alike')}</p>
+              <p className="py-3 text-[13px] text-muted-foreground">{tInbox(unread ? 'bank_rows_unread' : 'bank_rows_none_alike')}</p>
             ) : (
               <p className="py-3 text-[13px] text-muted-foreground">Inga okategoriserade transaktioner att matcha mot.</p>
             )

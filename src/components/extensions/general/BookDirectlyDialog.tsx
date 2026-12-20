@@ -85,6 +85,8 @@ import type { BookingTemplateLibrary, CashAccount, InboxChannelContext, InvoiceE
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import type { UnbookedBankRow } from '@/lib/documents/underlag-bank-candidates'
 import { useUnderlagBankCandidates } from '@/components/inbox/use-underlag-bank-candidates'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { isUnreadUnderlag } from '@/lib/launch/unread-underlag'
 
 interface InboxItem {
   id: string
@@ -261,6 +263,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
   // inbox match picker uses too. A search goes to the database, and a picked
   // row stays readable (rowById) after a search stops listing it.
   const {
+    facts: underlagFacts,
     ranked: rankedCandidates,
     notSuggested,
     rowById,
@@ -269,6 +272,9 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
     retry: retryTransactions,
     fxRate,
   } = useUnderlagBankCandidates({ open, extractedData: item.extracted_data, search: txSearch })
+  // Here no document is read: an underlag with nothing typed in says why no bank row is suggested
+  // (with the search only: this dialog has no Totalt field to fill in).
+  const unreadUnderlag = isUnreadUnderlag(underlagFacts, useLaunchAvailability())
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Booking-time voucher warnings (VOUCHER_NEEDS_CONFIRMATION): "Bokför
@@ -925,7 +931,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
                         <LoadError className="px-2" title="Kunde inte hämta transaktioner" description={transactionsError} onRetry={retryTransactions} />
                       ) : displayedTransactions.length === 0 && notSuggested > 0 ? (
                         <p className="px-2.5 py-2 text-[13px] text-muted-foreground">
-                          {tInbox('bank_rows_none_alike')}
+                          {tInbox(unreadUnderlag ? 'bank_rows_unread_search' : 'bank_rows_none_alike')}
                         </p>
                       ) : displayedTransactions.length === 0 ? (
                         <p className="px-2.5 py-2 text-[13px] text-muted-foreground">

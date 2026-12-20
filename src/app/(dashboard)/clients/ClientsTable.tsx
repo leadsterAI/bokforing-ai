@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ClientLinkDialog } from '@/components/client-link/ClientLinkDialog'
-import { PaperAirplaneIcon, SpinnerIcon } from '@/components/icons'
+import { Cog6ToothIcon, PaperAirplaneIcon, SpinnerIcon } from '@/components/icons'
+import { useEnterClient } from '@/components/byra/use-enter-client'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { cn, formatDate } from '@/lib/utils'
 import { AttnLine } from '@/components/ui/attn-line'
@@ -13,12 +14,11 @@ import { TOOLBAR_FIELD_CLASS } from '@/components/ui/field-classes'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { OpenOnParam } from '@/components/ui/open-on-param'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
-import { companySwitchErrorKey, performCompanySwitch } from '@/lib/company/switch-client'
 import {
   DEFAULT_CLIENT_SORT,
   filterClientRows,
@@ -86,6 +86,9 @@ interface ClientsTableProps {
 
 const NO_ANSWERS: Record<string, string> = {}
 
+/** Senast bokfört gives way on a narrow window, so Kopplat and Kundkännedom stay in view. */
+const LAST_BOOKED_CLASS = 'hidden min-[1440px]:table-cell'
+
 type NudgeTarget = { kind: 'one'; row: ClientOverviewRow } | { kind: 'all'; count: number }
 
 /**
@@ -142,11 +145,10 @@ type NudgeTarget = { kind: 'one'; row: ClientOverviewRow } | { kind: 'all'; coun
 export default function ClientsTable({ clients, bankSwitchCampaign = null, canEditClientNumber = false, canCreate = false, access = null, kyc = null, kycAnswered = NO_ANSWERS, kycOpen = null, attentionTaken = false, connect = null, initialSort = DEFAULT_CLIENT_SORT }: ClientsTableProps) {
   const t = useTranslations('clients')
   const tCommon = useTranslations('common')
-  const tSwitcher = useTranslations('company_switcher')
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const [query, setQuery] = useState('')
-  const [pendingId, setPendingId] = useState<string | null>(null)
+  const { pendingId, enter } = useEnterClient()
   const [nudge, setNudge] = useState<NudgeTarget | null>(null)
   const [accessTarget, setAccessTarget] = useState<ClientOverviewRow | null>(null)
   const [kycTarget, setKycTarget] = useState<ClientOverviewRow | null>(null)
@@ -200,19 +202,6 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
     // A refused save is not put back: the order is cosmetic, and the next
     // choice stores it again.
     void saveSort(next, () => {})
-  }
-
-  // Without a destination the client opens on the byrå person's start page there (lib/company/start-page.ts).
-  const handleEnter = async (companyId: string, destination?: string) => {
-    if (pendingId) return
-    setPendingId(companyId)
-    const result = await performCompanySwitch(companyId, { destination })
-    if (result?.error) {
-      setPendingId(null)
-      // The same sentences as the company switcher: a paused company or a
-      // lost membership says so, not only that the client did not open.
-      toast({ title: tSwitcher(companySwitchErrorKey(result.error)), variant: 'destructive' })
-    }
   }
 
   async function sendNudge(target: NudgeTarget) {
@@ -297,26 +286,23 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
         />
       </div>
 
-      {/* Narrower than the whole row (68rem), the company's org number and a deadline's date
-          go to a second line; narrower than 48rem, Senast bokfört folds under the company and
-          the settings link goes. So the list fits its box instead of scrolling inside it. */}
-      <div className="@container -mx-2 overflow-x-auto">
+      <div className="-mx-2 overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
-              {showClientNumber && <th className={TH_CLASS}>{t('col_client_number')}</th>}
+              {showClientNumber && <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('col_client_number')}</th>}
               <th className={TH_CLASS}>{t('col_company')}</th>
               <th className={cn(TH_CLASS, 'text-right')}>{t('col_unbooked')}</th>
               <th className={cn(TH_CLASS, 'text-right')}>{t('col_inbox')}</th>
               {showAttest && <th className={TH_CLASS}>{t('col_attest_waiting')}</th>}
               {showAttest && <th className={TH_CLASS}>{t('col_attest_ready')}</th>}
               <th className={TH_CLASS}>{t('col_next_deadline')}</th>
-              <th className={cn(TH_CLASS, '@max-[48rem]:hidden')}>{t('col_last_booked')}</th>
+              <th className={cn(TH_CLASS, LAST_BOOKED_CLASS)}>{t('col_last_booked')}</th>
               {showConnect && <th className={TH_CLASS}>{t('col_connect')}</th>}
               {showKyc && <th className={TH_CLASS}>{t('col_kyc')}</th>}
               {showAccess && <th className={TH_CLASS}>{t('col_access')}</th>}
               {showBankSwitch && <th className={TH_CLASS}>{t('col_bank_switch')}</th>}
-              <th className={cn(TH_CLASS, '@max-[48rem]:hidden')}>
+              <th className={TH_CLASS}>
                 <span className="sr-only">{t('col_actions')}</span>
               </th>
             </tr>
@@ -337,7 +323,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
             {rows.map((row) => (
               <tr
                 key={row.companyId}
-                onClick={() => void handleEnter(row.companyId)}
+                onClick={() => void enter(row.companyId)}
                 className={cn(
                   'group cursor-pointer transition-colors duration-150 hover:bg-secondary/35',
                   pendingId && pendingId !== row.companyId && 'opacity-50',
@@ -345,7 +331,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
               >
                 {showClientNumber && (
                   <td
-                    className={cn(TD_CLASS, 'whitespace-nowrap')}
+                    className={cn(TD_CLASS, 'hidden whitespace-nowrap md:table-cell')}
                     // The cell edits the number; a near miss must not enter the client.
                     onClick={canEditClientNumber ? (e) => e.stopPropagation() : undefined}
                   >
@@ -362,21 +348,20 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      void handleEnter(row.companyId)
+                      void enter(row.companyId)
                     }}
                     disabled={pendingId !== null}
-                    className="flex items-center gap-2 whitespace-nowrap text-left @max-[68rem]:flex-col @max-[68rem]:items-start @max-[68rem]:gap-0.5 @max-[68rem]:whitespace-normal"
+                    className="flex items-center gap-2 text-left"
                   >
-                    <span className="font-medium text-foreground text-pretty">{keepShortTail(row.name)}</span>
+                    {/* A long name gives way on a narrow window, so what waits at the client stays in view beside it:
+                        it wraps in whole words, never cut with a "…" (our rule). */}
+                    <span className="max-w-36 font-medium text-foreground text-pretty md:max-w-44 min-[1440px]:max-w-52 2xl:max-w-none">{keepShortTail(row.name)}</span>
+                    {/* Only where every column has room; the filter matches it at any width. */}
                     {row.orgNumber && (
-                      <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+                      <span className="hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums 2xl:inline">
                         {formatOrgNumberDisplay(row.orgNumber)}
                       </span>
                     )}
-                    {/* Below 48rem the Senast bokfört column folds in here, as the company's last line. */}
-                    <span className="hidden text-xs text-muted-foreground @max-[48rem]:block">
-                      {t('col_last_booked')}: {row.lastBookedDate ? formatDate(row.lastBookedDate) : t('never_booked')}
-                    </span>
                     {pendingId === row.companyId && (
                       <SpinnerIcon className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                     )}
@@ -403,7 +388,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       disabled={pendingId !== null}
                       ariaLabel={t('attest_waiting_aria', { client: row.name })}
                       overdueLabel={(count: number) => t('attest_overdue', { count })}
-                      onOpen={() => void handleEnter(row.companyId, '/supplier-invoices?tab=registered')}
+                      onOpen={() => void enter(row.companyId, '/supplier-invoices?tab=registered')}
                     />
                   </td>
                 )}
@@ -414,13 +399,13 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       disabled={pendingId !== null}
                       ariaLabel={t('attest_ready_aria', { client: row.name })}
                       overdueLabel={(count: number) => t('attest_overdue', { count })}
-                      onOpen={() => void handleEnter(row.companyId, '/supplier-invoices?tab=to_pay')}
+                      onOpen={() => void enter(row.companyId, '/supplier-invoices?tab=to_pay')}
                     />
                   </td>
                 )}
                 <td className={TD_CLASS}>
                   {row.nextDeadline ? (
-                    <span className="flex items-center gap-2 @max-[68rem]:flex-wrap @max-[68rem]:gap-y-0.5">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       {/* Chips mark exceptions: only overdue/action_needed
                           deviate; an ordinary upcoming deadline is muted text. */}
                       {row.nextDeadline.urgency === 'overdue' && (
@@ -431,12 +416,13 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       )}
                       <span
                         className={cn(
-                          'whitespace-nowrap text-pretty @max-[68rem]:whitespace-normal',
+                          'text-pretty',
                           row.nextDeadline.urgency === 'upcoming' && 'text-muted-foreground',
                         )}
                       >
                         {keepShortTail(row.nextDeadline.title)}
                       </span>
+                      {/* The chip says how it stands; the day itself beside the title, or under it where the row has no room. */}
                       <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDate(row.nextDeadline.dueDate)}
                       </span>
@@ -445,7 +431,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     <span className="text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className={cn(TD_CLASS, 'date-figures @max-[48rem]:hidden')}>
+                <td className={cn(TD_CLASS, 'date-figures', LAST_BOOKED_CLASS)}>
                   {row.lastBookedDate ? (
                     <span className="text-muted-foreground">
                       {formatDate(row.lastBookedDate)}
@@ -509,20 +495,22 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                     />
                   </td>
                 )}
-                {/* Below 48rem the hover link folds away: the company's settings are one press inside it. */}
-                <td className={cn(TD_CLASS, 'text-right @max-[48rem]:hidden')}>
-                  <button
+                <td className={cn(TD_CLASS, 'text-right')}>
+                  <Button
                     type="button"
+                    size="icon"
+                    variant="ghost"
                     onClick={(e) => {
                       e.stopPropagation()
-                      void handleEnter(row.companyId, '/settings/company')
+                      void enter(row.companyId, '/settings/company')
                     }}
                     disabled={pendingId !== null}
+                    title={t('company_settings')}
                     aria-label={t('company_settings_aria', { client: row.name })}
-                    className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, 'whitespace-nowrap')}
+                    className={cn(HOVER_REVEAL_CLASS, '-my-1')}
                   >
-                    {t('company_settings')}
-                  </button>
+                    <Cog6ToothIcon className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -749,7 +737,7 @@ function BankSwitchCell({ value, onNudge, nudgeLabel, labels }: BankSwitchCellPr
       ) : (
         <Badge variant="warning">{labels.by(formatDate(value.deadline))}</Badge>
       )}
-      {value.banks.length > 0 && <span className="truncate text-muted-foreground">{value.banks.join(', ')}</span>}
+      {value.banks.length > 0 && <span className="line-clamp-1 whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">{value.banks.join(', ')}</span>}
       <Button
         variant="ghost"
         className="ml-auto text-muted-foreground hover:text-foreground"

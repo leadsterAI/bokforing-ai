@@ -119,7 +119,7 @@ import { draftVoucherPreviewer } from '@/lib/bookkeeping/draft-voucher-preview'
 import { useAttribution } from '@/lib/attribution/use-attribution'
 import {
   VOUCHER_WHO_FILTERS,
-  VoucherWhoFilterSchema,
+  isVoucherWhoFilter,
   voucherActorKind,
   type VoucherActorKind,
   type VoucherWhoFilter,
@@ -1781,10 +1781,7 @@ export default function JournalEntryList({
               ...VOUCHER_WHO_FILTERS.map((filter) => ({ id: filter, label: t(`who_${filter}`) })),
             ]}
             value={whoFilter ?? 'all'}
-            onChange={(id) => {
-              const parsed = VoucherWhoFilterSchema.safeParse(id)
-              chooseWho(parsed.success ? parsed.data : null)
-            }}
+            onChange={(id) => chooseWho(isVoucherWhoFilter(id) ? id : null)}
             // The short label below sm, chosen by CSS: decided in JavaScript the
             // phone got the long one first and the toolbar rewrapped on hydration.
             triggerLabel={

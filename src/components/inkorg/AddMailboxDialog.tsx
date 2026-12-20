@@ -340,8 +340,8 @@ export function IntakeAddressRow({
   }
 
   if (closed) {
-    // In another frame (a tile on Källor, the Inkorg's first visit) the short line, through that frame.
-    if (Row !== ListDoorRow) return <Row door="intake_email" status={tLaunch('inbox_mail_short')} connected={false} />
+    // In another frame (a tile on Källor, the Inkorg's first visit) the words every closed tile says, through that frame.
+    if (Row !== ListDoorRow) return <Row door="intake_email" status={tLaunch('row')} connected={false} />
     return <MailboxRow door="intake_email" muted detail={tLaunch('inbox_mail')} />
   }
   if (state.status === 'loading') {

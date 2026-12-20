@@ -142,8 +142,8 @@ export function ConnectionLimitsEditor({
             <ul className="text-sm">
               {set.exceptions.map(({ companyId, paused, levels }) => (
                 <li key={companyId} className="flex min-h-9 items-center justify-between gap-3 border-b-hairline">
-                  <button type="button" onClick={() => setPlace(companyId)} className="min-w-0 truncate rounded-md text-left text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70">
-                    {clientName.get(companyId) ?? t('exception_elsewhere')}
+                  <button type="button" onClick={() => setPlace(companyId)} className="min-w-0 rounded-md text-left text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70">
+                    <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{clientName.get(companyId) ?? t('exception_elsewhere')}</span>
                   </button>
                   <span className="ml-auto shrink-0 text-muted-foreground">
                     {paused ? t('chip_paused') : t(`may_${connectionReach(limitedStates(connection.granted, { paused: false, levels }))}`)}

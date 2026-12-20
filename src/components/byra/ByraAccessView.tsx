@@ -144,10 +144,11 @@ function AccessList({ data, header }: { data: Allowed; header: ReactNode }) {
           <table className="w-full table-fixed border-collapse text-sm">
             <thead>
               <tr>
-                <th className={cn(TH_CLASS, 'md:w-[36%]')}>{t('col_name')}</th>
+                {/* Får göra takes what the others leave: beside the cockpit's rail at 768 a sentence keeps to two lines. */}
+                <th className={cn(TH_CLASS, 'md:w-[30%]')}>{t('col_name')}</th>
                 <th className={cn(TH_CLASS, 'hidden w-32 md:table-cell')}>{t('col_role')}</th>
                 <th className={cn(TH_CLASS, 'w-24 md:w-auto')}>{t('col_may')}</th>
-                <th className={cn(TH_CLASS, 'w-24 md:w-40')}>{t('col_clients')}</th>
+                <th className={cn(TH_CLASS, 'w-24 md:w-36')}>{t('col_clients')}</th>
               </tr>
             </thead>
             {groups.length === 0 && (
@@ -209,9 +210,10 @@ function AccessLine({ name, role, may, mayMuted, reach, onOpen }: { name: ReactN
           {name}
         </button>
       </td>
-      <td className={cn(TD_CLASS, 'hidden truncate text-muted-foreground md:table-cell')}>{role}</td>
-      <td className={cn(TD_CLASS, 'truncate', mayMuted ? 'text-muted-foreground' : 'text-foreground')}>{may}</td>
-      <td className={cn(TD_CLASS, 'truncate tabular-nums text-foreground')}>{reach}</td>
+      {/* Wrapped where the column is narrow, a long word hyphenated in the page's language: never a CSS "…" (our rule). */}
+      <td className={cn(TD_CLASS, 'hidden break-words hyphens-auto text-muted-foreground md:table-cell')}>{role}</td>
+      <td className={cn(TD_CLASS, 'break-words hyphens-auto', mayMuted ? 'text-muted-foreground' : 'text-foreground')}>{may}</td>
+      <td className={cn(TD_CLASS, 'break-words tabular-nums text-foreground')}>{reach}</td>
     </tr>
   )
 }
@@ -219,7 +221,7 @@ function AccessLine({ name, role, may, mayMuted, reach, onOpen }: { name: ReactN
 function PersonLine({ person, reach, onOpen }: { person: AccessPerson; reach: string; onOpen: () => void }) {
   const t = useTranslations('byra_access')
   const { role, may } = usePersonWords()(person)
-  return <AccessLine name={<span className="truncate">{person.name || t('unnamed')}</span>} role={role} may={may} mayMuted reach={reach} onOpen={onOpen} />
+  return <AccessLine name={<span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{person.name || t('unnamed')}</span>} role={role} may={may} mayMuted reach={reach} onOpen={onOpen} />
 }
 
 function ConnectionLine({ connection, name, reach, onOpen }: { connection: AccessConnection; name: string; reach: string; onOpen: () => void }) {
@@ -229,7 +231,7 @@ function ConnectionLine({ connection, name, reach, onOpen }: { connection: Acces
       name={
         <>
           <ConnectionIcon connection={connection} />
-          <span className="truncate">{name}</span>
+          <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
           <ConnectionChip connection={connection} />
         </>
       }
@@ -328,7 +330,7 @@ function PersonBody({
                     className="flex h-9 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-sm text-foreground hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                   >
                     <ConnectionIcon connection={connection} />
-                    <span className="min-w-0 flex-1 truncate">{connectionName(connection)}</span>
+                    <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{connectionName(connection)}</span>
                     <span className="shrink-0 text-muted-foreground">{t(`may_${connection.reach}`)}</span>
                   </button>
                 </li>
@@ -394,7 +396,7 @@ function ConnectionBody({ connection, clientName }: { connection: AccessConnecti
             <ul className="text-sm">
               {limits.exceptions.map((exception) => (
                 <li key={exception.companyId} className="flex min-h-9 items-center justify-between gap-3 border-b-hairline">
-                  <span className="min-w-0 truncate text-foreground">{clientName.get(exception.companyId) ?? t('exception_elsewhere')}</span>
+                  <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-foreground">{clientName.get(exception.companyId) ?? t('exception_elsewhere')}</span>
                   <span className="shrink-0 text-muted-foreground">
                     {exception.paused ? t('chip_paused') : t(`may_${connectionReach(limitedStates(connection.granted, exception))}`)}
                   </span>
@@ -444,7 +446,7 @@ function ClientsSection({ companyIds, clientName }: { companyIds: string[]; clie
         <ul className="text-sm text-foreground">
           {names.map(({ id, name }) => (
             <li key={id} className="flex h-9 items-center border-b-hairline">
-              <span className="truncate">{name}</span>
+              <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
             </li>
           ))}
         </ul>

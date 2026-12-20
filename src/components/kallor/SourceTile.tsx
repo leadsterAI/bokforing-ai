@@ -136,7 +136,8 @@ export function SourceTile({ logo, name, line, connected = false, attention = fa
           {name}
         </p>
         {line ? (
-          <div className={cn('mt-0.5 line-clamp-2 break-words text-xs', attention ? 'text-attn' : 'text-muted-foreground')}>{line}</div>
+          // A sentence wraps in full, never cut with a "…" (our rule): the row of tiles takes the tallest.
+          <div className={cn('mt-0.5 break-words text-xs', attention ? 'text-attn' : 'text-muted-foreground')}>{line}</div>
         ) : null}
         {notes ? <div className="mt-1 space-y-1 text-xs text-muted-foreground" data-tile-own="">{notes}</div> : null}
       </div>

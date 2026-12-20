@@ -238,7 +238,8 @@ export function RunHeader({
         <span className="tabular-nums">{formatDate(run.payment_date)}</span>
       )}
     </span>,
-    <span key="count">{t('header_employees', { count: employeeCount })}</span>,
+    // "9 anställda" stays one piece (a 360 phone split it after the number).
+    <span key="count" className="whitespace-nowrap">{t('header_employees', { count: employeeCount })}</span>,
   ]
   if (agiPeriodDiffers) {
     metaParts.push(
@@ -296,9 +297,11 @@ export function RunHeader({
   )
   // Separated in the text, as the other detail pages do: the top bar sets
   // the parts inline, where a flex gap does not apply.
+  // The dot keeps to the part it starts (a no-break space after it): a
+  // narrow line breaks before it, never leaves it at a line's end.
   const runFacts = metaParts.map((part, i) => (
     <Fragment key={i}>
-      {i > 0 && ' · '}
+      {i > 0 && ' ·\u00a0'}
       {part}
     </Fragment>
   ))

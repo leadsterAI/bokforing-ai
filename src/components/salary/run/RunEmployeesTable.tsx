@@ -121,6 +121,12 @@ export function RunEmployeesTable({
   const notAdded = availableEmployees.filter(e => !addedEmployeeIds.has(e.id))
   const canRemoveEmployee = run.status === 'draft' && canWrite
   const isDraft = run.status === 'draft'
+  // A draft a person can change has a salary field and Ta bort on each row,
+  // ~60 px more than a run's figures alone: Skatt and Semester wait for that
+  // much more room there, so no column passes the box (Ta bort sat past its
+  // edge beside both menus at 768 to 1280). Kostnad and Netto keep theirs.
+  const taxColumnClass = canRemoveEmployee ? 'hidden @[40rem]:table-cell' : 'hidden @[30rem]:table-cell'
+  const vacationColumnClass = canRemoveEmployee ? 'hidden @[56rem]:table-cell' : 'hidden @[46rem]:table-cell'
   // Gross is a calculated figure: while the calculation is not current
   // (isCalculated, lib/salary/calculation-state.ts) the row shows the salary
   // the next calculation starts from, never the stale gross.
@@ -307,10 +313,10 @@ export function RunEmployeesTable({
                 </th>
                 {isCalculated && (
                   <>
-                    <th className={cn(numericTh, 'hidden @[30rem]:table-cell')}>{t('th_tax')}</th>
+                    <th className={cn(numericTh, taxColumnClass)}>{t('th_tax')}</th>
                     <th className={numericTh}>{t('th_net')}</th>
                     <th className={cn(numericTh, 'hidden @[46rem]:table-cell')}>{t('th_avgifter')}</th>
-                    <th className={cn(numericTh, 'hidden @[46rem]:table-cell')}>{t('th_vacation')}</th>
+                    <th className={cn(numericTh, vacationColumnClass)}>{t('th_vacation')}</th>
                     <th className={cn(numericTh, 'hidden @[30rem]:table-cell')}>{t('th_employer_cost')}</th>
                   </>
                 )}
@@ -442,7 +448,7 @@ export function RunEmployeesTable({
                             onBlur={e => onSalaryEdit(sre.employee_id, e.target.value, basis.monthlySalary)}
                             disabled={actionLoading === `salary-${sre.employee_id}`}
                             aria-label={t('salary_input_aria', { name })}
-                            className="-my-1 h-8 w-28 text-right tabular-nums"
+                            className="-my-1 h-8 w-24 text-right tabular-nums @max-[30rem]:w-20"
                           />
                         ) : hourlyInput ? (
                           <span>
@@ -458,7 +464,7 @@ export function RunEmployeesTable({
                     </td>
                     {isCalculated && (
                       <>
-                        <td className={cn(numericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(taxValue)}</td>
+                        <td className={cn(numericTd, taxColumnClass)}>{formatRunAmount(taxValue)}</td>
                         <td className={numericTd}>{formatRunAmount(netValue)}</td>
                         <td
                           className={cn(numericTd, 'hidden @[46rem]:table-cell')}
@@ -467,7 +473,7 @@ export function RunEmployeesTable({
                         >
                           {showTotals ? formatRunAmount(avgifterValue) : withAvgifterNote(avgifterValue)}
                         </td>
-                        <td className={cn(numericTd, 'hidden @[46rem]:table-cell')}>
+                        <td className={cn(numericTd, vacationColumnClass)}>
                           <span className="inline-flex items-center justify-end gap-2">
                             <span>{formatRunAmount(vacationPaidOnly ? vacation.paidOut : vacation.accrued)}</span>
                             {vacation.paidOut !== 0 && (
@@ -483,7 +489,9 @@ export function RunEmployeesTable({
                       </>
                     )}
                     <td className={cn(TD_CLASS, 'pr-0 text-right')}>
-                      <span className="-my-1 inline-flex items-center justify-end gap-1">
+                      {/* Under a 22rem table (a 360 phone) the payslip and Ta bort stack: side by side they
+                          ran 30 px past the box in a draft. */}
+                      <span className="-my-1 inline-flex items-center justify-end gap-1 @max-[22rem]:flex-col @max-[22rem]:items-end @max-[22rem]:gap-0">
                         {/* Utlägg repaid with this salary: pulls the employee's
                             registered claims onto the payslip (#2331). */}
                         {showAddClaims && (
@@ -551,10 +559,10 @@ export function RunEmployeesTable({
                   <td className={cn(totalTd, 'pl-0')}>{t('th_total')}</td>
                   {showDiff && <td className={cn(totalTd, 'hidden @[40rem]:table-cell')} />}
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_gross)}</td>
-                  <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(totals.total_tax)}</td>
+                  <td className={cn(totalNumericTd, taxColumnClass)}>{formatRunAmount(totals.total_tax)}</td>
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_net)}</td>
                   <td className={cn(totalNumericTd, 'hidden @[46rem]:table-cell')}>{withAvgifterNote(totals.total_avgifter)}</td>
-                  <td className={cn(totalNumericTd, 'hidden @[46rem]:table-cell')}>
+                  <td className={cn(totalNumericTd, vacationColumnClass)}>
                     {anyVacationPaidOnly ? null : formatRunAmount(totals.total_vacation_accrual)}
                   </td>
                   <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{formatRunAmount(totals.total_employer_cost)}</td>

@@ -78,6 +78,12 @@ interface TaxPaymentPanelProps {
    * (`signed` false: nothing pays it as it stands) reads Inte signerad.
    */
   bankPayment?: { status: string; amount: number; requested_execution_date: string; signed: boolean; pays_declaration: boolean } | null
+  /**
+   * The skattekonto's OCR the payment file pays with (GET
+   * /api/skatteverket/tax-payments/{period}: ocr), shown beside the bankgiro
+   * for a payment made by hand; null or absent leaves the row out.
+   */
+  ocr?: string | null
   onChange?: () => void
 }
 
@@ -101,6 +107,7 @@ export function TaxPaymentPanel({
   agiPeriod,
   periodConflict,
   bankPayment,
+  ocr,
   onChange,
 }: TaxPaymentPanelProps) {
   const t = useTranslations('salary_payments')
@@ -244,7 +251,15 @@ export function TaxPaymentPanel({
             </DefRow>
           </>
         )}
-        <DefRow label={t('tax_recipient')}>{t('tax_recipient_value')}</DefRow>
+        <DefRow label={t('tax_recipient')}>
+          {/* The bankgiro never splits at its hyphen on a phone ("5050-" / "1055"). */}
+          {t.rich('tax_recipient_value', { nr: (chunks) => <span className="whitespace-nowrap">{chunks}</span> })}
+        </DefRow>
+        {payable && ocr && (
+          <DefRow label={t('tax_ocr')}>
+            <span className="tabular-nums">{ocr}</span>
+          </DefRow>
+        )}
         {paymentDueDate && (
           <DefRow label={t('tax_due_date')}>
             <span className="tabular-nums">{paymentDueDate}</span>

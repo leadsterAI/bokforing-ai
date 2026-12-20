@@ -36,7 +36,9 @@ import { BankIdMark } from '@/components/bankid/BankIdMark'
 import { AgiCompanyDataFix } from '@/components/salary/AgiCompanyDataFix'
 import { downloadFile } from '@/lib/browser/download-file'
 import { failureDescription } from '@/lib/browser/action-failure'
-import { cn, formatDateTime } from '@/lib/utils'
+import { cn, formatDate, formatDateTime } from '@/lib/utils'
+import { AgiMarkFiledButton } from '@/components/salary/AgiMarkFiledButton'
+import type { AgiPeriodDeadline } from '@/lib/hooks/use-agi-filed-outside'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface AGIPanelProps {
@@ -64,6 +66,15 @@ interface AGIPanelProps {
   readOnly?: boolean
   /** Called after a state-changing action so parent can refresh. */
   onChange?: () => void
+  /**
+   * Without a Skatteverket connection here (lib/launch): the month's AGI
+   * deadline, whose tick off with the filing day records a filing made on
+   * Skatteverket's website (useAgiFiledOutside). null when unread or there
+   * is none: the panel then offers no mark.
+   */
+  filedOutside?: AgiPeriodDeadline | null
+  /** Re-read filedOutside after the mark is set or undone. */
+  onFiledOutsideChange?: () => void
 }
 
 interface ConnectionStatus {
@@ -157,6 +168,8 @@ export function AGIPanel(props: AGIPanelProps) {
     onRefreshSubmission,
     readOnly,
     onChange,
+    filedOutside,
+    onFiledOutsideChange,
   } = props
 
   const t = useTranslations('salary_agi')
@@ -952,12 +965,28 @@ export function AGIPanel(props: AGIPanelProps) {
   // ── Render branches ─────────────────────────────────────────────
 
   if (extensionDisabled || launchClosed) {
+    // Filed on Skatteverket's website and recorded here: the day it was filed
+    // instead of the way to file it.
+    const filedOutsideOn = filedOutside?.is_completed ? filedOutside.completed_at : null
     return (
       <DetailSection kicker={t('title')}>
-        <p className="text-sm text-muted-foreground">{tLaunch('agi')}</p>
+        <p className="text-sm text-muted-foreground">
+          {filedOutsideOn ? t('filed_outside', { date: formatDate(filedOutsideOn) }) : tLaunch('agi')}
+        </p>
         {downloadError}
         {companyDataFix}
-        {!readOnly && <div className="mt-3 flex justify-end">{downloadXmlButton}</div>}
+        {!readOnly && (
+          <div className="mt-3 flex flex-wrap justify-end gap-2">
+            {downloadXmlButton}
+            {filedOutside && !filedOutsideOn && (
+              <AgiMarkFiledButton
+                deadlineId={filedOutside.id}
+                periodLabel={prettyPeriod}
+                onDone={() => onFiledOutsideChange?.()}
+              />
+            )}
+          </div>
+        )}
       </DetailSection>
     )
   }

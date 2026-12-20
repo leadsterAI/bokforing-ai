@@ -5411,7 +5411,8 @@
     "tax_label_avgifter": "Arbetsgivaravgifter",
     "tax_label_total": "Totalt att betala",
     "tax_recipient": "Mottagare",
-    "tax_recipient_value": "Skatteverket Bankgiro 5050-1055",
+    "tax_recipient_value": "Skatteverket Bankgiro <nr>5050-1055</nr>",
+    "tax_ocr": "OCR-nummer",
     "tax_due_date": "Förfallodag",
     "tax_ocr_note": "Betalfil använder ditt Skattekonto-OCR (org-nummer + Luhn-kontrollsiffra). Skatteverket applicerar betalningen på det belopp du deklarerat i AGI för perioden.",
     "tax_file_generated": "Betalfil senast genererad",
@@ -15943,6 +15944,13 @@
     "review_warning_employment_ends": "Slutar {date}: kontrollera slutlönen och semesterersättningen"
   },
   "salary_agi": {
+    "filed_outside": "Markerad som inlämnad {date}.",
+    "mark_filed_button": "Markera som inlämnad",
+    "mark_filed_title": "Markera AGI {period} som inlämnad",
+    "mark_filed_body": "Gör det när du har lämnat in deklarationen på Skatteverkets webbplats. Det registrerar bara att den är inlämnad, ingenting skickas till Skatteverket.",
+    "mark_filed_date": "Inlämningsdatum",
+    "mark_filed_done": "AGI {period} är markerad som inlämnad",
+    "mark_filed_failed": "Kunde inte markera deklarationen som inlämnad.",
     "title": "Arbetsgivardeklaration (AGI)",
     "loading_status": "Hämtar Skatteverket-status...",
     "disabled_before": "Skatteverket-integrationen är inaktiverad i denna miljö. Aktivera",

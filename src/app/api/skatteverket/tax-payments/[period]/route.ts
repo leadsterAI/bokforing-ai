@@ -10,6 +10,9 @@ import {
   skattekontoPaymentPaysDeclaration,
 } from '@/lib/payments/orders/skattekonto-day'
 import { resolveSkattekontoDueDate } from '@/lib/payments/orders/skattekonto-sources'
+import { resolveSkattekontoOcr } from '@/lib/skatteverket/skattekonto-ocr'
+import { readCompanyOrgNumber } from '@/lib/company/org-number'
+import { parseEntityType } from '@/lib/company/entity-type'
 
 /**
  * Get tax payment status for an AGI period.
@@ -47,6 +50,10 @@ import { resolveSkattekontoDueDate } from '@/lib/payments/orders/skattekonto-sou
  * beside the button it keeps. null when there is none, when the period is
  * marked paid or may not be paid, and when the payments cannot be read: it
  * only informs, so a failed read never takes the panel down.
+ *
+ * `ocr` is the skattekonto's reference the payment file pays with
+ * (resolveSkattekontoOcr), for paying by hand; null without an org number or
+ * when it cannot be read.
  */
 export const GET = withRouteContext<{ params: Promise<{ period: string }> }>(
   'tax_payment.status',
@@ -155,8 +162,28 @@ export const GET = withRouteContext<{ params: Promise<{ period: string }> }>(
     }
   }
 
+  // The skattekonto's OCR, the one the payment file carries (Skatteverket's
+  // reported number, else derived from the org number): a person paying by
+  // hand in the internet bank types it beside bankgiro 5050-1055. Only
+  // informs, so a failed read leaves it out.
+  let ocr: string | null = null
+  try {
+    const orgNumber = await readCompanyOrgNumber(supabase, companyId)
+    if (orgNumber) {
+      const { data: company, error: companyError } = await supabase
+        .from('companies')
+        .select('entity_type')
+        .eq('id', companyId)
+        .maybeSingle()
+      if (companyError) throw companyError
+      ocr = await resolveSkattekontoOcr(supabase, companyId, orgNumber, parseEntityType(company?.entity_type))
+    }
+  } catch (error) {
+    log.warn('skattekonto OCR could not be derived', { error })
+  }
+
   return NextResponse.json({
-    data: { ...payment, payment_due_date: paymentDueDate, period_conflict: periodConflict, bank_payment: bankPayment },
+    data: { ...payment, payment_due_date: paymentDueDate, period_conflict: periodConflict, bank_payment: bankPayment, ocr },
   })
   },
 )

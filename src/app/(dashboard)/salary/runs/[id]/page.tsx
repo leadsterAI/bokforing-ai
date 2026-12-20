@@ -26,6 +26,7 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useAgiSubmission } from '@/lib/hooks/use-agi-submission'
+import { useAgiFiledOutside } from '@/lib/hooks/use-agi-filed-outside'
 import { usePaymentFileAccount } from '@/lib/hooks/use-payment-file-account'
 import { deriveAgiFilingState } from '@/lib/salary/agi-submission-state'
 import {
@@ -154,6 +155,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
     payment_due_date?: string | null
     period_conflict?: { code: string; message: string; message_en?: string } | null
     bank_payment?: { status: string; amount: number; requested_execution_date: string; signed: boolean; pays_declaration: boolean } | null
+    ocr?: string | null
   } | null>(null)
   const [taxPaymentLoading, setTaxPaymentLoading] = useState(false)
   // The run's bank payments and whether the company can make them: they pick
@@ -190,6 +192,12 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // surface below keys on it.
   const { submission: agiSubmission, refresh: refreshAgiSubmission } = useAgiSubmission(
     run && run.status === 'booked' ? formatAgiPeriodCompact(agiReportingPeriod(run)) : null,
+  )
+  // Without a Skatteverket connection here (lib/launch) the AGI is filed on
+  // Skatteverket's website: the month's AGI deadline, ticked off with the
+  // day it was filed, is the record the rail and the panel read.
+  const { deadline: agiDeadline, refresh: refreshAgiDeadline } = useAgiFiledOutside(
+    run && run.status === 'booked' ? formatAgiPeriodDashed(agiReportingPeriod(run)) : null,
   )
 
   // The account the payment files pay from (crm#1483). The salary file pays
@@ -1037,7 +1045,9 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
 
   // Real AGI filing state: run-row timestamps + the extension's submission
   // record. Falls back gracefully when the extension is unavailable.
-  const agiState = deriveAgiFilingState(run, agiSubmission)
+  // Filed on Skatteverket's website and recorded here (useAgiFiledOutside):
+  // done on the rail, and no Lämna in AGI left to press.
+  const agiState = agiDeadline?.is_completed ? 'signed' : deriveAgiFilingState(run, agiSubmission)
 
   // Advancing a draft to review. For a nollkörning confirm first: an empty
   // declaration is filed to Skatteverket, which should be deliberate.
@@ -1356,7 +1366,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
       {/* AGI (Arbetsgivardeklaration). The XML download for manual filing
           lives in the header's ⋯ menu. The anchor of the header's "Lämna in
           AGI"; scroll-mt clears the sticky top bar. */}
-      <div id={AGI_SECTION_ID} className="scroll-mt-24">
+      <div id={AGI_SECTION_ID} className="scroll-mt-24 space-y-4">
         {/* Who the individuppgifter leave arbetsplatsens adress out for (fält 245, 246): a warning only. */}
         <AgiWorkplaceNotice employeeIds={employees.map((sre) => sre.employee_id)} />
         <AGIPanel
@@ -1367,6 +1377,8 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
           agiSubmittedAt={run.agi_submitted_at}
           submission={agiSubmission}
           onRefreshSubmission={refreshAgiSubmission}
+          filedOutside={agiDeadline}
+          onFiledOutsideChange={refreshAgiDeadline}
           readOnly={!canWrite}
           onChange={loadRun}
         />
@@ -1395,6 +1407,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
             agiPeriod={taxPayment ? formatAgiPeriodDashed(agiReportingPeriod(run)) : null}
             periodConflict={taxPayment?.period_conflict ?? null}
             bankPayment={taxPayment?.bank_payment ?? null}
+            ocr={taxPayment?.ocr ?? null}
             defaultFormat={preferredPaymentFormat}
             senderBankgiro={senderBankgiro}
             fileAccount={taxFileAccount}

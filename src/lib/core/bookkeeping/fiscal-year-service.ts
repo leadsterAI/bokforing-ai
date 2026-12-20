@@ -163,6 +163,28 @@ function withStepwiseFill(failure: Failure, gap: WideGap): Failure {
   }
 }
 
+/**
+ * The note on a new year created while earlier years are still open, in both
+ * languages. One open year is the usual case ("båda åren"); a company that
+ * moved two years in may have two, named as a list and in the plural
+ * ("Räkenskapsår 2025 och Räkenskapsår 2026 är fortfarande öppna").
+ */
+export function priorYearsStillOpenMessages(names: string[]): { message_sv: string; message_en: string } {
+  const several = names.length > 1
+  const listSv = new Intl.ListFormat('sv', { type: 'conjunction' }).format(names)
+  const listEn = new Intl.ListFormat('en', { type: 'conjunction' }).format(names)
+  return {
+    message_sv:
+      `Räkenskapsåret är skapat och du kan bokföra i det direkt. ${listSv} är fortfarande ${several ? 'öppna' : 'öppet'}, ` +
+      `vilket är normalt medan bokslutet pågår: du får bokföra i ${several ? 'alla åren' : 'båda åren'} samtidigt. ` +
+      'Ingående balanser bokförs automatiskt när bokslutet för föregående år körs.',
+    message_en:
+      `The fiscal year was created and is bookable now. ${listEn} ${several ? 'are' : 'is'} still open, which is normal while ` +
+      `${several ? 'their' : 'its'} year-end is in progress: ${several ? 'all the years' : 'both years'} can be booked at once. ` +
+      'Opening balances are posted automatically when the prior year-end runs.',
+  }
+}
+
 /** The request every door validates (CreateFiscalPeriodSchema). */
 export type CreateFiscalPeriodInput = z.output<typeof CreateFiscalPeriodSchema>
 
@@ -366,17 +388,9 @@ export async function createFiscalPeriod(
   // (executeYearEndClosing reuses an already-created next period).
   const warnings: OperationWarning[] = []
   if (openPriorPeriods.length > 0) {
-    const names = openPriorPeriods.map((p) => p.name).join(', ')
     warnings.push({
       code: 'PRIOR_FISCAL_YEAR_STILL_OPEN',
-      message_sv:
-        `Räkenskapsåret är skapat och du kan bokföra i det direkt. ${names} är fortfarande öppet, ` +
-        'vilket är normalt medan bokslutet pågår: du får bokföra i båda åren samtidigt. ' +
-        'Ingående balanser bokförs automatiskt när bokslutet för föregående år körs.',
-      message_en:
-        `The fiscal year was created and is bookable now. ${names} is still open, which is normal while its ` +
-        'year-end is in progress: both years can be booked at once. Opening balances are posted automatically ' +
-        'when the prior year-end runs.',
+      ...priorYearsStillOpenMessages(openPriorPeriods.map((p) => p.name)),
     })
   }
 

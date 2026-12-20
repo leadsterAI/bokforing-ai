@@ -780,13 +780,16 @@ export default function SkattekontoBookDialog({
             if (letter) setSeriesChoice({ rowId: row.id, letter })
           }}
         >
-          <SelectTrigger id="skattekonto-voucher-series" className="w-24 font-mono">
+          {/* As wide as the series and its name, which a 96 px box cut to "A…";
+              the letter in mono and the name quiet, as on the booking screen. */}
+          <SelectTrigger id="skattekonto-voucher-series" className="w-auto min-w-24">
             <SelectValue placeholder={t('series_default')} />
           </SelectTrigger>
           <SelectContent>
             {seriesOptions.map((option) => (
               <SelectItem key={option.letter} value={option.letter}>
-                {option.label ? `${option.letter} ${option.label}` : option.letter}
+                <span className="font-mono">{option.letter}</span>
+                {option.label && <span className="ml-2 text-muted-foreground">{option.label}</span>}
               </SelectItem>
             ))}
           </SelectContent>

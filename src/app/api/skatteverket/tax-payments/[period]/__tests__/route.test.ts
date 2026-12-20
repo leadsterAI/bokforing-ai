@@ -21,6 +21,11 @@ vi.mock('@/lib/payments/orders/skattekonto-sources', () => ({
   resolveSkattekontoDueDate: (...args: unknown[]) => resolveDueDateMock(...args),
 }))
 
+const readOrgNumberMock = vi.fn()
+vi.mock('@/lib/company/org-number', () => ({
+  readCompanyOrgNumber: (...args: unknown[]) => readOrgNumberMock(...args),
+}))
+
 vi.mock('@/lib/company/context', () => ({
   getActiveCompanyId: vi.fn().mockResolvedValue('company-1'),
   requireCompanyId: vi.fn().mockResolvedValue('company-1'),
@@ -50,6 +55,7 @@ describe('GET /api/skatteverket/tax-payments/[period]', () => {
     vi.clearAllMocks()
     reset()
     requireAuthMock.mockResolvedValue({ user: mockUser, supabase: mockSupabase, error: null })
+    readOrgNumberMock.mockResolvedValue(null)
   })
 
   it('returns 401 when not authenticated', async () => {
@@ -94,12 +100,42 @@ describe('GET /api/skatteverket/tax-payments/[period]', () => {
 
     expect(status).toBe(200)
     // 12 September 2026 is a Saturday: the money is due on the Monday.
-    expect(body.data).toEqual({ ...AGI, payment_due_date: '2026-09-14', period_conflict: null, bank_payment: null })
+    expect(body.data).toEqual({ ...AGI, payment_due_date: '2026-09-14', period_conflict: null, bank_payment: null, ocr: null })
     expect(findCalls('agi_declarations', 'eq')).toEqual([
       ['company_id', 'company-1'],
       ['period_year', 2026],
       ['period_month', 8],
     ])
+  })
+
+  // Walk 137: a person paying the tax by hand in the internet bank needs the
+  // OCR beside bankgiro 5050-1055, the one the payment file pays with.
+  it('carries the skattekonto OCR the payment file pays with', async () => {
+    readOrgNumberMock.mockResolvedValue('559100-0434')
+    enqueue({ data: AGI }) // agi_declarations
+    enqueue({ data: { vat_registered: true, vat_taxable_base_over_40m: false } }) // company_settings
+    enqueue({ data: [] }) // salary_runs: no other run paid out in the month
+    enqueue({ data: [] }) // payment_orders: no payment to the skattekonto on its way
+    enqueue({ data: { entity_type: 'aktiebolag' } }) // companies
+    enqueue({ data: null }) // extension_data: no reported OCR, so it is derived
+
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(await get('2026-12'))
+
+    expect(status).toBe(200)
+    // 16 + the organisationsnummer + its Luhn check digit.
+    expect(body.data.ocr).toBe('1655910004340')
+  })
+
+  it('leaves the OCR out, and answers the rest, when it cannot be derived', async () => {
+    readOrgNumberMock.mockRejectedValue(new Error('canceling statement due to statement timeout'))
+    enqueue({ data: AGI })
+    enqueue({ data: { vat_registered: true, vat_taxable_base_over_40m: false } })
+
+    const { status, body } = await parseJsonResponse<{ data: Record<string, unknown> }>(await get('2026-12'))
+
+    expect(status).toBe(200)
+    expect(body.data.ocr).toBeNull()
+    expect(body.data.total_tax).toBe(AGI.total_tax)
   })
 
   it('answers an error, not the small company\'s due date, when the settings cannot be read', async () => {

@@ -5411,7 +5411,8 @@
     "tax_label_avgifter": "Employer contributions",
     "tax_label_total": "Total to pay",
     "tax_recipient": "Recipient",
-    "tax_recipient_value": "Skatteverket Bankgiro 5050-1055",
+    "tax_recipient_value": "Skatteverket Bankgiro <nr>5050-1055</nr>",
+    "tax_ocr": "OCR number",
     "tax_due_date": "Due date",
     "tax_ocr_note": "The payment file uses your skattekonto OCR (org number + Luhn check digit). Skatteverket applies the payment to the amount you declared in the AGI for the period.",
     "tax_file_generated": "Payment file last generated",
@@ -15943,6 +15944,13 @@
     "review_warning_employment_ends": "Leaves {date}: check the final pay and vacation compensation"
   },
   "salary_agi": {
+    "filed_outside": "Marked as filed {date}.",
+    "mark_filed_button": "Mark as filed",
+    "mark_filed_title": "Mark the AGI for {period} as filed",
+    "mark_filed_body": "Do this once you have filed the declaration on Skatteverket's website. It only records that it is filed; nothing is sent to Skatteverket.",
+    "mark_filed_date": "Filing date",
+    "mark_filed_done": "The AGI for {period} is marked as filed",
+    "mark_filed_failed": "Could not mark the declaration as filed.",
     "title": "Arbetsgivardeklaration (AGI)",
     "loading_status": "Fetching Skatteverket status...",
     "disabled_before": "The Skatteverket integration is disabled in this environment. Enable",

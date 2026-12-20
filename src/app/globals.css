@@ -1572,6 +1572,11 @@ input[type="number"] {
 [data-topbar-measuring] [data-topbar-more] {
   display: none !important;
 }
+/* The box around a folded menu button (its anchor, unseen at the bar's end)
+   takes no place and no gap in the bar. */
+[data-topbar-folded="around"] {
+  display: contents !important;
+}
 
 /* Beside both menus, a facts line or a status the measure took out of the
    bar (data-topbar-gone: it had no room beside the title) is not lost: the

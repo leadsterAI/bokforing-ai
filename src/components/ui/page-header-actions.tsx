@@ -120,6 +120,21 @@ function textOverflows(el: Element): boolean {
   return text.right > end + 0.01
 }
 
+/**
+ * Whether the title only fits its box by breaking inside a word the language
+ * would not hyphenate. A phone lets a long title wrap (overflow-wrap:
+ * anywhere, for a word no dictionary splits), and two lines count as a fit;
+ * but beside the yearly Moms pickers at 390 px that split a short word into
+ * "Mom" / "s". Measured with words kept whole, hyphenation still allowed.
+ */
+function breaksAWord(title: HTMLElement): boolean {
+  const was = title.style.overflowWrap
+  title.style.overflowWrap = 'normal'
+  const broken = isCut(title)
+  title.style.overflowWrap = was
+  return broken
+}
+
 /** Whether the title's end runs on under the actions (it does not push them: the lead may shrink below it). */
 function titleRunsUnder(title: HTMLElement | null, root: HTMLElement): boolean {
   if (!title) return false
@@ -203,7 +218,10 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
     const tops = controls.filter((el) => el.getClientRects().length > 0).map((el) => el.getBoundingClientRect().top)
     return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 8
   }
-  const fits = header.scrollWidth <= header.clientWidth + 1 && !beside.some(isCut) && (phone || !onTwoRows())
+  const fits =
+    header.scrollWidth <= header.clientWidth + 1 &&
+    !beside.some(isCut) &&
+    (phone ? !(title && breaksAWord(title)) : !onTwoRows())
   root.removeAttribute('data-topbar-measuring')
 
   const foldedIndexes = fits
@@ -232,6 +250,20 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
     // menu opens from where the "more" button is.
     if (opensLayer(el)) {
       el.setAttribute(FOLDED_ATTR, 'anchor')
+      // The boxes around it, left with nothing else to show, take no gap in
+      // the bar (globals.css): the yearly Moms bar at 390 px lost 8 px to an
+      // empty Exportera box and split its title as "Mom" / "s". They stay in
+      // the tree, so the anchor's menu still opens.
+      let node: HTMLElement = el
+      while (node.parentElement && node.parentElement !== root) {
+        const parent = node.parentElement
+        const onlyThis = Array.from(parent.childNodes).every(
+          (child) => child === node || child.nodeType === Node.COMMENT_NODE || (child.nodeType === Node.TEXT_NODE && !(child.textContent ?? '').trim()),
+        )
+        if (!onlyThis) break
+        parent.setAttribute(FOLDED_ATTR, 'around')
+        node = parent
+      }
       continue
     }
     // A wrapper left with nothing to show (a pager's two arrows) leaves with
@@ -303,7 +335,7 @@ function foldBar(root: HTMLElement): { folded: FoldedAction[]; hosted: boolean }
   if (phone && !fits) {
     const edge = header.getBoundingClientRect().right - (parseFloat(getComputedStyle(header).paddingRight) || 0)
     const past = header.scrollWidth > header.clientWidth + 1 || root.getBoundingClientRect().right > edge + 1
-    const squeezed = !!title && title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth)
+    const squeezed = !!title && (title.clientWidth < Math.min(MIN_TITLE_WIDTH, title.scrollWidth) || breaksAWord(title))
     if (past || squeezed) header.setAttribute(WRAP_ATTR, '')
   }
 

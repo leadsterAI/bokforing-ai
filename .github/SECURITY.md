@@ -2,9 +2,9 @@
 
 ## Reporting Vulnerabilities
 
-If you discover a security vulnerability in Accounted, please report it responsibly. **Do not open a public issue.**
+If you discover a security vulnerability in Bokföring.ai, please report it responsibly. **Do not open a public issue.**
 
-Email: **support@accounted.se**
+Email: **hej@bokföring.ai**
 
 Include:
 - Description of the vulnerability
@@ -42,7 +42,7 @@ These deadlines apply to reported vulnerabilities, vulnerabilities we find ourse
 
 When no fixed dependency version exists yet, a mitigation meets the deadline and the upgrade follows once a fix is released.
 
-A machine-readable contact is published at [`/.well-known/security.txt`](https://app.accounted.se/.well-known/security.txt) (RFC 9116).
+A machine-readable contact is published at [`/.well-known/security.txt`](https://app.xn--bokfring-q4a.ai/.well-known/security.txt) (RFC 9116).
 
 ## Safe Harbor
 

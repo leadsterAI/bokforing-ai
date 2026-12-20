@@ -1,6 +1,6 @@
-# Contributing to Accounted
+# Contributing to Bokföring.ai
 
-Thank you for your interest in contributing to Accounted. This guide covers the development workflow, coding standards, and submission process.
+Thank you for your interest in contributing to Bokföring.ai. This guide covers the development workflow, coding standards, and submission process.
 
 Everyone interacting in the project is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -55,13 +55,9 @@ npm run build
    - `test:` adding or updating tests
    - `docs:` documentation changes
 
-## Contributor License Agreement
+## Developer Certificate of Origin
 
-Before we can merge your first pull request, you sign the [Accounted Contributor License Agreement](../CLA.md) once. The CLA Assistant bot posts a link in the pull request, and you accept the agreement there with your GitHub account.
-
-The agreement is a licence, not a transfer: you keep the copyright in your work. It lets Arcim Technology AB offer the project under other licences too, and Arcim promises that every contribution stays available under an open-source licence. If you contribute for a company, write to support@accounted.se first.
-
-Contributions merged before the agreement was introduced were made under the [Developer Certificate of Origin](DCO), which still applies to them. Signing off commits with `git commit -s` is still welcome.
+Contributions are made under the [Developer Certificate of Origin](DCO): sign off each commit with `git commit -s` to certify that you wrote the change or have the right to submit it. You keep the copyright in your work, and it is licensed under the project's licence, the [GNU Affero General Public License v3.0](../LICENSE).
 
 ## Pull Requests
 
@@ -79,7 +75,7 @@ You may use AI tools (coding agents, chat assistants, completion) to prepare a c
 - **Small, focused pull requests with tests.** One change per pull request, with tests for new or changed logic (the Definition of Done in [CLAUDE.md](../CLAUDE.md) lists them).
 - **No bulk or autonomous agent pull requests from outside contributors.** A person drives every pull request; an agent does not open pull requests on its own, and one issue does not become a batch of generated pull requests.
 - **At most 3 open pull requests per outside contributor.** Open the next one when an earlier one is merged or closed.
-- **The CLA applies** to AI-assisted work like any other; section 6 of the [CLA](../CLA.md) covers material produced with an AI tool.
+- **The sign-off applies** to AI-assisted work like any other: by signing off you certify that you have the right to submit what the tool produced.
 
 Pull requests that do not follow these rules may be closed without review. Agents working in this repository read [CLAUDE.md](../CLAUDE.md) or [AGENTS.md](../AGENTS.md).
 
@@ -100,7 +96,7 @@ Constraints:
 
 ## Community Registry
 
-The registry at [accounted.se/community/registry](https://www.accounted.se/community/registry) (skills, MCP servers, workflows and apps built on Accounted) is sourced from the [`registry/`](../registry/) directory in this repo. To list something you built, add an MDX entry there by PR; see [registry/README.md](../registry/README.md) for the format and run `npm run validate:registry` for the local check. No code changes needed.
+The registry at [bokföring.ai/community/registry](https://aisetups.ai/bokf%C3%B6ring.ai/community/registry) (skills, MCP servers, workflows and apps built on Bokföring.ai) is sourced from the [`registry/`](../registry/) directory in this repo. To list something you built, add an MDX entry there by PR; see [registry/README.md](../registry/README.md) for the format and run `npm run validate:registry` for the local check. No code changes needed.
 
 ## What Not to Do
 

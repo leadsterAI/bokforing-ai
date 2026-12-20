@@ -120,7 +120,7 @@ Resource ids are UUIDs, and the resources a response returns also carry a **type
 - **[Changelog](/docs/api/changelog)**: what shipped when.
 
 For LLM-based agents:
-- **Agent skill for integrators**: \`npx skills add erp-mafia/accounted --skill accounted-api\` teaches your coding agent (Claude Code, Cursor, Codex, ...) this entire API: auth, conventions, and every endpoint with request/response schemas. Generated from the same registry that serves this spec, so it cannot drift.
+- **Agent skill for integrators**: \`npx skills add leadsterAI/bokforing-ai --skill accounted-api\` teaches your coding agent (Claude Code, Cursor, Codex, ...) this entire API: auth, conventions, and every endpoint with request/response schemas. Generated from the same registry that serves this spec, so it cannot drift.
 - **[\`/llms.txt\`](/llms.txt)**: concise agent-discovery index.
 - **[\`/llms-full.txt\`](/llms-full.txt)**: full docs concatenated for ingestion.
 - **[\`/api/v1/openapi.json\`](/api/v1/openapi.json)**: machine-readable OpenAPI 3.1 spec.

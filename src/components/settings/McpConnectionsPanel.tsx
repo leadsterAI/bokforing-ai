@@ -37,6 +37,7 @@ import { getBranding } from '@/lib/branding/service'
 import type { ApiKeyScope } from '@/lib/auth/scope-catalog'
 import { STALE_AFTER_DAYS, connectionKind, isStaleConnection, sharedNames, type ConnectionKind } from '@/lib/settings/mcp-connections'
 import { cn, formatCurrency, formatDateLong } from '@/lib/utils'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 
 const branding = getBranding()
 
@@ -300,6 +301,7 @@ export function McpConnectionsPanel({
   const t = useTranslations('settings_api_keys')
   const tCommon = useTranslations('common')
   const locale = useLocale()
+  const claudeGuideHref = useSiteHref('/docs/api/connect-claude')
   const { canWrite, lockedTitle } = useViewerLock()
   const targetName = useConnectTargetName()
   const { dialogProps, confirm } = useDestructiveConfirm()
@@ -611,11 +613,11 @@ export function McpConnectionsPanel({
                   </button>
                 </>
               )}
-              {/* The step-by-step guide is canonical on the docs site, in one
-                  language per URL. Root-relative so the /docs/api/* 308 in
-                  next.config.ts forwards to docs.accounted.se (issue #2133). */}
+              {/* The step-by-step guide is canonical on the website's docs
+                  (bokföring.ai/docs/api/connect-claude), linked where the
+                  website runs today (useSiteHref). */}
               <a
-                href={locale === 'sv' ? '/docs/api/anslut-claude' : '/docs/api/connect-claude'}
+                href={claudeGuideHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"

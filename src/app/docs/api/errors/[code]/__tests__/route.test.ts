@@ -33,6 +33,20 @@ describe('GET /docs/api/errors/[code]', () => {
     expect(res.headers.get('location')).toBe(location)
   })
 
+  it.each([
+    ['the preview host', new Request('https://app-bsxekktc.116-203-5-206.sslip.io/docs/api/errors/PERIOD_LOCKED')],
+    [
+      'a request forwarded from the preview host',
+      new Request('http://127.0.0.1:5341/docs/api/errors/PERIOD_LOCKED', {
+        headers: { 'x-forwarded-host': 'app-bsxekktc.116-203-5-206.sslip.io' },
+      }),
+    ],
+  ])('sends %s where the website runs while bokföring.ai has no address, temporarily', async (_name, request) => {
+    const res = await GET(request, { params: Promise.resolve({ code: 'PERIOD_LOCKED' }) })
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe('https://aisetups.ai/bokf%C3%B6ring.ai/docs/api/errors#period_locked')
+  })
+
   it('answers 404 for a segment that is not an error code', async () => {
     const res = await call('not-a-code')
     expect(res.status).toBe(404)

@@ -10,13 +10,14 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { CountryAccountRulesForm } from '@/components/orders/CountryAccountRulesForm'
 import { PaymentMethodMappingForm } from '@/components/orders/PaymentMethodMappingForm'
 import type { WebshopStore } from '@/lib/webshop-orders/stores'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 import type { WebshopPlatform } from '@/types'
 
 /** The platform of the rows a store's own system sends (PUT /api/v1/.../webshop-orders). */
 const API_PLATFORM: WebshopPlatform = 'api'
 
-/** Where a developer reads how to send orders. */
-const API_REFERENCE_HREF = '/docs/api/reference/webshop-orders'
+/** Where a developer reads how to send orders: the website's API reference, linked where the website runs today. */
+const API_REFERENCE_PATH = '/docs/api/reference/webshop-orders'
 
 type LoadState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; stores: WebshopStore[] }
 
@@ -31,6 +32,7 @@ type LoadState = { status: 'loading' } | { status: 'failed' } | { status: 'ready
  */
 export default function ApiOrderStoresPanel() {
   const t = useTranslations('webshop_orders')
+  const apiReferenceHref = useSiteHref(API_REFERENCE_PATH)
   const [state, setState] = useState<LoadState>({ status: 'loading' })
 
   const load = useCallback(async () => {
@@ -74,7 +76,7 @@ export default function ApiOrderStoresPanel() {
         title={t('api_stores_empty_title')}
         description={t('api_stores_empty_description')}
         actionLabel={t('api_stores_docs')}
-        actionHref={API_REFERENCE_HREF}
+        actionHref={apiReferenceHref}
       />
     )
   }

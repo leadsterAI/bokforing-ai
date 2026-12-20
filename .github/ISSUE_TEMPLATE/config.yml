@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://docs.accounted.se
+    url: https://aisetups.ai/bokf%C3%B6ring.ai/docs/api
     about: User guides and API reference.
   - name: Security vulnerability
-    url: https://github.com/erp-mafia/accounted/security/policy
+    url: https://github.com/leadsterAI/bokforing-ai/security/policy
     about: Report security issues privately, never in a public issue.

@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for taking the time to report a bug.
 
-        **Do not report security vulnerabilities here.** Use our [security policy](https://github.com/erp-mafia/accounted/security/policy) instead.
+        **Do not report security vulnerabilities here.** Use our [security policy](https://github.com/leadsterAI/bokforing-ai/security/policy) instead.
   - type: textarea
     id: what-happened
     attributes:
@@ -37,7 +37,7 @@ body:
     attributes:
       label: Deployment
       options:
-        - Hosted (app.accounted.se)
+        - Hosted (app.bokföring.ai)
         - Self-hosted (Docker)
         - Local development
     validations:

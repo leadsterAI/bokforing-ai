@@ -5,6 +5,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { ERROR_CODE_SEGMENT } from "./src/lib/api/v1/error-docs";
 import { LEGACY_HOST_REDIRECT_EXCLUSIONS } from "./src/lib/domains/legacy-redirect";
 import { LEGAL_PAGES_ON_SITE, SITE_ORIGIN, SITE_WHILE_DOMAIN_PENDING } from "./src/lib/legal/on-site";
+import { DOCS_RENAMED_ON_SITE } from "./src/lib/docs/site-pages";
 import {
   STATIC_POLICY_SOURCE,
   buildContentSecurityPolicy,
@@ -265,14 +266,37 @@ const nextConfig: NextConfig = {
       // src/app/docs/api/errors/[code]/route.ts forwards it to the code's
       // anchor in the error catalogue. /llms-full.txt is served by this app
       // (src/app/llms-full.txt).
+      // While bokföring.ai has no address yet (lib/legal/on-site.ts), the
+      // preview host's docs addresses go where the website runs today, and
+      // only temporarily, so the permanent forwards below take over once it
+      // answers. A page the website has under another name (Swedish guides,
+      // versionering) is forwarded to that name (lib/docs/site-pages.ts).
+      ...DOCS_RENAMED_ON_SITE.map(([source, page]) => ({
+        source,
+        has: [{ type: "host" as const, value: SITE_WHILE_DOMAIN_PENDING.host }],
+        destination: `${SITE_WHILE_DOMAIN_PENDING.origin}${page}`,
+        permanent: false,
+      })),
+      {
+        source: '/docs/api',
+        has: [{ type: "host" as const, value: SITE_WHILE_DOMAIN_PENDING.host }],
+        destination: `${SITE_WHILE_DOMAIN_PENDING.origin}/docs/api`,
+        permanent: false,
+      },
+      {
+        source: `/docs/api/:path((?!errors/${ERROR_CODE_SEGMENT}$).*)`,
+        has: [{ type: "host" as const, value: SITE_WHILE_DOMAIN_PENDING.host }],
+        destination: `${SITE_WHILE_DOMAIN_PENDING.origin}/docs/api/:path`,
+        permanent: false,
+      },
+      ...DOCS_RENAMED_ON_SITE.map(([source, page]) => ({
+        source,
+        destination: `${SITE_ORIGIN}${page}`,
+        permanent: true,
+      })),
       {
         source: '/docs/api',
         destination: 'https://xn--bokfring-q4a.ai/docs/api',
-        permanent: true,
-      },
-      {
-        source: '/docs/api/anslut-claude',
-        destination: 'https://xn--bokfring-q4a.ai/docs/api/connect-claude',
         permanent: true,
       },
       {

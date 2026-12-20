@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { CheckIcon } from '@/components/icons'
 import { HemPrimaryTaken } from '@/components/dashboard/need-count'
 import { Badge } from '@/components/ui/badge'
@@ -37,6 +37,7 @@ import type { InitialSetupPath, InitialSetupState } from '@/types'
 import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useSiteHref } from '@/lib/legal/use-site-href'
 
 interface NewUserChecklistProps {
   initialState: InitialSetupState
@@ -118,7 +119,8 @@ export default function NewUserChecklist({
   unfinishedMove = null,
 }: NewUserChecklistProps) {
   const t = useTranslations('initial_setup')
-  const locale = useLocale()
+  // The website's guide (bokföring.ai/docs/api/connect-claude), where the website runs today.
+  const claudeGuideHref = useSiteHref('/docs/api/connect-claude')
   const { appName } = useBranding()
   const router = useRouter()
   const showError = useErrorToast()
@@ -622,12 +624,12 @@ export default function NewUserChecklist({
                   auth=required, so adding the connector opens the sign-in,
                   and the connection then waits for a first question in a new
                   chat (the sign-in ends on Claude's settings page). The guide
-                  carries the full sequence; one language per URL, see
-                  ApiKeysPanel. */}
+                  carries the full sequence, on the website where it runs
+                  today (useSiteHref). */}
               <p className="mb-2 max-w-prose text-xs leading-5 text-muted-foreground">
                 {t('step_claude_expectation')}{' '}
                 <a
-                  href={locale === 'sv' ? '/docs/api/anslut-claude' : '/docs/api/connect-claude'}
+                  href={claudeGuideHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"

@@ -27,4 +27,4 @@
 - [ ] New or changed UI strings exist in both `src/messages/sv.json` and `src/messages/en.json`
 - [ ] Migrations (if any) are new files in `supabase/migrations/`; no edits to already-shipped migrations
 - [ ] Core builds with zero extensions enabled (no imports from `@/extensions/` in core code)
-- [ ] I have signed the Contributor License Agreement (`CLA.md`; the CLA Assistant bot links it on a first PR)
+- [ ] My commits are signed off (`git commit -s`, the Developer Certificate of Origin in `.github/DCO`)

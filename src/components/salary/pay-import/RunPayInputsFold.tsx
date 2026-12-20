@@ -8,6 +8,7 @@ import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { useEmployees } from '@/lib/reference-data/hooks'
+import { EMPLOYEE_REPORTS_SOURCE_KEY, payInputSourceName } from '@/lib/salary/pay-input-source-name'
 import { formatDate } from '@/lib/utils'
 import { PayInputsTable } from './PayInputsTable'
 import type { PayInputListRow } from './types'
@@ -60,12 +61,15 @@ export function RunPayInputsFold({
 
   if (rows.length === 0) return null
   const sources = [...new Set(rows.map((row) => row.source))]
+  // The sender's name in a sentence: an employee's report carries a key, not a name.
+  const inSentence = (source: string) =>
+    payInputSourceName(source, { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') }, true)
 
   async function remove(source: string) {
     await confirm(
       {
-        title: t('remove_title', { source }),
-        description: t('remove_body', { source, from: formatDate(from), to: formatDate(to) }),
+        title: source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports_title') : t('remove_title', { source }),
+        description: t('remove_body', { source: inSentence(source), from: formatDate(from), to: formatDate(to) }),
         confirmLabel: t('remove_confirm'),
       },
       async () => {
@@ -87,8 +91,9 @@ export function RunPayInputsFold({
       {removable && (
         <div className="flex flex-wrap gap-2 pt-3">
           {sources.map((source) => (
-            <Button key={source} variant="row" onClick={() => void remove(source)}>
-              {t('remove_source', { source })}
+            // A long sender name wraps rather than widening a phone's page.
+            <Button key={source} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(source)}>
+              {source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports') : t('remove_source', { source })}
             </Button>
           ))}
         </div>

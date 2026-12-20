@@ -32,10 +32,13 @@ const buttonVariants = cva(
         // row (a `group`) is hovered or the button has keyboard focus. A row
         // action that needs attention (Matcha Faktura 1043, Välj kategori)
         // stays outline so it stands out; touch shows the surface always.
+        // bokföring.ai: the button's own hover shows it too, so one that
+        // stands alone outside a row (Löneunderlag's Ta bort) answers the
+        // pointer.
         row:
-          "text-foreground/80 group-hover:bg-control group-hover:text-strong group-hover:shadow-raised focus-visible:bg-control focus-visible:shadow-raised pointer-coarse:bg-control pointer-coarse:shadow-raised aria-expanded:bg-control aria-expanded:shadow-raised",
+          "text-foreground/80 group-hover:bg-control group-hover:text-strong group-hover:shadow-raised hover:bg-control hover:text-strong hover:shadow-raised focus-visible:bg-control focus-visible:shadow-raised pointer-coarse:bg-control pointer-coarse:shadow-raised aria-expanded:bg-control aria-expanded:shadow-raised",
         "row-primary":
-          "text-foreground/80 group-hover:bg-primary/88 group-hover:text-primary-foreground focus-visible:bg-primary/88 focus-visible:text-primary-foreground pointer-coarse:bg-primary/88 pointer-coarse:text-primary-foreground",
+          "text-foreground/80 group-hover:bg-primary/88 group-hover:text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground focus-visible:bg-primary/88 focus-visible:text-primary-foreground pointer-coarse:bg-primary/88 pointer-coarse:text-primary-foreground",
         // The confirmation chip (DoneChip) as a button: green only while it
         // confirms, before the row folds away.
         success:

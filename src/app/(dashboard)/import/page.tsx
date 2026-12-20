@@ -2355,7 +2355,7 @@ export default function ImportPage() {
             <p className="pt-3 text-xs leading-5 text-muted-foreground">
               {t.rich(pointerKey, {
                 link: (chunks) => (
-                  <Link href="/settings/connections" className="text-foreground underline underline-offset-[3px]">
+                  <Link href="/settings/connections" className="text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60">
                     {chunks}
                   </Link>
                 ),

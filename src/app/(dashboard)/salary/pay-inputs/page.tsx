@@ -17,6 +17,7 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useEmployees } from '@/lib/reference-data/hooks'
 import { monthWindow } from '@/lib/salary/deviation-period'
+import { EMPLOYEE_REPORTS_SOURCE_KEY, payInputSourceName } from '@/lib/salary/pay-input-source-name'
 
 const ALL = '__all'
 
@@ -73,6 +74,8 @@ export default function PayInputsPage() {
   }, [employees])
 
   const sources = [...new Set((rows ?? []).map((row) => row.source))].sort()
+  // An employee's report carries the register's key, not a name: say whose rows they are.
+  const sourceNames = { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') }
   const shown = (rows ?? []).filter((row) => source === ALL || row.source === source)
   const step = (by: number) => {
     const index = month.year * 12 + (month.month - 1) + by
@@ -83,8 +86,11 @@ export default function PayInputsPage() {
   async function remove(target: string) {
     await confirm(
       {
-        title: t('remove_title', { source: target }),
-        description: t('remove_body_month', { source: target, month: label }),
+        title:
+          target === EMPLOYEE_REPORTS_SOURCE_KEY
+            ? t('remove_employee_reports_title')
+            : t('remove_title', { source: target }),
+        description: t('remove_body_month', { source: payInputSourceName(target, sourceNames, true), month: label }),
         confirmLabel: t('remove_confirm'),
       },
       async () => {
@@ -123,7 +129,7 @@ export default function PayInputsPage() {
             aria-label={t('col_source')}
             options={[
               { value: ALL, label: t('all_sources'), count: rows?.length },
-              ...sources.map((s) => ({ value: s, label: s, count: (rows ?? []).filter((row) => row.source === s).length })),
+              ...sources.map((s) => ({ value: s, label: payInputSourceName(s, sourceNames), count: (rows ?? []).filter((row) => row.source === s).length })),
             ]}
           />
         )}
@@ -155,8 +161,11 @@ export default function PayInputsPage() {
           {canWrite && (
             <div className="flex flex-wrap gap-2">
               {(source === ALL ? sources : [source]).map((s) => (
-                <Button key={s} variant="row" onClick={() => void remove(s)}>
-                  {t('remove_source_month', { source: s, month: label })}
+                // A long sender name wraps rather than widening a phone's page.
+                <Button key={s} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(s)}>
+                  {s === EMPLOYEE_REPORTS_SOURCE_KEY
+                    ? t('remove_employee_reports_month', { month: label })
+                    : t('remove_source_month', { source: s, month: label })}
                 </Button>
               ))}
             </div>

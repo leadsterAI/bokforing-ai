@@ -449,11 +449,12 @@ export function PaymentFilePanel({
           type="button"
           onClick={() => setFoldOpen((open) => !open)}
           aria-expanded={foldOpen}
-          className="inline-flex items-center gap-2 transition-colors duration-150 hover:text-foreground"
+          className="group/fold inline-flex items-center gap-2 transition-colors duration-150 hover:text-foreground"
         >
+          {/* The label is ink already: the chevron answers the pointer. */}
           <ChevronRightIcon
             className={cn(
-              'h-3.5 w-3.5 text-muted-foreground transition-transform duration-150',
+              'h-3.5 w-3.5 text-muted-foreground transition-[color,transform] duration-150 group-hover/fold:text-foreground',
               foldOpen && 'rotate-90',
             )}
           />

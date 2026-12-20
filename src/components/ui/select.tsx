@@ -64,14 +64,17 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       FIELD_CLASS,
       FIELD_LINE_CLASS,
-      "items-center justify-between gap-2 text-left data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
+      // bokföring.ai: under the pointer the field lifts as a soft button
+      // does (--sh-h) and its chevron darkens; a focused, refused or
+      // disabled field keeps its own look.
+      "items-center justify-between gap-2 text-left data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1 hover:[&:not(:disabled,:focus-visible,[aria-invalid=true])]:shadow-raised-hover hover:[&:not(:disabled)>[data-icon]]:text-foreground",
       className
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors duration-150" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ))

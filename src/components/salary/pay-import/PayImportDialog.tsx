@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { payInputSourceName } from '@/lib/salary/pay-input-source-name'
 import { DocumentArrowUpIcon, DocumentTextIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -294,10 +295,15 @@ export function PayImportDialog({ open, onOpenChange, run = null, onDone }: PayI
 
 type T = ReturnType<typeof useTranslations<'pay_import'>>
 
+/** The sender as a person reads it in a sentence: the stored key as a name ("planday" as Planday). */
+function senderName(source: string, t: T): string {
+  return payInputSourceName(source, { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') }, true)
+}
+
 function fileMeta(preview: PayImportPreviewData, plan: PayImportPreviewData['plan'], t: T): string {
   const kind =
     preview.file.format === 'paxml'
-      ? t('meta_paxml', { version: preview.file.version ?? '', program: preview.file.program ?? plan.source })
+      ? t('meta_paxml', { version: preview.file.version ?? '', program: preview.file.program ?? senderName(plan.source, t) })
       : t('meta_csv')
   const span = plan.window ? ` · ${t('meta_span', { from: formatDate(plan.window.from), to: formatDate(plan.window.to) })}` : ''
   return `${kind}${span} · ${t('meta_transactions', { count: preview.file.transactions })}`
@@ -678,7 +684,7 @@ function PerEmployee({
           </tr>
         </tfoot>
       </table>
-      <p className="pt-2 text-xs text-muted-foreground">{t('fact_replaces', { source: plan.source })}</p>
+      <p className="pt-2 text-xs text-muted-foreground">{t('fact_replaces', { source: preview.file.program ?? senderName(plan.source, t) })}</p>
     </section>
   )
 }

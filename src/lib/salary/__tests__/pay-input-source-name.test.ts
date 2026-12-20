@@ -18,4 +18,11 @@ describe('payInputSourceName', () => {
     expect(payInputSourceName('Flex HRM', names)).toBe('Flex HRM')
     expect(payInputSourceName('Flex HRM', names, true)).toBe('Flex HRM')
   })
+
+  it('reads a file\'s stored key as the program\'s or the format\'s name', () => {
+    expect(payInputSourceName('planday', names, true)).toBe('Planday')
+    expect(payInputSourceName('timezynk', names)).toBe('Timezynk')
+    expect(payInputSourceName('paxml', names)).toBe('PAXml')
+    expect(payInputSourceName('csv', names, true)).toBe('CSV')
+  })
 })

@@ -89,7 +89,7 @@ export default function PayInputsPage() {
         title:
           target === EMPLOYEE_REPORTS_SOURCE_KEY
             ? t('remove_employee_reports_title')
-            : t('remove_title', { source: target }),
+            : t('remove_title', { source: payInputSourceName(target, sourceNames, true) }),
         description: t('remove_body_month', { source: payInputSourceName(target, sourceNames, true), month: label }),
         confirmLabel: t('remove_confirm'),
       },
@@ -165,7 +165,7 @@ export default function PayInputsPage() {
                 <Button key={s} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(s)}>
                   {s === EMPLOYEE_REPORTS_SOURCE_KEY
                     ? t('remove_employee_reports_month', { month: label })
-                    : t('remove_source_month', { source: s, month: label })}
+                    : t('remove_source_month', { source: payInputSourceName(s, sourceNames, true), month: label })}
                 </Button>
               ))}
             </div>

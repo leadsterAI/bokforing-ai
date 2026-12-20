@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import type { PayCodeMap } from '@/lib/salary/pay-import/code-maps'
+import { payInputSourceName } from '@/lib/salary/pay-input-source-name'
 import type { SalaryPayType } from '@/types'
 
 const SKIP = '__skip'
@@ -38,6 +39,9 @@ async function loadMaps(): Promise<Loaded> {
  */
 export function PayCodeMapsPanel() {
   const t = useTranslations('pay_import')
+  // The sender is stored as a key ("planday"): read it as the program's name.
+  const senderName = (source: string) =>
+    payInputSourceName(source, { employees: t('source_employee_reports'), employeesInline: t('source_employee_reports_inline') })
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -76,7 +80,7 @@ export function PayCodeMapsPanel() {
         {maps.map((map) => (
           <li key={map.id} className="flex min-h-10 items-center gap-3 border-b-hairline py-2">
             <span className="min-w-0 flex-1 truncate">
-              {map.source} <span className="font-mono text-xs text-muted-foreground">{map.external_code}</span>
+              {senderName(map.source)} <span className="font-mono text-xs text-muted-foreground">{map.external_code}</span>
             </span>
             <Select
               value={map.pay_type_id ?? SKIP}
@@ -89,7 +93,7 @@ export function PayCodeMapsPanel() {
                 })
               }
             >
-              <SelectTrigger className="w-[var(--settings-control-w,18rem)]" aria-label={t('settings_choose', { source: map.source, code: map.external_code })}>
+              <SelectTrigger className="w-[var(--settings-control-w,18rem)]" aria-label={t('settings_choose', { source: senderName(map.source), code: map.external_code })}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -108,7 +112,7 @@ export function PayCodeMapsPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={t('settings_remove', { source: map.source, code: map.external_code })}
+                aria-label={t('settings_remove', { source: senderName(map.source), code: map.external_code })}
                 onClick={() => void send(`/api/salary/pay-code-maps/${map.id}`, { method: 'DELETE' })}
               >
                 <TrashIcon className="h-4 w-4" />

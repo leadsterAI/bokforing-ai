@@ -77,7 +77,7 @@ export function RunPayInputsFold({
   async function remove(source: string) {
     await confirm(
       {
-        title: source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports_title') : t('remove_title', { source }),
+        title: source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports_title') : t('remove_title', { source: inSentence(source) }),
         description: t('remove_body', { source: inSentence(source), from: formatDate(from), to: formatDate(to) }),
         confirmLabel: t('remove_confirm'),
       },
@@ -102,7 +102,7 @@ export function RunPayInputsFold({
           {sources.map((source) => (
             // A long sender name wraps rather than widening a phone's page.
             <Button key={source} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(source)}>
-              {source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports') : t('remove_source', { source })}
+              {source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports') : t('remove_source', { source: inSentence(source) })}
             </Button>
           ))}
         </div>

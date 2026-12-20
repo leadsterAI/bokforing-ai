@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverHeader } from '@/components/ui/slide-over'
 import { Textarea } from '@/components/ui/textarea'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { drawsAttention, reasonSentences, suggestedAssignmentKey } from '@/lib/clients/kyc-draft'
 import {
   KYC_IDENTITY_METHODS,
@@ -69,7 +70,8 @@ export function KycCell({ summary, progress = null, disabled, clientName, onOpen
       // aria-label names the client and the chip's tone is a class, and
       // replays record attributes as they are (lib/analytics/replay-masking.ts):
       // together they would tie a named client to the byrå's risk view.
-      className={`${CELL_BUTTON_CLASS} ph-no-capture`}
+      // On touch the row's height takes the tap (the cell's text is 20 px tall).
+      className={`${CELL_BUTTON_CLASS} ${TAP_AREA_CLASS} ph-no-capture`}
     >
       {progress === 'ready' ? (
         <Badge variant="outline" data-ph-mask="">

@@ -12,7 +12,8 @@ import { TOOLBAR_FIELD_CLASS } from '@/components/ui/field-classes'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { OpenOnParam } from '@/components/ui/open-on-param'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
@@ -593,14 +594,6 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
   )
 }
 
-/**
- * A short last word stays with the one before it ("Q4 2026", "Sextiosex AB"): where the list is
- * narrow and a name or a deadline wraps, it never stands alone on the last line.
- */
-function keepShortTail(text: string): string {
-  return text.replace(/ (\S{1,4})$/, '\u00a0$1')
-}
-
 interface AttestQueueCellProps {
   /** Null: the client has no attest step, shown as a dash. */
   value: AttestQueue | null
@@ -693,7 +686,8 @@ function ClientNumberCell({ value, canEdit, editLabel, onSave }: ClientNumberCel
         onClick={open}
         aria-label={editLabel}
         title={editLabel}
-        className="-mx-1 rounded-sm px-1 text-left transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        // On touch the "-" is 14 px wide: the row's height and 40 px of width take the tap.
+        className={cn('-mx-1 rounded-sm px-1 text-left transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-w-10', TAP_AREA_CLASS)}
       >
         {display}
       </button>

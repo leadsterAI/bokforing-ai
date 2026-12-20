@@ -6,6 +6,7 @@ import { EmptyByraClients } from '@/components/ui/empty-state'
 import { cn, formatDate } from '@/lib/utils'
 import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table-classes'
 import { fetchClientOverview } from '@/lib/clients/fetch-client-overview'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { getDashboardAuthContext } from '../request-context'
 
 export const dynamic = 'force-dynamic'
@@ -79,7 +80,9 @@ export default async function ByraHomePage() {
         {deadlineRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('deadlines_empty')}</p>
         ) : (
-          <div className="-mx-2 overflow-x-auto">
+          // Narrower than a long name and its deadline side by side (40rem), the name wraps and the
+          // date goes under the title, as in Klienter, instead of the table scrolling in its box.
+          <div className="@container -mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
@@ -92,10 +95,12 @@ export default async function ByraHomePage() {
                   <tr key={row.companyId} className="transition-colors duration-150 hover:bg-secondary/35">
                     {/* TD_CLASS comes from a client module: on the server it is a reference, so it is passed whole and never composed with cn(). */}
                     <td className={TD_CLASS}>
-                      <span className="whitespace-nowrap font-medium text-foreground">{row.name}</span>
+                      <span className="whitespace-nowrap font-medium text-foreground text-pretty @max-[40rem]:whitespace-normal">
+                        {keepShortTail(row.name)}
+                      </span>
                     </td>
                     <td className={TD_CLASS}>
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2 @max-[40rem]:flex-wrap @max-[40rem]:gap-y-0.5">
                         {row.nextDeadline!.urgency === 'overdue' && (
                           <Badge variant="destructive">{tClients('deadline_overdue')}</Badge>
                         )}
@@ -104,11 +109,11 @@ export default async function ByraHomePage() {
                         )}
                         <span
                           className={cn(
-                            'truncate',
+                            'whitespace-nowrap text-pretty @max-[40rem]:whitespace-normal',
                             row.nextDeadline!.urgency === 'upcoming' && 'text-muted-foreground',
                           )}
                         >
-                          {row.nextDeadline!.title}
+                          {keepShortTail(row.nextDeadline!.title)}
                         </span>
                         <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                           {formatDate(row.nextDeadline!.dueDate)}

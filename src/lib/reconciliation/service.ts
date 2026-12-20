@@ -193,7 +193,7 @@ async function bankStatus(
   syncedAtRead?: Promise<string | null>,
 ): Promise<ReconciliationStatus> {
   const currency = account.currency ?? 'SEK'
-  const [raw, syncedAt] = await Promise.all([
+  const [raw, syncedAt, lastRowDate] = await Promise.all([
     getBankReconciliationStatus(
       supabase,
       companyId,
@@ -205,6 +205,7 @@ async function bankStatus(
       Boolean(account.is_primary),
     ),
     syncedAtRead ?? latestBankSyncAt(supabase, companyId, account, connectionSyncedAt),
+    latestBankRowDate(supabase, companyId, account.id),
   ])
   const stale = isOutsideTruthStale(syncedAt, today)
   // The bank-reported (booked) balance, mirrored from the last PSD2 balance
@@ -263,8 +264,27 @@ async function bankStatus(
       // True when the account holds no bank row at all: the page says that
       // instead of a verdict, and the status is never avstämt (PH 195).
       no_bank_rows: noBankRows,
+      // bokföring.ai: the day of the account's latest bank row, any date. An
+      // account fed by files knows the bank only through that day, so the
+      // page's sign-off starts there rather than on today, which no file has
+      // a balance for yet. Null without rows or when the read failed.
+      last_row_date: lastRowDate,
     },
   }
+}
+
+/** The date of the cash account's latest bank row, or null (none, or a failed read: the page then keeps its own default). */
+async function latestBankRowDate(supabase: SupabaseClient, companyId: string, cashAccountId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('date')
+    .eq('company_id', companyId)
+    .eq('cash_account_id', cashAccountId)
+    .order('date', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error || !data) return null
+  return typeof (data as { date?: unknown }).date === 'string' ? (data as { date: string }).date.slice(0, 10) : null
 }
 
 function stateOf(status: ReconciliationStatus | null): ReconciliationAccount['status'] {

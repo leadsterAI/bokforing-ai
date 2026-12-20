@@ -776,7 +776,18 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
   // skattekonto snapshot. The button hides when that date is already signed.
   const todayIso = todayIsoStockholm()
   const signoffMaxDate = isSkv ? (asOfDate < todayIso ? asOfDate : todayIso) : todayIso
-  const signoffDefaultDate = window.to < signoffMaxDate ? window.to : signoffMaxDate
+  const windowSignoffDate = window.to < signoffMaxDate ? window.to : signoffMaxDate
+  // bokföring.ai: a bank account no bank connection feeds knows the bank
+  // only through its latest file's last row, so the sign-off starts on that
+  // day inside the window (the statement's balance is there to compare
+  // with), as the skattekonto's starts on its snapshot. A connected account
+  // keeps the window end.
+  const lastBankRowDate =
+    !isSkv && !isManual && account.source.type !== 'psd2'
+      ? ((status.bank as { last_row_date?: string | null } | null)?.last_row_date ?? null)
+      : null
+  const signoffDefaultDate =
+    lastBankRowDate && lastBankRowDate >= window.from && lastBankRowDate < windowSignoffDate ? lastBankRowDate : windowSignoffDate
   const signoffEnabled = !status.signoff || status.signoff.through_date < signoffDefaultDate
 
   return (

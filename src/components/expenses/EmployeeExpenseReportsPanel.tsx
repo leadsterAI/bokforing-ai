@@ -37,7 +37,7 @@ import {
 import { HelpPopover } from '@/components/ui/help-popover'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { QUIET_LINK_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import RegisterExpenseDialog from '@/components/extensions/general/RegisterExpenseDialog'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { Badge } from '@/components/ui/badge'
@@ -258,33 +258,62 @@ export function EmployeeExpenseReportsPanel({
       kicker={t('requests_title', { count: reports.length })}
       help={<HelpPopover>{t('requests_help')}</HelpPopover>}
     >
-      <div className="-mx-2 overflow-x-auto">
+      {/* A container: the columns fold by the list's own width (beside both menus a 985 px
+          window leaves it about 571 px): below 40rem the person, the date and the receipt read
+          under the description, below 30rem the amount too, so Godkänn stays in view. */}
+      <div className="-mx-2 overflow-x-auto @container">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th className={TH_CLASS}>{t('requests_th_employee')}</th>
-              <th className={TH_CLASS}>{t('requests_th_date')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[40rem]:table-cell')}>{t('requests_th_employee')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[48rem]:table-cell')}>{t('requests_th_date')}</th>
               <th className={cn(TH_CLASS, 'w-full')}>{t('requests_th_description')}</th>
-              <th className={TH_CLASS} aria-label={t('requests_open_receipt')} />
-              <th className={cn(TH_CLASS, 'text-right')}>{t('requests_th_amount')}</th>
+              <th className={cn(TH_CLASS, 'hidden @[40rem]:table-cell')} aria-label={t('requests_open_receipt')} />
+              <th className={cn(TH_CLASS, 'hidden text-right @[30rem]:table-cell')}>{t('requests_th_amount')}</th>
               {canWrite && <th className={TH_CLASS} aria-label={t('requests_th_actions')} />}
             </tr>
           </thead>
           <tbody className="stagger-enter">
             {reports.map((report) => (
               <tr key={report.id} className="group transition-colors duration-150 hover:bg-secondary/35">
-                <td className={cn(TD_CLASS, 'whitespace-nowrap')} data-ph-mask="">
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[40rem]:table-cell')} data-ph-mask="">
                   {report.employee_name}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures')}>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures @[48rem]:table-cell')}>
                   {report.expense_date ? formatDate(report.expense_date) : null}
                 </td>
-                <td className={cn(TD_CLASS, 'max-w-0 w-full')} data-ph-mask="">
-                  <div className="truncate">
+                {/* A floor beside the nowrap columns: a text that wraps whole would otherwise get a letter's width. */}
+                <td className={cn(TD_CLASS, 'min-w-32 max-w-0 w-full')} data-ph-mask="">
+                  {/* Wrapped whole, never cut with a CSS "…": it is what the money was for. */}
+                  <div lang="sv" className={WRAP_WHOLE_CLASS}>
                     {/* What the employee said it was for; else the seller on the receipt; else nothing is known yet. */}
                     {report.description ?? report.reading?.supplier?.name ?? (
                       <span className="text-muted-foreground">{t('requests_no_description')}</span>
                     )}
+                  </div>
+                  {/* Without room for their columns: who, when and the receipt under the description. */}
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground @[40rem]:hidden">
+                    <span>{report.employee_name}</span>
+                    {report.expense_date && <span className="date-figures @[48rem]:hidden">{formatDate(report.expense_date)}</span>}
+                    {report.document_id && (
+                      <a
+                        href={`/api/documents/${report.document_id}/inline?original=1`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={QUIET_LINK_CLASS}
+                      >
+                        {t('requests_open_receipt')}
+                      </a>
+                    )}
+                  </div>
+                  {/* On a phone-narrow list the amount reads here too. */}
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground @[30rem]:hidden">
+                    {report.stated_amount_sek !== null && (
+                      <Badge variant="warning">{t('requests_amount_stated', { amount: formatRowAmount(report.stated_amount_sek) })}</Badge>
+                    )}
+                    <span className="tabular-nums">
+                      {report.amount_sek !== null ? formatRowAmount(report.amount_sek) : t('requests_amount_unread')}
+                    </span>
                   </div>
                   {/* The whole booking one press registers: shown before the press, never booked unseen. */}
                   {report.proposal && !report.own && (
@@ -303,7 +332,7 @@ export function EmployeeExpenseReportsPanel({
                     </div>
                   )}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[40rem]:table-cell')}>
                   {report.document_id && (
                     <a
                       href={`/api/documents/${report.document_id}/inline?original=1`}
@@ -315,7 +344,7 @@ export function EmployeeExpenseReportsPanel({
                     </a>
                   )}
                 </td>
-                <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
+                <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[30rem]:table-cell')}>
                   {/* The employee's own figure beside the one that was read: an exception the approver checks against the receipt. */}
                   {report.stated_amount_sek !== null && (
                     <Badge variant="warning" className="mr-2">

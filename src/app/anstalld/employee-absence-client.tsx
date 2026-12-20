@@ -17,6 +17,7 @@ import { signOutAndNavigate } from '@/lib/auth/session-client'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { INBOX_UPLOAD_ACCEPT } from '@/lib/documents/upload-types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { roundOre } from '@/lib/money'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { absenceCovering, absenceJustEnded, reportAbsence, sickSince, withdrawAbsence, type AbsenceReport } from './absence'
@@ -115,6 +116,8 @@ const SENT_SHOWN = 8
  */
 export function EmployeeAbsenceClient() {
   const t = useTranslations('employee_page')
+  // Without the document reading here (lib/launch) a sent receipt is never "Läser kvittot…".
+  const readingClosed = useLaunchAvailability()?.documentReading === false
   const tAbsence = useTranslations('employee_absence')
   const tExpenses = useTranslations('employee_expenses')
   const typeLabel = useAbsenceTypeLabel()
@@ -420,7 +423,7 @@ export function EmployeeAbsenceClient() {
           ? t('status_withdrawn')
           : t('status_waiting', { company })
   const receiptStatus = (report: ExpenseReport) => {
-    if (readingNow(report)) return t('status_reading')
+    if (readingNow(report) && !readingClosed) return t('status_reading')
     if (report.status === 'pending' && report.question === 'retake') return t('status_retake')
     if (report.status === 'pending' && report.question) return t('status_question')
     if (report.status === 'approved') {

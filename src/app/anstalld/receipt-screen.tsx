@@ -11,8 +11,12 @@ import { parseDecimalInput } from '@/lib/money'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { BottomBar, PHONE_BUTTON, PHONE_FIELD, PHONE_LEAD, PHONE_TEXT, PhoneNotice, QuietRow } from './phone'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { dayInWords } from './days'
 import { answerReceipt, claimMoneyWords, paidByCompanyCard, readingNow, shownAmount, withdrawReceipt, type ExpenseReport } from './receipts'
+
+/** "Skickat till {company}" wraps beside the photo: a company's whole name ran past a phone's edge on one line. */
+const SENT_CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal py-1'
 
 /**
  * One receipt, from the moment its picture is taken: on its way, sent and
@@ -98,7 +102,9 @@ export function ReceiptScreen({
     }
   }, [file])
 
-  const reading = report !== null && readingNow(report)
+  // Without the document reading here (lib/launch) nothing reads the receipt: it is never said to be read.
+  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const reading = report !== null && readingNow(report) && !readingClosed
   /** The receipt was shown as being read on this screen: its "sent" has been said. */
   const sawReading = useRef(false)
   if (reading) sawReading.current = true
@@ -197,7 +203,7 @@ export function ReceiptScreen({
           {report && reading && (
             <div key="reading" className="animate-rise">
               {/* The moment it is sent: the check draws itself once. */}
-              <DoneChip>{t('receipt_sent_title', { company })}</DoneChip>
+              <DoneChip className={SENT_CHIP_CLASS}>{t('receipt_sent_title', { company })}</DoneChip>
               <div className={cn('mt-2', PHONE_LEAD)}>{t('receipt_reading')}</div>
             </div>
           )}
@@ -210,7 +216,7 @@ export function ReceiptScreen({
           {report && !reading && question !== 'retake' && (
             <div key="read" className="animate-rise">
               {/* Sent in this sitting and never shown as being read (no reading is made): the confirmation comes here. */}
-              {file && !sawReading.current && waits && <DoneChip className="mb-2">{t('receipt_sent_title', { company })}</DoneChip>}
+              {file && !sawReading.current && waits && <DoneChip className={cn('mb-2', SENT_CHIP_CLASS)}>{t('receipt_sent_title', { company })}</DoneChip>}
               {shown !== null && <div className="font-display text-2xl text-strong">{formatCurrency(shown)}</div>}
               <div className={cn('truncate', PHONE_TEXT)} data-ph-mask="">
                 {[report.merchant ?? report.description ?? t('row_receipt'), date ? formatDate(date) : null].filter(Boolean).join(' · ')}

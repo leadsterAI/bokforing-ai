@@ -41,6 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils'
 import { calendarOpeningMonth, countAbsenceDatesInWindow } from '@/lib/salary/payslip-calendar'
 import { defaultDayHours } from '@/lib/salary/work-schedule'
+import { isWorkday } from '@/lib/salary/workday'
 import type { SalaryType } from '@/types'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import type { AbsenceType } from '@/lib/salary/absence-types'
@@ -308,13 +309,11 @@ export function SalaryCalendar({
 
   const handleFillWeekdays = () => {
     if (readOnly || !canEnterWorked || windowEmpty) return
+    // Vardagar as payroll counts them (lib/salary/workday.ts): Monday to
+    // Friday, never a public holiday such as juldagen or trettondedag jul.
     const weekdays = eachDayOfInterval({ start: periodStartDate, end: periodEndDate })
-      .filter(d => {
-        const dow = d.getDay()
-        if (dow === 0 || dow === 6) return false
-        return !workedMap.has(format(d, 'yyyy-MM-dd'))
-      })
       .map(d => format(d, 'yyyy-MM-dd'))
+      .filter(key => isWorkday(key) && !workedMap.has(key))
     setSelected(new Set(weekdays))
   }
 

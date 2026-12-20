@@ -351,7 +351,8 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                       void enter(row.companyId)
                     }}
                     disabled={pendingId !== null}
-                    className="flex items-center gap-2 text-left"
+                    // One line of name is 20 px: on touch it takes the row's 40 px (TAP_AREA_CLASS).
+                    className={cn('flex items-center gap-2 text-left', TAP_AREA_CLASS)}
                   >
                     {/* A long name gives way on a narrow window, so what waits at the client stays in view beside it:
                         it wraps in whole words, never cut with a "…" (our rule). */}

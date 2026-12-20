@@ -25,6 +25,7 @@ import { BrandHomeLink } from '@/components/branding/BrandHomeLink'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import { resolveIcon } from '@/lib/extensions/icon-resolver'
 import { SupportLink } from '@/components/ui/support-link'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import CompanySwitcher, { CompanyTile } from '@/components/dashboard/CompanySwitcher'
 import UserMenu from '@/components/dashboard/UserMenu'
 import SubscriptionTouchpoint from '@/components/billing/SubscriptionTouchpoint'
@@ -942,7 +943,8 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
             {/* Support + Logout */}
             <div className="px-2 py-2 mt-1 border-t-hairline space-y-1">
               <div className="px-3 py-2">
-                <SupportLink variant="muted" />
+                {/* A 16 px line of text: on touch its hit area is 40 px tall, as every control's. */}
+                <SupportLink variant="muted" className={TAP_AREA_CLASS} />
               </div>
               <Button
                 variant="ghost"

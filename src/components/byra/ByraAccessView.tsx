@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyByraClients, EmptyState } from '@/components/ui/empty-state'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, TAP_AREA_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
 import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverHeader } from '@/components/ui/slide-over'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { CpuChipIcon, KeyIcon, ShieldCheckIcon } from '@/components/icons'
@@ -205,7 +205,8 @@ function AccessLine({ name, role, may, mayMuted, reach, onOpen }: { name: ReactN
             event.stopPropagation()
             onOpen()
           }}
-          className="flex w-full min-w-0 items-center gap-1.5 rounded-md text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+          // One line of name is 20 px: on touch it takes the row's 40 px (TAP_AREA_CLASS).
+          className={cn('flex w-full min-w-0 items-center gap-1.5 rounded-md text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', TAP_AREA_CLASS)}
         >
           {name}
         </button>

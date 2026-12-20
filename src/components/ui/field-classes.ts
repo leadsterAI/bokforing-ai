@@ -19,9 +19,9 @@ export const FIELD_LINE_CLASS = 'flex h-8 px-2.5 pointer-coarse:h-10'
  */
 export const TOOLBAR_FIELD_CLASS = 'h-8 w-auto'
 
-/** A row in a menu, listbox or combobox: 30px, 6px radius, the hover wash. */
+/** A row in a menu, listbox or combobox: 30px (40px to a finger, the tap size every control has on touch), 6px radius, the hover wash. */
 export const MENU_ITEM_CLASS =
-  'relative flex min-h-7.5 w-full cursor-default select-none items-center gap-2 rounded-md px-2.5 text-[13px] text-foreground outline-none transition-colors duration-150 focus:bg-secondary/60 data-[highlighted]:bg-secondary/60 data-[disabled]:pointer-events-none data-[disabled]:opacity-40'
+  'relative flex min-h-7.5 w-full cursor-default select-none items-center gap-2 rounded-md px-2.5 text-[13px] text-foreground outline-none transition-colors duration-150 focus:bg-secondary/60 data-[highlighted]:bg-secondary/60 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 pointer-coarse:min-h-10'
 
 /** A group label inside a menu: 12px/500 in sentence case, never small caps. */
 export const MENU_LABEL_CLASS = 'px-2.5 pb-1 pt-2 text-[12px] font-medium leading-4 text-muted-foreground'

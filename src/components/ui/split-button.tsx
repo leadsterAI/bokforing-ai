@@ -178,7 +178,8 @@ export function SplitButton({
                     runOption(option)
                   }}
                   className={cn(
-                    'flex min-h-7.5 w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left transition-colors duration-150',
+                    // 40px to a finger, as every menu row (MENU_ITEM_CLASS).
+                    'flex min-h-7.5 w-full items-start gap-2 rounded-md px-2.5 py-1.5 text-left transition-colors duration-150 pointer-coarse:min-h-10',
                     option.disabled
                       ? 'cursor-not-allowed text-muted-foreground/60'
                       : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',

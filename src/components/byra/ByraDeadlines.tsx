@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
-import { LIST_BLEED_CLASS, ShowMoreFooter, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, ShowMoreFooter, TAP_AREA_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
 import type { ClientDeadline } from '@/lib/clients/aggregate'
 import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { cn, formatDate } from '@/lib/utils'
@@ -49,7 +49,8 @@ export function ByraDeadlines({ rows }: { rows: Array<{ companyId: string; name:
                       event.stopPropagation()
                       void enter(companyId, '/deadlines')
                     }}
-                    className="block w-full rounded-md text-left font-medium text-foreground text-pretty focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+                    // One line of name is 20 px: on touch it takes the row's 40 px (TAP_AREA_CLASS).
+                    className={cn('block w-full rounded-md text-left font-medium text-foreground text-pretty focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', TAP_AREA_CLASS)}
                   >
                     {keepShortTail(name)}
                   </button>

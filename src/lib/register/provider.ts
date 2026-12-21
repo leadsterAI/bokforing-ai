@@ -1,18 +1,28 @@
 import 'server-only'
 import { createLeadsterProvider } from './leadster'
+import { createScbRegisterProvider } from './scb'
+import { isScbConfigured, scbConfigFromEnv } from '@/lib/parties/scb/config'
 import type { RegisterProvider } from './types'
 
 /**
  * The register the way in reads, or null when none is set up here: then the
  * one-screen way in asks for what a register would have filled.
  *
- * Leadster when LEADSTER_API_KEY is set. SCB's API-key API (lib/parties/scb)
- * or Bolagsverket can be added here beside it later.
+ * Leadster when LEADSTER_API_KEY is set (every field the way in asks, an
+ * enskild firma too); else SCB's Företagsregister when its certificate is
+ * (SCB_API_CERT_PFX_BASE64, lib/parties/scb: no räkenskapsår, no enskild
+ * firma). Bolagsverket can be added here beside them later.
  */
-export function registerProvider(env: Record<string, string | undefined> = process.env): RegisterProvider | null {
+export function registerProvider(env: NodeJS.ProcessEnv = process.env): RegisterProvider | null {
   const key = env.LEADSTER_API_KEY?.trim()
   if (key) return createLeadsterProvider({ apiKey: key })
+  if (isScbConfigured(env)) return createScbRegisterProvider({ config: scbConfigFromEnv(env) })
   return null
+}
+
+/** Whether a register is set up here: the page tells the way in so it searches names and looks numbers up. */
+export function registerConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !!env.LEADSTER_API_KEY?.trim() || isScbConfigured(env)
 }
 
 /**

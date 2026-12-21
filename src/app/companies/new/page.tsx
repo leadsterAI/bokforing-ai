@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { registerConfigured } from '@/lib/register/provider'
 import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
 
@@ -35,7 +36,7 @@ export default async function NewCompanyPage() {
       <SessionTimeoutController />
       <QuickStart
         teamId={teamId}
-        registerReady={!!process.env.LEADSTER_API_KEY?.trim()}
+        registerReady={registerConfigured()}
         backHref="/"
         mode="add"
         resume={(await cookies()).get(VIEW_COOKIE)?.value === 'review'}

@@ -303,6 +303,8 @@ export default function QuickStart({
       lookupAbort.current?.abort()
       const controller = new AbortController()
       lookupAbort.current = controller
+      // Back on the question with this number in the field, it is not looked up again by itself.
+      autoLooked.current = key
       touched.current = new Set()
       const form = formFromNumber(key)
       setSettings({ org_number: key, ...(form ? { entity_type: form } : {}), ...(name ? { company_name: name } : {}) })
@@ -518,10 +520,7 @@ export default function QuickStart({
     if (!looksLikeNumber(value) || mayGrowLonger(value)) return
     const key = normalizeOrgNumber(value)
     if (!key || key === autoLooked.current) return
-    const timer = window.setTimeout(() => {
-      autoLooked.current = key
-      startLookup(key)
-    }, 250)
+    const timer = window.setTimeout(() => startLookup(key), 250)
     return () => window.clearTimeout(timer)
   }, [text, phase, startLookup])
 

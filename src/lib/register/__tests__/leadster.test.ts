@@ -85,6 +85,10 @@ describe('parseLeadsterHit', () => {
     expect(parseLeadsterHit(AB)).toEqual({ orgNumber: '5591000624', name: 'Exempelbolaget Sextiotre AB', city: 'STOCKHOLM', entityType: 'aktiebolag', legalFormName: 'Aktiebolag' })
     expect(parseLeadsterHit({ orgNumber: '556527-7752', name: 'Y AB', municipality: 'Täby' })?.city).toBe('Täby')
   })
+
+  it('reads a row that carries its company beside its people', () => {
+    expect(parseLeadsterHit({ company: AB, people: [{ name: 'X' }] })?.name).toBe('Exempelbolaget Sextiotre AB')
+  })
 })
 
 describe('createLeadsterProvider', () => {

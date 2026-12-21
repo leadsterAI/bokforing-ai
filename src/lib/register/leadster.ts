@@ -1,6 +1,6 @@
 import type { EntityType } from '@/types'
 import { mapSetupEntityType } from '@/lib/company-lookup/entity-type-map'
-import { isEntityTypeCreatable } from '@/lib/company/entity-type'
+import { formFromScbCode } from './forms'
 import { normalizeOrgNumber, orgNumberKey } from '@/lib/invariants/org-number'
 import {
   REGISTER_SEARCH_MAX,
@@ -51,18 +51,6 @@ function isoDate(value: unknown): string | null {
   return s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null
 }
 
-/** SCB's legal form codes that name a form this app sets up. */
-const FORM_BY_SCB_CODE: Record<string, EntityType> = {
-  '10': 'enskild_firma',
-  '41': 'aktiebolag',
-  '42': 'aktiebolag',
-  '43': 'aktiebolag',
-  '49': 'aktiebolag',
-  '51': 'ekonomisk_forening',
-  '53': 'bostadsrattsforening',
-  '61': 'ideell_forening',
-}
-
 /** The form, from the register's common name, its name, then its code; null when this app does not set it up. */
 export function leadsterEntityType(legalForm: unknown): EntityType | null {
   const form = obj(legalForm)
@@ -71,9 +59,7 @@ export function leadsterEntityType(legalForm: unknown): EntityType | null {
     const mapped = mapSetupEntityType(label)
     if (mapped) return mapped
   }
-  const code = str(form.code)
-  const byCode = code ? (FORM_BY_SCB_CODE[code] ?? null) : null
-  return byCode && isEntityTypeCreatable(byCode) ? byCode : null
+  return formFromScbCode(str(form.code))
 }
 
 function legalFormName(legalForm: unknown): string | null {
@@ -127,7 +113,9 @@ export function parseLeadsterCompany(raw: unknown): RegisterCompany | null {
  * address's city, else the register's municipality.
  */
 export function parseLeadsterHit(raw: unknown): RegisterHit | null {
-  const row = obj(raw)
+  // A company row, or a row that carries its company beside its people.
+  const outer = obj(raw)
+  const row = outer && obj(outer.company) ? obj(outer.company) : outer
   if (!row) return null
   const orgNumber = orgNumberKey(str(row.orgNumber) ?? str(row.orgNr))
   const name = str(row.name) ?? str(row.companyName)

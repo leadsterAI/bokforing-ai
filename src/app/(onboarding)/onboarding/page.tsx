@@ -2,6 +2,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { registerConfigured } from '@/lib/register/provider'
 import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import {
   acceptPendingInviteByToken,
@@ -199,7 +200,7 @@ export default async function OnboardingPage({
   return (
     <QuickStart
       teamId={teamId}
-      registerReady={!!process.env.LEADSTER_API_KEY?.trim()}
+      registerReady={registerConfigured()}
       initialOrgNumber={initialOrgNumber}
       initialEntityType={initialEntityType}
       initialLegalName={initialLegalName}

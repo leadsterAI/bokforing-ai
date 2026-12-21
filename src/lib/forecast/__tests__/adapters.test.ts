@@ -162,9 +162,10 @@ describe('opening balance', () => {
     ])
     expect(r.caveats).toEqual([])
     expect(r.opening!.booked_since).toBeUndefined()
-    // The statement account's opening holds the books to today: no reported time for the payment queue.
-    expect(r.balanceTimes.has('ca-1')).toBe(false)
+    // The statement's time is the end of its day; the account is one the books roll forward.
+    expect(r.balanceTimes.get('ca-1')).toBe('2026-10-20T21:59:59Z')
     expect(r.balanceTimes.get('ca-2')).toBe('2026-10-26T06:00:00Z')
+    expect([...r.rolledForward]).toEqual(['ca-1'])
   })
 
   it('rolls a statement forward by what the books moved on the account after its last day, and says so', () => {
@@ -268,6 +269,19 @@ describe('payment queue and supplier invoices', () => {
     expect(fresh.coverage.supplierInvoices.get('si-1')).toBe(1000)
     const stale = paymentOrderFlows([executed], WINDOW, new Map([['ca-1', '2026-10-27T05:00:00Z']]))
     expect(stale.flows).toEqual([expect.objectContaining({ date: TODAY, amount: 1000 })])
+  })
+
+  it('on a statement rolled forward by the books, counts a payment after the statement once: a pay run\'s is booked already', () => {
+    const times = new Map([['ca-1', '2026-10-20T21:59:59Z']])
+    const rolled = new Set(['ca-1'])
+    const before = order({ status: 'executed', executed_at: '2026-10-19T10:00:00Z' })
+    const supplierAfter = order({ status: 'executed', executed_at: '2026-10-22T10:00:00Z' })
+    const salaryAfter = order({ purpose: 'salary', supplier_invoice_id: null, salary_run_id: 'run-1', status: 'executed', executed_at: '2026-10-25T10:00:00Z' })
+    expect(paymentOrderFlows([before], WINDOW, times, Date.now(), rolled).flows).toEqual([])
+    expect(paymentOrderFlows([supplierAfter], WINDOW, times, Date.now(), rolled).flows).toEqual([expect.objectContaining({ date: TODAY, amount: 1000 })])
+    expect(paymentOrderFlows([salaryAfter], WINDOW, times, Date.now(), rolled).flows).toEqual([])
+    // The same pay run against a bank's own balance is still on its way out.
+    expect(paymentOrderFlows([salaryAfter], WINDOW, times).flows).toEqual([expect.objectContaining({ date: TODAY })])
   })
 
   it('leaves out an executed manual payment once its debit is linked, since the link books it', () => {

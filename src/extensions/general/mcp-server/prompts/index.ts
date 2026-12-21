@@ -23,9 +23,10 @@ export const prompts: McpPrompt[] = [
       '(syns det inte i verktygskatalogen: anropa det via gnubok_call_tool) och ' +
       'rapportera bankens rapporterade saldo (balance, available_balance) per konto med tidsstämpeln ' +
       'balance_updated_at. Saknas rapporterat saldo (manuellt konto eller aldrig synkat): anropa ' +
-      'gnubok_get_cash_forecast och rapportera opening, samma siffra som Hem visar: ett inläst ' +
-      'kontoutdrags saldo med dess datum (as_of) plus det som bokförts efter det (booked_since), ' +
-      'eller det bokförda saldot när source är booked, och säg vilket det är. Visa även de senaste 5 transaktionerna ' +
+      'gnubok_get_cash_forecast (via gnubok_call_tool om det inte syns) och rapportera opening.amount, ' +
+      'samma siffra som Hem visar: ett inläst kontoutdrags saldo per as_of, där det som bokförts efter ' +
+      'kontoutdraget (booked_since) redan ingår, eller det bokförda saldot när source är booked. Säg ' +
+      'vilket det är, och säg att siffran kan sakna något när complete är false. Visa även de senaste 5 transaktionerna ' +
       'via gnubok_list_uncategorized_transactions (limit=5, sortera nyast först: men inkludera även ' +
       'kategoriserade om verktyget tillåter). Svara kort på svenska.',
   },

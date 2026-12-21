@@ -34,6 +34,7 @@ import {
 import { parseAmountInput } from '@/lib/money'
 import type { ForecastRowView } from '@/lib/forecast/rows'
 import type { CashFlow, CashForecast } from '@/lib/forecast/types'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { cn, formatAmount, formatCurrency, formatDate, formatWholeKr } from '@/lib/utils'
 import { CHART_TOOLTIP_PROPS } from '@/components/reports/chart-tooltip'
 
@@ -256,15 +257,18 @@ export function LikviditetsprognosReport({
   const opening = forecast.opening
   const state = openingState(opening)
   const openingDate = opening.as_of ? formatDate(opening.as_of.slice(0, 10)) : null
+  // A statement rolled forward by the books says so: it is not the bank's figure alone.
+  const rolled = (opening.booked_since ?? 0) !== 0
   const openingNote =
     state === 'bank'
-      ? t('opening_bank', { date: openingDate ?? '' })
+      ? t(rolled ? 'opening_statement' : 'opening_bank', { date: openingDate ?? '' })
       : state === 'bank_stale'
-        ? t('opening_bank_stale', { date: openingDate ?? '', days: opening.age_days ?? 0 })
+        ? t(rolled ? 'opening_statement_stale' : 'opening_bank_stale', { date: openingDate ?? '', days: opening.age_days ?? 0 })
         : state === 'booked'
           ? t('opening_booked')
           : t('opening_unknown')
-  const unavailable = forecast.caveats.find((c) => c.code === 'SOURCE_UNAVAILABLE')
+  // A source or a bank statement that could not be read leaves the figures short: said at the top, not only in the notes.
+  const unavailable = forecast.caveats.find((c) => c.code === 'SOURCE_UNAVAILABLE' || c.code === 'BANK_STATEMENT_UNAVAILABLE')
   const caveats = forecast.caveats.filter((c) => c !== unavailable || breach !== null)
 
   return (
@@ -279,7 +283,9 @@ export function LikviditetsprognosReport({
             <div className={cn('font-display text-xl tabular-nums', opening.amount < 0 && 'text-destructive')}>
               {formatCurrency(opening.amount)}
             </div>
-            <div className="text-xs text-muted-foreground">{openingNote}</div>
+            <div className="text-xs text-muted-foreground">
+              <KeepDates text={openingNote} />
+            </div>
           </CardContent>
         </Card>
         <Card>

@@ -81,6 +81,8 @@ export function paymentOrderFlows(
   /** cash_account_id -> when the bank reported the balance in the opening. */
   balanceTimes: ReadonlyMap<string, string>,
   nowMs: number = Date.now(),
+  /** The accounts whose opening is a statement rolled forward by the books (adapters/opening.ts). */
+  rolledForward: ReadonlySet<string> = new Set(),
 ): PaymentOrdersResult {
   const flows: CashFlow[] = []
   const coverage: PaymentOrderCoverage = { supplierInvoices: new Map(), salaryRuns: new Map() }
@@ -113,7 +115,11 @@ export function paymentOrderFlows(
     if (executed) {
       const reported = order.cash_account_id ? balanceTimes.get(order.cash_account_id) : undefined
       if (reported) {
-        date = order.executed_at && Date.parse(reported) >= Date.parse(order.executed_at) ? null : window.today
+        const inOpening = !!order.executed_at && Date.parse(reported) >= Date.parse(order.executed_at)
+        // A statement rolled forward holds what the books moved after it,
+        // and a salary payment's bank leg is in the run's voucher.
+        const booked = order.purpose === 'salary' && !!order.cash_account_id && rolledForward.has(order.cash_account_id)
+        date = inOpening || booked ? null : window.today
       } else {
         // No bank balance for the account: the opening is the booked one. A
         // salary payment's bank leg is in the run's voucher; a supplier or

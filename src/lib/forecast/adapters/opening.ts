@@ -13,8 +13,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { isBankCashAccount } from '@/lib/cash-accounts/invoice-payee-rules'
-import { fetchEntryLines } from '@/lib/bookkeeping/entry-lines'
-import { LEDGER_BALANCE_STATUSES, sumAccountBalance } from '@/lib/bookkeeping/ledger-balance'
+import { fetchEntriesWithAccountLines } from '@/lib/bookkeeping/entry-lines'
+import { LEDGER_BALANCE_STATUSES } from '@/lib/bookkeeping/ledger-balance'
 import { addDaysIso, daysBetweenIso, endOfDayIsoStockholm, todayIsoStockholm } from '@/lib/dates/iso'
 import { createLogger } from '@/lib/logger'
 import { getMeasure } from '@/lib/measures'
@@ -23,6 +23,9 @@ import { latestRowBalance } from '@/lib/reconciliation/bank-balance-check'
 import type { ForecastCaveat, ForecastOpening } from '../types'
 
 const log = createLogger('cash-forecast')
+
+/** A statement older than this is no start: the books since would be a year's reading on every Hem. */
+const STATEMENT_MAX_AGE_DAYS = 366
 
 export interface OpeningCashAccountRow {
   id: string
@@ -60,13 +63,10 @@ function bankAccounts(rows: readonly OpeningCashAccountRow[]) {
 export interface OpeningFromBank {
   opening: ForecastOpening | null
   caveats: ForecastCaveat[]
-  /**
-   * cash_account_id -> when the bank reported its balance: an executed
-   * payment after it is not in the opening yet. A statement account has
-   * none: its opening holds the books up to today, so an executed payment
-   * counts as the booked opening counts it.
-   */
+  /** cash_account_id -> when the bank reported its balance (a statement's: the end of its last day): an executed payment after it is not in the opening yet. */
   balanceTimes: Map<string, string>
+  /** The accounts whose opening is a statement rolled forward by the books: a payment booked after the statement is in it already. */
+  rolledForward: Set<string>
 }
 
 /**
@@ -91,7 +91,8 @@ export function openingFromBankBalances(
   const unreported = sek.filter((r) => !reported.includes(r))
   const caveats: ForecastCaveat[] = []
   const balanceTimes = new Map<string, string>()
-  for (const r of reported) if (r.balance_updated_at && !used.has(r.id)) balanceTimes.set(r.id, r.balance_updated_at)
+  for (const r of reported) if (r.balance_updated_at) balanceTimes.set(r.id, r.balance_updated_at)
+  const rolledForward = new Set(used.keys())
   const rolled = sek.filter((r) => (used.get(r.id)?.booked_since ?? 0) !== 0)
   if (rolled.length > 0) {
     const accounts = rolled.map((r) => r.ledger_account).join(', ')
@@ -109,7 +110,7 @@ export function openingFromBankBalances(
       message_en: `${foreign.length} bank account(s) in a currency other than SEK are not in the forecast.`,
     })
   }
-  if (reported.length === 0) return { opening: null, caveats, balanceTimes }
+  if (reported.length === 0) return { opening: null, caveats, balanceTimes, rolledForward }
 
   if (unreported.length > 0) {
     caveats.push({
@@ -138,6 +139,7 @@ export function openingFromBankBalances(
     },
     caveats,
     balanceTimes,
+    rolledForward,
   }
 }
 
@@ -145,16 +147,31 @@ export interface LoadedOpening {
   opening: ForecastOpening
   caveats: ForecastCaveat[]
   balanceTimes: Map<string, string>
+  rolledForward: Set<string>
   /** A bank statement could not be read: the opening may lack an account's real balance, so a figure built on it is not whole. */
   incomplete: boolean
 }
 
+/** Read size for an `in` filter over ids: well inside a request line's length. */
+const ID_CHUNK = 100
+
+function chunks<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
+  return out
+}
+
 /**
- * What the books moved on one account after `day` through `today`: debit
- * less credit of posted and reversed verifikat (as a balance counts them),
- * leaving out the opening balance verifikat of a new year, which carry the
- * old year's closing and so what the statement already holds. Null when a
- * read fails.
+ * What the books moved on one account after `day` through `today`, as the
+ * statement cannot hold it yet: debit less credit of the posted and reversed
+ * verifikat dated in that window (as a balance counts them). Left out, as
+ * the statement holds them already or they are no money moving:
+ *   - opening balance verifikat (a new year's carries the old year's close);
+ *   - a verifikat booked from a bank row dated on or before `day` (a row of
+ *     the statement, booked late);
+ *   - a storno or correction of a verifikat left out, or of one dated on or
+ *     before `day` (a mistake from the statement's time put right later).
+ * Null when the rows cannot be read the one-call way; throws on a failed read.
  */
 async function bookedAfter(
   supabase: SupabaseClient,
@@ -165,23 +182,51 @@ async function bookedAfter(
 ): Promise<number | null> {
   if (day >= today) return 0
   const from = addDaysIso(day, 1)
-  const total = await sumAccountBalance(supabase, companyId, ledgerAccount, { fromDate: from, cutoffDate: today })
-  if (total === null) return null
-  const openings = await fetchEntryLines<{ debit_amount: number | string | null; credit_amount: number | string | null }>({
-    supabase,
-    lineColumns: 'debit_amount, credit_amount',
-    filterEntries: (q) =>
-      q
-        .eq('company_id', companyId)
-        .eq('source_type', 'opening_balance')
-        .in('status', [...LEDGER_BALANCE_STATUSES])
-        .gte('entry_date', from)
-        .lte('entry_date', today),
-    filterLines: (q) => q.eq('account_number', ledgerAccount),
-    attachEntriesAs: null,
+  const entries = await fetchEntriesWithAccountLines(supabase, companyId, {
+    start: from,
+    end: today,
+    accounts: [ledgerAccount],
+    statuses: LEDGER_BALANCE_STATUSES,
+    allLines: false,
   })
-  const opening = openings.reduce((sum, l) => sum + Number(l.debit_amount || 0) - Number(l.credit_amount || 0), 0)
-  return roundOre(total - opening)
+  if (entries === null) return null
+  if (entries.length === 0) return 0
+
+  const inWindow = new Set(entries.map((e) => e.id))
+  const left = new Set(entries.filter((e) => e.source_type === 'opening_balance').map((e) => e.id))
+  for (const ids of chunks([...inWindow], ID_CHUNK)) {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('journal_entry_id')
+      .eq('company_id', companyId)
+      .in('journal_entry_id', ids)
+      .lte('date', day)
+    if (error) throw new Error(`statement rows read failed: ${error.message}`)
+    for (const row of (data ?? []) as Array<{ journal_entry_id: string | null }>) if (row.journal_entry_id) left.add(row.journal_entry_id)
+  }
+  const originalOf = (e: (typeof entries)[number]) => e.reverses_id ?? e.correction_of_id
+  const outside = [...new Set(entries.map(originalOf).filter((id): id is string => !!id && !inWindow.has(id)))]
+  for (const ids of chunks(outside, ID_CHUNK)) {
+    const { data, error } = await supabase
+      .from('journal_entries')
+      .select('id, entry_date, source_type')
+      .eq('company_id', companyId)
+      .in('id', ids)
+    if (error) throw new Error(`corrected verifikat read failed: ${error.message}`)
+    for (const o of (data ?? []) as Array<{ id: string; entry_date: string; source_type: string | null }>) {
+      if (o.entry_date <= day || o.source_type === 'opening_balance') left.add(o.id)
+    }
+  }
+
+  let sum = 0
+  for (const e of entries) {
+    const original = originalOf(e)
+    if (left.has(e.id) || (original && left.has(original))) continue
+    for (const line of e.lines) {
+      if (line.account_number === ledgerAccount) sum += Number(line.debit_amount || 0) - Number(line.credit_amount || 0)
+    }
+  }
+  return roundOre(sum)
 }
 
 /**
@@ -204,7 +249,7 @@ async function loadStatementBalances(
     unreported.map(async (r) => {
       try {
         const statement = await latestRowBalance(supabase, companyId, { id: r.id, currency: r.currency, is_primary: r.is_primary ?? false }, today)
-        if (!statement) return
+        if (!statement || daysBetweenIso(statement.date, today) > STATEMENT_MAX_AGE_DAYS) return
         const bookedSince = await bookedAfter(supabase, companyId, r.ledger_account, statement.date, today)
         if (bookedSince === null) failed.push(r.ledger_account)
         else found.set(r.id, { ...statement, booked_since: bookedSince })
@@ -240,7 +285,13 @@ export async function loadOpening(supabase: SupabaseClient, companyId: string, t
   const fromBank = openingFromBankBalances(rows, today, statements.found)
   const incomplete = statements.failed.length > 0
   if (fromBank.opening) {
-    return { opening: fromBank.opening, caveats: [...fromBank.caveats, ...statementsUnavailable(statements.failed)], balanceTimes: fromBank.balanceTimes, incomplete }
+    return {
+      opening: fromBank.opening,
+      caveats: [...fromBank.caveats, ...statementsUnavailable(statements.failed)],
+      balanceTimes: fromBank.balanceTimes,
+      rolledForward: fromBank.rolledForward,
+      incomplete,
+    }
   }
 
   const measured = await getMeasure({ supabase, companyId }, 'bank_balance', { as_of_date: today }, { today })
@@ -257,6 +308,7 @@ export async function loadOpening(supabase: SupabaseClient, companyId: string, t
         },
       ],
       balanceTimes: fromBank.balanceTimes,
+      rolledForward: fromBank.rolledForward,
       incomplete,
     }
   }
@@ -274,6 +326,7 @@ export async function loadOpening(supabase: SupabaseClient, companyId: string, t
       },
     ],
     balanceTimes: fromBank.balanceTimes,
+    rolledForward: fromBank.rolledForward,
     incomplete,
   }
 }

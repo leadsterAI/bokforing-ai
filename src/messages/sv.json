@@ -15113,6 +15113,8 @@
     "opening_label": "Saldo idag",
     "opening_bank": "Enligt banken {date}",
     "opening_bank_stale": "Enligt banken {date}, {days}\u00a0dagar gammalt",
+    "opening_statement": "Kontoutdraget\u00a0{date}, plus\u00a0bokfört\u00a0sedan\u00a0dess",
+    "opening_statement_stale": "Kontoutdraget\u00a0{date}, {days}\u00a0dagar\u00a0gammalt, plus\u00a0bokfört\u00a0sedan\u00a0dess",
     "opening_booked": "Bokfört saldo, ingen bank rapporterar något",
     "opening_unknown": "Inget saldo att utgå från",
     "lowest_label": "Lägsta saldo",

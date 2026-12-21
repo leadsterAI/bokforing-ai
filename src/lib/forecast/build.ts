@@ -173,38 +173,41 @@ export async function collectForecastFlows(
   const caveats: ForecastCaveat[] = []
   let complete = true
 
-  // A failed source becomes a caveat; the forecast goes on without it.
+  // A failed source becomes a caveat; the forecast goes on without it. The
+  // sources are read beside the opening, and their caveats follow its.
+  const readCaveats: ForecastCaveat[] = []
   async function read<T>(source: ForecastSourceName, load: () => Promise<T>): Promise<T | null> {
     try {
       return await load()
     } catch (err) {
       complete = false
-      caveats.push(unavailable(source))
+      readCaveats.push(unavailable(source))
       log.warn('forecast source unavailable', { companyId, source, error: err instanceof Error ? err.message : String(err) })
       return null
     }
   }
 
   // The opening balance is the one thing the forecast cannot do without.
-  const opening = await loadOpening(supabase, companyId, today)
-  caveats.push(...opening.caveats)
-  if (opening.incomplete) complete = false
-
-  const [orders, receivables, payables, salaryInputs, taxInputs, recurring, rows] = await Promise.all([
-    read('payment_orders', () => loadPaymentOrders(supabase, companyId, today)),
-    all ? read('receivables', () => loadReceivablesReport(supabase, companyId)) : null,
-    read('payables', () => loadPayablesReport(supabase, companyId)),
-    read('salary', () => loadSalaryInputs(supabase, companyId, window)),
-    read('tax', () => loadTaxInputs(supabase, companyId, window, read, { endedVatOnly: !all })),
-    all ? read('recurring_invoices', () => loadRecurringSchedules(supabase, companyId)) : null,
-    all ? read('forecast_rows', () => loadOpenForecastRows(supabase, companyId, window)) : null,
+  const [opening, [orders, receivables, payables, salaryInputs, taxInputs, recurring, rows]] = await Promise.all([
+    loadOpening(supabase, companyId, today),
+    Promise.all([
+      read('payment_orders', () => loadPaymentOrders(supabase, companyId, today)),
+      all ? read('receivables', () => loadReceivablesReport(supabase, companyId)) : null,
+      read('payables', () => loadPayablesReport(supabase, companyId)),
+      read('salary', () => loadSalaryInputs(supabase, companyId, window)),
+      read('tax', () => loadTaxInputs(supabase, companyId, window, read, { endedVatOnly: !all })),
+      all ? read('recurring_invoices', () => loadRecurringSchedules(supabase, companyId)) : null,
+      all ? read('forecast_rows', () => loadOpenForecastRows(supabase, companyId, window)) : null,
+    ]),
   ])
+  caveats.push(...opening.caveats, ...readCaveats)
+  if (opening.incomplete) complete = false
 
   const flows: CashFlow[] = []
   let overdueReceivables: OverdueReceivable[] = []
   let overduePayables: OverduePayable[] = []
 
-  const queue = paymentOrderFlows(orders ?? [], window, opening.balanceTimes)
+  const queue = paymentOrderFlows(orders ?? [], window, opening.balanceTimes, Date.now(), opening.rolledForward)
   flows.push(...queue.flows)
   caveats.push(...queue.caveats)
 

@@ -1588,6 +1588,7 @@ const ERROR_DATA: string[] = [
   "PAYMENT_SIGNING_NOT_ACTIVE|409||Signeringen är inte aktiv längre. Ladda om sidan för att se var betalningarna står.",
   "PAYMENT_SIGNING_NOT_REPEATABLE|409||Betalningen kan inte signeras igen, och utan signering betalar banken inget. Gå till Betalningar, klicka på Avbryt vid betalningen och gör sedan en ny betalning.",
   "PAYMENT_SIGNING_REDIRECT_UNSUPPORTED|409||Banken kräver signering på sin egen webbsida, vilket inte stöds här ännu. Betala fakturorna med en betalfil i stället.",
+  "PAYMENT_STORNO_UNEXPLAINED_PAID|409||Verifikationen betalar en faktura som ingen betalningsrad visar att den betalade, och en del av det som är betalt på fakturan kom från det tidigare bokföringssystemet. En återföring kunde ta tillbaka den delen också, så verifikationen återförs inte. Koppla verifikationen till fakturan som dess betalning först och återför den sedan. Går den inte att koppla, till exempel för att fakturan redan är betald, kontakta supporten.",
   "PAY_CODE_MAP_NOT_FOUND|404||Kopplingen finns inte.",
   "PAY_IMPORT_FILE_TOO_LARGE|413||Filen är för stor. Dela upp den per månad och läs in en i taget.",
   "PAY_IMPORT_FILE_UNREADABLE|400||Filen gick inte att läsa som löneunderlag. Använd en PAXml-fil eller en CSV-fil med kolumnerna anställningsnummer, datum, kod och antal eller belopp.",

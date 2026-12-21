@@ -122,6 +122,29 @@ describe('snapshotInboxExtraction', () => {
     expect(decision.outcome).toBe('manual')
   })
 
+  it('offers nothing for an underlag nothing read and nobody typed into: an empty reading is no suggestion', async () => {
+    // The reading an unread upload starts with: every field empty, the currency the default.
+    const empty = {
+      supplier: { name: null, orgNumber: null },
+      invoice: { invoiceNumber: null, invoiceDate: null, currency: 'SEK' },
+      totals: { total: null, vatAmount: null },
+      lineItems: [],
+      confidence: 0,
+    }
+    const { client } = fakeClient({ document_attachments: { data: { extracted_data: empty, extraction_model: 'skipped:ai_unconfigured' } } })
+
+    const snap = await snapshotInboxExtraction(client as never, 'company-1', { id: 'item-1', document_id: 'doc-1', extracted_data: empty })
+
+    expect(snap.extraction).toBeNull()
+    const decision = classifyInboxDecision({
+      extraction: snap.extraction,
+      model: snap.model,
+      sourceId: 'doc-1',
+      booked: { supplier_invoice_id: null, journal_entry_id: 'je-1', fields: { total: 1250, vat_amount: 250 }, lines: [] },
+    })
+    expect(decision.outcome).toBe('manual')
+  })
+
   it("keeps what another reader offered and leaves out the field a person corrected, so keeping the correction is a change", async () => {
     // An agent's reading (gnubok_set_inbox_extracted_data), then a person's correction of the total.
     const corrected = {

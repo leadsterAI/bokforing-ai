@@ -80,7 +80,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function offeredItemReading(reading: unknown): unknown | null {
   if (!isRecord(reading)) return reading ?? null
   const paths = personFieldPaths(reading)
-  if (paths.length === 0) return reading
   const offered: Record<string, unknown> = { ...reading }
   for (const path of paths) {
     const [head, field] = path.split('.')
@@ -97,7 +96,9 @@ export function offeredItemReading(reading: unknown): unknown | null {
     const value = fields[key]
     return Array.isArray(value) ? value.length > 0 : value != null
   })
-  return anyValue ? offered : null
+  // A reading nobody wrote into keeps its own object (its hash is as before).
+  if (!anyValue) return null
+  return paths.length === 0 ? reading : offered
 }
 
 function withInputs(snapshot: InboxSnapshot, documentSha256: string | null): InboxSnapshot {

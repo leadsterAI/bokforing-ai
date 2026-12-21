@@ -77,8 +77,11 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
   const [search, setSearch] = useState(value)
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  // The list opens under the field itself, not under a name said below it:
+  // typing takes that name away, and a list placed under it would float.
+  const fieldRef = useRef<HTMLDivElement>(null)
   const internalInputRef = useRef<HTMLInputElement>(null)
-  const dropdown = useAnchoredDropdown(containerRef, isOpen)
+  const dropdown = useAnchoredDropdown(fieldRef, isOpen)
   const { panelRef } = dropdown
   const selectedNameId = useId()
   // Whether the user has typed or arrow-navigated since the field was focused.
@@ -400,6 +403,7 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
 
   return (
     <div ref={containerRef} className="relative">
+      <div ref={fieldRef} className="relative">
       {flat ? <input {...triggerProps} /> : <Input {...triggerProps} />}
 
       {/* The name sits after the number on the field's own line: an
@@ -420,6 +424,7 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
           </span>
         </span>
       ) : null}
+      </div>
 
       {showInlineName && inlineNameCut ? (
         <p id={selectedNameId} className={cn('mt-1 break-words px-2.5 text-[13px] leading-snug text-muted-foreground', belowNameClassName)}>

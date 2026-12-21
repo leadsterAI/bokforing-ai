@@ -413,7 +413,7 @@ function CustomersPageInner() {
                         {/* Whole, never cut with a "…". An address the column holds keeps its line: it gets no
                             break point, which would let the table squeeze the column. A longer one breaks before its "@". */}
                         <span className="break-words">
-                          {!customer.email ? '' : customer.email.length <= EMAIL_ONE_LINE_CHARS ? displayEmail(customer.email) : breakableAddress(displayEmail(customer.email))}
+                          {!customer.email ? '' : displayEmail(customer.email).length <= EMAIL_ONE_LINE_CHARS ? displayEmail(customer.email) : breakableAddress(displayEmail(customer.email))}
                         </span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @min-[28rem]:table-cell')}>

@@ -240,14 +240,20 @@ export function KonteringLinesEditor({
   // A narrow editor gives the saldo a line of its own under the row, labelled
   // as on a phone, and none when there is nothing to show (no account yet); a
   // wide one, its own column, empty or not, so the columns stay aligned.
+  // A row whose name may stand on its saldo line: not one with generated rows
+  // (moms), which come between the row and that line, where the name would
+  // read as theirs; that row keeps its name under the field.
+  const nameOnSaldoLineFor = (index: number) =>
+    nameOnSaldoLine && !(readOnlyLines?.(index)?.lines.length)
   const extraCell = (column: NonNullable<KonteringLinesEditorProps['extraColumn']>, index: number) => {
     const value = column.render(index)
-    const name = nameOnSaldoLine && cutNames[index] ? accountName?.(lines[index].account_number) : undefined
+    const name = nameOnSaldoLineFor(index) && cutNames[index] ? accountName?.(lines[index].account_number) : undefined
     return (
       <div
         className={cn(
           'col-span-2 flex items-baseline justify-end gap-1 text-xs tabular-nums text-muted-foreground @min-[34rem]:order-last @min-[34rem]:col-[1/-2] @3xl:order-none @3xl:col-span-1 @3xl:block @3xl:self-center @3xl:text-right @3xl:text-sm',
-          value == null && (name ? '@3xl:block' : 'hidden @3xl:block'),
+          // Without a saldo the line is there only for the name, and only where the name stands on it.
+          value == null && (name ? 'hidden @min-[34rem]:flex @3xl:block' : 'hidden @3xl:block'),
         )}
       >
         {name && (
@@ -255,7 +261,7 @@ export function KonteringLinesEditor({
             {name}
           </span>
         )}
-        {header && <span className="@3xl:hidden">{column.label}</span>}
+        {header && value != null && <span className="@3xl:hidden">{column.label}</span>}
         {value}
       </div>
     )
@@ -339,7 +345,7 @@ export function KonteringLinesEditor({
               selectedName={accountNameInline ? undefined : accountName?.(line.account_number)}
               inlineName={accountNameInline ? accountName?.(line.account_number) : undefined}
               onInlineNameCut={nameOnSaldoLine ? (cut) => setCutNames((prev) => (Boolean(prev[index]) === cut ? prev : { ...prev, [index]: cut })) : undefined}
-              belowNameClassName={nameOnSaldoLine ? '@min-[34rem]:hidden @3xl:block' : undefined}
+              belowNameClassName={nameOnSaldoLineFor(index) ? '@min-[34rem]:hidden @3xl:block' : undefined}
               disabled={accountsDisabled}
             />
             {renderAccountExtra?.(index)}

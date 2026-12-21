@@ -148,7 +148,9 @@ export function FiscalYearSelector({
           onValueChange={handleChange}
           disabled={!loaded || periods.length === 0}
         >
-          <SelectTrigger className="w-full sm:w-[280px]">
+          {/* The year whole, never cut with a "…" (our rule): the field fits its label ("Räkenskapsår
+              2026 (2026-01-01 till 2026-12-31)" needs about 300 px), and wraps it on the narrowest phone. */}
+          <SelectTrigger className="h-auto min-h-8 w-full py-1 pointer-coarse:h-auto pointer-coarse:min-h-10 sm:w-auto sm:min-w-[280px] [&>span]:line-clamp-none">
             <SelectValue placeholder={loaded ? t('placeholder') : t('loading')} />
           </SelectTrigger>
           <SelectContent>
@@ -157,7 +159,8 @@ export function FiscalYearSelector({
             )}
             {periods.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.name} ({p.period_start} till {p.period_end})
+                {/* The dates stay together where a narrow field wraps the label. */}
+                {p.name} <span className="whitespace-nowrap">({p.period_start} till {p.period_end})</span>
                 {p.locked_at ? t('suffix_locked') : p.is_closed ? t('suffix_closed') : ''}
               </SelectItem>
             ))}

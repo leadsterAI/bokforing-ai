@@ -29,8 +29,25 @@ import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-messag
 import { displayEmail } from '@/lib/email/display'
 import { breakableAddress } from '@/components/ui/breakable-address'
 
-/** The longest address the 220 px E-post column holds on one line. */
+/** The longest address the E-post column holds on one line: 220 px, and 320 px from xl. */
 const EMAIL_ONE_LINE_CHARS = 30
+const EMAIL_ONE_LINE_CHARS_XL = 45
+
+/**
+ * An address as the E-post column writes it: one that fits stays plain (a
+ * break point would let the table squeeze the column), a longer one breaks
+ * before its "@"; one that fits only the wider xl column is plain there.
+ */
+function emailCell(email: string) {
+  if (email.length <= EMAIL_ONE_LINE_CHARS) return email
+  if (email.length > EMAIL_ONE_LINE_CHARS_XL) return breakableAddress(email)
+  return (
+    <>
+      <span className="xl:hidden">{breakableAddress(email)}</span>
+      <span className="hidden xl:inline">{email}</span>
+    </>
+  )
+}
 
 const SupplierForm = dynamic(
   () => import('@/components/suppliers/SupplierForm'),
@@ -282,9 +299,7 @@ export default function SuppliersPage() {
                       <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground @min-[34rem]:table-cell xl:max-w-[320px]')}>
                         {/* Whole, never cut with a "…". An address the column holds keeps its line: it gets no
                             break point, which would let the table squeeze the column. A longer one breaks before its "@". */}
-                        <span className="break-words">
-                          {!supplier.email ? '' : supplier.email.length <= EMAIL_ONE_LINE_CHARS ? displayEmail(supplier.email) : breakableAddress(displayEmail(supplier.email))}
-                        </span>
+                        <span className="break-words">{supplier.email ? emailCell(displayEmail(supplier.email)) : ''}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[40rem]:table-cell')}>
                         {formatOrgNumberDisplay(supplier.org_number)}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth/require-auth'
 import { registerProvider, takeRegisterCall } from '@/lib/register/provider'
+import { rankHitsByName } from '@/lib/register/rank'
 import { REGISTER_SEARCH_MAX, REGISTER_SEARCH_MIN_CHARS, type RegisterHit } from '@/lib/register/types'
 import { offerableSearchHits, ownPersonalNumberHash } from '@/lib/company-lookup/own-firm'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
@@ -23,6 +24,9 @@ import { readOrgFieldText } from '@/lib/onboarding-journey/org-number-hint'
  * what the register would have filled.
  */
 export const dynamic = 'force-dynamic'
+
+/** Rows asked of the register for one name search (the provider's most), before ranking. */
+const REGISTER_SEARCH_FETCH = 20
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -53,15 +57,18 @@ export async function POST(request: Request) {
   if (query.length < REGISTER_SEARCH_MIN_CHARS || /^[\d\s+-]+$/.test(readOrgFieldText(query))) return json({ status: 'not_found' })
   if (!provider) return json({ status: 'unavailable', reason: 'not_configured' })
   if (!takeRegisterCall(user.id, 'search')) return json({ status: 'unavailable', reason: 'rate_limited' })
+  // The register lists by revenue: a wider page of it, so the name that
+  // starts with what was typed is among the rows ranked first.
   const [found, ownHash] = await Promise.all([
-    provider.search(query, { signal: request.signal, limit: REGISTER_SEARCH_MAX + 4 }),
+    provider.search(query, { signal: request.signal, limit: REGISTER_SEARCH_FETCH }),
     ownPersonalNumberHash(supabase, user.id),
   ])
   if (found.status !== 'found') return json(found)
-  const hits = offerableSearchHits<RegisterHit>(
+  const offerable = offerableSearchHits<RegisterHit>(
     found.hits,
     (hit) => ({ orgNumber: hit.orgNumber, legalForm: hit.entityType === 'enskild_firma' ? 'EF' : hit.legalFormName }),
     ownHash,
-  ).slice(0, REGISTER_SEARCH_MAX)
+  )
+  const hits = rankHitsByName(query, offerable).slice(0, REGISTER_SEARCH_MAX)
   return json(hits.length > 0 ? { status: 'found', hits } : { status: 'not_found' })
 }

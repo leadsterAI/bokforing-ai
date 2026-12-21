@@ -133,10 +133,16 @@ function InfoTooltip({
               />
             </span>
           ) : (
+            // On a touch screen the 16-20 px icon takes a press 40 x 40 around
+            // its middle (an invisible ::after): nothing moves or shows. Every
+            // place it stands has a label or text beside it and at least 8 px
+            // to the next field or link, so the area reaches no other control
+            // by more than a hair.
             <button
               type="button"
               className={cn(
                 'inline-flex items-center justify-center rounded-full p-0.5 text-muted-foreground hover:text-muted-foreground hover:bg-secondary/60 transition-colors cursor-help',
+                'relative pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-10 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2',
                 className
               )}
             >

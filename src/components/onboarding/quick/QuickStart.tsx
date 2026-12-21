@@ -40,7 +40,7 @@ import { readDraft, writeDraft, writeViewCookie, type QuickDraft, type QuickLayo
 import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText } from './quick-input'
 
 /**
- * The way in (Rasmus, 20 Dec 2026): one question, then one screen, then Hem.
+ * The way in (20 Dec 2026): one question, then one screen, then Hem.
  *
  * Ask: "Organisationsnummer eller företagsnamn". A whole number is looked up
  * at once; a name lists the register's companies to pick from. Review: what
@@ -200,7 +200,7 @@ function Row({
   )
 }
 
-/** A text of several sentences, one sentence a line (Rasmus's rule for what a person reads). */
+/** A text of several sentences, one sentence a line (our rule for what a person reads). */
 function SentenceLines({ text }: { text: string }) {
   return (
     <>
@@ -317,6 +317,9 @@ export default function QuickStart({
   const [active, setActive] = useState(-1)
   const [noHits, setNoHits] = useState(false)
   const searchOff = useRef(!registerReady)
+  // The last name the register answered for, and how: a name it knows no
+  // company by says so on the review (name_not_found).
+  const lastSearch = useRef<{ text: string; found: boolean } | null>(null)
   const [source, setSource] = useState<Source>(resume || (pickKey && registerReady) ? 'pending' : 'manual')
   const [company, setCompany] = useState<RegisterCompany | null>(null)
   const [settings, setSettings] = useState<QuickSettings>(() =>
@@ -641,9 +644,31 @@ export default function QuickStart({
     setSource('manual')
     setPhase('review')
     pushReview()
+    askRegisterAboutName(name.trim())
+  }
+
+  // The register was asked about the name as it was typed: one it knows no
+  // company by is said plainly on the review, in the person's own words
+  // (review_sub_name_not_found). A name pressed on before its search
+  // answered is asked once more here; leaving the review drops the answer.
+  const askRegisterAboutName = (name: string) => {
+    lookupAbort.current?.abort()
+    if (!registerReady || searchOff.current || name.length < REGISTER_SEARCH_MIN_CHARS) return
+    const known = lastSearch.current?.text === name ? lastSearch.current : null
+    if (known) {
+      if (!known.found) setSource('name_not_found')
+      return
+    }
+    const controller = new AbortController()
+    lookupAbort.current = controller
+    void postRegister<RegisterSearch>({ kind: 'search', query: name }, controller.signal).then((answer) => {
+      if (controller.signal.aborted || !answer) return
+      if (answer.status === 'not_found') setSource((current) => (current === 'manual' ? 'name_not_found' : current))
+    })
   }
 
   const startWithout = () => {
+    lookupAbort.current?.abort()
     touched.current = new Set()
     setSettings({})
     setOrgAsked(true)
@@ -719,6 +744,9 @@ export default function QuickStart({
     const timer = window.setTimeout(() => {
       void postRegister<RegisterSearch>({ kind: 'search', query: value }, controller.signal).then((answer) => {
         if (controller.signal.aborted || !answer) return
+        if (answer.status === 'found' || answer.status === 'not_found') {
+          lastSearch.current = { text: value, found: answer.status === 'found' }
+        }
         if (answer.status === 'found') {
           setHits(answer.hits)
           setActive(-1)
@@ -728,7 +756,8 @@ export default function QuickStart({
           else if (answer.status === 'not_found') setNoHits(true)
         }
       })
-    }, 200)
+      // Letter by letter, the register is asked once the typing pauses.
+    }, 350)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
@@ -918,12 +947,19 @@ export default function QuickStart({
   const formChangeable = !hydrated && resume ? !resume.formFixed : formOptions.some((option) => option.value !== form)
   // No form that can be set up here fits the number (a förening's, a handelsbolag's).
   const noFormFits = !!allowedForms && allowedForms.length === 0
+  // A company of a form this app cannot keep books for: a plain stop with the
+  // way back, instead of a review of rows that could never be saved. Not for
+  // a number typed in the review's own Org.nr row: that row stays where it
+  // is typed, its form row says why and Till Hem waits.
+  const formStop = !pending && !orgAsked && (!!unsupportedForm || noFormFits)
 
   const subline =
     source === 'found'
       ? t('review_sub_found')
       : source === 'not_found'
         ? t('review_sub_not_found')
+        : source === 'name_not_found'
+          ? t('review_sub_name_not_found', { name: text.trim() })
         : source === 'unavailable'
           ? t('review_sub_unavailable')
           : t('review_sub_manual')
@@ -1031,9 +1067,22 @@ export default function QuickStart({
                         i === active ? 'bg-secondary/70' : 'hover:bg-secondary/50',
                       )}
                     >
-                      <span className="text-[13px] font-medium leading-5 text-strong [overflow-wrap:anywhere]">{hit.name}</span>
+                      <span
+                        className={cn(
+                          'text-[13px] font-medium leading-5 [overflow-wrap:anywhere]',
+                          // One that cannot be set up here reads quieter than one that can.
+                          hit.entityType ? 'text-strong' : 'text-muted-foreground',
+                        )}
+                      >
+                        {hit.name}
+                      </span>
                       <span className="text-[12px] leading-5 text-muted-foreground">
-                        {[hit.city, hit.entityType === 'enskild_firma' ? t('form_ef') : formatOrgNumberDisplay(hit.orgNumber)]
+                        {[
+                          hit.city,
+                          hit.entityType === 'enskild_firma' ? t('form_ef') : formatOrgNumberDisplay(hit.orgNumber),
+                          // A förening, a handelsbolag: said before it is picked.
+                          !hit.entityType && t('hit_unsupported'),
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
@@ -1046,7 +1095,9 @@ export default function QuickStart({
                   {askError}
                 </p>
               ) : noHits ? (
-                <p className="text-[13px] leading-5 text-muted-foreground">{t('ask_no_hits')}</p>
+                <p className="text-[13px] leading-5 text-muted-foreground">
+                  <SentenceLines text={t('ask_no_hits')} />
+                </p>
               ) : (
                 <p id="quickstart-ask-hint" className="text-[13px] leading-5 text-muted-foreground">
                   {t('ask_ef_hint')}
@@ -1087,7 +1138,8 @@ export default function QuickStart({
       <StandalonePage width="link" hero below={below}>
         <div data-quickstart-review="" ref={reviewRef}>
           <StandaloneHeading
-            title={<span className="[overflow-wrap:anywhere]">{titleName || (pending ? TITLE_WAIT : ' ')}</span>}
+            // A long name the register gives ("Bostadsrättsföreningen Klädstrecket 24") breaks evenly.
+            title={<span className="[overflow-wrap:anywhere] [text-wrap:balance]">{titleName || (pending ? TITLE_WAIT : ' ')}</span>}
             sub={
               <>
                 {settings.org_number ? `${formatOrgNumberDisplay(settings.org_number)} · ` : ''}
@@ -1101,7 +1153,7 @@ export default function QuickStart({
               </>
             }
           />
-          {!dupShown && (
+          {!dupShown && !formStop && (
             <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
               {pending ? (
                 // Every subline is two sentences, one a line: the wait holds both lines,
@@ -1116,10 +1168,18 @@ export default function QuickStart({
             </p>
           )}
           {company && !company.active && <p className="mt-2 text-[13px] leading-5 text-strong">{t('ceased')}</p>}
-          {unsupportedForm && (
-            <p role="alert" className="mt-2 text-[13px] leading-5 text-strong">
-              {t('form_unsupported', { form: unsupportedForm })}
-            </p>
+          {formStop && (
+            <div data-quickstart-form-stop="" className="mt-4 flex flex-col gap-3">
+              <p role="alert" className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere] [text-wrap:balance]">
+                {unsupportedForm ? t('form_unsupported', { form: unsupportedForm }) : t('form_stop_number')}
+              </p>
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                <SentenceLines text={t('form_stop_sub')} />
+              </p>
+              <Button type="button" size="lg" className="w-full" onClick={leaveReview}>
+                {t('change_company')}
+              </Button>
+            </div>
           )}
 
           {dup && !dupAck && (
@@ -1167,7 +1227,7 @@ export default function QuickStart({
           )}
 
           <div
-            className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60', dup && !dupAck && 'hidden')}
+            className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60', ((dup && !dupAck) || formStop) && 'hidden')}
             aria-busy={pending || undefined}
           >
             {/* Organisationsnummer, when the review began from a name or without one: optional */}
@@ -1532,8 +1592,8 @@ export default function QuickStart({
               {submitError}
             </p>
           )}
-          <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', dup && !dupAck && 'hidden')}>{t('go_note')}</p>
-          <div className={cn(dup && !dupAck && 'hidden')}>
+          <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', ((dup && !dupAck) || formStop) && 'hidden')}>{t('go_note')}</p>
+          <div className={cn(((dup && !dupAck) || formStop) && 'hidden')}>
           <div className="sticky bottom-0 -mx-4 mt-3 border-t border-border/60 bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
             <Button
               type="button"

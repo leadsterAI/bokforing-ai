@@ -11,7 +11,8 @@ import type { QuickField, QuickSettings } from '@/lib/register/answers'
 import type { RegisterCompany } from '@/lib/register/types'
 
 export type QuickMode = 'first' | 'add'
-export type QuickSource = 'pending' | 'found' | 'not_found' | 'unavailable' | 'manual'
+/** name_not_found: the review began from a typed name the register knows no company by. */
+export type QuickSource = 'pending' | 'found' | 'not_found' | 'name_not_found' | 'unavailable' | 'manual'
 
 export interface QuickDraft {
   at: number

@@ -27,17 +27,24 @@ export function registerConfigured(env: NodeJS.ProcessEnv = process.env): boolea
 
 /**
  * A plain per-person limit on register calls, in this process: a signed-up
- * person creates a company or two, never hundreds. Searches come per
- * keystroke (debounced), lookups once per number.
+ * person creates a company or two, never hundreds. Searches come when the
+ * typing pauses (the page waits 350 ms), lookups once per number. Two
+ * windows: a minute, so one person cannot run the register dry in a burst,
+ * and ten minutes for a longer pull.
  */
+const MINUTE_MS = 60 * 1000
 const WINDOW_MS = 10 * 60 * 1000
-const LIMITS = { lookup: 30, search: 200 } as const
+const LIMITS = {
+  lookup: { minute: 10, window: 30 },
+  search: { minute: 40, window: 200 },
+} as const
 const calls = new Map<string, number[]>()
 
 export function takeRegisterCall(userId: string, kind: keyof typeof LIMITS, now: number = Date.now()): boolean {
   const key = `${kind}:${userId}`
   const recent = (calls.get(key) ?? []).filter((at) => now - at < WINDOW_MS)
-  if (recent.length >= LIMITS[kind]) {
+  const lastMinute = recent.filter((at) => now - at < MINUTE_MS).length
+  if (recent.length >= LIMITS[kind].window || lastMinute >= LIMITS[kind].minute) {
     calls.set(key, recent)
     return false
   }

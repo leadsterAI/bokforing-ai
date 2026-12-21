@@ -476,7 +476,7 @@ export default function NewUserChecklist({
         >
           {canRecord ? (
             <>
-              {/* One sentence a line (Rasmus): the move, the question, the way to start fresh. */}
+              {/* One sentence a line (our rule): the move, the question, the way to start fresh. */}
               <SentenceLines text={moveSentence ? `${moveSentence} ${t('step_books_fresh_question')}` : t('step_books_description')} />
               <span className="block">
                 <button

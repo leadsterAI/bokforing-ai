@@ -197,7 +197,7 @@ export default async function OnboardingPage({
 
   const backHref = await firstQuestionBackHref(supabase, user.id)
 
-  // Our own way in (Rasmus, 20 Dec 2026): one question, one screen, Hem. A
+  // Our own way in (20 Dec 2026): one question, one screen, Hem. A
   // company picked from the BankID list opens its review at once.
   return (
     <QuickStart

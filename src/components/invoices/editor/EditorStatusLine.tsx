@@ -21,6 +21,8 @@ interface EditorStatusLineProps<TStep> {
    * company details to add its name and address; others are asked to.
    */
   canEditTaxSettings?: boolean
+  /** Opens the company's address in place (the editor's SellerAddressDialog). */
+  onFixSeller?: () => void
   className?: string
 }
 
@@ -38,6 +40,7 @@ export function EditorStatusLine<TStep>({
   onAddPayee,
   onFixDate,
   canEditTaxSettings = false,
+  onFixSeller,
   className,
 }: EditorStatusLineProps<TStep>) {
   const t = useTranslations('invoice_editor_shell')
@@ -66,7 +69,12 @@ export function EditorStatusLine<TStep>({
     )
   } else if (status.kind === 'parties_missing') {
     content = (
-      <InvoicePartiesNotice verdict={status.verdict} customerId={status.customerId} canEditCompany={canEditTaxSettings} />
+      <InvoicePartiesNotice
+        verdict={status.verdict}
+        customerId={status.customerId}
+        canEditCompany={canEditTaxSettings}
+        onFixSeller={onFixSeller}
+      />
     )
   } else if (status.kind === 'payee_missing') {
     content = canAddPayee ? (

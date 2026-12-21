@@ -106,6 +106,7 @@ import { EditCustomerDialog } from '@/components/customers/EditCustomerDialog'
 import { BankDetailsSetupForm } from '@/components/invoices/BankDetailsSetupForm'
 import { InvoicePaymentDetailsPanel } from '@/components/invoices/InvoicePaymentDetailsPanel'
 import { FirstInvoiceLogoPrompt } from '@/components/invoices/FirstInvoiceLogoPrompt'
+import { SellerAddressDialog } from '@/components/invoices/editor/SellerAddressDialog'
 import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
 import { isInvoicerRole } from '@/lib/auth/invoicer-role'
 import { useAccounts, useArticles, useCompanySettings, useCustomers, useFiscalPeriods, usePaymentBankLedger } from '@/lib/reference-data/hooks'
@@ -857,6 +858,11 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // An intent waiting behind the bank-details setup or the first-invoice logo
   // prompt; it resumes into the confirm once they close.
   const [queuedIntent, setQueuedIntent] = useState<ConfirmIntent | null>(null)
+  // The company's address typed over the invoice (SellerAddressDialog): open
+  // with the send that waits for it, or with null from the status line.
+  const [sellerFix, setSellerFix] = useState<{ intent: ConfirmIntent | null } | null>(null)
+  // That send, once the saved address is the editor's (see the effect by requestIntentRef).
+  const sellerResumeRef = useRef<ConfirmIntent | null>(null)
   const [logoPromptDone, setLogoPromptDone] = useState(false)
   // Explicit confirm for Swedish VAT to an EU customer whose reverse charge
   // is blocked (#2749). Reset every time the confirm dialog closes.
@@ -3072,6 +3078,14 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     // already have numbered it: stop here and say why (the status line
     // carries the fix).
     if (refusal?.kind === 'refused') {
+      // The company's own address, the one refusal fixed over the invoice: an
+      // owner or admin types it there and the send goes on (a new company
+      // from the way in leaves it for later; the settings page was a move
+      // away that dropped the unsaved invoice).
+      if (refusal.code === 'INVOICE_SEND_SELLER_ADDRESS_MISSING' && isCompanyAdmin && canWrite) {
+        setSellerFix({ intent })
+        return
+      }
       // The registry's sentences reach the browser after the page: without
       // them the first refusal read "Kunde inte hantera fakturan. Försök
       // igen." instead of what is missing (the company's address, say).
@@ -3227,6 +3241,16 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // A company setting changed in the payment panel: patch the cached row so
   // the summary follows at once, and re-render the preview from the server.
   function handleSettingsSaved(updates: Partial<CompanySettingsRow>) {
+    patchCompanySettings(updates)
+    setPreviewRefreshKey((key) => key + 1)
+  }
+
+  // The company's address saved from SellerAddressDialog: patched into the
+  // editor's copy at once, so the status line clears, and a send that waited
+  // for it goes on as pressed once that copy is drawn.
+  function handleSellerSaved(updates: Partial<CompanySettingsRow>) {
+    sellerResumeRef.current = sellerFix?.intent ?? null
+    setSellerFix(null)
     patchCompanySettings(updates)
     setPreviewRefreshKey((key) => key + 1)
   }
@@ -4206,6 +4230,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       onAddPayee={openPayeeFix}
       onFixDate={() => focusSettingsField('invoice_date')}
       canEditTaxSettings={isCompanyAdmin && canWrite}
+      onFixSeller={() => setSellerFix({ intent: null })}
       className={className}
     />
   )
@@ -4218,6 +4243,15 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     requestIntentRef.current = requestIntent
     primaryIntentRef.current = primaryAction.intent
   })
+  // The send that waited for the company's address, pressed again once the
+  // saved address is the one the verdict reads (handleSellerSaved): every
+  // check before the confirm runs again on the fresh details.
+  useEffect(() => {
+    const intent = sellerResumeRef.current
+    if (!intent || partiesVerdict === 'seller_missing') return
+    sellerResumeRef.current = null
+    requestIntentRef.current(intent)
+  }, [partiesVerdict])
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || event.defaultPrevented) return
@@ -6508,6 +6542,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                 verdict={partiesVerdict}
                 customerId={selectedCustomer?.id}
                 canEditCompany={isCompanyAdmin && canWrite}
+                onFixSeller={() => setSellerFix({ intent: null })}
               />
             )}
             {/* Swedish VAT to an EU customer whose reverse charge is blocked
@@ -6591,6 +6626,16 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       )}
 
       {/* First-invoice logo prompt (issue #520) */}
+      <SellerAddressDialog
+        open={sellerFix !== null}
+        onOpenChange={(open) => {
+          if (!open) setSellerFix(null)
+        }}
+        settings={companySettings}
+        continues={sellerFix?.intent != null}
+        onSaved={handleSellerSaved}
+      />
+
       <FirstInvoiceLogoPrompt
         open={showLogoPrompt}
         onClose={handleLogoPromptClose}

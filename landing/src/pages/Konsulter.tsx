@@ -207,7 +207,7 @@ function Knowledge() {
     <Block>
       <SectionHead
         title="Agenten kan konsultbolag."
-        side="Uppslaget hos Bolagsverket finns inte här än, så bolagets SNI-kod hämtas inte av sig själv."
+        side="Bolagets SNI-kod hämtas när du lägger upp bolaget. Agenten använder den för att välja kunskap för just din bransch."
         link={['Kunskapen är öppen, granska den själv', '/community/registry']}
       />
       <div className="fade-up mt-10 rounded-[18px] border border-line bg-white p-6 min-[900px]:px-8 min-[900px]:py-7">

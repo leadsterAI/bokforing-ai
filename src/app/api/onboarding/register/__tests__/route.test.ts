@@ -122,6 +122,29 @@ describe('POST /api/onboarding/register', () => {
     expect(search).not.toHaveBeenCalled()
   })
 
+  it('lists a name that starts with the search first, from a wider page of the register', async () => {
+    search.mockResolvedValue({
+      status: 'found',
+      hits: [
+        { orgNumber: '5591000624', name: 'TaktExempel i Perserud AB', city: 'Arvika', entityType: 'aktiebolag', legalFormName: 'Aktiebolag' },
+        { orgNumber: '5591000632', name: 'Exempel Produktion AB', city: 'Stockholm', entityType: 'aktiebolag', legalFormName: 'Aktiebolag' },
+      ],
+    })
+    const body = await (await POST(post({ kind: 'search', query: 'exempel' }))).json()
+    expect(body.hits.map((h: { name: string }) => h.name)).toEqual(['Exempel Produktion AB', 'TaktExempel i Perserud AB'])
+    expect(search).toHaveBeenCalledWith('exempel', expect.objectContaining({ limit: 20 }))
+  })
+
+  it('holds one person to a few calls a minute', async () => {
+    mockCreateClient.mockResolvedValue(buildSupabase({ id: 'user-burst' }) as never)
+    lookup.mockResolvedValue({ status: 'not_found' })
+    const answers = []
+    for (let i = 0; i < 11; i++) answers.push(await (await POST(post({ kind: 'lookup', orgNumber: '559100-0624' }))).json())
+    expect(answers.slice(0, 10).every((a) => a.status === 'not_found')).toBe(true)
+    expect(answers[10]).toEqual({ status: 'unavailable', reason: 'rate_limited' })
+    expect(lookup).toHaveBeenCalledTimes(10)
+  })
+
   it('answers 400 to anything else', async () => {
     expect((await POST(post({ kind: 'other' }))).status).toBe(400)
   })

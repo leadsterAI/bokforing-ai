@@ -11,6 +11,11 @@ interface InvoicePartiesNoticeProps {
   customerId: string | null | undefined
   /** Owner/admin may open the company details; others are asked to get them filled in. */
   canEditCompany: boolean
+  /**
+   * Where the notice stands over unsaved work (the invoice editor): the fix
+   * opens the company's address in place instead of leaving for the settings.
+   */
+  onFixSeller?: () => void
   className?: string
 }
 
@@ -20,13 +25,16 @@ interface InvoicePartiesNoticeProps {
  * the note that a förenklad faktura goes out without it. Nothing when both
  * are there or the law asks for neither.
  */
-export function InvoicePartiesNotice({ verdict, customerId, canEditCompany, className }: InvoicePartiesNoticeProps) {
+export function InvoicePartiesNotice({ verdict, customerId, canEditCompany, onFixSeller, className }: InvoicePartiesNoticeProps) {
   const t = useTranslations('invoice_parties')
   if (verdict === 'ok') return null
   if (verdict === 'seller_missing' || verdict === 'seller_missing_simplified') {
     const text = t(verdict === 'seller_missing' ? 'seller_missing' : 'seller_simplified')
     return canEditCompany ? (
-      <AttnLine className={className} action={{ label: t('seller_fix'), href: '/settings/company' }}>
+      <AttnLine
+        className={className}
+        action={onFixSeller ? { label: t('seller_fix'), onClick: onFixSeller } : { label: t('seller_fix'), href: '/settings/company' }}
+      >
         {text}
       </AttnLine>
     ) : (

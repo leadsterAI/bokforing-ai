@@ -353,8 +353,8 @@ const COMPANY_GROUPS: Group[] = [
   {
     title: 'Register',
     rows: [
-      // The way in reads the register once a register key is set on the server (LEADSTER_API_KEY); until then it asks.
-      { name: 'Sök på organisationsnummer', desc: 'Uppslaget i företagsregistret finns inte här än. Till dess fyller ni i namn, adress, F-skatt och moms själva.', notHere: NOT_HERE, cells: all(3) },
+      // The way in reads the register (LEADSTER_API_KEY on the server, live since 21 Dec).
+      { name: 'Sök på organisationsnummer', desc: 'Namn, adress, F-skatt, moms och SNI-kod fylls i av sig själva.', cells: all(3) },
       { name: 'Kunder', desc: 'Företag och privatpersoner, med VIES-kontroll av kunder inom EU.', cells: all(3) },
       { name: 'Leverantörer', desc: 'Bankgiro, plusgiro, IBAN och standardkonton.', cells: all(3) },
       { name: 'Artiklar', desc: 'Pris, moms, intäktskonto och typ av ROT- eller RUT-arbete.', cells: all(3) },

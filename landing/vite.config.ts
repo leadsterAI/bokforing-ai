@@ -390,8 +390,16 @@ function pagesPlugin(): Plugin {
     },
     closeBundle() {
       const shell = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
+      // The app's sign-up and sign-in pages, fetched by the browser while a visitor's pointer rests on
+      // a Kom igång or Logga in link (Chrome's speculation rules; others ignore the tag). Chrome fetches
+      // another site's page ahead only for a visitor with no cookies there, a new one, so a returning
+      // visitor's session is never touched. Saves the app's first answer on the way in.
+      const app = (process.env.VITE_APP_URL ?? appUrl()).replace(/\/$/, '')
+      const speculation = `<script type="speculationrules">${JSON.stringify({
+        prefetch: [{ source: 'list', urls: [`${app}/register`, `${app}/login`], eagerness: 'moderate' }],
+      })}</script>`
       const withHead = (route: string, m: PageMeta) =>
-        shell.replace(/<title>[^<]*<\/title>/, () => [headFor(route, m), preloadsFor(route)].filter(Boolean).join('\n    '))
+        shell.replace(/<title>[^<]*<\/title>/, () => [headFor(route, m), preloadsFor(route), speculation].filter(Boolean).join('\n    '))
       for (const [route, m] of Object.entries(PAGES)) {
         const file = route === '/' ? path.join(outDir, 'index.html') : path.join(outDir, route.slice(1), 'index.html')
         fs.mkdirSync(path.dirname(file), { recursive: true })

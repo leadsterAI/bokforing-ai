@@ -549,6 +549,8 @@ export default function QuickStart({
         salaries: fromRegister.includes('employer'),
         formFixed,
         byra: false,
+        // The plain stop of a form that cannot be set up here: a reload draws it, not the rows.
+        stop: !!document.querySelector('[data-quickstart-form-stop]'),
         open,
         heights,
         scroll: panelScroll,
@@ -948,7 +950,10 @@ export default function QuickStart({
   // way back, instead of a review of rows that could never be saved. Not for
   // a number typed in the review's own Org.nr row: that row stays where it
   // is typed, its form row says why and Till Hem waits.
-  const formStop = !pending && !orgAsked && (!!unsupportedForm || noFormFits)
+  // On a reload the server's picture already holds the stop (the layout cookie's X), so it
+  // never draws the rows first.
+  const stopPictured = !hydrated && !!resume?.stop
+  const formStop = stopPictured || (!pending && !orgAsked && (!!unsupportedForm || noFormFits))
 
   const subline =
     source === 'found'
@@ -1168,7 +1173,11 @@ export default function QuickStart({
           {formStop && (
             <div data-quickstart-form-stop="" className="mt-4 flex flex-col gap-3">
               <p role="alert" className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere] [text-wrap:balance]">
-                {unsupportedForm ? t('form_unsupported', { form: unsupportedForm }) : t('form_stop_number')}
+                {stopPictured && !unsupportedForm && !noFormFits
+                  ? TITLE_WAIT
+                  : unsupportedForm
+                    ? t('form_unsupported', { form: unsupportedForm })
+                    : t('form_stop_number')}
               </p>
               <p className="text-[13px] leading-5 text-muted-foreground">
                 <SentenceLines text={t('form_stop_sub')} />

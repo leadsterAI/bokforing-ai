@@ -95,6 +95,8 @@ export interface QuickLayout {
   salaries: boolean
   formFixed: boolean
   byra: boolean
+  /** The company's form cannot be set up here: the review is the plain stop (no rows). */
+  stop?: boolean
   /** Rows (data-row ids) drawn open, with their control. */
   open: string[]
   /** Each row's height in px as it was drawn (data-row id to px). */
@@ -128,7 +130,7 @@ export function writeViewCookie(mode: QuickMode, review: boolean, layout?: Quick
   const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
   const shape = layout
     ? [
-        `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.byra ? 'B' : ''}`,
+        `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.byra ? 'B' : ''}${layout.stop ? 'X' : ''}`,
         layout.open.map((row) => ROW_LETTERS[row] ?? '').join(''),
         Object.entries(layout.heights)
           .filter(([row, px]) => ROW_LETTERS[row] && px > 0 && px < 10000)
@@ -144,7 +146,7 @@ export function writeViewCookie(mode: QuickMode, review: boolean, layout?: Quick
 
 /** The cookie read on the server: null when the review was not open. */
 export function readViewCookie(value: string | undefined | null): QuickLayout | null {
-  const m = value ? /^review(?:\.([OSLFB]*)\.([oneasfvyml]*)\.((?:[oneasfvyml]\d{1,4})*)(?:\.(\d{1,5}))?)?$/.exec(value) : null
+  const m = value ? /^review(?:\.([OSLFBX]*)\.([oneasfvyml]*)\.((?:[oneasfvyml]\d{1,4})*)(?:\.(\d{1,5}))?)?$/.exec(value) : null
   if (!m) return null
   const flags = m[1] ?? ''
   const open = m[2] ?? ''
@@ -156,6 +158,7 @@ export function readViewCookie(value: string | undefined | null): QuickLayout | 
     salaries: flags.includes('L'),
     formFixed: flags.includes('F'),
     byra: flags.includes('B'),
+    stop: flags.includes('X'),
     open: [...open].map((letter) => LETTER_ROWS[letter]).filter(Boolean),
     heights,
     scroll: Number(m[4] ?? 0),

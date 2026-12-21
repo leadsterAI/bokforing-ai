@@ -2201,6 +2201,7 @@ const ERROR_DATA: string[] = [
   "SKATTEVERKET_OMBUD_UNAVAILABLE|503|r|Skatteverkets ombudstjänst är inte tillgänglig just nu. Försök igen om en stund.",
   "SKATTEVERKET_RATE_LIMITED|429|r|För många förfrågningar mot Skatteverket. Vänta en stund och försök igen.",
   "SKATTEVERKET_UNAVAILABLE|503|r|Skatteverket svarade inte i tid. Försök igen om en stund.",
+  "SKV_OMBUD_NOTHING_TO_SIGN|409||Behörigheterna finns redan hos Skatteverket, så där finns inget nytt att signera. Minst en av dem signerades innan företaget kopplades här. Skattekontot räknas när någon som får företräda företaget har anslutit med BankID under Inställningar → Kopplingar → Skatteverket, och momsdelen när ni har lämnat in en momsdeklaration, eller sparat den som utkast, med BankID här.",
   "SKV_ORG_NUMBER_MISSING|400||Organisationsnummer saknas. Organisationsnumret fylls i under Inställningar → Företagsuppgifter.",
   "SKV_REDOVISARE_NOT_COMPANY|403||Organisationsnumret hör inte till företaget du arbetar i. Ladda om sidan och försök igen.",
   "SPEND_ALREADY_CONNECTED|409||Utgiftsplattformen är redan kopplad till företaget.",

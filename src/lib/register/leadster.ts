@@ -82,13 +82,14 @@ export function parseLeadsterCompany(raw: unknown): RegisterCompany | null {
   const street = address ? str(address.street) : null
   const postalCode = address ? str(address.postalCode) : null
   const city = address ? str(address.city) : null
+  const coAddress = address ? str(address.coAddress) : null
   return {
     orgNumber,
     name,
     entityType: leadsterEntityType(row.legalForm),
     legalFormName: legalFormName(row.legalForm),
     active: bool(row.active) ?? true,
-    address: street || postalCode || city ? { street, postalCode, city } : null,
+    address: street || postalCode || city ? { street, postalCode, city, coAddress } : null,
     municipality: str(row.municipality),
     registrationDate: isoDate(row.registrationDate),
     startDate: isoDate(row.startDate),

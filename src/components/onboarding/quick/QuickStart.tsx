@@ -695,7 +695,9 @@ export default function QuickStart({
   const yearLabel =
     startMonth === 1 ? t('year_calendar') : t('year_broken', { from: MONTHS_SV[startMonth - 1], to: MONTHS_SV[(startMonth + 10) % 12] })
   const firstYear = settings.is_first_fiscal_year && settings.first_year_start && settings.first_year_end
-  const addressText = [settings.address_line1, [settings.postal_code, settings.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  const addressText = [settings.address_line1, [settings.postal_code, settings.city].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(', ')
   const formOptions = creatableEntityTypes()
     .filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form)
     .map((f) => ({ value: f, label: t(FORM_KEY[f]) }))
@@ -998,6 +1000,7 @@ export default function QuickStart({
             >
               <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 [&>:first-child]:col-span-2">
                 <Input aria-label={t('street')} placeholder={t('street')} value={settings.address_line1 ?? ''} onChange={(e) => set('address_line1', e.target.value)} />
+
                 <Input aria-label={t('postal_code')} placeholder={t('postal_code')} inputMode="numeric" value={settings.postal_code ?? ''} onChange={(e) => set('postal_code', e.target.value)} />
                 <Input aria-label={t('city')} placeholder={t('city')} value={settings.city ?? ''} onChange={(e) => set('city', e.target.value)} />
               </div>

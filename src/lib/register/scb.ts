@@ -51,7 +51,7 @@ export function registerCompanyFromScbFacts(orgNumber: string, facts: ScbFact[])
   const name = text(factValue(facts, 'legal_name'))
   if (!key || !name) return null
   const legalForm = factValue(facts, 'legal_form') as Coded | undefined
-  const address = factValue(facts, 'postal_address') as { street?: string | null; postal_code?: string | null; city?: string | null } | undefined
+  const address = factValue(facts, 'postal_address') as { street?: string | null; co?: string | null; postal_code?: string | null; city?: string | null } | undefined
   const seat = factValue(facts, 'seat') as { municipality?: string | null } | undefined
   const industry = factValue(facts, 'industry') as { code?: string; label?: string | null } | undefined
   const turnover = factValue(facts, 'turnover_band') as { label?: string | null } | undefined
@@ -65,7 +65,7 @@ export function registerCompanyFromScbFacts(orgNumber: string, facts: ScbFact[])
     entityType: formFromScbCode(legalForm?.code ?? null),
     legalFormName: text(legalForm?.label),
     active: status === null ? true : status === '1',
-    address: street || postalCode || city ? { street, postalCode, city } : null,
+    address: street || postalCode || city ? { street, postalCode, city, coAddress: text(address?.co) } : null,
     municipality: text(seat?.municipality),
     registrationDate: text(factValue(facts, 'registered_at')),
     startDate: text(factValue(facts, 'active_since')),

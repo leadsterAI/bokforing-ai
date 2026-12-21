@@ -159,6 +159,25 @@ export function firstYearFromRegistration(
   return monthsBetween(registrationDate, running.end) <= 18 ? { start: registrationDate, end: running.end } : null
 }
 
+/**
+ * A register writes addresses in capitals ("KLÖVJEVÄGEN 41", "TÄBY"). An
+ * all-capital address part is written the usual way for the company's
+ * invoices and letters: each word capitalised, an entrance letter ("5 B")
+ * kept. Mixed case is left as it is. Company names are never changed: the
+ * registered name is the name.
+ */
+export function addressCase(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  if (/\p{Ll}/u.test(value)) return value
+  return value
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase())
+    .replace(/\b(\d+)\s+(\p{L})\b/gu, (_, n: string, ch: string) => `${n} ${ch.toUpperCase()}`)
+    .replace(/^C\/o\b/i, 'c/o')
+    // A flat number is written "lgh 1102".
+    .replace(/\bLgh\b/g, 'lgh')
+}
+
 /** The answers a register gives, with the defaults beside them. `today` is YYYY-MM-DD in Stockholm. */
 export function answersFromRegister(company: RegisterCompany, today: string): QuickAnswers {
   const fromRegister: QuickField[] = ['company_name']
@@ -172,13 +191,16 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
     fromRegister.push('entity_type')
   }
   if (company.address) {
-    settings.address_line1 = company.address.street ?? undefined
+    // A c/o line stays in the register's snapshot: Företagsuppgifter has no
+    // field for a second address line, so one stored here could not be seen
+    // or removed there, yet every invoice would print it.
+    settings.address_line1 = addressCase(company.address.street)
     settings.postal_code = company.address.postalCode ?? undefined
-    settings.city = company.address.city ?? undefined
+    settings.city = addressCase(company.address.city)
     fromRegister.push('address')
   }
   if (entityType === 'aktiebolag' && company.municipality) {
-    settings.registered_office = company.municipality
+    settings.registered_office = addressCase(company.municipality)
     fromRegister.push('registered_office')
   }
   if (company.registrations.fTax !== null) {

@@ -19,7 +19,7 @@ export interface RegisterCompany {
   legalFormName: string | null
   /** False once the company is struck off or has ceased. */
   active: boolean
-  address: { street: string | null; postalCode: string | null; city: string | null } | null
+  address: { street: string | null; postalCode: string | null; city: string | null; coAddress?: string | null } | null
   /** The kommun the register files the company under: an aktiebolag's säte. */
   municipality: string | null
   /** YYYY-MM-DD. */

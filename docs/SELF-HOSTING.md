@@ -421,6 +421,16 @@ AUTH_SIGNUPS_DISABLED=true
 
 Set this when you have turned public signup off in GoTrue (`disable_signup`). The invite route then provisions the invitee's account through the auth admin API before writing the invitation, and GoTrue mails its own set-password link via the Supabase SMTP settings; the in-app accept link is still returned to the inviter.
 
+### Company register for sign-up
+
+Sign-up (`/onboarding`) and Lägg till företag ask one question, the organisation number or the company's name, and fill the rest of the company from a register: name, address, legal form, säte, F-skatt, VAT and employer registration, the financial year and the first year. The momsperiod follows Skatteverket's rule on the register's revenue. Without a register the same screen asks for what one would have filled.
+
+```bash
+LEADSTER_API_KEY=ls_...        # Leadster (leadster.ai): every field, sole traders too
+```
+
+Without a Leadster key, SCB's Företagsregister is used when its certificate is set (`SCB_API_CERT_PFX_BASE64`, `SCB_API_CERT_PASSWORD`): everything but the financial year, and legal persons only. The key or certificate stays on the server; the browser only calls `/api/onboarding/register`, and a sole trader's organisation number (a personnummer) is sent in a request body only.
+
 ### Connector subscription (self-hosted instances)
 
 Everything a self-hosted instance runs itself is free (AGPL). Six capabilities depend on services only the original project operates and are therefore gated on a self-host: bank sync (the original project's PSD2/AISP credentials), Skatteverket API submission and skattekonto sync (its API client registration), Peppol e-invoicing (its contracted access point), company lookup (TIC), migration from Fortnox/Visma/Bokio/Björn Lundén (the migration gateway) and reminders, debt collection and invoice delivery (a provider reached only through the connector service, see below). A **connector key** unlocks them for the companies on its list; it is priced per active company and issued by the original project on request: write to support@accounted.se with the companies the instance runs (name and organisationsnummer of each) and we set it up with you.

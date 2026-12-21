@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addressCase,
   answersFromRegister,
   defaultAccountingMethod,
   firstYearFromRegistration,
@@ -54,6 +55,22 @@ describe('revenueRange and momsPeriodFromRevenue', () => {
   })
 })
 
+describe('addressCase', () => {
+  it("writes a register's capitals the usual way, entrance letters kept", () => {
+    expect(addressCase('KLÖVJEVÄGEN 41')).toBe('Klövjevägen 41')
+    expect(addressCase('TÄBY')).toBe('Täby')
+    expect(addressCase('STORA NYGATAN 5 B')).toBe('Stora Nygatan 5 B')
+    expect(addressCase('GÄRDETS VÄG-NORRA 2')).toBe('Gärdets Väg-Norra 2')
+    expect(addressCase('C/O NICHLAS EXEMPEL')).toBe('c/o Nichlas Exempel')
+    expect(addressCase('BYVÄGEN 2 LGH 1102')).toBe('Byvägen 2 lgh 1102')
+  })
+
+  it('leaves mixed case and nothing alone', () => {
+    expect(addressCase('Storgatan 1')).toBe('Storgatan 1')
+    expect(addressCase(null)).toBeUndefined()
+  })
+})
+
 describe('defaultAccountingMethod', () => {
   it('is kontantmetoden for a small enskild firma, faktureringsmetoden otherwise', () => {
     expect(defaultAccountingMethod('enskild_firma', 600_000)).toBe('cash')
@@ -96,9 +113,9 @@ describe('answersFromRegister', () => {
       company_name: 'Exempelbolaget Sextiotre AB',
       org_number: '5591000624',
       entity_type: 'aktiebolag',
-      address_line1: 'STORGATAN 1',
+      address_line1: 'Storgatan 1',
       postal_code: '111 22',
-      city: 'STOCKHOLM',
+      city: 'Stockholm',
       registered_office: 'Stockholm',
       f_skatt: true,
       vat_registered: true,
@@ -111,6 +128,9 @@ describe('answersFromRegister', () => {
       is_first_fiscal_year: false,
     })
     expect(a.momsPeriodBasis).toBe('revenue')
+    const boxed = answersFromRegister(company({ address: { street: 'BOX 12', postalCode: '111 22', city: 'STOCKHOLM', coAddress: 'EXEMPEL REDOVISNING' } }), '2026-12-20').settings
+    expect(boxed).toMatchObject({ address_line1: 'Box 12', city: 'Stockholm' })
+    expect(boxed).not.toHaveProperty('address_line2')
     expect(a.fromRegister).toEqual(
       expect.arrayContaining(['company_name', 'entity_type', 'address', 'registered_office', 'f_skatt', 'vat_registered', 'employer', 'fiscal_year']),
     )

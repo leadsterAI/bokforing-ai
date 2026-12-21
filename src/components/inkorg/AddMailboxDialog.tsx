@@ -421,11 +421,14 @@ export function WhatsAppRow({
   Row = ListDoorRow,
   actionVariant,
   connectedLabel,
+  href = '/settings/whatsapp',
 }: {
   Row?: ComponentType<DoorRowFrameProps>
   actionVariant?: 'row'
   /** The linked number's button where the frame names it as its siblings do (Hantera); Öppna otherwise. */
   connectedLabel?: string
+  /** The WhatsApp page, with where it was opened from where a page says it (lib/navigation/came-from.ts). */
+  href?: string
 } = {}) {
   const t = useTranslations('inkorg')
   const tLaunch = useTranslations('launch')
@@ -472,7 +475,7 @@ export function WhatsAppRow({
       statusConnected={linked?.linked ? (linked.phoneMasked ?? undefined) : undefined}
     >
       <Button asChild variant={actionVariant ?? (linked?.linked ? 'outline' : 'default')}>
-        <Link href="/settings/whatsapp">{linked?.linked ? (connectedLabel ?? t('open')) : t('connect')}</Link>
+        <Link href={href}>{linked?.linked ? (connectedLabel ?? t('open')) : t('connect')}</Link>
       </Button>
     </Row>
   )

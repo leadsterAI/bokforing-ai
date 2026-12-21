@@ -328,7 +328,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                           data-row-link=""
                           data-ph-mask=""
                         >
-                          {row.name || t('unnamed')}
+                          {row.name || row.fileName || t('unnamed')}
                         </button>
                       ) : (
                         <Link
@@ -337,7 +337,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                           data-row-link=""
                           data-ph-mask=""
                         >
-                          {row.name || t('unnamed')}
+                          {row.name || row.fileName || t('unnamed')}
                         </Link>
                       )}
                       {/* The chip marks the exception: a row the product already has a match for. */}

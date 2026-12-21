@@ -3,7 +3,10 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { DocumentMagnifyingGlassIcon } from '@/components/icons'
 import { FocusDesk } from '@/components/inkorg/FocusDesk'
+import { GlyphMark } from '@/components/parties/BrandMark'
+import { itemHeadline } from '@/lib/inkorg/items'
 import { formatDate } from '@/lib/utils'
 import type { StageContext } from '../stage-context'
 import { DocumentSheet, PaneHead, STAGE_ACTION_WIDTH, StageActions, StageEvidence, StageLink, StageLinks, StageQuestion } from '../stage-parts'
@@ -36,7 +39,18 @@ export default function TaskStage({ inboxItemId, documentId, ctx }: { inboxItemI
 
   return (
     <FocusDesk sheet={documentId ? <DocumentSheet documentId={documentId} /> : null}>
-      <PaneHead name={row.name || t('task_meta')} meta={[t('task_meta'), row.date ? formatDate(row.date) : null].filter(Boolean).join(' · ')} />
+      <PaneHead
+        // Named as its row in the list is: the sender, else the letter's file, else what it is; only a sender wears a mark.
+        name={row.name || (item ? itemHeadline(item).fileName : null) || t('task_meta')}
+        mark={
+          row.name ? undefined : (
+            <GlyphMark size={40}>
+              <DocumentMagnifyingGlassIcon aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
+            </GlyphMark>
+          )
+        }
+        meta={[t('task_meta'), row.date ? formatDate(row.date) : null].filter(Boolean).join(' · ')}
+      />
       <StageQuestion id={row.key} question={t('q_task')} evidence={<StageEvidence>{t('ev_task')}</StageEvidence>}>
         {ctx.canWrite && (
           <>

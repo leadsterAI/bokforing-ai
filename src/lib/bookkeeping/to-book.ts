@@ -107,6 +107,8 @@ export interface ToBookDocument {
   bankMatchTransactionId: string | null
   /** What the document is (resolveInboxKind), null while unknown. */
   kind: InboxDocumentKind | null
+  /** Its file name, for a document nothing else names (lib/inkorg/items fileName): a title only, never a party. */
+  fileName?: string | null
 }
 
 /**
@@ -217,6 +219,8 @@ export interface ToBookRow {
   inboxItemId: string | null
   date: string | null
   name: string
+  /** A document's file name, where nothing else names it: shown where the name is empty, never a party. */
+  fileName?: string | null
   amount: number | null
   currency: string | null
   cashAccountId: string | null
@@ -298,6 +302,7 @@ export function buildToBookRows(
       inboxItemId: d.id,
       date: d.date,
       name: d.name,
+      fileName: d.fileName ?? null,
       amount: d.amount,
       currency: d.currency,
       cashAccountId: null,

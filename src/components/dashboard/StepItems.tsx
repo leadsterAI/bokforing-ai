@@ -344,7 +344,8 @@ export async function loadFromTables(kind: StepItemsKind, companyId: string, hre
       const listed = buildToBookRows(bankRows, documents).map(
         (row): StepItem => ({
           id: row.transactionId ?? (row.inboxItemId as string),
-          name: row.name,
+          // A document nothing names: the file it was sent as.
+          name: row.name || row.fileName || '',
           date: row.date,
           amount: row.amount,
           currency: row.currency,

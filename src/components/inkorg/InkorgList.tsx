@@ -198,7 +198,7 @@ function InkorgRow({
             shiftHeld.current = e.shiftKey
           }}
           onCheckedChange={() => onToggleSelect(item.id, shiftHeld.current)}
-          aria-label={t('bulk_select_row', { name: headline.name ?? headline.fileName ?? t('row_unknown') })}
+          aria-label={t('bulk_select_row', { name: headline.name ?? t('row_unknown') })}
           className="absolute -left-4 top-1/2 -translate-y-1/2 md:-left-6"
         />
       )}

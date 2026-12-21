@@ -76,7 +76,8 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
   const readyMatch = ctx.row.exact ? (ctx.read.toBook.readyMatches.find((m) => m.transactionId === transactionId) ?? null) : null
   const account = cashAccounts.find((a) => a.id === row.cashAccountId)?.name ?? tList('payment_bank')
   const amount = row.amount != null ? formatCurrency(row.amount, row.currency ?? 'SEK') : null
-  // A bank row without text says what it is, as its row in the list does.
+  // A bank row without text heads its pane with what it is, as its row in the list does; its record
+  // quotes the bank's text, and says it has none rather than taking the kind word for the bank's own.
   const name = row.name || t('record_bank')
 
   // The row's underlag: the document on it, else the receipt found for it, else none yet.
@@ -97,7 +98,7 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
       <RecordSheet label={t('record_bank')} missing={t('record_missing_underlag')}>
         <RecordLine label={t('record_date')} value={row.date ? formatDate(row.date) : ''} />
         <RecordLine label={t('record_account')} value={account} />
-        <RecordLine label={t('record_text')} value={name} />
+        <RecordLine label={t('record_text')} value={row.name || tList('unnamed')} />
         <RecordLine label={t('record_amount')} value={amount} strong />
       </RecordSheet>
       <UnderlagDropSheet drop={drop} busy={busy} canWrite={ctx.canWrite} caption={[amount, row.date ? formatDate(row.date) : null].filter(Boolean).join(' · ')} className="lg:w-[30rem]" />

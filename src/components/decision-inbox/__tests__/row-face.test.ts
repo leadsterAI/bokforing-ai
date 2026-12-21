@@ -159,8 +159,20 @@ describe('a document', () => {
     const { list, faces } = build({ items: [upload], toBook: buildToBookRows([], [{ ...documentOf(upload), name: '' }], [], {}) })
     const face = rowFace(rowOf(list, 'doc:up'), faces)
     expect(face.title).toBe('kvitto-byggmax.jpg')
+    expect(face.titleIsFile).toBe(true)
     expect(face.counterpart).toBeNull()
     expect(face.ask).toEqual({ kind: 'document', question: 'who_paid', paidOn: null })
+  })
+
+  it('never names a bank row by the file of the receipt found for it', () => {
+    const receipt = makeItem({ id: 'rc', file_name: 'IMG_4411.jpg', extracted_data: reading({ documentKind: 'receipt' }) })
+    const row = bank('b1', { description: '' })
+    const { list, faces } = build({ bankRows: [row], items: [receipt], toBook: buildToBookRows([row], [{ ...documentOf(receipt), name: '', bankMatchTransactionId: 'b1' }], [], {}) })
+    const bankRow = list.groups.flatMap((g) => g.rows).find((r) => r.subject.kind === 'to_book' && r.subject.row.kind === 'bank')
+    expect(bankRow).toBeDefined()
+    const face = rowFace(bankRow!, faces)
+    expect(face.title).toBeNull()
+    expect(face.titleIsFile).toBe(false)
   })
 
   it('keeps the name a reading or a sender gives over its file', () => {

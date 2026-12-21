@@ -94,6 +94,7 @@ import { ImportRow, LogoChip } from '@/components/import/ImportRow'
 import { MIGRATION_PROVIDERS } from '@/lib/providers/catalog'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import BankSyncStatusChip from '@/components/transactions/BankSyncStatusChip'
+import { useCameFrom } from '@/components/dashboard/use-came-from'
 
 const MigrationWizard = dynamic(
   () => import('@/components/extensions/general/ArcimMigrationWorkspace'),
@@ -2130,6 +2131,8 @@ export default function ImportPage() {
   // The top bar says what the menu row says (design.md convention 2).
   const tNav = useTranslations('nav')
   const router = useRouter()
+  // Opened from Källor's tiles (?fran=kallor): Källor is the way back, not this page's own list of choices.
+  const cameFrom = useCameFrom()
 
   // Sync mode from URL search params (reacts to client-side navigation changes)
   useEffect(() => {
@@ -2185,6 +2188,10 @@ export default function ImportPage() {
   }, [router])
 
   const backToChoices = () => {
+    if (cameFrom) {
+      router.push(cameFrom.href)
+      return
+    }
     setMode(null)
     // Mode is client state (not URL-synced), so the deep-linked
     // preselect must be cleared here too or a re-entered migration
@@ -2391,7 +2398,7 @@ export default function ImportPage() {
       {mode !== null && !WIZARD_MODES.has(mode) && (
         <Button variant="ghost" size="toolbar" onClick={backToChoices}>
           <ArrowLeftIcon className="h-4 w-4" />
-          {t('back_to_choices')}
+          {cameFrom?.label ?? t('back_to_choices')}
         </Button>
       )}
 

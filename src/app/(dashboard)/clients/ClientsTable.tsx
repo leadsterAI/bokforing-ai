@@ -716,7 +716,8 @@ function BankSwitchCell({ value, onNudge, nudgeLabel, day, labels }: BankSwitchC
         type="button"
         size="icon"
         variant="ghost"
-        className="-my-1 text-muted-foreground hover:text-foreground"
+        // 28 px tall: on a touch screen (a tablet shows this table) it takes 52 px (TAP_AREA_CLASS).
+        className={cn('-my-1 text-muted-foreground hover:text-foreground', TAP_AREA_CLASS)}
         title={nudgeLabel}
         aria-label={nudgeLabel}
         onClick={(e) => {

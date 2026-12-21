@@ -53,6 +53,8 @@ interface KallorSourcesValue {
   pos: ConnectedPlatform[] | undefined
   spend: ConnectedPlatform[] | undefined
   paymentFeeds: ConnectedPlatform[] | undefined
+  /** The venues Connect lists for the company's organisation number, by kassasystem; [] when none or the read failed. */
+  posVenues: readonly PosVenueSeen[]
   /** Whether Stripe, Zettle and the shops have an active connection; undefined while read, or when the read failed. */
   shops: Partial<Record<ShopTable, boolean>>
   nyehandel: FeedConnectorState
@@ -62,10 +64,23 @@ interface KallorSourcesValue {
 
 const KallorSourcesContext = createContext<KallorSourcesValue | null>(null)
 
+/** No kassasystem offered or held: where they cannot connect here (lib/launch), Connect is not asked. */
+const NO_POS_OFFER: { providers: string[]; venues: PosVenueSeen[] } = { providers: [], venues: [] }
+
 export function useKallorSources(): KallorSourcesValue {
   const value = useContext(KallorSourcesContext)
   if (!value) throw new Error('useKallorSources outside KallorSourcesProvider')
   return value
+}
+
+/** A venue a kassasystem holds under the company's organisation number, as Connect lists it. */
+export interface PosVenueSeen {
+  provider: string
+  name: string
+  /** This company has connected it already. */
+  connected: boolean
+  /** No other company holds it. */
+  available: boolean
 }
 
 /** The sources that connect on their own page under Importera, by the table their connection is kept in. */
@@ -118,12 +133,13 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   const digital = useDigitalMailboxes(hasInbox, { companyMailbox: true })
   const nyehandel = useFeedConnector('nyehandel', !isSandbox && all)
   const aiConnect = useAiConnect()
-  // What this installation cannot run yet (lib/launch): Skatteverket's status
-  // and the spend platforms could only answer 503, so they are not asked. The
-  // tiles say so themselves (source-tiles.tsx).
+  // What this installation cannot run yet (lib/launch): Skatteverket's status,
+  // the spend platforms and the kassasystem behind Connect could only answer
+  // 503, so they are not asked. The tiles say so themselves (source-tiles.tsx).
   const launch = useLaunchAvailability()
   const skvClosed = launch?.skatteverket === false
   const spendClosed = launch?.spend === false
+  const posClosed = launch?.pos === false
 
   const [peppol, setPeppol] = useState<PeppolState | null>(null)
   const [skv, setSkv] = useState<SkvState | null>(null)
@@ -134,6 +150,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   const [spendOffered, setSpendOffered] = useState<boolean | null>(null)
   const [feedsOffered, setFeedsOffered] = useState<string[] | null>(null)
   const [shops, setShops] = useState<Partial<Record<ShopTable, boolean>>>({})
+  const [posOffer, setPosOffer] = useState<{ providers: string[]; venues: PosVenueSeen[] } | null>(null)
 
   useEffect(() => {
     if (!companyId) return
@@ -209,6 +226,21 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
         })
         .catch(() => !cancelled && setSpendOffered(false))
     }
+    // The kassasystem Connect offers, each by name (Heynow), and the venues it holds under the
+    // company's organisation number. A failed read names none: the tile is then Kassasystem.
+    if (!posClosed) {
+      fetch('/api/pos-sales/venues')
+        .then(async (res) => {
+          const body = (await res.json()) as { data?: { providers?: Array<{ displayName: string }>; venues?: Array<{ provider: { displayName: string }; name: string; connected: boolean; available: boolean }> } }
+          if (cancelled) return
+          if (!res.ok) return setPosOffer({ providers: [], venues: [] })
+          setPosOffer({
+            providers: (body.data?.providers ?? []).map((p) => p.displayName),
+            venues: (body.data?.venues ?? []).map((v) => ({ provider: v.provider.displayName, name: v.name, connected: v.connected, available: v.available })),
+          })
+        })
+        .catch(() => !cancelled && setPosOffer({ providers: [], venues: [] }))
+    }
     fetch('/api/webshop-orders/payment-feeds/providers')
       .then(async (res) => {
         const body = (await res.json()) as { data?: { providers?: Array<{ displayName: string }> } }
@@ -218,11 +250,12 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     return () => {
       cancelled = true
     }
-  }, [companyId, all, isSandbox, spendClosed])
+  }, [companyId, all, isSandbox, spendClosed, posClosed])
 
   // Not asked where closed: Skatteverket reads as not connected, and no spend platform is offered.
   const skvState: SkvState | null = hasSkatteverket && skvClosed ? 'off' : skv
   const spendOfferedState = spendClosed ? false : spendOffered
+  const posOfferState = posClosed ? NO_POS_OFFER : posOffer
   const digitalReady = digital.state.status !== 'loading'
   const offers = (provider: 'kivra' | 'billo') => digital.state.status === 'ready' && digital.state.providers[provider].available.receive
   const summary = summarizeMailboxes(mail.view)
@@ -236,12 +269,13 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     digital: { kivra: offers('kivra'), billo: offers('billo') },
     nyehandel: nyehandel.configured,
     paymentFeeds: { offered: feedsOffered ?? [], connected: (paymentFeeds ?? []).map((p) => p.provider) },
+    pos: { offered: posOfferState?.providers ?? [], connected: (pos ?? []).map((p) => p.provider) },
     spend: Boolean(spendOfferedState) || (spend?.length ?? 0) > 0,
     ai,
   }
   const groups = kallorGroups(facts)
   const ready: Record<KallorGroupId, boolean> = {
-    money: (!banking || (bankConnections.rows !== null && openPayments.status !== 'loading')) && (!all || isSandbox || (feedsOffered !== null && spendOfferedState !== null && paymentFeeds !== undefined && spend !== undefined)),
+    money: (!banking || (bankConnections.rows !== null && openPayments.status !== 'loading')) && (!all || isSandbox || (feedsOffered !== null && spendOfferedState !== null && posOfferState !== null && paymentFeeds !== undefined && spend !== undefined)),
     documents: (!hasMail || !mail.loading) && (!hasInbox || digitalReady),
     sales: true,
     authorities: ai !== null && (!hasSkatteverket || skvState !== null),
@@ -262,6 +296,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     spend: all ? spend : [],
     paymentFeeds: all ? paymentFeeds : [],
     shops: all ? shops : {},
+    posVenues: all ? (posOfferState?.venues ?? []) : [],
     nyehandel,
     ai,
     connectAi: aiConnect.connect,

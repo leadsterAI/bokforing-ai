@@ -49,6 +49,8 @@ export function toBookDocuments(items: readonly InkorgItem[]): ToBookDocument[] 
         // row of its own and is confirmed in Inkommande (pairsOnBankRow).
         bankMatchTransactionId: item.bank_match && pairsOnBankRow(item.bank_match.evidence_level) ? item.bank_match.transaction_id : null,
         kind: resolveInboxKind({ kind_hint: item.kind_hint ?? null, extracted_data: item.extracted_data }),
+        // Nothing read and no sender: the file it was sent as, shown where the name is empty.
+        fileName: head.fileName,
       }
     })
 }

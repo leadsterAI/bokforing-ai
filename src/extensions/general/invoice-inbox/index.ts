@@ -646,15 +646,16 @@ export const invoiceInboxExtension: Extension = {
         // An open item no reading and no subject names (an upload where
         // nothing reads documents, or a reading that found no supplier) is
         // named by its file, as its row was while it went up: the lists said
-        // "Utan namn" for every one of them. Its file name comes in the same
-        // read; an unread one a reading then names keeps that name.
+        // "Utan namn" for every one of them. An unread one's file name comes
+        // in its document read; an unread one a reading then names keeps that
+        // name. The others take their file name alone.
         const unreadIds = new Set(unread)
         const nameless = rows
           .filter((r) => r.document_id && !unreadIds.has(r.document_id) && isInboxItemUnbooked(r) && !namedItem(r))
           .map((r) => r.document_id as string)
 
         // The reads that need only the rows as stored, at once.
-        const [bookedState, bankMatches, documents] = await Promise.all([
+        const [bookedState, bankMatches, documents, fileNames] = await Promise.all([
           resolveInboxBookedState(ctx.supabase, ctx.companyId, rows),
           // Match on arrival, for the whole list in a few reads (never one per
           // item): the bank row each open item looks already paid by, checked
@@ -665,9 +666,13 @@ export const invoiceInboxExtension: Extension = {
             return new Map<string, BankMatch>()
           }),
           // In slices: the list is no longer capped, so the id list is not either.
-          readInSlices<{ id: string; extracted_data: Record<string, unknown> | null; extraction_model: string | null; file_name: string | null }>(
-            [...unread, ...nameless],
-            (ids) => ctx.supabase.from('document_attachments').select('id, extracted_data, extraction_model, file_name').in('id', ids),
+          readInSlices<{ id: string; extracted_data: Record<string, unknown> | null; extraction_model: string | null; file_name: string | null }>(unread, (ids) =>
+            ctx.supabase.from('document_attachments').select('id, extracted_data, extraction_model, file_name').in('id', ids),
+          ),
+          // The read ones a reading names nothing on: their file name only, never their reading again.
+          // A name only: a read that fails leaves those rows unnamed, as before.
+          readInSlices<{ id: string; file_name: string | null }>(nameless, (ids) =>
+            ctx.supabase.from('document_attachments').select('id, file_name').in('id', ids),
           ),
         ])
         if (documents.error) {
@@ -686,12 +691,12 @@ export const invoiceInboxExtension: Extension = {
 
         if (unread.length > 0) {
           const readingOf = new Map(
-            documents.data.filter((d) => d.extracted_data && unreadIds.has(d.id)).map((d) => [d.id, d.extracted_data]),
+            documents.data.filter((d) => d.extracted_data).map((d) => [d.id, d.extracted_data]),
           )
           const stampOf = new Map(documents.data.map((d) => [d.id, d.extraction_model]))
           const now = Date.now()
           for (const item of items) {
-            if (!item.document_id || !unreadIds.has(item.document_id)) continue
+            if (!item.document_id) continue
             if (item.extracted_data == null && readingOf.has(item.document_id)) {
               item.extracted_data = readingOf.get(item.document_id) ?? null
               item.extraction_skipped = false
@@ -700,7 +705,8 @@ export const invoiceInboxExtension: Extension = {
           }
         }
 
-        const fileOf = new Map(documents.data.map((d) => [d.id, d.file_name?.trim() || null]))
+        if (fileNames.error) extensionLog.warn('inbox list file names read failed', { err: fileNames.error.message })
+        const fileOf = new Map([...documents.data, ...fileNames.data].map((d) => [d.id, d.file_name?.trim() || null]))
         for (const item of items) {
           if (item.document_id && !namedItem(item)) item.file_name = fileOf.get(item.document_id) ?? null
         }

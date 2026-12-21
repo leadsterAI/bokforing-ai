@@ -54,6 +54,12 @@ export interface RowFace {
   /** The row's name; null when it has none (the list names it as Att bokföra does). */
   title: string | null
   /**
+   * The title is the document's file name: shown, but never put in an
+   * attribute (a label a session replay records unmasked), since a file name
+   * can carry a personnummer.
+   */
+  titleIsFile?: boolean
+  /**
    * Who the row is with, for its mark; null when it names nobody (a question
    * about nothing, a proposal with no party). Skatteverket wears its own mark.
    */
@@ -126,19 +132,28 @@ export function rowKindWord(row: NextStepRow): RowKindWord {
   return 'other'
 }
 
-/** The inbox item a row stands for, where it stands for one: a document to book, one being read, a task. */
+/**
+ * The inbox item a row stands for, where it stands for one: a document to
+ * book, one being read, a task. A bank row's found receipt is not the row: it
+ * never names it.
+ */
 function itemOfRow(row: NextStepRow, items: RowFaceSources['items']): InkorgItem | null {
   const subject = row.subject
   const id =
-    subject.kind === 'reading' || subject.kind === 'task' ? subject.inboxItemId : subject.kind === 'to_book' ? subject.row.inboxItemId : null
+    subject.kind === 'reading' || subject.kind === 'task'
+      ? subject.inboxItemId
+      : subject.kind === 'to_book' && subject.row.kind === 'document'
+        ? subject.row.inboxItemId
+        : null
   return id ? (items.get(id) ?? null) : null
 }
 
 export function rowFace(row: NextStepRow, sources: RowFaceSources): RowFace {
   // A document nothing names (an upload no reading reached) is named by its file: a title, never a counterpart.
   const item = shownTitle(row.name) ? null : itemOfRow(row, sources.items)
-  const title = shownTitle(row.name) ?? (item ? itemHeadline(item).fileName : null)
-  const plain: RowFace = { title, counterpart: party(row.name, null), ask: null, figure: row.figure }
+  const fileName = item ? itemHeadline(item).fileName : null
+  const title = shownTitle(row.name) ?? fileName
+  const plain: RowFace = { title, titleIsFile: title !== null && title === fileName, counterpart: party(row.name, null), ask: null, figure: row.figure }
   const subject = row.subject
 
   // Nothing waits for the person: what it waits for instead.

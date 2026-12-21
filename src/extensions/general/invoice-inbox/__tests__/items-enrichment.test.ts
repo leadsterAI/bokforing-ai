@@ -173,16 +173,17 @@ describe('GET /items', () => {
     expect(byId.unreadable.reading_retry).toBeNull()
     expect(byId.read.reading_retry).toBeNull()
     expect(byId.booked.reading_retry).toBeNull()
-    // One read for all of them, extended with the stamp and the file name; nothing booked is asked about,
-    // and a read one only for the file name its reading leaves out (no supplier read).
+    // One read for all of them, extended with the stamp (and the file name); nothing booked is asked about.
+    // A read one its reading names nothing on is asked for its file name only, never its reading again.
     const docReads = findCalls('document_attachments', 'select')
-    expect(docReads).toEqual([['id, extracted_data, extraction_model, file_name']])
-    expect(findCalls('document_attachments', 'in')[0][1]).toEqual(['doc-o', 'doc-r2', 'doc-g', 'doc-u', 'doc-ok'])
+    expect(docReads).toEqual([['id, extracted_data, extraction_model, file_name'], ['id, file_name']])
+    expect(findCalls('document_attachments', 'in')[0][1]).toEqual(['doc-o', 'doc-r2', 'doc-g', 'doc-u'])
+    expect(findCalls('document_attachments', 'in')[1][1]).toEqual(['doc-ok'])
     // The empty reading stays the item's: only a null one is stood in for.
     expect(byId.outage.extracted_data).toEqual(empty)
   })
 
-  it('names an open item no reading and no subject names by its file, in the same read', async () => {
+  it('names an open item no reading and no subject names by its file, reading nothing else of it', async () => {
     const empty = { supplier: { name: null }, invoice: { currency: 'SEK' }, totals: { total: null }, lineItems: [], vatBreakdown: [] }
     const { supabase, enqueue, findCalls } = createQueuedMockSupabase()
     enqueue({
@@ -196,12 +197,9 @@ describe('GET /items', () => {
         { ...makeInvoiceInboxItem({ id: 'standin', document_id: 'doc-r', extracted_data: null, email_subject: null }), extraction_skipped: false },
       ],
     })
-    enqueue({
-      data: [
-        { id: 'doc-r', extracted_data: { ...empty, supplier: { name: 'Clas Ohlson' } }, extraction_model: 'model', file_name: 'IMG_2041.jpg' },
-        { id: 'doc-s', extracted_data: null, extraction_model: 'skipped:ai_unconfigured', file_name: ' kvitto-byggmax.jpg ' },
-      ],
-    })
+    // The unread one's reading (with its file name), then the file names of the read ones nothing names.
+    enqueue({ data: [{ id: 'doc-r', extracted_data: { ...empty, supplier: { name: 'Clas Ohlson' } }, extraction_model: 'model', file_name: 'IMG_2041.jpg' }] })
+    enqueue({ data: [{ id: 'doc-s', file_name: ' kvitto-byggmax.jpg ' }] })
     const { body } = await parseJsonResponse<{ data: { items: Array<Record<string, unknown>> } }>(await route.handler(req(), buildCtx(supabase)))
     const byId = Object.fromEntries(body.data.items.map((i) => [i.id as string, i]))
 
@@ -213,8 +211,9 @@ describe('GET /items', () => {
     expect(byId.standin.extracted_data).toMatchObject({ supplier: { name: 'Clas Ohlson' } })
     // The skipped upload's stamp is not an outage: no retry is said.
     expect(byId.skipped.reading_retry).toBeNull()
-    expect(findCalls('document_attachments', 'select')).toEqual([['id, extracted_data, extraction_model, file_name']])
-    expect(findCalls('document_attachments', 'in')[0][1]).toEqual(['doc-r', 'doc-s'])
+    expect(findCalls('document_attachments', 'select')).toEqual([['id, extracted_data, extraction_model, file_name'], ['id, file_name']])
+    expect(findCalls('document_attachments', 'in')[0][1]).toEqual(['doc-r'])
+    expect(findCalls('document_attachments', 'in')[1][1]).toEqual(['doc-s'])
   })
 
   it("carries the vendor's stored icon, resolved from the supplier as read and the sender", async () => {

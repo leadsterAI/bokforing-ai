@@ -48,7 +48,6 @@ export function useRowActions({
   const t = useTranslations('att_gora_list')
   const tInbox = useTranslations('decision_inbox')
   const tInkorg = useTranslations('inkorg')
-  const tList = useTranslations('to_book_list')
   const locale = useLocale() as ErrorLocale
   const { toast } = useToast()
   const { dialogProps, confirm } = useDestructiveConfirm()
@@ -59,7 +58,8 @@ export function useRowActions({
     await confirm(
       {
         title: t('ignore_title'),
-        description: t('ignore_body', { name: row.name || tList('unnamed'), amount: toBookAmountLabel(row), date: row.date ? formatDate(row.date) : '' }),
+        // Only a bank row is ignored: one without text says so, as its row in the list does.
+        description: t('ignore_body', { name: row.name || t('record_bank'), amount: toBookAmountLabel(row), date: row.date ? formatDate(row.date) : '' }),
         confirmLabel: t('ignore'),
         variant: 'warning',
       },

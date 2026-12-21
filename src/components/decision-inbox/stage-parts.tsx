@@ -23,16 +23,19 @@ export function PaneHead({
   amount,
   chip,
   skatteverket = false,
+  mark,
 }: {
   name: string
   meta: ReactNode
   amount?: string | null
   chip?: ReactNode
   skatteverket?: boolean
+  /** In the mark's place, for a name that is no party (a document's file name). */
+  mark?: ReactNode
 }) {
   return (
     <header className="flex items-start gap-3 border-b-hairline pb-6">
-      {skatteverket ? <SkatteverketMark size={40} /> : <BrandMark name={name} variant="mark" size={40} />}
+      {mark ?? (skatteverket ? <SkatteverketMark size={40} /> : <BrandMark name={name} variant="mark" size={40} />)}
       <div className="min-w-0 flex-1">
         <h2 data-ph-mask="" className="text-2xl leading-8 tracking-[-0.02em] [overflow-wrap:anywhere] @lg:text-3xl @lg:leading-9">
           {name}

@@ -59,6 +59,11 @@ export interface InkorgItem extends SortedItemFields {
   underlag_status?: UnderlagStatus | null
   /** The verifikat that holds its document and still books it (withDocumentHold). */
   document_journal_entry_id?: string | null
+  /**
+   * Its document's file name, given only to an item no reading and no subject
+   * names (namedItem): the rows then name it by its file. Null otherwise.
+   */
+  file_name?: string | null
   email_from: string | null
   email_subject: string | null
   error_message: string | null
@@ -376,6 +381,11 @@ export function needCount(items: readonly InkorgItem[]): number {
 export interface ItemHeadline {
   /** The supplier as read, else the mail subject, else null (the row says "Okänt dokument"). */
   name: string | null
+  /**
+   * The document's file name, for a row nothing else names: a title only,
+   * never a counterpart, so it draws no company mark. Null when name is set.
+   */
+  fileName: string | null
   kind: InboxDocumentKind | null
   amount: number | null
   currency: string
@@ -397,14 +407,25 @@ function headlineAmount(data: InvoiceExtractionResult | null): number | null {
   return distinct.length === 1 ? distinct[0] : null
 }
 
+/**
+ * Whether a reading (the supplier) or the mail's subject names the item, as
+ * its headline's name: GET /items gives the file name to the others.
+ */
+export function namedItem(item: { extracted_data?: unknown; email_subject?: string | null }): boolean {
+  const supplier = (item.extracted_data as { supplier?: { name?: unknown } } | null | undefined)?.supplier?.name
+  return (typeof supplier === 'string' && supplier.trim() !== '') || !!item.email_subject?.trim()
+}
+
 export function itemHeadline(item: InkorgItem): ItemHeadline {
   const data = item.extracted_data
   const supplier = data?.supplier?.name?.trim() || null
   const subject = item.email_subject?.trim() || null
+  const name = readableName(supplier ?? subjectName(subject))
   return {
     // A supplier that prints its name in capitals is set as a person reads it (lib/inkorg/names).
     // A subject names the row without the mail's reply and forward markers (Fwd:, VB:).
-    name: readableName(supplier ?? subjectName(subject)),
+    name,
+    fileName: name ? null : item.file_name?.trim() || null,
     kind: resolveInboxKind({ kind_hint: item.kind_hint ?? null, extracted_data: data }),
     amount: headlineAmount(data),
     currency: data?.invoice?.currency || 'SEK',

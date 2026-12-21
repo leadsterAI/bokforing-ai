@@ -76,7 +76,8 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
   const readyMatch = ctx.row.exact ? (ctx.read.toBook.readyMatches.find((m) => m.transactionId === transactionId) ?? null) : null
   const account = cashAccounts.find((a) => a.id === row.cashAccountId)?.name ?? tList('payment_bank')
   const amount = row.amount != null ? formatCurrency(row.amount, row.currency ?? 'SEK') : null
-  const name = row.name || tList('unnamed')
+  // A bank row without text says what it is, as its row in the list does.
+  const name = row.name || t('record_bank')
 
   // The row's underlag: the document on it, else the receipt found for it, else none yet.
   const attachedId = row.underlag === 'attached' ? (ctx.read.toBook.bankRows.find((b) => b.id === transactionId)?.document_id ?? null) : null

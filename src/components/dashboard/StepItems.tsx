@@ -249,7 +249,8 @@ export function inboxStepItem(item: InkorgItem, href: string): StepItem {
   const head = itemHeadline(item)
   return {
     id: item.id,
-    name: head.name ?? item.email_from?.trim() ?? '',
+    // Nothing read and no sender: the file it was sent as.
+    name: head.name ?? (item.email_from?.trim() || head.fileName || ''),
     date: item.created_at,
     amount: head.amount,
     currency: head.amount == null ? null : head.currency,

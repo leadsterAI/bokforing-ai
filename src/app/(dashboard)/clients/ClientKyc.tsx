@@ -14,6 +14,8 @@ import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverH
 import { Textarea } from '@/components/ui/textarea'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { drawsAttention, reasonSentences, suggestedAssignmentKey } from '@/lib/clients/kyc-draft'
+import { shortDate } from '@/lib/byra/tasks/format'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 import {
   KYC_IDENTITY_METHODS,
   KYC_RISK_LEVELS,
@@ -57,6 +59,7 @@ interface KycCellProps {
  */
 export function KycCell({ summary, progress = null, disabled, clientName, onOpen }: KycCellProps) {
   const t = useTranslations('clients')
+  const locale = useLocale()
   return (
     <button
       type="button"
@@ -84,7 +87,9 @@ export function KycCell({ summary, progress = null, disabled, clientName, onOpen
               {t('kyc_risk_high')}
             </Badge>
           )}
-          <span className="date-figures text-muted-foreground">{formatDate(summary.made_on)}</span>
+          <span className="date-figures text-muted-foreground" title={formatDate(summary.made_on)}>
+            {shortDate(summary.made_on, locale, todayIsoStockholm())}
+          </span>
         </>
       ) : (
         <span className="text-muted-foreground">{t(progress === 'waiting' ? 'kyc_waiting' : 'kyc_missing')}</span>

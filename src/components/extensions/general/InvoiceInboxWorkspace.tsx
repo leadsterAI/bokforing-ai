@@ -281,6 +281,9 @@ interface InboxItem {
   // real server-side row once the AI extraction completes.
   isPlaceholder?: boolean
   fileName?: string
+  // The document's file name, from GET /items for an item no reading and no
+  // subject names: the row is named by it once it is up, as it was while it went up.
+  file_name?: string | null
 }
 
 interface InboxAddress {
@@ -2636,7 +2639,7 @@ function InboxRow({
           <span className="text-sm font-medium line-clamp-1 flex-1 min-w-0">
             {isPlaceholder
               ? (item.fileName ?? 'Nytt dokument')
-              : (supplierName ?? item.email_subject ?? 'Okänt dokument')}
+              : (supplierName ?? item.email_subject ?? item.file_name ?? 'Okänt dokument')}
           </span>
           {hasQuestion && (
             <QuestionMarkCircleIcon className="h-3 w-3 text-attn shrink-0" aria-label={tArkiv('question_nub')} />

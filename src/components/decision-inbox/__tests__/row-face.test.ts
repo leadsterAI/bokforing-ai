@@ -5,7 +5,7 @@ import type { InkorgItem } from '@/lib/inkorg/items'
 import type { AppQuestion } from '@/lib/questions/app-answer'
 import { buildNextStepList, type NextStepList, type NextStepRow, type NextStepSources } from '@/lib/worklist/next-step-list'
 import type { PendingOperation } from '@/types'
-import { questionAbout, rowFace, sharedAsk, shownTitle, type RowFaceSources } from '../row-face'
+import { questionAbout, rowFace, rowKindWord, sharedAsk, shownTitle, type RowFaceSources } from '../row-face'
 
 const TODAY = '2026-12-16'
 
@@ -154,6 +154,21 @@ describe('a document', () => {
     expect(rowFace(rowOf(list, 'doc:bill'), faces).ask).toEqual({ kind: 'pay', dueDate: '2026-12-01', overdue: true })
   })
 
+  it('is named by its file when nothing else names it: a title, with no mark of a party', () => {
+    const upload = makeItem({ id: 'up', file_name: 'kvitto-byggmax.jpg', extracted_data: reading({ documentKind: 'receipt' }) })
+    const { list, faces } = build({ items: [upload], toBook: buildToBookRows([], [{ ...documentOf(upload), name: '' }], [], {}) })
+    const face = rowFace(rowOf(list, 'doc:up'), faces)
+    expect(face.title).toBe('kvitto-byggmax.jpg')
+    expect(face.counterpart).toBeNull()
+    expect(face.ask).toEqual({ kind: 'document', question: 'who_paid', paidOn: null })
+  })
+
+  it('keeps the name a reading or a sender gives over its file', () => {
+    const named = makeItem({ id: 'named', file_name: 'IMG_1.jpg', extracted_data: reading({ documentKind: 'receipt', supplier: { name: 'Clas Ohlson' } }) })
+    const { list, faces } = build({ items: [named] })
+    expect(rowFace(rowOf(list, 'doc:named'), faces).title).toBe('Clas Ohlson')
+  })
+
   it('says it is being read while it is', () => {
     const { list, faces } = build({ items: [makeItem({ id: 'new', status: 'processing', email_from: 'faktura@exempel.se' })] })
     expect(rowFace(rowOf(list, 'reading:new'), faces).ask).toEqual({ kind: 'reading' })
@@ -237,5 +252,17 @@ describe('shownTitle', () => {
     expect(shownTitle('')).toBeNull()
     expect(shownTitle('  ')).toBeNull()
     expect(shownTitle(null)).toBeNull()
+  })
+})
+
+describe('rowKindWord', () => {
+  it('says what a row is: a bank row, a document, one being read', () => {
+    const upload = makeItem({ id: 'up', extracted_data: reading({ documentKind: 'receipt' }) })
+    const reading_ = makeItem({ id: 'rd', status: 'processing' })
+    const { list } = build({ bankRows: [bank('b1', { description: '' })], items: [upload, reading_] })
+    expect(rowKindWord(rowOf(list, 'doc:up'))).toBe('document')
+    expect(rowKindWord(rowOf(list, 'reading:rd'))).toBe('document')
+    const bankRow = [...list.groups.flatMap((g) => g.rows)].find((r) => r.subject.kind === 'to_book' && r.subject.row.kind === 'bank')
+    expect(bankRow && rowKindWord(bankRow)).toBe('bank')
   })
 })

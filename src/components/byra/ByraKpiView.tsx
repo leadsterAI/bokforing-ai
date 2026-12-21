@@ -3,9 +3,11 @@
 import { useMemo, useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, SpinnerIcon } from '@/components/icons'
 import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
+import { shortDate } from '@/lib/byra/tasks/format'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -62,6 +64,9 @@ const HIDE_BELOW_48 = '@max-[48rem]:hidden'
 const FOLD_BELOW_30 = 'hidden text-xs text-muted-foreground @max-[30rem]:block'
 const FOLD_BELOW_48 = 'hidden text-xs text-muted-foreground @max-[48rem]:block'
 
+/** An overview across clients reads in whole kronor: öre in a headline or a column of sums are noise. */
+const WHOLE_KRONOR = { maximumFractionDigits: 0 } as const
+
 function formatMargin(margin: number | null): string {
   if (margin === null) return '-'
   return `${new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 1 }).format(margin)} %`
@@ -82,6 +87,7 @@ export default function ByraKpiView({
 }: ByraKpiViewProps) {
   const t = useTranslations('byra')
   const tClients = useTranslations('clients')
+  const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -161,15 +167,15 @@ export default function ByraKpiView({
     revenue: okRows.reduce((sum, r) => sum + r.revenue, 0),
     result: okRows.reduce((sum, r) => sum + r.result, 0),
     cash: okRows.reduce((sum, r) => sum + r.cash, 0),
-    attention: okRows.filter((r) => r.unbookedCount > 0 || r.inboxCount > 0).length,
   }
 
+  // Which clients need the byrå is Hem's and Klienter's: the band is money only.
   const tiles = [
-    { label: t('kpi_revenue'), value: formatCurrency(totals.revenue), negative: false },
-    { label: t('kpi_result'), value: formatCurrency(totals.result), negative: totals.result < 0 },
-    { label: t('kpi_cash'), value: formatCurrency(totals.cash), negative: totals.cash < 0 },
-    { label: t('stats_attention'), value: String(totals.attention), negative: false },
+    { label: t('kpi_revenue'), value: formatCurrency(totals.revenue, 'SEK', WHOLE_KRONOR), negative: false },
+    { label: t('kpi_result'), value: formatCurrency(totals.result, 'SEK', WHOLE_KRONOR), negative: totals.result < 0 },
+    { label: t('kpi_cash'), value: formatCurrency(totals.cash, 'SEK', WHOLE_KRONOR), negative: totals.cash < 0 },
   ]
+  const today = todayIsoStockholm()
 
   const filterLabel = !hasExplicitFilter
     ? t('kpi_filter_all')
@@ -250,7 +256,7 @@ export default function ByraKpiView({
       )}
 
       {/* A flat band of headline numbers between hairlines, straight on the panel: no cards inside it. */}
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t-hairline border-b-hairline py-4 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t-hairline border-b-hairline py-4 lg:grid-cols-3">
         {tiles.map((tile) => (
           <div key={tile.label} className="min-w-0">
             <dt className="text-xs font-medium text-muted-foreground">{tile.label}</dt>
@@ -320,17 +326,19 @@ export default function ByraKpiView({
                     {!row.failed && (
                       <>
                         <span className={FOLD_BELOW_30}>
-                          {t('kpi_cash')}: <span className="tabular-nums">{formatRowAmount(row.cash)}</span>
+                          {t('kpi_cash')}: <span className="tabular-nums">{formatRowAmount(row.cash, 'SEK', WHOLE_KRONOR)}</span>
                         </span>
                         <span className={FOLD_BELOW_48}>
-                          {t('kpi_vat')}: <span className="tabular-nums">{formatRowAmount(row.vatLiability)}</span>
+                          {t('kpi_vat')}: <span className="tabular-nums">{formatRowAmount(row.vatLiability, 'SEK', WHOLE_KRONOR)}</span>
                         </span>
                       </>
                     )}
                     {row.nextDeadline && (
                       <span className={FOLD_BELOW_48}>
                         {tClients('col_next_deadline')}: {keepShortTail(row.nextDeadline.title)},{' '}
-                        <span className="whitespace-nowrap tabular-nums">{formatDate(row.nextDeadline.dueDate)}</span>
+                        <span className="date-figures" title={formatDate(row.nextDeadline.dueDate)}>
+                          {shortDate(row.nextDeadline.dueDate, locale, today)}
+                        </span>
                         {row.nextDeadline.urgency === 'overdue' && (
                           <Badge variant="destructive" className="ml-1.5">{tClients('deadline_overdue')}</Badge>
                         )}
@@ -360,7 +368,7 @@ export default function ByraKpiView({
                 ) : (
                   <>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
-                      {formatRowAmount(row.revenue)}
+                      {formatRowAmount(row.revenue, 'SEK', WHOLE_KRONOR)}
                     </td>
                     <td
                       className={cn(
@@ -369,7 +377,7 @@ export default function ByraKpiView({
                         row.result < 0 && 'text-destructive',
                       )}
                     >
-                      {formatRowAmount(row.result)}
+                      {formatRowAmount(row.result, 'SEK', WHOLE_KRONOR)}
                     </td>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground', HIDE_BELOW_30)}>
                       {formatMargin(row.margin)}
@@ -382,10 +390,10 @@ export default function ByraKpiView({
                         HIDE_BELOW_30,
                       )}
                     >
-                      {formatRowAmount(row.cash)}
+                      {formatRowAmount(row.cash, 'SEK', WHOLE_KRONOR)}
                     </td>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground', HIDE_BELOW_48)}>
-                      {formatRowAmount(row.vatLiability)}
+                      {formatRowAmount(row.vatLiability, 'SEK', WHOLE_KRONOR)}
                     </td>
                     <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
                       {row.unbookedCount > 0 ? (
@@ -413,8 +421,8 @@ export default function ByraKpiView({
                       >
                         {keepShortTail(row.nextDeadline.title)}
                       </span>
-                      <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDate(row.nextDeadline.dueDate)}
+                      <span className="date-figures text-muted-foreground" title={formatDate(row.nextDeadline.dueDate)}>
+                        {shortDate(row.nextDeadline.dueDate, locale, today)}
                       </span>
                     </span>
                   ) : (

@@ -83,7 +83,7 @@ describe('upload doors record an arrival', () => {
     const { status, body } = await parseJsonResponse<{ data: typeof RESULT }>(res)
     expect(status).toBe(200)
     // A new file is in the inbox: the answer carries where it opens (the workspace outside the new page's rollout).
-    expect(body.data).toEqual({ ...RESULT, place: { kind: 'inbox', voucher: null, href: '/e/general/invoice-inbox' } })
+    expect(body.data).toEqual({ ...RESULT, place: { kind: 'inbox', voucher: null, href: `/e/general/invoice-inbox?fokus=${ITEM}` } })
 
     const [arrival] = mock.payloads('arrivals', 'upsert') as Array<Record<string, unknown>>
     expect(arrival).toMatchObject({
@@ -118,7 +118,7 @@ describe('upload doors record an arrival', () => {
     const { status, body } = await parseJsonResponse<{ data: typeof RESULT }>(res)
     expect(status).toBe(200)
     // A new file is in the inbox: the answer carries where it opens (the workspace outside the new page's rollout).
-    expect(body.data).toEqual({ ...RESULT, place: { kind: 'inbox', voucher: null, href: '/e/general/invoice-inbox' } })
+    expect(body.data).toEqual({ ...RESULT, place: { kind: 'inbox', voucher: null, href: `/e/general/invoice-inbox?fokus=${ITEM}` } })
   })
 })
 

@@ -29,8 +29,8 @@ import { peppolReader } from '@/lib/invoices/peppol-reading'
 import { checkNeverCheckedInboxItems, neverChecked, neverCheckedToCheck, proposeBankMatchForInboxItem } from '@/lib/operations/inbox-bank-match'
 import type { InboxPairing } from '@/lib/inkorg/pairs'
 import { nothingRead } from '@/lib/inkorg/decision'
-import { INBOX_ITEM_DOCUMENT_HOLD, itemStage, withDocumentHold, type DocumentHoldRow, type StageFields } from '@/lib/documents/inbox-item-state'
-import { inboxScope, type InkorgItem, type ReadingRetry } from '@/lib/inkorg/items'
+import { INBOX_ITEM_DOCUMENT_HOLD, isInboxItemUnbooked, itemStage, withDocumentHold, type DocumentHoldRow, type StageFields } from '@/lib/documents/inbox-item-state'
+import { inboxScope, namedItem, type InkorgItem, type ReadingRetry } from '@/lib/inkorg/items'
 import { readingRetryOf } from './lib/provider-retry'
 import { readInboxPairings, type ListedItem } from '@/lib/operations/inbox-pairings'
 import { sameInvoiceItems, type SameInvoiceItem } from '@/lib/inkorg/same-invoice'
@@ -599,6 +599,8 @@ export const invoiceInboxExtension: Extension = {
           created_supplier_invoice_id: string | null
           extracted_data: Record<string, unknown> | null
           extraction_skipped: boolean | null
+          email_subject: string | null
+          routed_to_arkiv_at: string | null
           created_at: string
         }
         const rows = ((data ?? []) as ItemRow[]).map(withDocumentHold)
@@ -641,6 +643,16 @@ export const invoiceInboxExtension: Extension = {
           )
           .map((r) => r.document_id as string)
 
+        // An open item no reading and no subject names (an upload where
+        // nothing reads documents, or a reading that found no supplier) is
+        // named by its file, as its row was while it went up: the lists said
+        // "Utan namn" for every one of them. Its file name comes in the same
+        // read; an unread one a reading then names keeps that name.
+        const unreadIds = new Set(unread)
+        const nameless = rows
+          .filter((r) => r.document_id && !unreadIds.has(r.document_id) && isInboxItemUnbooked(r) && !namedItem(r))
+          .map((r) => r.document_id as string)
+
         // The reads that need only the rows as stored, at once.
         const [bookedState, bankMatches, documents] = await Promise.all([
           resolveInboxBookedState(ctx.supabase, ctx.companyId, rows),
@@ -653,8 +665,9 @@ export const invoiceInboxExtension: Extension = {
             return new Map<string, BankMatch>()
           }),
           // In slices: the list is no longer capped, so the id list is not either.
-          readInSlices<{ id: string; extracted_data: Record<string, unknown> | null; extraction_model: string | null }>(unread, (ids) =>
-            ctx.supabase.from('document_attachments').select('id, extracted_data, extraction_model').in('id', ids),
+          readInSlices<{ id: string; extracted_data: Record<string, unknown> | null; extraction_model: string | null; file_name: string | null }>(
+            [...unread, ...nameless],
+            (ids) => ctx.supabase.from('document_attachments').select('id, extracted_data, extraction_model, file_name').in('id', ids),
           ),
         ])
         if (documents.error) {
@@ -668,22 +681,28 @@ export const invoiceInboxExtension: Extension = {
           underlag_status: bookedState.get(r.id)?.underlag ?? null,
           bank_match: bankMatches.get(r.id) ?? null,
           reading_retry: null as ReadingRetry | null,
+          file_name: null as string | null,
         }))
 
         if (unread.length > 0) {
           const readingOf = new Map(
-            documents.data.filter((d) => d.extracted_data).map((d) => [d.id, d.extracted_data]),
+            documents.data.filter((d) => d.extracted_data && unreadIds.has(d.id)).map((d) => [d.id, d.extracted_data]),
           )
           const stampOf = new Map(documents.data.map((d) => [d.id, d.extraction_model]))
           const now = Date.now()
           for (const item of items) {
-            if (!item.document_id) continue
+            if (!item.document_id || !unreadIds.has(item.document_id)) continue
             if (item.extracted_data == null && readingOf.has(item.document_id)) {
               item.extracted_data = readingOf.get(item.document_id) ?? null
               item.extraction_skipped = false
             }
             item.reading_retry = readingRetryOf(stampOf.get(item.document_id), item.created_at, now)
           }
+        }
+
+        const fileOf = new Map(documents.data.map((d) => [d.id, d.file_name?.trim() || null]))
+        for (const item of items) {
+          if (item.document_id && !namedItem(item)) item.file_name = fileOf.get(item.document_id) ?? null
         }
 
         // The reads that need the documents' readings standing in, at once.

@@ -16,7 +16,7 @@ import type { ToBookSuggestion } from '@/lib/bookkeeping/to-book'
 import { namesSkatteverket } from '@/lib/bookkeeping/skatteverket-payment'
 import { withoutCardToken } from '@/lib/documents/bank-match/card-token'
 import { focusDecision, type DecisionQuestion } from '@/lib/inkorg/decision'
-import type { InkorgItem } from '@/lib/inkorg/items'
+import { itemHeadline, type InkorgItem } from '@/lib/inkorg/items'
 import { readableName } from '@/lib/inkorg/names'
 import type { AppQuestion } from '@/lib/questions/app-answer'
 import type { EvidenceLine } from '@/lib/questions/evidence-lines'
@@ -110,8 +110,35 @@ export function shownTitle(name: string | null | undefined): string | null {
   return trimmed ? readableName(withoutCardToken(trimmed)) : null
 }
 
+/**
+ * What a row is, for the word the list shows where it has no name of its own
+ * (no supplier, subject, sender, bank text or file): a bank row, a document,
+ * a supplier invoice, a letter. Every row says what it is, never "Utan namn".
+ */
+export type RowKindWord = 'task' | 'supplier_invoice' | 'bank' | 'document' | 'other'
+
+export function rowKindWord(row: NextStepRow): RowKindWord {
+  const subject = row.subject
+  if (subject.kind === 'task') return 'task'
+  if (subject.kind === 'supplier_invoice') return 'supplier_invoice'
+  if (subject.kind === 'reading') return 'document'
+  if (subject.kind === 'to_book' && (subject.row.kind === 'bank' || subject.row.kind === 'document')) return subject.row.kind
+  return 'other'
+}
+
+/** The inbox item a row stands for, where it stands for one: a document to book, one being read, a task. */
+function itemOfRow(row: NextStepRow, items: RowFaceSources['items']): InkorgItem | null {
+  const subject = row.subject
+  const id =
+    subject.kind === 'reading' || subject.kind === 'task' ? subject.inboxItemId : subject.kind === 'to_book' ? subject.row.inboxItemId : null
+  return id ? (items.get(id) ?? null) : null
+}
+
 export function rowFace(row: NextStepRow, sources: RowFaceSources): RowFace {
-  const plain: RowFace = { title: shownTitle(row.name), counterpart: party(row.name, null), ask: null, figure: row.figure }
+  // A document nothing names (an upload no reading reached) is named by its file: a title, never a counterpart.
+  const item = shownTitle(row.name) ? null : itemOfRow(row, sources.items)
+  const title = shownTitle(row.name) ?? (item ? itemHeadline(item).fileName : null)
+  const plain: RowFace = { title, counterpart: party(row.name, null), ask: null, figure: row.figure }
   const subject = row.subject
 
   // Nothing waits for the person: what it waits for instead.

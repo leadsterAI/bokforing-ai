@@ -36,7 +36,7 @@ import type { BulkSelection } from '@/lib/hooks/use-bulk-selection'
 import type { IntakeSourceId } from '@/lib/intake/sources'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useMatchWhat } from './match-words'
-import { rowFace, sharedAsk, type RowAsk, type RowFaceSources } from './row-face'
+import { rowFace, rowKindWord, sharedAsk, type RowAsk, type RowFaceSources } from './row-face'
 import { SkatteverketMark } from './SkatteverketMark'
 
 /** Each group's verb has its icon: beside the heading, and in the mark of a row that names nobody. */
@@ -121,8 +121,29 @@ export function useGroupLabel(): (place: NextStepPlace) => string {
   return (place) => labels[place]
 }
 
+/** What a row is, for one without a name of its own (rowKindWord): never "Utan namn" where the kind is known. */
+export function useKindWord(): (row: NextStepRow) => string {
+  const t = useTranslations('decision_inbox')
+  const tGroups = useTranslations('att_gora_list')
+  const tList = useTranslations('to_book_list')
+  return (row) => {
+    switch (rowKindWord(row)) {
+      case 'task':
+        return tGroups('hantera_row_unnamed')
+      case 'supplier_invoice':
+        return t('supplier_invoice')
+      case 'bank':
+        return t('record_bank')
+      case 'document':
+        return tList('underlag_document')
+      default:
+        return tList('unnamed')
+    }
+  }
+}
+
 /** A row's ask in words: the opened row's main button where the list knows it, else its question. */
-function useAskText(): (ask: RowAsk) => string {
+export function useAskText(): (ask: RowAsk) => string {
   const t = useTranslations('decision_inbox')
   const tInkorg = useTranslations('inkorg')
   const matchWhat = useMatchWhat()
@@ -250,6 +271,7 @@ export function DecisionList({
   const tInkorg = useTranslations('inkorg')
   const groupLabel = useGroupLabel()
   const askText = useAskText()
+  const kindWord = useKindWord()
   const doorName = useDoorName(mailProvider)
   // Whether shift was held on the box's press: it extends the selection over a range.
   const shiftHeld = useRef(false)
@@ -265,7 +287,7 @@ export function DecisionList({
 
   const renderRow = ({ row, face, ask }: (typeof faces)[number], inFold = false) => {
     if (row.subject.kind === 'fold') return renderFold({ row, face, ask }, row.subject.fold)
-    const title = face.title ?? (row.subject.kind === 'task' ? tGroups('hantera_row_unnamed') : tList('unnamed'))
+    const title = face.title ?? kindWord(row)
     const Verb = GROUP_ICON[row.place]
     const itemId = removableItemId(row)
     const pickable = selection && itemId !== null && selectable?.has(itemId) ? itemId : null

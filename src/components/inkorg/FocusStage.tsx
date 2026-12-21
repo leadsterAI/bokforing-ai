@@ -339,7 +339,7 @@ export function FocusStage({
         <div className="min-w-0 flex-1">
           {/* Sized by the column, not the window: the large step only where the name and the amount fit side by side. */}
           <h2 data-ph-mask="" className="text-2xl leading-8 tracking-[-0.02em] [overflow-wrap:anywhere] @lg:text-3xl @lg:leading-9">
-            {headline.name ?? t('row_unknown')}
+            {headline.name ?? headline.fileName ?? t('row_unknown')}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {metaParts.map((part, i) => (

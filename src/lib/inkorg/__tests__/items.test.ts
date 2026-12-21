@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isInboxItemTaken, isInboxItemUnbooked, isOpenInboxItem, itemStage, whereInboxItemFree, whereInboxItemOpen, withDocumentHold } from '@/lib/documents/inbox-item-state'
-import { DEFAULT_VIEW, companionOf, doorOf, doorsInUse, focusViewFor, inboxScope, itemHeadline, isCompanionReceipt, mailProviderOf, mailSenderOf, needCount, shownMailbox, needsYou, orderByArrival, parseViewKey, queueFor, recentlyRoutedAway, ROUTED_AWAY_NOTICE_MS, stillInInbox, viewKey } from '../items'
+import { DEFAULT_VIEW, companionOf, doorOf, doorsInUse, focusViewFor, inboxScope, itemHeadline, isCompanionReceipt, mailProviderOf, mailSenderOf, namedItem, needCount, shownMailbox, needsYou, orderByArrival, parseViewKey, queueFor, recentlyRoutedAway, ROUTED_AWAY_NOTICE_MS, stillInInbox, viewKey } from '../items'
 import { INTAKE_SOURCE_IDS } from '@/lib/intake/sources'
 import { makeItem, reading } from './fixtures'
 
@@ -178,6 +178,14 @@ describe('itemHeadline', () => {
     expect(itemHeadline(makeItem({ extracted_data: reading({ supplier: { name: ' Telia ' } }) })).name).toBe('Telia')
     expect(itemHeadline(makeItem({ email_subject: 'Faktura 12' })).name).toBe('Faktura 12')
     expect(itemHeadline(makeItem()).name).toBeNull()
+  })
+
+  it('gives the file name only to an item nothing else names', () => {
+    expect(itemHeadline(makeItem({ file_name: ' IMG_2041.jpg ' })).fileName).toBe('IMG_2041.jpg')
+    expect(itemHeadline(makeItem({ file_name: 'x.pdf', email_subject: 'Faktura 12' })).fileName).toBeNull()
+    expect(itemHeadline(makeItem({ file_name: 'x.pdf', extracted_data: reading({ supplier: { name: 'Telia' } }) })).fileName).toBeNull()
+    expect(itemHeadline(makeItem({ file_name: '  ' })).fileName).toBeNull()
+    expect(itemHeadline(makeItem()).fileName).toBeNull()
   })
 
   it('shows the read total, else the single distinct amount, never a guess between two', () => {
@@ -400,5 +408,20 @@ describe('shownMailbox', () => {
   it('leaves an address without a tag, and a name, as they are', () => {
     expect(shownMailbox('kvitto@bageriet.se')).toBe('kvitto@bageriet.se')
     expect(shownMailbox('Bageriet AB')).toBe('Bageriet AB')
+  })
+})
+
+describe('namedItem', () => {
+  it('is named by a supplier read or a subject, never by blanks', () => {
+    expect(namedItem({ extracted_data: { supplier: { name: 'Telia' } } })).toBe(true)
+    expect(namedItem({ email_subject: 'Fwd: Kvitto' })).toBe(true)
+    expect(namedItem({ extracted_data: { supplier: { name: '  ' } }, email_subject: ' ' })).toBe(false)
+    expect(namedItem({ extracted_data: null, email_subject: null })).toBe(false)
+  })
+
+  it('answers as the headline names it', () => {
+    for (const item of [makeItem(), makeItem({ email_subject: 'Re:' }), makeItem({ extracted_data: reading({ supplier: { name: 'Telia' } }) })]) {
+      expect(namedItem(item)).toBe(itemHeadline(item).name !== null)
+    }
   })
 })

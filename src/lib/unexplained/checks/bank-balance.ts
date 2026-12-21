@@ -94,8 +94,15 @@ function subjectOf(row: CashAccountRow): CheckSubject {
 }
 
 function sidesOf(reported: number | null, booked: number | null, account: string, bankSource: CheckSource = BANK_SOURCE): CheckSide[] {
+  const statement = bankSource === STATEMENT_SOURCE
   return [
-    { key: 'bank', label_sv: 'Saldo enligt banken', label_en: 'Balance according to the bank', amount: reported, source: bankSource },
+    {
+      key: 'bank',
+      label_sv: statement ? 'Saldo enligt kontoutdraget' : 'Saldo enligt banken',
+      label_en: statement ? 'Balance according to the bank statement' : 'Balance according to the bank',
+      amount: reported,
+      source: bankSource,
+    },
     {
       key: 'ledger',
       label_sv: `Bokfört saldo på ${account}`,
@@ -220,7 +227,7 @@ async function run(ctx: CheckContext): Promise<CheckRun<BankSource>[]> {
           refusal: null,
           facts: fromStatement
             ? { balance_fetched_at: null, balance_type: null, balance_source: 'statement' }
-            : { balance_fetched_at: row.balance_updated_at, balance_type: dayType },
+            : { balance_fetched_at: row.balance_updated_at, balance_type: dayType, balance_source: 'bank' },
           source: { cashAccountId: row.id, account: row.ledger_account, reported, booked },
         }
       } catch (err) {

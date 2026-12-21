@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { RunFoldSection } from '@/components/salary/run/RunFoldSection'
 import { Button } from '@/components/ui/button'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
-import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { useEmployees } from '@/lib/reference-data/hooks'
 import { EMPLOYEE_REPORTS_SOURCE_KEY, payInputSourceName } from '@/lib/salary/pay-input-source-name'
@@ -39,7 +38,6 @@ export function RunPayInputsFold({
 }) {
   const t = useTranslations('pay_import')
   const locale = useLocale() as ErrorLocale
-  const { toast } = useToast()
   const { employees } = useEmployees({ includeInactive: true })
   const { dialogProps, confirm } = useDestructiveConfirm()
   const [rows, setRows] = useState<PayInputListRow[]>([])
@@ -86,8 +84,7 @@ export function RunPayInputsFold({
         const res = await fetch(`/api/salary/pay-inputs?source=${encodeURIComponent(source)}&from=${from}&to=${to}`, { method: 'DELETE' })
         if (!res.ok) {
           const body: unknown = await res.json().catch(() => null)
-          toast({ title: getErrorMessage(body, { statusCode: res.status, locale }), variant: 'destructive' })
-          throw new Error('refused')
+          return getErrorMessage(body, { statusCode: res.status, locale })
         }
         setOwnReload((n) => n + 1)
         onChanged()

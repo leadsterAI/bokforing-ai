@@ -71,7 +71,7 @@ export default function LatePaymentInterestPage() {
   }, [load])
 
   const percent = (rate: number) =>
-    `${(rate * 100).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })}\u00a0%`
+    `${(rate * 100).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })}${locale === 'en' ? '%' : '\u00a0%'}`
 
   const empty = report && report.paid_late.length === 0 && report.overdue_open.length === 0
   const chargeable = useMemo(() => (report ? report.paid_late.filter(isLateInterestChargeable) : []), [report])
@@ -153,7 +153,7 @@ export default function LatePaymentInterestPage() {
                   <tbody>
                     {report.paid_late.map((row) => {
                       const interestInvoice = row.interest_invoice ? (
-                        <Link href={`/invoices/${row.interest_invoice.id}`} className="underline-offset-4 hover:underline">
+                        <Link href={`/invoices/${row.interest_invoice.id}`} className="underline-offset-[3px] hover:underline">
                           {row.interest_invoice.invoice_number}
                         </Link>
                       ) : !row.fully_paid ? (
@@ -162,7 +162,7 @@ export default function LatePaymentInterestPage() {
                       return (
                         <tr key={row.invoice_id} className="hover:bg-secondary/35">
                           <td className={cn(TD_CLASS, 'tabular-nums')}>
-                            <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-4 hover:underline">
+                            <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-[3px] hover:underline">
                               {row.invoice_number}
                             </Link>
                           </td>
@@ -238,7 +238,7 @@ export default function LatePaymentInterestPage() {
                     {report.overdue_open.map((row) => (
                       <tr key={row.invoice_id} className="hover:bg-secondary/35">
                         <td className={cn(TD_CLASS, 'tabular-nums')}>
-                          <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-4 hover:underline">
+                          <Link href={`/invoices/${row.invoice_id}`} className="underline-offset-[3px] hover:underline">
                             {row.invoice_number}
                           </Link>
                         </td>

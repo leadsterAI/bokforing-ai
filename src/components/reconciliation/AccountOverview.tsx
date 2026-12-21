@@ -29,6 +29,7 @@ import type { SkattekontoBatchRowResult, SkattekontoTransactionWithSuggestion } 
 import { SignoffDialog, type SignoffPreviewBank, type SignoffPreviewResult, type SignoffSubmitInput } from './SignoffDialog'
 import type { SignoffBankBalance, SignoffWarning } from '@/lib/reconciliation/signoff'
 import { ReconciliationUnderlag } from './ReconciliationUnderlag'
+import { BalanceCheckLines } from './BalanceCheckLines'
 import { MatcherPreview, type MatcherMatch } from './MatcherPreview'
 import { ReconciliationSummary } from './ReconciliationSummary'
 import { lacksSkatteverketSaldo, sidesAgree, skatteverketNotConnected } from './verdict'
@@ -691,22 +692,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
   const balanceCheck =
     !isSkv && !isManual ? ((status.bank as { balance_check?: BankBalanceCheck | null } | null)?.balance_check ?? null) : null
   const balanceDiffers = balanceCheck !== null && Math.abs(balanceCheck.difference) >= 0.005
-  const balanceParts: Array<{ key: string; label: string; amount: number }> =
-    balanceCheck && balanceDiffers
-      ? [
-          balanceCheck.unbooked.count > 0
-            ? { key: 'unbooked', label: t('balance_lines_unbooked', { count: balanceCheck.unbooked.count }), amount: balanceCheck.unbooked.total }
-            : null,
-          balanceCheck.before_history && Math.abs(balanceCheck.before_history.difference) >= 0.005
-            ? {
-                key: 'before',
-                label: t('balance_lines_before', { date: formatDate(balanceCheck.before_history.history_start) }),
-                amount: balanceCheck.before_history.difference,
-              }
-            : null,
-          Math.abs(balanceCheck.rest) >= 0.005 ? { key: 'rest', label: t('balance_lines_rest'), amount: balanceCheck.rest } : null,
-        ].filter((part): part is { key: string; label: string; amount: number } => part !== null)
-      : []
+
 
   const bucketLabel = (bucket: ReconciliationItemBucket): string => {
     switch (bucket) {
@@ -849,59 +835,9 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
           </button>
         </p>
         {/* The bank's balance against the books, one fact a line with its
-            amount at the end (bokföring.ai, 21 Dec: two dense grey
-            sentences were hard to read for a person who is not an
-            accountant). A bank file's balance is named as the
-            statement's, so a week-old figure never reads as today's. The
-            parts under Skillnad add up to it. A label that wraps (a phone)
-            has its amount on its last line, where the reading ends. */}
-        {balanceCheck && (
-          <dl
-            className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 text-[13px] leading-5 [&_dd]:self-end [&_dd]:whitespace-nowrap [&_dd]:text-right [&_dd]:tabular-nums [&_dt]:text-pretty [&_dt]:text-muted-foreground"
-            data-ph-mask
-          >
-            {balanceDiffers ? (
-              <>
-                <dt>
-                  <KeepDates
-                    text={t(balanceCheck.bank_source === 'statement' ? 'balance_lines_statement' : 'balance_lines_bank', {
-                      date: formatDate(balanceCheck.as_of),
-                    })}
-                  />
-                </dt>
-                <dd>{formatCurrency(balanceCheck.bank_balance, currency)}</dd>
-                <dt>{t('balance_lines_booked', { account: status.account_number })}</dt>
-                <dd>{formatCurrency(balanceCheck.booked_balance, currency)}</dd>
-                <dt className="flex items-center gap-1 font-medium !text-foreground">
-                  {t('balance_lines_difference')}
-                  {balanceParts.length > 0 && (
-                    <InfoTooltip content={t('balance_lines_help', { account: status.account_number })} iconClassName="h-3 w-3" />
-                  )}
-                </dt>
-                <dd className="font-medium">{formatCurrency(balanceCheck.difference, currency)}</dd>
-                {balanceParts.map((part) => (
-                  <Fragment key={part.key}>
-                    <dt className="pl-3">
-                      <KeepDates text={part.label} />
-                    </dt>
-                    <dd>{formatCurrency(part.amount, currency)}</dd>
-                  </Fragment>
-                ))}
-              </>
-            ) : (
-              <>
-                <dt className="!text-success">
-                  <KeepDates
-                    text={t(balanceCheck.bank_source === 'statement' ? 'balance_lines_ok_statement' : 'balance_lines_ok_bank', {
-                      date: formatDate(balanceCheck.as_of),
-                    })}
-                  />
-                </dt>
-                <dd>{formatCurrency(balanceCheck.bank_balance, currency)}</dd>
-              </>
-            )}
-          </dl>
-        )}
+            amount at the end, a bank file's balance named as the statement's
+            (BalanceCheckLines). */}
+        {balanceCheck && <BalanceCheckLines check={balanceCheck} accountNumber={status.account_number} currency={currency} />}
         {bridgeOpen && (
           <div className="space-y-2">
             <ReconciliationSummary status={status} kind={account.kind} specificationLabel={specificationLabel} />
@@ -1115,10 +1051,10 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
                   })
                 return (
                   <Fragment key={bucket}>
-                    <tr className="bg-muted/30">
+                    <tr>
                       <td
                         colSpan={7}
-                        className="px-0 py-2 text-xs font-semibold text-muted-foreground"
+                        className="border-b-hairline px-0 pt-4 pb-1 text-xs font-medium text-muted-foreground"
                       >
                         <span className="flex items-center gap-3">
                           <span>
@@ -1131,7 +1067,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
                             <button
                               type="button"
                               onClick={toggle}
-                              className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground"
+                              className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground"
                             >
                               {folded ? t('show_all', { count: rows.length }) : t('hide')}
                             </button>
@@ -1144,7 +1080,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
                               type="button"
                               onClick={() => onMatchManually()}
                               disabled={locked}
-                              className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground"
+                              className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground"
                             >
                               {t('action_settle_ledger')}
                             </button>

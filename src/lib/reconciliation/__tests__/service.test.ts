@@ -292,9 +292,8 @@ describe('listReconciliationAccounts', () => {
     expect(byKey.skattekonto).toMatchObject({ balance: 265, balance_at: '2026-10-04T18:20:00.000Z', balance_source: 'skatteverket' })
     expect(byKey[bankAccountKey(ID_A)]).toMatchObject({ balance: 36053.97, balance_at: '2026-10-04T06:00:00Z', balance_source: 'bank' })
     expect(byKey[bankAccountKey(ID_C)]).toMatchObject({ balance: null, balance_at: null, balance_source: null })
-    // The reported balance is the bank's own: no statement is read for it.
-    expect(latestRowBalanceMock).toHaveBeenCalledTimes(1)
-    expect(latestRowBalanceMock.mock.calls[0][2]).toMatchObject({ id: ID_C })
+    // Statements are read only for a caller that shows them (statementBalances).
+    expect(latestRowBalanceMock).not.toHaveBeenCalled()
   })
 
   it('shows an account no bank reports a balance for by its latest statement, dated its last day', async () => {
@@ -303,6 +302,8 @@ describe('listReconciliationAccounts', () => {
       data: [
         cashAccount(ID_A, { is_primary: true, balance: null, balance_updated_at: null }),
         cashAccount(ID_C, { ledger_account: '1931', balance: null, balance_updated_at: null }),
+        // A payment provider's clearing account is no bank account: no statement read.
+        cashAccount(ID_B, { ledger_account: '1686', balance: null, balance_updated_at: null }),
       ],
     })
     enqueue({ data: [] }) // latest sign-offs (none)
@@ -315,13 +316,38 @@ describe('listReconciliationAccounts', () => {
       throw new Error('read failed')
     })
 
-    const accounts = await listReconciliationAccounts(supabase as never, COMPANY, { today: '2026-12-21', withStatus: false })
+    const accounts = await listReconciliationAccounts(supabase as never, COMPANY, { today: '2026-12-21', withStatus: false, statementBalances: true })
     const byKey = Object.fromEntries(accounts.map((a) => [a.account_key, a]))
     expect(byKey[bankAccountKey(ID_A)]).toMatchObject({ balance: 152434, balance_at: '2026-12-14', balance_source: 'statement' })
     // Read through today, never a row dated later.
     expect(latestRowBalanceMock.mock.calls.find((c) => (c[2] as { id: string }).id === ID_A)?.[3]).toBe('2026-12-21')
     // A failed read leaves the balance unknown; the list still answers.
     expect(byKey[bankAccountKey(ID_C)]).toMatchObject({ balance: null, balance_at: null, balance_source: null })
+    expect(latestRowBalanceMock.mock.calls.some((c) => (c[2] as { id: string }).id === ID_B)).toBe(false)
+  })
+
+  it('leaves out a statement more than a year old, and takes a balance without its time as none', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({
+      data: [
+        cashAccount(ID_A, { is_primary: true, balance: null, balance_updated_at: null }),
+        // A bank balance without its time is no bank balance: its statement stands in.
+        cashAccount(ID_C, { ledger_account: '1931', balance: 999, balance_updated_at: null }),
+      ],
+    })
+    enqueue({ data: [] }) // latest sign-offs (none)
+    enqueue({ data: [] }) // bank names for logos
+    enqueue({ data: null })
+    enqueue({ data: null })
+    skattekontoStatusMock.mockResolvedValue(null)
+    latestRowBalanceMock.mockImplementation(async (_s: unknown, _c: unknown, account: { id: string }) =>
+      account.id === ID_A ? { balance: 5000, date: '2025-12-01' } : { balance: 777, date: '2026-12-18' },
+    )
+
+    const accounts = await listReconciliationAccounts(supabase as never, COMPANY, { today: '2026-12-21', withStatus: false, statementBalances: true })
+    const byKey = Object.fromEntries(accounts.map((a) => [a.account_key, a]))
+    expect(byKey[bankAccountKey(ID_A)]).toMatchObject({ balance: null, balance_at: null, balance_source: null })
+    expect(byKey[bankAccountKey(ID_C)]).toMatchObject({ balance: 777, balance_at: '2026-12-18', balance_source: 'statement' })
   })
 
   it('omits the skattekonto when the company has neither snapshot nor rows', async () => {
@@ -425,6 +451,21 @@ describe('getAccountStatus', () => {
     manualStatusMock.mockReset()
     balanceCheckMock.mockReset()
     balanceCheckMock.mockResolvedValue({ check: null, refusal: 'NO_BANK_BALANCE' })
+    latestRowBalanceMock.mockReset()
+    latestRowBalanceMock.mockResolvedValue(null)
+  })
+
+  it('starts a file account\'s sign-off on its statement\'s last day through today (last_row_date)', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({ data: cashAccount(ID_A, { is_primary: true, balance: null, balance_updated_at: null }) })
+    bankStatusMock.mockResolvedValue(bankStatus())
+    latestRowBalanceMock.mockResolvedValue({ balance: 152434, date: '2026-12-14' })
+
+    const s = await getAccountStatus(supabase as never, COMPANY, bankAccountKey(ID_A), { today: '2026-12-21' })
+    if (!s) throw new Error('expected status')
+    expect(s.bank).toMatchObject({ last_row_date: '2026-12-14' })
+    // Read through today: a row dated later is not the bank's yet.
+    expect(latestRowBalanceMock).toHaveBeenCalledWith(supabase, COMPANY, expect.objectContaining({ id: ID_A }), '2026-12-21')
   })
 
   function manualStatus(overrides: Record<string, unknown> = {}) {

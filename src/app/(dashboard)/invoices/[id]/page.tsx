@@ -258,7 +258,7 @@ const itemHasAccrual = (item: InvoiceItem): boolean =>
 // In-row text actions inside DefRow values: always underlined so they read as
 // actions next to plain values, the hairline underline darkening on hover. On a
 // touch screen each takes a 40 px tap (the rows are farther apart than that).
-const ROW_ACTION_CLASS = `underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:decoration-foreground disabled:opacity-50 ${TAP_AREA_CLASS}`
+const ROW_ACTION_CLASS = `underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground disabled:opacity-50 ${TAP_AREA_CLASS}`
 
 /**
  * The file the customer received, in the page as the file itself (V7: an
@@ -267,7 +267,7 @@ const ROW_ACTION_CLASS = `underline decoration-foreground/25 underline-offset-4 
  */
 function InvoiceSentDocument({ url, label, openLabel }: { url: string; label: string; openLabel: string }) {
   const openLink = (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="text-[13px] text-muted-foreground underline underline-offset-[3px] hover:text-foreground">
       {openLabel}
     </a>
   )
@@ -3232,7 +3232,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               <button
                 type="button"
                 onClick={peppolOtherWay.onClick}
-                className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className="text-muted-foreground underline underline-offset-[3px] hover:text-foreground"
               >
                 {peppolOtherWay.label}
               </button>
@@ -3265,7 +3265,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               {' '}
               <Link
                 href={`/customers/${customer.id}`}
-                className="text-muted-foreground underline underline-offset-2 hover:text-foreground print:hidden"
+                className="text-muted-foreground underline underline-offset-[3px] hover:text-foreground print:hidden"
               >
                 {t('email_failed_customer_action')}
               </Link>
@@ -3377,7 +3377,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                 </table>
 
                 {/* Mobile: one flat row per line, no numeric columns to cram. */}
-                <div className="divide-y divide-border text-sm sm:hidden">
+                <div className="divide-y-hairline text-sm sm:hidden">
                   {invoice.items.map((item) =>
                     isTextLikeLine(item) ? (
                       <p key={item.id} className="whitespace-pre-line py-3 text-muted-foreground">{item.description || ' '}</p>
@@ -3844,7 +3844,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                 ) : paymentGap.kind === 'unreadable' ? (
                   <span className="text-muted-foreground">{t('payment_status_unavailable')}</span>
                 ) : (
-                  <ul className="divide-y divide-border">
+                  <ul className="divide-y-hairline">
                     {paymentHistory.map((p) => {
                       const voucherLabel =
                         p.voucher_series && p.voucher_number != null
@@ -3973,7 +3973,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               }
             >
               {reminders.length > 0 ? (
-                <ul className="divide-y divide-border text-sm">
+                <ul className="divide-y-hairline text-sm">
                   {reminders.map((reminder) => (
                     <li key={reminder.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                       <span className="tabular-nums text-muted-foreground">{formatDate(reminder.sent_at)}</span>
@@ -4176,7 +4176,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               </DialogConsequence>
             )}
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setShowPeppolSendDialog(false)}
               disabled={isSendingPeppol}
             >
@@ -4216,7 +4216,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           </DialogHeader>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setMailboxConfirmProvider(null)}
               disabled={isSendingMailbox}
             >
@@ -4266,7 +4266,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)} disabled={isDeleting}>
+            <Button variant="ghost" onClick={() => setShowDeleteDialog(false)} disabled={isDeleting}>
               {t('delete_dialog_cancel')}
             </Button>
             <Button variant="destructive" onClick={deleteInvoice} loading={isDeleting}>
@@ -4305,7 +4305,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             </AttnLine>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} disabled={isFinalizing}>
+            <Button variant="ghost" onClick={() => setShowFinalizeDialog(false)} disabled={isFinalizing}>
               {t('finalize_dialog_cancel')}
             </Button>
             <Button onClick={finalizeInvoice} loading={isFinalizing}>
@@ -4341,7 +4341,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="sm:flex-wrap sm:gap-2 sm:space-x-0">
-            <Button variant="outline" onClick={() => setDraftDownloadPrompt(null)}>
+            <Button variant="ghost" onClick={() => setDraftDownloadPrompt(null)}>
               {tCommon('cancel')}
             </Button>
             <Button
@@ -4398,7 +4398,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           </DialogHeader>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setPdfArchiveIssue(null)}
               disabled={isDownloading}
             >

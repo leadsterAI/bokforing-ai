@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { SettingsListSkeleton } from '@/components/settings/SettingsLoadingSkeleton'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/use-toast'
+import { useDialogFailure } from '@/components/ui/dialog'
 import {
   SettingsGroup,
   SettingsInput,
@@ -26,7 +27,8 @@ import {
 } from '@/components/settings/TeamCompanyAccessDialog'
 import { isInviteExpired } from '@/components/settings/invite-expiry'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
-import { cn, formatDateLong } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useFormat } from '@/lib/hooks/use-format'
 import { displayEmail } from '@/lib/email/display'
 
 // Role dropdowns use the Radix Select for its styled popup (the native
@@ -96,6 +98,7 @@ interface ShareableInvite {
  */
 export function TeamPanel() {
   const t = useTranslations('settings_team_panel')
+  const { formatDateLong } = useFormat()
   const errorLocale = useLocale() as ErrorLocale
   const { toast } = useToast()
   // null = the roster is not known: still loading, or the read failed
@@ -128,6 +131,7 @@ export function TeamPanel() {
   const [inviteCompanyIds, setInviteCompanyIds] = useState<string[] | null>(null)
   const [accessTarget, setAccessTarget] = useState<AccessTarget | null>(null)
   const [savingAccess, setSavingAccess] = useState(false)
+  const [accessFailure, setAccessFailure] = useDialogFailure(accessTarget !== null)
 
   const accessLabel = (ids: string[] | null) =>
     ids === null
@@ -352,6 +356,7 @@ export function TeamPanel() {
     }
     const { member } = accessTarget
     setSavingAccess(true)
+    setAccessFailure(null)
     try {
       const res = await fetch(`/api/team/members/${member.id}`, {
         method: 'PATCH',
@@ -360,14 +365,14 @@ export function TeamPanel() {
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) {
-        toast({ title: errorTitle(data, t('access_save_failed')), variant: 'destructive' })
+        setAccessFailure(errorTitle(data, t('access_save_failed')))
         return
       }
       toast({ title: t('access_saved_toast') })
       setAccessTarget(null)
       void fetchMembers()
     } catch {
-      toast({ title: t('access_save_failed'), variant: 'destructive' })
+      setAccessFailure(t('access_save_failed'))
     } finally {
       setSavingAccess(false)
     }
@@ -474,7 +479,7 @@ export function TeamPanel() {
                   aria-label={t('remove_aria', { email: displayEmail(member.email) })}
                   onClick={() => setRemoveTarget(member)}
                 >
-                  <TrashIcon className="h-3.5 w-3.5" />
+                  <TrashIcon className="h-4 w-4" />
                 </Button>
               )}
             </div>
@@ -552,7 +557,7 @@ export function TeamPanel() {
               <button
                 type="button"
                 onClick={() => void handleCopyInviteLink(shareInvite.url)}
-                className="underline underline-offset-2 hover:text-foreground"
+                className="underline underline-offset-[3px] hover:text-foreground"
               >
                 {t('invite_link_copy_action')}
               </button>
@@ -655,6 +660,7 @@ export function TeamPanel() {
           onOpenChange={(open) => {
             if (!open && !savingAccess) setAccessTarget(null)
           }}
+          failure={accessFailure}
           description={
             accessTarget?.kind === 'member'
               ? t('access_dialog_description', { email: displayEmail(accessTarget.member.email) })

@@ -37,6 +37,10 @@ const SignoffBankBalance = z
     unbooked: z.object({ count: z.number(), total: z.number() }).nullable(),
     before_history: z.object({ history_start: z.string(), difference: z.number() }).nullable(),
     rest: z.number().nullable(),
+    bank_source: z
+      .enum(['bank', 'statement'])
+      .optional()
+      .describe("Where bank_balance comes from: the bank's own balance, or (statement) the latest bank file's balance column, for an account no bank reports a balance for."),
   })
   .nullable()
   .describe(

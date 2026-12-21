@@ -20,7 +20,7 @@ export const ROW_ACTIONS_TD = cn(TD_CLASS, 'whitespace-nowrap py-2 text-right')
  * screen it takes TAP_AREA_CLASS (40 px tall, nothing moves): the rows are 44 px, so no two meet.
  */
 export const NAME_LINK_CLASS = cn(
-  'text-left text-strong underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none',
+  'text-left text-strong underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none',
   TAP_AREA_CLASS,
 )
 

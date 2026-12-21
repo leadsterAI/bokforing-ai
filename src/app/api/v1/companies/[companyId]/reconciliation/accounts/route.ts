@@ -119,6 +119,8 @@ export const GET = withApiV1<{ params: Promise<{ companyId: string }> }>(
         windowFrom: parsed.data.date_from,
         windowTo: parsed.data.date_to,
         withStatus: parsed.data.with_status !== 'false',
+        // The list answers each account's balance: a bank file's where no bank reports one.
+        statementBalances: true,
       })
       return ok({ accounts }, { requestId: ctx.requestId })
     } catch (err) {

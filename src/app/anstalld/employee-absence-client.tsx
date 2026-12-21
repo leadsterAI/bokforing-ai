@@ -699,7 +699,7 @@ export function EmployeeAbsenceClient() {
           )}
           {!employed && !offersReceipts && <PhoneNotice>{t('expenses_closed', { company })}</PhoneNotice>}
 
-          <h2 className="mt-7 border-b-hairline pb-2 text-sm text-muted-foreground">{t('list_title')}</h2>
+          <h2 className="mt-7 border-b-hairline pb-2 text-xs text-muted-foreground font-medium">{t('list_title')}</h2>
           {sent.length === 0 ? (
             <div className={cn('py-3', PHONE_LEAD)}>{t('list_empty')}</div>
           ) : (
@@ -736,7 +736,7 @@ export function EmployeeAbsenceClient() {
               </Button>
               <button
                 type="button"
-                className="min-h-11 rounded-md text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground/60 active:bg-secondary/60"
+                className="min-h-11 rounded-md text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:decoration-foreground/60 active:bg-secondary/60"
                 onClick={() => files.current?.click()}
               >
                 {t('action_receipt_file')}

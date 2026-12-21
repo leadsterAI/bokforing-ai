@@ -19,7 +19,7 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDate } from '@/lib/utils'
-import { formatFileSize } from '@/lib/format-file-size'
+import { useFormat } from '@/lib/hooks/use-format'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { openDeferredTab } from '@/lib/browser/deferred-tab'
 import { DocumentPreview } from '@/components/bookkeeping/DocumentPreview'
@@ -128,13 +128,13 @@ const PANEL_VIEWER_EMPTY_CLASS = 'hidden @min-[960px]:block @min-[960px]:min-h-6
 /** Beside the verifikat a long list scrolls in what the viewer leaves, never past the panel's height. */
 const PANEL_LIST_CLASS = '@min-[960px]:min-h-0 @min-[960px]:overflow-y-auto'
 
-
 export default function JournalEntryAttachments({
   journalEntryId,
   onCountChange,
   onRead,
   variant = 'default',
 }: JournalEntryAttachmentsProps) {
+  const { formatFileSize } = useFormat()
   const panel = variant === 'panel'
   const embedded = variant === 'section' || panel
   const t = useTranslations('journal_attachments')
@@ -374,7 +374,7 @@ export default function JournalEntryAttachments({
   if (loading) {
     return (
       // The button row and one document row: what most verifikat resolve into.
-      <LateReveal className={embedded ? (panel ? PANEL_BOX_CLASS : undefined) : 'border-t pt-3 mt-3'} aria-label={t('loading')}>
+      <LateReveal className={embedded ? (panel ? PANEL_BOX_CLASS : undefined) : 'border-t-hairline pt-3 mt-3'} aria-label={t('loading')}>
         <div className={cn('mb-2 flex items-center gap-2', embedded ? 'justify-end' : 'justify-between')}>
           {!embedded && <Skeleton className="h-4 w-20" />}
           <div className="flex items-center gap-2">
@@ -395,7 +395,7 @@ export default function JournalEntryAttachments({
   const inViewer = panel ? panelDocument(documents, pickedDoc) : null
 
   return (
-    <div className={embedded ? (panel ? PANEL_BOX_CLASS : undefined) : 'border-t pt-3 mt-3'}>
+    <div className={embedded ? (panel ? PANEL_BOX_CLASS : undefined) : 'border-t-hairline pt-3 mt-3'}>
       <input
         ref={replaceFileInputRef}
         type="file"
@@ -422,7 +422,7 @@ export default function JournalEntryAttachments({
             disabled={!canWrite}
             title={lockedTitle}
           >
-            <InboxIcon className="h-3 w-3" />
+            <InboxIcon className="h-4 w-4" />
             {t('choose_from_inbox')}
           </Button>
           <Button
@@ -431,7 +431,7 @@ export default function JournalEntryAttachments({
             disabled={!canWrite}
             title={lockedTitle}
           >
-            <PlusIcon className="h-3 w-3" />
+            <PlusIcon className="h-4 w-4" />
             {t('add')}
           </Button>
         </div>
@@ -554,7 +554,7 @@ export default function JournalEntryAttachments({
                     </Badge>
                   )}
                   <span className="text-xs text-muted-foreground shrink-0">
-                    {formatFileSize(doc.file_size_bytes, errorLocale)}
+                    {formatFileSize(doc.file_size_bytes)}
                   </span>
 
                   {!doc.referenced && !struck && (
@@ -581,7 +581,7 @@ export default function JournalEntryAttachments({
                         title={lockedTitle ?? t('remove')}
                         aria-label={t('remove')}
                       >
-                        <TrashIcon className="h-3 w-3" />
+                        <TrashIcon className="h-4 w-4" />
                       </Button>
                     </>
                   )}
@@ -594,7 +594,7 @@ export default function JournalEntryAttachments({
                     title={t('download')}
                     aria-label={t('download')}
                   >
-                    <ArrowDownTrayIcon className="h-3 w-3" />
+                    <ArrowDownTrayIcon className="h-4 w-4" />
                   </Button>
                 </div>
 
@@ -654,7 +654,7 @@ export default function JournalEntryAttachments({
             // Beside the verifikat the viewer keeps its place; the kicker
             // line above says there is no underlag, so this box says nothing.
             <div aria-hidden="true" className="flex h-full items-center justify-center rounded-lg bg-control shadow-raised">
-              <DocumentTextIcon className="h-6 w-6 text-muted-foreground" />
+              <DocumentTextIcon className="h-5 w-5 text-muted-foreground" />
             </div>
           )}
         </div>

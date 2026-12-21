@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createLogger } from '@/lib/logger'
 import { roundOre } from '@/lib/money'
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { daysBetweenIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { getReconciliationStatus as getBankReconciliationStatus } from './bank-reconciliation'
 import { checkBankBalance, latestRowBalance } from './bank-balance-check'
 import { getSkattekontoReconciliationStatus } from './skattekonto-reconciliation'
@@ -16,6 +16,7 @@ import {
 } from './schemas'
 import { getLatestSignoff, getLatestSignoffs } from './signoff-store'
 import { bankLogoUrl } from '@/lib/cash-accounts/bank-logos'
+import { isBankCashAccount } from '@/lib/cash-accounts/invoice-payee-rules'
 import { supersededTwins } from '@/lib/cash-accounts/twins'
 import { getManualReconciliationStatus, listManualAccounts, type BalanceSheetSnapshot } from './manual-reconciliation'
 
@@ -50,7 +51,17 @@ export interface ListAccountsOptions {
    * through loadSpecificationAmounts, share their specification reads.
    */
   balanceSheet?: Promise<BalanceSheetSnapshot | null>
+  /**
+   * bokföring.ai: give a bank account no bank reports a balance for its
+   * latest statement's balance (balance_source 'statement'). Two reads per
+   * such account, so only the lists that show the balance ask for it (the
+   * Konton page and v1); the bokslut and MCP readers do not.
+   */
+  statementBalances?: boolean
 }
+
+/** A statement older than this is not shown as an account's balance (as the cash forecast's opening). */
+const STATEMENT_BALANCE_MAX_AGE_DAYS = 366
 
 interface CashAccountRow {
   id: string
@@ -191,6 +202,8 @@ async function bankStatus(
   connectionSyncedAt?: string | null,
   /** The account's sync time when the caller reads it anyway (the list). */
   syncedAtRead?: Promise<string | null>,
+  /** bokföring.ai: read bank.last_row_date (the account page's sign-off day); the list has no use for it. */
+  withLastRowDate = false,
 ): Promise<ReconciliationStatus> {
   const currency = account.currency ?? 'SEK'
   const [raw, syncedAt, lastRowDate] = await Promise.all([
@@ -205,7 +218,7 @@ async function bankStatus(
       Boolean(account.is_primary),
     ),
     syncedAtRead ?? latestBankSyncAt(supabase, companyId, account, connectionSyncedAt),
-    latestBankRowDate(supabase, companyId, account.id),
+    withLastRowDate ? latestBankRowDate(supabase, companyId, account, today) : Promise.resolve(null),
   ])
   const stale = isOutsideTruthStale(syncedAt, today)
   // The bank-reported (booked) balance, mirrored from the last PSD2 balance
@@ -264,22 +277,34 @@ async function bankStatus(
       // True when the account holds no bank row at all: the page says that
       // instead of a verdict, and the status is never avstämt (PH 195).
       no_bank_rows: noBankRows,
-      // bokföring.ai: the day of the account's latest bank row, any date. An
-      // account fed by files knows the bank only through that day, so the
-      // page's sign-off starts there rather than on today, which no file has
-      // a balance for yet. Null without rows or when the read failed.
+      // bokföring.ai: the latest day through today the bank's own rows
+      // reach (latestBankRowDate). An account fed by files knows the bank
+      // only through that day, so the page's sign-off starts there rather
+      // than on today, which no file has a balance for yet. Null without
+      // rows, when the read failed, or when the caller did not ask.
       last_row_date: lastRowDate,
     },
   }
 }
 
-/** The date of the cash account's latest bank row, or null (none, or a failed read: the page then keeps its own default). */
-async function latestBankRowDate(supabase: SupabaseClient, companyId: string, cashAccountId: string): Promise<string | null> {
+/**
+ * The latest day through today the cash account's bank rows reach: the last
+ * day whose rows carry the statement's balance (latestRowBalance), the day
+ * Stäm av's balance check and a sign-off on it read; else the latest row's
+ * day. A row dated after today is not the bank's yet. Null without rows, or
+ * on a failed read (the page then keeps its own default).
+ */
+async function latestBankRowDate(supabase: SupabaseClient, companyId: string, account: CashAccountRow, today: string): Promise<string | null> {
+  const statement = await latestRowBalance(supabase, companyId, { id: account.id, currency: account.currency, is_primary: account.is_primary }, today).catch(
+    () => null,
+  )
+  if (statement) return statement.date
   const { data, error } = await supabase
     .from('transactions')
     .select('date')
     .eq('company_id', companyId)
-    .eq('cash_account_id', cashAccountId)
+    .eq('cash_account_id', account.id)
+    .lte('date', today)
     .order('date', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -382,18 +407,26 @@ export async function listReconciliationAccounts(
       // bokföring.ai: no bank sync runs here, so an account fed by bank files
       // has no balance a bank reported. Its latest statement's balance (the
       // file's balance column on its last day through today) is the bank's
-      // last word, dated that day. A failed read leaves the balance unknown.
-      const reported = a.balance != null
-      const statementRead = reported
-        ? Promise.resolve(null)
-        : latestRowBalance(supabase, companyId, { id: a.id, currency: a.currency, is_primary: a.is_primary }, today).catch((err) => {
-            log.warn('statement balance read failed', {
-              companyId,
-              cashAccountId: a.id,
-              error: err instanceof Error ? err.message : String(err),
-            })
-            return null
-          })
+      // last word, dated that day: for a bank account (not a till, a card or
+      // a payment provider), not a reconnect duplicate, a statement under a
+      // year old. A balance without its time is no bank balance (bankStatus).
+      // A failed read leaves the balance unknown.
+      const reported = a.balance != null && a.balance_updated_at != null
+      const statementRead: Promise<{ balance: number; date: string } | null> =
+        reported || !options.statementBalances || !isBankCashAccount(a) || supersededBy.has(a.id)
+          ? Promise.resolve(null)
+          : latestRowBalance(supabase, companyId, { id: a.id, currency: a.currency, is_primary: a.is_primary }, today)
+              .then((statement) =>
+                statement && daysBetweenIso(statement.date, today) <= STATEMENT_BALANCE_MAX_AGE_DAYS ? statement : null,
+              )
+              .catch((err) => {
+                log.warn('statement balance read failed', {
+                  companyId,
+                  cashAccountId: a.id,
+                  error: err instanceof Error ? err.message : String(err),
+                })
+                return null
+              })
       if (withStatus) {
         try {
           status = await bankStatus(supabase, companyId, a, window, today, connectionSyncedAt, syncedAtRead)
@@ -428,7 +461,7 @@ export async function listReconciliationAccounts(
         superseded_by: supersededBy.get(a.id) ?? null,
         signed_off_through: signoffs.get(bankAccountKey(a.id))?.through_date ?? null,
         balance: reported ? a.balance : (statement?.balance ?? null),
-        balance_at: reported ? (a.balance_updated_at ?? null) : (statement?.date ?? null),
+        balance_at: reported ? a.balance_updated_at : (statement?.date ?? null),
         balance_source: reported ? 'bank' : statement ? 'statement' : null,
       }
     }),
@@ -542,7 +575,7 @@ export async function getAccountStatus(
     // account only: the rail stays one status read per account. A failed read
     // costs this block, never the status.
     const [bank, balanceCheck] = await Promise.all([
-      bankStatus(supabase, companyId, account, window, today),
+      bankStatus(supabase, companyId, account, window, today, undefined, undefined, true),
       (options.balanceCheckOn
         ? checkBankBalance(supabase, companyId, account, { on: options.balanceCheckOn })
         : checkBankBalance(supabase, companyId, account)

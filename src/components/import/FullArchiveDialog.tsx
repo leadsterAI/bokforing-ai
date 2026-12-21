@@ -22,7 +22,6 @@ import { startBrowserDownload } from '@/lib/browser/download-file'
 import { FiscalYearSelector } from '@/components/common/FiscalYearSelector'
 import type { ApiResponse, ArchiveEstimate } from '@/types'
 import { ArrowDownTrayIcon } from '@/components/icons'
-import { formatFileSize } from '@/lib/format-file-size'
 
 type Scope = 'all' | 'period'
 type ArchiveMode = 'active-company' | 'migration-reset-source'
@@ -58,7 +57,7 @@ export function FullArchiveDialog({
   const tCompany = useTranslations('settings_company')
   const errorLocale = useLocale() as ErrorLocale
   const { company } = useCompany()
-  const { formatDateLong } = useFormat()
+  const { formatDateLong, formatFileSize } = useFormat()
 
   const [scope, setScope] = useState<Scope>('all')
   const [periodId, setPeriodId] = useState<string | null>(null)
@@ -159,7 +158,7 @@ export function FullArchiveDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="confirm">
         <DialogHeader>
-          <DialogTitle className="text-lg">
+          <DialogTitle>
             {isMigrationResetSource
               ? tCompany('reset_archive_download_title')
               : t('export_archive_title')}
@@ -223,7 +222,7 @@ export function FullArchiveDialog({
                 <>
                   {t('archive_estimated_size')}{' '}
                   <strong className="font-medium tabular-nums text-foreground">
-                    {formatFileSize(plannedSizeBytes, errorLocale)}
+                    {formatFileSize(plannedSizeBytes)}
                   </strong>{' '}
                   ({estimate.document_count}{' '}
                   {estimate.document_count === 1

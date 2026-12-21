@@ -26,6 +26,8 @@ export const GET = withRouteContext(
       windowFrom: dateFrom,
       windowTo: dateTo,
       withStatus: searchParams.get('with_status') !== 'false',
+      // The Konton page shows each account's balance: a bank file's where no bank reports one.
+      statementBalances: true,
     })
     return NextResponse.json({ data: { accounts } })
   },

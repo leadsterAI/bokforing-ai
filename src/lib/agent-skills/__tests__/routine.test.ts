@@ -81,7 +81,7 @@ describe('routine request', () => {
 
   it('reads as one plain sentence on the page, without the machine text', () => {
     const sv = routineSummary({ choice: weekly, readOnly: false, company }, 'Månadsavslut', translator('sv'))
-    expect(sv).toBe('Claude kör "Månadsavslut" för Exempel AB varje måndag kl 07:00 svensk tid och lägger förslag som du godkänner i Bokföring.ai. Första gången kör Claude den direkt, medan du är kvar.')
+    expect(sv).toBe('Claude kör ”Månadsavslut” för Exempel AB varje måndag kl 07:00 svensk tid och lägger förslag som du godkänner i Bokföring.ai. Första gången kör Claude den direkt, medan du är kvar.')
     const analysis = routineSummary({ choice: weekly, readOnly: true, company }, 'Kassaprognos', translator('en'))
     expect(analysis).toContain('Nothing changes in Bokföring.ai.')
     for (const text of [sv, analysis]) {

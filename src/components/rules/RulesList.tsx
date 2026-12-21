@@ -326,7 +326,7 @@ export default function RulesList() {
                           href={`/rules/${r.id}`}
                           title={ruleTitle(r)}
                           data-row-link
-                          className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-4 hover:underline @max-[36rem]:line-clamp-2"
+                          className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-[3px] hover:underline @max-[36rem]:line-clamp-2"
                         >
                           <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
                           <span className="text-muted-foreground @max-[36rem]:block"> → {accountLabel(ruleCategoryAccount(r))}</span>
@@ -346,7 +346,7 @@ export default function RulesList() {
                   </td>
                   <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[36rem]:table-cell')}>{r.occurrence_count}</td>
                   <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[40rem]:table-cell', r.corrections === 0 && 'text-muted-foreground')}>
-                    {r.corrections || '–'}
+                    {r.corrections || '-'}
                   </td>
                   <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
                     {/* A flex box, not a line box: the inline switch would add 4px to the row. */}
@@ -361,7 +361,7 @@ export default function RulesList() {
                     </div>
                   </td>
                   <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground date-figures @[44rem]:table-cell')}>
-                    {r.last_seen_date ? formatDate(r.last_seen_date) : '–'}
+                    {r.last_seen_date ? formatDate(r.last_seen_date) : '-'}
                   </td>
                   {/* py-2 and a flex box keep the 28px menu button inside the 44px row. */}
                   <td className={cn(TD_CLASS, 'py-2')}>

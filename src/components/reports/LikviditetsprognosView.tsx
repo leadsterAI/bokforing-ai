@@ -16,7 +16,6 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
-import { useToast } from '@/components/ui/use-toast'
 import { ForecastRowDialog } from '@/components/reports/ForecastRowDialog'
 import { useCompany } from '@/contexts/CompanyContext'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -197,7 +196,6 @@ export function LikviditetsprognosReport({
   const t = useTranslations('cash_forecast')
   const tCommon = useTranslations('common')
   const locale = useLocale() as ErrorLocale
-  const { toast } = useToast()
   const { company } = useCompany()
   const { canWrite } = useCanWrite()
   const { dialogProps, confirm } = useDestructiveConfirm()
@@ -246,8 +244,7 @@ export function LikviditetsprognosReport({
         const res = await fetch(`/api/reports/cash-forecast/rows/${encodeURIComponent(rowId)}/cancel`, { method: 'POST' })
         if (!res.ok) {
           const body = await res.json().catch(() => ({}))
-          toast({ title: t('cancel_failed'), description: getErrorMessage(body, { locale }), variant: 'destructive' })
-          throw new Error('cancel failed')
+          return `${t('cancel_failed')}: ${getErrorMessage(body, { locale })}`
         }
         onChanged()
       },
@@ -479,7 +476,7 @@ export function LikviditetsprognosReport({
 
       {(forecast.overdue.receivables.invoices.length > 0 || forecast.overdue.payables.invoices.length > 0) && (
         <section className="space-y-3">
-          <h2 className="text-sm font-medium text-muted-foreground">{t('overdue_title')}</h2>
+          <h2 className="text-xs font-medium text-muted-foreground">{t('overdue_title')}</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <OverdueList
               title={t('overdue_receivables')}
@@ -511,9 +508,9 @@ export function LikviditetsprognosReport({
 
       {pastRows.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-medium text-muted-foreground">{t('past_title')}</h2>
+          <h2 className="text-xs font-medium text-muted-foreground">{t('past_title')}</h2>
           <div className="text-xs text-muted-foreground">{t('past_hint')}</div>
-          <ul className="divide-y divide-border border-y border-border text-[13px]">
+          <ul className="divide-y-hairline border-y-hairline text-[13px]">
             {pastRows.map((row) => (
               <li key={row.cash_forecast_row_id} className="flex items-center gap-3 py-2">
                 <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(row.expected_date)}</span>
@@ -542,7 +539,7 @@ export function LikviditetsprognosReport({
 
       {caveats.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">{t('caveats_title')}</h2>
+          <h2 className="text-xs font-medium text-muted-foreground">{t('caveats_title')}</h2>
           <ul className="space-y-1 text-xs text-muted-foreground">
             {caveats.map((c, i) => (
               <li key={`${c.code}:${i}`}>{locale === 'en' ? c.message_en : c.message_sv}</li>
@@ -568,7 +565,7 @@ function FlowLine({ flow, onCancel }: { flow: CashFlow; onCancel?: () => void })
       <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(flow.date)}</span>
       <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
         {href ? (
-          <Link href={href} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+          <Link href={href} className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground">
             {title}
           </Link>
         ) : (
@@ -617,7 +614,7 @@ function OverdueList({ title, total, items }: { title: string; total: number; it
           {shown.map((item) => (
             <li key={item.key} className="flex items-center gap-3">
               <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
-                <Link href={item.href} className="underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
+                <Link href={item.href} className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground">
                   {item.name}
                 </Link>
                 {item.number && <span className="text-muted-foreground"> · {item.number}</span>}

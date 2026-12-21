@@ -35,7 +35,7 @@ Then tell the user in two lines what you found: the month, the accounts, which a
 
 ### The bank's own balance (bank accounts)
 
-\`bank.balance_check\` is the bank's reported balance (\`bank_balance\`) against the booked balance on the account (\`booked_balance\`, opening balance included), both at the end of \`as_of\`: the bank's day for its last balance fetch, usually today, not the month you read. \`difference\` is \`bank_balance - booked_balance\` and its parts sum to it to the öre:
+\`bank.balance_check\` is the bank's reported balance (\`bank_balance\`) against the booked balance on the account (\`booked_balance\`, opening balance included), both at the end of \`as_of\`: the bank's day for its last balance fetch, usually today, not the month you read. \`bank_source\` says where \`bank_balance\` comes from: \`bank\` (the bank's own balance fetch) or \`statement\` (an account no bank reports a balance for, read by its latest bank file: \`as_of\` is that statement's last day, often days ago). Name a statement's figure as the statement's ("Enligt kontoutdraget per 14 december"), never as what the bank shows now. \`difference\` is \`bank_balance - booked_balance\` and its parts sum to it to the öre:
 
 - \`unbooked\` (\`count\`, \`total\`): bank rows through \`as_of\` with no verifikat. Those dated in the month are in \`unmatched_external\`: book them (Step 2). Later ones belong to later months.
 - \`before_history\` (\`history_start\`, \`difference\`): the bank's balance before its first row against the books the day before. Non-zero is usually an opening balance that never reached the books (see "The opening balance is wrong"), or an ignored row that was a real payment (\`ignored\` counts them).

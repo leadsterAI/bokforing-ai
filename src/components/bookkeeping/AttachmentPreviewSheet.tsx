@@ -30,7 +30,7 @@ import { documentPreviewKind } from '@/lib/documents/preview-kind'
 import { postDocumentForm } from '@/lib/documents/direct-upload'
 import { prepareDocumentUpload } from '@/lib/documents/shrink-image'
 import { DOCUMENT_UPLOAD_ACCEPT } from '@/lib/documents/upload-types'
-import { formatFileSize } from '@/lib/format-file-size'
+import { useFormat } from '@/lib/hooks/use-format'
 
 interface DocumentRecord {
   id: string
@@ -57,12 +57,12 @@ interface AttachmentPreviewSheetProps {
 type IntegrityState = 'valid' | 'invalid' | 'error'
 const integrityCache = new Map<string, IntegrityState>()
 
-
 export default function AttachmentPreviewSheet({
   entryId,
   open,
   onOpenChange,
 }: AttachmentPreviewSheetProps) {
+  const { formatFileSize } = useFormat()
   const t = useTranslations('attachment_preview_sheet')
   const tj = useTranslations('journal_attachments')
   const errorLocale = useLocale() as ErrorLocale
@@ -256,7 +256,7 @@ export default function AttachmentPreviewSheet({
                           {doc.file_name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {formatFileSize(doc.file_size_bytes, errorLocale)}
+                          {formatFileSize(doc.file_size_bytes)}
                         </p>
                       </div>
                     </div>
@@ -278,7 +278,7 @@ export default function AttachmentPreviewSheet({
                         title={t('remove')}
                         aria-label={t('remove')}
                       >
-                        <TrashIcon className="h-3.5 w-3.5" />
+                        <TrashIcon className="h-4 w-4" />
                       </Button>
                       {doc.download_url && (
                         <a

@@ -135,11 +135,8 @@ export default function AccrualSchedulesPage() {
       })
       await fetchSchedules(statusFilter)
     } catch (error) {
-      toast({
-        title: t('post_failed_title'),
-        description: getErrorMessage(error, { context: 'journal_entry', locale }),
-        variant: 'destructive',
-      })
+      // Not swallowed: the confirm stays open and says it in its footer.
+      return `${t('post_failed_title')}: ${getErrorMessage(error, { context: 'journal_entry', locale })}`
     } finally {
       setIsPosting(false)
     }
@@ -160,11 +157,8 @@ export default function AccrualSchedulesPage() {
       setDissolveTarget(null)
       await fetchSchedules(statusFilter)
     } catch (error) {
-      toast({
-        title: t('dissolve_failed_title'),
-        description: getErrorMessage(error, { context: 'journal_entry', locale }),
-        variant: 'destructive',
-      })
+      // Not swallowed: the confirm stays open and says it in its footer.
+      return `${t('dissolve_failed_title')}: ${getErrorMessage(error, { context: 'journal_entry', locale })}`
     }
   }
 
@@ -189,11 +183,8 @@ export default function AccrualSchedulesPage() {
       setCancelTarget(null)
       await fetchSchedules(statusFilter)
     } catch (error) {
-      toast({
-        title: tAccruals('cancel_failed'),
-        description: getErrorMessage(error, { context: 'journal_entry', locale }),
-        variant: 'destructive',
-      })
+      // Not swallowed: the confirm stays open and says it in its footer.
+      return `${tAccruals('cancel_failed')}: ${getErrorMessage(error, { context: 'journal_entry', locale })}`
     }
   }
 
@@ -468,7 +459,7 @@ export default function AccrualSchedulesPage() {
                                           {installment.journal_entry_id ? (
                                             <Link
                                               href={`/bookkeeping/${installment.journal_entry_id}`}
-                                              className="text-xs underline-offset-2 hover:underline"
+                                              className="text-xs underline-offset-[3px] hover:underline"
                                             >
                                               {t('open_voucher')}
                                             </Link>

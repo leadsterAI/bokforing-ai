@@ -144,8 +144,8 @@ export default function BankFileColumnMappingStep({
   const columnHeaders = useMemo(() => {
     if (hasHeader && parsedRows[detectedHeaderRow]) return parsedRows[detectedHeaderRow]
     const count = parsedRows[0]?.length ?? 0
-    return Array.from({ length: count }, (_, i) => `Kolumn ${i + 1}`)
-  }, [parsedRows, hasHeader, detectedHeaderRow])
+    return Array.from({ length: count }, (_, i) => t('bank_file_map_column_n', { n: i + 1 }))
+  }, [parsedRows, hasHeader, detectedHeaderRow, t])
 
   const dataRows = hasHeader ? parsedRows.slice(detectedHeaderRow + 1) : parsedRows
 
@@ -204,18 +204,18 @@ export default function BankFileColumnMappingStep({
       <Card>
         <CardHeader>
           <CardDescription>
-            Vi kunde inte identifiera bankformatet automatiskt. Mappa kolumnerna manuellt.
+            {t('bank_file_map_intro')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Header row toggle */}
           <div className="flex items-center justify-between rounded-lg p-4 bg-control shadow-raised">
             <div className="space-y-0.5">
-              <Label htmlFor="has-header">Har filen rubrikrad?</Label>
+              <Label htmlFor="has-header">{t('bank_file_map_has_header')}</Label>
               <p className="text-xs text-muted-foreground">
                 {hasHeader && detectedHeaderRow > 0
-                  ? `Hoppar över ${detectedHeaderRow} metadatarader. Rubrikraden upptäcktes på rad ${detectedHeaderRow + 1}.`
-                  : 'Slå av om filen saknar rubrikrad och första raden redan innehåller transaktionsdata.'}
+                  ? t('bank_file_map_header_found', { skipped: detectedHeaderRow, row: detectedHeaderRow + 1 })
+                  : t('bank_file_map_header_hint')}
               </p>
             </div>
             <Switch id="has-header" checked={hasHeader} onCheckedChange={setHasHeaderOverride} />
@@ -234,32 +234,32 @@ export default function BankFileColumnMappingStep({
           {/* Delimiter, decimal, and date format settings */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor={`${fieldIds}-1`}>Avgränsare</Label>
+              <Label htmlFor={`${fieldIds}-1`}>{t('bank_file_map_delimiter')}</Label>
               <Select value={delimiter} onValueChange={(v) => { if (v) setDelimiter(v) }}>
                 <SelectTrigger id={`${fieldIds}-1`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value=",">Komma (,)</SelectItem>
-                  <SelectItem value=";">Semikolon (;)</SelectItem>
-                  <SelectItem value="\t">Tab</SelectItem>
+                  <SelectItem value=",">{t('bank_file_map_delimiter_comma')}</SelectItem>
+                  <SelectItem value=";">{t('bank_file_map_delimiter_semicolon')}</SelectItem>
+                  <SelectItem value="\t">{t('bank_file_map_delimiter_tab')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor={`${fieldIds}-2`}>Decimalavgränsare</Label>
+              <Label htmlFor={`${fieldIds}-2`}>{t('bank_file_map_decimal')}</Label>
               <Select value={decimalSep ?? amountReading.mark ?? ''} onValueChange={(v) => { if (v) setDecimalSep(v as ',' | '.') }}>
                 <SelectTrigger id={`${fieldIds}-2`}>
                   <SelectValue placeholder={t('bank_file_decimal_mark_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value=",">Komma (1 234,56)</SelectItem>
-                  <SelectItem value=".">Punkt (1234.56)</SelectItem>
+                  <SelectItem value=",">{t('bank_file_map_decimal_comma')}</SelectItem>
+                  <SelectItem value=".">{t('bank_file_map_decimal_point')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor={`${fieldIds}-3`}>Datumformat</Label>
+              <Label htmlFor={`${fieldIds}-3`}>{t('bank_file_map_date_format')}</Label>
               <Select value={dateFormat} onValueChange={(v) => { if (v) setDateFormat(v) }}>
                 <SelectTrigger id={`${fieldIds}-3`}>
                   <SelectValue />
@@ -276,16 +276,16 @@ export default function BankFileColumnMappingStep({
 
           {/* Required column mappings */}
           <div>
-            <h3 className="text-sm mb-3">Obligatoriska kolumner</h3>
+            <h3 className="text-sm mb-3">{t('bank_file_map_required')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-4`}>Datum *</Label>
+                <Label htmlFor={`${fieldIds}-4`}>{t('bank_file_map_date')} *</Label>
                 <Select
                   value={dateCol >= 0 ? dateCol.toString() : ''}
                   onValueChange={(v) => setDateCol(parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-4`}>
-                    <SelectValue placeholder="Välj kolumn" />
+                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
                     {columnOptions.map((opt) => (
@@ -298,13 +298,13 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-5`}>Beskrivning *</Label>
+                <Label htmlFor={`${fieldIds}-5`}>{t('bank_file_map_description')} *</Label>
                 <Select
                   value={descCol >= 0 ? descCol.toString() : ''}
                   onValueChange={(v) => setDescCol(parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-5`}>
-                    <SelectValue placeholder="Välj kolumn" />
+                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
                     {columnOptions.map((opt) => (
@@ -317,13 +317,13 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-6`}>Belopp *</Label>
+                <Label htmlFor={`${fieldIds}-6`}>{t('bank_file_map_amount')} *</Label>
                 <Select
                   value={amountCol >= 0 ? amountCol.toString() : ''}
                   onValueChange={(v) => setAmountCol(parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-6`}>
-                    <SelectValue placeholder="Välj kolumn" />
+                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
                     {columnOptions.map((opt) => (
@@ -339,19 +339,19 @@ export default function BankFileColumnMappingStep({
 
           {/* Optional column mappings */}
           <div>
-            <h3 className="text-sm mb-3">Valfria kolumner</h3>
+            <h3 className="text-sm mb-3">{t('bank_file_map_optional')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-7`}>Referens/OCR</Label>
+                <Label htmlFor={`${fieldIds}-7`}>{t('bank_file_map_reference')}</Label>
                 <Select
                   value={referenceCol >= 0 ? referenceCol.toString() : 'none'}
                   onValueChange={(v) => setReferenceCol(v === 'none' ? -1 : parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-7`}>
-                    <SelectValue placeholder="Ingen" />
+                    <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Ingen</SelectItem>
+                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
                     {columnOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value.toString()}>
                         {opt.label}
@@ -362,16 +362,16 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-8`}>Motpart</Label>
+                <Label htmlFor={`${fieldIds}-8`}>{t('bank_file_map_counterparty')}</Label>
                 <Select
                   value={counterpartyCol >= 0 ? counterpartyCol.toString() : 'none'}
                   onValueChange={(v) => setCounterpartyCol(v === 'none' ? -1 : parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-8`}>
-                    <SelectValue placeholder="Ingen" />
+                    <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Ingen</SelectItem>
+                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
                     {columnOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value.toString()}>
                         {opt.label}
@@ -382,16 +382,16 @@ export default function BankFileColumnMappingStep({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-9`}>Saldo</Label>
+                <Label htmlFor={`${fieldIds}-9`}>{t('bank_file_map_balance')}</Label>
                 <Select
                   value={balanceCol >= 0 ? balanceCol.toString() : 'none'}
                   onValueChange={(v) => setBalanceCol(v === 'none' ? -1 : parseInt(v))}
                 >
                   <SelectTrigger id={`${fieldIds}-9`}>
-                    <SelectValue placeholder="Ingen" />
+                    <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Ingen</SelectItem>
+                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
                     {columnOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value.toString()}>
                         {opt.label}
@@ -409,9 +409,9 @@ export default function BankFileColumnMappingStep({
       {isValid && dataRows.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Förhandsgranskning</CardTitle>
+            <CardTitle className="text-base">{t('bank_file_map_preview')}</CardTitle>
             <CardDescription>
-              Så tolkas dina data med den valda mappningen
+              {t('bank_file_map_preview_hint')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -419,9 +419,9 @@ export default function BankFileColumnMappingStep({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Datum</TableHead>
-                    <TableHead>Beskrivning</TableHead>
-                    <TableHead className="text-right">Belopp</TableHead>
+                    <TableHead>{t('bank_file_map_date')}</TableHead>
+                    <TableHead>{t('bank_file_map_description')}</TableHead>
+                    <TableHead className="text-right">{t('bank_file_map_amount')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -459,10 +459,10 @@ export default function BankFileColumnMappingStep({
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <Button variant="outline" onClick={onBack}>
           <ArrowLeftIcon className="h-4 w-4" />
-          Tillbaka
+          {t('bank_file_map_back')}
         </Button>
         <Button onClick={handleConfirm} disabled={!isValid}>
-          Fortsätt
+          {t('bank_file_map_continue')}
           <ArrowRightIcon className="h-4 w-4" />
         </Button>
       </div>

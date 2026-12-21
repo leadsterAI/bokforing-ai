@@ -105,7 +105,7 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkF
           setOpen(true)
         }}
       >
-        <CheckCircleIcon className="h-3.5 w-3.5" />
+        <CheckCircleIcon className="h-4 w-4" />
         {t('mark_filed_button')}
       </Button>
       <Dialog
@@ -136,7 +136,7 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkF
             {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
               {tCommon('cancel')}
             </Button>
             <Button onClick={() => void mark()} disabled={filedOn.length !== 10 || filedOn > today} loading={busy}>

@@ -19,7 +19,7 @@ export default async function ExtensionsPage() {
       <PageHeader title={t('page_title')} parent={{ label: tSettings('connections'), href: '/settings/connections' }} />
 
       <section>
-        <h2 className="text-sm text-muted-foreground mb-4">
+        <h2 className="text-xs text-muted-foreground mb-4 font-medium">
           {t('sector_general_name')}
         </h2>
         {/* Two abreast from 34rem of the section's own width, not the window's: beside both menus a

@@ -30,7 +30,7 @@ const buttonVariants = cva(
         // Quiet row actions (Stil v3 polish P1): plain text at rest, the
         // raised surface (row) or the primary fill (row-primary) while the
         // row (a `group`) is hovered or the button has keyboard focus. A row
-        // action that needs attention (Matcha Faktura 1043, Välj kategori)
+        // action that needs attention (Matcha faktura 1043, Välj kategori)
         // stays outline so it stands out; touch shows the surface always.
         // bokföring.ai: the button's own hover shows it too, so one that
         // stands alone outside a row (Löneunderlag's Ta bort) answers the

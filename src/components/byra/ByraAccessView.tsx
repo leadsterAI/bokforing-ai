@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyByraClients, EmptyState } from '@/components/ui/empty-state'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
+import { TestClientAction } from './TestClientDrawer'
 import { LIST_BLEED_CLASS, TAP_AREA_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
 import { SlideOver, SlideOverBody, SlideOverContent, SlideOverFooter, SlideOverHeader } from '@/components/ui/slide-over'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
@@ -18,7 +19,8 @@ import { useListViewAddress } from '@/lib/hooks/use-list-view-address'
 import { readListSearch } from '@/lib/navigation/list-view-query'
 import { CONNECTION_PERMISSIONS, connectionReach, groupAlikeConnections, limitedStates, type PermissionState } from '@/lib/byra/access-model'
 import { permissionMessageKey } from '@/lib/permissions/catalog'
-import { cn, formatDateLong } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useFormat } from '@/lib/hooks/use-format'
 import type { AccessConnection, AccessPerson, AccessSide, ByraAccess } from '@/lib/byra/access'
 import type { ConnectionCalls } from '@/lib/byra/access-calls'
 import { ConnectionLimitsEditor, useSaveLimits } from './ConnectionLimitsEditor'
@@ -48,7 +50,13 @@ const SECTION_LABEL_CLASS = 'mb-2 text-xs font-medium text-muted-foreground'
  */
 export default function ByraAccessView({ data }: { data: ByraAccess }) {
   const t = useTranslations('byra_access')
-  const header = <PageHeader title={t('title')} help={<HelpPopover>{t('help')}</HelpPopover>} />
+  const header = (
+    <PageHeader
+      title={t('title')}
+      help={<HelpPopover>{t('help')}</HelpPopover>}
+      action={data.allowed ? <TestClientAction testClient={data.testClient} /> : undefined}
+    />
+  )
   if (!data.allowed) {
     return (
       <div className="space-y-8">
@@ -287,6 +295,7 @@ function AlikeConnectionLines({
   onOpen: (id: string) => void
 }) {
   const t = useTranslations('byra_access')
+  const { formatDateLong } = useFormat()
   const first = connections[0]!
   return (
     <>
@@ -443,6 +452,7 @@ function ConnectionBody({ connection, clientName }: { connection: AccessConnecti
   const t = useTranslations('byra_access')
   const tPermissions = useTranslations('permissions')
   const actorWords = useActorWords()
+  const { formatDateLong } = useFormat()
   const [editing, setEditing] = useState(false)
   const { save, saving, error } = useSaveLimits(connection.id)
   const { limits, mayLimit } = connection

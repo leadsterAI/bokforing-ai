@@ -432,7 +432,7 @@ export function MatchVoucherDialog({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
             <button
               type="button"
-              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              className="text-xs text-muted-foreground underline underline-offset-[3px] hover:text-foreground"
               onClick={() => setIncludeMatched((v) => !v)}
             >
               {includeMatched ? 'Dölj matchade' : 'Visa även matchade'}
@@ -440,7 +440,7 @@ export function MatchVoucherDialog({
             {!wideRange && (
               <button
                 type="button"
-                className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className="text-xs text-muted-foreground underline underline-offset-[3px] hover:text-foreground"
                 onClick={() => setWideRange(true)}
               >
                 Visa alla datum
@@ -450,7 +450,7 @@ export function MatchVoucherDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={submitting}>
             Avbryt
           </Button>
           <Button onClick={handleConfirm} disabled={!canSubmit} loading={submitting}>

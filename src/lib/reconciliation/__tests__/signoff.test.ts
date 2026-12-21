@@ -494,6 +494,15 @@ describe('signOffAccount: the bank balance on the through-date', () => {
     expect(bookedOnDayMock).not.toHaveBeenCalled()
   })
 
+  it('names a bank file\'s balance as the statement\'s in the warning (bokföring.ai)', async () => {
+    const { supabase } = createQueuedMockSupabase()
+    statusMock.mockResolvedValue(bankStatus({ balance_check: { ...check(12345, 12000), bank_source: 'statement' }, balance_check_refusal: null }))
+    const result = await sign(supabase, true)
+    if (!result || !result.dry_run) throw new Error('expected a preview')
+    expect(result.would_sign.bank_balance).toMatchObject({ bank_balance: 12345, bank_source: 'statement' })
+    expect(result.would_sign.warning?.message).toMatch(/^Kontoutdragets saldo per 2026-10-31 är 12\s345\skr, men 1930 visar 12\s000\skr samma dag/)
+  })
+
   it('warns in plain Swedish when they differ, and still records the sign-off with nothing else changed', async () => {
     const { supabase } = createQueuedMockSupabase()
     statusMock.mockResolvedValue(bankStatus({ balance_check: check(12345, 12000), balance_check_refusal: null }))

@@ -42,9 +42,9 @@ import { cn, formatRowAmount } from '@/lib/utils'
 import {
   formatCurrency,
   formatDate,
-  formatDateLong,
   formatDateTime,
 } from '@/lib/utils'
+import { useFormat } from '@/lib/hooks/use-format'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { rowsNeedingInterestDate } from '@/lib/skatteverket/interest-period'
@@ -134,6 +134,7 @@ interface TransaktionerEnvelope {
 
 export default function SkattekontoPage() {
   const { toast } = useToast()
+  const { formatDateLong } = useFormat()
   const { canWrite, lockedTitle } = useViewerLock()
   const t = useTranslations('skattekonto')
   const errorLocale = useLocale() as ErrorLocale
@@ -1187,7 +1188,7 @@ export default function SkattekontoPage() {
       <Dialog open={showPayment} onOpenChange={setShowPayment}>
         <DialogContent size="confirm">
           <DialogHeader>
-            <DialogTitle className="text-lg">
+            <DialogTitle>
               {t('payment_title')}
             </DialogTitle>
             {belowZero ? (
@@ -1383,10 +1384,10 @@ function SkattekontoTable({
         <tbody className="stagger-enter">
           {sections.map((section) => (
             <Fragment key={section.key}>
-              <tr className="bg-muted/30">
+              <tr>
                 <td
                   colSpan={5}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground"
+                  className="border-b-hairline px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground"
                 >
                   {section.label}
                   {inBooks && section.key === 'booked' && section.rows.some((r) => isOpenSkattekontoRow(r, openingDate)) && (

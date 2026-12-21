@@ -85,6 +85,12 @@ export interface SignoffBankBalance {
   before_history: { history_start: string; difference: number } | null
   /** The rest of the difference (BankBalanceCheck.rest); null without a comparison. */
   rest: number | null
+  /**
+   * bokföring.ai: where bank_balance comes from (BankBalanceCheck.bank_source):
+   * the bank's own balance, or a bank file's statement for an account no
+   * bank reports a balance for. Absent without a comparison.
+   */
+  bank_source?: 'bank' | 'statement'
 }
 
 export class ReconciliationSignoffError extends Error {
@@ -234,6 +240,7 @@ async function bankBalanceAt(
         ? { history_start: check.before_history.history_start, difference: check.before_history.difference }
         : null,
       rest: check.rest,
+      bank_source: check.bank_source,
     }
   }
   const refusal = bank?.balance_check_refusal ?? null
@@ -279,9 +286,12 @@ function bankBalanceWarning(
       before && Math.abs(before.difference) >= 0.005
         ? ` Av skillnaden ligger ${money(before.difference)} före bankens första transaktion ${before.history_start}, oftast ett ingående saldo som aldrig bokfördes.`
         : ''
+    // A bank file's balance is named as the statement's (bokföring.ai): it is
+    // what the statement says for that day, not what the bank shows now.
+    const whose = comparison.bank_source === 'statement' ? 'Kontoutdragets' : 'Bankens'
     return {
       code: 'BANK_BALANCE_DIFFERS',
-      message: `Bankens saldo per ${date} är ${money(bank)}, men ${accountNumber} visar ${money(booked)} samma dag: en skillnad på ${money(difference)}.${unbookedPart}${beforePart} Signeringen stoppas inte av det; kontrollera skillnaden mot kontoutdraget.`,
+      message: `${whose} saldo per ${date} är ${money(bank)}, men ${accountNumber} visar ${money(booked)} samma dag: en skillnad på ${money(difference)}.${unbookedPart}${beforePart} Signeringen stoppas inte av det; kontrollera skillnaden mot kontoutdraget.`,
     }
   }
   return {

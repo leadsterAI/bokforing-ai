@@ -22,6 +22,7 @@ import { formatCurrency, cn, formatRowAmount } from '@/lib/utils'
 import { roundOre } from '@/lib/money'
 import type { SkattekontoFileParseResult } from '@/lib/import/skattekonto-file/types'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { Checkbox } from '@/components/ui/checkbox'
 
 interface SkattekontoFilePreviewStepProps {
   parseResult: SkattekontoFileParseResult
@@ -118,11 +119,10 @@ export default function SkattekontoFilePreviewStep({
               })}
             </p>
             <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 rounded-sm border-border"
+              <Checkbox
+                className="mt-0.5"
                 checked={mismatchConfirmed}
-                onChange={(e) => setMismatchConfirmed(e.target.checked)}
+                onCheckedChange={(value) => setMismatchConfirmed(value === true)}
               />
               <span>{t('skattekonto_org_mismatch_confirm')}</span>
             </label>
@@ -161,11 +161,10 @@ export default function SkattekontoFilePreviewStep({
                 : t('skattekonto_sum_gap_body')}
             </p>
             <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 rounded-sm border-border"
+              <Checkbox
+                className="mt-0.5"
                 checked={sumGapConfirmed}
-                onChange={(e) => setSumGapConfirmed(e.target.checked)}
+                onCheckedChange={(value) => setSumGapConfirmed(value === true)}
               />
               <span>{t('skattekonto_sum_gap_confirm')}</span>
             </label>

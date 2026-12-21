@@ -26,6 +26,7 @@ import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { displayEmail } from '@/lib/email/display'
 import { LaunchNote } from '@/components/launch/LaunchNote'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { SettingsSaveBar } from '@/components/settings/SettingsFormWrapper'
 
 interface Candidate {
   user_id: string
@@ -803,40 +804,22 @@ export function AttestSettingsContent() {
 
       {!data.can_edit && !cash && <p className="mt-4 text-xs text-muted-foreground">{t('read_only_note')}</p>}
 
-      {/* Sticky save bar, the Fönster convention: invisible until something changed. */}
-      <div
-        className={cn(
-          'sticky bottom-[var(--bottom-nav-h)] flex items-center gap-4 bg-gradient-to-t from-background via-background/95 to-transparent px-1 transition-opacity duration-150',
-          barVisible ? 'mt-2 pb-3 pt-6 opacity-100' : 'pointer-events-none h-0 overflow-hidden py-0 opacity-0',
-        )}
-        aria-hidden={!barVisible}
-      >
-        <Button
-          type="button"
-          onClick={() => void save()}
-          loading={saving}
-          disabled={
-            !editable ||
-            thresholdInvalid ||
-            twoStepInvalid ||
-            limitsInvalid ||
-            twoStepNeedsTwo ||
-            projectsIncomplete ||
-            (draft.enabled && draft.attesters.length === 0)
-          }
-          tabIndex={barVisible ? 0 : -1}
-        >
-          {t('save')}
-        </Button>
-        {saved ? (
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckIcon className="h-3.5 w-3.5" />
-            {t('saved')}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">{t('unsaved')}</span>
-        )}
-      </div>
+      {/* The Fönster save bar: invisible until something changed. */}
+      <SettingsSaveBar
+        visible={barVisible}
+        saving={saving}
+        saved={saved}
+        onSave={() => void save()}
+        disabled={
+          !editable ||
+          thresholdInvalid ||
+          twoStepInvalid ||
+          limitsInvalid ||
+          twoStepNeedsTwo ||
+          projectsIncomplete ||
+          (draft.enabled && draft.attesters.length === 0)
+        }
+      />
     </div>
   )
 }

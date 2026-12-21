@@ -180,7 +180,11 @@ export const ReconciliationAccountSchema = z.object({
   signed_off_through: z.string().nullable().optional(),
   /** Balance the outside last reported (bank or Skatteverket saldo); null when unknown, absent for manual accounts. */
   balance: z.number().nullable().optional(),
-  /** ISO timestamp of that balance; null when unknown. */
+  /**
+   * ISO timestamp of that balance; null when unknown. For balance_source
+   * 'statement' a date (YYYY-MM-DD): the statement's last day, read as a
+   * Swedish calendar day, not a time.
+   */
   balance_at: z.string().nullable().optional(),
   /**
    * Where the balance comes from: the bank's balance refresh, Skatteverket's

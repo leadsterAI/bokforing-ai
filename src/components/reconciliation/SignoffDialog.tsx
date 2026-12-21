@@ -19,6 +19,7 @@ import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { roundOre, parseAmountInput } from '@/lib/money'
 import type { SignoffBankBalance, SignoffWarningCode } from '@/lib/reconciliation/signoff'
+import { AttnLine } from '@/components/ui/attn-line'
 
 /**
  * "Markera som avstämd": date, optional note, and (only when the engine
@@ -256,22 +257,36 @@ export function SignoffDialog({
               data-ph-mask
             >
               <p>
+                {/* A bank file's balance (bokföring.ai: no bank sync reports one here) is named as the statement's. */}
                 {bank.warning === null && bank.balance.bank_balance !== null
-                  ? t('balance_check_ok', {
-                      date: formatDate(bank.balance.as_of),
-                      amount: formatCurrency(bank.balance.bank_balance, currency),
-                    })
+                  ? bank.balance.bank_source === 'statement'
+                    ? t('balance_check_ok_statement', {
+                        date: formatDate(bank.balance.as_of),
+                        amount: formatCurrency(bank.balance.bank_balance, currency),
+                      })
+                    : t('balance_check_ok', {
+                        date: formatDate(bank.balance.as_of),
+                        amount: formatCurrency(bank.balance.bank_balance, currency),
+                      })
                   : bank.warning === 'BANK_BALANCE_DIFFERS' &&
                       bank.balance.bank_balance !== null &&
                       bank.balance.booked_balance !== null &&
                       bank.balance.difference !== null
-                    ? t('balance_check_diff', {
-                        bank: formatCurrency(bank.balance.bank_balance, currency),
-                        date: formatDate(bank.balance.as_of),
-                        account: accountNumber,
-                        booked: formatCurrency(bank.balance.booked_balance, currency),
-                        difference: formatCurrency(bank.balance.difference, currency),
-                      })
+                    ? bank.balance.bank_source === 'statement'
+                      ? t('balance_check_diff_statement', {
+                          bank: formatCurrency(bank.balance.bank_balance, currency),
+                          date: formatDate(bank.balance.as_of),
+                          account: accountNumber,
+                          booked: formatCurrency(bank.balance.booked_balance, currency),
+                          difference: formatCurrency(bank.balance.difference, currency),
+                        })
+                      : t('balance_check_diff', {
+                          bank: formatCurrency(bank.balance.bank_balance, currency),
+                          date: formatDate(bank.balance.as_of),
+                          account: accountNumber,
+                          booked: formatCurrency(bank.balance.booked_balance, currency),
+                          difference: formatCurrency(bank.balance.difference, currency),
+                        })
                     : bank.balance.booked_balance !== null
                       ? t('signoff_bank_balance_missing', {
                           date: formatDate(bank.balance.as_of),
@@ -325,7 +340,7 @@ export function SignoffDialog({
             </div>
           )}
           {blocked === null && needsForce && (
-            <div className="space-y-2 rounded-lg bg-warning/10 px-3 py-2.5 text-[13px] text-foreground">
+            <AttnLine>
               <p>
                 {effectiveUnexplained == null
                   ? askExternalBalance
@@ -333,11 +348,11 @@ export function SignoffDialog({
                     : t('tile_unknown')
                   : t('signoff_unexplained_warning', { amount: formatCurrency(effectiveUnexplained, currency) })}
               </p>
-              <label className="flex items-center gap-2 text-[13px]">
+              <label className="mt-2 flex items-center gap-2 text-[13px] text-foreground">
                 <Checkbox checked={force} onCheckedChange={(v) => setForce(v === true)} />
                 {t('signoff_force')}
               </label>
-            </div>
+            </AttnLine>
           )}
           <div className="space-y-1.5">
             <Label htmlFor="signoff-note">{t('signoff_note')}</Label>
@@ -356,7 +371,7 @@ export function SignoffDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
             {t('signoff_cancel')}
           </Button>
           <Button onClick={() => void submit()} disabled={!canSubmit} aria-busy={busy}>

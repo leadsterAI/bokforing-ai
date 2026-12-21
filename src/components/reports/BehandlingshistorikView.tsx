@@ -9,10 +9,10 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, QUIET_LINK_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { REPORT_FILTER_SLOT_ID, ReportExportMenu } from '@/components/reports/ReportExportMenu'
-import { formatDateTime } from '@/lib/utils'
+import { cn, formatDateTime } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import type { DateRangeValue } from '@/components/common/ReportDateRange'
 import {
@@ -247,14 +247,14 @@ export function BehandlingshistorikView({
                 Detaljer out of view at 985 px beside both menus (925 px in 571).
                 Below a 52rem table Utförd av goes under the time, below 34rem
                 the details go under the event; from 52rem it is as before. */}
-            <div className="@container overflow-x-auto">
-              <table className="w-full text-sm @[52rem]:min-w-[760px]">
-                <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
-                  <tr className="border-b text-left">
-                    <th className="px-4 py-2 w-44 @[52rem]:w-40">{t('bh_col_time')}</th>
-                    <th className="px-4 py-2">{t('bh_col_event')}</th>
-                    <th className="hidden px-4 py-2 w-56 @[52rem]:table-cell">{t('bh_col_actor')}</th>
-                    <th className="hidden px-4 py-2 @[34rem]:table-cell">{t('bh_col_details')}</th>
+            <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
+              <table className="w-full border-collapse text-sm @[52rem]:min-w-[760px]">
+                <thead>
+                  <tr>
+                    <th className={cn(TH_CLASS, 'w-44 @[52rem]:w-40')}>{t('bh_col_time')}</th>
+                    <th className={TH_CLASS}>{t('bh_col_event')}</th>
+                    <th className={cn(TH_CLASS, 'hidden w-56 @[52rem]:table-cell')}>{t('bh_col_actor')}</th>
+                    <th className={cn(TH_CLASS, 'hidden @[34rem]:table-cell')}>{t('bh_col_details')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -283,22 +283,22 @@ export function BehandlingshistorikView({
                       </ul>
                     )
                     return (
-                      <tr key={e.id} className="border-b last:border-0 align-top">
-                        <td className="px-4 py-2 text-muted-foreground">
-                          <div className="tabular-nums whitespace-nowrap">{formatDateTime(e.occurred_at)}</div>
+                      <tr key={e.id}>
+                        <td className={cn(TD_CLASS, 'text-muted-foreground')}>
+                          <div className="date-figures whitespace-nowrap">{formatDateTime(e.occurred_at)}</div>
                           <div className="mt-1 break-words text-xs @[52rem]:hidden">{actor}</div>
                         </td>
-                        <td className="px-4 py-2">
+                        <td className={TD_CLASS}>
                           <div>{e.event}</div>
                           {e.object && (
                             <div className="font-mono text-xs text-muted-foreground">{e.object}</div>
                           )}
                           {details && <div className="mt-1 @[34rem]:hidden">{details}</div>}
                         </td>
-                        <td className="hidden px-4 py-2 text-muted-foreground break-words @[52rem]:table-cell">
+                        <td className={cn(TD_CLASS, 'hidden text-muted-foreground break-words @[52rem]:table-cell')}>
                           {actor}
                         </td>
-                        <td className="hidden px-4 py-2 @[34rem]:table-cell">
+                        <td className={cn(TD_CLASS, 'hidden @[34rem]:table-cell')}>
                           {details}
                         </td>
                       </tr>

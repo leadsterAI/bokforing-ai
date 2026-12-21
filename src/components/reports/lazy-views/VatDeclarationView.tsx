@@ -65,7 +65,7 @@ import {
 } from '@/lib/vat/filing-record'
 import type { VatFilingRecordWithChange } from '@/lib/vat/filed-period-changes'
 import { bookedDeclarationFor, type BookedDeclaration } from '@/lib/tax/skattekonto-declared-periods'
-import { cn, formatAmount, formatDate } from '@/lib/utils'
+import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import { passedVatDeclarationChecks, runVatDeclarationChecks } from '@/lib/reports/vat-declaration-checks'
@@ -195,7 +195,7 @@ function VatFilingHelp({ markPrompt }: { markPrompt: string }) {
             href={SKATTEVERKET_MOMS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:opacity-80"
+            className="underline underline-offset-[3px] hover:opacity-80"
           >
             Öppna skatteverket.se
           </a>
@@ -223,7 +223,7 @@ function VoucherLinks({ entries, locale }: { entries: VatSettlementExistingEntry
       {parts.map((part, i) => {
         const entry = part.type === 'element' ? entries[Number(part.value)] : undefined
         return entry ? (
-          <Link key={i} href={`/bookkeeping/${entry.id}`} className="underline underline-offset-2 hover:text-foreground">
+          <Link key={i} href={`/bookkeeping/${entry.id}`} className="underline underline-offset-[3px] hover:text-foreground">
             {formatVoucher(entry)} ({formatDate(entry.entry_date)})
           </Link>
         ) : (
@@ -482,7 +482,7 @@ function VatBookingCard({
               Det finns redan ett{' '}
               <Link
                 href={`/bookkeeping/${draft.id}`}
-                className="underline underline-offset-2 hover:text-foreground"
+                className="underline underline-offset-[3px] hover:text-foreground"
               >
                 utkast för momsen i perioden
               </Link>
@@ -676,9 +676,9 @@ function VatStepper({
       label: 'Granska',
       sub:
         ruta49 > 0
-          ? `${formatAmount(ruta49)} kr att betala`
+          ? `${formatCurrency(ruta49)} att betala`
           : ruta49 < 0
-            ? `${formatAmount(Math.abs(ruta49))} kr att återfå`
+            ? `${formatCurrency(Math.abs(ruta49))} att återfå`
             : nil
               ? 'ingen moms'
               : 'inget att betala',
@@ -1397,9 +1397,9 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
   const outputSections = data ? vatOutputSections(data.rutor, data.breakdown.invoices) : null
   const outputVatSumFoot = outputSections ? (
     <tfoot>
-      <tr className="border-t font-medium">
+      <tr className="border-t-total font-medium">
         <td className="py-2">Summa utgående moms</td>
-        <td className="py-2 text-right tabular-nums">{formatAmount(outputSections.outputVatSum)} kr</td>
+        <td className="py-2 text-right tabular-nums">{formatCurrency(outputSections.outputVatSum)}</td>
       </tr>
     </tfoot>
   ) : null
@@ -1505,7 +1505,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
             />
             <p className="text-xs text-muted-foreground">
               Du kan alltid ändra den i{' '}
-              <Link href="/settings/tax" className="underline underline-offset-2 hover:text-foreground">
+              <Link href="/settings/tax" className="underline underline-offset-[3px] hover:text-foreground">
                 skatteinställningarna
               </Link>
               .
@@ -1814,7 +1814,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                       )}
                       <VatRutaRow
                         ruta="10"
-                        label="Utgående moms 25%"
+                        label="Utgående moms 25 %"
                         amount={data.rutor.ruta10}
                         baseAmount={data.breakdown.invoices.base25}
                         periodType={periodType}
@@ -1823,7 +1823,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                       />
                       <VatRutaRow
                         ruta="11"
-                        label="Utgående moms 12%"
+                        label="Utgående moms 12 %"
                         amount={data.rutor.ruta11}
                         baseAmount={data.breakdown.invoices.base12}
                         periodType={periodType}
@@ -1832,7 +1832,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                       />
                       <VatRutaRow
                         ruta="12"
-                        label="Utgående moms 6%"
+                        label="Utgående moms 6 %"
                         amount={data.rutor.ruta12}
                         baseAmount={data.breakdown.invoices.base6}
                         periodType={periodType}
@@ -1957,7 +1957,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                         <tr className="text-muted-foreground">
                           <td className="py-1 pl-6 text-xs">- från transaktioner</td>
                           <td className="py-1 text-right text-xs">
-                            {formatAmount(data.breakdown.transactions.ruta48)} kr
+                            {formatCurrency(data.breakdown.transactions.ruta48)}
                           </td>
                         </tr>
                       )}
@@ -1965,15 +1965,15 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                         <tr className="text-muted-foreground">
                           <td className="py-1 pl-6 text-xs">- från kvitton</td>
                           <td className="py-1 text-right text-xs">
-                            {formatAmount(data.breakdown.receipts.ruta48)} kr
+                            {formatCurrency(data.breakdown.receipts.ruta48)}
                           </td>
                         </tr>
                       )}
                     </TableBody>
                     <tfoot>
-                      <tr className="border-t font-medium">
+                      <tr className="border-t-total font-medium">
                         <td className="py-2">Summa ingående moms</td>
-                        <td className="py-2 text-right tabular-nums">{formatAmount(data.rutor.ruta48)} kr</td>
+                        <td className="py-2 text-right tabular-nums">{formatCurrency(data.rutor.ruta48)}</td>
                       </tr>
                     </tfoot>
                   </Table>
@@ -1991,13 +1991,13 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                 {buildFiledAmounts(data.rutor).net >= 0 ? 'Moms att betala' : 'Moms att återfå'}
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {formatAmount(Math.abs(buildFiledAmounts(data.rutor).net))} kr
+                {formatCurrency(Math.abs(buildFiledAmounts(data.rutor).net))}
               </span>
             </div>
             {buildFiledAmounts(data.rutor).net !== data.rutor.ruta49 && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Varje ruta lämnas i hela kronor (öretal faller bort) och ruta 49 är
-                summan av dem. Exakt i ören: {formatAmount(Math.abs(data.rutor.ruta49))} kr.
+                summan av dem. Exakt i ören: {formatCurrency(Math.abs(data.rutor.ruta49))}.
               </p>
             )}
           </div>
@@ -2236,7 +2236,7 @@ function VatRutaRow({
 
   return (
     <>
-      <tr className="border-b">
+      <tr className="border-b-hairline">
         <td className="py-2">
           {/* A long label (ruta 41 on a phone) wraps under itself, not under
               the chevron and the ruta number; the amount keeps "kr". */}
@@ -2255,12 +2255,12 @@ function VatRutaRow({
             </span>
           </div>
         </td>
-        <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{noVat ? `${formatAmount(baseAmount)} kr` : `${formatAmount(amount)} kr`}</td>
+        <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{noVat ? formatCurrency(baseAmount) : formatCurrency(amount)}</td>
       </tr>
       {!noVat && baseAmount > 0 && (
         <tr className="text-muted-foreground">
           <td className="py-1 pl-6 text-xs">Underlag</td>
-          <td className="py-1 text-right text-xs tabular-nums">{formatAmount(baseAmount)} kr</td>
+          <td className="py-1 text-right text-xs tabular-nums">{formatCurrency(baseAmount)}</td>
         </tr>
       )}
       {canDrill && expansion.panel(2)}

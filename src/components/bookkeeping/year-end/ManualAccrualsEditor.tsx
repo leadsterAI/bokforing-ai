@@ -51,8 +51,8 @@ export function ManualAccrualsEditor({ entries, onChange }: ManualAccrualsEditor
             // From the top: two cards in a row share its height, and the name and its plus stand on the card's first line.
             className="items-start justify-start text-left h-auto px-3"
           >
-            {/* Beside the name's line (8 px padding + half its 20 px line - half the icon): the hint under it may take two or three lines. */}
-            <PlusIcon className="h-3.5 w-3.5 shrink-0 mt-[11px]" />
+            {/* Beside the name's line (8 px padding + half its 20 px line - half the 16 px icon): the hint under it may take two or three lines. */}
+            <PlusIcon className="h-4 w-4 shrink-0 mt-2.5" />
             <span className="flex-1 min-w-0 py-2">
               <span className="block font-medium whitespace-normal text-pretty">{t.name}</span>
               {/* The hint is a sentence: it wraps in full (a CSS "…" makes Safari pop its own box). */}
@@ -106,7 +106,7 @@ function ManualAccrualEntryEditor({
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">{template.name}</p>
         <Button variant="ghost" size="icon" onClick={onRemove} aria-label="Ta bort">
-          <TrashIcon className="h-3.5 w-3.5" />
+          <TrashIcon className="h-4 w-4" />
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-3">

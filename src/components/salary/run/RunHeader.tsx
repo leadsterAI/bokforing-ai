@@ -271,7 +271,7 @@ export function RunHeader({
       <Link
         key="corrects"
         href={`/salary/runs/${run.corrects_run_id}`}
-        className="underline underline-offset-2 hover:text-foreground"
+        className="underline underline-offset-[3px] hover:text-foreground"
       >
         {t('corrects_link', { period: periodLabel })}
       </Link>,
@@ -282,7 +282,7 @@ export function RunHeader({
       <Link
         key="corrected-by"
         href={`/salary/runs/${run.corrected_by_run_id}`}
-        className="underline underline-offset-2 hover:text-foreground"
+        className="underline underline-offset-[3px] hover:text-foreground"
       >
         {t('corrected_by_link')}
       </Link>,
@@ -465,7 +465,7 @@ export function RunHeader({
                 <input
                   type="radio"
                   name="payslip-channel"
-                  className="mt-1"
+                  className="mt-1 h-4 w-4 shrink-0 accent-foreground"
                   checked={pickedChannel === channel}
                   onChange={() => setChannelChoice(channel)}
                 />
@@ -479,7 +479,7 @@ export function RunHeader({
             ))}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onPayslipDialogOpenChange(false)}>
+            <Button variant="ghost" onClick={() => onPayslipDialogOpenChange(false)}>
               {t('payslips_channel_cancel')}
             </Button>
             <Button
@@ -511,7 +511,7 @@ export function RunHeader({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCorrectOpen(false)}>
+            <Button variant="ghost" onClick={() => setCorrectOpen(false)}>
               {t('correct_dialog_cancel')}
             </Button>
             <Button

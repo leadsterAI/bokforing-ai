@@ -128,7 +128,7 @@ export function CounterpartList({
                         beside the name; with less (a phone) it goes under it. */}
                     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                       {row.partyId ? (
-                        <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-4 @max-[30rem]:line-clamp-2" onClick={() => onOpen(row)}>
+                        <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-[3px] @max-[30rem]:line-clamp-2" onClick={() => onOpen(row)}>
                           {row.name}
                         </button>
                       ) : (

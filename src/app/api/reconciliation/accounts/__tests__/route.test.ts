@@ -96,6 +96,8 @@ describe('dashboard reconciliation routes', () => {
       windowFrom: '2026-01-01',
       windowTo: '2026-08-20',
       withStatus: false,
+      // The Konton page shows a bank file's balance where no bank reports one.
+      statementBalances: true,
     })
   })
 

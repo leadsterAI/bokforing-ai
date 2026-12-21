@@ -156,7 +156,7 @@ export function RunProgressBar(props: RunProgressBarProps) {
             <li key={step.key} className="flex-1 min-w-0 space-y-2">
               <span className={`block h-1 rounded-full transition-colors duration-150 ${segClass(step.state)}`} aria-hidden />
               <p
-                className={`text-[11px] break-words ${
+                className={`text-xs break-words ${
                   step.state === 'active'
                     ? 'font-medium text-foreground'
                     : step.state === 'done'

@@ -12,6 +12,8 @@ import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { ArrowPathIcon, ExclamationTriangleIcon, TrashIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
 import type { RegisterImportConfig, ReviewRow } from '@/components/import/register-import-config'
 import {
   RegisterColumnSummary,
@@ -149,17 +151,17 @@ export default function RegisterEditStep({
 
         {/* A container: the config's columns fold by the table's own width (register-import-config). */}
         <div className="overflow-x-auto @container">
-          <table className="w-full text-sm">
-            <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:tracking-wider [&_th]:text-muted-foreground">
-              <tr className="border-b">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr>
                 {config.columns.map((col) => (
-                  <th key={col.key} className={cn('px-3 py-2 text-left @max-[30rem]:px-2', col.headClassName)}>
+                  <th key={col.key} className={cn(VTH_CLASS, '@max-[30rem]:pr-2', col.headClassName)}>
                     {col.header}
                   </th>
                 ))}
                 {/* Its own width below 48rem of the table: "Ny" leaves the room to the name. */}
-                <th className="px-3 py-2 text-left @max-[30rem]:px-2 @[48rem]:w-32">{t('col_status')}</th>
-                <th className="px-3 py-2 w-24 @max-[30rem]:px-2" />
+                <th className={cn(VTH_CLASS, '@max-[30rem]:pr-2 @[48rem]:w-32')}>{t('col_status')}</th>
+                <th className={cn(VTH_CLASS, 'w-24 pr-0')} />
               </tr>
             </thead>
             <tbody>
@@ -168,14 +170,14 @@ export default function RegisterEditStep({
                 return [
                   <tr
                     key={row.id}
-                    className={cn('border-b last:border-0', !row.is_valid && 'bg-destructive/5')}
+                    className={cn(!row.is_valid && 'bg-destructive/5')}
                   >
                     {config.columns.map((col) => (
-                      <td key={col.key} className={cn('px-3 py-1.5 @max-[30rem]:px-2', col.cellClassName)}>
+                      <td key={col.key} className={cn(VTD_CLASS, '@max-[30rem]:pr-2', col.cellClassName)}>
                         {col.cell(row, (updates) => updateRow(row.id, updates))}
                       </td>
                     ))}
-                    <td className="px-3 py-1.5 @max-[30rem]:px-2">
+                    <td className={cn(VTD_CLASS, '@max-[30rem]:pr-2')}>
                       <div className="flex items-center gap-1.5">
                         {!row.is_valid && (
                           // The errors carry the file's values, and replays record
@@ -198,28 +200,22 @@ export default function RegisterEditStep({
                             }
                           />
                         ) : row.duplicate_match ? (
-                          <span
-                            className={cn(
-                              'text-xs font-medium px-1.5 py-0.5 rounded-md',
-                              updateDuplicates
-                                ? 'bg-muted text-warning'
-                                : 'bg-muted text-muted-foreground',
-                            )}
+                          <Badge
+                            variant={updateDuplicates ? 'warning' : 'secondary'}
                             title={t('match_title', {
                               name: row.duplicate_match.existing_name,
                               by: row.duplicate_match.matched_by,
                             })}
                           >
                             {updateDuplicates ? t('status_updated') : t('status_skipped')}
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="text-xs font-medium px-1.5 py-0.5 rounded-md bg-success/15 text-success">
-                            {t('status_new')}
-                          </span>
+                          // A new row is the normal case: muted text, no chip (convention 5).
+                          <span className="text-xs text-muted-foreground">{t('status_new')}</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-1.5 @max-[30rem]:px-2">
+                    <td className={cn(VTD_CLASS, 'pr-0')}>
                       <div className="flex items-center justify-end gap-1">
                         <RowExpandButton
                           expanded={expanded.has(row.id)}
@@ -231,7 +227,7 @@ export default function RegisterEditStep({
                           aria-label={t('delete_row')}
                           onClick={() => deleteRow(row.id)}
                         >
-                          <TrashIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                          <TrashIcon className="h-4 w-4 text-muted-foreground" />
                         </Button>
                       </div>
                     </td>

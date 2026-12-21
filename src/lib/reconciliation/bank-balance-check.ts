@@ -474,8 +474,9 @@ export async function bookedBalanceOnDay(
  *
  * With `on`, both sides are read at the end of that day instead of the bank's
  * own day: the bank's side is the balance it reported for that very day, else
- * the balance after its last row through it (rowBalanceOn). A sign-off
- * through a date reads it there.
+ * the balance after its last row through it (rowBalanceOn; for an account no
+ * bank reports a balance for, its statement rows only). A sign-off through a
+ * date reads it there.
  */
 export async function checkBankBalance(
   supabase: SupabaseClient,
@@ -495,7 +496,10 @@ export async function checkBankBalance(
       ? (reported ?? (await statementClaim(supabase, companyId, account)))
       : reported?.date === options.on
         ? reported
-        : await rowBalanceOn(supabase, companyId, account, options.on, reached)
+        : // A file account's own day (bokföring.ai): only the statement's
+          // rows make the chain, as the page's check reads it, so a row
+          // typed by hand that day cannot break the sign-off's balance.
+          await rowBalanceOn(supabase, companyId, account, options.on, reached, { balanceRowsOnly: reported === null })
   if (claim === null) {
     return { check: null, refusal: 'NO_BANK_BALANCE' }
   }

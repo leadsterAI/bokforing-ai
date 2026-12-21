@@ -416,7 +416,7 @@ export default function NewUserChecklist({
             type="button"
             disabled={saving !== null}
             onClick={dismiss}
-            className="inline-flex min-h-7 shrink-0 items-center text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:justify-end"
+            className="inline-flex min-h-7 shrink-0 items-center text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:justify-end"
           >
             {t('dismiss')}
           </button>
@@ -473,7 +473,7 @@ export default function NewUserChecklist({
                   onClick={goFresh}
                   // 40 px to a finger (an invisible ::after): the line's own 20 px was
                   // the one small tap on a new company's Hem at 390.
-                  className={cn('underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground', TAP_AREA_CLASS)}
+                  className={cn('underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground', TAP_AREA_CLASS)}
                 >
                   {t('step_books_fresh_link')}
                 </button>{' '}
@@ -536,7 +536,7 @@ export default function NewUserChecklist({
             (sieSweep.auto_linked > 0 || sieSweep.suggested > 0) ? (
               <Link
                 href="/transactions"
-                className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
               >
                 {t('step_bank_sweep_note', {
                   matched: sieSweep.auto_linked,
@@ -608,7 +608,7 @@ export default function NewUserChecklist({
                 {' '}
                 <Link
                   href="/settings/tax"
-                  className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                  className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
                 >
                   {t('step_skv_choose_period')}
                 </Link>
@@ -672,7 +672,7 @@ export default function NewUserChecklist({
                   href={claudeGuideHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                  className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
                 >
                   {t('step_claude_guide_link')}
                 </a>
@@ -684,7 +684,7 @@ export default function NewUserChecklist({
                     type="button"
                     onClick={() => toggleSideDoor(door)}
                     aria-expanded={sideDoor === door}
-                    className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                    className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
                   >
                     {t(`step_claude_${door}_link`)}
                   </button>
@@ -736,7 +736,7 @@ function OtherCompaniesLine() {
       {text}{' '}
       <Link
         href={ADD_COMPANY_HREF}
-        className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+        className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
       >
         {t('other_companies_add')}
       </Link>
@@ -845,7 +845,7 @@ function Step({
             <button
               type="button"
               onClick={onSkip}
-              className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+              className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
             >
               {skipLabel}
             </button>

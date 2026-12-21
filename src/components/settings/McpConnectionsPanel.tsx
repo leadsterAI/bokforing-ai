@@ -586,7 +586,7 @@ export function McpConnectionsPanel({
                     aria-disabled={!origin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+                    className="text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
                   >
                     {t('hero_team_owner_link', { appName: branding.appName })}
                   </a>
@@ -607,7 +607,7 @@ export function McpConnectionsPanel({
                   <button
                     type="button"
                     onClick={() => openDialog('claude', 'claude_signin')}
-                    className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+                    className="text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
                   >
                     {t('hero_manual')}
                   </button>
@@ -620,7 +620,7 @@ export function McpConnectionsPanel({
                 href={claudeGuideHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
               >
                 {t('full_guide_link')}
                 <ArrowUpRightIcon className="h-3 w-3" />
@@ -735,7 +735,7 @@ export function McpConnectionsPanel({
                       onClick={() => setEditingCompanies(key)}
                       aria-label={t('companies_edit', { name: rowName(key) })}
                     >
-                      <BuildingOfficeIcon className="h-3.5 w-3.5" />
+                      <BuildingOfficeIcon className="h-4 w-4" />
                       <span className="whitespace-nowrap">{companiesLabel}</span>
                     </Button>
                   )}

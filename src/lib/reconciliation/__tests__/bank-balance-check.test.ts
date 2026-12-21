@@ -377,6 +377,24 @@ describe('checkBankBalance on a given day', () => {
     expect(rpcCalls[0].args.p_through).toBe('2026-10-31')
   })
 
+  it('reads an account no bank reports a balance for by its statement rows only, as the page does', async () => {
+    // A sign-off on the statement's day once broke on a row typed by hand
+    // that day (no balance after it) while the page showed the statement.
+    const rows: BankRow[] = [
+      { date: '2026-10-19', amount: 500, balance_after: 1500 },
+      { date: '2026-10-20', amount: -300, balance_after: 1200 },
+      { date: '2026-10-20', amount: -40, balance_after: null },
+    ]
+    const { supabase } = client({ rows })
+    bookedOn({ '2026-10-20': 1000 })
+    const file = account({ id: ID, balance: null, balance_updated_at: null })
+    const page = await checkBankBalance(supabase, COMPANY, file)
+    const signoff = await checkBankBalance(supabase, COMPANY, file, { on: '2026-10-20' })
+    expect(signoff.refusal).toBeNull()
+    expect(signoff.check).toMatchObject({ as_of: '2026-10-20', bank_balance: 1200, booked_balance: 1000, bank_source: 'statement' })
+    expect(signoff.check?.bank_balance).toBe(page.check?.bank_balance)
+  })
+
   it('carries the last day with rows over a quiet day, once the history reaches past it', async () => {
     const { supabase } = client({ rows: ROWS })
     bookedOn({ '2026-11-01': 1000 })

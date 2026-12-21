@@ -76,7 +76,7 @@ import {
   applyVatTreatmentReviewAll,
   enrichChangedAccountMappingWithVat,
   enrichAccountMappingsWithVat,
-  vatReviewForRegistration,
+  vatReviewToAsk,
 } from '@/lib/import/account-vat-treatment'
 import {
   applySourceChartCsv,
@@ -937,7 +937,7 @@ function SIEImportWizard({
   )
   const leavesOutUnused = onlyUsedAccounts && unusedSourceAccounts.size > 0
   const effectiveMappings = useMemo(
-    () => vatReviewForRegistration(
+    () => vatReviewToAsk(
       leavesOutUnused ? mappings.filter((m) => !unusedSourceAccounts.has(m.sourceAccount)) : mappings,
       vatRegistered,
     ),

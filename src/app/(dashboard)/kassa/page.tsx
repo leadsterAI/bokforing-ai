@@ -43,6 +43,7 @@ export default function PosSalesPage() {
   const t = useTranslations('pos_sales')
   const tLaunch = useTranslations('launch')
   const posClosed = useLaunchAvailability()?.pos === false
+  const tNav = useTranslations('nav')
   const errorLocale = useLocale() as ErrorLocale
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
@@ -166,7 +167,7 @@ export default function PosSalesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={t('title')}
+        title={tNav('v3_pos_shop')}
         help={<HelpPopover>{t('help')}</HelpPopover>}
         action={
           activeConnections.length > 0 && canWrite ? (
@@ -393,7 +394,7 @@ function DayStatus({ day, t }: { day: PosDayJson; t: ReturnType<typeof useTransl
       <Link
         href={`/bookkeeping/${day.journal_entry_id}`}
         onClick={(e) => e.stopPropagation()}
-        className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground"
+        className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground"
       >
         {t('status_booked')}
       </Link>

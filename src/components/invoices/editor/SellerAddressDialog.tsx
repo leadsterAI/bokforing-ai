@@ -151,7 +151,7 @@ export function SellerAddressDialog({ open, onOpenChange, settings, continues, o
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
             {tCommon('cancel')}
           </Button>
           <Button onClick={() => void save()} loading={saving} disabled={!complete}>

@@ -6,7 +6,8 @@ import { join } from 'node:path'
  * The files a page of the app needs before it can be drawn (its scripts and
  * any styles of its own), read from the client reference manifest Next writes
  * for that page, so the page before it can let the browser fetch them while
- * the person is still busy there (<link rel="prefetch">, PrefetchPageFiles).
+ * the person is still busy there (<link rel="prefetch">, PrefetchWhenIdle:
+ * the way in fetches Hem's).
  *
  * Why: the way in ends on Hem, whose layout and page bring about twenty
  * script files the way in never loaded. Fetched only after Till Hem, they

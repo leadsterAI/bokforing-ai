@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 
 /**
  * Lets the browser fetch `files` (another page's scripts and styles, from
- * lib/navigation/page-files) at the lowest priority, once this page has loaded
- * and the browser is idle, so they never stand in the way of this page's own.
+ * lib/navigation/page-files: the way in fetches Hem's) at the lowest
+ * priority, once this page has loaded and the browser is idle, so they never
+ * stand in the way of this page's own.
  * React puts the links in the head. Skipped when the person asked the browser
  * to save data. The links carry no `as`: the content security policy checks
  * them as plain fetches of our own address (default-src 'self').

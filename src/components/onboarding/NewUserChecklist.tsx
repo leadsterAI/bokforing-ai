@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import JourneyOrb from '@/components/onboarding/journey/JourneyOrb'
 import { cn } from '@/lib/utils'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { BankStateLine } from '@/components/bank-feed/BankStateLine'
 import { unfinishedBank, unfinishedBankHref, type CompanyBankState } from '@/lib/bank-sync/company-bank-state'
 import { bankLogoUrl } from '@/lib/cash-accounts/bank-logos'
@@ -482,7 +483,9 @@ export default function NewUserChecklist({
                   type="button"
                   disabled={saving !== null}
                   onClick={goFresh}
-                  className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                  // 40 px to a finger (an invisible ::after): the line's own 20 px was
+                  // the one small tap on a new company's Hem at 390.
+                  className={cn('underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground', TAP_AREA_CLASS)}
                 >
                   {t('step_books_fresh_link')}
                 </button>{' '}

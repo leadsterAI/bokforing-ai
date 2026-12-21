@@ -938,15 +938,16 @@ export default function QuickStart({
   )
 
   // Hem's files, fetched while the person answers: first in every screen's
-  // fragment, so one instance outlives the screens (each screen's panel has a
-  // key of its own and is drawn afresh, as before).
+  // fragment, so one instance outlives the screens. The panel after it keeps
+  // its place too, so React reuses it from screen to screen, as before, and
+  // its entrance animation runs only once.
   const warm = <PrefetchWhenIdle files={prefetch} />
 
   if (byraAsk) {
     return (
       <>
       {warm}
-      <div key="byra" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={<SourceCodeFooter />}>
           <StandaloneHeading title={<span className="[overflow-wrap:anywhere]">{settings.company_name?.trim() || TITLE_WAIT}</span>} />
           <div className="mt-4 flex flex-col gap-3">
@@ -974,7 +975,7 @@ export default function QuickStart({
     return (
       <>
       {warm}
-      <div key="ask" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={below}>
           <StandaloneHeading title={t('ask_title')} sub={pendingInvite ? <SentenceLines text={t('pending_invite')} /> : undefined} />
           <form
@@ -1082,7 +1083,7 @@ export default function QuickStart({
   return (
     <>
     {warm}
-    <div key="review" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+    <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
       <StandalonePage width="link" hero below={below}>
         <div data-quickstart-review="" ref={reviewRef}>
           <StandaloneHeading

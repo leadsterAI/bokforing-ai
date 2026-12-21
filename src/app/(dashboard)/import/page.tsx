@@ -37,7 +37,7 @@ import {
 } from '@/components/icons'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { cn, formatDate } from '@/lib/utils'
-import { LIST_BLEED_CLASS } from '@/components/ui/dry-table-classes'
+import { LIST_BLEED_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { createClient } from '@/lib/supabase/client'
 import { fetchSessionUser } from '@/lib/auth/session-client'
 import { useCompany } from '@/contexts/CompanyContext'
@@ -2355,7 +2355,9 @@ export default function ImportPage() {
             <p className="pt-3 text-xs leading-5 text-muted-foreground">
               {t.rich(pointerKey, {
                 link: (chunks) => (
-                  <Link href="/settings/connections" className="text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60">
+                  // 43 px to a finger (an invisible ::after, 14 px above and below the
+                  // 15 px link): 43 px are free above it and more below.
+                  <Link href="/settings/connections" className={cn('text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60', TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}>
                     {chunks}
                   </Link>
                 ),

@@ -107,7 +107,7 @@ describe('leftAfterKnownPayments', () => {
     })
     expect(left).toEqual({
       through: '2026-12-31',
-      bank: { amount: 182400, source: 'bank', reported_on: '2026-11-30', stale: false },
+      bank: { amount: 182400, source: 'bank', reported_on: '2026-11-30', stale: false, booked_since: 0 },
       payments: [
         { group: 'vat', date: '2026-12-14', period: '2026-10', count: null, amount: 34100 },
         { group: 'supplier_invoices', date: null, period: null, count: 4, amount: 45230 },
@@ -195,7 +195,7 @@ describe('leftAfterKnownPayments', () => {
       complete: true,
     })
     // Half past eleven at night UTC is the next day in Stockholm.
-    expect(stale?.bank).toEqual({ amount: 5000, source: 'bank', reported_on: '2026-11-21', stale: true })
+    expect(stale?.bank).toEqual({ amount: 5000, source: 'bank', reported_on: '2026-11-21', stale: true, booked_since: 0 })
 
     const booked = leftAfterKnownPayments({
       window: WINDOW,
@@ -305,7 +305,7 @@ describe('loadLeftAfterKnownPayments', () => {
     const left = await loadLeftAfterKnownPayments(supabase, 'company-1', TODAY)
     expect(left).toEqual({
       through: '2026-12-31',
-      bank: { amount: 200000, source: 'bank', reported_on: '2026-11-30', stale: false },
+      bank: { amount: 200000, source: 'bank', reported_on: '2026-11-30', stale: false, booked_since: 0 },
       payments: [
         { group: 'vat', date: '2026-12-01', period: '2026-09', count: null, amount: 8000 },
         { group: 'vat', date: '2026-12-14', period: '2026-10', count: null, amount: 34100 },

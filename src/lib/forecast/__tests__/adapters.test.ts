@@ -145,8 +145,8 @@ describe('opening balance', () => {
 
   it('takes a bank file statement\'s balance for an account no bank reports one for, as of the end of its last day', () => {
     const statements = new Map([
-      ['ca-1', { balance: 152434, date: '2026-10-20' }],
-      ['ca-2', { balance: 99999, date: '2026-10-27' }],
+      ['ca-1', { balance: 152434, date: '2026-10-20', booked_since: 0 }],
+      ['ca-2', { balance: 99999, date: '2026-10-27', booked_since: 0 }],
     ])
     const r = openingFromBankBalances(
       [account({ balance: null, balance_updated_at: null }), account({ id: 'ca-2', ledger_account: '1940', balance: 500 })],
@@ -161,7 +161,22 @@ describe('opening balance', () => {
       expect.objectContaining({ ledger_account: '1940', balance: 500, balance_updated_at: '2026-10-26T06:00:00Z' }),
     ])
     expect(r.caveats).toEqual([])
-    expect(r.balanceTimes.get('ca-1')).toBe('2026-10-20T21:59:59Z')
+    expect(r.opening!.booked_since).toBeUndefined()
+    // The statement account's opening holds the books to today: no reported time for the payment queue.
+    expect(r.balanceTimes.has('ca-1')).toBe(false)
+    expect(r.balanceTimes.get('ca-2')).toBe('2026-10-26T06:00:00Z')
+  })
+
+  it('rolls a statement forward by what the books moved on the account after its last day, and says so', () => {
+    const r = openingFromBankBalances(
+      [account({ balance: null, balance_updated_at: null })],
+      TODAY,
+      new Map([['ca-1', { balance: 152434, date: '2026-10-20', booked_since: -50000 }]]),
+    )
+    expect(r.opening).toMatchObject({ amount: 102434, source: 'bank', as_of: '2026-10-20T21:59:59Z', booked_since: -50000 })
+    expect(r.opening!.accounts).toEqual([expect.objectContaining({ ledger_account: '1930', balance: 102434 })])
+    expect(r.caveats.map((c) => c.code)).toEqual(['OPENING_STATEMENT_ROLLED_FORWARD'])
+    expect(r.caveats[0].message_sv).toContain('1930')
   })
 })
 

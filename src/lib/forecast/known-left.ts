@@ -88,6 +88,12 @@ export interface LeftAfterKnownPayments {
     reported_on: string | null
     /** The bank's balance is older than the forecast calls fresh (openingState). */
     stale: boolean
+    /**
+     * Of `amount`, what the books moved after a bank statement's last day on
+     * the accounts that stand by a statement (ForecastOpening.booked_since);
+     * 0 when none.
+     */
+    booked_since: number
   }
   payments: KnownPaymentRow[]
   /** The bank balance less every known payment; negative when they are more than the bank holds. */
@@ -138,6 +144,7 @@ export function leftAfterKnownPayments(input: {
       source: state === 'booked' ? 'booked' : 'bank',
       reported_on: state !== 'booked' && opening.as_of ? todayIsoStockholm(new Date(opening.as_of)) : null,
       stale: state === 'bank_stale',
+      booked_since: opening.booked_since ?? 0,
     },
     payments,
     left: roundOre(opening.amount - payments.reduce((sum, p) => sum + p.amount, 0)),

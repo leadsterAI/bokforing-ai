@@ -188,6 +188,7 @@ export async function collectForecastFlows(
   // The opening balance is the one thing the forecast cannot do without.
   const opening = await loadOpening(supabase, companyId, today)
   caveats.push(...opening.caveats)
+  if (opening.incomplete) complete = false
 
   const [orders, receivables, payables, salaryInputs, taxInputs, recurring, rows] = await Promise.all([
     read('payment_orders', () => loadPaymentOrders(supabase, companyId, today)),

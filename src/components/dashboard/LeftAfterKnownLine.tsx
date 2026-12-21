@@ -188,8 +188,16 @@ export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
                 <tr>
                   <td className={VTD_CLASS}>{left.bank.source === 'booked' ? t('left_bank_booked') : t('left_bank')}</td>
                   <td className={DATE_CELL}>{bankDate ? formatDate(bankDate) : null}</td>
-                  <td className={AMOUNT_CELL}>{formatRowAmount(left.bank.amount)}</td>
+                  <td className={AMOUNT_CELL}>{formatRowAmount(left.bank.amount - left.bank.booked_since)}</td>
                 </tr>
+                {/* A statement's balance rolled forward: the statement's own figure above, what was booked since here. */}
+                {left.bank.booked_since !== 0 && (
+                  <tr>
+                    {/* No date of its own: the label takes the date's column too, so it stands on one line. */}
+                    <td colSpan={2} className={VTD_CLASS}>{t('left_bank_after_statement')}</td>
+                    <td className={AMOUNT_CELL}>{formatRowAmount(left.bank.booked_since)}</td>
+                  </tr>
+                )}
                 {left.payments.map((row) => (
                   <tr key={`${row.group}:${row.date ?? ''}:${row.period ?? ''}`}>
                     <td className={VTD_CLASS}>{paymentLabel(row)}</td>

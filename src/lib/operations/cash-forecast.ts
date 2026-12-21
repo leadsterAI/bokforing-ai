@@ -77,6 +77,7 @@ const CashForecastOutput = z.object({
     source: z.enum(['bank', 'booked', 'unknown']),
     as_of: z.string().nullable(),
     age_days: z.number().int().nullable(),
+    booked_since: Money.optional(),
     accounts: z.array(
       z.object({
         cash_account_id: z.string().nullable(),
@@ -178,7 +179,7 @@ export const cashForecastGet = defineOperation({
   docs: {
     summary: 'The 13-week liquidity forecast: where the bank balance is heading, by day and by ISO week.',
     description:
-      'Projects the bank balance from today: the opening balance (the banks\' last reported balance; for an account no bank reports one for, the balance its latest bank file statement ends on, as of that day; else the booked bank balance, labelled), then every expected flow: open customer and supplier invoices on their due dates, the bank payment queue on its dates, salary runs as net pay, taxes through the skattekonto (Skatteverket\'s own debits, F-skatt, VAT and AGI), recurring invoices not created yet, and forecast rows. Answers 30 days by day and 13 ISO weeks (weeks, at most 26) as opening + in - out = closing, the lowest point flagged, and overdue invoices listed apart. Each flow is tagged known, derived or forecast; estimates say so. Read-only.',
+      'Projects the bank balance from today: the opening balance (the banks\' last reported balance; for an account no bank reports one for, the balance its latest bank file statement ends on, plus what is booked on the account after that day (booked_since); else the booked bank balance, labelled), then every expected flow: open customer and supplier invoices on their due dates, the bank payment queue on its dates, salary runs as net pay, taxes through the skattekonto (Skatteverket\'s own debits, F-skatt, VAT and AGI), recurring invoices not created yet, and forecast rows. Answers 30 days by day and 13 ISO weeks (weeks, at most 26) as opening + in - out = closing, the lowest point flagged, and overdue invoices listed apart. Each flow is tagged known, derived or forecast; estimates say so. Read-only.',
     useWhen: 'To answer "will we have money for X", find the week the balance is lowest, or plan payments.',
     doNotUseFor:
       'The historical cash flow (GET /reports/kassaflodesanalys) or what is booked on the bank accounts (GET /measures/bank_balance).',

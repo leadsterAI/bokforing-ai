@@ -43,7 +43,8 @@ export function breakableText(text: string): ReactNode {
   if (!text.includes('@')) return text
   return text.split(/(\s+)/).map((part, i) => (
     <Fragment key={i}>
-      {part.includes('@') ? <span className="inline-block max-w-full">{breakableAddress(part)}</span> : part}
+      {/* No hyphen is ever put into an address: it would read as part of it. */}
+      {part.includes('@') ? <span className="inline-block max-w-full hyphens-none">{breakableAddress(part)}</span> : part}
     </Fragment>
   ))
 }

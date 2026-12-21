@@ -308,8 +308,18 @@ async function rowBalanceOn(
   account: BankRowScope,
   date: string,
   reportedDay: string | null,
+  /**
+   * lastDay: the latest day with a row through `date`, when the caller has
+   * read it already. balanceRowsOnly: read only the rows that carry the
+   * bank's balance after them (a statement's), so a row typed by hand on
+   * the same day does not break the chain the bank's own rows make.
+   */
+  options: { lastDay?: string; balanceRowsOnly?: boolean } = {},
 ): Promise<BankBalanceClaim | null> {
-  const rowsOf = (columns: string) => accountRows(supabase, companyId, account, columns)
+  const rowsOf = (columns: string) => {
+    const rows = accountRows(supabase, companyId, account, columns)
+    return options.balanceRowsOnly ? rows.not('balance_after', 'is', null) : rows
+  }
   const readFailed = (message: string) => new Error(`Kunde inte läsa bankens transaktioner: ${message}`)
   /** The latest day with a row through `day` (lte) or before it (lt). */
   const lastDayWithRow = async (op: 'lte' | 'lt', day: string): Promise<string | null> => {
@@ -322,7 +332,7 @@ async function rowBalanceOn(
     return read.data?.date ?? null
   }
 
-  const lastDay = await lastDayWithRow('lte', date)
+  const lastDay = options.lastDay ?? (await lastDayWithRow('lte', date))
   if (lastDay === null) return null
   if (lastDay < date && !(reportedDay !== null && reportedDay >= date)) {
     const later = (await rowsOf('date').gt('date', date).limit(1).maybeSingle()) as unknown as RowRead<{ date: string }>
@@ -358,8 +368,10 @@ async function rowBalanceOn(
  * carrying the bank's balance after it, dated that day. A bank file's rows
  * carry the statement's balance column (balance_after), so this is where an
  * account no bank reports a balance for stands by its latest statement.
- * Null when no row carries a balance or that day's rows do not lead to one
- * end. Throws on a failed read.
+ * Only those rows make the chain: a row typed by hand carries no balance and
+ * is in the bank's own figure already if it is a real movement. Null when no
+ * row carries a balance or that day's rows do not lead to one end. Throws on
+ * a failed read.
  */
 export async function latestRowBalance(
   supabase: SupabaseClient,
@@ -376,7 +388,7 @@ export async function latestRowBalance(
   if (read.error) throw new Error(`Kunde inte läsa bankens transaktioner: ${read.error.message}`)
   const day = read.data?.date
   if (!day) return null
-  const claim = await rowBalanceOn(supabase, companyId, account, day, day)
+  const claim = await rowBalanceOn(supabase, companyId, account, day, day, { lastDay: day, balanceRowsOnly: true })
   return claim ? { balance: claim.balance, date: day } : null
 }
 

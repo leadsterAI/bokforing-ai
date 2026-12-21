@@ -100,6 +100,12 @@ export interface ForecastOpening {
   /** Whole days between as_of and today; null when unknown. */
   age_days: number | null
   accounts: ForecastOpeningAccount[]
+  /**
+   * What the books moved after a bank statement's last day on the accounts
+   * whose balance is a statement's (adapters/opening.ts), already in
+   * `amount`; absent when there is none.
+   */
+  booked_since?: number
 }
 
 export interface ForecastDay {

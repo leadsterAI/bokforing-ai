@@ -2384,8 +2384,10 @@ export default function PendingOperationsPage() {
                       review has each in full; when it was staged is the
                       band's date, and in the hover text. */}
                   <span className="@container flex min-w-0 flex-1 flex-col">
+                    {/* One line of text that wraps at its words, so a long
+                        type never leaves the name a sliver beside it. */}
                     <span
-                      className="flex min-w-0 items-baseline gap-1 text-[13px]"
+                      className="min-w-0 text-[13px] text-pretty"
                       title={runRow?.detail ?? `${rowTitle.full} · ${formatRelativeTime(op.created_at, t)}`}
                       data-ph-mask=""
                     >
@@ -2394,9 +2396,12 @@ export default function PendingOperationsPage() {
                       <ProposalNumber op={op} />
                       {!runRow && rowTitle.type && (
                         // Where the row is narrow (a phone, or beside both menus) the type gives way whole.
-                        <span className="shrink-0 whitespace-nowrap text-muted-foreground max-sm:hidden @max-[16rem]:hidden">{rowTitle.type}</span>
-                      )}
-                      <span className={cn('min-w-0 text-pretty text-strong', WRAP_WHOLE_CLASS)}>{runRow?.title ?? rowTitle.name}</span>
+                        <span className="text-muted-foreground max-sm:hidden @max-[16rem]:hidden">
+                          {' '}
+                          {rowTitle.type}
+                        </span>
+                      )}{' '}
+                      <span className={cn('text-strong', WRAP_WHOLE_CLASS)}>{runRow?.title ?? rowTitle.name}</span>
                     </span>
                     {rowLine && (
                       <span

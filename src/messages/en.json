@@ -27064,6 +27064,7 @@
     "left_title": "Left after known payments",
     "left_bank": "In the bank",
     "left_bank_booked": "Booked bank balance",
+    "left_bank_after_statement": "Booked after the statement",
     "left_vat": "VAT {period}",
     "left_supplier_invoices": "Supplier invoices ({count, number})",
     "left_salary": "Salary",

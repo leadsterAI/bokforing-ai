@@ -27064,6 +27064,7 @@
     "left_title": "Kvar efter kända betalningar",
     "left_bank": "På banken",
     "left_bank_booked": "Bokfört banksaldo",
+    "left_bank_after_statement": "Bokfört efter kontoutdraget",
     "left_vat": "Moms {period}",
     "left_supplier_invoices": "Leverantörsfakturor ({count, number})",
     "left_salary": "Lön",

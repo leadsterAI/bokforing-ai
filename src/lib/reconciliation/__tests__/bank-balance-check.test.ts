@@ -100,7 +100,7 @@ function client(
               ? (options.periods ?? PERIODS)
               : table === 'transactions'
                 ? filter.on !== undefined
-                  ? rows.filter((r) => r.date === filter.on).map(({ amount, balance_after }) => ({ amount, balance_after }))
+                  ? rows.filter((r) => r.date === filter.on && (!filter.withBalance || r.balance_after !== null)).map(({ amount, balance_after }) => ({ amount, balance_after }))
                   : rows.filter((r) => (!filter.gte || r.date >= filter.gte) && (!filter.lte || r.date <= filter.lte))
                 : []
           return answer(data).then(resolve, reject)
@@ -566,6 +566,11 @@ describe('latestRowBalance', () => {
     const { supabase } = client({ rows: STATEMENT })
     expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-21')).toEqual({ balance: 152434, date: '2026-12-14' })
     expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-31')).toEqual({ balance: 152309, date: '2026-12-28' })
+  })
+
+  it('reads the last day by the statement\'s own rows: a row typed by hand that day leaves the chain whole', async () => {
+    const { supabase } = client({ rows: [...STATEMENT.slice(0, 4), { date: '2026-12-14', amount: -300, balance_after: null }] })
+    expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-21')).toEqual({ balance: 152434, date: '2026-12-14' })
   })
 
   it('looks past a later row with no balance after it, such as one typed by hand', async () => {

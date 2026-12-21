@@ -115,10 +115,14 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
       return NextResponse.json({ data: empty })
     }
 
-    if (!takePartyRegisterCall(user.id)) return errorResponseFromCode('SCB_LOOKUP_FAILED', log, { requestId })
     try {
       let last: ScbSearchResult | null = null
       for (const q of queries) {
+        // One call through our register per search, held to a few a minute per person.
+        if (!takePartyRegisterCall(user.id)) {
+          if (last) break
+          return errorResponseFromCode('SCB_LOOKUP_FAILED', log, { requestId })
+        }
         last = await client.searchByName(q)
         if (last.candidates.length > 0 || last.truncated) break
       }

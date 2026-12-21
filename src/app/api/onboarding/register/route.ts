@@ -70,5 +70,8 @@ export async function POST(request: Request) {
     ownHash,
   )
   const hits = rankHitsByName(query, offerable).slice(0, REGISTER_SEARCH_MAX)
-  return json(hits.length > 0 ? { status: 'found', hits } : { status: 'not_found' })
+  if (hits.length > 0) return json({ status: 'found', hits })
+  // Only someone's enskild firma matched: said, so the page never claims the
+  // register does not know the name (a sole trader finds their own by number).
+  return json(found.hits.length > 0 ? { status: 'not_found', soleTradersOnly: true } : { status: 'not_found' })
 }

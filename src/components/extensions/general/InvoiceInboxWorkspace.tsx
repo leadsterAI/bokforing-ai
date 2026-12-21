@@ -1574,16 +1574,36 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   // A link that names one item (?fokus=<id>, lib/inkorg/flag.ts
   // inboxItemHref: Att göra's "Öppna i Inkorgen", a landed document) opens it
-  // as a tapped row does, in view on a phone. Read once, when the list has
-  // loaded; the address keeps it, so a reload opens the same item.
+  // as a tapped row does, in view on a phone. Read once, when the list (every
+  // tab's items) has loaded; an id the list does not hold any more (deleted,
+  // another company's) leaves the address quietly.
   const focusRead = useRef(false)
   useEffect(() => {
     if (focusRead.current || isLoading) return
     focusRead.current = true
     const id = new URLSearchParams(window.location.search).get(INKORG_FOCUS_QUERY)
-    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return
+    if (!id) return
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !items.some((it) => it.id === id)) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete(INKORG_FOCUS_QUERY)
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+      return
+    }
     void handleSelect(id).then(() => revealDetails())
-  }, [isLoading, handleSelect, revealDetails])
+  }, [isLoading, items, handleSelect, revealDetails])
+
+  // The address names the document that is open, so a reload opens what is
+  // on the screen (our rule: a reload changes nothing), never one opened
+  // earlier, and a closed one leaves it.
+  useEffect(() => {
+    if (!focusRead.current) return
+    const url = new URL(window.location.href)
+    const want = selectedId && !selectedId.startsWith('temp-') ? selectedId : null
+    if (url.searchParams.get(INKORG_FOCUS_QUERY) === want) return
+    if (want) url.searchParams.set(INKORG_FOCUS_QUERY, want)
+    else url.searchParams.delete(INKORG_FOCUS_QUERY)
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  }, [selectedId])
 
   // ── Render ─────────────────────────────────────────────────
 

@@ -861,8 +861,10 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // The company's address typed over the invoice (SellerAddressDialog): open
   // with the send that waits for it, or with null from the status line.
   const [sellerFix, setSellerFix] = useState<{ intent: ConfirmIntent | null } | null>(null)
-  // That send, once the saved address is the editor's (see the effect by requestIntentRef).
-  const sellerResumeRef = useRef<ConfirmIntent | null>(null)
+  // That send, once the saved address is the editor's (see the effect by requestIntentRef),
+  // with when it was saved: it goes on moments after the save or not at all.
+  const sellerResumeRef = useRef<{ intent: ConfirmIntent; at: number } | null>(null)
+  const [sellerResumeNonce, setSellerResumeNonce] = useState(0)
   const [logoPromptDone, setLogoPromptDone] = useState(false)
   // Explicit confirm for Swedish VAT to an EU customer whose reverse charge
   // is blocked (#2749). Reset every time the confirm dialog closes.
@@ -3249,10 +3251,12 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // editor's copy at once, so the status line clears, and a send that waited
   // for it goes on as pressed once that copy is drawn.
   function handleSellerSaved(updates: Partial<CompanySettingsRow>) {
-    sellerResumeRef.current = sellerFix?.intent ?? null
+    const intent = sellerFix?.intent ?? null
+    sellerResumeRef.current = intent ? { intent, at: Date.now() } : null
     setSellerFix(null)
     patchCompanySettings(updates)
     setPreviewRefreshKey((key) => key + 1)
+    setSellerResumeNonce((n) => n + 1)
   }
 
   function getDocLabel(type: InvoiceDocumentType): string {
@@ -4246,12 +4250,17 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // The send that waited for the company's address, pressed again once the
   // saved address is the one the verdict reads (handleSellerSaved): every
   // check before the confirm runs again on the fresh details.
+  // Run on the save itself (the nonce) too: the address may already pass
+  // (saved in another tab, read back on focus) and the verdict not move.
   useEffect(() => {
-    const intent = sellerResumeRef.current
-    if (!intent || partiesVerdict === 'seller_missing') return
+    const waiting = sellerResumeRef.current
+    if (!waiting || partiesVerdict === 'seller_missing') return
     sellerResumeRef.current = null
-    requestIntentRef.current(intent)
-  }, [partiesVerdict])
+    // Only the send the save was for, moments after it: never one revived
+    // later by another change (another customer's missing address).
+    if (Date.now() - waiting.at > 10_000) return
+    requestIntentRef.current(waiting.intent)
+  }, [sellerResumeNonce, partiesVerdict])
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || event.defaultPrevented) return

@@ -88,6 +88,16 @@ describe('registerAsPartyClient', () => {
     const withFirms = await client.searchByName('exempel', { includeSoleTraders: true })
     expect(withFirms.candidates.map((c) => c.orgNumber)).toContain('8001011231')
   })
+
+  it('never lists a person-numbered row by name, whatever form the register gives it', async () => {
+    const hits = [
+      { orgNumber: '8001011231', name: 'Dödsbo efter Exempel', city: 'Uppsala', entityType: null, legalFormName: 'Dödsbon' },
+      { orgNumber: '5599900007', name: 'Exempel AB', city: 'Stockholm', entityType: 'aktiebolag' as const, legalFormName: 'Aktiebolag' },
+    ]
+    const client = registerAsPartyClient(provider({ search: vi.fn(async () => ({ status: 'found' as const, hits })) }))
+    const result = await client.searchByName('exempel')
+    expect(result.candidates.map((c) => c.orgNumber)).toEqual(['5599900007'])
+  })
 })
 
 describe('fieldListSentence', () => {

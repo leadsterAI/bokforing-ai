@@ -7,6 +7,7 @@ import { createScbClient, type ScbCandidate, type ScbClient, type ScbLookupResul
 import { isScbConfigured, scbConfigFromEnv } from './scb/config'
 import type { ScbFact } from './scb/map'
 import { toPeOrgNr } from './scb/org-number'
+import { isLegalPersonOrgNumber } from '@/lib/invariants/org-number'
 import { displayNameFromRegistry } from './registry-name'
 
 /**
@@ -109,8 +110,10 @@ export function registerAsPartyClient(provider: RegisterProvider): PartyRegister
       const answer = await provider.search(query, { limit: 20 })
       if (answer.status === 'unavailable') throw new Error(`register search ${answer.reason}`)
       if (answer.status === 'not_found') return { query, mode: 'contains', total: 0, truncated: false, candidates: [] }
-      // A sole trader's firm only where the caller asks for it (its number is a personnummer), as SCB's client.
-      const hits = answer.hits.filter((hit) => opts.includeSoleTraders === true || hit.entityType !== 'enskild_firma')
+      // A number that is a person's (a sole trader's firm, an estate, a form the register names oddly)
+      // only where the caller asks for sole traders, as SCB's client leaves out codes 10 and 91: read
+      // off the number itself, so no personnummer reaches the picker by name.
+      const hits = answer.hits.filter((hit) => opts.includeSoleTraders === true || isLegalPersonOrgNumber(hit.orgNumber))
       const candidates: ScbCandidate[] = rankHitsByName(query, hits).map((hit) => ({
         orgNumber: hit.orgNumber,
         name: displayNameFromRegistry(hit.name),

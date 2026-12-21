@@ -61,7 +61,13 @@ export type RegisterLookup =
 
 export type RegisterSearch =
   | { status: 'found'; hits: RegisterHit[] }
-  | { status: 'not_found' }
+  /**
+   * soleTradersOnly: the register knows the name, but only as other people's
+   * enskilda firmor, which the way in never offers by name (their number is a
+   * personnummer). The page says how a sole trader finds their own instead of
+   * "not known".
+   */
+  | { status: 'not_found'; soleTradersOnly?: boolean }
   | { status: 'unavailable'; reason: RegisterUnavailable }
 
 /** A source of register data. Never throws for the source's own failures. */

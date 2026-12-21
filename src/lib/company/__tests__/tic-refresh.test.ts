@@ -14,6 +14,11 @@ vi.mock('@/lib/agent/composer/tic-fetch', async (importOriginal) => ({
   ensureTicSnapshot: mocks.ensureTicSnapshot,
 }))
 vi.mock('@/lib/tic-budget/status', () => ({ readTicPurposeSpent: mocks.readTicPurposeSpent }))
+const register = vi.hoisted(() => ({ provider: null as null | { name: string; lookup: ReturnType<typeof vi.fn>; search: ReturnType<typeof vi.fn> } }))
+vi.mock('@/lib/register/provider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/register/provider')>()),
+  registerProvider: () => register.provider,
+}))
 
 import { refreshCompanyProfileAction } from '../tic-refresh'
 
@@ -152,5 +157,40 @@ describe('refreshCompanyProfileAction: fetch outcomes', () => {
     expect(result.ok).toBe(true)
     expect(result).not.toHaveProperty('resumesOn')
     expect(mocks.readTicPurposeSpent).not.toHaveBeenCalled()
+  })
+})
+
+// Without the original's profile service (TIC), our own register answers (lib/register).
+describe('refreshCompanyProfileAction with our register', () => {
+  const company = {
+    orgNumber: '5599900007', name: 'Exempelbolaget Nollsju AB', entityType: 'aktiebolag', legalFormName: 'Aktiebolag', active: true,
+    address: { street: 'STORGATAN 12', postalCode: '413 01', city: 'GÖTEBORG' }, municipality: 'Göteborg',
+    registrationDate: '2020-05-04', startDate: null, industries: [], registrations: { vat: true, fTax: true, employer: false },
+    fiscalYearEnd: '2025-12-31', revenueSek: 1_058_275, revenueBand: null, website: null,
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    register.provider = { name: 'fixture', lookup: vi.fn(async () => ({ status: 'found', company })), search: vi.fn() }
+  })
+
+  it('stores the register snapshot, the address in the usual case', async () => {
+    const mock = stored('559990-0007', '5599900007')
+    const result = await refreshCompanyProfileAction('co-1', '5599900007')
+    expect(result.ok).toBe(true)
+    expect(mocks.ensureTicSnapshot).not.toHaveBeenCalled()
+    const written = mock.payloads('companies', 'update').at(-1) as { tic_snapshot: { address: unknown; financials: unknown } }
+    expect(written.tic_snapshot.address).toEqual({ street: 'Storgatan 12', postalCode: '413 01', city: 'Göteborg' })
+    expect(written.tic_snapshot.financials).toEqual({ netSalesK: 1058, operatingProfitK: null })
+  })
+
+  it('holds one person to a few lookups a minute', async () => {
+    const mock = stored('559990-0007', '5599900007')
+    // A person of their own: the limit is kept per person in this process.
+    ;(mock.supabase as unknown as { auth: unknown }).auth = { getUser: async () => ({ data: { user: { id: 'user-burst' } } }) }
+    const answers = []
+    for (let i = 0; i < 11; i++) answers.push(await refreshCompanyProfileAction('co-1', '5599900007'))
+    expect(answers.slice(0, 10).every((a) => a.ok)).toBe(true)
+    expect(answers[10]).toEqual({ error: 'unavailable' })
+    expect(register.provider?.lookup).toHaveBeenCalledTimes(10)
   })
 })

@@ -97,6 +97,15 @@ describe('POST /api/onboarding/register', () => {
     expect(JSON.stringify(body)).not.toContain('8001011231')
   })
 
+  it('says when a name matched only enskilda firmor it does not offer, never their numbers', async () => {
+    search.mockResolvedValue({
+      status: 'found',
+      hits: [{ orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
+    })
+    const body = await (await POST(post({ kind: 'search', query: 'Exempel Snickeri' }))).json()
+    expect(body).toEqual({ status: 'not_found', soleTradersOnly: true })
+  })
+
   it("offers the person's own enskild firma (their BankID personnummer, e-mail confirmed)", async () => {
     const own = hashPersonalNumber('198001011231')
     mockCreateClient.mockResolvedValue({

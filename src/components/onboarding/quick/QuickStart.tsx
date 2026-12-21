@@ -308,6 +308,8 @@ export default function QuickStart({
   // The last name the register answered for, and how: a name it knows no
   // company by says so on the review (name_not_found).
   const lastSearch = useRef<{ text: string; found: boolean } | null>(null)
+  // The review's Org.nr row waits for a pause in the typing before it asks the register.
+  const orgLookupTimer = useRef<number | null>(null)
   const [source, setSource] = useState<Source>(resume || (pickKey && registerReady) ? 'pending' : 'manual')
   const [company, setCompany] = useState<RegisterCompany | null>(null)
   const [settings, setSettings] = useState<QuickSettings>(() =>
@@ -379,7 +381,7 @@ export default function QuickStart({
 
   /** Open the review for a number: what it settles at once, then the register's answer as it lands. */
   const startLookup = useCallback(
-    (key: string, name?: string) => {
+    (key: string, name?: string, answered?: RegisterLookup) => {
       lookupAbort.current?.abort()
       const controller = new AbortController()
       lookupAbort.current = controller
@@ -407,7 +409,11 @@ export default function QuickStart({
         return
       }
       setSource('pending')
-      void postRegister<RegisterLookup | { status: 'invalid' }>({ kind: 'lookup', orgNumber: key }, controller.signal).then((answer) => {
+      // An answer already in hand (the review's Org.nr row asked) is applied as it would land.
+      const asked = answered
+        ? Promise.resolve<RegisterLookup | { status: 'invalid' } | null>(answered)
+        : postRegister<RegisterLookup | { status: 'invalid' }>({ kind: 'lookup', orgNumber: key }, controller.signal)
+      void asked.then((answer) => {
         if (controller.signal.aborted) return
         if (!answer || answer.status === 'invalid') return setSource('unavailable')
         if (answer.status === 'not_found') return setSource('not_found')
@@ -607,6 +613,7 @@ export default function QuickStart({
 
   const leaveReview = () => {
     lookupAbort.current?.abort()
+    if (orgLookupTimer.current) window.clearTimeout(orgLookupTimer.current)
     if (window.history.state?.quickstart === 'review') window.history.back()
     else setPhase('ask')
   }
@@ -651,7 +658,7 @@ export default function QuickStart({
     lookupAbort.current = controller
     void postRegister<RegisterSearch>({ kind: 'search', query: name }, controller.signal).then((answer) => {
       if (controller.signal.aborted || !answer) return
-      if (answer.status === 'not_found') setSource((current) => (current === 'manual' ? 'name_not_found' : current))
+      if (answer.status === 'not_found' && !answer.soleTradersOnly) setSource((current) => (current === 'manual' ? 'name_not_found' : current))
     })
   }
 
@@ -733,7 +740,8 @@ export default function QuickStart({
       void postRegister<RegisterSearch>({ kind: 'search', query: value }, controller.signal).then((answer) => {
         if (controller.signal.aborted || !answer) return
         if (answer.status === 'found' || answer.status === 'not_found') {
-          lastSearch.current = { text: value, found: answer.status === 'found' }
+          // Known only as someone's enskild firma counts as known: never "not known".
+          lastSearch.current = { text: value, found: answer.status === 'found' || answer.soleTradersOnly === true }
         }
         if (answer.status === 'found') {
           setHits(answer.hits)
@@ -741,7 +749,8 @@ export default function QuickStart({
         } else {
           setHits([])
           if (answer.status === 'unavailable' && answer.reason === 'not_configured') searchOff.current = true
-          else if (answer.status === 'not_found') setNoHits(true)
+          // A name known only as sole traders keeps the field's own hint (Enskild firma? Skriv ditt personnummer.).
+          else if (answer.status === 'not_found' && !answer.soleTradersOnly) setNoHits(true)
         }
       })
       // Letter by letter, the register is asked once the typing pauses.
@@ -1254,6 +1263,27 @@ export default function QuickStart({
                     else {
                       dupFor.current = null
                       setDup(null)
+                    }
+                    // A whole number the register knows opens the review the question
+                    // opens for it, the rows filled from the register. One it does not
+                    // know changes nothing here: the answers already given stay.
+                    if (orgLookupTimer.current) window.clearTimeout(orgLookupTimer.current)
+                    if (key && registerReady && !searchOff.current && !mayGrowLonger(numberText(value))) {
+                      orgLookupTimer.current = window.setTimeout(() => {
+                        const controller = new AbortController()
+                        lookupAbort.current?.abort()
+                        lookupAbort.current = controller
+                        void postRegister<RegisterLookup | { status: 'invalid' }>({ kind: 'lookup', orgNumber: key }, controller.signal).then((answer) => {
+                          if (controller.signal.aborted || !answer) return
+                          // Not known either: the line under the heading says so of the number.
+                          if (answer.status === 'not_found') {
+                            setSource((current) => (current === 'manual' || current === 'name_not_found' ? 'not_found' : current))
+                            return
+                          }
+                          if (answer.status !== 'found') return
+                          startLookup(key, undefined, answer)
+                        })
+                      }, 400)
                     }
                   }}
                   onBlur={() => {

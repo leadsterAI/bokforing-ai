@@ -11,7 +11,7 @@ import {
 } from '@/lib/company/org-number-rule'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
 import { readTicPurposeSpent } from '@/lib/tic-budget/status'
-import { registerProvider } from '@/lib/register/provider'
+import { registerProvider, takeRegisterCall } from '@/lib/register/provider'
 import { registerSnapshot } from '@/lib/register/answers'
 
 export interface RefreshCompanyProfileResult {
@@ -113,6 +113,8 @@ export async function refreshCompanyProfileAction(
   // personnummer) and is never logged.
   const register = process.env.TIC_API_PROXY_URL ? null : registerProvider()
   if (register) {
+    // A few a minute per person, as the way in's lookups: the key is shared by every company.
+    if (!takeRegisterCall(user.id, 'lookup')) return { error: 'unavailable' }
     const answer = await register.lookup(orgNumber)
     if (answer.status === 'not_found') return { error: 'not_found' }
     if (answer.status !== 'found') return { error: 'unavailable' }

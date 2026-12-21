@@ -30,6 +30,13 @@ vi.mock('@/lib/parties/scb/config', () => ({
   scbConfigFromEnv: () => ({ baseUrl: 'https://scb.test', pfx: Buffer.from('x'), passphrase: 'p', timeoutMs: 1 }),
 }))
 
+const registerLookup = vi.fn()
+const ourRegister = { value: false }
+vi.mock('@/lib/register/provider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/register/provider')>()),
+  registerProvider: () => (ourRegister.value ? { name: 'fixture', lookup: registerLookup, search: vi.fn() } : null),
+}))
+
 import { GET } from '../route'
 
 const user = { id: 'user-1', email: 'test@test.se' }
@@ -55,6 +62,7 @@ beforeEach(() => {
   reset()
   eventBus.clear()
   configured.value = true
+  ourRegister.value = false
   writeCheck.ok = true
   mockSupabase.auth.getUser.mockResolvedValue({ data: { user } })
 })
@@ -129,5 +137,61 @@ describe('GET /api/parties/registry', () => {
     expect(body.data.registry.contact.address).toMatchObject({ street: 'Storgatan 1', city: 'Stockholm' })
     expect(mockSupabase.from).not.toHaveBeenCalled()
     expect(mockSupabase.rpc).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/parties/registry with our own register instead of SCB', () => {
+  // Synthetic: a made-up 559100-06xx company, written in capitals as a register writes it.
+  const company = {
+    orgNumber: '5591000624',
+    name: 'EXEMPELBOLAGET SEXTIOTRE AB',
+    entityType: 'aktiebolag',
+    legalFormName: 'Aktiebolag',
+    active: true,
+    statusLabel: 'Är verksam',
+    address: { street: 'STORGATAN 12', postalCode: '413 01', city: 'GÖTEBORG', coAddress: 'EXEMPEL ADMIN AB' },
+    municipality: 'Göteborg',
+    registrationDate: '2020-05-04',
+    startDate: '2020-05-04',
+    industries: [{ code: '62010', name: 'Dataprogrammering' }],
+    registrations: { vat: true, fTax: true, employer: false },
+    fiscalYearEnd: '2025-12-31',
+    revenueSek: null,
+    revenueBand: '1 000 - 2 499 tkr',
+    website: null,
+  }
+
+  beforeEach(() => {
+    configured.value = false
+    ourRegister.value = true
+  })
+
+  it('fills the form from the register: display name, address in the usual case, c/o first, momsnummer', async () => {
+    registerLookup.mockResolvedValue({ status: 'found', company })
+    const { status, body } = await parseJsonResponse<{
+      data: { found: boolean; name: string; registry: { vat_number: string; status: { label: string; active: boolean }; contact: { address: { co: string; street: string; postal_code: string; city: string } } } }
+    }>(await call('559100-0624'))
+    expect(status).toBe(200)
+    expect(registerLookup).toHaveBeenCalledWith('5591000624', expect.anything())
+    expect(body.data.found).toBe(true)
+    expect(body.data.name).toBe('Exempelbolaget Sextiotre AB')
+    expect(body.data.registry.vat_number).toBe('SE559100062401')
+    expect(body.data.registry.status).toEqual({ label: 'Är verksam', active: true })
+    expect(body.data.registry.contact.address).toEqual({ co: 'c/o Exempel Admin AB', street: 'Storgatan 12', postal_code: '413 01', city: 'Göteborg' })
+    expect(lookupByOrgNumber).not.toHaveBeenCalled()
+  })
+
+  it('reports a number the register does not hold, and a register that does not answer as a failed lookup', async () => {
+    registerLookup.mockResolvedValueOnce({ status: 'not_found' })
+    expect((await parseJsonResponse<{ data: unknown }>(await call('559100-0624'))).body.data).toEqual({ found: false, orgNumber: '5591000624' })
+    registerLookup.mockResolvedValueOnce({ status: 'unavailable', reason: 'timeout' })
+    const { status, body } = await parseJsonResponse<{ error: { code: string } }>(await call('559100-0624'))
+    expect(status).toBe(502)
+    expect(body.error.code).toBe('SCB_LOOKUP_FAILED')
+  })
+
+  it('never asks the register about a personnummer', async () => {
+    expect((await parseJsonResponse(await call('800101-1231'))).status).toBe(400)
+    expect(registerLookup).not.toHaveBeenCalled()
   })
 })

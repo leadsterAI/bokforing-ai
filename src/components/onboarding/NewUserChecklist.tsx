@@ -42,6 +42,7 @@ import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useSiteHref } from '@/lib/legal/use-site-href'
+import { SentenceLines } from '@/components/ui/sentence-lines'
 
 interface NewUserChecklistProps {
   initialState: InitialSetupState
@@ -109,19 +110,6 @@ function captureSetup(event: string, properties?: Record<string, unknown>) {
  * dismissedAt via /api/onboarding/state); "Starta från början" records the
  * fresh path and simply checks off step one.
  */
-/** A text of several sentences, one sentence a line. */
-function SentenceLines({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(?<=[.?!])\s+/).map((sentence, i) => (
-        <span key={i} className="block [text-wrap:balance]">
-          {sentence}
-        </span>
-      ))}
-    </>
-  )
-}
-
 export default function NewUserChecklist({
   initialState,
   className,

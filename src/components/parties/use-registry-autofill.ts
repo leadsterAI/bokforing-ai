@@ -51,9 +51,10 @@ export function useRegistryAutofill({
   /** The key the current state describes; null while idle. */
   const shown = useRef<string | null>(null)
 
-  // An installation known to have no company lookup (lib/launch) never asks:
-  // "Söker i SCB:s företagsregister…" would flash and give way to nothing.
-  const lookupClosed = useLaunchAvailability()?.companyLookup === false
+  // An installation known to have no register for parties (lib/launch: SCB's
+  // client or our own register) never asks: "Söker i företagsregistret…"
+  // would flash and give way to nothing.
+  const lookupClosed = useLaunchAvailability()?.partyLookup === false
   const key = enabled && !lookupClosed ? registryLookupKey(orgNumber) : null
 
   useEffect(() => {

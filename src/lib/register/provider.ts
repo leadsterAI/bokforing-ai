@@ -37,6 +37,8 @@ const WINDOW_MS = 10 * 60 * 1000
 const LIMITS = {
   lookup: { minute: 10, window: 30 },
   search: { minute: 40, window: 200 },
+  // A customer or supplier form's org number (GET /api/parties/registry), once per number typed.
+  party: { minute: 30, window: 300 },
 } as const
 const calls = new Map<string, number[]>()
 

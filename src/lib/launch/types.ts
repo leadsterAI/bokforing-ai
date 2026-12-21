@@ -21,6 +21,11 @@ export interface LaunchAvailability {
   peppol: boolean
   /** Looking a company up by its organisationsnummer (TIC). */
   companyLookup: boolean
+  /**
+   * Filling a new customer or supplier from the register by its
+   * organisationsnummer: SCB's own client, or our register (LEADSTER_API_KEY).
+   */
+  partyLookup: boolean
   /** The direct move from each program. Bokio and Briox use the customer's own token. */
   migration: Record<MigrationProvider, boolean>
   /**

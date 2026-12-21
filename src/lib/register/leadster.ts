@@ -89,6 +89,7 @@ export function parseLeadsterCompany(raw: unknown): RegisterCompany | null {
     entityType: leadsterEntityType(row.legalForm),
     legalFormName: legalFormName(row.legalForm),
     active: bool(row.active) ?? true,
+    statusLabel: str(row.status),
     address: street || postalCode || city ? { street, postalCode, city, coAddress } : null,
     municipality: str(row.municipality),
     registrationDate: isoDate(row.registrationDate),

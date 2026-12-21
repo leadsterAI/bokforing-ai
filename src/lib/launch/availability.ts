@@ -7,6 +7,8 @@ import { getEmailService } from '@/lib/email/service'
 import { getAiStatus } from '@/lib/ai/config'
 import { isGoogleOAuthConfigured } from '@/extensions/general/cloud-backup/lib/google-oauth'
 import { isDropboxOAuthConfigured } from '@/extensions/general/cloud-backup/lib/dropbox-oauth'
+import { isScbConfigured } from '@/lib/parties/scb/config'
+import { registerConfigured } from '@/lib/register/provider'
 import type { LaunchAvailability } from './types'
 
 type Env = Record<string, string | undefined>
@@ -25,6 +27,8 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     skatteverket: skatteverketHere(env),
     peppol: peppol.available,
     companyLookup: !!env.TIC_API_PROXY_URL,
+    // Both read only their own keys from the environment they are given.
+    partyLookup: isScbConfigured(env as NodeJS.ProcessEnv) || registerConfigured(env as NodeJS.ProcessEnv),
     migration: {
       fortnox: !!env.FORTNOX_CLIENT_ID,
       visma: !!env.VISMA_CLIENT_ID,

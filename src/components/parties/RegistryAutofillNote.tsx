@@ -5,6 +5,7 @@ import { describeFilledFields } from '@/lib/parties/registry-form-fill'
 import { listSv } from '@/lib/parties/registry-summary'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import type { RegistryAutofillState } from './use-registry-autofill'
+import { SentenceLines } from '@/components/ui/sentence-lines'
 
 /**
  * The one line under the org number field that says what the register
@@ -47,7 +48,7 @@ export function RegistryAutofillNote({ state }: { state: RegistryAutofillState }
   }
   return (
     <p className="text-xs text-muted-foreground" aria-live="polite">
-      {text}
+      <SentenceLines text={text} />
     </p>
   )
 }

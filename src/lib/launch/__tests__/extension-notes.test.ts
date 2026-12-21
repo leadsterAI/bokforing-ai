@@ -7,6 +7,7 @@ const closed: LaunchAvailability = {
   skatteverket: false,
   peppol: false,
   companyLookup: false,
+  partyLookup: false,
   migration: { fortnox: false, visma: false, bjornlunden: false, bokio: true, briox: true },
   mail: false,
   inboxMail: false,

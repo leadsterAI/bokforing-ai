@@ -38,6 +38,7 @@ import './quickstart.css'
 import ByraClientQuestion from '@/components/onboarding/journey/ByraClientQuestion'
 import { readDraft, writeDraft, writeViewCookie, type QuickDraft, type QuickLayout } from './quickstart-draft'
 import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText } from './quick-input'
+import { SentenceLines } from '@/components/ui/sentence-lines'
 
 /**
  * The way in (20 Dec 2026): one question, then one screen, then Hem.
@@ -197,19 +198,6 @@ function Row({
       )}
       {note && <p className="col-span-2 col-start-2 text-[12px] leading-5 text-muted-foreground">{note}</p>}
     </div>
-  )
-}
-
-/** A text of several sentences, one sentence a line (our rule for what a person reads). */
-function SentenceLines({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(?<=[.?!])\s+/).map((sentence, i) => (
-        <span key={i} className="block [text-wrap:balance]">
-          {sentence}
-        </span>
-      ))}
-    </>
   )
 }
 

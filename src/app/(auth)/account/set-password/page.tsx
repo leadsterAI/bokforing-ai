@@ -138,7 +138,7 @@ function SetPasswordContent() {
               {tCommon('logout_everywhere')}
             </Button>
           ) : (
-            <form onSubmit={handleSetPassword} className="flex flex-col gap-3">
+            <form method="post" onSubmit={handleSetPassword} className="flex flex-col gap-3">
               <div className="space-y-2">
                 <Label htmlFor="password">Lösenord</Label>
                 <Input

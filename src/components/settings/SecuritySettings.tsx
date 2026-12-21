@@ -212,7 +212,7 @@ export function SecuritySettings() {
       {/* Change password: hidden when the user has no password (the row
           above handles the set-initial-password flow). */}
       {hasPassword !== false && (
-        <form onSubmit={handleChangePassword}>
+        <form method="post" onSubmit={handleChangePassword}>
           <SettingsRow
             label={t('new_password_label')}
             htmlFor="new_password"

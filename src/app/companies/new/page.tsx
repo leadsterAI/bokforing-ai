@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +33,13 @@ export default async function NewCompanyPage() {
   return (
     <div className="min-h-dvh bg-background">
       <SessionTimeoutController />
-      <QuickStart teamId={teamId} registerReady={!!process.env.LEADSTER_API_KEY?.trim()} backHref="/" mode="add" />
+      <QuickStart
+        teamId={teamId}
+        registerReady={!!process.env.LEADSTER_API_KEY?.trim()}
+        backHref="/"
+        mode="add"
+        resume={(await cookies()).get(VIEW_COOKIE)?.value === 'review'}
+      />
     </div>
   )
 }

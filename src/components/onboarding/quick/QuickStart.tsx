@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import { createCompanyFromOnboarding } from '@/lib/company/actions'
 import { computeFiscalPeriod } from '@/lib/company/compute-fiscal-period'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -25,9 +26,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { existingCompanyMatch, type ExistingCompany } from '@/lib/onboarding-journey/duplicate-gate'
+import { performCompanySwitch } from '@/lib/company/switch-client'
 import { OnboardingSignOut } from '@/components/onboarding/OnboardingSignOut'
 import { SourceCodeFooter } from '@/components/branding/SourceCodeFooter'
 import './quickstart.css'
+import { readDraft, writeDraft, writeViewCookie, type QuickDraft } from './quickstart-draft'
 
 /**
  * The way in (Rasmus, 20 Dec 2026): one question, then one screen, then Hem.
@@ -45,7 +49,7 @@ import './quickstart.css'
  */
 
 type Phase = 'ask' | 'review'
-type Source = 'pending' | 'found' | 'not_found' | 'unavailable' | 'manual'
+type Source = QuickDraft['source']
 
 const FORM_KEY: Record<EntityType, string> = {
   aktiebolag: 'form_ab',
@@ -71,8 +75,15 @@ function mayGrowLonger(raw: string): boolean {
   return digits.length === 10 && /^(16|18|19|20)/.test(digits) && !/^\d{6}-\d{4}$/.test(raw.trim())
 }
 
+/** A momsregistreringsnummer (SE + the number + 01) read as the number it is built from. */
+function withoutVatShape(raw: string): string {
+  const compact = raw.replace(/[\s-]/g, '')
+  return /^SE\d{10}01$/i.test(compact) ? compact.slice(2, 12) : raw
+}
+
 function looksLikeNumber(raw: string): boolean {
-  return /^[\d\s+-]+$/.test(raw.trim()) && raw.replace(/\D/g, '').length > 0
+  const value = withoutVatShape(raw.trim())
+  return /^[\d\s+-]+$/.test(value) && value.replace(/\D/g, '').length > 0
 }
 
 async function postRegister<T>(body: unknown, signal?: AbortSignal): Promise<T | null> {
@@ -207,6 +218,7 @@ export default function QuickStart({
   initialOrgNumber,
   initialEntityType,
   initialLegalName,
+  resume = false,
 }: {
   teamId: string
   /** A register is set up here (the key is on the server): names are searched and numbers looked up. */
@@ -221,16 +233,19 @@ export default function QuickStart({
   initialOrgNumber?: string
   initialEntityType?: EntityType
   initialLegalName?: string
+  /** The server saw the review open in this tab before a reload: it draws the rows at once, the tab's copy fills them. */
+  resume?: boolean
 }) {
   const t = useTranslations('quickstart')
-  const [phase, setPhase] = useState<Phase>('ask')
+  const router = useRouter()
+  const [phase, setPhase] = useState<Phase>(resume && !initialOrgNumber ? 'review' : 'ask')
   const [text, setText] = useState('')
   const [askError, setAskError] = useState<string | null>(null)
   const [hits, setHits] = useState<RegisterHit[]>([])
   const [active, setActive] = useState(-1)
   const [noHits, setNoHits] = useState(false)
   const searchOff = useRef(!registerReady)
-  const [source, setSource] = useState<Source>('manual')
+  const [source, setSource] = useState<Source>(resume && !initialOrgNumber ? 'pending' : 'manual')
   const [company, setCompany] = useState<RegisterCompany | null>(null)
   const [settings, setSettings] = useState<QuickSettings>({})
   const [fromRegister, setFromRegister] = useState<QuickField[]>([])
@@ -241,6 +256,17 @@ export default function QuickStart({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [showMissing, setShowMissing] = useState(false)
   const lookupAbort = useRef<AbortController | null>(null)
+  /** A review opened from a name or without a number asks for the number on the screen, as an optional row. */
+  const [orgAsked, setOrgAsked] = useState(false)
+  const [orgDraft, setOrgDraft] = useState('')
+  const [orgError, setOrgError] = useState<string | null>(null)
+  /** The number that last opened the review by itself (see the auto-lookup below). */
+  const autoLooked = useRef<string | null>(null)
+  /** Companies the person already has with this number: opening one beats a second, empty copy. */
+  const [dup, setDup] = useState<ExistingCompany[] | null>(null)
+  const [dupAck, setDupAck] = useState(false)
+  const [dupOpening, setDupOpening] = useState<string | null>(null)
+  const [dupFailed, setDupFailed] = useState(false)
   const today = useMemo(() => todayIsoStockholm(), [])
 
   const set = useCallback(<K extends keyof QuickSettings>(key: K, value: QuickSettings[K]) => {
@@ -248,6 +274,28 @@ export default function QuickStart({
     setSettings((s) => ({ ...s, [key]: value }))
   }, [])
   const openRow = (row: string) => setOpenRows((rows) => new Set(rows).add(row))
+
+  /** Whether the person already has a company with this number (the number in the body, never the address). */
+  const checkDup = useCallback((key: string, signal?: AbortSignal) => {
+    void fetch('/api/company/check-org-number', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ org_number: key }),
+      signal,
+    })
+      .then(async (res) => {
+        if (!res.ok || signal?.aborted) return
+        const { data } = await res.json()
+        setDup(existingCompanyMatch(key, data?.companies)?.companies ?? null)
+      })
+      .catch(() => {})
+  }, [])
+
+  /** The review gets its own step in the browser's history: Back returns to the question. Same address. */
+  const pushReview = useCallback(() => {
+    if (window.history.state?.quickstart === 'review') return
+    window.history.pushState({ ...window.history.state, quickstart: 'review' }, '')
+  }, [])
 
   /** Open the review for a number: what it settles at once, then the register's answer as it lands. */
   const startLookup = useCallback(
@@ -265,6 +313,12 @@ export default function QuickStart({
       setSubmitError(null)
       setHits([])
       setPhase('review')
+      setDup(null)
+      setDupAck(false)
+      setDupFailed(false)
+      setOrgAsked(false)
+      pushReview()
+      checkDup(key, controller.signal)
       // No register here: the screen asks at once for what one would fill.
       if (!registerReady) {
         setSource('manual')
@@ -292,7 +346,7 @@ export default function QuickStart({
         setSource('found')
       })
     },
-    [today, registerReady],
+    [today, registerReady, pushReview, checkDup],
   )
 
   // A company picked before this page opens its review at once.
@@ -306,9 +360,105 @@ export default function QuickStart({
     if (initialEntityType) setSettings((s) => ({ ...s, entity_type: s.entity_type ?? initialEntityType }))
   }, [initialOrgNumber, initialEntityType, initialLegalName, startLookup])
 
+  /** Puts a kept draft back on the screen. */
+  const applyDraft = useCallback(
+    (draft: QuickDraft) => {
+      touched.current = new Set(draft.touched as (keyof QuickSettings)[])
+      setText(draft.text)
+      setSettings(draft.settings)
+      setFromRegister(draft.fromRegister)
+      setPeriodBasis(draft.periodBasis)
+      setCompany(draft.company)
+      setOpenRows(new Set(draft.openRows))
+      setDupAck(draft.dupAck)
+      setOrgAsked(!!draft.orgAsked)
+      setOrgDraft(draft.orgDraft ?? '')
+      setSource(draft.source === 'pending' ? 'manual' : draft.source)
+      setPhase('review')
+      const org = draft.settings.org_number
+      if (org) autoLooked.current = org
+      if (org && !draft.dupAck) checkDup(org)
+      // A lookup the reload cut off runs again.
+      if (draft.source === 'pending' && org) startLookup(org, draft.settings.company_name ?? undefined)
+    },
+    [checkDup, startLookup],
+  )
+
+  // A reload finds the review as it was. The server already drew its rows
+  // (the cookie said it was open); the values come from this tab's copy.
+  const [hydrated, setHydrated] = useState(false)
+  const restoreRan = useRef(false)
+  useEffect(() => {
+    if (restoreRan.current) return
+    restoreRan.current = true
+    const draft = initialOrgNumber ? null : readDraft(mode)
+    if (draft) applyDraft(draft)
+    else if (phase === 'review' && !initialOrgNumber) {
+      setPhase('ask')
+      setSource('manual')
+    }
+    setHydrated(true)
+  }, [initialOrgNumber, mode, applyDraft, phase])
+
+  // Kept as it changes; gone once the review is left.
+  useEffect(() => {
+    if (!hydrated) return
+    if (phase === 'review' && !submitting) {
+      writeDraft(mode, {
+        at: Date.now(),
+        text,
+        source,
+        settings,
+        fromRegister,
+        periodBasis,
+        company,
+        openRows: [...openRows],
+        touched: [...touched.current],
+        dupAck,
+        orgAsked,
+        orgDraft,
+      })
+      writeViewCookie(mode, true)
+    } else if (phase === 'ask') {
+      writeDraft(mode, null)
+      writeViewCookie(mode, false)
+    }
+  }, [hydrated, phase, submitting, mode, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
+
+  // The browser's Back from the review returns to the question.
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      if (event.state?.quickstart === 'review') {
+        const draft = readDraft(mode)
+        if (draft) applyDraft(draft)
+        return
+      }
+      // Leaving the review: the copy goes now, before the router redraws the
+      // page (a redraw would otherwise put the review straight back).
+      lookupAbort.current?.abort()
+      writeDraft(mode, null)
+      writeViewCookie(mode, false)
+      setPhase('ask')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [mode, applyDraft])
+
+  const leaveReview = () => {
+    lookupAbort.current?.abort()
+    if (window.history.state?.quickstart === 'review') window.history.back()
+    else setPhase('ask')
+  }
+
   const startByName = (name: string) => {
     touched.current = new Set()
-    setSettings({ company_name: name.trim() })
+    // A name that ends in AB (or says aktiebolag) is one: the form is not asked.
+    const named = /(^|\s)(ab|aktiebolag)\.?$/i.test(name.trim()) && creatableEntityTypes().includes('aktiebolag')
+    setSettings({ company_name: name.trim(), ...(named ? { entity_type: 'aktiebolag' as const } : {}) })
+    setOrgAsked(true)
+    setOrgDraft('')
+    setOrgError(null)
+    setDup(null)
     setFromRegister([])
     setCompany(null)
     setOpenRows(new Set())
@@ -317,11 +467,16 @@ export default function QuickStart({
     setHits([])
     setSource('manual')
     setPhase('review')
+    pushReview()
   }
 
   const startWithout = () => {
     touched.current = new Set()
     setSettings({})
+    setOrgAsked(true)
+    setOrgDraft('')
+    setOrgError(null)
+    setDup(null)
     setFromRegister([])
     setCompany(null)
     setOpenRows(new Set())
@@ -330,11 +485,12 @@ export default function QuickStart({
     setHits([])
     setSource('manual')
     setPhase('review')
+    pushReview()
   }
 
   const submitAsk = (raw: string) => {
     setAskError(null)
-    const value = raw.trim()
+    const value = withoutVatShape(raw.trim())
     if (!value) return
     if (looksLikeNumber(value)) {
       const key = normalizeOrgNumber(value)
@@ -353,14 +509,19 @@ export default function QuickStart({
     startByName(value)
   }
 
-  // A whole number looks itself up as soon as it is typed.
+  // A whole number looks itself up as soon as it is typed. Back on the
+  // question with that number still in the field (Byt företag, Back), it
+  // waits for a change or Enter: it opened the review a moment ago.
   useEffect(() => {
     if (phase !== 'ask') return
-    const value = text.trim()
+    const value = withoutVatShape(text.trim())
     if (!looksLikeNumber(value) || mayGrowLonger(value)) return
     const key = normalizeOrgNumber(value)
-    if (!key) return
-    const timer = window.setTimeout(() => startLookup(key), 250)
+    if (!key || key === autoLooked.current) return
+    const timer = window.setTimeout(() => {
+      autoLooked.current = key
+      startLookup(key)
+    }, 250)
     return () => window.clearTimeout(timer)
   }, [text, phase, startLookup])
 
@@ -442,6 +603,28 @@ export default function QuickStart({
     }
   }, [phase, pending, settings.company_name])
 
+  // The field the person typed in leaves with the ask screen: keyboard focus
+  // goes to the review's heading (unless a field there took it), so Tab goes
+  // on through the rows instead of starting at the page's end.
+  const reviewRef = useRef<HTMLDivElement>(null)
+  const stopShown = !!dup && !dupAck
+  useEffect(() => {
+    if (phase !== 'review') return
+    const frame = window.requestAnimationFrame(() => {
+      const root = reviewRef.current
+      // The already-have-it stop hides the rows, the name field with them.
+      const focusVisible = root?.contains(document.activeElement) && (document.activeElement as HTMLElement).getClientRects().length > 0
+      if (!root || focusVisible) return
+      const heading = root.querySelector<HTMLElement>('h1')
+      if (!heading) return
+      heading.tabIndex = -1
+      // A place to stand, not a control: no ring around the heading.
+      heading.style.outline = 'none'
+      heading.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [phase, stopShown])
+
   const missing: string[] = []
   if (!settings.company_name?.trim()) missing.push('company_name')
   if (!form) missing.push('entity_type')
@@ -495,7 +678,12 @@ export default function QuickStart({
         setSubmitting(false)
         return
       }
-      window.location.assign('/')
+      writeDraft(mode, null)
+      writeViewCookie(mode, false)
+      // Into the app without reloading it. The action set the new company
+      // active; the dashboard is not mounted on this page, so Hem is drawn
+      // fresh from the server once (a refresh beside it asked for it twice).
+      router.push('/')
     } catch (err) {
       setSubmitError(getErrorMessage(err, { fallback: t('err_generic') }))
       setSubmitting(false)
@@ -633,12 +821,14 @@ export default function QuickStart({
     )
   }
 
-  const titleName = settings.company_name?.trim() || (pending ? '' : t('review_title_new'))
+  const dupShown = !!dup && !dupAck
+  const titleName =
+    settings.company_name?.trim() || (dupShown && dup ? dup[0].name : '') || (pending ? '' : t('review_title_new'))
 
   return (
     <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
       <StandalonePage width="link" hero below={below}>
-        <div data-quickstart-review="">
+        <div data-quickstart-review="" ref={reviewRef}>
           <StandaloneHeading
             title={<span className="[overflow-wrap:anywhere]">{titleName || ' '}</span>}
             sub={
@@ -647,19 +837,18 @@ export default function QuickStart({
                 <button
                   type="button"
                   className={STANDALONE_LINK_CLASS}
-                  onClick={() => {
-                    lookupAbort.current?.abort()
-                    setPhase('ask')
-                  }}
+                  onClick={leaveReview}
                 >
                   {t('change_company')}
                 </button>
               </>
             }
           />
-          <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
-            {pending ? ' ' : subline}
-          </p>
+          {!dupShown && (
+            <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
+              {pending ? '\u00a0' : subline}
+            </p>
+          )}
           {company && !company.active && <p className="mt-2 text-[13px] leading-5 text-strong">{t('ceased')}</p>}
           {unsupportedForm && (
             <p role="alert" className="mt-2 text-[13px] leading-5 text-strong">
@@ -667,7 +856,92 @@ export default function QuickStart({
             </p>
           )}
 
-          <div className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60')} aria-busy={pending || undefined}>
+          {dup && !dupAck && (
+            <div data-quickstart-dup="" className="mt-4 flex flex-col gap-3">
+              <p className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
+                {dup.length > 1 ? t('dup_title_many', { count: dup.length }) : t('dup_title')}
+              </p>
+              <p className="text-[13px] leading-5 text-muted-foreground">{personOwned ? t('dup_sub_ef') : t('dup_sub')}</p>
+              {dup.map((c) => (
+                <Button
+                  key={c.id}
+                  type="button"
+                  size="lg"
+                  className="h-auto min-h-11 w-full py-2.5"
+                  loading={dupOpening === c.id}
+                  disabled={!!dupOpening}
+                  onClick={() => {
+                    setDupOpening(c.id)
+                    setDupFailed(false)
+                    writeDraft(mode, null)
+                    writeViewCookie(mode, false)
+                    void performCompanySwitch(c.id).then((result) => {
+                      if (result?.error) {
+                        setDupOpening(null)
+                        setDupFailed(true)
+                      }
+                    })
+                  }}
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-normal">{t('dup_open', { name: c.name })}</span>
+                </Button>
+              ))}
+              {dupFailed && (
+                <p role="alert" className="text-[13px] leading-5 text-destructive">
+                  {t('dup_open_failed')}
+                </p>
+              )}
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                <button type="button" className={STANDALONE_LINK_CLASS} onClick={() => setDupAck(true)}>
+                  {t('dup_copy')}
+                </button>
+              </p>
+            </div>
+          )}
+
+          <div
+            className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60', dup && !dupAck && 'hidden')}
+            aria-busy={pending || undefined}
+          >
+            {/* Organisationsnummer, when the review began from a name or without one: optional */}
+            {orgAsked && (
+              <Row
+                testId="org_number"
+                label={t('row_orgnr')}
+                open
+                note={orgError ? <span className="text-destructive">{orgError}</span> : undefined}
+              >
+                <Input
+                  name="org_number"
+                  aria-label={t('row_orgnr')}
+                  autoComplete="off"
+                  value={orgDraft}
+                  placeholder={t('orgnr_placeholder')}
+                  aria-invalid={orgError ? true : undefined}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setOrgDraft(value)
+                    setOrgError(null)
+                    const key = normalizeOrgNumber(withoutVatShape(value.trim()))
+                    setSettings((s) => {
+                      const next = { ...s, org_number: key ?? undefined }
+                      const settled = key ? formFromNumber(key) : null
+                      if (settled && !touched.current.has('entity_type')) next.entity_type = settled
+                      return next
+                    })
+                    if (key) checkDup(key)
+                  }}
+                  onBlur={() => {
+                    const value = withoutVatShape(orgDraft.trim())
+                    if (!value) return
+                    const key = normalizeOrgNumber(value)
+                    if (key) setOrgDraft(formatOrgNumberDisplay(key))
+                    else setOrgError(orgNumberKey(value) ? t('ask_invalid_check') : t('ask_invalid_length'))
+                  }}
+                />
+              </Row>
+            )}
+
             {/* Namn */}
             <Row
               testId="company_name"
@@ -956,7 +1230,8 @@ export default function QuickStart({
               {submitError}
             </p>
           )}
-          <p className="mt-3 text-[12px] leading-5 text-muted-foreground">{t('go_note')}</p>
+          <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', dup && !dupAck && 'hidden')}>{t('go_note')}</p>
+          <div className={cn(dup && !dupAck && 'hidden')}>
           <div className="sticky bottom-0 -mx-4 mt-3 border-t border-border/60 bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
             <Button
               type="button"
@@ -969,6 +1244,7 @@ export default function QuickStart({
             >
               {t('go')}
             </Button>
+          </div>
           </div>
         </div>
       </StandalonePage>

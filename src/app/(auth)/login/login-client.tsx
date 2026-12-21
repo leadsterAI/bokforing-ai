@@ -607,7 +607,7 @@ export function LoginClient({
       <StandalonePage>
         <StandaloneHeading title={tAuth('reset_title')} sub={tAuth('reset_subtitle')} />
         <StandaloneStack>
-            <form onSubmit={handleResetPassword} className="flex flex-col gap-3">
+            <form method="post" onSubmit={handleResetPassword} className="flex flex-col gap-3">
               {formError && <AuthFormError message={formError.message} />}
               <div className="space-y-2">
                 <Label htmlFor="email">{tAuth('email_label')}</Label>
@@ -775,7 +775,7 @@ export function LoginClient({
             {method === 'bankid' && bankIdEnabled ? (
               <BankIdAuth mode="login" hero onComplete={handleBankIdComplete} />
             ) : method === 'email' && passwordLoginEnabled ? (
-              <form onSubmit={handlePasswordLogin} noValidate={isLocalHost} className="flex flex-col gap-3">
+              <form method="post" onSubmit={handlePasswordLogin} noValidate={isLocalHost} className="flex flex-col gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="email">{tAuth('email_label')}</Label>
                   <Input

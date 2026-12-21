@@ -2,6 +2,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import {
   acceptPendingInviteByToken,
   hasPendingInviteForEmail,
@@ -206,6 +207,8 @@ export default async function OnboardingPage({
       // BankID list: don't distract that flow with the invite hint.
       pendingInvite={hasPendingInvite && !initialOrgNumber}
       backHref={backHref}
+      // The review was open in this tab before a reload: draw its rows at once.
+      resume={(await cookies()).get(VIEW_COOKIE)?.value === 'review'}
     />
   )
 }

@@ -265,7 +265,7 @@ function ResetPasswordInner() {
           )}
 
           {mode === 'enter-code' && (
-            <form onSubmit={handleVerifyCode} className="flex flex-col gap-3">
+            <form method="post" onSubmit={handleVerifyCode} className="flex flex-col gap-3">
               <div className="space-y-2">
                 <Label htmlFor="email">{t('email_label')}</Label>
                 <Input
@@ -321,7 +321,7 @@ function ResetPasswordInner() {
           )}
 
           {mode === 'set-password' && !savedUnconfirmed && (
-            <form onSubmit={handleResetPassword} className="flex flex-col gap-3">
+            <form method="post" onSubmit={handleResetPassword} className="flex flex-col gap-3">
               <div className="space-y-2">
                 <Label htmlFor="password">{t('new_password_label')}</Label>
                 <Input

@@ -670,7 +670,7 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
           )}
 
           {bankIdUser ? (
-            <form onSubmit={handleBankIdSignup} className="flex flex-col gap-3">
+            <form method="post" onSubmit={handleBankIdSignup} className="flex flex-col gap-3">
               <div className="rounded-lg p-3 bg-control shadow-raised">
                 <p className="text-sm font-medium">
                   {bankIdUser.givenName} {bankIdUser.surname}
@@ -753,7 +753,7 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
           ) : !passwordLoginEnabled ? (
             <p className="text-[13px] leading-5 text-muted-foreground">{t('password_signup_unavailable')}</p>
           ) : (
-          <form onSubmit={handleRegister} className="flex flex-col gap-3">
+          <form method="post" onSubmit={handleRegister} className="flex flex-col gap-3">
             <div className="space-y-2">
               <Label htmlFor="email">{t('email_label')}</Label>
               <Input

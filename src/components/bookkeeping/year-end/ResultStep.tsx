@@ -248,7 +248,12 @@ function ResultRow({ label, value, href }: { label: string; value: string; href?
     <div className="flex items-center justify-between border-b-hairline last:border-b-0 pb-3 last:pb-0">
       <span className="text-muted-foreground">{label}</span>
       {href ? (
-        <Link href={href} className="font-medium tabular-nums text-primary hover:underline">
+        // A verifikat id is two or three characters ("I3", 11 px wide): on a touch screen it takes
+        // 16 px more each side and 12 px above and below, over its own row's label text only.
+        <Link
+          href={href}
+          className="relative font-medium tabular-nums text-primary hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-4 pointer-coarse:after:-inset-y-3"
+        >
           {value}
         </Link>
       ) : (

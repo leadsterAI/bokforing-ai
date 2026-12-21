@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { useLocale, useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -407,8 +408,10 @@ export function LossCarryforwardRegister({ periodId, onSaved }: { periodId: stri
 
           <div className="space-y-4">
             <div className="flex items-center gap-2">
+              {/* Each of these two boxes has 16 px clear above and below: presses 12 px around it on a touch screen. */}
               <Checkbox
                 id="loss-ownership-change"
+                className={ROW_CHECKBOX_HIT_AREA_CLASS}
                 checked={form.hasChange}
                 disabled={!canWrite}
                 onCheckedChange={(checked) => update({ hasChange: Boolean(checked) })}
@@ -507,6 +510,7 @@ export function LossCarryforwardRegister({ periodId, onSaved }: { periodId: stri
             <div className="flex items-center gap-2">
               <Checkbox
                 id="loss-manual-reductions"
+                className={ROW_CHECKBOX_HIT_AREA_CLASS}
                 checked={form.manualReductions}
                 disabled={!canWrite}
                 onCheckedChange={(checked) => update({ manualReductions: Boolean(checked) })}

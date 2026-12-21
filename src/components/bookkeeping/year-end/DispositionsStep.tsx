@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
-import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
@@ -495,7 +495,7 @@ export function DispositionsStep({
               {completed.status === 'needs_correction' && completed.account && (
                 <Link
                   href={`/reports/huvudbok?account=${encodeURIComponent(completed.account)}&from_date=${proposal.fiscalPeriod.period_start}&to_date=${proposal.fiscalPeriod.period_end}`}
-                  className={QUIET_LINK_CLASS}
+                  className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
                 >
                   Visa bokningen på konto {completed.account}
                 </Link>

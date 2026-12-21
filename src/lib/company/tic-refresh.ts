@@ -11,6 +11,8 @@ import {
 } from '@/lib/company/org-number-rule'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
 import { readTicPurposeSpent } from '@/lib/tic-budget/status'
+import { registerProvider } from '@/lib/register/provider'
+import { registerSnapshot } from '@/lib/register/answers'
 
 export interface RefreshCompanyProfileResult {
   ok?: true
@@ -103,6 +105,26 @@ export async function refreshCompanyProfileAction(
   if (change.kind === 'fill') {
     const saved = await writeCompanySettings({ supabase, companyId, userId: user.id, log }, { org_number: change.value })
     if (!saved.ok) return { error: 'persist_failed' }
+  }
+
+  // No Bolagsverket profile service here (TIC_API_PROXY_URL), but our own
+  // register (lib/register): the same facts the way in stores, fetched
+  // again. The number goes in the POST body only (a sole trader's is a
+  // personnummer) and is never logged.
+  const register = process.env.TIC_API_PROXY_URL ? null : registerProvider()
+  if (register) {
+    const answer = await register.lookup(orgNumber)
+    if (answer.status === 'not_found') return { error: 'not_found' }
+    if (answer.status !== 'found') return { error: 'unavailable' }
+    const fresh = registerSnapshot(answer.company)
+    const fetchedAt = new Date().toISOString()
+    const { error: snapshotError } = await supabase
+      .from('companies')
+      .update({ tic_snapshot: fresh, tic_snapshot_fetched_at: fetchedAt })
+      .eq('id', companyId)
+    if (snapshotError) return { error: 'persist_failed' }
+    revalidatePath('/settings')
+    return { ok: true, snapshot: fresh as unknown as Record<string, unknown>, fetchedAt }
   }
 
   const { snapshot, source, reason } = await ensureTicSnapshot({

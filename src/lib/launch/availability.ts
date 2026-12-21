@@ -8,6 +8,7 @@ import { getAiStatus } from '@/lib/ai/config'
 import { isGoogleOAuthConfigured } from '@/extensions/general/cloud-backup/lib/google-oauth'
 import { isDropboxOAuthConfigured } from '@/extensions/general/cloud-backup/lib/dropbox-oauth'
 import { partyRegisterConfigured } from '@/lib/parties/register-client'
+import { registerConfigured } from '@/lib/register/provider'
 import type { LaunchAvailability } from './types'
 
 type Env = Record<string, string | undefined>
@@ -28,6 +29,7 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     companyLookup: !!env.TIC_API_PROXY_URL,
     // SCB's client or our own register; it reads only its keys from the environment it is given.
     partyLookup: partyRegisterConfigured(env as NodeJS.ProcessEnv),
+    companyRegister: registerConfigured(env as NodeJS.ProcessEnv),
     migration: {
       fortnox: !!env.FORTNOX_CLIENT_ID,
       visma: !!env.VISMA_CLIENT_ID,

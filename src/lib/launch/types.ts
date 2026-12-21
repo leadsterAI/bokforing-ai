@@ -26,6 +26,12 @@ export interface LaunchAvailability {
    * organisationsnummer: SCB's own client, or our register (LEADSTER_API_KEY).
    */
   partyLookup: boolean
+  /**
+   * The company's own register lookup (lib/register): the way in, and
+   * refreshing Bolagsuppgifter where the original's profile service (TIC)
+   * is not set up. Our register (LEADSTER_API_KEY) or SCB's certificate.
+   */
+  companyRegister: boolean
   /** The direct move from each program. Bokio and Briox use the customer's own token. */
   migration: Record<MigrationProvider, boolean>
   /**

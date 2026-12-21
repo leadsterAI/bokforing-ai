@@ -215,24 +215,22 @@ export function CompanyProfileView({ snapshot }: { snapshot: SnapshotShape | nul
       )}
 
       <SettingsRow label="Senaste bokslut">
-        {snapshot.financials ? (
+        {/* A figure the source does not give is left out, not shown as "-"
+            (our register gives the net revenue and no operating result). */}
+        {snapshot.financials && (snapshot.financials.netSalesK != null || snapshot.financials.operatingProfitK != null) ? (
           <>
-            <span>
-              <span className="text-muted-foreground">Nettoomsättning </span>
-              <span className="tabular-nums">
-                {snapshot.financials.netSalesK != null
-                  ? `${snapshot.financials.netSalesK.toLocaleString('sv-SE')} tkr`
-                  : '-'}
+            {snapshot.financials.netSalesK != null && (
+              <span>
+                <span className="text-muted-foreground">Nettoomsättning </span>
+                <span className="tabular-nums">{`${snapshot.financials.netSalesK.toLocaleString('sv-SE')} tkr`}</span>
               </span>
-            </span>
-            <span>
-              <span className="text-muted-foreground">Rörelseresultat </span>
-              <span className="tabular-nums">
-                {snapshot.financials.operatingProfitK != null
-                  ? `${snapshot.financials.operatingProfitK.toLocaleString('sv-SE')} tkr`
-                  : '-'}
+            )}
+            {snapshot.financials.operatingProfitK != null && (
+              <span>
+                <span className="text-muted-foreground">Rörelseresultat </span>
+                <span className="tabular-nums">{`${snapshot.financials.operatingProfitK.toLocaleString('sv-SE')} tkr`}</span>
               </span>
-            </span>
+            )}
           </>
         ) : (
           <span className="text-muted-foreground">Inga finansiella uppgifter tillgängliga.</span>

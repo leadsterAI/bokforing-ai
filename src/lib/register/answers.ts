@@ -260,16 +260,33 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
 
 /**
  * The same facts in the shape the original lookup stored on the company
- * (companies.tic_snapshot), which the agents and the briefing read.
+ * (companies.tic_snapshot), which the agents, the briefing and Inställningar ›
+ * Företagsuppgifter's Bolagsuppgifter read: the address in the usual case,
+ * as the company's own fields have it, the employer registration, and the
+ * last year's net revenue where the register gives it (no operating result:
+ * the register's profit figure is not that one).
  */
-export function registerSnapshot(company: RegisterCompany): CompanyLookupResult {
+export type RegisterSnapshot = CompanyLookupResult & {
+  registration: CompanyLookupResult['registration'] & { payroll: boolean }
+  financials: { netSalesK: number | null; operatingProfitK: null } | null
+}
+
+export function registerSnapshot(company: RegisterCompany): RegisterSnapshot {
   const endMonth = company.fiscalYearEnd ? company.fiscalYearEnd.slice(5) : null
   const startMonth = startMonthFromYearEnd(company.fiscalYearEnd)
+  const address = company.address
   return {
     companyName: company.name,
     isCeased: !company.active,
-    address: company.address,
-    registration: { fTax: company.registrations.fTax === true, vat: company.registrations.vat === true },
+    address: address
+      ? { street: addressCase(address.street) ?? null, postalCode: address.postalCode, city: addressCase(address.city) ?? null }
+      : null,
+    registration: {
+      fTax: company.registrations.fTax === true,
+      vat: company.registrations.vat === true,
+      payroll: company.registrations.employer === true,
+    },
+    financials: company.revenueSek !== null ? { netSalesK: Math.round(company.revenueSek / 1000), operatingProfitK: null } : null,
     bankAccounts: [],
     email: null,
     phone: null,

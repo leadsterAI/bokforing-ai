@@ -17,6 +17,7 @@ import {
 import { formatDateLong } from '@/lib/utils'
 import { useFormat } from '@/lib/hooks/use-format'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 type Snapshot = Parameters<typeof CompanyProfileView>[0]['snapshot']
 
@@ -56,7 +57,9 @@ export function CompanyProfileSection() {
   const tLaunch = useTranslations('launch')
   // No lookup at Bolagsverket on this installation (lib/launch): the row says
   // so instead of a Hämta that answers "Bolagsverket svarar inte" every time.
-  const lookupOpen = useLaunchAvailability()?.companyLookup !== false
+  // The original's profile service (TIC), or our own register in its place.
+  const availability = useLaunchAvailability()
+  const lookupOpen = availability?.companyLookup !== false || availability?.companyRegister === true
   const { locale, formatDateLong: formatLocalDate } = useFormat()
   const [snapshot, setSnapshot] = useState<Snapshot>(null)
   const [fetchedAt, setFetchedAt] = useState<string | null>(null)
@@ -80,7 +83,8 @@ export function CompanyProfileSection() {
         if (cancelled) return
         setSnapshot((data?.tic_snapshot as Snapshot) ?? null)
         setFetchedAt((data?.tic_snapshot_fetched_at as string | null) ?? null)
-        setOrgInput((data?.org_number as string | null) ?? '')
+        // Shown as it is written (556527-7752); the fetch reads either form.
+        setOrgInput(data?.org_number ? formatOrgNumberDisplay(data.org_number as string) : '')
         setLoading(false)
       })
     return () => {
@@ -138,7 +142,7 @@ export function CompanyProfileSection() {
 
       <SettingsRow
         label={snapshot ? 'Uppdatera bolagsuppgifter' : 'Hämta bolagsuppgifter'}
-        help="Uppgifterna hämtas från Bolagsverket. För enskild firma anges personnumret."
+        help="Uppgifterna hämtas från företagsregistret. För enskild firma anges personnumret."
         borderless
       >
         {!lookupOpen ? (
@@ -156,7 +160,9 @@ export function CompanyProfileSection() {
             placeholder="XXXXXX-XXXX"
             inputMode="numeric"
             autoComplete="off"
-            className="max-w-xs tabular-nums"
+            // Room for a whole number (556527-7752, a personnummer with its
+            // century): on a phone the note beside it wraps instead.
+            className="min-w-40 max-w-xs tabular-nums"
           />
           <Button type="submit" disabled={!orgInput.trim()} loading={submitting}>
             {submitting ? 'Hämtar…' : 'Hämta'}

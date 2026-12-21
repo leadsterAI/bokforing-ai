@@ -213,4 +213,12 @@ describe('answersFromRegister', () => {
       legalEntityType: 'AB',
     })
   })
+
+  it('writes the snapshot as Bolagsuppgifter shows it: the address cased, the employer, the net revenue', () => {
+    const snap = registerSnapshot(company())
+    expect(snap.address).toEqual({ street: 'Storgatan 1', postalCode: '111 22', city: 'Stockholm' })
+    expect(snap.registration).toEqual({ fTax: true, vat: true, payroll: true })
+    expect(snap.financials).toEqual({ netSalesK: 1058, operatingProfitK: null })
+    expect(registerSnapshot(company({ revenueSek: null })).financials).toBeNull()
+  })
 })

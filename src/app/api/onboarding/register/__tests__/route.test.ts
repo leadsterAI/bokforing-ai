@@ -17,6 +17,7 @@ vi.mock('@/lib/register/provider', async (importOriginal) => {
 })
 
 import { createClient } from '@/lib/supabase/server'
+import { hashPersonalNumber } from '@/lib/auth/bankid'
 import { POST } from '../route'
 
 const mockCreateClient = vi.mocked(createClient)
@@ -96,9 +97,28 @@ describe('POST /api/onboarding/register', () => {
     expect(JSON.stringify(body)).not.toContain('8001011231')
   })
 
+  it("offers the person's own enskild firma (their BankID personnummer, e-mail confirmed)", async () => {
+    const own = hashPersonalNumber('198001011231')
+    mockCreateClient.mockResolvedValue({
+      ...buildSupabase({ id: 'user-1' }),
+      from: vi.fn(() => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { personal_number_hash: own, email_verified_at: '2026-12-01T00:00:00Z' }, error: null }) }) }),
+      })),
+    } as never)
+    search.mockResolvedValue({
+      status: 'found',
+      hits: [{ orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
+    })
+    const body = await (await POST(post({ kind: 'search', query: 'Exempel' }))).json()
+    expect(body).toEqual({ status: 'found', hits: [expect.objectContaining({ orgNumber: '8001011231' })] })
+  })
+
   it('does not search numbers or short words', async () => {
     expect(await (await POST(post({ kind: 'search', query: '5591' }))).json()).toEqual({ status: 'not_found' })
     expect(await (await POST(post({ kind: 'search', query: 'Ex' }))).json()).toEqual({ status: 'not_found' })
+    // A number pasted with an en dash or a minus sign is a number too.
+    expect(await (await POST(post({ kind: 'search', query: '800101\u20131231' }))).json()).toEqual({ status: 'not_found' })
+    expect(await (await POST(post({ kind: 'search', query: '800101\u22121231' }))).json()).toEqual({ status: 'not_found' })
     expect(search).not.toHaveBeenCalled()
   })
 

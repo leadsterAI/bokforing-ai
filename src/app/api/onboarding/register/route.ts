@@ -4,6 +4,7 @@ import { registerProvider, takeRegisterCall } from '@/lib/register/provider'
 import { REGISTER_SEARCH_MAX, REGISTER_SEARCH_MIN_CHARS, type RegisterHit } from '@/lib/register/types'
 import { offerableSearchHits, ownPersonalNumberHash } from '@/lib/company-lookup/own-firm'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
+import { readOrgFieldText } from '@/lib/onboarding-journey/org-number-hint'
 
 /**
  * POST /api/onboarding/register: the way in's one register door.
@@ -47,7 +48,9 @@ export async function POST(request: Request) {
   }
 
   const query = typeof body.query === 'string' ? body.query.trim().slice(0, 120) : ''
-  if (query.length < REGISTER_SEARCH_MIN_CHARS || /^[\d\s+-]+$/.test(query)) return json({ status: 'not_found' })
+  // A number is never searched as a name (an enskild firma's is a
+  // personnummer), also one pasted with an en dash or a minus sign.
+  if (query.length < REGISTER_SEARCH_MIN_CHARS || /^[\d\s+-]+$/.test(readOrgFieldText(query))) return json({ status: 'not_found' })
   if (!provider) return json({ status: 'unavailable', reason: 'not_configured' })
   if (!takeRegisterCall(user.id, 'search')) return json({ status: 'unavailable', reason: 'rate_limited' })
   const [found, ownHash] = await Promise.all([

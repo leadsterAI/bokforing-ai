@@ -159,6 +159,7 @@ function Row({
     <div
       data-row={testId}
       data-ask={ask ? testId : undefined}
+      data-open={showControl ? '' : undefined}
       className="grid grid-cols-[6.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-border/60 py-2 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:py-2.5"
     >
       <p
@@ -205,6 +206,9 @@ function SentenceLines({ text }: { text: string }) {
 
 /** A value still on its way from the register: a quiet bar where the text will be. */
 const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded bg-secondary/80 align-middle" />
+
+/** The company's name still on its way: a wider bar in the heading's line. */
+const TITLE_WAIT = <span aria-hidden="true" className="inline-block h-4 w-48 max-w-full rounded bg-secondary/80 align-middle" />
 
 /** Goes on to Hem as soon as it is drawn (after the byrå question's answer). */
 function GoHem({ go }: { go: () => void }) {
@@ -449,7 +453,11 @@ export default function QuickStart({
         orgAsked,
         orgDraft,
       })
-      writeViewCookie(mode, true, { orgRow: orgAsked, seat: settings.entity_type === 'aktiebolag', salaries: fromRegister.includes('employer') })
+      // The rows showing their control, read from the screen just drawn.
+      const open = [...document.querySelectorAll<HTMLElement>('[data-quickstart-review] [data-row][data-open]')].map((el) => el.dataset.row ?? '')
+      const formRow = document.querySelector('[data-quickstart-review] [data-row="entity_type"]')
+      const formFixed = !!formRow && !formRow.hasAttribute('data-open') && !formRow.querySelector('button')
+      writeViewCookie(mode, true, { orgRow: orgAsked, seat: settings.entity_type === 'aktiebolag', salaries: fromRegister.includes('employer'), formFixed, open })
     } else if (phase === 'ask') {
       writeDraft(mode, null)
       writeViewCookie(mode, false)
@@ -619,6 +627,9 @@ export default function QuickStart({
   const calendarOnly = !!form && fiscalYearLockedToCalendar(form)
   const pending = source === 'pending'
   const known = (field: QuickField) => fromRegister.includes(field)
+  // A row drawn open: opened with Ändra, or (on a reload, until the tab's
+  // copy is read) open as it was, so the server's picture has its height.
+  const isOpen = (row: string) => openRows.has(row) || (!hydrated && !!resume?.open.includes(row))
   const unsupportedForm = source === 'found' && company && !company.entityType ? company.legalFormName : null
 
   // Defaults the register cannot give, filled in once the form is known.
@@ -767,8 +778,9 @@ export default function QuickStart({
   const allowedForms = formsForNumber(settings.org_number)
   const formOptions = (allowedForms ?? creatableEntityTypes().filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form))
     .map((f) => ({ value: f, label: t(FORM_KEY[f]) }))
-  // Ändra only where there is another form to pick.
-  const formChangeable = formOptions.some((option) => option.value !== form)
+  // Ändra only where there is another form to pick (on a reload, until the
+  // tab's copy is read, as the row was).
+  const formChangeable = !hydrated && resume ? !resume.formFixed : formOptions.some((option) => option.value !== form)
   const numberUnsupported = !!allowedForms && allowedForms.length === 0 && !unsupportedForm
 
   const subline =
@@ -914,7 +926,7 @@ export default function QuickStart({
       <StandalonePage width="link" hero below={below}>
         <div data-quickstart-review="" ref={reviewRef}>
           <StandaloneHeading
-            title={<span className="[overflow-wrap:anywhere]">{titleName || ' '}</span>}
+            title={<span className="[overflow-wrap:anywhere]">{titleName || (pending ? TITLE_WAIT : ' ')}</span>}
             sub={
               <>
                 {settings.org_number ? `${formatOrgNumberDisplay(settings.org_number)} · ` : ''}
@@ -930,7 +942,16 @@ export default function QuickStart({
           />
           {!dupShown && (
             <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
-              {pending ? '\u00a0' : <SentenceLines text={subline} />}
+              {pending ? (
+                // Every subline is two sentences, one a line: the wait holds both lines,
+                // so nothing below moves when the answer lands (or a reload fills in).
+                <>
+                  <span className="block">{'\u00a0'}</span>
+                  <span className="block">{'\u00a0'}</span>
+                </>
+              ) : (
+                <SentenceLines text={subline} />
+              )}
             </p>
           )}
           {company && !company.active && <p className="mt-2 text-[13px] leading-5 text-strong">{t('ceased')}</p>}
@@ -1041,7 +1062,7 @@ export default function QuickStart({
             <Row
               testId="company_name"
               label={t('row_name')}
-              open={openRows.has('company_name')}
+              open={isOpen('company_name')}
               onOpen={() => openRow('company_name')}
               changeLabel={t('change')}
               value={settings.company_name || WAIT}
@@ -1061,7 +1082,7 @@ export default function QuickStart({
             <Row
               testId="entity_type"
               label={t('row_form')}
-              open={openRows.has('entity_type') && formChangeable}
+              open={isOpen('entity_type') && formChangeable}
               ask={!pending && !form && !numberUnsupported ? t('form_q') : undefined}
               onOpen={formChangeable ? () => openRow('entity_type') : undefined}
               changeLabel={t('change')}
@@ -1104,7 +1125,7 @@ export default function QuickStart({
             <Row
               testId="address"
               label={t('row_address')}
-              open={openRows.has('address')}
+              open={isOpen('address')}
               onOpen={() => openRow('address')}
               changeLabel={addressText ? t('change') : t('add')}
               value={addressText || (pending ? WAIT : <span className="text-muted-foreground">{t('later')}</span>)}
@@ -1122,7 +1143,7 @@ export default function QuickStart({
               <Row
                 testId="registered_office"
                 label={t('row_seat')}
-                open={openRows.has('registered_office')}
+                open={isOpen('registered_office')}
                 onOpen={() => openRow('registered_office')}
                 changeLabel={settings.registered_office ? t('change') : t('add')}
                 value={settings.registered_office || (pending ? WAIT : <span className="text-muted-foreground">{t('later')}</span>)}
@@ -1135,7 +1156,7 @@ export default function QuickStart({
             <Row
               testId="f_skatt"
               label={t('row_fskatt')}
-              open={openRows.has('f_skatt')}
+              open={isOpen('f_skatt')}
               ask={!pending && settings.f_skatt === undefined ? (personOwned ? t('fskatt_q_ef') : t('fskatt_q')) : undefined}
               onOpen={() => openRow('f_skatt')}
               changeLabel={t('change')}
@@ -1158,7 +1179,7 @@ export default function QuickStart({
             <Row
               testId="vat_registered"
               label={t('row_moms')}
-              open={openRows.has('vat_registered')}
+              open={isOpen('vat_registered')}
               ask={!pending && settings.vat_registered === undefined ? (personOwned ? t('moms_q_ef') : t('moms_q')) : undefined}
               onOpen={() => openRow('vat_registered')}
               changeLabel={t('change')}
@@ -1213,7 +1234,7 @@ export default function QuickStart({
             <Row
               testId="fiscal_year"
               label={t('row_year')}
-              open={openRows.has('fiscal_year')}
+              open={isOpen('fiscal_year')}
               onOpen={() => openRow('fiscal_year')}
               changeLabel={t('change')}
               value={
@@ -1303,7 +1324,7 @@ export default function QuickStart({
             <Row
               testId="accounting_method"
               label={t('row_method')}
-              open={openRows.has('accounting_method')}
+              open={isOpen('accounting_method')}
               onOpen={() => openRow('accounting_method')}
               changeLabel={t('change')}
               value={settings.accounting_method === 'cash' ? t('method_cash') : t('method_accrual')}
@@ -1326,7 +1347,7 @@ export default function QuickStart({
               <Row
                 testId="employer"
                 label={t('row_salaries')}
-                open={openRows.has('employer')}
+                open={isOpen('employer')}
                 onOpen={() => openRow('employer')}
                 changeLabel={t('change')}
                 value={pending ? WAIT : settings.pays_salaries ? t('salaries_yes') : t('salaries_no')}

@@ -74,33 +74,65 @@ export function writeDraft(mode: QuickMode, draft: QuickDraft | null): void {
 }
 
 /**
- * Which of the review's rows that come and go are drawn: the number row (a
- * review begun without a number), Säte (an aktiebolag) and Löner (the
- * register knew). Yes or no only, nothing the person typed.
+ * The review's shape, so the server draws it as it was on a reload: which
+ * rows that come and go are there (the number row of a review begun without
+ * a number, Säte for an aktiebolag, Löner when the register knew), and which
+ * rows show their control rather than their value (a question not answered
+ * yet, a row opened with Ändra). Yes or no only, nothing the person typed.
  */
 export interface QuickLayout {
   orgRow: boolean
   seat: boolean
   salaries: boolean
+  /** Företagsform is settled by the number: its row has no Ändra. */
+  formFixed: boolean
+  /** Rows (data-row ids) drawn open, with their control. */
+  open: string[]
+}
+
+/** One letter a row: lower case in the cookie, the ids as the screen names them. */
+const ROW_LETTERS: Record<string, string> = {
+  org_number: 'o',
+  company_name: 'n',
+  entity_type: 'e',
+  address: 'a',
+  registered_office: 's',
+  f_skatt: 'f',
+  vat_registered: 'v',
+  fiscal_year: 'y',
+  accounting_method: 'm',
+  employer: 'l',
 }
 
 /**
- * Says, and only says, that the review is open and which rows it has: the
- * server draws them on a reload, so nothing moves when the values fill in.
+ * Says, and only says, that the review is open and its shape (QuickLayout):
+ * the server draws it on a reload, so nothing moves when the values fill in.
  */
 export function writeViewCookie(mode: QuickMode, review: boolean, layout?: QuickLayout): void {
   const path = viewCookiePath(mode)
   const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
-  const rows = layout ? `${layout.orgRow ? 'o' : ''}${layout.seat ? 's' : ''}${layout.salaries ? 'l' : ''}` : ''
+  const shape = layout
+    ? `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.open
+        .map((row) => ROW_LETTERS[row] ?? '')
+        .join('')}`
+    : ''
   document.cookie = review
-    ? `${VIEW_COOKIE}=review${rows ? `.${rows}` : ''}; Path=${path}; Max-Age=${MAX_AGE_MS / 1000}; SameSite=Lax${secure}`
+    ? `${VIEW_COOKIE}=review${shape ? `.${shape}` : ''}; Path=${path}; Max-Age=${MAX_AGE_MS / 1000}; SameSite=Lax${secure}`
     : `${VIEW_COOKIE}=; Path=${path}; Max-Age=0; SameSite=Lax${secure}`
 }
 
 /** The cookie read on the server: null when the review was not open. */
 export function readViewCookie(value: string | undefined | null): QuickLayout | null {
-  const m = value ? /^review(?:\.([osl]{1,3}))?$/.exec(value) : null
+  const m = value ? /^review(?:\.([OSLFoneasfvyml]{1,14}))?$/.exec(value) : null
   if (!m) return null
-  const rows = m[1] ?? ''
-  return { orgRow: rows.includes('o'), seat: rows.includes('s'), salaries: rows.includes('l') }
+  const shape = m[1] ?? ''
+  return {
+    orgRow: shape.includes('O'),
+    seat: shape.includes('S'),
+    salaries: shape.includes('L'),
+    formFixed: shape.includes('F'),
+    open: Object.entries(ROW_LETTERS)
+      .filter(([, letter]) => shape.includes(letter))
+      .map(([row]) => row),
+  }
 }

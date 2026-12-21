@@ -230,13 +230,14 @@ function withForm(s: QuickSettings, form: EntityType | undefined, methodChosen: 
   if (!form) return next
   if (fiscalYearLockedToCalendar(form)) {
     next.fiscal_year_start_month = fiscalYearStartMonthFor(next)
-    // A first year that does not end on 31 December (the one rule every door
-    // reads) ends on the 31 December of its start year.
+    // A first year the calendar rule refuses (the one rule every door reads:
+    // it must end on 31 December, after its start, within 18 months) ends on
+    // the 31 December of its start year.
     const end = next.first_year_end
     if (
       next.is_first_fiscal_year &&
       next.first_year_start &&
-      (!end || checkPeriodDuration(next.first_year_start, end, { isFirstPeriod: true, calendarYearOnly: true })?.rule === 'not_calendar_year_end')
+      (!end || checkPeriodDuration(next.first_year_start, end, { isFirstPeriod: true, calendarYearOnly: true }) !== null)
     ) {
       next.first_year_end = firstYearWithStartMonth(next.first_year_start, 1).end
     }

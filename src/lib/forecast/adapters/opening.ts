@@ -1,17 +1,24 @@
 /**
  * The opening balance: what the banks last reported for the company's SEK
- * bank accounts (cash_accounts.balance), with its age. Only when no bank
- * account has a reported balance does the forecast start from the booked
- * balance (the bank_balance measure), and it says so: bank rows without a
- * verifikat are not in a booked balance.
+ * bank accounts (cash_accounts.balance), with its age. An account no bank
+ * reports a balance for, whose bank file rows carry the statement's balance,
+ * stands by its latest statement instead: the balance after the last day's
+ * rows, as of the end of that day (latestRowBalance). Only when no bank
+ * account has either does the forecast start from the booked balance (the
+ * bank_balance measure), and it says so: bank rows without a verifikat are
+ * not in a booked balance.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { isBankCashAccount } from '@/lib/cash-accounts/invoice-payee-rules'
-import { daysBetweenIso, todayIsoStockholm } from '@/lib/dates/iso'
+import { daysBetweenIso, endOfDayIsoStockholm, todayIsoStockholm } from '@/lib/dates/iso'
+import { createLogger } from '@/lib/logger'
 import { getMeasure } from '@/lib/measures'
 import { roundOre } from '@/lib/money'
+import { latestRowBalance } from '@/lib/reconciliation/bank-balance-check'
 import type { ForecastCaveat, ForecastOpening } from '../types'
+
+const log = createLogger('cash-forecast')
 
 export interface OpeningCashAccountRow {
   id: string
@@ -22,6 +29,23 @@ export interface OpeningCashAccountRow {
   balance_updated_at: string | null
   enabled: boolean
   kind?: string | null
+  is_primary?: boolean | null
+}
+
+/** An account's latest balance by its bank file rows (latestRowBalance): the balance at the end of `date`. */
+export interface StatementBalance {
+  balance: number
+  date: string
+}
+
+function hasReportedBalance(r: OpeningCashAccountRow): boolean {
+  return r.balance !== null && r.balance !== undefined && Number.isFinite(Number(r.balance))
+}
+
+/** The company's SEK bank accounts the forecast starts from, and the foreign ones it leaves out. */
+function bankAccounts(rows: readonly OpeningCashAccountRow[]) {
+  const banks = rows.filter((r) => r.enabled && (r.kind ?? 'bank') === 'bank' && isBankCashAccount(r))
+  return { sek: banks.filter((r) => isLedgerCurrency(r.currency)), foreign: banks.filter((r) => !isLedgerCurrency(r.currency)) }
 }
 
 export interface OpeningFromBank {
@@ -31,12 +55,22 @@ export interface OpeningFromBank {
   balanceTimes: Map<string, string>
 }
 
-/** The bank-reported opening, or null when no SEK bank account has a reported balance. */
-export function openingFromBankBalances(rows: readonly OpeningCashAccountRow[], today: string): OpeningFromBank {
-  const banks = rows.filter((r) => r.enabled && (r.kind ?? 'bank') === 'bank' && isBankCashAccount(r))
-  const foreign = banks.filter((r) => !isLedgerCurrency(r.currency))
-  const sek = banks.filter((r) => isLedgerCurrency(r.currency))
-  const reported = sek.filter((r) => r.balance !== null && r.balance !== undefined && Number.isFinite(Number(r.balance)))
+/**
+ * The bank-reported opening, or null when no SEK bank account has a reported
+ * balance. An account without one takes its statement's (`statements`), as
+ * of the end of the statement's last day.
+ */
+export function openingFromBankBalances(
+  rows: readonly OpeningCashAccountRow[],
+  today: string,
+  statements: ReadonlyMap<string, StatementBalance> = new Map(),
+): OpeningFromBank {
+  const { foreign, sek: sekRows } = bankAccounts(rows)
+  const sek = sekRows.map((r) => {
+    const statement = hasReportedBalance(r) ? undefined : statements.get(r.id)
+    return statement ? { ...r, balance: statement.balance, balance_updated_at: endOfDayIsoStockholm(statement.date) } : r
+  })
+  const reported = sek.filter(hasReportedBalance)
   const unreported = sek.filter((r) => !reported.includes(r))
   const caveats: ForecastCaveat[] = []
   const balanceTimes = new Map<string, string>()
@@ -85,13 +119,41 @@ export interface LoadedOpening {
   balanceTimes: Map<string, string>
 }
 
+/**
+ * The latest statement balance (latestRowBalance) of each SEK bank account no
+ * bank reports a balance for, read through today. An account whose read fails
+ * goes without one, as an account without a bank file does: the opening is
+ * then the booked balance or leaves the account out, and says which.
+ */
+async function loadStatementBalances(
+  supabase: SupabaseClient,
+  companyId: string,
+  rows: readonly OpeningCashAccountRow[],
+  today: string,
+): Promise<Map<string, StatementBalance>> {
+  const found = new Map<string, StatementBalance>()
+  const unreported = bankAccounts(rows).sek.filter((r) => !hasReportedBalance(r))
+  await Promise.all(
+    unreported.map(async (r) => {
+      try {
+        const statement = await latestRowBalance(supabase, companyId, { id: r.id, currency: r.currency, is_primary: r.is_primary ?? false }, today)
+        if (statement) found.set(r.id, statement)
+      } catch (err) {
+        log.warn('statement balance unavailable', { companyId, cashAccountId: r.id, error: err instanceof Error ? err.message : String(err) })
+      }
+    }),
+  )
+  return found
+}
+
 export async function loadOpening(supabase: SupabaseClient, companyId: string, today: string): Promise<LoadedOpening> {
   const { data, error } = await supabase
     .from('cash_accounts')
-    .select('id, name, ledger_account, currency, balance, balance_updated_at, enabled, kind')
+    .select('id, name, ledger_account, currency, balance, balance_updated_at, enabled, kind, is_primary')
     .eq('company_id', companyId)
   if (error) throw Object.assign(new Error(`cash accounts read failed: ${error.message}`), { code: error.code })
-  const fromBank = openingFromBankBalances((data ?? []) as OpeningCashAccountRow[], today)
+  const rows = (data ?? []) as OpeningCashAccountRow[]
+  const fromBank = openingFromBankBalances(rows, today, await loadStatementBalances(supabase, companyId, rows, today))
   if (fromBank.opening) return { opening: fromBank.opening, caveats: fromBank.caveats, balanceTimes: fromBank.balanceTimes }
 
   const measured = await getMeasure({ supabase, companyId }, 'bank_balance', { as_of_date: today }, { today })

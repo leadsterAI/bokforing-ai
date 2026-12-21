@@ -15112,7 +15112,7 @@
     "retry": "Försök igen",
     "opening_label": "Saldo idag",
     "opening_bank": "Enligt banken {date}",
-    "opening_bank_stale": "Enligt banken {date}, {days} dagar gammalt",
+    "opening_bank_stale": "Enligt banken {date}, {days}\u00a0dagar gammalt",
     "opening_booked": "Bokfört saldo, ingen bank rapporterar något",
     "opening_unknown": "Inget saldo att utgå från",
     "lowest_label": "Lägsta saldo",

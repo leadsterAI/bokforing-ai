@@ -15112,7 +15112,7 @@
     "retry": "Try again",
     "opening_label": "Balance today",
     "opening_bank": "As reported by the bank {date}",
-    "opening_bank_stale": "As reported by the bank {date}, {days} days old",
+    "opening_bank_stale": "As reported by the bank {date}, {days}\u00a0days old",
     "opening_booked": "Booked balance, no bank reports one",
     "opening_unknown": "No balance to start from",
     "lowest_label": "Lowest balance",

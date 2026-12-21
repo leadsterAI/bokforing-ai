@@ -142,6 +142,27 @@ describe('opening balance', () => {
   it('answers no opening when no bank account has a reported balance, so the booked one is used', () => {
     expect(openingFromBankBalances([account({ balance: null })], TODAY).opening).toBeNull()
   })
+
+  it('takes a bank file statement\'s balance for an account no bank reports one for, as of the end of its last day', () => {
+    const statements = new Map([
+      ['ca-1', { balance: 152434, date: '2026-10-20' }],
+      ['ca-2', { balance: 99999, date: '2026-10-27' }],
+    ])
+    const r = openingFromBankBalances(
+      [account({ balance: null, balance_updated_at: null }), account({ id: 'ca-2', ledger_account: '1940', balance: 500 })],
+      TODAY,
+      statements,
+    )
+    // Stockholm's 20 October ends at 21:59:59Z (summer time).
+    expect(r.opening).toMatchObject({ amount: 152934, source: 'bank', as_of: '2026-10-20T21:59:59Z', age_days: 8 })
+    expect(r.opening!.accounts).toEqual([
+      expect.objectContaining({ ledger_account: '1930', balance: 152434, balance_updated_at: '2026-10-20T21:59:59Z' }),
+      // The bank's own balance stands over a statement's.
+      expect.objectContaining({ ledger_account: '1940', balance: 500, balance_updated_at: '2026-10-26T06:00:00Z' }),
+    ])
+    expect(r.caveats).toEqual([])
+    expect(r.balanceTimes.get('ca-1')).toBe('2026-10-20T21:59:59Z')
+  })
 })
 
 describe('receivables', () => {

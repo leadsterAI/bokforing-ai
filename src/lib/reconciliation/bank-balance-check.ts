@@ -147,7 +147,7 @@ export function bankBalanceDay(balanceUpdatedAt: string, reference: unknown): { 
 const ROW_DAY_MAX_LAG_DAYS = 5
 
 /** The cash account fields that scope its bank rows. */
-type BankRowScope = Pick<BankBalanceCheckAccount, 'id' | 'currency' | 'is_primary'>
+export type BankRowScope = Pick<BankBalanceCheckAccount, 'id' | 'currency' | 'is_primary'>
 
 /**
  * The account's bank rows as get_bank_balance_facts scopes them. The query is
@@ -305,7 +305,7 @@ type RowRead<T> = { data: T | null; error: { message: string } | null }
 async function rowBalanceOn(
   supabase: SupabaseClient,
   companyId: string,
-  account: BankBalanceCheckAccount,
+  account: BankRowScope,
   date: string,
   reportedDay: string | null,
 ): Promise<BankBalanceClaim | null> {
@@ -350,6 +350,34 @@ async function rowBalanceOn(
     day = before
   }
   return null
+}
+
+/**
+ * The bank's latest balance its own rows show, through `through`: the
+ * day-end balance (rowBalanceOn) of the last day through it that has a row
+ * carrying the bank's balance after it, dated that day. A bank file's rows
+ * carry the statement's balance column (balance_after), so this is where an
+ * account no bank reports a balance for stands by its latest statement.
+ * Null when no row carries a balance or that day's rows do not lead to one
+ * end. Throws on a failed read.
+ */
+export async function latestRowBalance(
+  supabase: SupabaseClient,
+  companyId: string,
+  account: BankRowScope,
+  through: string,
+): Promise<{ balance: number; date: string } | null> {
+  const read = (await accountRows(supabase, companyId, account, 'date')
+    .not('balance_after', 'is', null)
+    .lte('date', through)
+    .order('date', { ascending: false })
+    .limit(1)
+    .maybeSingle()) as unknown as RowRead<{ date: string }>
+  if (read.error) throw new Error(`Kunde inte läsa bankens transaktioner: ${read.error.message}`)
+  const day = read.data?.date
+  if (!day) return null
+  const claim = await rowBalanceOn(supabase, companyId, account, day, day)
+  return claim ? { balance: claim.balance, date: day } : null
 }
 
 /**

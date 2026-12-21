@@ -5,7 +5,7 @@ vi.mock('@/lib/reports/trial-balance', () => ({
   generateTrialBalance: (...args: unknown[]) => trialBalanceMock(...args),
 }))
 
-import { bankBalanceDay, checkBankBalance, dayEndBalance, type BankBalanceCheckAccount } from '../bank-balance-check'
+import { bankBalanceDay, checkBankBalance, dayEndBalance, latestRowBalance, type BankBalanceCheckAccount } from '../bank-balance-check'
 
 const COMPANY = 'company-1'
 const PERIODS = [
@@ -45,9 +45,13 @@ function client(
     from(table: string) {
       if (table === 'transactions') rowReads.count++
       // The bank-row reads filter on date: through (lte), before (lt), after (gt), from (gte) or on (eq).
-      const filter: { lte?: string; lt?: string; gt?: string; gte?: string; on?: string } = {}
+      const filter: { lte?: string; lt?: string; gt?: string; gte?: string; on?: string; withBalance?: boolean } = {}
       const chain = {
         select: () => chain,
+        not: (column: string, operator: string, value: unknown) => {
+          if (column === 'balance_after' && operator === 'is' && value === null) filter.withBalance = true
+          return chain
+        },
         eq: (column: string, value: string) => {
           if (column === 'date') filter.on = value
           return chain
@@ -78,6 +82,7 @@ function client(
           }
           if (table === 'transactions') {
             const dates = rows
+              .filter((r) => !filter.withBalance || r.balance_after !== null)
               .map((r) => r.date)
               .filter(
                 (d) =>
@@ -544,6 +549,36 @@ describe('checkBankBalance on a balance the bank named no day for', () => {
     const result = await checkBankBalance(supabase, COMPANY, account({ balance: 3000, balance_updated_at: AT, balance_reference: reference }))
     expect(result.check).toMatchObject({ as_of: '2026-12-09', balance_type: 'interimBooked' })
     expect(rowReads.count).toBe(0)
+  })
+})
+
+describe('latestRowBalance', () => {
+  const scope = { id: CASH_ID, currency: 'SEK', is_primary: true }
+  const STATEMENT: BankRow[] = [
+    { date: '2026-12-01', amount: -12000, balance_after: 88000 },
+    { date: '2026-12-04', amount: 93750, balance_after: 180455 },
+    { date: '2026-12-14', amount: -125, balance_after: 152434 },
+    { date: '2026-12-14', amount: -19397, balance_after: 152559 },
+    { date: '2026-12-28', amount: -125, balance_after: 152309 },
+  ]
+
+  it('is the end of the last day through the given one with a balance, dated that day', async () => {
+    const { supabase } = client({ rows: STATEMENT })
+    expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-21')).toEqual({ balance: 152434, date: '2026-12-14' })
+    expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-31')).toEqual({ balance: 152309, date: '2026-12-28' })
+  })
+
+  it('looks past a later row with no balance after it, such as one typed by hand', async () => {
+    const { supabase } = client({ rows: [...STATEMENT.slice(0, 4), { date: '2026-12-18', amount: -500, balance_after: null }] })
+    expect(await latestRowBalance(supabase, COMPANY, scope, '2026-12-21')).toEqual({ balance: 152434, date: '2026-12-14' })
+  })
+
+  it('gives none without a row that carries a balance, or when the last day does not lead to one end', async () => {
+    expect(await latestRowBalance(client({ rows: [] }).supabase, COMPANY, scope, '2026-12-21')).toBeNull()
+    const typed = client({ rows: [{ date: '2026-12-10', amount: -500, balance_after: null }] })
+    expect(await latestRowBalance(typed.supabase, COMPANY, scope, '2026-12-21')).toBeNull()
+    const broken = client({ rows: [...STATEMENT.slice(0, 3), { date: '2026-12-14', amount: -50, balance_after: 99999 }] })
+    expect(await latestRowBalance(broken.supabase, COMPANY, scope, '2026-12-21')).toBeNull()
   })
 })
 

@@ -21,7 +21,7 @@ import { useSigningAvailability } from '@/components/signing/use-signing-availab
 import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/use-toast'
 import type { AnnualReportComplianceIssue, AnnualReportVersionSummary } from '@/lib/bokslut/arsredovisning/compliance-types'
@@ -610,7 +610,7 @@ export function SignaturesStep() {
             addOpen ? (
               <AddSignerForm busy={busy === 'add'} onAdd={addSigner} onCancel={() => setAddOpen(false)} />
             ) : (
-              <button type="button" className={`${QUIET_LINK_CLASS} inline-flex items-center gap-1`} onClick={() => setAddOpen(true)}>
+              <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS} inline-flex items-center gap-1`} onClick={() => setAddOpen(true)}>
                 <PlusIcon className="h-3 w-3" aria-hidden="true" />
                 {t('signatures.add_person')}
               </button>

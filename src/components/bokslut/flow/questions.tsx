@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 /** The step an arrow key takes through a radio group: next, previous, or none for any other key. */
 function arrowStep(key: string): 1 | -1 | 0 {
@@ -79,6 +80,8 @@ export function AnswerChoice<T extends string>({
             }}
             className={cn(
               'inline-flex h-full items-center rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-[background-color,box-shadow,color] duration-150',
+              // 28 px tall in a question row of 60 px or more: a finger gets 12 px more above and below.
+              TAP_AREA_CLASS,
               selected ? 'bg-control text-strong shadow-raised' : 'text-muted-foreground hover:text-foreground',
               disabled && 'cursor-not-allowed hover:text-muted-foreground',
             )}
@@ -146,8 +149,10 @@ export function FlowQuestion({
   const t = useTranslations('annualReportFlow.answer')
   return (
     <div className={cn('border-b-hairline py-3.5', className)}>
-      <div className="flex items-start justify-between gap-7">
-        <div className="min-w-0 max-w-[470px]">
+      {/* The question keeps 14rem before its answer goes under it: on a phone "Nej, inget / Ja, något" left the
+          list beside it 150 px, one or two words a line. A short Ja/Nej still fits beside it there. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-7 gap-y-3">
+        <div className="min-w-0 max-w-[470px] flex-1 basis-56">
           <div className="text-[13px] font-medium text-strong">{question}</div>
           {help ? <div className="mt-0.5 text-xs leading-[18px] text-pretty text-muted-foreground">{help}</div> : null}
           {unanswered ? <div className="mt-1 text-xs font-medium text-attn">{t('unanswered')}</div> : null}

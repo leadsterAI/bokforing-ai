@@ -63,14 +63,20 @@ function parsePercentField(text: string): number | null | undefined {
 type SettingsAction = { label: string; href: string }
 
 /** One fact the report states: what it is, its value, and where it is changed. */
+/**
+ * One line of the document: name, value, where it is set. By the list's own width (its dl is the container):
+ * three columns from 34rem; below it the name and its link share the first line and the value has the second
+ * to itself. Three columns on a phone left the value ~50 px ("Fyrtiotre / Bygg / & / Service / AB") and the
+ * link ran past the edge.
+ */
 function DocumentFact({ label, children, source }: { label: string; children: React.ReactNode; source?: React.ReactNode }) {
   return (
-    <div className="grid min-h-[42px] grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-center gap-4 border-b-hairline py-2 text-[13px]">
-      <dt className="text-foreground/80">{label}</dt>
-      <dd className="min-w-0 font-medium text-strong" data-ph-mask="">
+    <div className="grid min-h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b-hairline py-2 text-[13px] @[34rem]:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
+      <dt className="col-start-1 row-start-1 text-foreground/80">{label}</dt>
+      <dd className="col-span-2 row-start-2 min-w-0 font-medium text-strong @[34rem]:col-span-1 @[34rem]:col-start-2 @[34rem]:row-start-1" data-ph-mask="">
         {children}
       </dd>
-      <dd className="text-right text-xs">{source}</dd>
+      <dd className="col-start-2 row-start-1 text-right text-xs @[34rem]:col-start-3">{source}</dd>
     </div>
   )
 }
@@ -245,7 +251,7 @@ export function CompanyStep() {
       <CompanyDeviations issues={issues.company.deviations} actionFor={deviationAction} />
 
       <FlowSection title={t('doc_title')}>
-        <dl>
+        <dl className="@container">
           <DocumentFact label={t('name')} source={<SourceLink href={COMPANY_SETTINGS}>{t('source_company')}</SourceLink>}>
             {company.name}
           </DocumentFact>

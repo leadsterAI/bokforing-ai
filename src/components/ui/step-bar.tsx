@@ -36,8 +36,11 @@ export function StepBar({
         className,
       )}
     >
+      {/* The note keeps 12rem (or its own width, when shorter) before the buttons go to a line of their own:
+          beside both menus (768 px) it shrank to one word a line next to two buttons. Where both fit, nothing
+          changes; a short note ("Steg 1 av 4") stays beside its button. */}
       {note ? (
-        <div className="min-w-0 flex-1 text-xs text-muted-foreground max-md:basis-full">{note}</div>
+        <div className="min-w-0 max-w-max flex-1 basis-48 text-xs text-muted-foreground max-md:basis-full">{note}</div>
       ) : null}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:[&>*]:flex-1">
         {children}

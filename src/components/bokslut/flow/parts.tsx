@@ -135,26 +135,40 @@ export interface FlowFigure {
   tone?: 'success'
 }
 
-/** Three key figures in a row between hairlines, the amounts in the display face. */
+/**
+ * Three key figures in a row between hairlines, the amounts in the display face. By the strip's own width:
+ * side by side from 34rem, and below it one figure a line, its name left and its amount right. Three amounts
+ * in a row ran into each other on a phone (390 px) and beside both menus (768 px): "18 023 446 kr2 635 637 kr".
+ */
 export function FlowFigures({ figures }: { figures: readonly FlowFigure[] }) {
   return (
-    <div
-      className="grid border-t-hairline border-b-hairline"
-      style={{ gridTemplateColumns: `repeat(${Math.max(figures.length, 1)}, minmax(0, 1fr))` }}
-    >
-      {figures.map((figure, i) => (
-        <div key={figure.label} className={cn('min-w-0 py-3.5', i > 0 && 'border-l-hairline pl-4 sm:pl-6')}>
-          <p className="text-xs text-muted-foreground">{figure.label}</p>
-          <p className="mt-1 font-display text-2xl leading-8 tabular-nums text-strong" data-ph-mask="">
-            {figure.amount}
-          </p>
-          {figure.note ? (
-            <p className={cn('mt-px text-xs', figure.tone === 'success' ? 'text-success' : 'text-muted-foreground')}>
-              {figure.note}
-            </p>
-          ) : null}
-        </div>
-      ))}
+    <div className="@container border-t-hairline border-b-hairline">
+      <div
+        className="grid grid-cols-1 @[34rem]:grid-cols-[repeat(var(--flow-figures),minmax(0,1fr))]"
+        style={{ '--flow-figures': Math.max(figures.length, 1) } as React.CSSProperties}
+      >
+        {figures.map((figure, i) => (
+          <div
+            key={figure.label}
+            className={cn(
+              'flex min-w-0 items-baseline justify-between gap-4 py-2.5 @[34rem]:block @[34rem]:py-3.5',
+              i > 0 && 'border-t-hairline @[34rem]:border-t-0 @[34rem]:border-l-hairline @[34rem]:pl-6',
+            )}
+          >
+            <p className="text-xs text-muted-foreground">{figure.label}</p>
+            <div className="min-w-0 text-right @[34rem]:text-left">
+              <p className="font-display text-xl leading-7 tabular-nums text-strong @[34rem]:mt-1 @[34rem]:text-2xl @[34rem]:leading-8" data-ph-mask="">
+                {figure.amount}
+              </p>
+              {figure.note ? (
+                <p className={cn('mt-px text-xs', figure.tone === 'success' ? 'text-success' : 'text-muted-foreground')}>
+                  {figure.note}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

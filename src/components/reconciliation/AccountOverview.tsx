@@ -691,25 +691,21 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
   const balanceCheck =
     !isSkv && !isManual ? ((status.bank as { balance_check?: BankBalanceCheck | null } | null)?.balance_check ?? null) : null
   const balanceDiffers = balanceCheck !== null && Math.abs(balanceCheck.difference) >= 0.005
-  const balanceParts =
+  const balanceParts: Array<{ key: string; label: string; amount: number }> =
     balanceCheck && balanceDiffers
       ? [
           balanceCheck.unbooked.count > 0
-            ? t('balance_check_part_unbooked', {
-                count: balanceCheck.unbooked.count,
-                amount: formatCurrency(balanceCheck.unbooked.total, currency),
-              })
+            ? { key: 'unbooked', label: t('balance_lines_unbooked', { count: balanceCheck.unbooked.count }), amount: balanceCheck.unbooked.total }
             : null,
           balanceCheck.before_history && Math.abs(balanceCheck.before_history.difference) >= 0.005
-            ? t('balance_check_part_before', {
-                date: formatDate(balanceCheck.before_history.history_start),
-                amount: formatCurrency(balanceCheck.before_history.difference, currency),
-              })
+            ? {
+                key: 'before',
+                label: t('balance_lines_before', { date: formatDate(balanceCheck.before_history.history_start) }),
+                amount: balanceCheck.before_history.difference,
+              }
             : null,
-          Math.abs(balanceCheck.rest) >= 0.005
-            ? t('balance_check_part_rest', { amount: formatCurrency(balanceCheck.rest, currency) })
-            : null,
-        ].filter((part): part is string => part !== null)
+          Math.abs(balanceCheck.rest) >= 0.005 ? { key: 'rest', label: t('balance_lines_rest'), amount: balanceCheck.rest } : null,
+        ].filter((part): part is { key: string; label: string; amount: number } => part !== null)
       : []
 
   const bucketLabel = (bucket: ReconciliationItemBucket): string => {
@@ -852,41 +848,59 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
             {bridgeOpen ? t('v2_hide_bridge') : t('v2_show_bridge')}
           </button>
         </p>
+        {/* The bank's balance against the books, one fact a line with its
+            amount at the end (bokföring.ai, 21 Dec: two dense grey
+            sentences were hard to read for a person who is not an
+            accountant). A bank file's balance is named as the
+            statement's, so a week-old figure never reads as today's. The
+            parts under Skillnad add up to it. A label that wraps (a phone)
+            has its amount on its last line, where the reading ends. */}
         {balanceCheck && (
-          <div className="space-y-1 text-xs text-muted-foreground" data-ph-mask>
-            {/* A bank file's balance (no bank sync reports one here) is
-                named as the statement's, so a week-old figure never reads
-                as what the bank shows today. text-pretty: at 985 the
-                difference stood alone on a second line. */}
-            <p className="text-pretty">
-              <KeepDates
-                text={
-                  balanceDiffers
-                    ? t(balanceCheck.bank_source === 'statement' ? 'balance_check_diff_statement' : 'balance_check_diff', {
-                        bank: formatCurrency(balanceCheck.bank_balance, currency),
-                        date: formatDate(balanceCheck.as_of),
-                        account: status.account_number,
-                        booked: formatCurrency(balanceCheck.booked_balance, currency),
-                        difference: formatCurrency(balanceCheck.difference, currency),
-                      })
-                    : t(balanceCheck.bank_source === 'statement' ? 'balance_check_ok_statement' : 'balance_check_ok', {
-                        date: formatDate(balanceCheck.as_of),
-                        amount: formatCurrency(balanceCheck.bank_balance, currency),
-                      })
-                }
-              />
-            </p>
-            {balanceParts.length > 0 && (
-              <div className="flex items-center gap-1">
-                {/* KeepDates: at 360 "före bankens första transaktion 2026-12-01"
-                    split the date at its hyphen. */}
-                <span>
-                  <KeepDates text={t('balance_check_parts', { parts: balanceParts.join(' · ') })} />
-                </span>
-                <InfoTooltip content={t('balance_check_help', { account: status.account_number })} iconClassName="h-3 w-3" />
-              </div>
+          <dl
+            className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 text-[13px] leading-5 [&_dd]:self-end [&_dd]:whitespace-nowrap [&_dd]:text-right [&_dd]:tabular-nums [&_dt]:text-pretty [&_dt]:text-muted-foreground"
+            data-ph-mask
+          >
+            {balanceDiffers ? (
+              <>
+                <dt>
+                  <KeepDates
+                    text={t(balanceCheck.bank_source === 'statement' ? 'balance_lines_statement' : 'balance_lines_bank', {
+                      date: formatDate(balanceCheck.as_of),
+                    })}
+                  />
+                </dt>
+                <dd>{formatCurrency(balanceCheck.bank_balance, currency)}</dd>
+                <dt>{t('balance_lines_booked', { account: status.account_number })}</dt>
+                <dd>{formatCurrency(balanceCheck.booked_balance, currency)}</dd>
+                <dt className="flex items-center gap-1 font-medium !text-foreground">
+                  {t('balance_lines_difference')}
+                  {balanceParts.length > 0 && (
+                    <InfoTooltip content={t('balance_lines_help', { account: status.account_number })} iconClassName="h-3 w-3" />
+                  )}
+                </dt>
+                <dd className="font-medium">{formatCurrency(balanceCheck.difference, currency)}</dd>
+                {balanceParts.map((part) => (
+                  <Fragment key={part.key}>
+                    <dt className="pl-3">
+                      <KeepDates text={part.label} />
+                    </dt>
+                    <dd>{formatCurrency(part.amount, currency)}</dd>
+                  </Fragment>
+                ))}
+              </>
+            ) : (
+              <>
+                <dt className="!text-success">
+                  <KeepDates
+                    text={t(balanceCheck.bank_source === 'statement' ? 'balance_lines_ok_statement' : 'balance_lines_ok_bank', {
+                      date: formatDate(balanceCheck.as_of),
+                    })}
+                  />
+                </dt>
+                <dd>{formatCurrency(balanceCheck.bank_balance, currency)}</dd>
+              </>
             )}
-          </div>
+          </dl>
         )}
         {bridgeOpen && (
           <div className="space-y-2">
@@ -912,11 +926,14 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
         )}
         {beforeCount > 0 && historyStart && (
           <p className="text-xs text-muted-foreground" data-ph-mask>
-            {t('before_history_line', {
-              count: beforeCount,
-              date: formatDate(historyStart),
-              amount: formatCurrency(bankHistory?.before_history_total ?? 0, currency),
-            })}
+            {/* KeepDates: at 390 "(2026-" / "12-16)" split the date. */}
+            <KeepDates
+              text={t('before_history_line', {
+                count: beforeCount,
+                date: formatDate(historyStart),
+                amount: formatCurrency(bankHistory?.before_history_total ?? 0, currency),
+              })}
+            />
             <button type="button" onClick={() => setBeforeOpen((v) => !v)} className={cn(QUIET_LINK_CLASS, 'ml-3')}>
               {beforeOpen ? t('hide') : t('before_history_show')}
             </button>
@@ -924,7 +941,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
         )}
         {periodBeforeHistory && historyStart && (
           <p className="text-xs text-muted-foreground">
-            {t('before_history_window', { date: formatDate(historyStart) })}{' '}
+            <KeepDates text={t('before_history_window', { date: formatDate(historyStart) })} />{' '}
             <Link href="/import?mode=bank" className={QUIET_LINK_CLASS}>
               {t('before_history_import')}
             </Link>

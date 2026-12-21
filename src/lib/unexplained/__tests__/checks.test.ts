@@ -301,6 +301,23 @@ describe('bank_balance_vs_bank equals the bank balance minus the balance sheet r
     expect(row).toMatchObject({ status: 'ok', difference: 0, as_of: '2026-06-29', facts: { balance_fetched_at: at, balance_type: null } })
   })
 
+  it('reads an account the bank reported no balance for by its latest statement, on that statement\'s last day', async () => {
+    // A bank file's rows carry the statement's balance column; 1930 stood at
+    // 55 500 at the end of 29 June, before the 150 booked on the 30th.
+    const booked = unbookedRow({ date: '2026-06-29', amount: 1000, balance_after: 55500, is_booked: true, journal_entry_id: 'e0000000-0000-4000-8000-0000000000aa' })
+    const ok = await bankRow(ledger({ bankBalance: null, transactions: [booked] }))
+    expect(ok).toMatchObject({ status: 'ok', difference: 0, as_of: '2026-06-29', facts: { balance_source: 'statement', balance_fetched_at: null } })
+    expect(ok.sides[0]).toMatchObject({ amount: 55500, source: { report: expect.stringContaining('Kontoutdragets saldo') } })
+    // The same statement with the row not booked: the bank moved 1 000 the books have not.
+    const l = ledger({ bankBalance: null, transactions: [unbookedRow({ date: '2026-06-29', amount: 1000, balance_after: 56500 })] })
+    const open = await bankRow(l)
+    expect(open).toMatchObject({ status: 'unexplained', difference: 1000, as_of: '2026-06-29' })
+    expect(open.summary_sv).toMatch(/^Kontoutdraget visade /)
+    const e = await explain(l, 'bank_balance_vs_bank', { cash_account_id: CA_1930 })
+    expect(e).toMatchObject({ residual: 0, reconciles: true })
+    expect(e.items.list).toEqual([expect.objectContaining({ transaction_id: TXN1, amount: 1000 })])
+  })
+
   it('cannot check an account the bank reported no balance for, nor a payment-provider account', async () => {
     const data = await check(ledger(), 'bank_balance_vs_bank')
     const savings = data.results.find((r) => r.subject.kind === 'bank_account' && r.subject.cash_account_id === CA_1940)!

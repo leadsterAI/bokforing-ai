@@ -34,6 +34,7 @@ import { ReconciliationSummary } from './ReconciliationSummary'
 import { lacksSkatteverketSaldo, sidesAgree, skatteverketNotConnected } from './verdict'
 import { PairRow, PairsHead } from './ReconciliationPairs'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { SKATTEKONTO_ACCOUNT_DEFAULT, isSkattekontoLedgerAccount } from '@/lib/skatteverket/skattekonto-account'
 
@@ -739,13 +740,34 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
   // own counted lines ("9 omatchade banktransaktioner"). The Differens and
   // Oförklarat tiles above carry the amounts, so the sentence never repeats
   // them; the full bridge stays behind a disclosure.
+  // bokföring.ai: the count and its words agree ("1 verifikation", never
+  // "1 verifikationer på 1930"): the lines a bank or skattekonto verdict
+  // names take their own singular and plural; any other keeps its label.
+  const countedLine = (l: { key: string; count: number | null; label_sv: string; label_en: string }): string => {
+    const values = { count: l.count ?? 0, account: status.account_number }
+    switch (`${isSkv ? 'skv' : isManual ? 'manual' : 'bank'}:${l.key}`) {
+      case 'bank:unmatched_external':
+        return t('verdict_count_bank_unmatched', values)
+      case 'bank:unmatched_ledger':
+        return t('verdict_count_bank_ledger', values)
+      case 'bank:settled_ledger':
+        return t('verdict_count_bank_settled', values)
+      case 'bank:ignored':
+        return t('verdict_count_bank_ignored', values)
+      case 'skv:unmatched_external':
+        return t('verdict_count_skv_unmatched', values)
+      case 'skv:unmatched_ledger':
+        return t('verdict_count_skv_ledger', values)
+      case 'skv:ignored':
+        return t('verdict_count_skv_ignored', values)
+    }
+    const label = locale === 'en' ? l.label_en : l.label_sv
+    return `${l.count} ${label.charAt(0).toLowerCase()}${label.slice(1)}`
+  }
   const explained = status.bridge
     .filter((l) => !['bank_transactions', 'external_balance', 'specification', 'ledger_balance', 'opening_balance', 'movement'].includes(l.key))
     .filter((l) => l.count != null && l.count > 0)
-    .map((l) => {
-      const label = locale === 'en' ? l.label_en : l.label_sv
-      return `${l.count} ${label.charAt(0).toLowerCase()}${label.slice(1)}`
-    })
+    .map(countedLine)
   // No bank row at all on the account (lib/reconciliation/service.ts): two
   // zeros are no agreement, so the sentence says what is missing instead of
   // "Banken och bokföringen stämmer" (PH 195). The same for a skattekonto
@@ -832,23 +854,35 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
         </p>
         {balanceCheck && (
           <div className="space-y-1 text-xs text-muted-foreground" data-ph-mask>
-            <p>
-              {balanceDiffers
-                ? t('balance_check_diff', {
-                    bank: formatCurrency(balanceCheck.bank_balance, currency),
-                    date: formatDate(balanceCheck.as_of),
-                    account: status.account_number,
-                    booked: formatCurrency(balanceCheck.booked_balance, currency),
-                    difference: formatCurrency(balanceCheck.difference, currency),
-                  })
-                : t('balance_check_ok', {
-                    date: formatDate(balanceCheck.as_of),
-                    amount: formatCurrency(balanceCheck.bank_balance, currency),
-                  })}
+            {/* A bank file's balance (no bank sync reports one here) is
+                named as the statement's, so a week-old figure never reads
+                as what the bank shows today. text-pretty: at 985 the
+                difference stood alone on a second line. */}
+            <p className="text-pretty">
+              <KeepDates
+                text={
+                  balanceDiffers
+                    ? t(balanceCheck.bank_source === 'statement' ? 'balance_check_diff_statement' : 'balance_check_diff', {
+                        bank: formatCurrency(balanceCheck.bank_balance, currency),
+                        date: formatDate(balanceCheck.as_of),
+                        account: status.account_number,
+                        booked: formatCurrency(balanceCheck.booked_balance, currency),
+                        difference: formatCurrency(balanceCheck.difference, currency),
+                      })
+                    : t(balanceCheck.bank_source === 'statement' ? 'balance_check_ok_statement' : 'balance_check_ok', {
+                        date: formatDate(balanceCheck.as_of),
+                        amount: formatCurrency(balanceCheck.bank_balance, currency),
+                      })
+                }
+              />
             </p>
             {balanceParts.length > 0 && (
               <div className="flex items-center gap-1">
-                <span>{t('balance_check_parts', { parts: balanceParts.join(' · ') })}</span>
+                {/* KeepDates: at 360 "före bankens första transaktion 2026-12-01"
+                    split the date at its hyphen. */}
+                <span>
+                  <KeepDates text={t('balance_check_parts', { parts: balanceParts.join(' · ') })} />
+                </span>
                 <InfoTooltip content={t('balance_check_help', { account: status.account_number })} iconClassName="h-3 w-3" />
               </div>
             )}

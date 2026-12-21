@@ -182,6 +182,13 @@ export const ReconciliationAccountSchema = z.object({
   balance: z.number().nullable().optional(),
   /** ISO timestamp of that balance; null when unknown. */
   balance_at: z.string().nullable().optional(),
+  /**
+   * Where the balance comes from: the bank's balance refresh, Skatteverket's
+   * saldo, or (bokföring.ai) the latest bank statement's balance column for an
+   * account no bank reports a balance for, when balance_at is that
+   * statement's last day. Null without a balance.
+   */
+  balance_source: z.enum(['bank', 'statement', 'skatteverket']).nullable().optional(),
 })
 export type ReconciliationAccount = z.infer<typeof ReconciliationAccountSchema>
 

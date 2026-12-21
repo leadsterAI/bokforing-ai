@@ -3,7 +3,7 @@ import { createLogger } from '@/lib/logger'
 import { roundOre } from '@/lib/money'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { getReconciliationStatus as getBankReconciliationStatus } from './bank-reconciliation'
-import { checkBankBalance } from './bank-balance-check'
+import { checkBankBalance, latestRowBalance } from './bank-balance-check'
 import { getSkattekontoReconciliationStatus } from './skattekonto-reconciliation'
 import {
   bankAccountKey,
@@ -379,6 +379,21 @@ export async function listReconciliationAccounts(
       // One read of the sync time serves both the status and the row.
       const syncedAtRead = latestBankSyncAt(supabase, companyId, a, connectionSyncedAt)
       syncedAtRead.catch(() => undefined) // awaited below, where a failure is handled
+      // bokföring.ai: no bank sync runs here, so an account fed by bank files
+      // has no balance a bank reported. Its latest statement's balance (the
+      // file's balance column on its last day through today) is the bank's
+      // last word, dated that day. A failed read leaves the balance unknown.
+      const reported = a.balance != null
+      const statementRead = reported
+        ? Promise.resolve(null)
+        : latestRowBalance(supabase, companyId, { id: a.id, currency: a.currency, is_primary: a.is_primary }, today).catch((err) => {
+            log.warn('statement balance read failed', {
+              companyId,
+              cashAccountId: a.id,
+              error: err instanceof Error ? err.message : String(err),
+            })
+            return null
+          })
       if (withStatus) {
         try {
           status = await bankStatus(supabase, companyId, a, window, today, connectionSyncedAt, syncedAtRead)
@@ -396,6 +411,7 @@ export async function listReconciliationAccounts(
         syncedAt = null
       }
       const stale = isOutsideTruthStale(syncedAt, today)
+      const statement = await statementRead
       return {
         account_key: bankAccountKey(a.id),
         kind: 'bank',
@@ -411,8 +427,9 @@ export async function listReconciliationAccounts(
         status: stateOf(status),
         superseded_by: supersededBy.get(a.id) ?? null,
         signed_off_through: signoffs.get(bankAccountKey(a.id))?.through_date ?? null,
-        balance: a.balance ?? null,
-        balance_at: a.balance_updated_at ?? null,
+        balance: reported ? a.balance : (statement?.balance ?? null),
+        balance_at: reported ? (a.balance_updated_at ?? null) : (statement?.date ?? null),
+        balance_source: reported ? 'bank' : statement ? 'statement' : null,
       }
     }),
   )
@@ -438,6 +455,7 @@ export async function listReconciliationAccounts(
         // Skatteverket's saldo: the skattekonto has no cash account to read it from.
         balance: s.external_balance,
         balance_at: s.skattekonto?.fetched_at ?? null,
+        balance_source: s.external_balance == null ? null : 'skatteverket',
       } satisfies ReconciliationAccount
     }
     return null

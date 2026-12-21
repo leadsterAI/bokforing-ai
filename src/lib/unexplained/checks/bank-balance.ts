@@ -26,7 +26,7 @@ import { toHandle } from '@/lib/handles'
 import { tiesOut } from '@/lib/measures/explain'
 import { fiscalPeriodContaining } from '@/lib/measures/params'
 import { roundOre } from '@/lib/money'
-import { bankBalanceDayOf, bookedBalancesAt } from '@/lib/reconciliation/bank-balance-check'
+import { bankBalanceDayOf, bookedBalancesAt, latestRowBalance } from '@/lib/reconciliation/bank-balance-check'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { cannotCheck, companyFacts, kronor, noFiscalPeriod, sourceFailed, statusFor, sumOre } from '../shared'
 import type { CheckBreakdown, CheckContext, CheckDefinition, CheckItem, CheckNextAction, CheckRun, CheckSide, CheckSource, CheckSubject } from '../types'
@@ -41,6 +41,19 @@ const BANK_SOURCE: CheckSource = {
   v1_path: '/cash-accounts',
   mcp_tool: 'gnubok_list_cash_accounts',
   screen: '/reconciliation',
+}
+
+/**
+ * bokföring.ai: no bank sync runs here, so an account fed by bank files has
+ * no balance a bank reported. Its latest statement's balance (the balance
+ * column of its bank file rows on their last day through today) is the
+ * bank's last word on it, and the check reads that day instead.
+ */
+const STATEMENT_SOURCE: CheckSource = {
+  report: 'Kontoutdragets saldo (bankfilens saldokolumn, dess sista dag)',
+  v1_path: '/reconciliation/accounts',
+  mcp_tool: 'gnubok_get_reconciliation_status',
+  screen: '/accounts',
 }
 
 const LEDGER_SOURCE: CheckSource = {
@@ -80,9 +93,9 @@ function subjectOf(row: CashAccountRow): CheckSubject {
   }
 }
 
-function sidesOf(reported: number | null, booked: number | null, account: string): CheckSide[] {
+function sidesOf(reported: number | null, booked: number | null, account: string, bankSource: CheckSource = BANK_SOURCE): CheckSide[] {
   return [
-    { key: 'bank', label_sv: 'Saldo enligt banken', label_en: 'Balance according to the bank', amount: reported, source: BANK_SOURCE },
+    { key: 'bank', label_sv: 'Saldo enligt banken', label_en: 'Balance according to the bank', amount: reported, source: bankSource },
     {
       key: 'ledger',
       label_sv: `Bokfört saldo på ${account}`,
@@ -155,27 +168,45 @@ async function run(ctx: CheckContext): Promise<CheckRun<BankSource>[]> {
           details: { currency: row.currency, ledger_currency: ledgerCurrency },
         })
       }
-      if (row.balance === null || row.balance_updated_at === null) {
-        return cannotCheck(subject, ctx.today, {
+      const noBankBalance = (): CheckRun<BankSource> =>
+        cannotCheck(subject, ctx.today, {
           code: 'NO_BANK_BALANCE',
           message_sv: `Banken har inte rapporterat något saldo för ${subject.kind === 'bank_account' ? subject.name : row.ledger_account}. Koppla kontot till banken, eller stäm av mot kontoutdraget.`,
           message_en: 'The bank has reported no balance for this account. Connect it to the bank, or reconcile against the bank statement.',
         })
+      let reported: number
+      let asOf: string
+      let fromStatement = false
+      let dayType: string | null = null
+      if (row.balance === null || row.balance_updated_at === null) {
+        let statement: { balance: number; date: string } | null
+        try {
+          statement = await latestRowBalance(ctx.supabase, ctx.companyId, { id: row.id, currency: row.currency, is_primary: row.is_primary }, ctx.today)
+        } catch (err) {
+          return cannotCheck(subject, ctx.today, sourceFailed('bank_balance_vs_bank', 'Bankens transaktioner', err))
+        }
+        if (!statement) return noBankBalance()
+        reported = statement.balance
+        asOf = statement.date
+        fromStatement = true
+      } else {
+        reported = roundOre(Number(row.balance))
+        try {
+          const day = await bankBalanceDayOf(ctx.supabase, ctx.companyId, row, row.balance_updated_at)
+          asOf = day.date
+          dayType = day.type
+        } catch (err) {
+          return cannotCheck(subject, ctx.today, sourceFailed('bank_balance_vs_bank', 'Bankens transaktioner', err))
+        }
       }
-      const reported = roundOre(Number(row.balance))
-      let day: { date: string; type: string | null }
-      try {
-        day = await bankBalanceDayOf(ctx.supabase, ctx.companyId, row, row.balance_updated_at)
-      } catch (err) {
-        return cannotCheck(subject, ctx.today, sourceFailed('bank_balance_vs_bank', 'Bankens transaktioner', err))
-      }
-      const asOf = day.date
+      const bankSource = fromStatement ? STATEMENT_SOURCE : BANK_SOURCE
       try {
         const period = await fiscalPeriodContaining(ctx, asOf)
-        if (!period) return cannotCheck(subject, asOf, noFiscalPeriod(asOf), sidesOf(reported, null, row.ledger_account))
+        if (!period) return cannotCheck(subject, asOf, noFiscalPeriod(asOf), sidesOf(reported, null, row.ledger_account, bankSource))
         const booked = (await balanceAt(period.id, asOf)).get(row.ledger_account) ?? 0
         const difference = roundOre(reported - booked)
         const status = statusFor(difference, TOLERANCE)
+        const whose = fromStatement ? 'kontoutdragets' : 'bankens'
         return {
           subject,
           status,
@@ -183,11 +214,13 @@ async function run(ctx: CheckContext): Promise<CheckRun<BankSource>[]> {
           as_of: asOf,
           summary_sv:
             status === 'ok'
-              ? `Bokfört saldo på ${row.ledger_account} stämmer med bankens saldo ${asOf}.`
-              : `Banken visade ${kronor(reported)} ${asOf} men ${row.ledger_account} har ${kronor(booked)} bokfört: differens ${kronor(difference)}.`,
-          sides: sidesOf(reported, booked, row.ledger_account),
+              ? `Bokfört saldo på ${row.ledger_account} stämmer med ${whose} saldo ${asOf}.`
+              : `${fromStatement ? 'Kontoutdraget' : 'Banken'} visade ${kronor(reported)} ${asOf} men ${row.ledger_account} har ${kronor(booked)} bokfört: differens ${kronor(difference)}.`,
+          sides: sidesOf(reported, booked, row.ledger_account, bankSource),
           refusal: null,
-          facts: { balance_fetched_at: row.balance_updated_at, balance_type: day.type },
+          facts: fromStatement
+            ? { balance_fetched_at: null, balance_type: null, balance_source: 'statement' }
+            : { balance_fetched_at: row.balance_updated_at, balance_type: dayType },
           source: { cashAccountId: row.id, account: row.ledger_account, reported, booked },
         }
       } catch (err) {
@@ -268,9 +301,9 @@ export const bankBalanceVsBank: CheckDefinition<BankSource> = {
   name_sv: 'Bokfört banksaldo mot bankens saldo',
   name_en: 'Booked bank balance against the bank\'s balance',
   definition:
-    'Per bank account in the cash account register (giro and bank accounts; a reconnect duplicate counted once): the booked balance the bank reported at its last balance refresh (cash_accounts.balance) minus the booked balance (debit minus credit) of the ledger account the bank account books on, at the end of the bank\'s day for that balance (the day the bank gave with it; else, when the bank rows of the refresh day and the five days before it moved on from that balance, the day before the first rows after the latest day whose rows end on exactly that balance; else the Stockholm day of the refresh), read as the balance sheet reads it. Zero means the books hold exactly what the bank held that day. Accounts without a reported balance, in another currency than the ledger, or sharing a ledger account cannot be checked.',
+    'Per bank account in the cash account register (giro and bank accounts; a reconnect duplicate counted once): the booked balance the bank reported at its last balance refresh (cash_accounts.balance) minus the booked balance (debit minus credit) of the ledger account the bank account books on, at the end of the bank\'s day for that balance (the day the bank gave with it; else, when the bank rows of the refresh day and the five days before it moved on from that balance, the day before the first rows after the latest day whose rows end on exactly that balance; else the Stockholm day of the refresh), read as the balance sheet reads it. An account the bank reports no balance for is read by its latest bank statement instead: the balance its bank file rows carry at the end of their last day through today, on that day (facts.balance_source statement). Zero means the books hold exactly what the bank held that day. Accounts with neither, in another currency than the ledger, or sharing a ledger account cannot be checked.',
   definition_sv:
-    'Per bankkonto i kontoregistret: saldot banken rapporterade vid senaste saldohämtningen minus bokfört saldo (debet minus kredit) på kontot bankkontot bokförs på, vid slutet av bankens dag för saldot (den dag banken angav; annars, när banktransaktionerna på hämtningsdagen och de fem dagarna före den gått vidare från saldot, dagen före de första transaktionerna efter den senaste dag vars transaktioner slutar på exakt det saldot; annars dagen saldot hämtades), så som balansräkningen läser det. Noll betyder att bokföringen har exakt det banken hade den dagen. Konton utan saldo från banken, i annan valuta än bokföringen eller som delar bokföringskonto kan inte kontrolleras.',
+    'Per bankkonto i kontoregistret: saldot banken rapporterade vid senaste saldohämtningen minus bokfört saldo (debet minus kredit) på kontot bankkontot bokförs på, vid slutet av bankens dag för saldot (den dag banken angav; annars, när banktransaktionerna på hämtningsdagen och de fem dagarna före den gått vidare från saldot, dagen före de första transaktionerna efter den senaste dag vars transaktioner slutar på exakt det saldot; annars dagen saldot hämtades), så som balansräkningen läser det. Ett konto som banken inte rapporterar något saldo för läses i stället mot det senaste kontoutdraget: saldot bankfilens transaktioner har vid slutet av sin sista dag till och med i dag, den dagen. Noll betyder att bokföringen har exakt det banken hade den dagen. Konton utan något av dem, i annan valuta än bokföringen eller som delar bokföringskonto kan inte kontrolleras.',
   basis:
     'Bank accounts (1920 Plusgiro, 1930 Företagskonto) are reconciled against the bank statement, Phase 1 of the bokslut (swedish-year-end-closing). A bank movement that is not booked also breaks BFL 5 kap. 2 § timing once it is old enough (see unbooked_bank_lines_overdue).',
   unit: 'SEK',

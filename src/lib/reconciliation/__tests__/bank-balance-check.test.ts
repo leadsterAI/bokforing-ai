@@ -188,6 +188,30 @@ describe('checkBankBalance', () => {
     })
   })
 
+  it('stands an account no bank reports a balance for on its latest statement, on that statement\'s last day', async () => {
+    const { supabase, rpcCalls } = client({
+      rows: [
+        { date: '2026-10-19', amount: 500, balance_after: 1500 },
+        { date: '2026-10-20', amount: -300, balance_after: 1200 },
+        // Typed by hand on the same day: no balance of its own, no part of the chain.
+        { date: '2026-10-20', amount: -40, balance_after: null },
+      ],
+    })
+    bookedOn({ '2026-10-20': 1000 })
+    const result = await checkBankBalance(supabase, COMPANY, account({ balance: null, balance_updated_at: null }))
+    expect(result.refusal).toBeNull()
+    expect(result.check).toMatchObject({
+      as_of: '2026-10-20',
+      fetched_at: null,
+      balance_type: null,
+      bank_source: 'statement',
+      bank_balance: 1200,
+      booked_balance: 1000,
+      difference: 200,
+    })
+    expect(rpcCalls[0].args).toMatchObject({ p_through: '2026-10-20' })
+  })
+
   it('refuses an account kept in another currency than the ledger', async () => {
     const { supabase } = client()
     const result = await checkBankBalance(supabase, COMPANY, account({ currency: 'EUR' }))
@@ -220,6 +244,7 @@ describe('checkBankBalance', () => {
       as_of: '2026-10-26',
       fetched_at: '2026-10-26T10:00:00Z',
       balance_type: null,
+      bank_source: 'bank',
       bank_balance: 1000,
       booked_balance: 700,
       difference: 300,

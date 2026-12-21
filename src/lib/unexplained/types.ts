@@ -72,7 +72,7 @@ export type CheckRefusalCode =
   | 'ACCOUNT_ROLE_UNAVAILABLE'
   /** Foreign-currency invoices without an exchange rate: the register total is incomplete. */
   | 'FX_RATE_MISSING'
-  /** The bank has reported no balance for the account (manual or file-fed account, or never synced). */
+  /** The bank has reported no balance for the account (never synced, and no bank file row carries a balance). */
   | 'NO_BANK_BALANCE'
   /** The account is kept in another currency than the ledger: the two balances are not comparable. */
   | 'FOREIGN_CURRENCY_ACCOUNT'

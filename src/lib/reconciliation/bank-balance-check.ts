@@ -41,11 +41,18 @@ export interface BankBalanceCheck {
   /**
    * When the balance was fetched (cash_accounts.balance_updated_at); null when
    * it is the balance after the bank's last row through as_of (checkBankBalance
-   * with `on`).
+   * with `on`, or an account no bank reports a balance for, by its latest
+   * statement).
    */
   fetched_at: string | null
   /** The bank's type for its balance (closingBooked, CLBD, expected, ...); null when it gave no day (the day is then the rows' or the fetch's) or the balance is a row's. */
   balance_type: string | null
+  /**
+   * bokföring.ai: where the bank's figure comes from. 'bank' is the bank's
+   * balance refresh, or its rows on a synced account; 'statement' is a bank
+   * file's balance column, for an account no bank reports a balance for.
+   */
+  bank_source: 'bank' | 'statement'
   bank_balance: number
   /** Booked balance (debit minus credit) on the account at the end of as_of, as the balance sheet reads it. */
   booked_balance: number
@@ -393,6 +400,18 @@ export async function latestRowBalance(
 }
 
 /**
+ * bokföring.ai: the bank's word for an account no bank reports a balance for.
+ * No bank sync runs here, so every account is fed by bank files: its latest
+ * statement's balance through today (latestRowBalance), on that statement's
+ * last day, is what the bank last said. Null when no row carries a balance.
+ * Throws on a failed read.
+ */
+async function statementClaim(supabase: SupabaseClient, companyId: string, account: BankRowScope): Promise<BankBalanceClaim | null> {
+  const statement = await latestRowBalance(supabase, companyId, account, todayIsoStockholm())
+  return statement ? { balance: statement.balance, date: statement.date, type: null, fetched_at: null } : null
+}
+
+/**
  * Booked balance (debit minus credit) of every account at the end of `date`,
  * as the balance sheet reads it: the fiscal period's opening balance plus its
  * posted and reversed verifikat through `date`, closing entry included.
@@ -450,6 +469,8 @@ export async function bookedBalanceOnDay(
  * when there is no balance from the bank, when the account is kept in another
  * currency than the ledger, or when no fiscal year holds the bank's day.
  * Throws on a failed read: a balance read that failed is no balance claim.
+ * An account no bank reports a balance for is checked on its latest
+ * statement's last day, with the statement's balance (statementClaim).
  *
  * With `on`, both sides are read at the end of that day instead of the bank's
  * own day: the bank's side is the balance it reported for that very day, else
@@ -470,9 +491,11 @@ export async function checkBankBalance(
       ? bankBalanceDay(account.balance_updated_at, account.balance_reference).date
       : null
   const claim =
-    options.on === undefined || reported?.date === options.on
-      ? reported
-      : await rowBalanceOn(supabase, companyId, account, options.on, reached)
+    options.on === undefined
+      ? (reported ?? (await statementClaim(supabase, companyId, account)))
+      : reported?.date === options.on
+        ? reported
+        : await rowBalanceOn(supabase, companyId, account, options.on, reached)
   if (claim === null) {
     return { check: null, refusal: 'NO_BANK_BALANCE' }
   }
@@ -532,6 +555,7 @@ export async function checkBankBalance(
       as_of: asOf,
       fetched_at: claim.fetched_at,
       balance_type: claim.type,
+      bank_source: reported === null ? 'statement' : 'bank',
       bank_balance: bankBalance,
       booked_balance: bookedBalance,
       difference,

@@ -210,9 +210,10 @@ function AgencyCanvas() {
         </p>
         {A_CARD.map(([a, b]) => (
           <div key={a} className="flex items-center gap-2 border-t-[0.5px] border-[rgb(28_24_18/0.08)] px-3 pb-2.5 pt-[9px]">
+            {/* Whole lines that wrap where the card is narrow (1280), never cut with a "…" (our rule). */}
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-1 text-[13px] font-medium leading-5 text-[#17140f]">{a}</span>
-              <span className="line-clamp-1 text-[12px] leading-4 text-[#6c6965]">{b}</span>
+              <span className="block text-pretty text-[13px] font-medium leading-5 text-[#17140f]">{a}</span>
+              <span className="block text-pretty text-[12px] leading-4 text-[#6c6965]">{b}</span>
             </span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-[#6c6965]"><path d="M9 6l6 6-6 6" /></svg>
           </div>
@@ -430,7 +431,7 @@ function InboxMock() {
               <span className="flex-none text-[12px] text-muted">{time}</span>
             </span>
             <span className="text-[13px] text-ink">{from} vill ha en offert</span>
-            <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted">{text}</span>
+            <span className="text-pretty text-[13px] leading-[1.45] text-muted">{text}</span>
           </li>
         ))}
       </ul>

@@ -12,7 +12,8 @@ import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar
 import { CreateDrawer } from '@/components/ui/create-drawer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
-import { TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, SortableTh } from '@/components/ui/dry-table'
+import { TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, SortableTh, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { AttnLine } from '@/components/ui/attn-line'
 import { ListPageSkeleton } from '@/components/common/ListPageSkeleton'
 import { useUrlSort } from '@/lib/hooks/use-url-sort'
@@ -30,6 +31,10 @@ import { compareCustomerNumbers } from '@/lib/customers/sort'
 import { dominantPartyType, partyTypeSuffix } from '@/lib/parties/list-type-suffix'
 import { invoiceTermsFor } from '@/lib/invoices/due-date'
 import { displayEmail } from '@/lib/email/display'
+import { breakableAddress } from '@/components/ui/breakable-address'
+
+/** The longest address the 220 px E-post column holds on one line. */
+const EMAIL_ONE_LINE_CHARS = 30
 
 const CustomerForm = dynamic(
   () => import('@/components/customers/CustomerForm'),
@@ -302,11 +307,12 @@ function CustomersPageInner() {
       {isLoading ? (
         <TableSkeleton
           rows={6}
+          className="@container"
           columns={[
             { bar: 'w-48', cell: 'w-full' },
-            { bar: 'w-28', cell: 'hidden lg:table-cell', right: true },
-            { bar: 'w-40', cell: 'hidden md:table-cell', right: true },
-            { bar: 'w-20', cell: 'hidden sm:table-cell', right: true },
+            { bar: 'w-28', cell: 'hidden @min-[40rem]:table-cell', right: true },
+            { bar: 'w-40', cell: 'hidden @min-[34rem]:table-cell', right: true },
+            { bar: 'w-20', cell: 'hidden @min-[28rem]:table-cell', right: true },
           ]}
         />
       ) : loadFailed ? (
@@ -329,7 +335,9 @@ function CustomersPageInner() {
         )
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto">
+          {/* Columns by the list's own width, not the window's: beside both menus at 768 the list
+              is phone-wide, and window rules left Namn 60 px between E-post and Stad. */}
+          <div className="-mx-2 overflow-x-auto @container">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
@@ -338,7 +346,7 @@ function CustomersPageInner() {
                       direction={sortColumn === 'customer_number' ? sortDir : null}
                       onSort={() => updateSort('customer_number')}
                       label={t('col_customer_number')}
-                      className="hidden sm:table-cell"
+                      className="hidden @min-[28rem]:table-cell"
                     />
                   )}
                   <SortableTh direction={sortColumn === 'name' ? sortDir : null} onSort={() => updateSort('name')} label={t('col_name')} className="w-full" />
@@ -346,19 +354,19 @@ function CustomersPageInner() {
                     direction={sortColumn === 'identifier' ? sortDir : null}
                     onSort={() => updateSort('identifier')}
                     label={t('col_identifier')}
-                    className="hidden lg:table-cell"
+                    className="hidden @min-[40rem]:table-cell"
                   />
                   <SortableTh
                     direction={sortColumn === 'email' ? sortDir : null}
                     onSort={() => updateSort('email')}
                     label={t('col_email')}
-                    className="hidden md:table-cell"
+                    className="hidden @min-[34rem]:table-cell"
                   />
                   <SortableTh
                     direction={sortColumn === 'city' ? sortDir : null}
                     onSort={() => updateSort('city')}
                     label={t('col_city')}
-                    className="hidden sm:table-cell"
+                    className="hidden @min-[28rem]:table-cell"
                   />
                 </tr>
               </thead>
@@ -373,7 +381,7 @@ function CustomersPageInner() {
                       onClick={() => router.push(`/customers/${customer.id}`)}
                     >
                       {hasCustomerNumbers && (
-                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground sm:table-cell')}>
+                        <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[28rem]:table-cell')}>
                           {customer.customer_number || ''}
                         </td>
                       )}
@@ -382,13 +390,14 @@ function CustomersPageInner() {
                           state, not an exception (convention 5). */}
                       <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                         <span className="flex min-w-0 items-baseline gap-2">
+                          {/* Whole, wrapping at words, never cut with a "…" (our rule). */}
                           <Link
                             href={`/customers/${customer.id}`}
-                            className="min-w-0 line-clamp-1 hover:underline"
-                            title={customer.name}
+                            lang="sv"
+                            className={cn('min-w-0 text-balance hover:underline', WRAP_WHOLE_CLASS)}
                             onClick={(e) => e.stopPropagation()}
                           >
-                            {customer.name}
+                            {keepShortTail(customer.name)}
                           </Link>
                           {typeSuffix && CUSTOMER_TYPE_LABEL_KEYS[typeSuffix] && (
                             <span className="shrink-0 text-xs text-muted-foreground">
@@ -397,15 +406,17 @@ function CustomersPageInner() {
                           )}
                         </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[40rem]:table-cell')}>
                         {identifier || ''}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell')} title={displayEmail(customer.email) || undefined}>
-                        {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
-                            not break-all: the address keeps its full width when the column has room. */}
-                        <span className="line-clamp-1 [overflow-wrap:break-word]">{displayEmail(customer.email) || ''}</span>
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground @min-[34rem]:table-cell')}>
+                        {/* Whole, never cut with a "…". An address the column holds keeps its line: it gets no
+                            break point, which would let the table squeeze the column. A longer one breaks before its "@". */}
+                        <span className="break-words">
+                          {!customer.email ? '' : customer.email.length <= EMAIL_ONE_LINE_CHARS ? displayEmail(customer.email) : breakableAddress(displayEmail(customer.email))}
+                        </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground sm:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @min-[28rem]:table-cell')}>
                         {customer.city || ''}
                       </td>
                     </tr>

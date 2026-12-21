@@ -97,10 +97,8 @@
 }
 .ins-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 18px; }
 .ins-title { font-size: 15px; font-weight: 500; line-height: 21px; }
-.ins-desc {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  font-size: 13px; line-height: 19px; color: var(--color-muted);
-}
+/* The whole description, wrapping: never cut with a "…" (our rule). */
+.ins-desc { font-size: 13px; line-height: 19px; color: var(--color-muted); text-wrap: pretty; }
 .ins-tile { display: grid; place-items: center; align-self: end; height: 118px; margin-right: 14px; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 0 0 1px var(--ins-line); }
 .ins-foot { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 10px 4px; }
 .ins-open { margin-left: auto; font-size: 11px; line-height: 16px; letter-spacing: .02em; color: var(--color-muted); transition: color .15s var(--ins-ease); }

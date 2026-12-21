@@ -127,7 +127,7 @@ export function CodeTabs({ samples, title }: { samples: Sample[]; title?: string
   const cur = samples[idx]
   return (
     <div className="my-[15px] bg-ink text-paper">
-      <div className="flex h-10 items-center gap-1 border-b border-white/10 pl-2 pr-2">
+      <div className="flex min-h-10 items-center gap-1 border-b border-white/10 py-1 pl-2 pr-2">
         <div role="tablist" className="flex gap-0.5">
           {samples.map((s, i) => (
             <button
@@ -142,7 +142,8 @@ export function CodeTabs({ samples, title }: { samples: Sample[]; title?: string
             </button>
           ))}
         </div>
-        {title && <span className="ml-3 hidden font-mono text-[11px] text-white/50 sm:line-clamp-1">{title}</span>}
+        {/* Whole, wrapping where the panel is narrow (the bar grows), never cut with a "…" (our rule). */}
+        {title && <span className="ml-3 hidden min-w-0 font-mono text-[11px] leading-[1.35] text-white/50 [overflow-wrap:anywhere] sm:block">{title}</span>}
         <CopyButton text={cur.code} className="ml-auto" />
       </div>
       <pre tabIndex={0} className="overflow-x-auto px-[1.15em] py-[1em] font-mono text-[12.5px] leading-[1.65]"><code>{cur.code}</code></pre>

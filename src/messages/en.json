@@ -3632,7 +3632,7 @@
     "new_supplier": "New supplier",
     "create_submit": "Create supplier",
     "viewer_disabled_tooltip": "You only have viewer access in this company",
-    "search_placeholder": "Search by name, email, or org. number...",
+    "search_placeholder": "Search suppliers",
     "load_failed_title": "Could not load suppliers",
     "create_failed_title": "Could not create supplier",
     "create_failed_retry": "Please try again.",

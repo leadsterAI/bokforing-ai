@@ -14,7 +14,8 @@ import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { AttnLine } from '@/components/ui/attn-line'
-import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { RegisterActionsMenu } from '@/components/import/RegisterActionsMenu'
 import { useToast } from '@/components/ui/use-toast'
 import { LockClosedIcon, PlusIcon, TruckIcon } from '@/components/icons'
@@ -26,6 +27,10 @@ import type { Supplier, SupplierType, CreateSupplierInput } from '@/types'
 import { dominantPartyType, partyTypeSuffix } from '@/lib/parties/list-type-suffix'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { displayEmail } from '@/lib/email/display'
+import { breakableAddress } from '@/components/ui/breakable-address'
+
+/** The longest address the 220 px E-post column holds on one line. */
+const EMAIL_ONE_LINE_CHARS = 30
 
 const SupplierForm = dynamic(
   () => import('@/components/suppliers/SupplierForm'),
@@ -199,11 +204,12 @@ export default function SuppliersPage() {
       {isLoading ? (
         <TableSkeleton
           rows={6}
+          className="@container"
           columns={[
             { bar: 'w-48', cell: 'w-full' },
-            { bar: 'w-28', cell: 'hidden sm:table-cell', right: true },
-            { bar: 'w-40', cell: 'hidden md:table-cell', right: true },
-            { bar: 'w-24', cell: 'hidden lg:table-cell', right: true },
+            { bar: 'w-28', cell: 'hidden @min-[28rem]:table-cell', right: true },
+            { bar: 'w-40', cell: 'hidden @min-[34rem]:table-cell', right: true },
+            { bar: 'w-24', cell: 'hidden @min-[40rem]:table-cell', right: true },
           ]}
         />
       ) : loadFailed ? (
@@ -227,14 +233,16 @@ export default function SuppliersPage() {
         )
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto">
+          {/* Columns by the list's own width, not the window's (as Kunder): beside both menus at 768
+              the list is phone-wide. */}
+          <div className="-mx-2 overflow-x-auto @container">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('th_name')}</th>
-                  <th className={cn(TH_CLASS, 'hidden sm:table-cell')}>{t('th_payment')}</th>
-                  <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('th_email')}</th>
-                  <th className={cn(TH_CLASS, 'hidden lg:table-cell')}>{t('th_org_number')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @min-[28rem]:table-cell')}>{t('th_payment')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @min-[34rem]:table-cell')}>{t('th_email')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @min-[40rem]:table-cell')}>{t('th_org_number')}</th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -249,13 +257,14 @@ export default function SuppliersPage() {
                     >
                       <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                         <span className="flex min-w-0 items-baseline gap-2">
+                          {/* Whole, wrapping at words, never cut with a "…" (our rule). */}
                           <Link
                             href={`/suppliers/${supplier.id}`}
-                            className="min-w-0 line-clamp-1 hover:underline"
-                            title={supplier.name}
+                            lang="sv"
+                            className={cn('min-w-0 text-balance hover:underline', WRAP_WHOLE_CLASS)}
                             onClick={(e) => e.stopPropagation()}
                           >
-                            {supplier.name}
+                            {keepShortTail(supplier.name)}
                           </Link>
                           {typeSuffix && SUPPLIER_TYPE_KEYS[typeSuffix] && (
                             <span className="shrink-0 text-xs text-muted-foreground">
@@ -264,18 +273,20 @@ export default function SuppliersPage() {
                           )}
                         </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground sm:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[28rem]:table-cell')}>
                         {payment ? `${payment.label} ${payment.value}` : ''}
                       </td>
                       {/* 220px below xl, where Namn needs the room; from xl the
                           column fits a normal address (a 30-character one
                           was cut at 1440px while Namn stood mostly empty). */}
-                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground md:table-cell xl:max-w-[320px]')} title={displayEmail(supplier.email) || undefined}>
-                        {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box for those). break-word,
-                            not break-all: the address keeps its full width when the column has room. */}
-                        <span className="line-clamp-1 [overflow-wrap:break-word]">{displayEmail(supplier.email) || ''}</span>
+                      <td className={cn(TD_CLASS, 'hidden max-w-[220px] text-muted-foreground @min-[34rem]:table-cell xl:max-w-[320px]')}>
+                        {/* Whole, never cut with a "…". An address the column holds keeps its line: it gets no
+                            break point, which would let the table squeeze the column. A longer one breaks before its "@". */}
+                        <span className="break-words">
+                          {!supplier.email ? '' : supplier.email.length <= EMAIL_ONE_LINE_CHARS ? displayEmail(supplier.email) : breakableAddress(displayEmail(supplier.email))}
+                        </span>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @min-[40rem]:table-cell')}>
                         {formatOrgNumberDisplay(supplier.org_number)}
                       </td>
                     </tr>

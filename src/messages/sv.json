@@ -3632,7 +3632,7 @@
     "new_supplier": "Ny leverantör",
     "create_submit": "Skapa leverantör",
     "viewer_disabled_tooltip": "Du har endast läsbehörighet i detta företag",
-    "search_placeholder": "Sök på namn, e-post eller org.nr...",
+    "search_placeholder": "Sök leverantörer",
     "load_failed_title": "Kunde inte ladda leverantörer",
     "create_failed_title": "Kunde inte skapa leverantör",
     "create_failed_retry": "Försök igen.",

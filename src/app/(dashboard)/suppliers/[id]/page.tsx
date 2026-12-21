@@ -24,7 +24,7 @@ import { DetailPageSkeleton } from '@/components/common/DetailPageSkeleton'
 import { PartyFactsSection } from '@/components/parties/PartyFactsSection'
 import { usePartyDossier } from '@/components/parties/use-party-dossier'
 import { CounterpartyRoleLink } from '@/components/parties/CounterpartyRoleLink'
-import { fromRegistry, addressRowsFromRegistry, listSv } from '@/lib/parties/registry-summary'
+import { fromRegistry, addressRowsFromRegistry, fieldListSentence } from '@/lib/parties/registry-summary'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { PaymentStateChips } from '@/components/supplier-invoices/PaymentStateLabel'
 import { companyAttestsSupplierInvoices } from '@/lib/supplier-invoices/lifecycle'
@@ -86,7 +86,7 @@ export default function SupplierDetailPage() {
     fromRegistry(supplier?.vat_number, party.registry?.vat_number) ? tParties('fact_vat') : null,
   ].filter((x): x is string => !!x)
   const registryNote = registryFields.length ? (
-    <p className="pt-2 text-xs text-muted-foreground">{tParties('facts_contact_from_registry', { fields: listSv(registryFields, tParties('facts_list_and')) })}</p>
+    <p className="pt-2 text-xs text-muted-foreground">{tParties('facts_contact_from_registry', { fields: fieldListSentence(registryFields, tParties('facts_list_and')) })}</p>
   ) : null
   // Each row carries the payment instruction that already covers it (GET /api/supplier-invoices).
   const [invoices, setInvoices] = useState<SupplierInvoiceListRow[]>([])

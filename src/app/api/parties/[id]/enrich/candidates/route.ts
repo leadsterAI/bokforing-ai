@@ -3,8 +3,8 @@ import { withRouteContext } from '@/lib/api/with-route-context'
 import { validateQuery } from '@/lib/api/validate'
 import { PartySearchRegistryQuerySchema } from '@/lib/api/schemas'
 import { errorResponseFromCode } from '@/lib/errors/get-structured-error'
-import { createScbClient, type ScbSearchResult } from '@/lib/parties/scb/client'
-import { isScbConfigured, scbConfigFromEnv } from '@/lib/parties/scb/config'
+import type { ScbSearchResult } from '@/lib/parties/scb/client'
+import { partyRegisterClient, takePartyRegisterCall } from '@/lib/parties/register-client'
 import { ScbApiError } from '@/lib/parties/scb/transport'
 import { needsModelReading, planRegistryQueries, type RegistryCandidatesResult } from '@/lib/parties/registry-search'
 import { readCounterpartName, aiNameAvailable, type AiNameReading } from '@/lib/parties/ai-name'
@@ -27,7 +27,9 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
     if (!/^[0-9a-f-]{36}$/i.test(id)) return errorResponseFromCode('NOT_FOUND', log, { requestId })
     const validated = validateQuery(request, PartySearchRegistryQuerySchema, { log, operation: 'parties.enrich.candidates' })
     if (!validated.success) return validated.response
-    if (!isScbConfigured()) return errorResponseFromCode('SCB_NOT_CONFIGURED', log, { requestId })
+    // SCB's client, or our own register in its shape (lib/parties/register-client.ts).
+    const client = partyRegisterClient()
+    if (!client) return errorResponseFromCode('SCB_NOT_CONFIGURED', log, { requestId })
 
     const { data: party, error } = await supabase
       .from('parties')
@@ -113,8 +115,8 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
       return NextResponse.json({ data: empty })
     }
 
+    if (!takePartyRegisterCall(user.id)) return errorResponseFromCode('SCB_LOOKUP_FAILED', log, { requestId })
     try {
-      const client = createScbClient(scbConfigFromEnv())
       let last: ScbSearchResult | null = null
       for (const q of queries) {
         last = await client.searchByName(q)

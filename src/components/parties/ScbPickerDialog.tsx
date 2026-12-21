@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { ScbCandidate } from '@/lib/parties/scb/client'
 import type { RegistryCandidatesResult } from '@/lib/parties/registry-search'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { SentenceLines } from '@/components/ui/sentence-lines'
 
 function regionName(code: string, locale: string): string {
   try {
@@ -87,15 +88,20 @@ export function ScbPickerDialog({
         <DialogHeader>
           <DialogTitle>{t('picker_title')}</DialogTitle>
           <DialogDescription>
-            {result && !current?.failed
-              ? result.truncated
-                ? t('picker_too_many', { count: result.total, query: result.query })
-                : candidates.length === 0
-                  ? foreign
-                    ? t('picker_foreign', { name: foreign.name, place: foreignPlace })
-                    : t('picker_none', { query: result.query })
-                  : t('picker_found', { count: candidates.length, query: result.query })
-              : t('picker_body', { name: partyName })}
+            {/* Its two sentences, one a line. */}
+            <SentenceLines
+              text={
+                result && !current?.failed
+                  ? result.truncated
+                    ? t('picker_too_many', { count: result.total, query: result.query })
+                    : candidates.length === 0
+                      ? foreign
+                        ? t('picker_foreign', { name: foreign.name, place: foreignPlace })
+                        : t('picker_none', { query: result.query })
+                      : t('picker_found', { count: candidates.length, query: result.query })
+                  : t('picker_body', { name: partyName })
+              }
+            />
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

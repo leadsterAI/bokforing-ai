@@ -172,7 +172,7 @@ describe('GET /api/parties/registry with our own register instead of SCB', () =>
       data: { found: boolean; name: string; registry: { vat_number: string; status: { label: string; active: boolean }; contact: { address: { co: string; street: string; postal_code: string; city: string } } } }
     }>(await call('559100-0624'))
     expect(status).toBe(200)
-    expect(registerLookup).toHaveBeenCalledWith('5591000624', expect.anything())
+    expect(registerLookup).toHaveBeenCalledWith('5591000624')
     expect(body.data.found).toBe(true)
     expect(body.data.name).toBe('Exempelbolaget Sextiotre AB')
     expect(body.data.registry.vat_number).toBe('SE559100062401')

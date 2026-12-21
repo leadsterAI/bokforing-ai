@@ -12,6 +12,7 @@ import { sameName } from '@/lib/parties/registry-name'
 import { isLegalPersonOrgNumber } from '@/lib/invariants/org-number'
 import type { ScbCandidate } from '@/lib/parties/scb/client'
 import { formatDate } from '@/lib/utils'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { ScbPickerDialog } from './ScbPickerDialog'
 import { regionName } from './region-name'
 
@@ -78,7 +79,8 @@ export function PartyFactsSection({
       }
       const filledFields = [...new Set(Object.values(json.data.filled ?? {}).flat())]
       const filledText = filledFields.length
-        ? t('facts_filled_description', { fields: filledFields.map((f) => fieldLabel(t, f)).join(', ') })
+        ? // The address's four columns share one label: named once ("Postadress"), not four times.
+          t('facts_filled_description', { fields: [...new Set(filledFields.map((f) => fieldLabel(t, f)))].join(', ') })
         : t('registry_fetched_description', { inserted: json.data.inserted, superseded: json.data.superseded, refreshed: json.data.refreshed })
       toast({
         title: json.data.renamedTo ? t('facts_renamed_title', { name: json.data.renamedTo }) : filledFields.length ? t('facts_filled_title') : t('registry_fetched_title'),
@@ -161,9 +163,14 @@ export function PartyFactsSection({
               {registry.industry ? <DefRow label={t('facts_industry')}>{registry.industry.label}</DefRow> : null}
               {registry.seat || registry.registered_at ? (
                 <DefRow label={t('facts_seat')}>
-                  {registry.seat && registry.registered_at
-                    ? t('facts_seat_registered', { seat: registry.seat, date: formatDate(registry.registered_at) })
-                    : (registry.seat ?? formatDate(registry.registered_at as string))}
+                  {/* A date never splits at its hyphens on a phone ("1995-12-" / "10"). */}
+                  <KeepDates
+                    text={
+                      registry.seat && registry.registered_at
+                        ? t('facts_seat_registered', { seat: registry.seat, date: formatDate(registry.registered_at) })
+                        : (registry.seat ?? formatDate(registry.registered_at as string))
+                    }
+                  />
                 </DefRow>
               ) : null}
               {registry.employees_band || registry.turnover || registry.workplaces ? (
@@ -180,7 +187,9 @@ export function PartyFactsSection({
             </>
           ) : null}
           {registry?.fetched_at ? (
-            <p className="pt-2 text-xs text-muted-foreground">{t('registry_group', { date: formatDate(registry.fetched_at) })}</p>
+            <p className="pt-2 text-xs text-muted-foreground">
+              <KeepDates text={t('registry_group', { date: formatDate(registry.fetched_at) })} />
+            </p>
           ) : foreign ? (
             <p className="pt-2 text-xs text-muted-foreground">{t('facts_foreign', { country: regionName(country as string, locale) })}</p>
           ) : null}

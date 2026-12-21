@@ -18,7 +18,7 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { chunk } from '@/lib/utils'
 import { addMonthsIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { coreKey } from './ledger-key'
-import { isScbConfigured } from './scb/config'
+import { partyRegisterConfigured } from './register-client'
 import { getObservedParties, OBSERVED_PARTIES_MAX, type ObservedParty } from './observed'
 import type { SuggestionReason } from './suggest'
 
@@ -440,7 +440,7 @@ export async function getRegister(
           .sort((a, b) => b.stats.expenseSek + b.stats.revenueSek - (a.stats.expenseSek + a.stats.revenueSek))
       : []
 
-  return { counts, rows: selected, observed: observedSelected, generic, period, scbConfigured: isScbConfigured() }
+  return { counts, rows: selected, observed: observedSelected, generic, period, scbConfigured: partyRegisterConfigured() }
 }
 
 // ── Dossier ─────────────────────────────────────────────────────────────────

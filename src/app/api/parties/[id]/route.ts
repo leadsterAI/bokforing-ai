@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { errorResponseFromCode } from '@/lib/errors/get-structured-error'
 import { getDossier, type RegisterPeriod } from '@/lib/parties/register'
-import { isScbConfigured } from '@/lib/parties/scb/config'
+import { partyRegisterConfigured } from '@/lib/parties/register-client'
 
 /**
  * GET /api/parties/[id]: the dossier for one party (facts, identities,
@@ -17,6 +17,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
     const period: RegisterPeriod = new URL(request.url).searchParams.get('period') === '12m' ? '12m' : 'all'
     const dossier = await getDossier(supabase, companyId, id, 0, period)
     if (!dossier) return errorResponseFromCode('NOT_FOUND', log, { requestId })
-    return NextResponse.json({ data: dossier, scbConfigured: isScbConfigured() })
+    // SCB's client or our own register (lib/parties/register-client.ts): the page offers Hämta uppgifter.
+    return NextResponse.json({ data: dossier, scbConfigured: partyRegisterConfigured() })
   },
 )

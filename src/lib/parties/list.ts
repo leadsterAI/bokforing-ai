@@ -17,7 +17,7 @@ import { hasCountryWord } from './name-extract'
 import { getRegister, periodStart, type LedgerStats, type PartyRole, type RegisterPeriod, type RegisterRow } from './register'
 import type { SuggestionReason } from './suggest'
 import { matchSeedText } from './resolver/directory'
-import { isScbConfigured } from './scb/config'
+import { partyRegisterConfigured } from './register-client'
 import { roundOre } from '@/lib/money'
 
 export type CounterpartStatus = 'confirmed' | 'suggested' | 'read' | 'tentative'
@@ -333,5 +333,5 @@ export async function getCounterpartList(
     }),
   ])
   const composed = composeCounterparts({ parties: register.rows, aliases, bank: bankStatsByKey(transactions), q: options.q })
-  return { ...composed, period, scbConfigured: isScbConfigured() }
+  return { ...composed, period, scbConfigured: partyRegisterConfigured() }
 }

@@ -155,3 +155,14 @@ export function listSv(items: string[], and: string): string {
   if (items.length <= 1) return items.join('')
   return `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`
 }
+
+/**
+ * The field labels as the start of a sentence ("Adress och momsnr från
+ * registret."): every label in lower case, the first letter capitalised.
+ * The labels are row labels ("Momsnr", "E-post") and a short form
+ * ("adress"), which read mixed when listed as they are.
+ */
+export function fieldListSentence(items: string[], and: string): string {
+  const list = listSv(items.map((item) => item.toLocaleLowerCase('sv')), and)
+  return list.charAt(0).toLocaleUpperCase('sv') + list.slice(1)
+}

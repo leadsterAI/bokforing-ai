@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { PartyEnrichSchema } from '@/lib/api/schemas'
 import { errorResponseFromCode } from '@/lib/errors/get-structured-error'
-import { createScbClient } from '@/lib/parties/scb/client'
-import { isScbConfigured, scbConfigFromEnv } from '@/lib/parties/scb/config'
+import { partyRegisterClient, takePartyRegisterCall } from '@/lib/parties/register-client'
 import { isLegalPersonOrgNumber } from '@/lib/invariants/org-number'
 import { ScbApiError } from '@/lib/parties/scb/transport'
 import { displayNameFromRegistry, sameName } from '@/lib/parties/registry-name'
@@ -25,7 +24,9 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
   async (request, { supabase, companyId, user, log, requestId }, { params }) => {
     const { id } = await params
     if (!/^[0-9a-f-]{36}$/i.test(id)) return errorResponseFromCode('NOT_FOUND', log, { requestId })
-    if (!isScbConfigured()) return errorResponseFromCode('SCB_NOT_CONFIGURED', log, { requestId })
+    // SCB's client, or our own register in its shape (lib/parties/register-client.ts).
+    const client = partyRegisterClient()
+    if (!client) return errorResponseFromCode('SCB_NOT_CONFIGURED', log, { requestId })
     // A body is optional (the plain button sends none); when present it is
     // the picker's answer. Read as text first: fetch sets no content-length.
     let chosen: string | undefined
@@ -70,6 +71,11 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
       }
       const { error: setError } = await supabase.from('parties').update({ org_number: chosen }).eq('company_id', companyId).eq('id', id)
       if (setError) throw new Error(`parties update failed: ${setError.message}`)
+      // The picker says the number is saved on the contact: the supplier and
+      // customer rows that point at the party and have none show it too, as
+      // the VAT number below fills theirs.
+      await supabase.from('suppliers').update({ org_number: chosen }).eq('company_id', companyId).eq('party_id', id).is('org_number', null)
+      await supabase.from('customers').update({ org_number: chosen }).eq('company_id', companyId).eq('party_id', id).is('org_number', null)
       const { error: factError } = await supabase.rpc('record_party_facts', {
         p_company_id: companyId,
         p_user_id: user.id,
@@ -84,9 +90,10 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
 
     if (!isLegalPersonOrgNumber(p.org_number)) return errorResponseFromCode('SCB_NOT_A_LEGAL_PERSON', log, { requestId })
 
+    if (!takePartyRegisterCall(user.id)) return errorResponseFromCode('SCB_LOOKUP_FAILED', log, { requestId })
     let lookup
     try {
-      lookup = await createScbClient(scbConfigFromEnv()).lookupByOrgNumber(p.org_number!)
+      lookup = await client.lookupByOrgNumber(p.org_number!)
     } catch (err) {
       log.warn('scb lookup failed', { partyId: id, status: err instanceof ScbApiError ? err.status : undefined, message: err instanceof Error ? err.message : String(err) })
       return errorResponseFromCode('SCB_LOOKUP_FAILED', log, { requestId })
@@ -114,7 +121,8 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
       p_user_id: user.id,
       p_party_id: id,
       p_source: 'registry_scb',
-      p_facts: lookup.facts.map((f) => ({ ...f, reference: { ...(f.reference ?? {}), layout: 'Je', pe_org_nr: lookup.peOrgNr } })),
+      // A fact from our register says so in its own reference (via, no SCB layout).
+      p_facts: lookup.facts.map((f) => ({ ...f, reference: { layout: 'Je', pe_org_nr: lookup.peOrgNr, ...(f.reference ?? {}) } })),
       p_fetched_at: lookup.fetchedAt,
     })
     if (recordError) throw new Error(`record_party_facts failed: ${recordError.message}`)

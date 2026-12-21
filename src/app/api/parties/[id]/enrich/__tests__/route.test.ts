@@ -342,6 +342,8 @@ describe('POST /api/parties/[id]/enrich with a picked org number', () => {
     enqueue({ data: { id: PARTY, org_number: null, legal_name: null, vat_number: null } })
     enqueue({ data: null }) // no holder
     enqueue({ data: null }) // parties.update org_number
+    enqueue({ data: null }) // suppliers.update org_number where none
+    enqueue({ data: null }) // customers.update org_number where none
     enqueue({ data: [] }) // previous registry contact facts
     enqueue({ data: { inserted: 1, superseded: 0, refreshed: 0 } }) // record_party_facts (user)
     lookupByOrgNumber.mockResolvedValue({ found: true, peOrgNr: '165564082161', row: {}, facts: [{ field: 'legal_name', value: 'Adobe Systems Nordic Aktiebolag' }], fetchedAt: '2026-09-03T10:00:00Z' })
@@ -354,5 +356,8 @@ describe('POST /api/parties/[id]/enrich with a picked org number', () => {
     expect(body.data).toMatchObject({ found: true, orgNumber: '5564082161' })
     expect(mockSupabase.rpc).toHaveBeenNthCalledWith(1, 'record_party_facts', expect.objectContaining({ p_source: 'user', p_facts: [{ field: 'org_number', value: '5564082161', reference: { picked_from: 'scb_search' } }] }))
     expect(lookupByOrgNumber).toHaveBeenCalledWith('5564082161')
+    // The rows pointing at the party take the number where they have none.
+    expect(mockSupabase.from).toHaveBeenCalledWith('suppliers')
+    expect(mockSupabase.from).toHaveBeenCalledWith('customers')
   })
 })

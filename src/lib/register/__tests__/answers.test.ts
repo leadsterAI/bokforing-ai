@@ -55,6 +55,20 @@ describe('revenueRange and momsPeriodFromRevenue', () => {
     expect(momsPeriodFromRevenue(null, null)).toBeNull()
   })
 
+  it('reads the smallest bands and open ones', () => {
+    expect(revenueRange('<1 tkr')).toEqual({ min: 0, max: 1000 })
+    expect(revenueRange('Mindre än 1 tkr')).toEqual({ min: 0, max: 1000 })
+    expect(revenueRange('0 tkr')).toEqual({ min: 0, max: 0 })
+    expect(revenueRange('10 000 000 tkr eller mer')).toEqual({ min: 10_000_000_000, max: null })
+    // A company with no turnover yet reports for the whole year, and a sole trader keeps kontantmetoden.
+    expect(momsPeriodFromRevenue(null, '<1 tkr')).toBe('yearly')
+    expect(momsPeriodFromRevenue(null, '0 tkr')).toBe('yearly')
+    expect(defaultAccountingMethod('enskild_firma', null, '<1 tkr')).toBe('cash')
+    // Open upward below the limit says nothing about it: the default stands.
+    expect(momsPeriodFromRevenue(null, 'Över 1 000 tkr')).toBeNull()
+    expect(momsPeriodFromRevenue(null, 'Över 40 000 tkr')).toBe('monthly')
+  })
+
   it('reads a band by its upper end: past a limit, the shorter period (always allowed)', () => {
     expect(momsPeriodFromRevenue(null, '10 000 - 19 999 tkr')).toBe('quarterly')
     expect(momsPeriodFromRevenue(null, '20 000 - 49 999 tkr')).toBe('monthly')

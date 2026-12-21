@@ -29,6 +29,8 @@ export interface QuickDraft {
   /** The review began without a number and asks for it in a row (what was typed there). */
   orgAsked?: boolean
   orgDraft?: string
+  /** The company is made and the byrå question waits for its answer. */
+  byra?: { companyId: string; byraName: string }
 }
 
 /** A draft older than this is a different sitting: the page starts over. */
@@ -76,18 +78,24 @@ export function writeDraft(mode: QuickMode, draft: QuickDraft | null): void {
 /**
  * The review's shape, so the server draws it as it was on a reload: which
  * rows that come and go are there (the number row of a review begun without
- * a number, Säte for an aktiebolag, Löner when the register knew), and which
- * rows show their control rather than their value (a question not answered
- * yet, a row opened with Ändra). Yes or no only, nothing the person typed.
+ * a number, Säte for an aktiebolag, Löner when the register knew), whether
+ * the form is settled by the number (no Ändra), whether the byrå question
+ * is up, which rows show their control rather than their value, and each
+ * row's height (notes and second lines fill in from the tab's copy without
+ * moving anything below). Yes, no and pixels only, nothing the person typed.
  */
 export interface QuickLayout {
   orgRow: boolean
   seat: boolean
   salaries: boolean
-  /** Företagsform is settled by the number: its row has no Ändra. */
   formFixed: boolean
+  byra: boolean
   /** Rows (data-row ids) drawn open, with their control. */
   open: string[]
+  /** Each row's height in px as it was drawn (data-row id to px). */
+  heights: Record<string, number>
+  /** How far the review's panel was scrolled, in px (set again before the first paint). */
+  scroll: number
 }
 
 /** One letter a row: lower case in the cookie, the ids as the screen names them. */
@@ -103,18 +111,26 @@ const ROW_LETTERS: Record<string, string> = {
   accounting_method: 'm',
   employer: 'l',
 }
+const LETTER_ROWS: Record<string, string> = Object.fromEntries(Object.entries(ROW_LETTERS).map(([row, letter]) => [letter, row]))
 
 /**
  * Says, and only says, that the review is open and its shape (QuickLayout):
- * the server draws it on a reload, so nothing moves when the values fill in.
+ * review.<flags>.<open rows>.<row heights>.<scroll>, e.g. review.OS.fv.o56n37e37a57.240.
+ * The server draws it on a reload, so nothing moves when the values fill in.
  */
 export function writeViewCookie(mode: QuickMode, review: boolean, layout?: QuickLayout): void {
   const path = viewCookiePath(mode)
   const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
   const shape = layout
-    ? `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.open
-        .map((row) => ROW_LETTERS[row] ?? '')
-        .join('')}`
+    ? [
+        `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.byra ? 'B' : ''}`,
+        layout.open.map((row) => ROW_LETTERS[row] ?? '').join(''),
+        Object.entries(layout.heights)
+          .filter(([row, px]) => ROW_LETTERS[row] && px > 0 && px < 10000)
+          .map(([row, px]) => `${ROW_LETTERS[row]}${Math.round(px)}`)
+          .join(''),
+        String(Math.max(0, Math.min(99999, Math.round(layout.scroll)))),
+      ].join('.')
     : ''
   document.cookie = review
     ? `${VIEW_COOKIE}=review${shape ? `.${shape}` : ''}; Path=${path}; Max-Age=${MAX_AGE_MS / 1000}; SameSite=Lax${secure}`
@@ -123,16 +139,20 @@ export function writeViewCookie(mode: QuickMode, review: boolean, layout?: Quick
 
 /** The cookie read on the server: null when the review was not open. */
 export function readViewCookie(value: string | undefined | null): QuickLayout | null {
-  const m = value ? /^review(?:\.([OSLFoneasfvyml]{1,14}))?$/.exec(value) : null
+  const m = value ? /^review(?:\.([OSLFB]*)\.([oneasfvyml]*)\.((?:[oneasfvyml]\d{1,4})*)(?:\.(\d{1,5}))?)?$/.exec(value) : null
   if (!m) return null
-  const shape = m[1] ?? ''
+  const flags = m[1] ?? ''
+  const open = m[2] ?? ''
+  const heights: Record<string, number> = {}
+  for (const [, letter, px] of (m[3] ?? '').matchAll(/([oneasfvyml])(\d{1,4})/g)) heights[LETTER_ROWS[letter]] = Number(px)
   return {
-    orgRow: shape.includes('O'),
-    seat: shape.includes('S'),
-    salaries: shape.includes('L'),
-    formFixed: shape.includes('F'),
-    open: Object.entries(ROW_LETTERS)
-      .filter(([, letter]) => shape.includes(letter))
-      .map(([row]) => row),
+    orgRow: flags.includes('O'),
+    seat: flags.includes('S'),
+    salaries: flags.includes('L'),
+    formFixed: flags.includes('F'),
+    byra: flags.includes('B'),
+    open: [...open].map((letter) => LETTER_ROWS[letter]).filter(Boolean),
+    heights,
+    scroll: Number(m[4] ?? 0),
   }
 }

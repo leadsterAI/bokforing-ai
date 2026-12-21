@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { CSP_NONCE_HEADER } from '@/lib/security/csp'
 import { registerConfigured } from '@/lib/register/provider'
 import { readViewCookie, VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
@@ -41,6 +42,7 @@ export default async function NewCompanyPage() {
         backHref="/"
         mode="add"
         resume={readViewCookie((await cookies()).get(VIEW_COOKIE)?.value)}
+        nonce={(await headers()).get(CSP_NONCE_HEADER) ?? undefined}
       />
     </div>
   )

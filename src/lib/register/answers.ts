@@ -60,17 +60,24 @@ export interface QuickAnswers {
 
 const MSEK = 1_000_000
 
-/** The kronor a band such as "1 000 - 2 499 tkr" spans, or null when it cannot be read. */
+/**
+ * The kronor a band such as "1 000 - 2 499 tkr" spans, or null when it cannot
+ * be read. "<1 tkr" (or under, mindre än) spans from nothing up to it; "Över
+ * 1 000 000 tkr" (or mer än, minst, eller mer) is open upward; one plain
+ * number is that amount.
+ */
 export function revenueRange(band: string | null | undefined): { min: number; max: number | null } | null {
   if (!band) return null
-  const numbers = band
-    .replace(/ /g, ' ')
+  const text = band.replace(/\u00a0/g, ' ')
+  const numbers = text
     .match(/\d[\d ]*/g)
     ?.map((n) => Number(n.replace(/ /g, '')))
     .filter((n) => Number.isFinite(n))
   if (!numbers || numbers.length === 0) return null
-  const unit = /mkr|msek|miljon/i.test(band) ? MSEK : 1000
-  if (/^\s*(över|mer än|>)/i.test(band) || numbers.length === 1) return { min: numbers[0] * unit, max: null }
+  const unit = /mkr|msek|miljon/i.test(text) ? MSEK : 1000
+  if (/^\s*(<|under\b|mindre än|upp till)/i.test(text)) return { min: 0, max: numbers[0] * unit }
+  if (/^\s*(>|över\b|mer än|minst)/i.test(text) || /(eller mer|och mer|och uppåt)/i.test(text)) return { min: numbers[0] * unit, max: null }
+  if (numbers.length === 1) return { min: numbers[0] * unit, max: numbers[0] * unit }
   return { min: numbers[0] * unit, max: numbers[1] * unit }
 }
 
@@ -90,9 +97,13 @@ export function momsPeriodFromRevenue(revenueSek: number | null | undefined, ban
   }
   const range = revenueRange(band)
   if (!range) return null
-  if (range.max !== null && range.max <= MSEK) return 'yearly'
-  if (range.max !== null && range.max <= 40 * MSEK) return 'quarterly'
-  return 'monthly'
+  if (range.max !== null) {
+    if (range.max <= MSEK) return 'yearly'
+    if (range.max <= 40 * MSEK) return 'quarterly'
+    return 'monthly'
+  }
+  // Open upward: a month only when it starts above the limit; else not known.
+  return range.min >= 40 * MSEK ? 'monthly' : null
 }
 
 /**

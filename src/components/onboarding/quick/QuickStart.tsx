@@ -143,6 +143,7 @@ function Row({
   note,
   children,
   testId,
+  reserve,
 }: {
   label: string
   value?: ReactNode
@@ -153,6 +154,8 @@ function Row({
   note?: ReactNode
   children?: ReactNode
   testId: string
+  /** The row's height as it was drawn before a reload, held until the tab's copy fills it in. */
+  reserve?: number
 }) {
   const showControl = open || !!ask
   return (
@@ -160,6 +163,7 @@ function Row({
       data-row={testId}
       data-ask={ask ? testId : undefined}
       data-open={showControl ? '' : undefined}
+      style={reserve ? { minHeight: reserve } : undefined}
       className="grid grid-cols-[6.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-border/60 py-2 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:py-2.5"
     >
       <p
@@ -173,7 +177,7 @@ function Row({
         {ask ?? label}
       </p>
       {showControl ? (
-        <div className="col-span-2 min-w-0">{children}</div>
+        <div className="col-span-2 min-w-0 self-start">{children}</div>
       ) : (
         <>
           <div className="min-w-0 text-[13px] leading-5 text-strong [overflow-wrap:anywhere]">{value}</div>
@@ -210,6 +214,25 @@ const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded b
 /** The company's name still on its way: a wider bar in the heading's line. */
 const TITLE_WAIT = <span aria-hidden="true" className="inline-block h-4 w-48 max-w-full rounded bg-secondary/80 align-middle" />
 
+/**
+ * The settings with a new form and what follows from it, wherever the form
+ * changes (its own choice, or a number that settles it): a form bound to the
+ * calendar starts its year in January and ends a first year on 31 December;
+ * the bokföringsmetod follows the form unless the person chose one.
+ */
+function withForm(s: QuickSettings, form: EntityType | undefined, methodChosen: boolean, company: RegisterCompany | null): QuickSettings {
+  const next: QuickSettings = { ...s, entity_type: form }
+  if (!form) return next
+  if (fiscalYearLockedToCalendar(form)) {
+    next.fiscal_year_start_month = 1
+    if (next.is_first_fiscal_year && next.first_year_start && !next.first_year_end?.endsWith('-12-31')) {
+      next.first_year_end = firstYearWithStartMonth(next.first_year_start, 1).end
+    }
+  }
+  if (!methodChosen || !next.accounting_method) next.accounting_method = defaultAccountingMethod(form, company?.revenueSek, company?.revenueBand)
+  return next
+}
+
 /** Goes on to Hem as soon as it is drawn (after the byrå question's answer). */
 function GoHem({ go }: { go: () => void }) {
   useEffect(() => {
@@ -229,6 +252,7 @@ export default function QuickStart({
   initialEntityType,
   initialLegalName,
   resume = null,
+  nonce,
 }: {
   teamId: string
   /** The signed-in person: the answers kept in the tab are theirs only. */
@@ -247,10 +271,17 @@ export default function QuickStart({
   initialLegalName?: string
   /** The server saw the review open in this tab before a reload: it draws the rows at once, the tab's copy fills them. */
   resume?: QuickLayout | null
+  /** This request's CSP nonce, for the one line of script that sets the scroll place on a reload. */
+  nonce?: string
 }) {
   const t = useTranslations('quickstart')
   const router = useRouter()
-  const goHem = useCallback(() => router.push('/'), [router])
+  // Into Hem: the kept copy (the byrå question's) goes first.
+  const goHem = useCallback(() => {
+    writeDraft(mode, null)
+    writeViewCookie(mode, false)
+    router.push('/')
+  }, [router, mode])
   // A company picked before this page (the BankID list) is drawn as its
   // review on the first paint, as is a review open before a reload.
   const pickKey = initialOrgNumber ? normalizeOrgNumber(initialOrgNumber) : null
@@ -296,7 +327,8 @@ export default function QuickStart({
   /** The number the last duplicate check was for: an answer for an older one is dropped. */
   const dupFor = useRef<string | null>(null)
   /** Set when the server asks whether the new company is a client of the person's byrå. */
-  const [byraAsk, setByraAsk] = useState<{ companyId: string; byraName: string } | null>(null)
+  // On a reload while it waited, drawn at once (its words fill in from the tab's copy).
+  const [byraAsk, setByraAsk] = useState<{ companyId: string; byraName: string } | null>(resume?.byra ? { companyId: '', byraName: '' } : null)
   const today = useMemo(() => todayIsoStockholm(), [])
 
   const set = useCallback(<K extends keyof QuickSettings>(key: K, value: QuickSettings[K]) => {
@@ -400,6 +432,10 @@ export default function QuickStart({
       setOrgDraft(draft.orgDraft ?? '')
       setSource(draft.source === 'pending' ? 'manual' : draft.source)
       setPhase('review')
+      if (draft.byra) {
+        setByraAsk(draft.byra)
+        return
+      }
       const org = draft.settings.org_number
       if (org) autoLooked.current = org
       if (org && !draft.dupAck) checkDup(org)
@@ -417,6 +453,15 @@ export default function QuickStart({
     if (restoreRan.current) return
     restoreRan.current = true
     const draft = readDraft(mode, owner)
+    // A pick is used once: it leaves the address before the review takes its
+    // own step in the history, so a reload or Back never brings it back over
+    // what the person did since (Byt företag, another number).
+    if (pickKey) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('pick')
+      url.searchParams.delete('org_number')
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    }
     // A company picked before this page (the BankID list) opens its review;
     // a reload of that review keeps what was changed in it.
     if (draft && (!pickKey || draft.settings.org_number === pickKey)) applyDraft(draft)
@@ -430,13 +475,14 @@ export default function QuickStart({
       setSettings({})
       setFromRegister([])
       setOrgAsked(false)
+      setByraAsk(null)
     }
     setHydrated(true)
   }, [mode, owner, pickKey, initialLegalName, initialEntityType, applyDraft, startLookup, phase])
 
   // Kept as it changes; gone once the review is left.
   useEffect(() => {
-    if (!hydrated) return
+    if (!hydrated || byraAsk) return
     if (phase === 'review' && !submitting) {
       writeDraft(mode, {
         at: Date.now(),
@@ -457,12 +503,50 @@ export default function QuickStart({
       const open = [...document.querySelectorAll<HTMLElement>('[data-quickstart-review] [data-row][data-open]')].map((el) => el.dataset.row ?? '')
       const formRow = document.querySelector('[data-quickstart-review] [data-row="entity_type"]')
       const formFixed = !!formRow && !formRow.hasAttribute('data-open') && !formRow.querySelector('button')
-      writeViewCookie(mode, true, { orgRow: orgAsked, seat: settings.entity_type === 'aktiebolag', salaries: fromRegister.includes('employer'), formFixed, open })
+      const heights: Record<string, number> = {}
+      for (const el of document.querySelectorAll<HTMLElement>('[data-quickstart-review] [data-row]')) {
+        heights[el.dataset.row ?? ''] = el.getBoundingClientRect().height
+      }
+      const layout = {
+        orgRow: orgAsked,
+        seat: settings.entity_type === 'aktiebolag',
+        salaries: fromRegister.includes('employer'),
+        formFixed,
+        byra: false,
+        open,
+        heights,
+        scroll: document.querySelector('[data-quickstart]')?.scrollTop ?? 0,
+      }
+      layoutRef.current = layout
+      writeViewCookie(mode, true, layout)
     } else if (phase === 'ask') {
+      layoutRef.current = null
       writeDraft(mode, null)
       writeViewCookie(mode, false)
     }
-  }, [hydrated, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
+  }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
+
+  // Where the review's panel stands goes in the cookie as it moves, so a
+  // reload is set at the same place before its first paint (the panel scrolls
+  // by itself, which no browser restores).
+  const layoutRef = useRef<QuickLayout | null>(null)
+  useEffect(() => {
+    if (!hydrated || phase !== 'review' || byraAsk) return
+    const panel = document.querySelector<HTMLElement>('[data-quickstart]')
+    if (!panel) return
+    let timer = 0
+    const onScroll = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (layoutRef.current) writeViewCookie(mode, true, { ...layoutRef.current, scroll: panel.scrollTop })
+      }, 150)
+    }
+    panel.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      panel.removeEventListener('scroll', onScroll)
+    }
+  }, [hydrated, phase, byraAsk, mode])
 
   // The browser's Back from the review returns to the question.
   useEffect(() => {
@@ -630,6 +714,7 @@ export default function QuickStart({
   // A row drawn open: opened with Ändra, or (on a reload, until the tab's
   // copy is read) open as it was, so the server's picture has its height.
   const isOpen = (row: string) => openRows.has(row) || (!hydrated && !!resume?.open.includes(row))
+  const reserve = (row: string) => (!hydrated && resume ? resume.heights[row] : undefined)
   const unsupportedForm = source === 'found' && company && !company.entityType ? company.legalFormName : null
 
   // Defaults the register cannot give, filled in once the form is known.
@@ -695,7 +780,7 @@ export default function QuickStart({
       document.querySelector('[data-row="org_number"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
-    if (missing.length > 0 || unsupportedForm || numberUnsupported) {
+    if (missing.length > 0 || unsupportedForm || noFormFits) {
       setShowMissing(true)
       const first = document.querySelector(`[data-row="${missing[0] ?? 'entity_type'}"]`)
       first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -745,14 +830,18 @@ export default function QuickStart({
         setSubmitting(false)
         return
       }
-      writeDraft(mode, null)
-      writeViewCookie(mode, false)
       // A byrå's owner is asked once whether the company is one of the
-      // byrå's clients (as the old journey's last screen did), then Hem.
+      // byrå's clients (as the old journey's last screen did), then Hem. The
+      // question is kept in the tab until it is answered, so a reload asks it again.
       if (result.byraQuestion) {
-        setByraAsk({ companyId: result.companyId, byraName: result.byraQuestion.byraName })
+        const byra = { companyId: result.companyId, byraName: result.byraQuestion.byraName }
+        writeDraft(mode, { at: Date.now(), owner, text, source, settings: finalSettings, fromRegister, periodBasis, company, openRows: [], touched: [], dupAck, byra })
+        writeViewCookie(mode, true, { orgRow: false, seat: false, salaries: false, formFixed: false, byra: true, open: [], heights: {}, scroll: 0 })
+        setByraAsk(byra)
         return
       }
+      writeDraft(mode, null)
+      writeViewCookie(mode, false)
       // Into the app without reloading it. The action set the new company
       // active; the dashboard is not mounted on this page, so Hem is drawn
       // fresh from the server once (a refresh beside it asked for it twice).
@@ -781,7 +870,8 @@ export default function QuickStart({
   // Ändra only where there is another form to pick (on a reload, until the
   // tab's copy is read, as the row was).
   const formChangeable = !hydrated && resume ? !resume.formFixed : formOptions.some((option) => option.value !== form)
-  const numberUnsupported = !!allowedForms && allowedForms.length === 0 && !unsupportedForm
+  // No form that can be set up here fits the number (a förening's, a handelsbolag's).
+  const noFormFits = !!allowedForms && allowedForms.length === 0
 
   const subline =
     source === 'found'
@@ -805,11 +895,20 @@ export default function QuickStart({
     return (
       <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={<SourceCodeFooter />}>
-          <StandaloneHeading title={<span className="[overflow-wrap:anywhere]">{settings.company_name?.trim() ?? ''}</span>} />
+          <StandaloneHeading title={<span className="[overflow-wrap:anywhere]">{settings.company_name?.trim() || TITLE_WAIT}</span>} />
           <div className="mt-4 flex flex-col gap-3">
-            <ByraClientQuestion plain companyId={byraAsk.companyId} companyName={settings.company_name?.trim() ?? ''} byraName={byraAsk.byraName}>
-              <GoHem go={goHem} />
-            </ByraClientQuestion>
+            {byraAsk.companyId ? (
+              <ByraClientQuestion plain companyId={byraAsk.companyId} companyName={settings.company_name?.trim() ?? ''} byraName={byraAsk.byraName}>
+                <GoHem go={goHem} />
+              </ByraClientQuestion>
+            ) : (
+              // A reload, until the tab's copy is read: the question's place, held.
+              <div aria-hidden="true" className="flex flex-col gap-3">
+                <span className="block h-6">{WAIT}</span>
+                <span className="block h-10">{WAIT}</span>
+                <span className="block h-11" />
+              </div>
+            )}
           </div>
         </StandalonePage>
       </div>
@@ -849,6 +948,8 @@ export default function QuickStart({
                 onChange={(e) => {
                   setText(e.target.value)
                   setAskError(null)
+                  // A company marked with the arrow keys belongs to the old text.
+                  setActive(-1)
                 }}
                 onKeyDown={onAskKey}
                 className="h-11 text-[15px]"
@@ -922,6 +1023,7 @@ export default function QuickStart({
     settings.company_name?.trim() || (dupShown && dup ? dup[0].name : '') || (pending ? '' : t('review_title_new'))
 
   return (
+    <>
     <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
       <StandalonePage width="link" hero below={below}>
         <div data-quickstart-review="" ref={reviewRef}>
@@ -1014,6 +1116,7 @@ export default function QuickStart({
             {orgAsked && (
               <Row
                 testId="org_number"
+                reserve={reserve('org_number')}
                 label={t('row_orgnr')}
                 open
                 note={orgError ? <span className="text-destructive">{orgError}</span> : undefined}
@@ -1037,9 +1140,9 @@ export default function QuickStart({
                       // The number decides the form where it can: a form it cannot
                       // belong to gives way, even one the person picked.
                       const clashes = !!next.entity_type && !!allowed && !allowed.includes(next.entity_type)
-                      if (settled && (!touched.current.has('entity_type') || clashes)) next.entity_type = settled
-                      else if (clashes) next.entity_type = undefined
-                      return next
+                      const formNow =
+                        settled && (!touched.current.has('entity_type') || clashes) ? settled : clashes ? undefined : next.entity_type
+                      return formNow === s.entity_type ? next : withForm(next, formNow, touched.current.has('accounting_method'), company)
                     })
                     if (key) checkDup(key)
                     else {
@@ -1061,6 +1164,7 @@ export default function QuickStart({
             {/* Namn */}
             <Row
               testId="company_name"
+              reserve={reserve('company_name')}
               label={t('row_name')}
               open={isOpen('company_name')}
               onOpen={() => openRow('company_name')}
@@ -1081,14 +1185,15 @@ export default function QuickStart({
             {/* Företagsform */}
             <Row
               testId="entity_type"
+              reserve={reserve('entity_type')}
               label={t('row_form')}
               open={isOpen('entity_type') && formChangeable}
-              ask={!pending && !form && !numberUnsupported ? t('form_q') : undefined}
+              ask={!pending && !form && !noFormFits ? t('form_q') : undefined}
               onOpen={formChangeable ? () => openRow('entity_type') : undefined}
               changeLabel={t('change')}
-              value={form ? t(FORM_KEY[form]) : numberUnsupported ? <span className="text-muted-foreground">{t('form_none')}</span> : WAIT}
+              value={form ? t(FORM_KEY[form]) : noFormFits ? <span className="text-muted-foreground">{t('form_none')}</span> : WAIT}
               note={
-                numberUnsupported ? (
+                noFormFits && !unsupportedForm ? (
                   <span className={showMissing ? 'text-destructive' : undefined}>
                     <SentenceLines text={t('number_form_unsupported')} />
                   </span>
@@ -1103,20 +1208,8 @@ export default function QuickStart({
                 value={form}
                 options={formOptions}
                 onChange={(v) => {
-                  set('entity_type', v)
-                  if (fiscalYearLockedToCalendar(v)) {
-                    set('fiscal_year_start_month', 1)
-                    // A first year still starts where it did and ends on a 31 December
-                    // (one that already does, a long first year among them, stays).
-                    setSettings((s) =>
-                      s.is_first_fiscal_year && s.first_year_start && !s.first_year_end?.endsWith('-12-31')
-                        ? { ...s, first_year_end: firstYearWithStartMonth(s.first_year_start, 1).end }
-                        : s,
-                    )
-                  }
-                  if (!touched.current.has('accounting_method') || !settings.accounting_method) {
-                    setSettings((s) => ({ ...s, accounting_method: defaultAccountingMethod(v, company?.revenueSek, company?.revenueBand) }))
-                  }
+                  touched.current.add('entity_type')
+                  setSettings((s) => withForm(s, v, touched.current.has('accounting_method'), company))
                 }}
               />
             </Row>
@@ -1124,6 +1217,7 @@ export default function QuickStart({
             {/* Adress */}
             <Row
               testId="address"
+              reserve={reserve('address')}
               label={t('row_address')}
               open={isOpen('address')}
               onOpen={() => openRow('address')}
@@ -1142,6 +1236,7 @@ export default function QuickStart({
             {form === 'aktiebolag' && (
               <Row
                 testId="registered_office"
+                reserve={reserve('registered_office')}
                 label={t('row_seat')}
                 open={isOpen('registered_office')}
                 onOpen={() => openRow('registered_office')}
@@ -1155,6 +1250,7 @@ export default function QuickStart({
             {/* F-skatt */}
             <Row
               testId="f_skatt"
+              reserve={reserve('f_skatt')}
               label={t('row_fskatt')}
               open={isOpen('f_skatt')}
               ask={!pending && settings.f_skatt === undefined ? (personOwned ? t('fskatt_q_ef') : t('fskatt_q')) : undefined}
@@ -1178,6 +1274,7 @@ export default function QuickStart({
             {/* Moms */}
             <Row
               testId="vat_registered"
+              reserve={reserve('vat_registered')}
               label={t('row_moms')}
               open={isOpen('vat_registered')}
               ask={!pending && settings.vat_registered === undefined ? (personOwned ? t('moms_q_ef') : t('moms_q')) : undefined}
@@ -1195,7 +1292,7 @@ export default function QuickStart({
               note={
                 showMissing && missing.includes('vat_registered') ? (
                   <span className="text-destructive">{t('err_answer')}</span>
-                ) : settings.vat_registered && !openRows.has('vat_registered') && settings.vat_registered !== undefined ? (
+                ) : settings.vat_registered && !isOpen('vat_registered') && settings.vat_registered !== undefined ? (
                   periodBasis === 'revenue' && known('vat_registered') ? t('moms_basis_revenue') : t('moms_basis_default')
                 ) : undefined
               }
@@ -1233,6 +1330,7 @@ export default function QuickStart({
             {/* Räkenskapsår */}
             <Row
               testId="fiscal_year"
+              reserve={reserve('fiscal_year')}
               label={t('row_year')}
               open={isOpen('fiscal_year')}
               onOpen={() => openRow('fiscal_year')}
@@ -1323,12 +1421,13 @@ export default function QuickStart({
             {/* Bokföringsmetod */}
             <Row
               testId="accounting_method"
+              reserve={reserve('accounting_method')}
               label={t('row_method')}
               open={isOpen('accounting_method')}
               onOpen={() => openRow('accounting_method')}
               changeLabel={t('change')}
               value={settings.accounting_method === 'cash' ? t('method_cash') : t('method_accrual')}
-              note={openRows.has('accounting_method') ? <SentenceLines text={t('method_note')} /> : undefined}
+              note={isOpen('accounting_method') ? <SentenceLines text={t('method_note')} /> : undefined}
             >
               <Choice<AccountingMethod>
                 name="accounting_method"
@@ -1346,6 +1445,7 @@ export default function QuickStart({
             {known('employer') && (
               <Row
                 testId="employer"
+                reserve={reserve('employer')}
                 label={t('row_salaries')}
                 open={isOpen('employer')}
                 onOpen={() => openRow('employer')}
@@ -1383,7 +1483,7 @@ export default function QuickStart({
               data-quickstart-go=""
               className="w-full"
               loading={submitting}
-              disabled={pending || !!unsupportedForm || numberUnsupported}
+              disabled={pending || !!unsupportedForm || noFormFits}
               onClick={() => void go()}
             >
               {t('go')}
@@ -1393,5 +1493,19 @@ export default function QuickStart({
         </div>
       </StandalonePage>
     </div>
+    {/* Set at the place it stood before the reload, before the first paint.
+        The panel streams in hidden and is moved into place by React's own
+        script: this waits for it a frame at a time (a frame's callbacks run
+        before it is painted), up to ten seconds. */}
+    {!hydrated && resume && resume.scroll > 0 ? (
+      <script
+        nonce={nonce}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{
+          __html: `(function(){var n=0;function f(){var e=document.querySelector('[data-quickstart]');if(e&&e.getClientRects().length){e.scrollTop=${Math.round(resume.scroll)};return}if(n++<600)requestAnimationFrame(f)}f()})()`,
+        }}
+      />
+    ) : null}
+    </>
   )
 }

@@ -10,8 +10,11 @@ import {
   defaultAccountingMethod,
   fiscalYearLockedToCalendar,
   isEntityTypeCreatable,
+  usesPersonnummerAsOrgNumber,
 } from '@/lib/company/entity-type'
 import type { CreateCompanyInput } from '@/lib/company/create-company'
+import { ORG_NUMBER_IS_PERSONNUMMER, ORG_NUMBER_NOT_PERSONNUMMER, ORG_NUMBER_REFUSALS } from '@/lib/company/org-number-refusals'
+import { swedishNumberKind } from '@/lib/invariants/org-number'
 
 /**
  * Typed company-setup input for the agent and API creation paths (the MCP
@@ -116,6 +119,21 @@ export const CompanySetupSchema = z
         code: 'custom',
         path: ['org_number'],
         message: 'org_number is not a valid Swedish organisationsnummer.',
+      })
+    }
+    // The number's kind and the form agree, as company creation itself
+    // checks (createCompanyCore), so a preview never promises what creation
+    // then refuses: a personnummer only for an enskild firma.
+    const kind = value.org_number ? swedishNumberKind(normalizeOrgNumber(value.org_number)) : 'none'
+    const personOwned = usesPersonnummerAsOrgNumber(value.entity_type)
+    if ((kind === 'person' && !personOwned) || (kind === 'legal_person' && personOwned)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['org_number'],
+        message:
+          kind === 'person'
+            ? ORG_NUMBER_REFUSALS[ORG_NUMBER_IS_PERSONNUMMER]
+            : ORG_NUMBER_REFUSALS[ORG_NUMBER_NOT_PERSONNUMMER],
       })
     }
   })

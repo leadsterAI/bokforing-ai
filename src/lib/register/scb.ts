@@ -64,7 +64,9 @@ export function registerCompanyFromScbFacts(orgNumber: string, facts: ScbFact[])
     name,
     entityType: formFromScbCode(legalForm?.code ?? null),
     legalFormName: text(legalForm?.label),
-    active: status === null ? true : status === '1',
+    // 9 is "Ej verksamt"; 0 ("Har aldrig varit verksamt") is a new company
+    // that has not started yet, not a ceased one.
+    active: status !== '9',
     address: street || postalCode || city ? { street, postalCode, city, coAddress: text(address?.co) } : null,
     municipality: text(seat?.municipality),
     registrationDate: text(factValue(facts, 'registered_at')),
@@ -101,8 +103,9 @@ export function createScbRegisterProvider(opts: { config?: ScbConfig; client?: S
     async lookup(orgNumber): Promise<RegisterLookup> {
       const key = normalizeOrgNumber(orgNumber)
       if (!key) return { status: 'not_found' }
-      // A personnummer is not SCB's to look up: the firm is asked by hand.
-      if (!isLegalPersonOrgNumber(key)) return { status: 'unavailable', reason: 'not_configured' }
+      // A personnummer is not SCB's to look up: the firm is asked by hand
+      // (the name search goes on working).
+      if (!isLegalPersonOrgNumber(key)) return { status: 'unavailable', reason: 'not_supported' }
       try {
         const result = await client.lookupByOrgNumber(key)
         const company = result.found ? registerCompanyFromScbFacts(key, result.facts) : null

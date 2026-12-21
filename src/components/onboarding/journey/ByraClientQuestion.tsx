@@ -22,11 +22,14 @@ export default function ByraClientQuestion({
   companyId,
   companyName,
   byraName,
+  plain = false,
   children,
 }: {
   companyId: string
   companyName: string
   byraName: string
+  /** Drawn for the way in's own page (its type and spacing), not the journey's screen. */
+  plain?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('onboarding')
@@ -54,20 +57,29 @@ export default function ByraClientQuestion({
     setAnswer('open')
   }
 
+  const cls = plain
+    ? {
+        ask: 'text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]',
+        note: 'text-[13px] leading-5 text-muted-foreground [text-wrap:balance]',
+        actions: 'grid grid-cols-2 gap-2',
+        failed: 'text-[13px] leading-5 text-destructive',
+      }
+    : { ask: 'jny-ask', note: 'jny-ask-note', actions: 'jny-qactions', failed: 'jny-ask-failed' }
+
   if (answer === 'no') return <>{children}</>
   if (answer === 'moved') {
     return (
       <>
-        <p className="jny-ask">{tClients('take_in_moved', { company: companyName })}</p>
+        <p className={cls.ask}>{tClients('take_in_moved', { company: companyName })}</p>
         {children}
       </>
     )
   }
   return (
     <>
-      <p className="jny-ask">{t('journey_byra_client_question', { company: companyName, byra: byraName })}</p>
-      <p className="jny-ask-note">{tClients('take_in_move_confirm')}</p>
-      <div className="jny-qactions">
+      <p className={cls.ask}>{t('journey_byra_client_question', { company: companyName, byra: byraName })}</p>
+      <p className={cls.note}>{tClients('take_in_move_confirm')}</p>
+      <div className={cls.actions}>
         <Button size="lg" variant="outline" disabled={answer === 'moving'} onClick={() => setAnswer('no')}>
           {t('journey_byra_client_no')}
         </Button>
@@ -76,7 +88,7 @@ export default function ByraClientQuestion({
         </Button>
       </div>
       {failed && (
-        <p className="jny-ask-failed" role="alert">
+        <p className={cls.failed} role="alert">
           {tClients('take_in_move_failed')}
         </p>
       )}

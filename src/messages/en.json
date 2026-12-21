@@ -28598,6 +28598,10 @@
     "err_answer": "Answer the question.",
     "err_vat_orgnr": "The VAT number is built from the organisation number. Type it in first.",
     "err_period": "The financial year does not add up. Check the dates.",
+    "err_form_person": "The number is a personnummer. It belongs to a sole trader (enskild firma).",
+    "err_form_not_person": "A sole trader's organisation number is the owner's personnummer.",
+    "form_none": "Not here yet",
+    "number_form_unsupported": "The number belongs to an association or a partnership. Limited companies and sole traders can be set up here.",
     "err_generic": "The company could not be created. Try again."
   }
 }

@@ -14,6 +14,7 @@ import {
   answersFromRegister,
   defaultAccountingMethod,
   firstYearFromRegistration,
+  firstYearWithStartMonth,
   fiscalYearAround,
   registerSnapshot,
   type QuickField,
@@ -31,8 +32,9 @@ import { performCompanySwitch } from '@/lib/company/switch-client'
 import { OnboardingSignOut } from '@/components/onboarding/OnboardingSignOut'
 import { SourceCodeFooter } from '@/components/branding/SourceCodeFooter'
 import './quickstart.css'
-import { readDraft, writeDraft, writeViewCookie, type QuickDraft } from './quickstart-draft'
-import { formFromNumber, looksLikeNumber, mayGrowLonger, withoutVatShape } from './quick-input'
+import ByraClientQuestion from '@/components/onboarding/journey/ByraClientQuestion'
+import { readDraft, writeDraft, writeViewCookie, type QuickDraft, type QuickLayout } from './quickstart-draft'
+import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText } from './quick-input'
 
 /**
  * The way in (Rasmus, 20 Dec 2026): one question, then one screen, then Hem.
@@ -61,6 +63,9 @@ const FORM_KEY: Record<EntityType, string> = {
 }
 
 const MONTHS_SV = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+
+/** The standalone pages' text link, with a 40 px tap on a touch screen (theirs is 36). */
+const LINK_CLASS = cn(STANDALONE_LINK_CLASS, 'pointer-coarse:py-2.5')
 
 async function postRegister<T>(body: unknown, signal?: AbortSignal): Promise<T | null> {
   try {
@@ -106,9 +111,12 @@ function Choice<T extends string>({
             data-default={on ? '' : undefined}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-8 rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150 pointer-coarse:min-h-10',
+              'h-8 rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color,transform] duration-150 pointer-coarse:min-h-10 pointer-coarse:min-w-10',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-background',
-              on ? 'bg-control text-strong shadow-raised' : 'text-foreground/75 hover:text-strong hover:bg-control/60',
+              // A press answers as the app's buttons do (active: mirrors hover:, which a touch screen never shows).
+              on
+                ? 'bg-control text-strong shadow-raised'
+                : 'text-foreground/75 hover:bg-control/60 hover:text-strong active:scale-[0.97] active:bg-control/60 active:text-strong active:duration-100 motion-reduce:active:scale-100',
             )}
           >
             {option.label}
@@ -198,8 +206,17 @@ function SentenceLines({ text }: { text: string }) {
 /** A value still on its way from the register: a quiet bar where the text will be. */
 const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded bg-secondary/80 align-middle" />
 
+/** Goes on to Hem as soon as it is drawn (after the byrå question's answer). */
+function GoHem({ go }: { go: () => void }) {
+  useEffect(() => {
+    go()
+  }, [go])
+  return null
+}
+
 export default function QuickStart({
   teamId,
+  owner,
   registerReady,
   pendingInvite = false,
   backHref = null,
@@ -207,9 +224,11 @@ export default function QuickStart({
   initialOrgNumber,
   initialEntityType,
   initialLegalName,
-  resume = false,
+  resume = null,
 }: {
   teamId: string
+  /** The signed-in person: the answers kept in the tab are theirs only. */
+  owner: string
   /** A register is set up here (the key is on the server): names are searched and numbers looked up. */
   registerReady: boolean
   /** The person has an invitation waiting: say where it leads before they make a company of their own. */
@@ -223,21 +242,35 @@ export default function QuickStart({
   initialEntityType?: EntityType
   initialLegalName?: string
   /** The server saw the review open in this tab before a reload: it draws the rows at once, the tab's copy fills them. */
-  resume?: boolean
+  resume?: QuickLayout | null
 }) {
   const t = useTranslations('quickstart')
   const router = useRouter()
-  const [phase, setPhase] = useState<Phase>(resume && !initialOrgNumber ? 'review' : 'ask')
+  const goHem = useCallback(() => router.push('/'), [router])
+  // A company picked before this page (the BankID list) is drawn as its
+  // review on the first paint, as is a review open before a reload.
+  const pickKey = initialOrgNumber ? normalizeOrgNumber(initialOrgNumber) : null
+  const [phase, setPhase] = useState<Phase>(resume || pickKey ? 'review' : 'ask')
   const [text, setText] = useState('')
   const [askError, setAskError] = useState<string | null>(null)
   const [hits, setHits] = useState<RegisterHit[]>([])
   const [active, setActive] = useState(-1)
   const [noHits, setNoHits] = useState(false)
   const searchOff = useRef(!registerReady)
-  const [source, setSource] = useState<Source>(resume && !initialOrgNumber ? 'pending' : 'manual')
+  const [source, setSource] = useState<Source>(resume || (pickKey && registerReady) ? 'pending' : 'manual')
   const [company, setCompany] = useState<RegisterCompany | null>(null)
-  const [settings, setSettings] = useState<QuickSettings>({})
-  const [fromRegister, setFromRegister] = useState<QuickField[]>([])
+  const [settings, setSettings] = useState<QuickSettings>(() =>
+    pickKey
+      ? {
+          org_number: pickKey,
+          ...(initialEntityType || formFromNumber(pickKey) ? { entity_type: initialEntityType ?? formFromNumber(pickKey) ?? undefined } : {}),
+          ...(initialLegalName ? { company_name: initialLegalName } : {}),
+        }
+      : resume?.seat
+        ? { entity_type: 'aktiebolag' }
+        : {},
+  )
+  const [fromRegister, setFromRegister] = useState<QuickField[]>(resume?.salaries ? ['employer'] : [])
   const [periodBasis, setPeriodBasis] = useState<'revenue' | 'default'>('default')
   const [openRows, setOpenRows] = useState<Set<string>>(new Set())
   const touched = useRef<Set<keyof QuickSettings>>(new Set())
@@ -246,7 +279,7 @@ export default function QuickStart({
   const [showMissing, setShowMissing] = useState(false)
   const lookupAbort = useRef<AbortController | null>(null)
   /** A review opened from a name or without a number asks for the number on the screen, as an optional row. */
-  const [orgAsked, setOrgAsked] = useState(false)
+  const [orgAsked, setOrgAsked] = useState(!!resume?.orgRow)
   const [orgDraft, setOrgDraft] = useState('')
   const [orgError, setOrgError] = useState<string | null>(null)
   /** The number that last opened the review by itself (see the auto-lookup below). */
@@ -256,6 +289,10 @@ export default function QuickStart({
   const [dupAck, setDupAck] = useState(false)
   const [dupOpening, setDupOpening] = useState<string | null>(null)
   const [dupFailed, setDupFailed] = useState(false)
+  /** The number the last duplicate check was for: an answer for an older one is dropped. */
+  const dupFor = useRef<string | null>(null)
+  /** Set when the server asks whether the new company is a client of the person's byrå. */
+  const [byraAsk, setByraAsk] = useState<{ companyId: string; byraName: string } | null>(null)
   const today = useMemo(() => todayIsoStockholm(), [])
 
   const set = useCallback(<K extends keyof QuickSettings>(key: K, value: QuickSettings[K]) => {
@@ -266,6 +303,7 @@ export default function QuickStart({
 
   /** Whether the person already has a company with this number (the number in the body, never the address). */
   const checkDup = useCallback((key: string, signal?: AbortSignal) => {
+    dupFor.current = key
     void fetch('/api/company/check-org-number', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -273,8 +311,9 @@ export default function QuickStart({
       signal,
     })
       .then(async (res) => {
-        if (!res.ok || signal?.aborted) return
+        if (!res.ok || signal?.aborted || dupFor.current !== key) return
         const { data } = await res.json()
+        if (dupFor.current !== key) return
         setDup(existingCompanyMatch(key, data?.companies)?.companies ?? null)
       })
       .catch(() => {})
@@ -322,7 +361,9 @@ export default function QuickStart({
         if (answer.status === 'not_found') return setSource('not_found')
         if (answer.status === 'unavailable') {
           if (answer.reason === 'not_configured') searchOff.current = true
-          return setSource(answer.reason === 'not_configured' ? 'manual' : 'unavailable')
+          // No register, or one that does not look up this kind of number (a
+          // personnummer at SCB): the screen asks by hand, as without one.
+          return setSource(answer.reason === 'not_configured' || answer.reason === 'not_supported' ? 'manual' : 'unavailable')
         }
         const found = answersFromRegister(answer.company, today)
         // What the person changed while the answer was on its way stays.
@@ -339,17 +380,6 @@ export default function QuickStart({
     },
     [today, registerReady, pushReview, checkDup],
   )
-
-  // A company picked before this page opens its review at once.
-  const pickedRan = useRef(false)
-  useEffect(() => {
-    if (pickedRan.current || !initialOrgNumber) return
-    pickedRan.current = true
-    const key = normalizeOrgNumber(initialOrgNumber)
-    if (!key) return
-    startLookup(key, initialLegalName)
-    if (initialEntityType) setSettings((s) => ({ ...s, entity_type: s.entity_type ?? initialEntityType }))
-  }, [initialOrgNumber, initialEntityType, initialLegalName, startLookup])
 
   /** Puts a kept draft back on the screen. */
   const applyDraft = useCallback(
@@ -382,14 +412,23 @@ export default function QuickStart({
   useEffect(() => {
     if (restoreRan.current) return
     restoreRan.current = true
-    const draft = initialOrgNumber ? null : readDraft(mode)
-    if (draft) applyDraft(draft)
-    else if (phase === 'review' && !initialOrgNumber) {
+    const draft = readDraft(mode, owner)
+    // A company picked before this page (the BankID list) opens its review;
+    // a reload of that review keeps what was changed in it.
+    if (draft && (!pickKey || draft.settings.org_number === pickKey)) applyDraft(draft)
+    else if (pickKey) {
+      startLookup(pickKey, initialLegalName)
+      if (initialEntityType) setSettings((s) => ({ ...s, entity_type: s.entity_type ?? initialEntityType }))
+    } else if (phase === 'review') {
+      // The review was open in another tab: this one starts at the question.
       setPhase('ask')
       setSource('manual')
+      setSettings({})
+      setFromRegister([])
+      setOrgAsked(false)
     }
     setHydrated(true)
-  }, [initialOrgNumber, mode, applyDraft, phase])
+  }, [mode, owner, pickKey, initialLegalName, initialEntityType, applyDraft, startLookup, phase])
 
   // Kept as it changes; gone once the review is left.
   useEffect(() => {
@@ -397,6 +436,7 @@ export default function QuickStart({
     if (phase === 'review' && !submitting) {
       writeDraft(mode, {
         at: Date.now(),
+        owner,
         text,
         source,
         settings,
@@ -409,18 +449,18 @@ export default function QuickStart({
         orgAsked,
         orgDraft,
       })
-      writeViewCookie(mode, true)
+      writeViewCookie(mode, true, { orgRow: orgAsked, seat: settings.entity_type === 'aktiebolag', salaries: fromRegister.includes('employer') })
     } else if (phase === 'ask') {
       writeDraft(mode, null)
       writeViewCookie(mode, false)
     }
-  }, [hydrated, phase, submitting, mode, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
+  }, [hydrated, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
 
   // The browser's Back from the review returns to the question.
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
       if (event.state?.quickstart === 'review') {
-        const draft = readDraft(mode)
+        const draft = readDraft(mode, owner)
         if (draft) applyDraft(draft)
         return
       }
@@ -433,7 +473,7 @@ export default function QuickStart({
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [mode, applyDraft])
+  }, [mode, owner, applyDraft])
 
   const leaveReview = () => {
     lookupAbort.current?.abort()
@@ -449,7 +489,10 @@ export default function QuickStart({
     setOrgAsked(true)
     setOrgDraft('')
     setOrgError(null)
+    dupFor.current = null
     setDup(null)
+    setDupAck(false)
+    setDupFailed(false)
     setFromRegister([])
     setCompany(null)
     setOpenRows(new Set())
@@ -467,7 +510,10 @@ export default function QuickStart({
     setOrgAsked(true)
     setOrgDraft('')
     setOrgError(null)
+    dupFor.current = null
     setDup(null)
+    setDupAck(false)
+    setDupFailed(false)
     setFromRegister([])
     setCompany(null)
     setOpenRows(new Set())
@@ -479,11 +525,12 @@ export default function QuickStart({
     pushReview()
   }
 
-  const submitAsk = (raw: string) => {
+  /** `fromKeys`: Enter in the field, where a company marked with the arrow keys is the one meant. */
+  const submitAsk = (raw: string, fromKeys = false) => {
     setAskError(null)
-    const value = withoutVatShape(raw.trim())
-    if (!value) return
-    if (looksLikeNumber(value)) {
+    if (!raw.trim()) return
+    if (looksLikeNumber(raw)) {
+      const value = numberText(raw)
       const key = normalizeOrgNumber(value)
       if (!key) {
         setAskError(orgNumberKey(value) ? t('ask_invalid_check') : t('ask_invalid_length'))
@@ -492,17 +539,15 @@ export default function QuickStart({
       startLookup(key)
       return
     }
-    // A listed company is the one meant when the name says it exactly or it
-    // is the only one; with several, Enter first marks the top one, and a
-    // second Enter takes it (the name alone would leave the register's facts out).
+    // A listed company is taken when the name says it exactly, or when the
+    // person marked it with the arrow keys. Otherwise the screen goes on with
+    // the name as typed: a new company the register does not list yet, never
+    // someone else's company by a guess (that would bring its number along).
+    const value = raw.trim()
     const exact = hits.find((hit) => hit.name.localeCompare(value, 'sv', { sensitivity: 'base' }) === 0)
-    const pick = active >= 0 ? hits[active] : (exact ?? (hits.length === 1 ? hits[0] : undefined))
+    const pick = (fromKeys && active >= 0 ? hits[active] : undefined) ?? exact
     if (pick) {
       startLookup(pick.orgNumber, pick.name)
-      return
-    }
-    if (hits.length > 1) {
-      setActive(0)
       return
     }
     startByName(value)
@@ -513,8 +558,9 @@ export default function QuickStart({
   // waits for a change or Enter: it opened the review a moment ago.
   useEffect(() => {
     if (phase !== 'ask') return
-    const value = withoutVatShape(text.trim())
-    if (!looksLikeNumber(value) || mayGrowLonger(value)) return
+    if (!looksLikeNumber(text)) return
+    const value = numberText(text)
+    if (mayGrowLonger(value)) return
     const key = normalizeOrgNumber(value)
     if (!key || key === autoLooked.current) return
     const timer = window.setTimeout(() => startLookup(key), 250)
@@ -562,7 +608,7 @@ export default function QuickStart({
       setActive(-1)
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      submitAsk(text)
+      submitAsk(text, true)
     }
   }
 
@@ -629,10 +675,23 @@ export default function QuickStart({
 
   const go = async () => {
     setSubmitError(null)
-    if (missing.length > 0 || unsupportedForm) {
+    // A number typed in its row that is not a whole, valid one stops here:
+    // it would otherwise be left out without a word.
+    const typedNumber = orgAsked ? orgDraft.trim() : ''
+    if (typedNumber && !normalizeOrgNumber(numberText(typedNumber))) {
+      const value = numberText(typedNumber)
+      setOrgError(orgNumberKey(value) ? t('ask_invalid_check') : t('ask_invalid_length'))
+      document.querySelector('[data-row="org_number"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    if (missing.length > 0 || unsupportedForm || numberUnsupported) {
       setShowMissing(true)
-      const first = document.querySelector(`[data-row="${missing[0]}"]`)
+      const first = document.querySelector(`[data-row="${missing[0] ?? 'entity_type'}"]`)
       first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    if (form && allowedForms && !allowedForms.includes(form)) {
+      setSubmitError(usesPersonnummerAsOrgNumber(form) ? t('err_form_not_person') : t('err_form_person'))
       return
     }
     if (settings.vat_registered && !settings.org_number) {
@@ -677,6 +736,12 @@ export default function QuickStart({
       }
       writeDraft(mode, null)
       writeViewCookie(mode, false)
+      // A byrå's owner is asked once whether the company is one of the
+      // byrå's clients (as the old journey's last screen did), then Hem.
+      if (result.byraQuestion) {
+        setByraAsk({ companyId: result.companyId, byraName: result.byraQuestion.byraName })
+        return
+      }
       // Into the app without reloading it. The action set the new company
       // active; the dashboard is not mounted on this page, so Hem is drawn
       // fresh from the server once (a refresh beside it asked for it twice).
@@ -696,9 +761,15 @@ export default function QuickStart({
   const addressText = [settings.address_line1, [settings.postal_code, settings.city].filter(Boolean).join(' ')]
     .filter(Boolean)
     .join(', ')
-  const formOptions = creatableEntityTypes()
-    .filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form)
+  // The number decides which forms it can belong to: a personnummer only an
+  // enskild firma, a 5-number only an aktiebolag (an aktiebolag can never
+  // carry a personnummer: every filing would be refused).
+  const allowedForms = formsForNumber(settings.org_number)
+  const formOptions = (allowedForms ?? creatableEntityTypes().filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form))
     .map((f) => ({ value: f, label: t(FORM_KEY[f]) }))
+  // Ändra only where there is another form to pick.
+  const formChangeable = formOptions.some((option) => option.value !== form)
+  const numberUnsupported = !!allowedForms && allowedForms.length === 0 && !unsupportedForm
 
   const subline =
     source === 'found'
@@ -717,6 +788,21 @@ export default function QuickStart({
       <SourceCodeFooter />
     </>
   )
+
+  if (byraAsk) {
+    return (
+      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+        <StandalonePage width="link" hero below={<SourceCodeFooter />}>
+          <StandaloneHeading title={<span className="[overflow-wrap:anywhere]">{settings.company_name?.trim() ?? ''}</span>} />
+          <div className="mt-4 flex flex-col gap-3">
+            <ByraClientQuestion plain companyId={byraAsk.companyId} companyName={settings.company_name?.trim() ?? ''} byraName={byraAsk.byraName}>
+              <GoHem go={goHem} />
+            </ByraClientQuestion>
+          </div>
+        </StandalonePage>
+      </div>
+    )
+  }
 
   if (phase === 'ask') {
     const listId = 'quickstart-hits'
@@ -770,7 +856,6 @@ export default function QuickStart({
                       aria-selected={i === active}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => startLookup(hit.orgNumber, hit.name)}
-                      onMouseEnter={() => setActive(i)}
                       className={cn(
                         'flex cursor-pointer flex-col rounded-md px-2.5 py-2 text-left pointer-coarse:min-h-10',
                         i === active ? 'bg-secondary/70' : 'hover:bg-secondary/50',
@@ -804,13 +889,13 @@ export default function QuickStart({
           </form>
           <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
             {t('ask_no_number')}{' '}
-            <button type="button" className={STANDALONE_LINK_CLASS} onClick={startWithout}>
+            <button type="button" className={LINK_CLASS} onClick={startWithout}>
               {t('ask_no_number_go')}
             </button>
           </p>
           {backHref && (
             <p className="mt-2 text-[13px] leading-5 text-muted-foreground">
-              <a href={backHref} className={STANDALONE_LINK_CLASS}>
+              <a href={backHref} className={LINK_CLASS}>
                 {t('back')}
               </a>
             </p>
@@ -835,7 +920,7 @@ export default function QuickStart({
                 {settings.org_number ? `${formatOrgNumberDisplay(settings.org_number)} · ` : ''}
                 <button
                   type="button"
-                  className={STANDALONE_LINK_CLASS}
+                  className={LINK_CLASS}
                   onClick={leaveReview}
                 >
                   {t('change_company')}
@@ -893,7 +978,7 @@ export default function QuickStart({
                 </p>
               )}
               <p className="text-[13px] leading-5 text-muted-foreground">
-                <button type="button" className={STANDALONE_LINK_CLASS} onClick={() => setDupAck(true)}>
+                <button type="button" className={LINK_CLASS} onClick={() => setDupAck(true)}>
                   {t('dup_copy')}
                 </button>
               </p>
@@ -923,18 +1008,27 @@ export default function QuickStart({
                     const value = e.target.value
                     setOrgDraft(value)
                     setOrgError(null)
-                    const key = normalizeOrgNumber(withoutVatShape(value.trim()))
+                    const key = normalizeOrgNumber(numberText(value))
                     setSettings((s) => {
                       const next = { ...s, org_number: key ?? undefined }
                       const settled = key ? formFromNumber(key) : null
-                      if (settled && !touched.current.has('entity_type')) next.entity_type = settled
+                      const allowed = formsForNumber(key)
+                      // The number decides the form where it can: a form it cannot
+                      // belong to gives way, even one the person picked.
+                      const clashes = !!next.entity_type && !!allowed && !allowed.includes(next.entity_type)
+                      if (settled && (!touched.current.has('entity_type') || clashes)) next.entity_type = settled
+                      else if (clashes) next.entity_type = undefined
                       return next
                     })
                     if (key) checkDup(key)
+                    else {
+                      dupFor.current = null
+                      setDup(null)
+                    }
                   }}
                   onBlur={() => {
-                    const value = withoutVatShape(orgDraft.trim())
-                    if (!value) return
+                    if (!orgDraft.trim()) return
+                    const value = numberText(orgDraft)
                     const key = normalizeOrgNumber(value)
                     if (key) setOrgDraft(formatOrgNumberDisplay(key))
                     else setOrgError(orgNumberKey(value) ? t('ask_invalid_check') : t('ask_invalid_length'))
@@ -967,12 +1061,20 @@ export default function QuickStart({
             <Row
               testId="entity_type"
               label={t('row_form')}
-              open={openRows.has('entity_type')}
-              ask={!pending && !form ? t('form_q') : undefined}
-              onOpen={() => openRow('entity_type')}
+              open={openRows.has('entity_type') && formChangeable}
+              ask={!pending && !form && !numberUnsupported ? t('form_q') : undefined}
+              onOpen={formChangeable ? () => openRow('entity_type') : undefined}
               changeLabel={t('change')}
-              value={form ? t(FORM_KEY[form]) : WAIT}
-              note={showMissing && missing.includes('entity_type') ? <span className="text-destructive">{t('err_answer')}</span> : undefined}
+              value={form ? t(FORM_KEY[form]) : numberUnsupported ? <span className="text-muted-foreground">{t('form_none')}</span> : WAIT}
+              note={
+                numberUnsupported ? (
+                  <span className={showMissing ? 'text-destructive' : undefined}>
+                    <SentenceLines text={t('number_form_unsupported')} />
+                  </span>
+                ) : showMissing && missing.includes('entity_type') ? (
+                  <span className="text-destructive">{t('err_answer')}</span>
+                ) : undefined
+              }
             >
               <Choice<EntityType>
                 name="entity_type"
@@ -981,7 +1083,16 @@ export default function QuickStart({
                 options={formOptions}
                 onChange={(v) => {
                   set('entity_type', v)
-                  if (fiscalYearLockedToCalendar(v)) set('fiscal_year_start_month', 1)
+                  if (fiscalYearLockedToCalendar(v)) {
+                    set('fiscal_year_start_month', 1)
+                    // A first year still starts where it did and ends on a 31 December
+                    // (one that already does, a long first year among them, stays).
+                    setSettings((s) =>
+                      s.is_first_fiscal_year && s.first_year_start && !s.first_year_end?.endsWith('-12-31')
+                        ? { ...s, first_year_end: firstYearWithStartMonth(s.first_year_start, 1).end }
+                        : s,
+                    )
+                  }
                   if (!touched.current.has('accounting_method') || !settings.accounting_method) {
                     setSettings((s) => ({ ...s, accounting_method: defaultAccountingMethod(v, company?.revenueSek, company?.revenueBand) }))
                   }
@@ -996,7 +1107,7 @@ export default function QuickStart({
               open={openRows.has('address')}
               onOpen={() => openRow('address')}
               changeLabel={addressText ? t('change') : t('add')}
-              value={addressText || <span className="text-muted-foreground">{t('later')}</span>}
+              value={addressText || (pending ? WAIT : <span className="text-muted-foreground">{t('later')}</span>)}
             >
               <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 [&>:first-child]:col-span-2">
                 <Input aria-label={t('street')} placeholder={t('street')} value={settings.address_line1 ?? ''} onChange={(e) => set('address_line1', e.target.value)} />
@@ -1014,7 +1125,7 @@ export default function QuickStart({
                 open={openRows.has('registered_office')}
                 onOpen={() => openRow('registered_office')}
                 changeLabel={settings.registered_office ? t('change') : t('add')}
-                value={settings.registered_office || <span className="text-muted-foreground">{t('later')}</span>}
+                value={settings.registered_office || (pending ? WAIT : <span className="text-muted-foreground">{t('later')}</span>)}
               >
                 <Input aria-label={t('row_seat')} placeholder={t('seat_placeholder')} value={settings.registered_office ?? ''} onChange={(e) => set('registered_office', e.target.value)} />
               </Row>
@@ -1125,11 +1236,21 @@ export default function QuickStart({
                       value={startMonth}
                       onChange={(e) => {
                         const month = Number(e.target.value)
-                        set('fiscal_year_start_month', month)
-                        const first = firstYearFromRegistration(company?.registrationDate, month, today, { noClosedYear: !company?.fiscalYearEnd })
-                        set('is_first_fiscal_year', !!first)
-                        set('first_year_start', first?.start)
-                        set('first_year_end', first?.end)
+                        touched.current.add('fiscal_year_start_month')
+                        setSettings((s) => {
+                          const next = { ...s, fiscal_year_start_month: month }
+                          // A first year the person gave (or any, without a registration
+                          // day to read one from) stays theirs: it ends where the new year runs out.
+                          const own =
+                            touched.current.has('is_first_fiscal_year') || touched.current.has('first_year_start') || !company?.registrationDate
+                          if (s.is_first_fiscal_year && s.first_year_start && own) {
+                            return { ...next, first_year_end: firstYearWithStartMonth(s.first_year_start, month).end }
+                          }
+                          const first = firstYearFromRegistration(company?.registrationDate, month, today, { noClosedYear: !company?.fiscalYearEnd })
+                          return first
+                            ? { ...next, is_first_fiscal_year: true, first_year_start: first.start, first_year_end: first.end }
+                            : { ...next, is_first_fiscal_year: false, first_year_start: undefined, first_year_end: undefined }
+                        })
                       }}
                     >
                       {MONTHS_SV.map((m, i) => (
@@ -1208,7 +1329,7 @@ export default function QuickStart({
                 open={openRows.has('employer')}
                 onOpen={() => openRow('employer')}
                 changeLabel={t('change')}
-                value={settings.pays_salaries ? t('salaries_yes') : t('salaries_no')}
+                value={pending ? WAIT : settings.pays_salaries ? t('salaries_yes') : t('salaries_no')}
               >
                 <Choice<'yes' | 'no'>
                   name="employer"
@@ -1241,7 +1362,7 @@ export default function QuickStart({
               data-quickstart-go=""
               className="w-full"
               loading={submitting}
-              disabled={pending || !!unsupportedForm}
+              disabled={pending || !!unsupportedForm || numberUnsupported}
               onClick={() => void go()}
             >
               {t('go')}

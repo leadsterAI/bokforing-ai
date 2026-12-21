@@ -24,6 +24,7 @@ import type { IdempotencyClaim } from '@/lib/api/idempotency'
 import { readV1JsonBody } from '@/lib/api/v1/body'
 import { dryRunPreview } from '@/lib/api/v1/dry-run'
 import { createCompanyCore } from '@/lib/company/create-company'
+import { ORG_NUMBER_REFUSALS } from '@/lib/company/org-number-refusals'
 import { defaultTeamForNewCompany } from '@/lib/company/default-team'
 import { CompanySetupSchema, planCompanySetup } from '@/lib/company/onboarding-input'
 import { EntityTypeSchema } from '@/lib/api/schemas'
@@ -262,10 +263,11 @@ export const POST = withApiV1('companies.create', async (request, ctx) => {
 
   if (result.error !== undefined) {
     await claim?.release()
-    if (result.error === 'org_number_invalid') {
+    const refusal = ORG_NUMBER_REFUSALS[result.error]
+    if (refusal) {
       return v1ErrorResponseFromCode('VALIDATION_ERROR', ctx.log, {
         requestId: ctx.requestId,
-        details: { field: 'org_number', message: 'Invalid organisationsnummer.' },
+        details: { field: 'org_number', message: refusal },
       })
     }
     ctx.log.error('companies.create failed', { reason: result.error })

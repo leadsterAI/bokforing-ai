@@ -57,6 +57,7 @@ import {
 import { checkRateLimit, type RateLimitResult } from '@/lib/auth/rate-limit-http'
 import { getCanonicalBaseUrl, resolveDiscoveryBaseUrl } from '@/lib/api/v1/base-url'
 import { createCompanyCore } from '@/lib/company/create-company'
+import { ORG_NUMBER_REFUSALS } from '@/lib/company/org-number-refusals'
 import { defaultTeamForNewCompany } from '@/lib/company/default-team'
 import {
   AssetCorrectionBlockedError,
@@ -8094,7 +8095,7 @@ export const tools: McpTool[] = [
         })
       )
       if (result.error !== undefined) {
-        const code = result.error === 'org_number_invalid' ? 'VALIDATION_ERROR' : 'COMPANY_CREATE_FAILED'
+        const code = result.error in ORG_NUMBER_REFUSALS ? 'VALIDATION_ERROR' : 'COMPANY_CREATE_FAILED'
         throw Object.assign(new Error(result.error), { code })
       }
 

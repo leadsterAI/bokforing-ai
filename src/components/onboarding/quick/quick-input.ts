@@ -1,6 +1,7 @@
 import type { EntityType } from '@/types'
 import { creatableEntityTypes, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { swedishNumberKind } from '@/lib/invariants/org-number'
+import { readOrgFieldText } from '@/lib/onboarding-journey/org-number-hint'
 
 /**
  * What the way in's one field reads from what is typed in it: a number or a
@@ -27,8 +28,34 @@ export function withoutVatShape(raw: string): string {
   return /^SE\d{10}01$/i.test(compact) ? compact.slice(2, 12) : raw
 }
 
-/** Digits (with spaces, hyphens or a plus) rather than a name. */
+/**
+ * The field's text read as a number: a typographic dash (an en dash from a
+ * PDF, a phone's minus) as the hyphen it stands for, a momsnummer as the
+ * org number it is built from. Only for a text that is a number: a name keeps
+ * its own dashes.
+ */
+export function numberText(raw: string): string {
+  return withoutVatShape(readOrgFieldText(raw.trim()))
+}
+
+/** Digits (with spaces, hyphens of any kind or a plus) rather than a name. */
 export function looksLikeNumber(raw: string): boolean {
-  const value = withoutVatShape(raw.trim())
+  const value = numberText(raw)
   return /^[\d\s+-]+$/.test(value) && value.replace(/\D/g, '').length > 0
+}
+
+/**
+ * The forms an org number allows, of those that can be created here: a
+ * personnummer only the form whose number is the owner's (an enskild firma),
+ * a number starting with 5 only an aktiebolag, another legal person's only
+ * the other forms (föreningar). Null without a number: any form.
+ */
+export function formsForNumber(key: string | null | undefined): EntityType[] | null {
+  if (!key) return null
+  const kind = swedishNumberKind(key)
+  const creatable = creatableEntityTypes()
+  if (kind === 'person') return creatable.filter(usesPersonnummerAsOrgNumber)
+  if (kind !== 'legal_person') return null
+  if (/^5/.test(key)) return creatable.filter((f) => f === 'aktiebolag')
+  return creatable.filter((f) => f !== 'aktiebolag' && !usesPersonnummerAsOrgNumber(f))
 }

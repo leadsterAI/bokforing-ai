@@ -3,7 +3,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
 import { registerConfigured } from '@/lib/register/provider'
-import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
+import { readViewCookie, VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import {
   acceptPendingInviteByToken,
   hasPendingInviteForEmail,
@@ -200,6 +200,7 @@ export default async function OnboardingPage({
   return (
     <QuickStart
       teamId={teamId}
+      owner={user.id}
       registerReady={registerConfigured()}
       initialOrgNumber={initialOrgNumber}
       initialEntityType={initialEntityType}
@@ -209,7 +210,7 @@ export default async function OnboardingPage({
       pendingInvite={hasPendingInvite && !initialOrgNumber}
       backHref={backHref}
       // The review was open in this tab before a reload: draw its rows at once.
-      resume={(await cookies()).get(VIEW_COOKIE)?.value === 'review'}
+      resume={readViewCookie((await cookies()).get(VIEW_COOKIE)?.value)}
     />
   )
 }

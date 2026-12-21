@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
 import { registerConfigured } from '@/lib/register/provider'
-import { VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
+import { readViewCookie, VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
 
 export const dynamic = 'force-dynamic'
@@ -36,10 +36,11 @@ export default async function NewCompanyPage() {
       <SessionTimeoutController />
       <QuickStart
         teamId={teamId}
+        owner={user.id}
         registerReady={registerConfigured()}
         backHref="/"
         mode="add"
-        resume={(await cookies()).get(VIEW_COOKIE)?.value === 'review'}
+        resume={readViewCookie((await cookies()).get(VIEW_COOKIE)?.value)}
       />
     </div>
   )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formFromNumber, looksLikeNumber, mayGrowLonger, withoutVatShape } from '../quick-input'
+import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText, withoutVatShape } from '../quick-input'
 
 // Synthetic numbers: made-up 559100-06xx and the suite's personnummer 800101-1231.
 describe('the way in\'s field', () => {
@@ -24,6 +24,23 @@ describe('the way in\'s field', () => {
     expect(mayGrowLonger('198001011231')).toBe(false)
     expect(mayGrowLonger('5591000624')).toBe(false)
     expect(mayGrowLonger('200101-1234')).toBe(false)
+  })
+
+  it('reads a number pasted with an en dash or a minus as a number, and leaves a name its dashes', () => {
+    expect(looksLikeNumber('559100\u20130624')).toBe(true)
+    expect(looksLikeNumber('800101\u22121231')).toBe(true)
+    expect(numberText(' 559100\u20130624 ')).toBe('559100-0624')
+    expect(numberText('SE5591000624\u201301')).toBe('5591000624')
+    expect(looksLikeNumber('Bygg \u2013 Exempel AB')).toBe(false)
+  })
+
+  it('knows the forms a number allows', () => {
+    expect(formsForNumber('8001011231')).toEqual(['enskild_firma'])
+    expect(formsForNumber('5591000624')).toEqual(['aktiebolag'])
+    expect(formsForNumber(null)).toBeNull()
+    // A förening's number: none of the forms open here (the förening switches are off in tests).
+    expect(formsForNumber('7696390000')).not.toContain('aktiebolag')
+    expect(formsForNumber('7696390000')).not.toContain('enskild_firma')
   })
 
   it('settles the form a number names', () => {

@@ -2,6 +2,7 @@ import type { AccountingMethod, CompanySettings, EntityType, MomsPeriod } from '
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import { deriveSwedishVatNumber } from '@/lib/vat/vat-number'
 import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
+import { exceedsFiscalYearCap } from '@/lib/bookkeeping/validate-period-duration'
 import type { RegisterCompany } from './types'
 
 /**
@@ -78,6 +79,8 @@ export function revenueRange(band: string | null | undefined): { min: number; ma
  * up to 1 miljon kr a year is reported for the whole year, up to 40 miljoner
  * every quarter, above that every month. Read from the register's net revenue
  * (the momspliktig turnover is close to it); null when the register has none.
+ * A band is read by its upper end: one that reaches past a limit gets the
+ * shorter period, which is always allowed (a month is allowed at any size).
  */
 export function momsPeriodFromRevenue(revenueSek: number | null | undefined, band?: string | null): MomsPeriod | null {
   if (typeof revenueSek === 'number' && Number.isFinite(revenueSek)) {
@@ -88,20 +91,20 @@ export function momsPeriodFromRevenue(revenueSek: number | null | undefined, ban
   const range = revenueRange(band)
   if (!range) return null
   if (range.max !== null && range.max <= MSEK) return 'yearly'
-  if (range.min > 40 * MSEK) return 'monthly'
   if (range.max !== null && range.max <= 40 * MSEK) return 'quarterly'
-  return range.min >= MSEK ? 'quarterly' : null
+  return 'monthly'
 }
 
 /**
  * Kontantmetoden for an enskild firma, as the journey explained it, while the
  * business stays under 3 miljoner kr (BFL 5 kap. 2 §); faktureringsmetoden for
- * every other form and above that.
+ * every other form and above that. A band is read by its upper end:
+ * faktureringsmetoden is allowed at any size, kontantmetoden only below it.
  */
 export function defaultAccountingMethod(entityType: EntityType | null | undefined, revenueSek?: number | null, band?: string | null): AccountingMethod {
   if (entityType !== 'enskild_firma') return 'accrual'
   const range = revenueRange(band)
-  const size = typeof revenueSek === 'number' ? revenueSek : range ? range.min : null
+  const size = typeof revenueSek === 'number' ? revenueSek : range ? (range.max ?? Number.POSITIVE_INFINITY) : null
   return size !== null && size > 3 * MSEK ? 'accrual' : 'cash'
 }
 
@@ -131,18 +134,14 @@ export function fiscalYearAround(day: string, startMonth: number): { start: stri
   return { start: iso(startYear, startMonth, 1), end: iso(endYear, endMonth, lastDay(endYear, endMonth)) }
 }
 
-function monthsBetween(a: string, b: string): number {
-  const [ay, am, ad] = a.split('-').map(Number)
-  const [by, bm, bd] = b.split('-').map(Number)
-  return (by - ay) * 12 + (bm - am) + (bd - ad + 1) / 31
-}
-
 /**
  * Whether the company is in its first räkenskapsår today, from its
  * registration: the first year starts on the registration day (BFL 3 kap.)
  * and ends where the year runs out, or, while no year has been closed in the
  * register, at the end of the year running today when that keeps it within
- * 18 months.
+ * the 18 months (counted as the server counts them, exceedsFiscalYearCap).
+ * A company registered on the day its year starts is in its first year too:
+ * there is no year before it to close or declare.
  */
 export function firstYearFromRegistration(
   registrationDate: string | null | undefined,
@@ -152,11 +151,18 @@ export function firstYearFromRegistration(
 ): { start: string; end: string } | null {
   if (!registrationDate || registrationDate > today) return null
   const running = fiscalYearAround(today, startMonth)
-  if (registrationDate >= running.start) {
-    return registrationDate === running.start ? null : { start: registrationDate, end: running.end }
-  }
+  if (registrationDate >= running.start) return { start: registrationDate, end: running.end }
   if (!opts.noClosedYear) return null
-  return monthsBetween(registrationDate, running.end) <= 18 ? { start: registrationDate, end: running.end } : null
+  return exceedsFiscalYearCap(registrationDate, running.end) ? null : { start: registrationDate, end: running.end }
+}
+
+/**
+ * A first year kept when its start month changes: it still starts where it
+ * did and now ends where the year with the new start month that it starts in
+ * runs out (the person may move the end later, within the 18 months).
+ */
+export function firstYearWithStartMonth(start: string, startMonth: number): { start: string; end: string } {
+  return { start, end: fiscalYearAround(start, startMonth).end }
 }
 
 /**
@@ -218,9 +224,11 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
   }
   if (company.website) settings.website = company.website
 
+  // The period the revenue gives, kept even when the register says the
+  // company is not momsregistrerad: a person who answers Ja instead gets the
+  // period that fits the business. The screen sends none while the answer is Nej.
   const registerPeriod = momsPeriodFromRevenue(company.revenueSek, company.revenueBand)
-  if (settings.vat_registered !== false) settings.moms_period = registerPeriod ?? 'quarterly'
-  else settings.moms_period = null
+  settings.moms_period = registerPeriod ?? 'quarterly'
   if (settings.vat_registered) settings.vat_number = deriveSwedishVatNumber(company.orgNumber) ?? undefined
   settings.accounting_method = defaultAccountingMethod(entityType, company.revenueSek, company.revenueBand)
 

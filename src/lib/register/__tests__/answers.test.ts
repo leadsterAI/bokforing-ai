@@ -4,6 +4,7 @@ import {
   answersFromRegister,
   defaultAccountingMethod,
   firstYearFromRegistration,
+  firstYearWithStartMonth,
   fiscalYearAround,
   momsPeriodFromRevenue,
   registerSnapshot,
@@ -53,6 +54,12 @@ describe('revenueRange and momsPeriodFromRevenue', () => {
     expect(momsPeriodFromRevenue(null, '50 000 - 99 999 tkr')).toBe('monthly')
     expect(momsPeriodFromRevenue(null, null)).toBeNull()
   })
+
+  it('reads a band by its upper end: past a limit, the shorter period (always allowed)', () => {
+    expect(momsPeriodFromRevenue(null, '10 000 - 19 999 tkr')).toBe('quarterly')
+    expect(momsPeriodFromRevenue(null, '20 000 - 49 999 tkr')).toBe('monthly')
+    expect(momsPeriodFromRevenue(null, 'Över 1 000 000 tkr')).toBe('monthly')
+  })
 })
 
 describe('addressCase', () => {
@@ -78,6 +85,11 @@ describe('defaultAccountingMethod', () => {
     expect(defaultAccountingMethod('enskild_firma', 3_500_000)).toBe('accrual')
     expect(defaultAccountingMethod('aktiebolag', 100_000)).toBe('accrual')
   })
+
+  it('reads a band by its upper end: kontantmetoden only when the whole band is under 3 miljoner', () => {
+    expect(defaultAccountingMethod('enskild_firma', null, '1 000 - 2 499 tkr')).toBe('cash')
+    expect(defaultAccountingMethod('enskild_firma', null, '2 500 - 4 999 tkr')).toBe('accrual')
+  })
 })
 
 describe('the räkenskapsår', () => {
@@ -95,7 +107,20 @@ describe('the räkenskapsår', () => {
 
   it('makes a company registered this year a first year from its registration day', () => {
     expect(firstYearFromRegistration('2026-09-01', 1, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2026-09-01', end: '2026-12-31' })
-    expect(firstYearFromRegistration('2026-01-01', 1, '2026-12-20', { noClosedYear: true })).toBeNull()
+    // Registered on the day the year starts: still the first year, with no year before it.
+    expect(firstYearFromRegistration('2026-01-01', 1, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2026-01-01', end: '2026-12-31' })
+    expect(firstYearFromRegistration('2026-09-01', 9, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2026-09-01', end: '2027-08-31' })
+  })
+
+  it('counts the 18 months as the server does (a started month counts whole)', () => {
+    expect(firstYearFromRegistration('2025-07-02', 1, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2025-07-02', end: '2026-12-31' })
+    expect(firstYearFromRegistration('2025-06-30', 1, '2026-12-20', { noClosedYear: true })).toBeNull()
+  })
+
+  it('keeps a first year when its start month changes, ending where the new year runs out', () => {
+    expect(firstYearWithStartMonth('2026-09-15', 1)).toEqual({ start: '2026-09-15', end: '2026-12-31' })
+    expect(firstYearWithStartMonth('2026-09-15', 7)).toEqual({ start: '2026-09-15', end: '2027-06-30' })
+    expect(firstYearWithStartMonth('2026-09-01', 9)).toEqual({ start: '2026-09-01', end: '2027-08-31' })
   })
 
   it('keeps a first year that runs on past the first year end while nothing is closed, within 18 months', () => {
@@ -153,9 +178,13 @@ describe('answersFromRegister', () => {
     expect(broken.settings.fiscal_year_start_month).toBe(7)
   })
 
-  it('leaves the momsperiod out when the company is not momsregistrerad', () => {
+  it('keeps the revenue period when the company is not momsregistrerad (the screen sends none while the answer is Nej)', () => {
     const a = answersFromRegister(company({ registrations: { vat: false, fTax: true, employer: null } }), '2026-12-20')
-    expect(a.settings.moms_period).toBeNull()
+    expect(a.settings.vat_registered).toBe(false)
+    expect(a.settings.moms_period).toBe('quarterly')
+    const small = answersFromRegister(company({ registrations: { vat: false, fTax: true, employer: null }, revenueSek: 600_000 }), '2026-12-20')
+    expect(small.settings.moms_period).toBe('yearly')
+    expect(small.momsPeriodBasis).toBe('revenue')
     expect(a.settings.vat_number).toBeUndefined()
     expect(a.fromRegister).not.toContain('employer')
   })

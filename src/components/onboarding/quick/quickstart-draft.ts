@@ -15,6 +15,8 @@ export type QuickSource = 'pending' | 'found' | 'not_found' | 'unavailable' | 'm
 
 export interface QuickDraft {
   at: number
+  /** Whose answers these are: a tab another person signs in on never gets them. */
+  owner?: string
   text: string
   source: QuickSource
   settings: QuickSettings
@@ -42,12 +44,19 @@ function key(mode: QuickMode): string {
   return `bokforing:quickstart:v1:${mode}`
 }
 
-export function readDraft(mode: QuickMode, now: number = Date.now()): QuickDraft | null {
+/** This person's kept answers in this tab, or null (none, too old, or another person's, which is dropped). */
+export function readDraft(mode: QuickMode, owner: string, now: number = Date.now()): QuickDraft | null {
   try {
     const raw = sessionStorage.getItem(key(mode))
     if (!raw) return null
     const draft = JSON.parse(raw) as QuickDraft
-    if (!draft || typeof draft !== 'object' || typeof draft.at !== 'number' || now - draft.at > MAX_AGE_MS) return null
+    if (!draft || typeof draft !== 'object' || draft.owner !== owner) {
+      // Another person's answers (the session ended and someone else signed
+      // in on this tab): never shown, and gone.
+      sessionStorage.removeItem(key(mode))
+      return null
+    }
+    if (typeof draft.at !== 'number' || now - draft.at > MAX_AGE_MS) return null
     if (!draft.settings || typeof draft.settings !== 'object') return null
     return draft
   } catch {
@@ -64,11 +73,34 @@ export function writeDraft(mode: QuickMode, draft: QuickDraft | null): void {
   }
 }
 
-/** Says, and only says, that the review is open: the server draws its rows on a reload. */
-export function writeViewCookie(mode: QuickMode, review: boolean): void {
+/**
+ * Which of the review's rows that come and go are drawn: the number row (a
+ * review begun without a number), Säte (an aktiebolag) and Löner (the
+ * register knew). Yes or no only, nothing the person typed.
+ */
+export interface QuickLayout {
+  orgRow: boolean
+  seat: boolean
+  salaries: boolean
+}
+
+/**
+ * Says, and only says, that the review is open and which rows it has: the
+ * server draws them on a reload, so nothing moves when the values fill in.
+ */
+export function writeViewCookie(mode: QuickMode, review: boolean, layout?: QuickLayout): void {
   const path = viewCookiePath(mode)
   const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
+  const rows = layout ? `${layout.orgRow ? 'o' : ''}${layout.seat ? 's' : ''}${layout.salaries ? 'l' : ''}` : ''
   document.cookie = review
-    ? `${VIEW_COOKIE}=review; Path=${path}; Max-Age=${MAX_AGE_MS / 1000}; SameSite=Lax${secure}`
+    ? `${VIEW_COOKIE}=review${rows ? `.${rows}` : ''}; Path=${path}; Max-Age=${MAX_AGE_MS / 1000}; SameSite=Lax${secure}`
     : `${VIEW_COOKIE}=; Path=${path}; Max-Age=0; SameSite=Lax${secure}`
+}
+
+/** The cookie read on the server: null when the review was not open. */
+export function readViewCookie(value: string | undefined | null): QuickLayout | null {
+  const m = value ? /^review(?:\.([osl]{1,3}))?$/.exec(value) : null
+  if (!m) return null
+  const rows = m[1] ?? ''
+  return { orgRow: rows.includes('o'), seat: rows.includes('s'), salaries: rows.includes('l') }
 }

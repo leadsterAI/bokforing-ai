@@ -46,7 +46,11 @@ export interface RegisterHit {
   legalFormName: string | null
 }
 
-export type RegisterUnavailable = 'not_configured' | 'rate_limited' | 'timeout' | 'error'
+/**
+ * not_supported: this register does not look up this kind of number (SCB and
+ * a personnummer); the page asks by hand, and the register still searches names.
+ */
+export type RegisterUnavailable = 'not_configured' | 'not_supported' | 'rate_limited' | 'timeout' | 'error'
 
 export type RegisterLookup =
   | { status: 'found'; company: RegisterCompany }

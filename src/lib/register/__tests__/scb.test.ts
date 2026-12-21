@@ -35,6 +35,15 @@ describe('registerCompanyFromScbFacts', () => {
     expect(c.industries[0]).toMatchObject({ code: '70100' })
   })
 
+  it('takes only "Ej verksamt" (9) for a company no longer active: a new one (0) has not started yet', () => {
+    const withStatus = (code: string) =>
+      facts.map((f) => (f.field === 'company_status' ? { ...f, value: { ...(f.value as object), code } } : f))
+    expect(facts.some((f) => f.field === 'company_status')).toBe(true)
+    expect(registerCompanyFromScbFacts('5560125790', withStatus('0'))!.active).toBe(true)
+    expect(registerCompanyFromScbFacts('5560125790', withStatus('1'))!.active).toBe(true)
+    expect(registerCompanyFromScbFacts('5560125790', withStatus('9'))!.active).toBe(false)
+  })
+
   it('fills the säte from SCB and leaves the year to the default', () => {
     const a = answersFromRegister(registerCompanyFromScbFacts('5560125790', facts)!, '2026-12-21')
     expect(a.settings).toMatchObject({ entity_type: 'aktiebolag', registered_office: 'Göteborg', fiscal_year_start_month: 1, is_first_fiscal_year: false })
@@ -52,7 +61,7 @@ describe('createScbRegisterProvider', () => {
 
   it('never sends a personnummer to SCB: the firm is asked by hand', async () => {
     const c = client()
-    expect(await createScbRegisterProvider({ client: c }).lookup('800101-1231')).toEqual({ status: 'unavailable', reason: 'not_configured' })
+    expect(await createScbRegisterProvider({ client: c }).lookup('800101-1231')).toEqual({ status: 'unavailable', reason: 'not_supported' })
     expect(c.lookupByOrgNumber).not.toHaveBeenCalled()
   })
 

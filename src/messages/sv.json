@@ -28598,6 +28598,10 @@
     "err_answer": "Svara på frågan.",
     "err_vat_orgnr": "Momsnumret bygger på organisationsnumret. Skriv in det först.",
     "err_period": "Räkenskapsåret går inte ihop. Kolla datumen.",
+    "err_form_person": "Numret är ett personnummer. Det hör till en enskild firma.",
+    "err_form_not_person": "En enskild firma har ägarens personnummer som organisationsnummer.",
+    "form_none": "Går inte här än",
+    "number_form_unsupported": "Numret hör till en förening eller ett handelsbolag. Här går det att sätta upp aktiebolag och enskild firma.",
     "err_generic": "Det gick inte att skapa företaget. Försök igen."
   }
 }

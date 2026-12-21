@@ -11,7 +11,9 @@ import type { CompanySettingsForDeadlines } from '@/lib/tax/deadline-config'
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import type { EntityType } from '@/types'
 import { checkPeriodDuration } from '@/lib/bookkeeping/validate-period-duration'
-import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
+import { fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
+import { swedishNumberKind } from '@/lib/invariants/org-number'
+import { ORG_NUMBER_IS_PERSONNUMMER, ORG_NUMBER_NOT_PERSONNUMMER } from './org-number-refusals'
 import { isSaneDateString } from '@/lib/invariants/iso-date'
 import { signupProfileColumns } from '@/lib/modules/signup-profile'
 import { createLogger } from '@/lib/logger'
@@ -77,6 +79,8 @@ export const COMPANY_CREATION_ERRORS = {
   period_failed: 'Kunde inte skapa räkenskapsår. Försök igen.',
   deadlines_failed: 'Kunde inte skapa skattedeadlines. Försök igen.',
   vat_needs_org_number: 'Ett momsregistrerat företag behöver organisationsnummer.',
+  org_number_is_personnummer: ORG_NUMBER_IS_PERSONNUMMER,
+  org_number_not_personnummer: ORG_NUMBER_NOT_PERSONNUMMER,
 } as const
 
 export async function createCompanyCore(
@@ -96,6 +100,15 @@ export async function createCompanyCore(
   const cleanedOrgNumber = normalizeOrgNumber(rawOrgNumber)
   if (rawOrgNumber && rawOrgNumber.trim() && !cleanedOrgNumber) {
     return { error: COMPANY_CREATION_ERRORS.org_number_invalid }
+  }
+  // An enskild firma's number is the owner's personnummer, and every other
+  // form's is a legal person's. A mismatch would be refused by every filing
+  // later (Skatteverket reads the number's kind), so it is refused here.
+  if (cleanedOrgNumber) {
+    const kind = swedishNumberKind(cleanedOrgNumber)
+    const personOwned = usesPersonnummerAsOrgNumber(input.entityType)
+    if (kind === 'person' && !personOwned) return { error: COMPANY_CREATION_ERRORS.org_number_is_personnummer }
+    if (kind === 'legal_person' && personOwned) return { error: COMPANY_CREATION_ERRORS.org_number_not_personnummer }
   }
   // Every door checks this before it writes anything: the API and MCP schema
   // say so field by field, but the web journey sends its settings as they are.

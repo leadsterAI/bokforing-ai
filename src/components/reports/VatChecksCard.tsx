@@ -48,7 +48,7 @@ import {
 import type { VatPeriodType } from '@/types'
 import { formatAmount, formatDate } from '@/lib/utils'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
-import { QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { cn } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 
@@ -769,7 +769,8 @@ export function VatChecksCard({
                                 handleFixOne(gap)
                               }}
                               disabled={!canWrite || busy}
-                              className={cn(QUIET_LINK_CLASS, 'inline-flex items-center disabled:cursor-not-allowed disabled:opacity-50')}
+                              // A 20 px line inside a row of 60 px or more: on a touch screen it takes 12 px more above and below.
+                              className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'inline-flex items-center disabled:cursor-not-allowed disabled:opacity-50')}
                             >
                               {fixingId === gap.entryId && (
                                 <SpinnerIcon className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -902,7 +903,11 @@ export function VatChecksCard({
               type="button"
               aria-expanded={passedOpen}
               onClick={() => setPassedOpen((open) => !open)}
-              className="inline-flex items-center gap-1 rounded-md text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70',
+                // A 16 px line: on a touch screen it takes 12 px more above and below.
+                TAP_AREA_CLASS,
+              )}
             >
               {passedOpen ? (
                 <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden="true" />

@@ -21,6 +21,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useCompany } from '@/contexts/CompanyContext'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { addDaysIso, hasEnded, todayIsoStockholm } from '@/lib/dates/iso'
 import {
   buildAccrualItems,
@@ -451,6 +452,7 @@ function VacationStep({
                     id="accept-vacation"
                     checked={accepted}
                     onCheckedChange={(c) => onChange(Boolean(c))}
+                    className={ROW_CHECKBOX_HIT_AREA_CLASS}
                   />
                   <Label htmlFor="accept-vacation" className="text-sm cursor-pointer select-none">
                     Boka denna justering
@@ -513,10 +515,12 @@ function AuditStep({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
+            {/* The box takes presses 8 px around it, 12 px on a touch screen (40 px), as the checklist's do. */}
             <Checkbox
               id="audit-enabled"
               checked={state.enabled}
               onCheckedChange={(c) => onChange({ ...state, enabled: Boolean(c) })}
+              className={ROW_CHECKBOX_HIT_AREA_CLASS}
             />
             <Label htmlFor="audit-enabled" className="text-sm cursor-pointer select-none">
               Periodisera arvode för detta bokslut
@@ -614,7 +618,7 @@ function AutoStep({
                   id={`auto-${key}`}
                   checked={!!selections[key]}
                   onCheckedChange={(c) => onToggle(key, Boolean(c))}
-                  className="mt-1"
+                  className={cn('mt-1', ROW_CHECKBOX_HIT_AREA_CLASS)}
                 />
                 <div className="flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

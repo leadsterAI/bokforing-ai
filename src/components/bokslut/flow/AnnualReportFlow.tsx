@@ -22,6 +22,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { useCompany } from '@/contexts/CompanyContext'
+import { useSigningAvailability } from '@/components/signing/use-signing-availability'
 import type { AnnualReportVersionSummary } from '@/lib/bokslut/arsredovisning/compliance-types'
 import { approvalConfirmations, isK3DraftOnly, issuesByFlowStep } from '@/lib/bokslut/arsredovisning/flow/issues'
 import {
@@ -187,6 +188,9 @@ export function AnnualReportFlow({ sendsReturn }: { sendsReturn: boolean }) {
   // year into the URL, and a pick in the sidebar moves the URL.
   useUrlFiscalPeriod(periodId, ANNUAL_REPORT_PAGE_PATH, { allowAll: false, hideFuture: true })
   const { periodId: scopePeriodId, ready: scopeReady } = useFiscalScope({ allowAll: false, hideFuture: true })
+  // Ask whether BankID signing is here as the flow opens, not when Underskrifter does: that step then knows its
+  // wording from its first frame (the read is shared, one per page load and company).
+  useSigningAvailability()
 
   if (!periodId) {
     if (scopeReady && !scopePeriodId) {

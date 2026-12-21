@@ -5,9 +5,11 @@ import { agentReasonColumn, isMissingColumnError, writeWithAgentReason } from '@
 import { committingAgentReason, committingOperationId } from '@/lib/pending-operations/commit-scope'
 import { createLogger } from '@/lib/logger'
 import { modelReadingOf, type DocumentReadingRow } from '@/lib/documents/model-reading'
+import { personFieldPaths } from '@/lib/documents/person-corrections'
 import {
   INBOX_EXTRACTION_RULES_REVISION,
   classifyInboxDecision,
+  fieldsFromExtraction,
   offeredInboxSuggestions,
   resultAccounts,
   type InboxFields,
@@ -28,7 +30,8 @@ import { inboxInputHash, withProgramVersion } from './provenance'
  *      the model's reading is kept in document_attachments.model_reading
  *      first (lib/documents/model-reading.ts). The inbox
  *      item's own extracted_data takes the person's edits, so it is the
- *      fallback only for an item whose document carries no model reading. It
+ *      fallback only for an item whose document carries no model reading,
+ *      and then without the fields the person wrote (offeredItemReading). It
  *      also fixes the rules version and the hash of the inputs (the
  *      document's own hash and the suggestion, ./provenance.ts).
  *   2. recordInboxDecision() after it succeeded, with the guards the door
@@ -60,6 +63,43 @@ export interface InboxSnapshot {
   inputHash?: string | null
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The item's own reading as the suggestion on offer: what a reader put there
+ * (a model, an agent's reading, a parsed e-invoice), never the fields a
+ * person wrote (personFields, lib/documents/person-corrections.ts). A
+ * person's typing is the decision, not the suggestion. A field the person
+ * wrote reads as one the reader missed, so a booking that keeps it counts as
+ * changed. Null when no compared field is left with a value (the currency an
+ * empty reading starts with is no suggestion): an underlag nothing read,
+ * filled in by hand, offered nothing, and its booking is a manual one.
+ */
+export function offeredItemReading(reading: unknown): unknown | null {
+  if (!isRecord(reading)) return reading ?? null
+  const paths = personFieldPaths(reading)
+  if (paths.length === 0) return reading
+  const offered: Record<string, unknown> = { ...reading }
+  for (const path of paths) {
+    const [head, field] = path.split('.')
+    if (field === undefined) {
+      delete offered[head]
+      continue
+    }
+    const part = offered[head]
+    if (isRecord(part)) offered[head] = { ...part, [field]: null }
+  }
+  const fields = fieldsFromExtraction(offered)
+  const anyValue = (Object.keys(fields) as Array<keyof InboxFields>).some((key) => {
+    if (key === 'currency') return false
+    const value = fields[key]
+    return Array.isArray(value) ? value.length > 0 : value != null
+  })
+  return anyValue ? offered : null
+}
+
 function withInputs(snapshot: InboxSnapshot, documentSha256: string | null): InboxSnapshot {
   return {
     ...snapshot,
@@ -85,7 +125,9 @@ export async function snapshotInboxExtraction(
     companyId,
     inboxItemId: item.id,
     documentId: item.document_id ?? null,
-    extraction: item.extracted_data ?? null,
+    // The fallback, where the document carries no model reading: what the
+    // item's reader offered, without the person's own fields.
+    extraction: offeredItemReading(item.extracted_data ?? null),
     model: null,
   }
   if (!snapshot.documentId) return withInputs(snapshot, null)

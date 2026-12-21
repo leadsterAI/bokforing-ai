@@ -194,6 +194,12 @@ export function KonteringLinesEditor({
 }: KonteringLinesEditorProps) {
   const withDescription = onDescriptionChange !== undefined
   const columns = konteringGridColumns(withDescription, extraColumn !== undefined, renderRowActions !== undefined)
+  // The rows whose account name the field cannot hold after its number. Where
+  // the saldo has a line of its own under the row (an editor from 34rem to
+  // 48rem), the name stands whole on that line's left; elsewhere under the
+  // field (AccountCombobox). Never cut with a "…" (our rule).
+  const [cutNames, setCutNames] = useState<Record<number, boolean>>({})
+  const nameOnSaldoLine = accountNameInline && extraColumn !== undefined
   // The cells a sum or a generated row leaves empty after the amounts: the
   // extra column's only where it has a track (a wide editor, kontering-grid.ts).
   const trailingCells = (
@@ -236,13 +242,19 @@ export function KonteringLinesEditor({
   // wide one, its own column, empty or not, so the columns stay aligned.
   const extraCell = (column: NonNullable<KonteringLinesEditorProps['extraColumn']>, index: number) => {
     const value = column.render(index)
+    const name = nameOnSaldoLine && cutNames[index] ? accountName?.(lines[index].account_number) : undefined
     return (
       <div
         className={cn(
           'col-span-2 flex items-baseline justify-end gap-1 text-xs tabular-nums text-muted-foreground @min-[34rem]:order-last @min-[34rem]:col-[1/-2] @3xl:order-none @3xl:col-span-1 @3xl:block @3xl:self-center @3xl:text-right @3xl:text-sm',
-          value == null && 'hidden @3xl:block',
+          value == null && (name ? '@3xl:block' : 'hidden @3xl:block'),
         )}
       >
+        {name && (
+          <span aria-hidden="true" className="mr-auto hidden min-w-0 flex-1 break-words pl-2.5 pr-4 text-[13px] leading-snug @min-[34rem]:block @3xl:hidden">
+            {name}
+          </span>
+        )}
         {header && <span className="@3xl:hidden">{column.label}</span>}
         {value}
       </div>
@@ -326,6 +338,8 @@ export function KonteringLinesEditor({
               inputRef={accountInputRef ? (el) => accountInputRef(index, el) : undefined}
               selectedName={accountNameInline ? undefined : accountName?.(line.account_number)}
               inlineName={accountNameInline ? accountName?.(line.account_number) : undefined}
+              onInlineNameCut={nameOnSaldoLine ? (cut) => setCutNames((prev) => (Boolean(prev[index]) === cut ? prev : { ...prev, [index]: cut })) : undefined}
+              belowNameClassName={nameOnSaldoLine ? '@min-[34rem]:hidden @3xl:block' : undefined}
               disabled={accountsDisabled}
             />
             {renderAccountExtra?.(index)}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useMemo, useCallback, useId } from 'react'
+import { useState, useRef, useEffect, useEffectEvent, useLayoutEffect, useMemo, useCallback, useId } from 'react'
 import { PlusIcon } from '@/components/icons'
 import { Input } from '@/components/ui/input'
 import { POPOVER_STICKY_FILL_CLASS } from '@/components/ui/popover-surface'
@@ -54,6 +54,13 @@ interface AccountComboboxProps {
   // that must keep one height (the kontering grid). Hidden while the person
   // types, like selectedName; the full name is the field's title.
   inlineName?: string
+  // Told whenever the inline name stops or starts fitting the field: a host
+  // with a better place for a name the field cannot hold (the kontering
+  // editor's saldo line) shows it there.
+  onInlineNameCut?: (cut: boolean) => void
+  // Classes for the name said under the field when the field cannot hold it:
+  // a host hides it where it shows the name in a place of its own.
+  belowNameClassName?: string
   // Renders the trigger in the flat row language (SettingsRows): no box, a
   // dashed underline on hover, solid on focus. For hosts that compose
   // SettingsRow, where a bordered Input would be the only box in the form.
@@ -66,7 +73,7 @@ interface AccountComboboxProps {
   id?: string
 }
 
-export default function AccountCombobox({ value, accounts, onChange, onCommit, onCreateAccount, catalog, notActivatedLabel = 'Aktiveras vid bokföring', className, inputRef, disabled = false, selectedName, inlineName, flat = false, placeholder = 'Sök konto…', id }: AccountComboboxProps) {
+export default function AccountCombobox({ value, accounts, onChange, onCommit, onCreateAccount, catalog, notActivatedLabel = 'Aktiveras vid bokföring', className, inputRef, disabled = false, selectedName, inlineName, onInlineNameCut, belowNameClassName, flat = false, placeholder = 'Sök konto…', id }: AccountComboboxProps) {
   const [search, setSearch] = useState(value)
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -266,6 +273,35 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
 
   const showSelectedName = Boolean(selectedName && value && search === value)
   const showInlineName = Boolean(!flat && inlineName && value && search === value)
+  // A name the field cannot hold whole after its number is said under the
+  // field instead, wrapping, never cut with a "…" (our rule). The inline copy
+  // stays in place, unseen, so a wider field takes the name back in.
+  const inlineNameRef = useRef<HTMLSpanElement>(null)
+  const [inlineNameCut, setInlineNameCut] = useState(false)
+  useLayoutEffect(() => {
+    const el = inlineNameRef.current
+    if (!showInlineName || !el) {
+      setInlineNameCut(false)
+      return
+    }
+    let live = true
+    const measure = () => {
+      if (live) setInlineNameCut(el.scrollHeight > el.clientHeight + 1)
+    }
+    measure()
+    // The web font can land after the first measure and widen the name.
+    void document.fonts?.ready.then(measure)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(el)
+    return () => {
+      live = false
+      observer?.disconnect()
+    }
+  }, [showInlineName, inlineName])
+  const reportInlineNameCut = useEffectEvent((cut: boolean) => onInlineNameCut?.(cut))
+  useEffect(() => {
+    reportInlineNameCut(inlineNameCut)
+  }, [inlineNameCut])
 
   const listPanelContent = groupedAccounts.map((group) => (
     <div key={group.className}>
@@ -375,10 +411,20 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
           <span aria-hidden="true" className="invisible shrink-0 whitespace-pre font-mono pointer-coarse:text-base">
             {search}
           </span>
-          <span id={selectedNameId} className="ml-2 min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground">
+          <span
+            ref={inlineNameRef}
+            id={inlineNameCut ? undefined : selectedNameId}
+            className={cn('ml-2 min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground', inlineNameCut && 'invisible')}
+          >
             {inlineName}
           </span>
         </span>
+      ) : null}
+
+      {showInlineName && inlineNameCut ? (
+        <p id={selectedNameId} className={cn('mt-1 break-words px-2.5 text-[13px] leading-snug text-muted-foreground', belowNameClassName)}>
+          {inlineName}
+        </p>
       ) : null}
 
       {showSelectedName ? (

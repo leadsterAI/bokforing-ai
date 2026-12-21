@@ -3706,6 +3706,7 @@ function FieldsRail({
             itemId={item.id}
             data={data ?? emptyExtraction()}
             disabled={isResolved}
+            bookedDirectly={isBookedDirectly}
             onUpdated={onFieldsUpdated}
             aiRead={!item.extraction_skipped}
           />
@@ -3979,6 +3980,7 @@ function FieldsRail({
             itemId={item.id}
             data={data ?? emptyExtraction()}
             disabled={isResolved}
+            bookedDirectly={isBookedDirectly}
             onUpdated={onFieldsUpdated}
             variant="expanded"
             aiRead={!item.extraction_skipped}
@@ -4076,6 +4078,7 @@ export function EditableFieldsList({
   itemId,
   data,
   disabled,
+  bookedDirectly = false,
   onUpdated,
   variant = 'rail',
   aiRead = true,
@@ -4083,6 +4086,11 @@ export function EditableFieldsList({
   itemId: string
   data: InvoiceExtractionResult
   disabled: boolean
+  /**
+   * Locked because the document was booked straight to a verifikat (a receipt
+   * booked by hand), not because a supplier invoice holds it: the note says so.
+   */
+  bookedDirectly?: boolean
   /** The corrected reading, and the supplier the typed one matched in the register (null: none; absent: not asked). */
   onUpdated: (data: InvoiceExtractionResult, matchedSupplierId?: string | null) => void
   /**
@@ -4370,7 +4378,9 @@ export function EditableFieldsList({
             variant === 'expanded' && 'sm:col-span-2 text-xs'
           )}
         >
-          Posten är kopplad till en leverantörsfaktura: fälten kan inte ändras.
+          {bookedDirectly
+            ? 'Underlaget är bokfört: fälten kan inte ändras.'
+            : 'Posten är kopplad till en leverantörsfaktura: fälten kan inte ändras.'}
         </p>
       )}
     </div>

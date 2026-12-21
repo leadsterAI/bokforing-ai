@@ -3,6 +3,7 @@ import { runInOperationCommit } from '@/lib/pending-operations/commit-scope'
 import { runWithTrace } from '@/lib/observability/trace-context-node'
 import { loadEntryLines, recordInboxDecision, snapshotInboxExtraction, type InboxSnapshot } from '../inbox'
 import { inboxInputHash } from '../provenance'
+import { classifyInboxDecision } from '../inbox-classify'
 import { passed } from '../checks'
 
 const mockGetActor = vi.fn()
@@ -89,6 +90,58 @@ describe('snapshotInboxExtraction', () => {
     const snap = await snapshotInboxExtraction(client as never, 'company-1', { id: 'item-1', document_id: 'doc-1', extracted_data: edited })
 
     expect(snap).toMatchObject({ extraction: edited, model: null })
+  })
+
+  it('offers nothing for an underlag nothing read that a person filled in: its booking is a manual one', async () => {
+    // As the inbox stores a receipt typed by hand where no AI reads documents.
+    const typed = {
+      supplier: { name: 'Byggmax', orgNumber: null },
+      invoice: { invoiceDate: '2026-12-16', currency: 'SEK', invoiceNumber: null },
+      totals: { total: 1250, vatAmount: 250 },
+      lineItems: [],
+      confidence: 0,
+      documentKind: 'receipt',
+      personFields: ['documentKind', 'supplier.name', 'invoice.invoiceDate', 'totals.vatAmount', 'totals.total'],
+    }
+    const { client } = fakeClient({ document_attachments: { data: { extracted_data: typed, extraction_model: 'skipped:ai_unconfigured' } } })
+
+    const snap = await snapshotInboxExtraction(client as never, 'company-1', { id: 'item-1', document_id: 'doc-1', extracted_data: typed })
+
+    expect(snap).toMatchObject({ extraction: null, model: null })
+    const decision = classifyInboxDecision({
+      extraction: snap.extraction,
+      model: snap.model,
+      sourceId: 'doc-1',
+      booked: {
+        supplier_invoice_id: null,
+        journal_entry_id: 'je-1',
+        fields: { supplier_name: 'Byggmax', invoice_date: '2026-12-16', total: 1250, vat_amount: 250, accounts: ['5410'] },
+        lines: [],
+      },
+    })
+    expect(decision.outcome).toBe('manual')
+  })
+
+  it("keeps what another reader offered and leaves out the field a person corrected, so keeping the correction is a change", async () => {
+    // An agent's reading (gnubok_set_inbox_extracted_data), then a person's correction of the total.
+    const corrected = {
+      supplier: { name: 'Telia' },
+      invoice: { invoiceNumber: 'F-1', currency: 'SEK' },
+      totals: { total: 600 },
+      personFields: ['totals.total'],
+    }
+    const { client } = fakeClient({ document_attachments: { data: { extracted_data: corrected, extraction_model: 'skipped:ai_unconfigured' } } })
+
+    const snap = await snapshotInboxExtraction(client as never, 'company-1', { id: 'item-1', document_id: 'doc-1', extracted_data: corrected })
+
+    expect(snap.extraction).toMatchObject({ supplier: { name: 'Telia' }, invoice: { invoiceNumber: 'F-1' }, totals: { total: null } })
+    const decision = classifyInboxDecision({
+      extraction: snap.extraction,
+      model: snap.model,
+      sourceId: 'doc-1',
+      booked: { supplier_invoice_id: 'si-1', journal_entry_id: null, fields: { supplier_name: 'Telia', invoice_number: 'F-1', total: 600 }, lines: [] },
+    })
+    expect(decision).toMatchObject({ outcome: 'changed', final: { changed_fields: ['total'] } })
   })
 
   it("takes the kept model reading over a document a person's correction was mirrored onto", async () => {

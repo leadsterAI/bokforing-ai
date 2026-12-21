@@ -182,6 +182,8 @@ export interface DoorRowFrameProps {
   door: MailboxDoor
   /** The door's state in one line (the address, a linked number); the door's own description when absent. */
   status?: ReactNode
+  /** The state as a frame that marks the door connected on its own says it: without the word Kopplad. */
+  statusConnected?: ReactNode
   /** The door is in use. */
   connected?: boolean
   /** Lines under the state: an earlier address, a failed copy. */
@@ -415,7 +417,16 @@ export function IntakeAddressRow({
 }
 
 /** WhatsApp: the linked number, and the WhatsApp page that links one. `actionVariant` as on IntakeAddressRow. */
-export function WhatsAppRow({ Row = ListDoorRow, actionVariant }: { Row?: ComponentType<DoorRowFrameProps>; actionVariant?: 'row' } = {}) {
+export function WhatsAppRow({
+  Row = ListDoorRow,
+  actionVariant,
+  connectedLabel,
+}: {
+  Row?: ComponentType<DoorRowFrameProps>
+  actionVariant?: 'row'
+  /** The linked number's button where the frame names it as its siblings do (Hantera); Öppna otherwise. */
+  connectedLabel?: string
+} = {}) {
   const t = useTranslations('inkorg')
   const tLaunch = useTranslations('launch')
   const whatsAppClosed = useLaunchAvailability()?.whatsapp === false
@@ -458,9 +469,10 @@ export function WhatsAppRow({ Row = ListDoorRow, actionVariant }: { Row?: Compon
       // Unknown until the read is in: a frame says "not connected" only when it knows.
       connected={linked ? linked.linked : undefined}
       status={linked?.linked ? t('whatsapp_linked', { phone: linked.phoneMasked ?? '' }) : undefined}
+      statusConnected={linked?.linked ? (linked.phoneMasked ?? undefined) : undefined}
     >
       <Button asChild variant={actionVariant ?? (linked?.linked ? 'outline' : 'default')}>
-        <Link href="/settings/whatsapp">{linked?.linked ? t('open') : t('connect')}</Link>
+        <Link href="/settings/whatsapp">{linked?.linked ? (connectedLabel ?? t('open')) : t('connect')}</Link>
       </Button>
     </Row>
   )
@@ -523,6 +535,8 @@ export interface DigitalMailboxRowFrameProps {
   door: DigitalMailboxProviderId
   /** The mailbox's state in one line (read, waiting, loading, a failed read); absent while nothing reads it. */
   status?: ReactNode
+  /** The state as a frame that marks the mailbox connected on its own says it: without the word Kopplad. */
+  statusConnected?: ReactNode
   /** The mailbox is read into the Inkorg. */
   connected?: boolean
   /** Lines under the state: Billo's scanning address, the last failure. */
@@ -774,12 +788,16 @@ function KivraMomentLine({ moment }: { moment: KivraMoment }) {
   )
 }
 
-/** The state of a mailbox that is read or waits, in one line. */
-function DigitalStatus({ provider, view }: { provider: DigitalMailboxProviderId; view: DigitalMailboxRowView }) {
+/**
+ * The state of a mailbox that is read or waits, in one line. Bare, for a
+ * frame that marks it connected on its own: without the word Kopplad.
+ */
+function DigitalStatus({ provider, view, bare = false }: { provider: DigitalMailboxProviderId; view: DigitalMailboxRowView; bare?: boolean }) {
   const t = useTranslations('inkorg')
   // The day, as the Gmail rows say when a mailbox was last searched.
   const { formatDateLong } = useFormat()
   if (view.receive === 'pending') return <>{t(provider === 'kivra' ? 'kivra_pending' : 'billo_pending')}</>
+  if (bare) return <>{view.lastSyncedAt ? t('digital_synced_bare', { time: formatDateLong(view.lastSyncedAt) }) : t('digital_never_synced_bare')}</>
   return <>{view.lastSyncedAt ? t('digital_synced', { time: formatDateLong(view.lastSyncedAt) }) : t('digital_never_synced')}</>
 }
 
@@ -963,6 +981,7 @@ export function KivraRow({
 
   if (slot.status !== 'ready' || !view) return <DigitalPlaceholderRow door="kivra" status={slot.status === 'ready' ? 'loading' : slot.status} Row={Row} />
   const status = <DigitalStatus provider="kivra" view={view} />
+  const statusConnected = <DigitalStatus provider="kivra" view={view} bare />
   const notes = hasDigitalNotes(view) ? <DigitalNotes provider="kivra" view={view} /> : undefined
 
   function showNotice(notice: KivraNotice) {
@@ -1107,7 +1126,7 @@ export function KivraRow({
     )
   }
   return (
-    <Row door="kivra" status={status} connected notes={notes} sending={sending}>
+    <Row door="kivra" status={status} statusConnected={statusConnected} connected notes={notes} sending={sending}>
       <Button variant="outline" loading={busy === 'sync'} onClick={() => void actions.sync()}>
         {t('digital_fetch_now')}
       </Button>
@@ -1168,6 +1187,7 @@ export function BilloRow({ slot, onConnection, reload, Row = DialogDigitalRow, c
     <Row
       door="billo"
       status={<DigitalStatus provider="billo" view={view} />}
+      statusConnected={<DigitalStatus provider="billo" view={view} bare />}
       connected={view.receive === 'active'}
       notes={hasDigitalNotes(view) ? <DigitalNotes provider="billo" view={view} /> : undefined}
       sending={sending}

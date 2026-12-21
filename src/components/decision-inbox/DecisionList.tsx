@@ -74,6 +74,32 @@ const ROW_LINE_CLASS = cn(
 /** The row's frame: the hairline under it and the hover over all of it, the selection box's column included. */
 const ROW_FRAME_CLASS = 'group flex items-center border-b-hairline transition-colors duration-150 hover:bg-secondary/35'
 
+/**
+ * A row's name and what it asks. Where the list is wide the ask follows the
+ * name on its line ("Vercel Inc. · Vem betalade?"); where it is narrow (a
+ * phone, or a tablet with the menu beside the list) it takes a line of its
+ * own under the name, so neither is cut to a word. A row that asks nothing
+ * of its own has its date there instead, where the date column is hidden: a
+ * month of rent or phone bills otherwise reads as one row repeated.
+ * Clamped to their lines, never cut with a CSS "…" (Safari pops its own box
+ * over a cut text): our rule.
+ */
+function RowName({ title, ask, quiet, date }: { title: string; ask: string | null; quiet: boolean; date?: { text: string; overdue: boolean } | null }) {
+  return (
+    <span data-ph-mask="" className={cn('min-w-0 flex-1 [overflow-wrap:anywhere] @xl:line-clamp-1', quiet ? 'text-muted-foreground' : 'text-strong')}>
+      <span className="block line-clamp-1 @xl:inline">{title}</span>
+      {ask ? (
+        <span className="block line-clamp-1 text-xs text-muted-foreground @xl:inline @xl:text-[13px]">
+          <span className="hidden @xl:inline">{' · '}</span>
+          {ask}
+        </span>
+      ) : date ? (
+        <span className={cn('date-figures block text-xs @xl:hidden', date.overdue ? 'text-destructive' : 'text-muted-foreground')}>{date.text}</span>
+      ) : null}
+    </span>
+  )
+}
+
 /** The id a row's element carries, so the keys can bring it into view. */
 export function rowElementId(key: string): string {
   return `inkorg-rad-${key.replace(/[^A-Za-z0-9-]/g, '-')}`
@@ -234,11 +260,6 @@ export function DecisionList({
     return { row, face, ask: face.ask ? askText(face.ask) : null }
   })
   const shared = sharedAsk(faces.map((entry) => entry.ask))
-  // The selection box's column: shown while any row of the tab can be picked.
-  const selectColumn = Boolean(selection) && faces.some(({ row }) => {
-    const id = removableItemId(row)
-    return id !== null && (selectable?.has(id) ?? false)
-  })
   // The first row that opens: a fold's first row when the list starts with folds.
   const first = openableKeys(faces.map((entry) => entry.row), new Set(faces.map((entry) => entry.row.key)))[0] ?? null
 
@@ -252,30 +273,26 @@ export function DecisionList({
     return (
       <li key={row.key} className={cn(ROW_FRAME_CLASS, picked && 'bg-secondary/35', inFold && 'pl-6')}>
         {/* The lists' selection checkbox, in a column of its own beside the row's button and never
-            inside it, so a press on the box never opens the row. Every row of a tab that has one
-            keeps the column, so the dates stay in line. */}
-        {selectColumn && (
-          // From a tablet up: a touch screen has no hover to show the box, so no room is kept for it.
-          <span className="hidden w-6 shrink-0 items-center justify-end md:flex">
-            {pickable && selection && (
-              <RowSelectCheckbox
-                checked={picked}
-                revealed={selection.selectedIds.size > 0}
-                onClick={(event) => {
-                  shiftHeld.current = event.shiftKey
-                }}
-                onCheckedChange={() => selection.toggle(pickable, shiftHeld.current)}
-                aria-label={tInkorg('bulk_select_row', { name: title })}
-              />
-            )}
-          </span>
-        )}
+            inside it, so a press on the box never opens the row. Every row of every group keeps the
+            column, also where nothing can be picked, so the dates stay in line from group to group.
+            From a tablet up: a touch screen has no hover to show the box, so no room is kept for it. */}
+        <span className="hidden w-6 shrink-0 items-center justify-end md:flex">
+          {pickable && selection && (
+            <RowSelectCheckbox
+              checked={picked}
+              revealed={selection.selectedIds.size > 0}
+              onClick={(event) => {
+                shiftHeld.current = event.shiftKey
+              }}
+              onCheckedChange={() => selection.toggle(pickable, shiftHeld.current)}
+              aria-label={tInkorg('bulk_select_row', { name: title })}
+            />
+          )}
+        </span>
         <button type="button" id={rowElementId(row.key)} data-inbox-row={row.key} onClick={() => onOpen(row.key)} className={ROW_LINE_CLASS}>
           <span
             className={cn(
-              // By the list's own width, not the window's: beside both menus a 768 tablet leaves the list
-              // about 370 px, where the date took the name's room ("LERUMS…"), as a phone has none.
-              'date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs @[28rem]:block',
+              'date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs @xl:block',
               row.overdue ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
@@ -290,20 +307,12 @@ export function DecisionList({
               <Verb aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
             </GlyphMark>
           )}
-          <span className="flex min-w-0 flex-1 flex-col">
-            {/* Clamped to its line, not cut with a CSS "…": Safari pops its own box over a cut text. */}
-            <span data-ph-mask="" className={cn('line-clamp-1 [overflow-wrap:anywhere]', quiet ? 'text-muted-foreground' : 'text-strong')}>
-              {title}
-              {ask && ask !== shared && <span className="hidden text-muted-foreground @[28rem]:inline">{` · ${ask}`}</span>}
-            </span>
-            {/* Where the date column is hidden (a phone, or the list beside both menus), the date is the
-                row's second line: a month of rent or phone bills otherwise reads as one row repeated. */}
-            {row.date && (
-              <span className={cn('date-figures text-xs @[28rem]:hidden', row.overdue ? 'text-destructive' : 'text-muted-foreground')}>
-                {formatDate(row.date)}
-              </span>
-            )}
-          </span>
+          <RowName
+            title={title}
+            ask={ask && ask !== shared ? ask : null}
+            quiet={quiet}
+            date={row.date ? { text: formatDate(row.date), overdue: Boolean(row.overdue) } : null}
+          />
           {/* The one exception a row shows: late with money left. */}
           {row.overdue && (
             <Badge variant={OVERDUE_CHIP} className="shrink-0">
@@ -353,7 +362,8 @@ export function DecisionList({
     // 40 px tall there, a finger's press, pulled up to the sentence it belongs to.
     const foldActionNarrow = cn(
       '@max-[28rem]:-mt-2 @max-[28rem]:mb-0.5 @max-[28rem]:ml-[2.125rem] @max-[28rem]:inline-flex @max-[28rem]:min-h-10 @max-[28rem]:items-center',
-      selectColumn && 'md:@max-[28rem]:ml-[3.625rem]',
+      // Every row keeps the selection column from a tablet up (#5672): the indent keeps its room.
+      'md:@max-[28rem]:ml-[3.625rem]',
     )
     const hasFoldAction = Boolean(action) || (fold.kind === 'previous' && Boolean(onMarkPreviousSystem))
     return (
@@ -361,7 +371,7 @@ export function DecisionList({
         {/* Where the list is narrow (a phone, or beside both menus at 768) the fold's action takes a line
             of its own under the sentence, which then keeps the row's width instead of four squeezed lines. */}
         <li className={cn(ROW_FRAME_CLASS, '@max-[28rem]:flex-wrap')}>
-          {selectColumn && <span className="hidden w-6 shrink-0 md:flex" />}
+          <span className="hidden w-6 shrink-0 md:flex" />
           <button
             type="button"
             id={rowElementId(row.key)}
@@ -369,8 +379,7 @@ export function DecisionList({
             onClick={() => onToggleFold?.(row.key)}
             className={ROW_LINE_CLASS}
           >
-            {/* By the list's width, as the rows under it, so the dates stay in one column. */}
-            <span className="date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground @[28rem]:block">
+            <span className="date-figures hidden w-[5.5rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground @xl:block">
               {row.date ? formatDate(row.date) : null}
             </span>
             {fold.kind === 'previous' ? (
@@ -492,7 +501,8 @@ export function DecisionList({
           {tGroups(`lead_${shown}`)}
         </p>
         {stepLine}
-        <ul className="stagger-enter border-t-hairline">{faces.map((entry) => renderRow(entry))}</ul>
+        {/* A container: a row lays itself out by the list's width, which beside the menu on a tablet is a phone's. */}
+        <ul className="stagger-enter @container border-t-hairline">{faces.map((entry) => renderRow(entry))}</ul>
         {shown === 'godkann' && proposalCount > proposalsRead && (
           <p className="px-2 py-3">
             <Link href="/pending" className={QUIET_LINK_CLASS}>

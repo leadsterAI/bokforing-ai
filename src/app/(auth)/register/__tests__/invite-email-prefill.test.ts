@@ -195,11 +195,12 @@ describe('the post-auth destination parameter', () => {
   })
 
   it('only ever navigates to the vetted destination, never a raw parameter', () => {
-    // Every hard navigation on the page targets nextPath or '/'.
+    // Every hard navigation on the page targets nextPath, '/' or the way in
+    // ('/onboarding', where a new account goes straight after sign-up).
     const targets = CODE.match(/window\.location\.(?:assign\([^)]*\)|href = [^\n]+)/g) ?? []
     expect(targets.length).toBeGreaterThan(0)
     for (const target of targets) {
-      expect(target).toMatch(/^window\.location\.(?:assign\(nextPath\)|href = (?:nextPath|'\/'))$/)
+      expect(target).toMatch(/^window\.location\.(?:assign\(nextPath\)|href = (?:nextPath|'\/'|'\/onboarding'))$/)
     }
   })
 

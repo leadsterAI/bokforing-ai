@@ -32,6 +32,7 @@ import { OnboardingSignOut } from '@/components/onboarding/OnboardingSignOut'
 import { SourceCodeFooter } from '@/components/branding/SourceCodeFooter'
 import './quickstart.css'
 import { readDraft, writeDraft, writeViewCookie, type QuickDraft } from './quickstart-draft'
+import { formFromNumber, looksLikeNumber, mayGrowLonger, withoutVatShape } from './quick-input'
 
 /**
  * The way in (Rasmus, 20 Dec 2026): one question, then one screen, then Hem.
@@ -60,31 +61,6 @@ const FORM_KEY: Record<EntityType, string> = {
 }
 
 const MONTHS_SV = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
-
-/** The form a number settles by itself: a personnummer is an enskild firma, a 55/56 number an aktiebolag. */
-function formFromNumber(key: string): EntityType | null {
-  const creatable = creatableEntityTypes()
-  if (swedishNumberKind(key) === 'person') return creatable.find(usesPersonnummerAsOrgNumber) ?? null
-  if (/^5[0-9]/.test(key) && creatable.includes('aktiebolag')) return 'aktiebolag'
-  return null
-}
-
-/** True while the field could still be the start of a 12-digit number. */
-function mayGrowLonger(raw: string): boolean {
-  const digits = raw.replace(/\D/g, '')
-  return digits.length === 10 && /^(16|18|19|20)/.test(digits) && !/^\d{6}-\d{4}$/.test(raw.trim())
-}
-
-/** A momsregistreringsnummer (SE + the number + 01) read as the number it is built from. */
-function withoutVatShape(raw: string): string {
-  const compact = raw.replace(/[\s-]/g, '')
-  return /^SE\d{10}01$/i.test(compact) ? compact.slice(2, 12) : raw
-}
-
-function looksLikeNumber(raw: string): boolean {
-  const value = withoutVatShape(raw.trim())
-  return /^[\d\s+-]+$/.test(value) && value.replace(/\D/g, '').length > 0
-}
 
 async function postRegister<T>(body: unknown, signal?: AbortSignal): Promise<T | null> {
   try {
@@ -132,7 +108,7 @@ function Choice<T extends string>({
             className={cn(
               'h-8 rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150 pointer-coarse:min-h-10',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-background',
-              on ? 'bg-control text-strong shadow-raised' : 'text-muted-foreground hover:text-strong hover:bg-control/60',
+              on ? 'bg-control text-strong shadow-raised' : 'text-foreground/75 hover:text-strong hover:bg-control/60',
             )}
           >
             {option.label}
@@ -203,6 +179,19 @@ function Row({
       )}
       {note && <p className="col-span-2 col-start-2 text-[12px] leading-5 text-muted-foreground">{note}</p>}
     </div>
+  )
+}
+
+/** A text of several sentences, one sentence a line (Rasmus's rule for what a person reads). */
+function SentenceLines({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(?<=[.?!])\s+/).map((sentence, i) => (
+        <span key={i} className="block [text-wrap:balance]">
+          {sentence}
+        </span>
+      ))}
+    </>
   )
 }
 
@@ -503,9 +492,17 @@ export default function QuickStart({
       startLookup(key)
       return
     }
-    const pick = active >= 0 ? hits[active] : undefined
+    // A listed company is the one meant when the name says it exactly or it
+    // is the only one; with several, Enter first marks the top one, and a
+    // second Enter takes it (the name alone would leave the register's facts out).
+    const exact = hits.find((hit) => hit.name.localeCompare(value, 'sv', { sensitivity: 'base' }) === 0)
+    const pick = active >= 0 ? hits[active] : (exact ?? (hits.length === 1 ? hits[0] : undefined))
     if (pick) {
       startLookup(pick.orgNumber, pick.name)
+      return
+    }
+    if (hits.length > 1) {
+      setActive(0)
       return
     }
     startByName(value)
@@ -670,7 +667,8 @@ export default function QuickStart({
       })
       if (result.error || !result.companyId) {
         if (result.error === 'Unauthorized') {
-          window.location.assign('/login?next=%2Fonboarding')
+          // Signed out meanwhile: back to this page after signing in, the answers kept in the tab.
+          window.location.assign(`/login?next=${encodeURIComponent(mode === 'add' ? '/companies/new' : '/onboarding')}`)
           return
         }
         setSubmitError(getErrorMessage(result.error ?? null, { fallback: t('err_generic') }))
@@ -725,7 +723,7 @@ export default function QuickStart({
     return (
       <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={below}>
-          <StandaloneHeading title={t('ask_title')} sub={pendingInvite ? t('pending_invite') : undefined} />
+          <StandaloneHeading title={t('ask_title')} sub={pendingInvite ? <SentenceLines text={t('pending_invite')} /> : undefined} />
           <form
             className="mt-5 flex flex-col gap-3"
             onSubmit={(e) => {
@@ -847,7 +845,7 @@ export default function QuickStart({
           />
           {!dupShown && (
             <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
-              {pending ? '\u00a0' : subline}
+              {pending ? '\u00a0' : <SentenceLines text={subline} />}
             </p>
           )}
           {company && !company.active && <p className="mt-2 text-[13px] leading-5 text-strong">{t('ceased')}</p>}
@@ -862,7 +860,9 @@ export default function QuickStart({
               <p className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
                 {dup.length > 1 ? t('dup_title_many', { count: dup.length }) : t('dup_title')}
               </p>
-              <p className="text-[13px] leading-5 text-muted-foreground">{personOwned ? t('dup_sub_ef') : t('dup_sub')}</p>
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                <SentenceLines text={personOwned ? t('dup_sub_ef') : t('dup_sub')} />
+              </p>
               {dup.map((c) => (
                 <Button
                   key={c.id}
@@ -1001,7 +1001,7 @@ export default function QuickStart({
               <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 [&>:first-child]:col-span-2">
                 <Input aria-label={t('street')} placeholder={t('street')} value={settings.address_line1 ?? ''} onChange={(e) => set('address_line1', e.target.value)} />
 
-                <Input aria-label={t('postal_code')} placeholder={t('postal_code')} inputMode="numeric" value={settings.postal_code ?? ''} onChange={(e) => set('postal_code', e.target.value)} />
+                <Input aria-label={t('postal_code')} placeholder={t('postal_code_short')} inputMode="numeric" value={settings.postal_code ?? ''} onChange={(e) => set('postal_code', e.target.value)} />
                 <Input aria-label={t('city')} placeholder={t('city')} value={settings.city ?? ''} onChange={(e) => set('city', e.target.value)} />
               </div>
             </Row>
@@ -1186,7 +1186,7 @@ export default function QuickStart({
               onOpen={() => openRow('accounting_method')}
               changeLabel={t('change')}
               value={settings.accounting_method === 'cash' ? t('method_cash') : t('method_accrual')}
-              note={openRows.has('accounting_method') ? t('method_note') : undefined}
+              note={openRows.has('accounting_method') ? <SentenceLines text={t('method_note')} /> : undefined}
             >
               <Choice<AccountingMethod>
                 name="accounting_method"

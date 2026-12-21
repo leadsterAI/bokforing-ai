@@ -325,17 +325,23 @@ export default function ByraTasksView({ data }: { data: ByraTasksPageData }) {
             <ul className={cn('stagger-enter', LIST_BLEED_CLASS)}>
               {rules.map((rule) => (
                 <li key={rule.id} className="group flex min-h-11 items-center gap-3 border-b-hairline px-2 transition-colors duration-150 hover:bg-secondary/35">
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    <span className="font-medium text-foreground">{rule.title}</span>
-                    <span className="text-muted-foreground" data-ph-mask="">
-                      {' · '}
-                      {rule.companyName}
+                  <span className="my-1.5 flex min-w-0 flex-1 flex-col text-sm">
+                    {/* Three lines at most, cut by a clamp, never a CSS "…" (Safari pops its own box over one). */}
+                    <span className="whitespace-normal line-clamp-3 [overflow-wrap:anywhere]">
+                      <span className="font-medium text-foreground">{rule.title}</span>
+                      <span className="text-muted-foreground" data-ph-mask="">
+                        {' · '}
+                        {rule.companyName}
+                      </span>
                     </span>
-                    <span className="text-muted-foreground sm:hidden"> · {scheduleOf(rule)}</span>
+                    {/* On a phone the schedule has a line of its own, so a long title never hides it. */}
+                    <span className="text-muted-foreground sm:hidden">{scheduleOf(rule)}</span>
                   </span>
-                  <span className="hidden w-44 shrink-0 truncate text-xs text-muted-foreground sm:inline">{scheduleOf(rule)}</span>
-                  <span className="hidden w-40 shrink-0 truncate text-xs text-muted-foreground md:inline" data-ph-mask="">
-                    {nameOf(rule.ownerId)}
+                  <span className="hidden w-44 shrink-0 text-xs text-muted-foreground sm:block">
+                    <span className="line-clamp-1 [overflow-wrap:anywhere]">{scheduleOf(rule)}</span>
+                  </span>
+                  <span className="hidden w-40 shrink-0 text-xs text-muted-foreground md:block" data-ph-mask="">
+                    <span className="line-clamp-1 [overflow-wrap:anywhere]">{nameOf(rule.ownerId)}</span>
                   </span>
                   {!rule.ownerId && <Badge variant="outline">{t('no_owner_chip')}</Badge>}
                   <span className={cn('flex shrink-0 items-center gap-1', HOVER_REVEAL_CLASS, !writable.has(rule.company_id) && 'invisible')}>

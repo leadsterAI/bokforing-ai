@@ -484,7 +484,10 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
         // Auto-confirmed but no invite or invite failed: go to onboarding
         // (invite cookie is preserved so the onboarding fallback can retry),
         // or resume the MCP consent flow when that is where we came from.
-        window.location.href = nextPath
+        // Straight to /onboarding: a new account has no company, and "/"
+        // only redirected there (a hop of its own before the question).
+        if (nextPath === '/') window.location.href = '/onboarding'
+        else window.location.href = nextPath
         return
       }
 

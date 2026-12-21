@@ -108,6 +108,19 @@ function captureSetup(event: string, properties?: Record<string, unknown>) {
  * dismissedAt via /api/onboarding/state); "Starta från början" records the
  * fresh path and simply checks off step one.
  */
+/** A text of several sentences, one sentence a line. */
+function SentenceLines({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(?<=[.?!])\s+/).map((sentence, i) => (
+        <span key={i} className="block [text-wrap:balance]">
+          {sentence}
+        </span>
+      ))}
+    </>
+  )
+}
+
 export default function NewUserChecklist({
   initialState,
   className,
@@ -427,6 +440,7 @@ export default function NewUserChecklist({
           done={step1Done}
           active={activeStep === 1}
           title={t('step_books_title')}
+          wideText
           action={(variant) =>
             unfinishedMove ? (
               // Back into the books act, on the step the move stopped at.
@@ -461,21 +475,24 @@ export default function NewUserChecklist({
         >
           {canRecord ? (
             <>
-              {moveSentence ? `${moveSentence} ${t('step_books_fresh_question')}` : t('step_books_description')}{' '}
-              <button
-                type="button"
-                disabled={saving !== null}
-                onClick={goFresh}
-                className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
-              >
-                {t('step_books_fresh_link')}
-              </button>{' '}
-              {t('step_books_fresh_suffix')}
+              {/* One sentence a line (Rasmus): the move, the question, the way to start fresh. */}
+              <SentenceLines text={moveSentence ? `${moveSentence} ${t('step_books_fresh_question')}` : t('step_books_description')} />
+              <span className="block">
+                <button
+                  type="button"
+                  disabled={saving !== null}
+                  onClick={goFresh}
+                  className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground"
+                >
+                  {t('step_books_fresh_link')}
+                </button>{' '}
+                {t('step_books_fresh_suffix')}
+              </span>
             </>
           ) : (
             // "Starta från början" only records the path, which a member
             // cannot do: say who can, instead of offering a dead link.
-            moveSentence ?? t('step_books_description_member')
+            <SentenceLines text={moveSentence ?? t('step_books_description_member')} />
           )}
         </Step>
 
@@ -759,6 +776,7 @@ function Step({
   onSkip,
   skipLabel,
   last = false,
+  wideText = false,
   children,
 }: {
   number: number
@@ -780,6 +798,9 @@ function Step({
   onSkip?: () => void
   skipLabel?: string
   last?: boolean
+  /** The pitch takes its own row, the marks the row under it: a pitch of
+   *  short lines (one sentence a line) would otherwise pull them beside it. */
+  wideText?: boolean
   children: React.ReactNode
 }) {
   const open = active && !done
@@ -844,7 +865,7 @@ function Step({
         </div>
         {open && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-xs leading-5 text-muted-foreground">{children}</p>
+            <p className={cn('text-xs leading-5 text-muted-foreground', wideText && 'basis-full')}>{children}</p>
             {marks && <span className="flex items-center gap-2">{marks}</span>}
           </div>
         )}

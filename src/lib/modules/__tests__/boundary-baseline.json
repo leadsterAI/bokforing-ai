@@ -18,6 +18,7 @@
   "undeclaredBlockToBlock": {
     "bank-feed -> payments": 1,
     "collections -> payroll": 1,
+    "corporate -> invoicing": 1,
     "formation -> payroll": 4,
     "inbox -> agent": 1,
     "inbox -> supplier-invoices": 2,
@@ -25,7 +26,7 @@
     "invoicing -> payroll": 8,
     "invoicing -> supplier-invoices": 4,
     "payments -> invoicing": 4,
-    "supplier-invoices -> invoicing": 4,
+    "supplier-invoices -> invoicing": 5,
     "transactions -> collections": 1,
     "transactions -> invoicing": 23,
     "transactions -> skatteverket": 10,

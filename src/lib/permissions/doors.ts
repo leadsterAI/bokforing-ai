@@ -603,6 +603,8 @@ export const SESSION_DOOR_RULES: Readonly<Record<string, DoorSpec | StagingSpec 
     '/api/support': OUTSIDE.personal,
     '/api/sandbox': OUTSIDE.personal,
     '/api/onboarding/books': OUTSIDE.personal,
+    // The way in's register lookup and name search: the person's own, before a company exists.
+    'POST /api/onboarding/register': OUTSIDE.personal,
     '/api/agents/community': OUTSIDE.personal,
     'PATCH /api/agent/conversations/:id': OUTSIDE.personal,
     // The member's own BankID signing, as the signer named.
@@ -778,6 +780,8 @@ export const SESSION_DOOR_RULES: Readonly<Record<string, DoorSpec | StagingSpec 
     'POST /api/digital-mailboxes/:provider/sync': BOOK_HOUSE,
     '/api/assets': BOOK_RECORD,
     'POST /api/assets/:id/dispose': BOOK,
+    // The disposal form's verifikat before the press: reads only, books nothing.
+    'POST /api/assets/:id/dispose/preview': READ,
     // Agreements, ställda säkerheter, eventualförpliktelser and group links:
     // registers, nothing posts to the ledger (requireWrite today).
     '/api/commitments': BOOK_RECORD,

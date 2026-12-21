@@ -22,6 +22,8 @@ import type { InvoiceExtractionResult } from '@/types'
 vi.mock('@/lib/suppliers/match-supplier', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/suppliers/match-supplier')>()),
   matchSupplierByIdentity: vi.fn().mockResolvedValue(null),
+  // The matcher the route hands to updateInboxItemFields: no supplier in the register.
+  inboxSupplierMatcher: vi.fn(() => vi.fn().mockResolvedValue(null)),
 }))
 
 const fieldsRoute = invoiceInboxExtension.apiRoutes!.find(

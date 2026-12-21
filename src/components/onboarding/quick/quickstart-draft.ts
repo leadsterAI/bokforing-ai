@@ -31,6 +31,8 @@ export interface QuickDraft {
   orgDraft?: string
   /** The company is made and the byrå question waits for its answer. */
   byra?: { companyId: string; byraName: string }
+  /** How far this tab's review panel was scrolled (the cookie's figure may be another tab's). */
+  scroll?: number
 }
 
 /** A draft older than this is a different sitting: the page starts over. */

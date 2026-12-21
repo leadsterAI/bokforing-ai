@@ -276,12 +276,19 @@ export default function QuickStart({
 }) {
   const t = useTranslations('quickstart')
   const router = useRouter()
-  // Into Hem: the kept copy (the byrå question's) goes first.
-  const goHem = useCallback(() => {
+  /** The review's picture last written to the cookie by this tab (null: this tab has none). */
+  const layoutRef = useRef<QuickLayout | null>(null)
+  /** The kept copy goes: this tab's answers and the cookie's picture of them. */
+  const forget = useCallback(() => {
+    layoutRef.current = null
     writeDraft(mode, null)
     writeViewCookie(mode, false)
+  }, [mode])
+  // Into Hem: the kept copy (the byrå question's) goes first.
+  const goHem = useCallback(() => {
+    forget()
     router.push('/')
-  }, [router, mode])
+  }, [router, forget])
   // A company picked before this page (the BankID list) is drawn as its
   // review on the first paint, as is a review open before a reload.
   const pickKey = initialOrgNumber ? normalizeOrgNumber(initialOrgNumber) : null
@@ -432,10 +439,10 @@ export default function QuickStart({
       setOrgDraft(draft.orgDraft ?? '')
       setSource(draft.source === 'pending' ? 'manual' : draft.source)
       setPhase('review')
-      if (draft.byra) {
-        setByraAsk(draft.byra)
-        return
-      }
+      // The byrå question's place may have been drawn from the cookie, which
+      // another tab can have written: this tab's own copy decides.
+      setByraAsk(draft.byra ?? null)
+      if (draft.byra) return
       const org = draft.settings.org_number
       if (org) autoLooked.current = org
       if (org && !draft.dupAck) checkDup(org)
@@ -460,12 +467,24 @@ export default function QuickStart({
       const url = new URL(window.location.href)
       url.searchParams.delete('pick')
       url.searchParams.delete('org_number')
-      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+      // A state of our own (null), so Next's router takes the new address
+      // as well (with its own state it keeps the old one and posts back to it).
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
     }
     // A company picked before this page (the BankID list) opens its review;
     // a reload of that review keeps what was changed in it.
-    if (draft && (!pickKey || draft.settings.org_number === pickKey)) applyDraft(draft)
-    else if (pickKey) {
+    if (draft && (!pickKey || draft.settings.org_number === pickKey)) {
+      applyDraft(draft)
+      // This tab's own place, once its rows are drawn (the cookie's may be another tab's).
+      if (typeof draft.scroll === 'number') {
+        const place = draft.scroll
+        window.requestAnimationFrame(() => {
+          const panel = document.querySelector<HTMLElement>('[data-quickstart]')
+          if (panel && Math.abs(panel.scrollTop - place) > 1) panel.scrollTop = place
+        })
+      }
+    } else if (pickKey) {
+      setByraAsk(null)
       startLookup(pickKey, initialLegalName)
       if (initialEntityType) setSettings((s) => ({ ...s, entity_type: s.entity_type ?? initialEntityType }))
     } else if (phase === 'review') {
@@ -484,9 +503,11 @@ export default function QuickStart({
   useEffect(() => {
     if (!hydrated || byraAsk) return
     if (phase === 'review' && !submitting) {
+      const panelScroll = document.querySelector('[data-quickstart]')?.scrollTop ?? 0
       writeDraft(mode, {
         at: Date.now(),
         owner,
+        scroll: panelScroll,
         text,
         source,
         settings,
@@ -515,21 +536,22 @@ export default function QuickStart({
         byra: false,
         open,
         heights,
-        scroll: document.querySelector('[data-quickstart]')?.scrollTop ?? 0,
+        scroll: panelScroll,
       }
       layoutRef.current = layout
       writeViewCookie(mode, true, layout)
     } else if (phase === 'ask') {
+      // At the question, this tab keeps nothing; the cookie is cleared when
+      // it still pictures a review (not again at every letter typed).
       layoutRef.current = null
       writeDraft(mode, null)
-      writeViewCookie(mode, false)
+      if (/(?:^|;\s*)qs_view=review/.test(document.cookie)) writeViewCookie(mode, false)
     }
   }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
 
-  // Where the review's panel stands goes in the cookie as it moves, so a
-  // reload is set at the same place before its first paint (the panel scrolls
-  // by itself, which no browser restores).
-  const layoutRef = useRef<QuickLayout | null>(null)
+  // Where the review's panel stands goes in the cookie (and this tab's copy)
+  // as it moves, so a reload is set at the same place before its first paint
+  // (the panel scrolls by itself, which no browser restores).
   useEffect(() => {
     if (!hydrated || phase !== 'review' || byraAsk) return
     const panel = document.querySelector<HTMLElement>('[data-quickstart]')
@@ -538,7 +560,12 @@ export default function QuickStart({
     const onScroll = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
-        if (layoutRef.current) writeViewCookie(mode, true, { ...layoutRef.current, scroll: panel.scrollTop })
+        // Nothing once the copy is gone (Till Hem pressed, the review left).
+        if (!layoutRef.current) return
+        layoutRef.current = { ...layoutRef.current, scroll: panel.scrollTop }
+        writeViewCookie(mode, true, layoutRef.current)
+        const kept = readDraft(mode, owner)
+        if (kept) writeDraft(mode, { ...kept, scroll: panel.scrollTop })
       }, 150)
     }
     panel.addEventListener('scroll', onScroll, { passive: true })
@@ -546,7 +573,7 @@ export default function QuickStart({
       window.clearTimeout(timer)
       panel.removeEventListener('scroll', onScroll)
     }
-  }, [hydrated, phase, byraAsk, mode])
+  }, [hydrated, phase, byraAsk, mode, owner])
 
   // The browser's Back from the review returns to the question.
   useEffect(() => {
@@ -556,16 +583,18 @@ export default function QuickStart({
         if (draft) applyDraft(draft)
         return
       }
+      // The company is made and the byrå question waits: Back leaves it as it
+      // is, with its copy (its history step lost its mark to the action).
+      if (readDraft(mode, owner)?.byra) return
       // Leaving the review: the copy goes now, before the router redraws the
       // page (a redraw would otherwise put the review straight back).
       lookupAbort.current?.abort()
-      writeDraft(mode, null)
-      writeViewCookie(mode, false)
+      forget()
       setPhase('ask')
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [mode, owner, applyDraft])
+  }, [mode, owner, applyDraft, forget])
 
   const leaveReview = () => {
     lookupAbort.current?.abort()
@@ -840,8 +869,7 @@ export default function QuickStart({
         setByraAsk(byra)
         return
       }
-      writeDraft(mode, null)
-      writeViewCookie(mode, false)
+      forget()
       // Into the app without reloading it. The action set the new company
       // active; the dashboard is not mounted on this page, so Hem is drawn
       // fresh from the server once (a refresh beside it asked for it twice).
@@ -1082,8 +1110,7 @@ export default function QuickStart({
                   onClick={() => {
                     setDupOpening(c.id)
                     setDupFailed(false)
-                    writeDraft(mode, null)
-                    writeViewCookie(mode, false)
+                    forget()
                     void performCompanySwitch(c.id).then((result) => {
                       if (result?.error) {
                         setDupOpening(null)
@@ -1502,7 +1529,7 @@ export default function QuickStart({
         nonce={nonce}
         suppressHydrationWarning
         dangerouslySetInnerHTML={{
-          __html: `(function(){var n=0;function f(){var e=document.querySelector('[data-quickstart]');if(e&&e.getClientRects().length){e.scrollTop=${Math.round(resume.scroll)};return}if(n++<600)requestAnimationFrame(f)}f()})()`,
+          __html: `(function(){var y=${Math.round(resume.scroll)},n=0,o=null;function f(){var e=document.querySelector('[data-quickstart]');if(e&&e.getClientRects().length){e.scrollTop=y;if(o){o.disconnect();o=null}return true}return false}if(f())return;o=new MutationObserver(f);o.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});(function r(){if(!f()&&n++<600)requestAnimationFrame(r);else if(o){o.disconnect();o=null}})()})()`,
         }}
       />
     ) : null}

@@ -49,7 +49,6 @@ import { passed } from '@/lib/suggestion-log/checks'
 import { intakeSourceForInboxItem, type IntakeSourceId } from '@/lib/intake/sources'
 import { mirrorCorrectedReadingToDocument } from '@/lib/documents/reading-correction'
 import { correctionPaths, withPersonFields } from '@/lib/documents/person-corrections'
-import { matchSupplierByIdentity, supplierIdentityFrom } from '@/lib/suppliers/match-supplier'
 import { resolveInboxPurchaseCategories, type InboxPurchaseCategory } from '@/lib/categories/inbox-purchase-category'
 import type { DocumentReadingLoader } from '@/lib/documents/reading/load'
 import type { ReadingItemRow } from '@/lib/documents/reading/resolve'
@@ -718,7 +717,15 @@ export async function updateInboxItemFields(
   ctx: OperationContext,
   inboxItemId: string,
   body: UpdateInboxItemFieldsInput,
-  options: { dryRun?: boolean } = {},
+  options: {
+    dryRun?: boolean
+    /**
+     * Finds a supplier typed by hand in the register (lib/suppliers'
+     * inboxSupplierMatcher, passed in by the doors: this kernel code reaches
+     * no block). Without it the item's match is left as it was.
+     */
+    matchSupplier?: (supplier: unknown) => Promise<{ supplierId: string } | null>
+  } = {},
 ): Promise<OperationOutcome<{ id: string; extracted_data: Record<string, unknown>; matched_supplier_id: string | null }>> {
   const { data: item, error: fetchError } = await ctx.supabase
     .from('invoice_inbox_items')
@@ -743,7 +750,7 @@ export async function updateInboxItemFields(
   }
 
   // A supplier typed by hand meets the register as a read one does (org.nr,
-  // VAT number, then name: matchSupplierByIdentity). The item's
+  // VAT number, then name: the matcher the door passes in). The item's
   // matched_supplier_id was otherwise set by the reading alone, so on a
   // document nothing read, a supplier typed with the org.nr of one in the
   // register still stood as "finns inte upplagd än" beside it. A failed
@@ -751,9 +758,9 @@ export async function updateInboxItemFields(
   const touchesSupplier = !!body.supplier &&
     ('name' in body.supplier || 'orgNumber' in body.supplier || 'vatNumber' in body.supplier)
   let matchedSupplierId: string | null | undefined
-  if (touchesSupplier) {
+  if (touchesSupplier && options.matchSupplier) {
     try {
-      const match = await matchSupplierByIdentity(ctx.supabase, ctx.companyId, supplierIdentityFrom(merged.supplier))
+      const match = await options.matchSupplier(merged.supplier)
       matchedSupplierId = match?.supplierId ?? null
     } catch {
       matchedSupplierId = undefined

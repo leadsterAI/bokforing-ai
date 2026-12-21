@@ -36,6 +36,10 @@ describe('postMessage listeners', () => {
   const SRC = path.resolve(__dirname, '../../..')
   const HOOK = path.join(SRC, 'lib/hooks/use-oauth-popup.ts')
   const WIDGETS = path.join(SRC, 'extensions/general/mcp-server/widgets')
+  // bokföring.ai's preview: a WebSocket's own 'message' (the dev server's HMR
+  // socket, filtered so the preview stops reloading itself), not a window
+  // postMessage listener.
+  const DEV_SOCKET = path.join(SRC, 'lib/browser/preview-dev-socket.ts')
 
   function sources(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
@@ -49,7 +53,7 @@ describe('postMessage listeners', () => {
 
   it('live only in useOAuthPopup', () => {
     const offenders = sources(SRC)
-      .filter((file) => file !== HOOK)
+      .filter((file) => file !== HOOK && file !== DEV_SOCKET)
       .filter((file) => /addEventListener\(\s*['"]message['"]/.test(readFileSync(file, 'utf8')))
       .map((file) => path.relative(SRC, file))
     expect(offenders).toEqual([])

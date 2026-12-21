@@ -16,6 +16,7 @@
  */
 import { z } from 'zod'
 import { CreateSupplierInvoiceItemSchema, CreateSupplierInvoiceSchema, supplierInvoiceNumber } from '@/lib/api/schemas'
+import { inboxSupplierMatcher } from '@/lib/suppliers/match-supplier'
 import {
   deleteInboxItem,
   getInboxItem,
@@ -525,7 +526,10 @@ export const inboxItemsUpdateExtractedData = defineOperation({
     pathParams: { id: 'inbox_item_id' },
   },
   run: async (ctx, { inbox_item_id, ...fields }, { dryRun }) => {
-    const outcome = await updateInboxItemFields(ctx, inbox_item_id, fields, { dryRun })
+    const outcome = await updateInboxItemFields(ctx, inbox_item_id, fields, {
+      dryRun,
+      matchSupplier: inboxSupplierMatcher(ctx.supabase, ctx.companyId),
+    })
     if (!outcome.ok || outcome.dryRun) return outcome
     // A corrected amount, OCR or giro can pair another bank row, or none.
     await proposeBankMatchForInboxItem(ctx.supabase, ctx.companyId, inbox_item_id, ctx.log)

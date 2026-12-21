@@ -807,6 +807,9 @@ export const INFRA_LIB_FOLDERS: readonly string[] = Object.freeze([
   // The published legal documents: versions, provider identity and the
   // recipient list, read by the public pages, the middleware and the
   // acceptance flow.
+  // What this installation has not connected yet: the notes beside the
+  // outside services (bank, Skatteverket, mail ...), read by any page.
+  'launch',
   'legal',
   'lists',
   'modules',
@@ -827,6 +830,9 @@ export const INFRA_LIB_FOLDERS: readonly string[] = Object.freeze([
   'questions',
   'rate-limits',
   'reference-data',
+  // The way in's company register (Leadster, SCB) behind one provider: read
+  // before any company exists, so no company module can own it.
+  'register',
   'sandbox',
   'security',
   'settings',

@@ -19,7 +19,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { SourceOrgNumberCheck } from '@/lib/company/org-number'
 import type { SIEAddressParts } from '@/lib/import/types'
-import { hasPostalAddress } from '@/lib/invoices/invoice-parties'
+
+/**
+ * A whole postal address: a street with a postnummer or ort, or both of
+ * those. The same rule as invoicing's hasPostalAddress (invoice-parties.ts),
+ * kept here because the ledger's company code reaches no block.
+ */
+function isWholePostalAddress(a: { address_line1: string | null; address_line2: string | null; postal_code: string | null; city: string | null }): boolean {
+  const street = !!a.address_line1?.trim() || !!a.address_line2?.trim()
+  const postalCode = !!a.postal_code?.trim()
+  const town = !!a.city?.trim()
+  return (street && (postalCode || town)) || (postalCode && town)
+}
 
 export interface CompanyAddressFields {
   address_line1: string | null
@@ -51,7 +62,7 @@ const empty = (value: string | null | undefined): boolean => !value?.trim()
  * or the file gives no whole Swedish one. Pure.
  */
 export function addressFillFromSie(current: CompanyAddressFields, parts: SIEAddressParts | null | undefined): CompanyAddressFill | null {
-  if (!parts || hasPostalAddress(current)) return null
+  if (!parts || isWholePostalAddress(current)) return null
   const place = parts.postal ? splitSwedishPostalLine(parts.postal) : null
   if (!place) return null
   const fill: CompanyAddressFill = {}
@@ -59,7 +70,7 @@ export function addressFillFromSie(current: CompanyAddressFields, parts: SIEAddr
   if (empty(current.postal_code)) fill.postal_code = place.postalCode
   if (empty(current.city)) fill.city = place.city
   // Never a half address: what is written must make the company's whole.
-  if (!hasPostalAddress({ ...current, ...fill })) return null
+  if (!isWholePostalAddress({ ...current, ...fill })) return null
   if (parts.phone && empty(current.phone)) fill.phone = parts.phone
   return Object.keys(fill).length > 0 ? fill : null
 }

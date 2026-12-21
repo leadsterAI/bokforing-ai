@@ -213,3 +213,14 @@ export async function matchSupplierId(
   const match = await matchSupplierByIdentity(supabase, companyId, identity)
   return match?.supplierId ?? null
 }
+
+/**
+ * The matcher updateInboxItemFields (lib/documents) takes for a supplier
+ * typed by hand on an inbox item: org.nr, VAT number, then name, as a read
+ * one meets the register. Its doors pass it in: the ledger's document code
+ * reaches no block itself (lib/modules/README.md).
+ */
+export function inboxSupplierMatcher(supabase: SupabaseClient, companyId: string) {
+  return (supplier: unknown): Promise<SupplierMatch | null> =>
+    matchSupplierByIdentity(supabase, companyId, supplierIdentityFrom(supplier))
+}

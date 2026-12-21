@@ -11,6 +11,7 @@ import { resolveCompanyEntityType } from '@/lib/company/entity-type'
 import { NextResponse, after } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase/service-client'
 import { z } from 'zod'
+import { inboxSupplierMatcher } from '@/lib/suppliers/match-supplier'
 import {
   createPendingDocumentUpload,
   completePendingDocumentUpload,
@@ -1040,7 +1041,10 @@ export const invoiceInboxExtension: Extension = {
           )
         }
 
-        const outcome = await updateInboxItemFields(operationContext(ctx), id, body)
+        const opCtx = operationContext(ctx)
+        const outcome = await updateInboxItemFields(opCtx, id, body, {
+          matchSupplier: inboxSupplierMatcher(opCtx.supabase, opCtx.companyId),
+        })
         if (!outcome.ok) return sessionFailureResponse(outcome, extensionLog, ctx.requestId ?? '')
         if (outcome.dryRun) return NextResponse.json({ data: outcome.preview })
         // A corrected amount, OCR or giro can pair another bank row, or none.

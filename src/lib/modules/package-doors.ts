@@ -790,6 +790,8 @@ const ASSETS: PackageDoors = {
     // A building's or vehicle's identification fields (Bolaget): an edit of an existing asset.
     'PATCH /api/assets/:id/identification',
     'POST /api/assets/:id/dispose',
+    // Its preview (reads only), on the same page as the disposal.
+    'POST /api/assets/:id/dispose/preview',
     'POST /api/assets/:id/components',
     'PATCH /api/assets/:id/components/:componentId',
     'DELETE /api/assets/:id/components/:componentId',

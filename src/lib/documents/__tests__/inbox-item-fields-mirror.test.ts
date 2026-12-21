@@ -20,10 +20,13 @@ vi.mock('@/lib/suppliers/match-supplier', async (importOriginal) => ({
 }))
 
 import { updateInboxItemFields } from '../inbox-item-actions'
+import { supplierIdentityFrom } from '@/lib/suppliers/match-supplier'
 import type { OperationContext } from '@/lib/operations/types'
 
 const { supabase, enqueue, reset, findCall } = createQueuedMockSupabase()
 const ctx = { supabase, companyId: 'co-1', userId: 'user-1', log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } } as unknown as OperationContext
+// The matcher the doors pass in (inboxSupplierMatcher), over the mocked lookup.
+const opts = { matchSupplier: (supplier: unknown) => matchSupplier(supabase, 'co-1', supplierIdentityFrom(supplier)) }
 
 const reading = { supplier: { name: 'Telia' }, invoice: { currency: 'SEK' }, totals: { total: 500 }, lineItems: [], vatBreakdown: [], confidence: 0.9 }
 const item = (over: Record<string, unknown> = {}) => ({
@@ -48,7 +51,7 @@ describe('updateInboxItemFields: the document follows the correction', () => {
     const saved = { ...reading, totals: { total: 450 }, totalSource: null }
     enqueue({ data: { id: 'item-1', extracted_data: saved } })
 
-    const outcome = await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } })
+    const outcome = await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } }, opts)
 
     expect(outcome).toEqual({ ok: true, data: { id: 'item-1', extracted_data: saved, matched_supplier_id: null } })
     expect(findCall('invoice_inbox_items', 'select')?.[0]).toContain('document_id')
@@ -60,7 +63,7 @@ describe('updateInboxItemFields: the document follows the correction', () => {
     enqueue({ data: item() })
     enqueue({ data: { id: 'item-1', extracted_data: reading } })
 
-    const outcome = await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Telia Sverige AB' } })
+    const outcome = await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Telia Sverige AB' } }, opts)
 
     expect(outcome.ok).toBe(true)
   })
@@ -70,7 +73,7 @@ describe('updateInboxItemFields: the document follows the correction', () => {
     enqueue({ data: item({ extracted_data: {} }) })
     enqueue({ data: { id: 'item-1', extracted_data: reading, matched_supplier_id: 'sup-7' } })
 
-    const outcome = await updateInboxItemFields(ctx, 'item-1', { supplier: { orgNumber: '556712-3456' } })
+    const outcome = await updateInboxItemFields(ctx, 'item-1', { supplier: { orgNumber: '556712-3456' } }, opts)
 
     expect(matchSupplier).toHaveBeenCalledWith(supabase, 'co-1', expect.objectContaining({ orgNumber: '556712-3456' }))
     expect(findCall('invoice_inbox_items', 'update')?.[0]).toMatchObject({ matched_supplier_id: 'sup-7' })
@@ -80,28 +83,28 @@ describe('updateInboxItemFields: the document follows the correction', () => {
   it('clears a match when the typed supplier is not in the register, and keeps it when the lookup fails', async () => {
     enqueue({ data: item() })
     enqueue({ data: { id: 'item-1', extracted_data: reading, matched_supplier_id: null } })
-    await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Okänd Leverantör AB' } })
+    await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Okänd Leverantör AB' } }, opts)
     expect(findCall('invoice_inbox_items', 'update')?.[0]).toMatchObject({ matched_supplier_id: null })
 
     reset()
     matchSupplier.mockRejectedValue(new Error('down'))
     enqueue({ data: item() })
     enqueue({ data: { id: 'item-1', extracted_data: reading } })
-    await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Telia Sverige AB' } })
+    await updateInboxItemFields(ctx, 'item-1', { supplier: { name: 'Telia Sverige AB' } }, opts)
     expect(findCall('invoice_inbox_items', 'update')?.[0]).not.toHaveProperty('matched_supplier_id')
   })
 
   it('leaves the supplier match alone when no supplier field is corrected', async () => {
     enqueue({ data: item() })
     enqueue({ data: { id: 'item-1', extracted_data: reading } })
-    await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } })
+    await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } }, opts)
     expect(matchSupplier).not.toHaveBeenCalled()
     expect(findCall('invoice_inbox_items', 'update')?.[0]).not.toHaveProperty('matched_supplier_id')
   })
 
   it('writes nothing to the document on a dry run', async () => {
     enqueue({ data: item() })
-    const outcome = await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } }, { dryRun: true })
+    const outcome = await updateInboxItemFields(ctx, 'item-1', { totals: { total: 450 } }, { ...opts, dryRun: true })
     expect(outcome.ok).toBe(true)
     expect(mirror).not.toHaveBeenCalled()
   })

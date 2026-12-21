@@ -7,7 +7,7 @@ import { FiscalYearLink } from '@/components/common/FiscalYearLink'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
-import { QUIET_LINK_CLASS, HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { cn, formatDate } from '@/lib/utils'
@@ -122,7 +122,8 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                       title={lockedTitle}
                       onCheckedChange={(v) => void set(item, v === true ? 'done' : 'open')}
                       aria-label={label(item)}
-                      className="mt-0.5"
+                      // The 16 px box takes presses 8 px around it, 12 px on a touch screen (40 px), as a list's ticks do.
+                      className={cn('mt-0.5', ROW_CHECKBOX_HIT_AREA_CLASS)}
                     />
                     {/* A space before the chip and the date: without one they could not
                         go to the next line, and on a phone "beräknas" ran past the column. */}
@@ -143,14 +144,16 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                         </>
                       )}
                     </span>
+                    {/* The row's text actions are 20 px lines: on a touch screen each takes
+                        12 px more above and below (TAP_AREA_CLASS); the next row's are 20 px away. */}
                     <span className="flex shrink-0 items-center gap-3">
                       {item.href && !done && !na && (
-                        <FiscalYearLink periodId={periodId} href={item.href} className={QUIET_LINK_CLASS}>
+                        <FiscalYearLink periodId={periodId} href={item.href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
                           {t('open')}
                         </FiscalYearLink>
                       )}
                       {na ? (
-                        <button type="button" onClick={() => void set(item, 'open')} disabled={!canWrite || busy !== null} title={lockedTitle} className={QUIET_LINK_CLASS}>
+                        <button type="button" onClick={() => void set(item, 'open')} disabled={!canWrite || busy !== null} title={lockedTitle} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
                           {t('reopen')}
                         </button>
                       ) : (
@@ -159,13 +162,13 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                           onClick={() => void set(item, 'not_applicable')}
                           disabled={!canWrite || busy !== null}
                           title={lockedTitle}
-                          className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}
+                          className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS)}
                         >
                           {t('not_applicable')}
                         </button>
                       )}
                       {toggleable && item.auto && item.stored_state != null && !na && (
-                        <button type="button" onClick={() => void set(item, 'open')} disabled={!canWrite || busy !== null} title={lockedTitle} className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS)}>
+                        <button type="button" onClick={() => void set(item, 'open')} disabled={!canWrite || busy !== null} title={lockedTitle} className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS)}>
                           {t('use_auto')}
                         </button>
                       )}

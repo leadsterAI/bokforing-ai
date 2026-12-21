@@ -2,6 +2,7 @@
 
 import { type Ref, useLayoutEffect, useRef, useState } from 'react'
 import { CheckIcon } from '@/components/icons'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { cn } from '@/lib/utils'
 
 /**
@@ -109,11 +110,24 @@ export function StepRail({
     return () => observer.disconnect()
   }, [stackWhenNarrow, stacked, narrow, labels])
   if (stacked || narrow) return <StackedStepRail ref={navRef} labelsByRoom={narrow ? 'wide' : labelsByRoom ? 'snug' : false} steps={steps} ariaLabel={ariaLabel} onSelect={onSelect} canSelect={canSelect} className={className} />
+  const isSelectable = (step: StepRailStep, i: number) => Boolean(onSelect) && (canSelect ? canSelect(step, i) : true)
   return (
     <nav ref={navRef} aria-label={ariaLabel} className={cn('w-full', className)}>
-      <ol data-row className={cn('flex w-full items-center overflow-x-auto px-1', compact ? 'gap-2' : 'gap-3')}>
+      {/* A step a finger can press has a 28 px dot: its touch area reaches
+          12 px above and below (TAP_AREA_CLASS). This row scrolls sideways,
+          which also clips it up and down, so on a touch screen the row gets
+          the same 12 px as padding and gives it back as margin: the area
+          fits inside and nothing moves. */}
+      <ol
+        data-row
+        className={cn(
+          'flex w-full items-center overflow-x-auto px-1',
+          compact ? 'gap-2' : 'gap-3',
+          steps.some(isSelectable) && 'pointer-coarse:-my-3 pointer-coarse:py-3',
+        )}
+      >
         {steps.map((step, i) => {
-          const selectable = Boolean(onSelect) && (canSelect ? canSelect(step, i) : true)
+          const selectable = isSelectable(step, i)
           return (
             <li
               key={step.key}
@@ -138,7 +152,7 @@ export function StepRail({
                 }}
                 className={cn(
                   'group flex shrink-0 items-center gap-2 text-left',
-                  !selectable && 'cursor-default',
+                  selectable ? TAP_AREA_CLASS : 'cursor-default',
                 )}
               >
                 <StepDot step={step} index={i} />
@@ -220,7 +234,8 @@ function StackedStepRail({
                 }}
                 className={cn(
                   'group flex w-full min-w-0 flex-col items-center gap-[7px] rounded-lg px-1 text-center',
-                  !selectable && 'cursor-default',
+                  // On a phone the step is its 28 px dot: a finger gets 12 px more above and below.
+                  selectable ? TAP_AREA_CLASS : 'cursor-default',
                 )}
               >
                 <StepDot step={step} index={i} />

@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { ArrowRightIcon } from '@/components/icons'
 import { AttnLine } from '@/components/ui/attn-line'
 import { formatCurrency, formatRowAmount } from '@/lib/utils'
+import { ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { useCompany } from '@/contexts/CompanyContext'
 import type { AccrualsProposal, VacationProposalEmployee } from '@/lib/bokslut/accruals/types'
@@ -192,7 +193,7 @@ export function AccrualsStep({ periodId, onBack, onContinue }: AccrualsStepProps
                 {vacationEmployees.map((employee) => (
                   <li key={employee.employee_id} className="text-xs tabular-nums">
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                      <span className="min-w-0 truncate">{employee.employee_name}</span>
+                      <span className="min-w-0 line-clamp-1">{employee.employee_name}</span>
                       <span className="shrink-0">{formatRowAmount(employee.liability)}</span>
                     </div>
                     <div className="text-muted-foreground">
@@ -227,6 +228,7 @@ export function AccrualsStep({ periodId, onBack, onContinue }: AccrualsStepProps
                 id="accept-vacation"
                 checked={auto.vacation.accept}
                 onCheckedChange={(c) => setAuto({ vacation: { accept: Boolean(c) } })}
+                className={ROW_CHECKBOX_HIT_AREA_CLASS}
               />
               <Label htmlFor="accept-vacation" className="text-sm cursor-pointer select-none">
                 Boka denna justering
@@ -248,10 +250,12 @@ export function AccrualsStep({ periodId, onBack, onContinue }: AccrualsStepProps
         <CardContent className="space-y-4">
           <div className="rounded-lg p-3 space-y-3 bg-control shadow-raised">
             <div className="flex items-center gap-2">
+              {/* The box takes presses 8 px around it, 12 px on a touch screen (40 px; the card's padding is 12 px). */}
               <Checkbox
                 id="accrue-audit-fee"
                 checked={auditFee.enabled}
                 onCheckedChange={(c) => setAuditFee({ ...auditFee, enabled: Boolean(c), liabilityAccount: feeAccount })}
+                className={ROW_CHECKBOX_HIT_AREA_CLASS}
               />
               <Label htmlFor="accrue-audit-fee" className="text-sm cursor-pointer select-none">
                 {isEF ? 'Bokslutsarvode' : 'Revisions-/bokslutsarvode'}

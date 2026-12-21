@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { Checkbox } from '@/components/ui/checkbox'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
@@ -648,6 +648,7 @@ function TaxAdjustmentsCard({
                   <div className="flex items-center gap-3">
                     <Checkbox
                       id={`tax-adjustment-${account}`}
+                      className={ROW_CHECKBOX_HIT_AREA_CLASS}
                       checked={draft.detectedAccounts[account] ?? false}
                       onCheckedChange={(checked) =>
                         onChange({
@@ -845,6 +846,7 @@ function ProposalCard({
         <div className="flex items-center gap-2 pt-1">
           <Checkbox
             id={`accept-${proposal.kind}`}
+            className={ROW_CHECKBOX_HIT_AREA_CLASS}
             checked={accept}
             disabled={lockedSkip}
             onCheckedChange={(checked) => onChange({ accept: Boolean(checked) })}

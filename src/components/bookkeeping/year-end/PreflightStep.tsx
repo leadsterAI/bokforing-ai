@@ -5,9 +5,10 @@ import { StepBar } from '@/components/ui/step-bar'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon } from '@/components/icons'
 import { FiscalYearLink } from '@/components/common/FiscalYearLink'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import type { BokslutReadinessReport } from '@/lib/bokslut/readiness-aggregator'
 import { BokslutChecklist } from './BokslutChecklist'
@@ -141,7 +142,7 @@ export function PreflightStep({ report, isLoading, error, onRetry, onContinue, o
             >
               <p className="flex-1">{reminder.message}</p>
               {reminder.href && (
-                <FiscalYearLink periodId={report.period.id} href={reminder.href} className={QUIET_LINK_CLASS}>
+                <FiscalYearLink periodId={report.period.id} href={reminder.href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
                   Öppna
                 </FiscalYearLink>
               )}
@@ -233,7 +234,7 @@ function BlockerRow({
     <div className="flex items-baseline justify-between gap-3 border-b-hairline px-1 py-3 text-[13px] leading-5 last:border-b-0">
       <p className="flex-1">{blocker.message}</p>
       {href && actionLabel && (
-        <FiscalYearLink periodId={periodId} href={href} className={QUIET_LINK_CLASS}>
+        <FiscalYearLink periodId={periodId} href={href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
           {actionLabel}
         </FiscalYearLink>
       )}

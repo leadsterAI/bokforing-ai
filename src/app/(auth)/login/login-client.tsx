@@ -688,10 +688,13 @@ export function LoginClient({
             {tAuth('terms_link')}
           </a>{' '}
           {tAuth('terms_and')}{' '}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className={STANDALONE_LINK_CLASS}>
-            {tAuth('privacy_link')}
-          </a>
-          .
+          {/* The full stop stays with the link: alone it can take a line of its own on a phone. */}
+          <span className="whitespace-nowrap">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className={STANDALONE_LINK_CLASS}>
+              {tAuth('privacy_link')}
+            </a>
+            .
+          </span>
         </StandaloneBelowLine>
           <SourceCodeFooter />
         </>

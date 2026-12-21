@@ -448,7 +448,7 @@ import { isRegisteredFromBooks } from '@/lib/bookkeeping/registered-from-books'
 import { registrationVoucherLabel } from '@/lib/invoices/register-booked-rules'
 import { effectiveQuoteStatus, quoteAwaitsSending } from '@/lib/invoices/quote-status'
 import { effectiveInvoiceStatus, filterInvoicesByReportedStatus, type OverdueInvoiceInput } from '@/lib/invoices/overdue'
-import { emailSendRefusal, type IssueRefusal } from '@/lib/invoices/issue-and-book-invoice'
+import { emailSendRefusal, issueStandingRefusal, type IssueRefusal } from '@/lib/invoices/issue-and-book-invoice'
 import { creditNoteEmailRefusal, readCreditNoteEmailOriginal } from '@/lib/invoices/credit-note-email'
 import { isCreditNoteDocument } from '@/lib/bookkeeping/credit-note-state'
 import { checkInvoiceMailboxSend } from '@/lib/invoices/digital-mailbox-send'
@@ -822,7 +822,7 @@ import {
   planBookedSupplierInvoiceRegistration,
   toRegisterBookedSupplierInvoiceParams,
 } from '@/lib/supplier-invoices/register-booked'
-import { refuseCustomerBankMatch, type CustomerBankMatchRefusal } from '@/lib/invoices/book-customer-bank-match'
+import { refuseCustomerBankMatch, unlinkedMatchRefusalAtStaging, type CustomerBankMatchRefusal } from '@/lib/invoices/book-customer-bank-match'
 import { bankRowAlreadyBookedMessages } from '@/lib/errors/match-si-tx-already-booked'
 import {
   planTransactionInvoiceMatch,
@@ -1669,6 +1669,35 @@ function duplicateCandidateRefusal(
 function customerMatchRefusal(refusal: CustomerBankMatchRefusal): Error {
   const booked = bankRowAlreadyBookedMessages(refusal.code, refusal.details)
   return booked ? codedRefusal(refusal.code, booked.message_en) : registryError(refusal.code)
+}
+
+/**
+ * A verifikat already posted for the invoice that the invoice does not name,
+ * refused at staging as the approval refuses it. Any other code (the books
+ * could not be read) is the registry's.
+ */
+function standingVerifikatRefusal(
+  tool: string,
+  standing: { code: string; details?: { voucher?: string } },
+): Error {
+  if (standing.code !== 'VOUCHER_POSTED_NOT_LINKED') return registryError(standing.code)
+  return codedRefusal(
+    standing.code,
+    `${tool}: ${standing.code}. ${getErrorEntry(standing.code)?.message_en} Voucher: ${standing.details?.voucher}.`,
+    { description: 'Read the voucher; link it to the invoice, or reverse it with gnubok_reverse_journal_entry. Do not book it again.', tool: 'gnubok_reverse_journal_entry' },
+  )
+}
+
+/** The approval's refusal of a bank match whose payment verifikat already stands, asked at staging. */
+async function refuseStandingMatchVerifikat(
+  supabase: SupabaseClient,
+  companyId: string,
+  invoice: Pick<Invoice, 'id' | 'journal_entry_id' | 'document_type'>,
+  matchPlan: Extract<MatchPaymentPlanResult, { ok: true }> | null,
+  tool: string,
+): Promise<void> {
+  const standing = await unlinkedMatchRefusalAtStaging(supabase, companyId, invoice, matchPlan?.plan.isFullyPaid)
+  if (standing) throw standingVerifikatRefusal(tool, standing)
 }
 
 /**
@@ -6577,6 +6606,14 @@ const SKV_CONNECTION_UNREAD = {
     'The Skatteverket connection status could not be read just now. Do not ask the user to connect again on this answer: call gnubok_connect_skatteverket for the current status.',
 } as const
 
+/** The briefing's ledger_context when the ledger could not be read: missing, never an empty digest. */
+const LEDGER_CONTEXT_UNREAD = {
+  resource_uri: 'bokforing://ledger/context',
+  unavailable: true,
+  message:
+    "This company's booking patterns could not be read just now: they are unknown on this answer, not empty. Read bokforing://ledger/context, or call gnubok_get_agent_briefing again, before booking from patterns.",
+} as const
+
 type UnexplainedBlock =
   | (UnexplainedBriefing & { how: string })
   | { tool: 'gnubok_list_unexplained'; unavailable: 'timeout' | 'error'; how: string }
@@ -9316,7 +9353,7 @@ export const tools: McpTool[] = [
         ledger_context: {
           type: 'object',
           description:
-            'Top counterparty/supplier patterns with evidence and rolling window. Historical frequency is NOT permission to auto-book: weigh count and recency. Omitted if unavailable. Full rules and evidence: bokforing://ledger/context.',
+            'Top counterparty/supplier patterns with evidence and rolling window. Historical frequency is NOT permission to auto-book: weigh count and recency. Unread: unavailable=true. Full rules and evidence: bokforing://ledger/context.',
         },
         recommended_tools: {
           type: 'array',
@@ -9401,15 +9438,16 @@ export const tools: McpTool[] = [
         }
       })()
 
-      // Ledger-context digest is best-effort: a stats failure (e.g. RPC not
-      // yet applied on a self-hosted install) omits the block, never blocks
-      // the briefing.
+      // Ledger-context digest is best-effort: a stats failure (a statement
+      // timeout, or the RPC not yet applied on a self-hosted install) never
+      // blocks the briefing, and the block says the patterns are missing
+      // instead of leaving the agent to read a silence as none.
       const safeLedgerDigest = (async () => {
         try {
           return buildLedgerDigest(await buildLedgerContext(supabase, companyId))
         } catch (err) {
-          log.warn('briefing: ledger digest failed; block omitted', { companyId, error: toError(err).message })
-          return null
+          log.warn('briefing: ledger digest failed; block marked unavailable', { companyId, error: toError(err).message })
+          return LEDGER_CONTEXT_UNREAD
         }
       })()
 
@@ -9847,7 +9885,7 @@ export const tools: McpTool[] = [
           bank_last_synced_at: bankSyncRes?.error ? null : (bankSyncRes?.data as { last_synced_at?: string | null } | null)?.last_synced_at ?? null,
         },
         ...(dimensionsBlock ? { dimensions: dimensionsBlock } : {}),
-        ...(ledgerDigest ? { ledger_context: ledgerDigest } : {}),
+        ledger_context: ledgerDigest,
         ...(arkivDigest ? { arkiv: arkivDigest } : {}),
         // Declared in no outputSchema (catalog ceiling), like the arkiv digest.
         ...(bolagetBlock ? { bolaget: bolagetBlock } : {}),
@@ -14477,6 +14515,16 @@ export const tools: McpTool[] = [
       const simplifiedNote = simplifiedInvoiceNote(parties)
       const partiesNote = simplifiedNote ? { complianceNote: simplifiedNote } : {}
 
+      // A verifikat already posted for it: the approval's issue step refuses it.
+      const issueSettings = await supabase
+        .from('company_settings')
+        .select('accounting_method, defer_invoice_booking')
+        .eq('company_id', companyId)
+        .maybeSingle()
+      if (issueSettings.error) throw dbError(issueSettings.error)
+      const standing = await issueStandingRefusal(supabase, companyId, invoice, issueSettings.data, !!paidAtIssue, log)
+      if (standing) throw standingVerifikatRefusal('gnubok_mark_invoice_as_sent', standing)
+
       // A draft has no number until approval: name it by customer and amount
       // instead of printing "null", and say what approval will number and post.
       const issue = await buildIssuePreview(supabase, companyId, invoice)
@@ -17649,6 +17697,9 @@ export const tools: McpTool[] = [
       )
       if (!salePlan.ok) throwOutcomeFailure(salePlan)
 
+      // A verifikat already posted for this payment: the approval refuses it.
+      await refuseStandingMatchVerifikat(supabase, companyId, invoice, matchPlan, 'gnubok_match_transaction_to_invoice')
+
       // The rows approval posts, a foreign invoice's kursvinst or
       // kursförlust included, as match_batch_allocate previews them
       // (crm#1813). Null when they cannot be built: the staging is the same.
@@ -18700,6 +18751,8 @@ export const tools: McpTool[] = [
             { settlementDate: p.transaction_date },
           )
           if (!salePlan.ok) throwOutcomeFailure(salePlan)
+          // A verifikat already posted for this payment: the approval refuses it.
+          if (source) await refuseStandingMatchVerifikat(supabase, companyId, source.invoice, matchPlan, 'gnubok_auto_match_period')
           // With the invoice's rows, as the approval books them per rate.
           const items = paymentRowsFor.get(p.invoice_id)
           const expected =

@@ -632,10 +632,13 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
             {t('dpa_link')}
           </a>
           . {t('privacy_prefix')}{' '}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className={STANDALONE_LINK_CLASS}>
-            {t('privacy_link')}
-          </a>
-          .
+          {/* The full stop stays with the link: alone it took a line of its own on a phone. */}
+          <span className="whitespace-nowrap">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className={STANDALONE_LINK_CLASS}>
+              {t('privacy_link')}
+            </a>
+            .
+          </span>
         </StandaloneBelowLine>
           <SourceCodeFooter />
         </>

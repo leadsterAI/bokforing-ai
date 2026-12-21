@@ -1,0 +1,977 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { createCompanyFromOnboarding } from '@/lib/company/actions'
+import { computeFiscalPeriod } from '@/lib/company/compute-fiscal-period'
+import { getErrorMessage } from '@/lib/errors/get-error-message'
+import { creatableEntityTypes, fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
+import { formatOrgNumberDisplay, normalizeOrgNumber, orgNumberKey, swedishNumberKind } from '@/lib/invariants/org-number'
+import { deriveSwedishVatNumber } from '@/lib/vat/vat-number'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import {
+  answersFromRegister,
+  defaultAccountingMethod,
+  firstYearFromRegistration,
+  fiscalYearAround,
+  registerSnapshot,
+  type QuickField,
+  type QuickSettings,
+} from '@/lib/register/answers'
+import { REGISTER_SEARCH_MIN_CHARS, type RegisterCompany, type RegisterHit, type RegisterLookup, type RegisterSearch } from '@/lib/register/types'
+import type { AccountingMethod, EntityType, MomsPeriod } from '@/types'
+import { StandalonePage, StandaloneHeading, STANDALONE_LINK_CLASS } from '@/components/standalone/StandalonePage'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import { OnboardingSignOut } from '@/components/onboarding/OnboardingSignOut'
+import { SourceCodeFooter } from '@/components/branding/SourceCodeFooter'
+import './quickstart.css'
+
+/**
+ * The way in (Rasmus, 20 Dec 2026): one question, then one screen, then Hem.
+ *
+ * Ask: "Organisationsnummer eller företagsnamn". A whole number is looked up
+ * at once; a name lists the register's companies to pick from. Review: what
+ * the register knows, as rows that can each be changed in place, the
+ * questions only it could not answer, and one button that creates the company
+ * and opens Hem. The old books, the bank and Skatteverket are Hem's checklist,
+ * never a gate before it.
+ *
+ * Without a register here (no key), the same screen asks for what a register
+ * would have filled. An enskild firma's org number is the owner's
+ * personnummer: it is sent in a POST body only and never put in the address.
+ */
+
+type Phase = 'ask' | 'review'
+type Source = 'pending' | 'found' | 'not_found' | 'unavailable' | 'manual'
+
+const FORM_KEY: Record<EntityType, string> = {
+  aktiebolag: 'form_ab',
+  enskild_firma: 'form_ef',
+  ideell_forening: 'form_ideell',
+  ekonomisk_forening: 'form_ekonomisk',
+  bostadsrattsforening: 'form_brf',
+}
+
+const MONTHS_SV = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+
+/** The form a number settles by itself: a personnummer is an enskild firma, a 55/56 number an aktiebolag. */
+function formFromNumber(key: string): EntityType | null {
+  const creatable = creatableEntityTypes()
+  if (swedishNumberKind(key) === 'person') return creatable.find(usesPersonnummerAsOrgNumber) ?? null
+  if (/^5[0-9]/.test(key) && creatable.includes('aktiebolag')) return 'aktiebolag'
+  return null
+}
+
+/** True while the field could still be the start of a 12-digit number. */
+function mayGrowLonger(raw: string): boolean {
+  const digits = raw.replace(/\D/g, '')
+  return digits.length === 10 && /^(16|18|19|20)/.test(digits) && !/^\d{6}-\d{4}$/.test(raw.trim())
+}
+
+function looksLikeNumber(raw: string): boolean {
+  return /^[\d\s+-]+$/.test(raw.trim()) && raw.replace(/\D/g, '').length > 0
+}
+
+async function postRegister<T>(body: unknown, signal?: AbortSignal): Promise<T | null> {
+  try {
+    const res = await fetch('/api/onboarding/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+      cache: 'no-store',
+    })
+    if (!res.ok) return null
+    return (await res.json()) as T
+  } catch {
+    return null
+  }
+}
+
+/** A choice of two or three, as one row of buttons (a radio group). */
+function Choice<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  name,
+}: {
+  value: T | null | undefined
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+  label: string
+  name: string
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} data-choice={name} className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-secondary/60 p-0.5">
+      {options.map((option) => {
+        const on = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-form-choice={name === 'entity_type' ? option.value : undefined}
+            data-default={on ? '' : undefined}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'h-8 rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150 pointer-coarse:min-h-10',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+              on ? 'bg-control text-strong shadow-raised' : 'text-muted-foreground hover:text-strong hover:bg-control/60',
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * One row: its name, the value as text and Ändra, or the control while it is
+ * open, on one line at every width (a narrower name column on a phone), so
+ * the whole screen is short. An unanswered question carries its name in ink
+ * and shows its control at once.
+ */
+function Row({
+  label,
+  value,
+  open,
+  onOpen,
+  changeLabel,
+  ask,
+  note,
+  children,
+  testId,
+}: {
+  label: string
+  value?: ReactNode
+  open: boolean
+  onOpen?: () => void
+  changeLabel?: string
+  ask?: string
+  note?: ReactNode
+  children?: ReactNode
+  testId: string
+}) {
+  const showControl = open || !!ask
+  return (
+    <div
+      data-row={testId}
+      data-ask={ask ? testId : undefined}
+      className="grid grid-cols-[6.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-border/60 py-2 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:py-2.5"
+    >
+      <p
+        className={cn(
+          'text-[13px] leading-5',
+          ask ? 'font-medium text-strong' : 'text-muted-foreground',
+          // Beside a control the name stands at its first line, not in the middle of a tall editor.
+          showControl && 'self-start pt-1.5 pointer-coarse:pt-2.5',
+        )}
+      >
+        {ask ?? label}
+      </p>
+      {showControl ? (
+        <div className="col-span-2 min-w-0">{children}</div>
+      ) : (
+        <>
+          <div className="min-w-0 text-[13px] leading-5 text-strong [overflow-wrap:anywhere]">{value}</div>
+          <div className="min-w-0">
+            {onOpen && (
+              <Button type="button" variant="ghost" className="-mr-2 text-muted-foreground" onClick={onOpen}>
+                {changeLabel}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+      {note && <p className="col-span-2 col-start-2 text-[12px] leading-5 text-muted-foreground">{note}</p>}
+    </div>
+  )
+}
+
+/** A value still on its way from the register: a quiet bar where the text will be. */
+const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded bg-secondary/80 align-middle" />
+
+export default function QuickStart({
+  teamId,
+  registerReady,
+  pendingInvite = false,
+  backHref = null,
+  mode = 'first',
+  initialOrgNumber,
+  initialEntityType,
+  initialLegalName,
+}: {
+  teamId: string
+  /** A register is set up here (the key is on the server): names are searched and numbers looked up. */
+  registerReady: boolean
+  /** The person has an invitation waiting: say where it leads before they make a company of their own. */
+  pendingInvite?: boolean
+  /** Where Tillbaka leads: the company the person already has, else nowhere (no link). */
+  backHref?: string | null
+  /** 'add': Lägg till företag from inside the app, where leaving the account is not this page's business. */
+  mode?: 'first' | 'add'
+  /** A company picked before this page (the BankID list): its number is looked up at once, never put in the address. */
+  initialOrgNumber?: string
+  initialEntityType?: EntityType
+  initialLegalName?: string
+}) {
+  const t = useTranslations('quickstart')
+  const [phase, setPhase] = useState<Phase>('ask')
+  const [text, setText] = useState('')
+  const [askError, setAskError] = useState<string | null>(null)
+  const [hits, setHits] = useState<RegisterHit[]>([])
+  const [active, setActive] = useState(-1)
+  const [noHits, setNoHits] = useState(false)
+  const searchOff = useRef(!registerReady)
+  const [source, setSource] = useState<Source>('manual')
+  const [company, setCompany] = useState<RegisterCompany | null>(null)
+  const [settings, setSettings] = useState<QuickSettings>({})
+  const [fromRegister, setFromRegister] = useState<QuickField[]>([])
+  const [periodBasis, setPeriodBasis] = useState<'revenue' | 'default'>('default')
+  const [openRows, setOpenRows] = useState<Set<string>>(new Set())
+  const touched = useRef<Set<keyof QuickSettings>>(new Set())
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [showMissing, setShowMissing] = useState(false)
+  const lookupAbort = useRef<AbortController | null>(null)
+  const today = useMemo(() => todayIsoStockholm(), [])
+
+  const set = useCallback(<K extends keyof QuickSettings>(key: K, value: QuickSettings[K]) => {
+    touched.current.add(key)
+    setSettings((s) => ({ ...s, [key]: value }))
+  }, [])
+  const openRow = (row: string) => setOpenRows((rows) => new Set(rows).add(row))
+
+  /** Open the review for a number: what it settles at once, then the register's answer as it lands. */
+  const startLookup = useCallback(
+    (key: string, name?: string) => {
+      lookupAbort.current?.abort()
+      const controller = new AbortController()
+      lookupAbort.current = controller
+      touched.current = new Set()
+      const form = formFromNumber(key)
+      setSettings({ org_number: key, ...(form ? { entity_type: form } : {}), ...(name ? { company_name: name } : {}) })
+      setFromRegister([])
+      setCompany(null)
+      setOpenRows(new Set())
+      setShowMissing(false)
+      setSubmitError(null)
+      setHits([])
+      setPhase('review')
+      // No register here: the screen asks at once for what one would fill.
+      if (!registerReady) {
+        setSource('manual')
+        return
+      }
+      setSource('pending')
+      void postRegister<RegisterLookup | { status: 'invalid' }>({ kind: 'lookup', orgNumber: key }, controller.signal).then((answer) => {
+        if (controller.signal.aborted) return
+        if (!answer || answer.status === 'invalid') return setSource('unavailable')
+        if (answer.status === 'not_found') return setSource('not_found')
+        if (answer.status === 'unavailable') {
+          if (answer.reason === 'not_configured') searchOff.current = true
+          return setSource(answer.reason === 'not_configured' ? 'manual' : 'unavailable')
+        }
+        const found = answersFromRegister(answer.company, today)
+        // What the person changed while the answer was on its way stays.
+        setSettings((s) => {
+          const next: QuickSettings = { ...found.settings }
+          for (const k of touched.current) (next as Record<string, unknown>)[k] = (s as Record<string, unknown>)[k]
+          return next
+        })
+        setCompany(answer.company)
+        setFromRegister(found.fromRegister)
+        setPeriodBasis(found.momsPeriodBasis)
+        setSource('found')
+      })
+    },
+    [today, registerReady],
+  )
+
+  // A company picked before this page opens its review at once.
+  const pickedRan = useRef(false)
+  useEffect(() => {
+    if (pickedRan.current || !initialOrgNumber) return
+    pickedRan.current = true
+    const key = normalizeOrgNumber(initialOrgNumber)
+    if (!key) return
+    startLookup(key, initialLegalName)
+    if (initialEntityType) setSettings((s) => ({ ...s, entity_type: s.entity_type ?? initialEntityType }))
+  }, [initialOrgNumber, initialEntityType, initialLegalName, startLookup])
+
+  const startByName = (name: string) => {
+    touched.current = new Set()
+    setSettings({ company_name: name.trim() })
+    setFromRegister([])
+    setCompany(null)
+    setOpenRows(new Set())
+    setShowMissing(false)
+    setSubmitError(null)
+    setHits([])
+    setSource('manual')
+    setPhase('review')
+  }
+
+  const startWithout = () => {
+    touched.current = new Set()
+    setSettings({})
+    setFromRegister([])
+    setCompany(null)
+    setOpenRows(new Set())
+    setShowMissing(false)
+    setSubmitError(null)
+    setHits([])
+    setSource('manual')
+    setPhase('review')
+  }
+
+  const submitAsk = (raw: string) => {
+    setAskError(null)
+    const value = raw.trim()
+    if (!value) return
+    if (looksLikeNumber(value)) {
+      const key = normalizeOrgNumber(value)
+      if (!key) {
+        setAskError(orgNumberKey(value) ? t('ask_invalid_check') : t('ask_invalid_length'))
+        return
+      }
+      startLookup(key)
+      return
+    }
+    const pick = active >= 0 ? hits[active] : undefined
+    if (pick) {
+      startLookup(pick.orgNumber, pick.name)
+      return
+    }
+    startByName(value)
+  }
+
+  // A whole number looks itself up as soon as it is typed.
+  useEffect(() => {
+    if (phase !== 'ask') return
+    const value = text.trim()
+    if (!looksLikeNumber(value) || mayGrowLonger(value)) return
+    const key = normalizeOrgNumber(value)
+    if (!key) return
+    const timer = window.setTimeout(() => startLookup(key), 250)
+    return () => window.clearTimeout(timer)
+  }, [text, phase, startLookup])
+
+  // A name lists the register's companies as it is typed.
+  useEffect(() => {
+    if (phase !== 'ask') return
+    const value = text.trim()
+    setNoHits(false)
+    if (searchOff.current || looksLikeNumber(value) || value.length < REGISTER_SEARCH_MIN_CHARS) {
+      setHits([])
+      return
+    }
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      void postRegister<RegisterSearch>({ kind: 'search', query: value }, controller.signal).then((answer) => {
+        if (controller.signal.aborted || !answer) return
+        if (answer.status === 'found') {
+          setHits(answer.hits)
+          setActive(-1)
+        } else {
+          setHits([])
+          if (answer.status === 'unavailable' && answer.reason === 'not_configured') searchOff.current = true
+          else if (answer.status === 'not_found') setNoHits(true)
+        }
+      })
+    }, 200)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [text, phase])
+
+  const onAskKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (hits.length > 0 && e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActive((i) => (i + 1) % hits.length)
+    } else if (hits.length > 0 && e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive((i) => (i <= 0 ? hits.length - 1 : i - 1))
+    } else if (e.key === 'Escape') {
+      setHits([])
+      setActive(-1)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      submitAsk(text)
+    }
+  }
+
+  /* ── the review ─────────────────────────────────────────────── */
+
+  const form = settings.entity_type ?? null
+  const personOwned = !!form && usesPersonnummerAsOrgNumber(form)
+  const calendarOnly = !!form && fiscalYearLockedToCalendar(form)
+  const pending = source === 'pending'
+  const known = (field: QuickField) => fromRegister.includes(field)
+  const unsupportedForm = source === 'found' && company && !company.entityType ? company.legalFormName : null
+
+  // Defaults the register cannot give, filled in once the form is known.
+  useEffect(() => {
+    if (phase !== 'review' || pending) return
+    setSettings((s) => {
+      const next = { ...s }
+      if (next.entity_type && !touched.current.has('accounting_method') && !next.accounting_method) {
+        next.accounting_method = defaultAccountingMethod(next.entity_type, company?.revenueSek, company?.revenueBand)
+      }
+      if (next.entity_type && next.fiscal_year_start_month === undefined) next.fiscal_year_start_month = 1
+      if (next.entity_type && fiscalYearLockedToCalendar(next.entity_type)) next.fiscal_year_start_month = 1
+      if (next.vat_registered && !next.moms_period) next.moms_period = 'quarterly'
+      return next
+    })
+  }, [phase, pending, form, company])
+
+  // A name the register did not give is typed here: the field opens and stays
+  // open while it is typed (it closed after the first letter when its
+  // openness followed the name being empty).
+  useEffect(() => {
+    if (phase === 'review' && !pending && !settings.company_name?.trim()) {
+      setOpenRows((rows) => (rows.has('company_name') ? rows : new Set(rows).add('company_name')))
+    }
+  }, [phase, pending, settings.company_name])
+
+  const missing: string[] = []
+  if (!settings.company_name?.trim()) missing.push('company_name')
+  if (!form) missing.push('entity_type')
+  if (settings.f_skatt === undefined) missing.push('f_skatt')
+  if (settings.vat_registered === undefined) missing.push('vat_registered')
+
+  const go = async () => {
+    setSubmitError(null)
+    if (missing.length > 0 || unsupportedForm) {
+      setShowMissing(true)
+      const first = document.querySelector(`[data-row="${missing[0]}"]`)
+      first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    if (settings.vat_registered && !settings.org_number) {
+      setSubmitError(t('err_vat_orgnr'))
+      return
+    }
+    const finalSettings: QuickSettings = {
+      ...settings,
+      company_name: settings.company_name?.trim(),
+      vat_number: settings.vat_registered ? (deriveSwedishVatNumber(settings.org_number) ?? undefined) : undefined,
+      moms_period: settings.vat_registered ? (settings.moms_period ?? 'quarterly') : null,
+      accounting_method: settings.accounting_method ?? defaultAccountingMethod(form),
+      fiscal_year_start_month: calendarOnly ? 1 : (settings.fiscal_year_start_month ?? 1),
+    }
+    if (!finalSettings.is_first_fiscal_year) {
+      delete finalSettings.first_year_start
+      delete finalSettings.first_year_end
+    }
+    const period = computeFiscalPeriod(finalSettings as Record<string, unknown>)
+    if (period.error) {
+      setSubmitError(t('err_period'))
+      return
+    }
+    setSubmitting(true)
+    try {
+      const result = await createCompanyFromOnboarding({
+        teamId,
+        settings: finalSettings as Record<string, unknown>,
+        fiscalPeriod: { startDate: period.startStr, endDate: period.endStr, name: period.periodName },
+        ticLookup: company ? registerSnapshot(company) : null,
+        skipBooksGate: true,
+      })
+      if (result.error || !result.companyId) {
+        if (result.error === 'Unauthorized') {
+          window.location.assign('/login?next=%2Fonboarding')
+          return
+        }
+        setSubmitError(getErrorMessage(result.error ?? null, { fallback: t('err_generic') }))
+        setSubmitting(false)
+        return
+      }
+      window.location.assign('/')
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, { fallback: t('err_generic') }))
+      setSubmitting(false)
+    }
+  }
+
+  const periodLabel = (p: MomsPeriod | null | undefined) =>
+    p === 'monthly' ? t('moms_monthly') : p === 'yearly' ? t('moms_yearly') : t('moms_quarterly')
+  const startMonth = settings.fiscal_year_start_month ?? 1
+  const yearLabel =
+    startMonth === 1 ? t('year_calendar') : t('year_broken', { from: MONTHS_SV[startMonth - 1], to: MONTHS_SV[(startMonth + 10) % 12] })
+  const firstYear = settings.is_first_fiscal_year && settings.first_year_start && settings.first_year_end
+  const addressText = [settings.address_line1, [settings.postal_code, settings.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  const formOptions = creatableEntityTypes()
+    .filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form)
+    .map((f) => ({ value: f, label: t(FORM_KEY[f]) }))
+
+  const subline =
+    source === 'found'
+      ? t('review_sub_found')
+      : source === 'not_found'
+        ? t('review_sub_not_found')
+        : source === 'unavailable'
+          ? t('review_sub_unavailable')
+          : t('review_sub_manual')
+
+  // Under the panel, in the page's flow: leaving the account, and the source
+  // the AGPL offers to everyone the service runs for.
+  const below = (
+    <>
+      {mode === 'first' && <OnboardingSignOut className="flex flex-col items-center gap-1" />}
+      <SourceCodeFooter />
+    </>
+  )
+
+  if (phase === 'ask') {
+    const listId = 'quickstart-hits'
+    return (
+      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+        <StandalonePage width="link" hero below={below}>
+          <StandaloneHeading title={t('ask_title')} sub={pendingInvite ? t('pending_invite') : undefined} />
+          <form
+            className="mt-5 flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submitAsk(text)
+            }}
+          >
+            <div className="relative flex flex-col gap-2">
+              <Label htmlFor="quickstart-field">{t('ask_label')}</Label>
+              <Input
+                id="quickstart-field"
+                data-quickstart-field=""
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                value={text}
+                placeholder={t('ask_placeholder')}
+                role="combobox"
+                aria-expanded={hits.length > 0}
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+                aria-invalid={askError ? true : undefined}
+                aria-describedby={askError ? 'quickstart-ask-error' : 'quickstart-ask-hint'}
+                onChange={(e) => {
+                  setText(e.target.value)
+                  setAskError(null)
+                }}
+                onKeyDown={onAskKey}
+                className="h-11 text-[15px]"
+              />
+              {hits.length > 0 && (
+                <ul
+                  id={listId}
+                  role="listbox"
+                  aria-label={t('hits_label')}
+                  className="flex flex-col overflow-hidden rounded-lg bg-control p-1 shadow-raised"
+                >
+                  {hits.map((hit, i) => (
+                    <li
+                      key={hit.orgNumber}
+                      id={`${listId}-${i}`}
+                      role="option"
+                      aria-selected={i === active}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => startLookup(hit.orgNumber, hit.name)}
+                      onMouseEnter={() => setActive(i)}
+                      className={cn(
+                        'flex cursor-pointer flex-col rounded-md px-2.5 py-2 text-left pointer-coarse:min-h-10',
+                        i === active ? 'bg-secondary/70' : 'hover:bg-secondary/50',
+                      )}
+                    >
+                      <span className="text-[13px] font-medium leading-5 text-strong [overflow-wrap:anywhere]">{hit.name}</span>
+                      <span className="text-[12px] leading-5 text-muted-foreground">
+                        {[hit.city, hit.entityType === 'enskild_firma' ? t('form_ef') : formatOrgNumberDisplay(hit.orgNumber)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {askError ? (
+                <p id="quickstart-ask-error" role="alert" className="text-[13px] leading-5 text-destructive">
+                  {askError}
+                </p>
+              ) : noHits ? (
+                <p className="text-[13px] leading-5 text-muted-foreground">{t('ask_no_hits')}</p>
+              ) : (
+                <p id="quickstart-ask-hint" className="text-[13px] leading-5 text-muted-foreground">
+                  {t('ask_ef_hint')}
+                </p>
+              )}
+            </div>
+            <Button type="submit" size="lg" className="w-full" disabled={!text.trim()}>
+              {t('ask_go')}
+            </Button>
+          </form>
+          <p className="mt-4 text-[13px] leading-5 text-muted-foreground">
+            {t('ask_no_number')}{' '}
+            <button type="button" className={STANDALONE_LINK_CLASS} onClick={startWithout}>
+              {t('ask_no_number_go')}
+            </button>
+          </p>
+          {backHref && (
+            <p className="mt-2 text-[13px] leading-5 text-muted-foreground">
+              <a href={backHref} className={STANDALONE_LINK_CLASS}>
+                {t('back')}
+              </a>
+            </p>
+          )}
+        </StandalonePage>
+      </div>
+    )
+  }
+
+  const titleName = settings.company_name?.trim() || (pending ? '' : t('review_title_new'))
+
+  return (
+    <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+      <StandalonePage width="link" hero below={below}>
+        <div data-quickstart-review="">
+          <StandaloneHeading
+            title={<span className="[overflow-wrap:anywhere]">{titleName || ' '}</span>}
+            sub={
+              <>
+                {settings.org_number ? `${formatOrgNumberDisplay(settings.org_number)} · ` : ''}
+                <button
+                  type="button"
+                  className={STANDALONE_LINK_CLASS}
+                  onClick={() => {
+                    lookupAbort.current?.abort()
+                    setPhase('ask')
+                  }}
+                >
+                  {t('change_company')}
+                </button>
+              </>
+            }
+          />
+          <p className="mt-3 text-[13px] leading-5 text-muted-foreground" aria-live="polite">
+            {pending ? ' ' : subline}
+          </p>
+          {company && !company.active && <p className="mt-2 text-[13px] leading-5 text-strong">{t('ceased')}</p>}
+          {unsupportedForm && (
+            <p role="alert" className="mt-2 text-[13px] leading-5 text-strong">
+              {t('form_unsupported', { form: unsupportedForm })}
+            </p>
+          )}
+
+          <div className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60')} aria-busy={pending || undefined}>
+            {/* Namn */}
+            <Row
+              testId="company_name"
+              label={t('row_name')}
+              open={openRows.has('company_name')}
+              onOpen={() => openRow('company_name')}
+              changeLabel={t('change')}
+              value={settings.company_name || WAIT}
+              note={showMissing && missing.includes('company_name') ? <span className="text-destructive">{t('err_name')}</span> : undefined}
+            >
+              <Input
+                name="company_name"
+                aria-label={t('row_name')}
+                value={settings.company_name ?? ''}
+                placeholder={personOwned ? t('name_placeholder_ef') : t('name_placeholder')}
+                onChange={(e) => set('company_name', e.target.value)}
+                autoFocus={!settings.company_name}
+              />
+            </Row>
+
+            {/* Företagsform */}
+            <Row
+              testId="entity_type"
+              label={t('row_form')}
+              open={openRows.has('entity_type')}
+              ask={!pending && !form ? t('form_q') : undefined}
+              onOpen={() => openRow('entity_type')}
+              changeLabel={t('change')}
+              value={form ? t(FORM_KEY[form]) : WAIT}
+              note={showMissing && missing.includes('entity_type') ? <span className="text-destructive">{t('err_answer')}</span> : undefined}
+            >
+              <Choice<EntityType>
+                name="entity_type"
+                label={t('row_form')}
+                value={form}
+                options={formOptions}
+                onChange={(v) => {
+                  set('entity_type', v)
+                  if (fiscalYearLockedToCalendar(v)) set('fiscal_year_start_month', 1)
+                  if (!touched.current.has('accounting_method') || !settings.accounting_method) {
+                    setSettings((s) => ({ ...s, accounting_method: defaultAccountingMethod(v, company?.revenueSek, company?.revenueBand) }))
+                  }
+                }}
+              />
+            </Row>
+
+            {/* Adress */}
+            <Row
+              testId="address"
+              label={t('row_address')}
+              open={openRows.has('address')}
+              onOpen={() => openRow('address')}
+              changeLabel={addressText ? t('change') : t('add')}
+              value={addressText || <span className="text-muted-foreground">{t('later')}</span>}
+            >
+              <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 [&>:first-child]:col-span-2">
+                <Input aria-label={t('street')} placeholder={t('street')} value={settings.address_line1 ?? ''} onChange={(e) => set('address_line1', e.target.value)} />
+                <Input aria-label={t('postal_code')} placeholder={t('postal_code')} inputMode="numeric" value={settings.postal_code ?? ''} onChange={(e) => set('postal_code', e.target.value)} />
+                <Input aria-label={t('city')} placeholder={t('city')} value={settings.city ?? ''} onChange={(e) => set('city', e.target.value)} />
+              </div>
+            </Row>
+
+            {/* Säte: an aktiebolag's kommun */}
+            {form === 'aktiebolag' && (
+              <Row
+                testId="registered_office"
+                label={t('row_seat')}
+                open={openRows.has('registered_office')}
+                onOpen={() => openRow('registered_office')}
+                changeLabel={settings.registered_office ? t('change') : t('add')}
+                value={settings.registered_office || <span className="text-muted-foreground">{t('later')}</span>}
+              >
+                <Input aria-label={t('row_seat')} placeholder={t('seat_placeholder')} value={settings.registered_office ?? ''} onChange={(e) => set('registered_office', e.target.value)} />
+              </Row>
+            )}
+
+            {/* F-skatt */}
+            <Row
+              testId="f_skatt"
+              label={t('row_fskatt')}
+              open={openRows.has('f_skatt')}
+              ask={!pending && settings.f_skatt === undefined ? (personOwned ? t('fskatt_q_ef') : t('fskatt_q')) : undefined}
+              onOpen={() => openRow('f_skatt')}
+              changeLabel={t('change')}
+              value={settings.f_skatt === undefined ? WAIT : settings.f_skatt ? t('yes') : t('not_yet')}
+              note={showMissing && missing.includes('f_skatt') ? <span className="text-destructive">{t('err_answer')}</span> : undefined}
+            >
+              <Choice<'yes' | 'no'>
+                name="f_skatt"
+                label={t('row_fskatt')}
+                value={settings.f_skatt === undefined ? null : settings.f_skatt ? 'yes' : 'no'}
+                options={[
+                  { value: 'yes', label: t('yes') },
+                  { value: 'no', label: t('not_yet') },
+                ]}
+                onChange={(v) => set('f_skatt', v === 'yes')}
+              />
+            </Row>
+
+            {/* Moms */}
+            <Row
+              testId="vat_registered"
+              label={t('row_moms')}
+              open={openRows.has('vat_registered')}
+              ask={!pending && settings.vat_registered === undefined ? (personOwned ? t('moms_q_ef') : t('moms_q')) : undefined}
+              onOpen={() => openRow('vat_registered')}
+              changeLabel={t('change')}
+              value={
+                settings.vat_registered === undefined
+                  ? WAIT
+                  : settings.vat_registered
+                    ? t(personOwned ? 'moms_registered_ef' : 'moms_registered', { period: periodLabel(settings.moms_period) })
+                    : personOwned
+                      ? t('moms_none_ef')
+                      : t('moms_none')
+              }
+              note={
+                showMissing && missing.includes('vat_registered') ? (
+                  <span className="text-destructive">{t('err_answer')}</span>
+                ) : settings.vat_registered && !openRows.has('vat_registered') && settings.vat_registered !== undefined ? (
+                  periodBasis === 'revenue' && known('vat_registered') ? t('moms_basis_revenue') : t('moms_basis_default')
+                ) : undefined
+              }
+            >
+              <div className="flex flex-col gap-2">
+                <Choice<'yes' | 'no'>
+                  name="vat_registered"
+                  label={t('row_moms')}
+                  value={settings.vat_registered === undefined ? null : settings.vat_registered ? 'yes' : 'no'}
+                  options={[
+                    { value: 'yes', label: t('yes') },
+                    { value: 'no', label: t('no') },
+                  ]}
+                  onChange={(v) => {
+                    set('vat_registered', v === 'yes')
+                    if (v === 'yes' && !settings.moms_period) setSettings((s) => ({ ...s, moms_period: 'quarterly' }))
+                  }}
+                />
+                {settings.vat_registered && (
+                  <Choice<MomsPeriod>
+                    name="moms_period"
+                    label={t('moms_period_label')}
+                    value={settings.moms_period ?? 'quarterly'}
+                    options={[
+                      { value: 'quarterly', label: t('moms_quarterly_short') },
+                      { value: 'monthly', label: t('moms_monthly_short') },
+                      { value: 'yearly', label: t('moms_yearly_short') },
+                    ]}
+                    onChange={(v) => set('moms_period', v)}
+                  />
+                )}
+              </div>
+            </Row>
+
+            {/* Räkenskapsår */}
+            <Row
+              testId="fiscal_year"
+              label={t('row_year')}
+              open={openRows.has('fiscal_year')}
+              onOpen={() => openRow('fiscal_year')}
+              changeLabel={t('change')}
+              value={
+                <>
+                  {yearLabel}
+                  {firstYear && (
+                    <span className="block text-muted-foreground">
+                      {t('first_year', { start: settings.first_year_start ?? '', end: settings.first_year_end ?? '' })}
+                    </span>
+                  )}
+                </>
+              }
+            >
+              <div className="flex flex-col gap-2.5">
+                {!calendarOnly && (
+                  <label className="flex flex-col gap-1.5 text-[12px] text-muted-foreground">
+                    {t('year_start_label')}
+                    <select
+                      className="h-9 w-full max-w-[16rem] rounded-md bg-control px-2 text-[13px] text-strong shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:h-10"
+                      value={startMonth}
+                      onChange={(e) => {
+                        const month = Number(e.target.value)
+                        set('fiscal_year_start_month', month)
+                        const first = firstYearFromRegistration(company?.registrationDate, month, today, { noClosedYear: !company?.fiscalYearEnd })
+                        set('is_first_fiscal_year', !!first)
+                        set('first_year_start', first?.start)
+                        set('first_year_end', first?.end)
+                      }}
+                    >
+                      {MONTHS_SV.map((m, i) => (
+                        <option key={m} value={i + 1}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-[12px] leading-5 text-muted-foreground">{t('first_year_q')}</p>
+                  <Choice<'no' | 'yes'>
+                    name="first_year"
+                    label={t('first_year_q')}
+                    value={settings.is_first_fiscal_year ? 'yes' : 'no'}
+                    options={[
+                      { value: 'no', label: t('no') },
+                      { value: 'yes', label: t('yes') },
+                    ]}
+                    onChange={(v) => {
+                      if (v === 'no') {
+                        set('is_first_fiscal_year', false)
+                        return
+                      }
+                      // The year running today, for the person to move its start to the company's first day.
+                      const running = fiscalYearAround(today, calendarOnly ? 1 : startMonth)
+                      set('is_first_fiscal_year', true)
+                      if (!settings.first_year_start) set('first_year_start', running.start)
+                      if (!settings.first_year_end) set('first_year_end', running.end)
+                    }}
+                  />
+                </div>
+                {settings.is_first_fiscal_year && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-[12px] text-muted-foreground">
+                      {t('first_year_from')}
+                      <Input type="date" value={settings.first_year_start ?? ''} onChange={(e) => set('first_year_start', e.target.value || undefined)} />
+                    </label>
+                    <label className="flex min-w-0 flex-col gap-1.5 text-[12px] text-muted-foreground">
+                      {t('first_year_to')}
+                      <Input type="date" value={settings.first_year_end ?? ''} onChange={(e) => set('first_year_end', e.target.value || undefined)} />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </Row>
+
+            {/* Bokföringsmetod */}
+            <Row
+              testId="accounting_method"
+              label={t('row_method')}
+              open={openRows.has('accounting_method')}
+              onOpen={() => openRow('accounting_method')}
+              changeLabel={t('change')}
+              value={settings.accounting_method === 'cash' ? t('method_cash') : t('method_accrual')}
+              note={openRows.has('accounting_method') ? t('method_note') : undefined}
+            >
+              <Choice<AccountingMethod>
+                name="accounting_method"
+                label={t('row_method')}
+                value={settings.accounting_method ?? defaultAccountingMethod(form)}
+                options={[
+                  { value: 'accrual', label: t('method_accrual') },
+                  { value: 'cash', label: t('method_cash') },
+                ]}
+                onChange={(v) => set('accounting_method', v)}
+              />
+            </Row>
+
+            {/* Löner: what the register says about employers */}
+            {known('employer') && (
+              <Row
+                testId="employer"
+                label={t('row_salaries')}
+                open={openRows.has('employer')}
+                onOpen={() => openRow('employer')}
+                changeLabel={t('change')}
+                value={settings.pays_salaries ? t('salaries_yes') : t('salaries_no')}
+              >
+                <Choice<'yes' | 'no'>
+                  name="employer"
+                  label={t('row_salaries')}
+                  value={settings.pays_salaries ? 'yes' : 'no'}
+                  options={[
+                    { value: 'yes', label: t('yes') },
+                    { value: 'no', label: t('no') },
+                  ]}
+                  onChange={(v) => {
+                    set('pays_salaries', v === 'yes')
+                    set('employer_registered', v === 'yes')
+                  }}
+                />
+              </Row>
+            )}
+          </div>
+
+          {submitError && (
+            <p role="alert" className="mt-3 text-[13px] leading-5 text-destructive">
+              {submitError}
+            </p>
+          )}
+          <p className="mt-3 text-[12px] leading-5 text-muted-foreground">{t('go_note')}</p>
+          <div className="sticky bottom-0 -mx-4 mt-3 border-t border-border/60 bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
+            <Button
+              type="button"
+              size="lg"
+              data-quickstart-go=""
+              className="w-full"
+              loading={submitting}
+              disabled={pending || !!unsupportedForm}
+              onClick={() => void go()}
+            >
+              {t('go')}
+            </Button>
+          </div>
+        </div>
+      </StandalonePage>
+    </div>
+  )
+}

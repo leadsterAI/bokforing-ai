@@ -1,7 +1,7 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import OnboardingJourney from '@/components/onboarding/journey/OnboardingJourney'
+import QuickStart from '@/components/onboarding/quick/QuickStart'
 import {
   acceptPendingInviteByToken,
   hasPendingInviteForEmail,
@@ -11,7 +11,6 @@ import type { EnrichmentCompanyRole } from '@/lib/company-lookup/types'
 import { addableEngagements } from '@/lib/company-lookup/engagements'
 import { readOwnEngagements } from '@/lib/company-lookup/own-engagements'
 import { mapSetupEntityType as mapTicEntityType } from '@/lib/company-lookup/entity-type-map'
-import { isScbConfigured } from '@/lib/parties/scb/config'
 import { orgNumberKey, registrationNumberKey } from '@/lib/invariants/org-number'
 import { setActiveCompany } from '@/lib/company/context'
 import { NEXT_ACTION_HEADER } from '@/lib/company/tab-guard'
@@ -191,22 +190,21 @@ export default async function OnboardingPage({
   const initialOrgNumber = role ? registrationNumberKey(role.companyRegistrationNumber) ?? undefined : undefined
   const initialEntityType: EntityType | undefined = role ? mapTicEntityType(role.legalEntityType) ?? undefined : undefined
   const initialLegalName = role?.legalName
+
   const backHref = await firstQuestionBackHref(supabase, user.id)
 
+  // Our own way in (Rasmus, 20 Dec 2026): one question, one screen, Hem. A
+  // company picked from the BankID list opens its review at once.
   return (
-    <OnboardingJourney
-      userId={user.id}
+    <QuickStart
       teamId={teamId}
-      mode="first"
+      registerReady={!!process.env.LEADSTER_API_KEY?.trim()}
       initialOrgNumber={initialOrgNumber}
       initialEntityType={initialEntityType}
       initialLegalName={initialLegalName}
       // A deep-linked orgnr is a deliberate create-this-company pick from the
       // BankID list: don't distract that flow with the invite hint.
-      hasPendingInvite={hasPendingInvite && !initialOrgNumber}
-      // SCB credentials are server env: the client learns once whether the
-      // search-as-you-type picker exists in this environment.
-      companySearchEnabled={isScbConfigured()}
+      pendingInvite={hasPendingInvite && !initialOrgNumber}
       backHref={backHref}
     />
   )

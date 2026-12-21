@@ -1,0 +1,9 @@
+/* The way in carries its own "Logga ut och byt konto" under its panel, in the
+   page's flow: the layout's fixed one in the top corner lay over the rows as
+   they scrolled on a phone. */
+body:has([data-quickstart]) .onb-signout {
+  display: none;
+}
+[data-quickstart] .onb-signout.onb-signout {
+  display: flex;
+}

@@ -53,9 +53,12 @@ export async function createCompanyFromOnboarding(params: {
   // (specialized accountant agent composer, MCP briefing) can read the same
   // Bolagsverket-sourced data the form used. Empty for manual entry paths.
   ticLookup?: CompanyLookupResult | null
-  // No books-gate flag: whether the first-session gate arms is decided
-  // server-side from the user's memberships (shouldArmBooksGate), because
-  // "Lägg till företag" reaches the same journey page a new account does.
+  // Whether the first-session gate arms is decided server-side from the
+  // user's memberships (shouldArmBooksGate), because "Lägg till företag"
+  // reaches the same journey page a new account does. The one-screen way in
+  // (QuickStart) never arms it: the old books, the bank and Skatteverket are
+  // Hem's checklist there, not a gate before Hem.
+  skipBooksGate?: boolean
 }): Promise<CreateCompanyFromOnboardingResult> {
   try {
     return await createCompanyFromOnboardingImpl(params)
@@ -74,6 +77,7 @@ async function createCompanyFromOnboardingImpl(params: {
   settings: Record<string, unknown>
   fiscalPeriod: { startDate: string; endDate: string; name: string }
   ticLookup?: CompanyLookupResult | null
+  skipBooksGate?: boolean
 }): Promise<CreateCompanyFromOnboardingResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -169,10 +173,12 @@ async function createCompanyFromOnboardingImpl(params: {
   // new-client flow. The brand-signup homing above moves a user's own first
   // company onto the brand's byrå team, and that user keeps the first session
   // the journey gave them before the gate moved server-side.
-  const armBooksGate = shouldArmBooksGate({
-    teamKind: (teamRow as { kind?: string } | null)?.kind,
-    hasLiveCompany: await hasLiveCompany(supabase, user.id),
-  })
+  const armBooksGate =
+    !params.skipBooksGate &&
+    shouldArmBooksGate({
+      teamKind: (teamRow as { kind?: string } | null)?.kind,
+      hasLiveCompany: await hasLiveCompany(supabase, user.id),
+    })
 
   // Steps 1-5 (company + owner via RPC, org number, TIC snapshot, chart,
   // settings, fiscal period, tax deadlines, with rollback) are shared with

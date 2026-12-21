@@ -1,0 +1,240 @@
+import type { AccountingMethod, CompanySettings, EntityType, MomsPeriod } from '@/types'
+import type { CompanyLookupResult } from '@/lib/company-lookup/types'
+import { deriveSwedishVatNumber } from '@/lib/vat/vat-number'
+import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
+import type { RegisterCompany } from './types'
+
+/**
+ * The way in's answers, read from a register where it knows them and
+ * defaulted by the rules where it does not (the momsperiod and the
+ * bokföringsmetod are in no register). Pure: the page shows each answer as a
+ * row the person can change, and only asks what nothing here could answer.
+ */
+
+/** What the one screen sends to createCompanyFromOnboarding, in its settings. */
+export type QuickSettings = Partial<
+  Pick<
+    CompanySettings,
+    | 'entity_type'
+    | 'company_name'
+    | 'org_number'
+    | 'address_line1'
+    | 'postal_code'
+    | 'city'
+    | 'registered_office'
+    | 'f_skatt'
+    | 'vat_registered'
+    | 'vat_number'
+    | 'moms_period'
+    | 'accounting_method'
+    | 'fiscal_year_start_month'
+    | 'is_first_fiscal_year'
+    | 'first_year_start'
+    | 'first_year_end'
+    | 'pays_salaries'
+    | 'employer_registered'
+    | 'website'
+  >
+>
+
+/** Which answers came from the register (shown as found), the rest are defaults or asked. */
+export type QuickField =
+  | 'company_name'
+  | 'entity_type'
+  | 'address'
+  | 'registered_office'
+  | 'f_skatt'
+  | 'vat_registered'
+  | 'moms_period'
+  | 'accounting_method'
+  | 'fiscal_year'
+  | 'employer'
+
+export interface QuickAnswers {
+  settings: QuickSettings
+  fromRegister: QuickField[]
+  /** Why the momsperiod is what it is: the register's revenue, or a plain default. */
+  momsPeriodBasis: 'revenue' | 'default'
+}
+
+const MSEK = 1_000_000
+
+/** The kronor a band such as "1 000 - 2 499 tkr" spans, or null when it cannot be read. */
+export function revenueRange(band: string | null | undefined): { min: number; max: number | null } | null {
+  if (!band) return null
+  const numbers = band
+    .replace(/ /g, ' ')
+    .match(/\d[\d ]*/g)
+    ?.map((n) => Number(n.replace(/ /g, '')))
+    .filter((n) => Number.isFinite(n))
+  if (!numbers || numbers.length === 0) return null
+  const unit = /mkr|msek|miljon/i.test(band) ? MSEK : 1000
+  if (/^\s*(över|mer än|>)/i.test(band) || numbers.length === 1) return { min: numbers[0] * unit, max: null }
+  return { min: numbers[0] * unit, max: numbers[1] * unit }
+}
+
+/**
+ * The momsperiod Skatteverket gives by the size of the business (SFL 26 kap.):
+ * up to 1 miljon kr a year is reported for the whole year, up to 40 miljoner
+ * every quarter, above that every month. Read from the register's net revenue
+ * (the momspliktig turnover is close to it); null when the register has none.
+ */
+export function momsPeriodFromRevenue(revenueSek: number | null | undefined, band?: string | null): MomsPeriod | null {
+  if (typeof revenueSek === 'number' && Number.isFinite(revenueSek)) {
+    if (revenueSek <= MSEK) return 'yearly'
+    if (revenueSek <= 40 * MSEK) return 'quarterly'
+    return 'monthly'
+  }
+  const range = revenueRange(band)
+  if (!range) return null
+  if (range.max !== null && range.max <= MSEK) return 'yearly'
+  if (range.min > 40 * MSEK) return 'monthly'
+  if (range.max !== null && range.max <= 40 * MSEK) return 'quarterly'
+  return range.min >= MSEK ? 'quarterly' : null
+}
+
+/**
+ * Kontantmetoden for an enskild firma, as the journey explained it, while the
+ * business stays under 3 miljoner kr (BFL 5 kap. 2 §); faktureringsmetoden for
+ * every other form and above that.
+ */
+export function defaultAccountingMethod(entityType: EntityType | null | undefined, revenueSek?: number | null, band?: string | null): AccountingMethod {
+  if (entityType !== 'enskild_firma') return 'accrual'
+  const range = revenueRange(band)
+  const size = typeof revenueSek === 'number' ? revenueSek : range ? range.min : null
+  return size !== null && size > 3 * MSEK ? 'accrual' : 'cash'
+}
+
+/** The month a räkenskapsår starts in, from the end date of one: the month after it. */
+export function startMonthFromYearEnd(fiscalYearEnd: string | null | undefined): number | null {
+  const m = fiscalYearEnd ? /^\d{4}-(\d{2})-\d{2}$/.exec(fiscalYearEnd) : null
+  if (!m) return null
+  const month = Number(m[1])
+  if (month < 1 || month > 12) return null
+  return month === 12 ? 1 : month + 1
+}
+
+function iso(y: number, m: number, d: number): string {
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+function lastDay(y: number, m: number): number {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
+
+/** The räkenskapsår running on `day` for a year that starts in `startMonth`. */
+export function fiscalYearAround(day: string, startMonth: number): { start: string; end: string } {
+  const [y, m] = day.split('-').map(Number)
+  const startYear = m >= startMonth ? y : y - 1
+  const endMonth = startMonth === 1 ? 12 : startMonth - 1
+  const endYear = startMonth === 1 ? startYear : startYear + 1
+  return { start: iso(startYear, startMonth, 1), end: iso(endYear, endMonth, lastDay(endYear, endMonth)) }
+}
+
+function monthsBetween(a: string, b: string): number {
+  const [ay, am, ad] = a.split('-').map(Number)
+  const [by, bm, bd] = b.split('-').map(Number)
+  return (by - ay) * 12 + (bm - am) + (bd - ad + 1) / 31
+}
+
+/**
+ * Whether the company is in its first räkenskapsår today, from its
+ * registration: the first year starts on the registration day (BFL 3 kap.)
+ * and ends where the year runs out, or, while no year has been closed in the
+ * register, at the end of the year running today when that keeps it within
+ * 18 months.
+ */
+export function firstYearFromRegistration(
+  registrationDate: string | null | undefined,
+  startMonth: number,
+  today: string,
+  opts: { noClosedYear: boolean },
+): { start: string; end: string } | null {
+  if (!registrationDate || registrationDate > today) return null
+  const running = fiscalYearAround(today, startMonth)
+  if (registrationDate >= running.start) {
+    return registrationDate === running.start ? null : { start: registrationDate, end: running.end }
+  }
+  if (!opts.noClosedYear) return null
+  return monthsBetween(registrationDate, running.end) <= 18 ? { start: registrationDate, end: running.end } : null
+}
+
+/** The answers a register gives, with the defaults beside them. `today` is YYYY-MM-DD in Stockholm. */
+export function answersFromRegister(company: RegisterCompany, today: string): QuickAnswers {
+  const fromRegister: QuickField[] = ['company_name']
+  const entityType = company.entityType
+  const settings: QuickSettings = {
+    company_name: company.name,
+    org_number: company.orgNumber,
+  }
+  if (entityType) {
+    settings.entity_type = entityType
+    fromRegister.push('entity_type')
+  }
+  if (company.address) {
+    settings.address_line1 = company.address.street ?? undefined
+    settings.postal_code = company.address.postalCode ?? undefined
+    settings.city = company.address.city ?? undefined
+    fromRegister.push('address')
+  }
+  if (entityType === 'aktiebolag' && company.municipality) {
+    settings.registered_office = company.municipality
+    fromRegister.push('registered_office')
+  }
+  if (company.registrations.fTax !== null) {
+    settings.f_skatt = company.registrations.fTax
+    fromRegister.push('f_skatt')
+  }
+  if (company.registrations.vat !== null) {
+    settings.vat_registered = company.registrations.vat
+    fromRegister.push('vat_registered')
+  }
+  if (company.registrations.employer !== null) {
+    settings.pays_salaries = company.registrations.employer
+    settings.employer_registered = company.registrations.employer
+    fromRegister.push('employer')
+  }
+  if (company.website) settings.website = company.website
+
+  const registerPeriod = momsPeriodFromRevenue(company.revenueSek, company.revenueBand)
+  if (settings.vat_registered !== false) settings.moms_period = registerPeriod ?? 'quarterly'
+  else settings.moms_period = null
+  if (settings.vat_registered) settings.vat_number = deriveSwedishVatNumber(company.orgNumber) ?? undefined
+  settings.accounting_method = defaultAccountingMethod(entityType, company.revenueSek, company.revenueBand)
+
+  // Räkenskapsåret: an enskild firma follows the calendar; others the year
+  // the register's last report ended.
+  const locked = entityType ? fiscalYearLockedToCalendar(entityType) : false
+  const startMonth = locked ? 1 : (startMonthFromYearEnd(company.fiscalYearEnd) ?? 1)
+  settings.fiscal_year_start_month = startMonth
+  if (company.fiscalYearEnd || locked) fromRegister.push('fiscal_year')
+  const first = firstYearFromRegistration(company.registrationDate, startMonth, today, { noClosedYear: !company.fiscalYearEnd })
+  settings.is_first_fiscal_year = !!first
+  if (first) {
+    settings.first_year_start = first.start
+    settings.first_year_end = first.end
+  }
+  return { settings, fromRegister, momsPeriodBasis: registerPeriod ? 'revenue' : 'default' }
+}
+
+/**
+ * The same facts in the shape the original lookup stored on the company
+ * (companies.tic_snapshot), which the agents and the briefing read.
+ */
+export function registerSnapshot(company: RegisterCompany): CompanyLookupResult {
+  const endMonth = company.fiscalYearEnd ? company.fiscalYearEnd.slice(5) : null
+  const startMonth = startMonthFromYearEnd(company.fiscalYearEnd)
+  return {
+    companyName: company.name,
+    isCeased: !company.active,
+    address: company.address,
+    registration: { fTax: company.registrations.fTax === true, vat: company.registrations.vat === true },
+    bankAccounts: [],
+    email: null,
+    phone: null,
+    sniCodes: company.industries,
+    fiscalYear: endMonth && startMonth ? { startMonthDay: `${String(startMonth).padStart(2, '0')}-01`, endMonthDay: endMonth } : null,
+    legalEntityType: company.entityType === 'aktiebolag' ? 'AB' : company.entityType === 'enskild_firma' ? 'EF' : company.legalFormName,
+    registrationDate: company.registrationDate ? Date.parse(`${company.registrationDate}T00:00:00Z`) : null,
+  }
+}

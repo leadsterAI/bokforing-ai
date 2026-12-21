@@ -95,7 +95,6 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [isRegistered, setIsRegistered] = useState(false)
@@ -120,11 +119,9 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
     signIn?: { method: SessionAuthMethod; email?: string }
   } | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [confirmError, setConfirmError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const passwordInputRef = useRef<HTMLInputElement>(null)
-  const confirmInputRef = useRef<HTMLInputElement>(null)
   const emailInputRef = useRef<HTMLInputElement>(null)
   const turnstileRef = useRef<TurnstileChallengeHandle>(null)
   const { toast } = useToast()
@@ -364,25 +361,16 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
     e.preventDefault()
     setFormError(null)
     setPasswordError(null)
-    setConfirmError(null)
 
     const formData = new FormData(e.currentTarget)
     const emailValue = (formData.get('email') as string) || email
     const passwordValue = (formData.get('password') as string) || password
-    const confirmValue = (formData.get('confirm_password') as string) || confirmPassword
 
     // Client-side checks run before isLoading so the inputs are still enabled
     // when focus moves to the offending field.
     if (!isStrongPassword(passwordValue)) {
       setPasswordError(t('password_error_requirements'))
       passwordInputRef.current?.focus()
-      return
-    }
-
-    if (passwordValue !== confirmValue) {
-      setConfirmError(t('password_mismatch_description'))
-      confirmInputRef.current?.focus()
-      confirmInputRef.current?.select()
       return
     }
 
@@ -855,39 +843,6 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
               {passwordError && (
                 <p role="alert" className="text-xs text-destructive">
                   {passwordError}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm_password">{t('confirm_password_label')}</Label>
-              <Input
-                ref={confirmInputRef}
-                id="confirm_password"
-                name="confirm_password"
-                type="password"
-                autoComplete="new-password"
-                placeholder={t('confirm_password_placeholder')}
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value)
-                  if (confirmError && e.target.value === password) {
-                    setConfirmError(null)
-                  }
-                }}
-                required
-                minLength={8}
-                disabled={isLoading}
-                aria-invalid={confirmError ? true : undefined}
-                aria-describedby={confirmError ? 'confirm-password-error' : undefined}
-                className="h-11"
-              />
-              {confirmError && (
-                <p
-                  id="confirm-password-error"
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
-                  {confirmError}
                 </p>
               )}
             </div>

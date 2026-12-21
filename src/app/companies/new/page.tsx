@@ -1,16 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import OnboardingBackdrop from '@/components/onboarding/OnboardingBackdrop'
-import OnboardingJourney from '@/components/onboarding/journey/OnboardingJourney'
+import QuickStart from '@/components/onboarding/quick/QuickStart'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
-import { isScbConfigured } from '@/lib/parties/scb/config'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Add-another-company: the same journey as first-run onboarding in
- * mode='add' (quiet escape link back to the app, no BankID prefill:
- * this route takes no ?org_number, exactly like the old wizard page).
+ * Add-another-company: the same one-screen way in as a first company
+ * (QuickStart, mode 'add': Tillbaka leads back to the app, no sign-out).
  */
 export default async function NewCompanyPage() {
   const supabase = await createClient()
@@ -30,11 +27,11 @@ export default async function NewCompanyPage() {
     redirect('/login')
   }
 
+  // Our own way in, as for a first company: one question, one screen, Hem.
   return (
     <div className="min-h-dvh bg-background">
       <SessionTimeoutController />
-      <OnboardingBackdrop />
-      <OnboardingJourney userId={user.id} teamId={teamId} mode="add" companySearchEnabled={isScbConfigured()} />
+      <QuickStart teamId={teamId} registerReady={!!process.env.LEADSTER_API_KEY?.trim()} backHref="/" mode="add" />
     </div>
   )
 }

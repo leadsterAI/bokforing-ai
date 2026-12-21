@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import {
+  answersFromRegister,
+  defaultAccountingMethod,
+  firstYearFromRegistration,
+  fiscalYearAround,
+  momsPeriodFromRevenue,
+  registerSnapshot,
+  revenueRange,
+  startMonthFromYearEnd,
+} from '../answers'
+import type { RegisterCompany } from '../types'
+
+// Synthetic: made-up 559100-06xx numbers and the suite's personnummer 800101-1231.
+function company(overrides: Partial<RegisterCompany> = {}): RegisterCompany {
+  return {
+    orgNumber: '5591000624',
+    name: 'Exempelbolaget Sextiotre AB',
+    entityType: 'aktiebolag',
+    legalFormName: 'Aktiebolag',
+    active: true,
+    address: { street: 'STORGATAN 1', postalCode: '111 22', city: 'STOCKHOLM' },
+    municipality: 'Stockholm',
+    registrationDate: '2014-03-10',
+    startDate: '2014-04-01',
+    industries: [{ code: '62010', name: 'Dataprogrammering' }],
+    registrations: { vat: true, fTax: true, employer: true },
+    fiscalYearEnd: '2025-12-31',
+    revenueSek: 1_058_275,
+    revenueBand: '1 000 - 2 499 tkr',
+    website: null,
+    ...overrides,
+  }
+}
+
+describe('revenueRange and momsPeriodFromRevenue', () => {
+  it('reads bands in tkr', () => {
+    expect(revenueRange('1 000 - 2 499 tkr')).toEqual({ min: 1_000_000, max: 2_499_000 })
+    expect(revenueRange('500 - 999 tkr')).toEqual({ min: 500_000, max: 999_000 })
+    expect(revenueRange('Över 1 000 000 tkr')).toEqual({ min: 1_000_000_000, max: null })
+    expect(revenueRange(null)).toBeNull()
+    expect(revenueRange('Saknas')).toBeNull()
+  })
+
+  it('follows Skatteverket: a year up to 1 miljon, a quarter up to 40, then a month', () => {
+    expect(momsPeriodFromRevenue(1_000_000)).toBe('yearly')
+    expect(momsPeriodFromRevenue(1_000_001)).toBe('quarterly')
+    expect(momsPeriodFromRevenue(40_000_000)).toBe('quarterly')
+    expect(momsPeriodFromRevenue(40_000_001)).toBe('monthly')
+    expect(momsPeriodFromRevenue(null, '0 - 499 tkr')).toBe('yearly')
+    expect(momsPeriodFromRevenue(null, '1 000 - 2 499 tkr')).toBe('quarterly')
+    expect(momsPeriodFromRevenue(null, '50 000 - 99 999 tkr')).toBe('monthly')
+    expect(momsPeriodFromRevenue(null, null)).toBeNull()
+  })
+})
+
+describe('defaultAccountingMethod', () => {
+  it('is kontantmetoden for a small enskild firma, faktureringsmetoden otherwise', () => {
+    expect(defaultAccountingMethod('enskild_firma', 600_000)).toBe('cash')
+    expect(defaultAccountingMethod('enskild_firma', null, null)).toBe('cash')
+    expect(defaultAccountingMethod('enskild_firma', 3_500_000)).toBe('accrual')
+    expect(defaultAccountingMethod('aktiebolag', 100_000)).toBe('accrual')
+  })
+})
+
+describe('the räkenskapsår', () => {
+  it('starts the month after the last year ended', () => {
+    expect(startMonthFromYearEnd('2025-12-31')).toBe(1)
+    expect(startMonthFromYearEnd('2025-06-30')).toBe(7)
+    expect(startMonthFromYearEnd(null)).toBeNull()
+  })
+
+  it('knows the year running on a day', () => {
+    expect(fiscalYearAround('2026-12-20', 1)).toEqual({ start: '2026-01-01', end: '2026-12-31' })
+    expect(fiscalYearAround('2026-12-20', 7)).toEqual({ start: '2026-07-01', end: '2027-06-30' })
+    expect(fiscalYearAround('2026-03-01', 7)).toEqual({ start: '2025-07-01', end: '2026-06-30' })
+  })
+
+  it('makes a company registered this year a first year from its registration day', () => {
+    expect(firstYearFromRegistration('2026-09-01', 1, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2026-09-01', end: '2026-12-31' })
+    expect(firstYearFromRegistration('2026-01-01', 1, '2026-12-20', { noClosedYear: true })).toBeNull()
+  })
+
+  it('keeps a first year that runs on past the first year end while nothing is closed, within 18 months', () => {
+    expect(firstYearFromRegistration('2025-11-15', 1, '2026-12-20', { noClosedYear: true })).toEqual({ start: '2025-11-15', end: '2026-12-31' })
+    expect(firstYearFromRegistration('2025-11-15', 1, '2026-12-20', { noClosedYear: false })).toBeNull()
+    expect(firstYearFromRegistration('2025-05-02', 1, '2026-12-20', { noClosedYear: true })).toBeNull()
+    expect(firstYearFromRegistration(null, 1, '2026-12-20', { noClosedYear: true })).toBeNull()
+  })
+})
+
+describe('answersFromRegister', () => {
+  it('fills everything for an aktiebolag the register knows', () => {
+    const a = answersFromRegister(company(), '2026-12-20')
+    expect(a.settings).toEqual({
+      company_name: 'Exempelbolaget Sextiotre AB',
+      org_number: '5591000624',
+      entity_type: 'aktiebolag',
+      address_line1: 'STORGATAN 1',
+      postal_code: '111 22',
+      city: 'STOCKHOLM',
+      registered_office: 'Stockholm',
+      f_skatt: true,
+      vat_registered: true,
+      vat_number: 'SE559100062401',
+      moms_period: 'quarterly',
+      accounting_method: 'accrual',
+      pays_salaries: true,
+      employer_registered: true,
+      fiscal_year_start_month: 1,
+      is_first_fiscal_year: false,
+    })
+    expect(a.momsPeriodBasis).toBe('revenue')
+    expect(a.fromRegister).toEqual(
+      expect.arrayContaining(['company_name', 'entity_type', 'address', 'registered_office', 'f_skatt', 'vat_registered', 'employer', 'fiscal_year']),
+    )
+  })
+
+  it('gives a small enskild firma the year, the calendar and kontantmetoden, and no säte', () => {
+    const a = answersFromRegister(
+      company({ orgNumber: '8001011231', entityType: 'enskild_firma', municipality: 'Uppsala', revenueSek: null, revenueBand: '500 - 999 tkr', registrations: { vat: true, fTax: true, employer: false } }),
+      '2026-12-20',
+    )
+    expect(a.settings).toMatchObject({ entity_type: 'enskild_firma', moms_period: 'yearly', accounting_method: 'cash', fiscal_year_start_month: 1, pays_salaries: false })
+    expect(a.settings.registered_office).toBeUndefined()
+  })
+
+  it('reads a broken year and a first year from the register', () => {
+    const a = answersFromRegister(company({ fiscalYearEnd: null, registrationDate: '2026-09-01', revenueSek: null, revenueBand: null }), '2026-12-20')
+    expect(a.settings).toMatchObject({ fiscal_year_start_month: 1, is_first_fiscal_year: true, first_year_start: '2026-09-01', first_year_end: '2026-12-31', moms_period: 'quarterly' })
+    expect(a.momsPeriodBasis).toBe('default')
+    const broken = answersFromRegister(company({ fiscalYearEnd: '2026-06-30' }), '2026-12-20')
+    expect(broken.settings.fiscal_year_start_month).toBe(7)
+  })
+
+  it('leaves the momsperiod out when the company is not momsregistrerad', () => {
+    const a = answersFromRegister(company({ registrations: { vat: false, fTax: true, employer: null } }), '2026-12-20')
+    expect(a.settings.moms_period).toBeNull()
+    expect(a.settings.vat_number).toBeUndefined()
+    expect(a.fromRegister).not.toContain('employer')
+  })
+
+  it('keeps what the agents read in the original snapshot shape', () => {
+    expect(registerSnapshot(company())).toMatchObject({
+      companyName: 'Exempelbolaget Sextiotre AB',
+      isCeased: false,
+      registration: { fTax: true, vat: true },
+      sniCodes: [{ code: '62010', name: 'Dataprogrammering' }],
+      fiscalYear: { startMonthDay: '01-01', endMonthDay: '12-31' },
+      legalEntityType: 'AB',
+    })
+  })
+})

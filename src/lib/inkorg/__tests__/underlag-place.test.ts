@@ -37,7 +37,7 @@ describe('placeOfEarlierCopy: where a person is sent for an item', () => {
 
   it('opens an item still in the inbox in the focus view of the new page, or the workspace outside its rollout', () => {
     expect(placeOfEarlierCopy(earlier(), NEW_PAGE)).toEqual({ kind: 'inbox', voucher: null, href: '/inkorg?fokus=item-1' })
-    expect(placeOfEarlierCopy(earlier(), OLD_PAGE).href).toBe('/e/general/invoice-inbox')
+    expect(placeOfEarlierCopy(earlier(), OLD_PAGE).href).toBe('/e/general/invoice-inbox?fokus=item-1')
   })
 
   it('opens a document Arkiv took in Dokument, only where the company has that section', () => {

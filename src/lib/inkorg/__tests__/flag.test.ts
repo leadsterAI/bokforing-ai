@@ -49,8 +49,8 @@ describe('inboxHref', () => {
 })
 
 describe('inboxItemHref', () => {
-  it('opens the item in the focus view of the new page, and the workspace list outside its rollout', () => {
+  it('opens the item in the focus view of the new page, and in the workspace outside its rollout', () => {
     expect(inboxItemHref('item-1', true)).toBe('/inkorg?fokus=item-1')
-    expect(inboxItemHref('item-1', false)).toBe('/e/general/invoice-inbox')
+    expect(inboxItemHref('item-1', false)).toBe('/e/general/invoice-inbox?fokus=item-1')
   })
 })

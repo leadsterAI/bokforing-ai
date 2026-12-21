@@ -10,7 +10,35 @@ const TooltipProvider = TooltipPrimitive.Provider
 
 const Tooltip = TooltipPrimitive.Root
 
-const TooltipTrigger = TooltipPrimitive.Trigger
+/**
+ * Radix opens a tooltip on every focus. A dialog moves the focus to its
+ * first button as it opens (Bokför direkt's document toolbar: "Zooma ut"),
+ * and that button's tip then covered the dialog's title on every opening,
+ * on a phone too. Only a keyboard focus (:focus-visible) opens a tip here;
+ * hover, a tap (InfoTooltip's own toggle) and a keyboard Tab work as before.
+ */
+const TooltipTrigger = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
+>(({ onFocus, ...props }, ref) => (
+  <TooltipPrimitive.Trigger
+    ref={ref}
+    onFocus={(event) => {
+      onFocus?.(event)
+      if (event.defaultPrevented) return
+      let keyboardFocus = true
+      try {
+        keyboardFocus = event.currentTarget.matches(':focus-visible')
+      } catch {
+        // An engine without :focus-visible opens on every focus, as Radix does.
+      }
+      // Radix skips its own open when the event was prevented.
+      if (!keyboardFocus) event.preventDefault()
+    }}
+    {...props}
+  />
+))
+TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,

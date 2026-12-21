@@ -60,12 +60,12 @@ export function inboxHref(inkorgV2Enabled: boolean): string {
 
 /**
  * Where one inbox item opens: the new page with that item in its focus view
- * inside the rollout; outside it the workspace, which opens nothing from its
- * address, so the link lands on its list.
+ * inside the rollout; outside it the workspace, which opens the item named
+ * by the same query as a tapped row (in view on a phone).
  */
 export function inboxItemHref(itemId: string, inkorgV2Enabled: boolean): string {
-  if (!inkorgV2Enabled) return LEGACY_INBOX_HREF
-  return `${INKORG_HREF}?${new URLSearchParams({ [INKORG_FOCUS_QUERY]: itemId })}`
+  const query = new URLSearchParams({ [INKORG_FOCUS_QUERY]: itemId })
+  return `${inkorgV2Enabled ? INKORG_HREF : LEGACY_INBOX_HREF}?${query}`
 }
 
 /**

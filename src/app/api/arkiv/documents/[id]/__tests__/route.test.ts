@@ -170,7 +170,7 @@ describe('GET /api/arkiv/documents/[id]', () => {
     enqueue({ data: [] })
     const { body } = await parseJsonResponse(await call())
     // Outside the new Inkorg's rollout the inbox is the workspace, which opens on its list.
-    expect((body as { data: Record<string, unknown> }).data).toMatchObject({ deletable: true, supplier_invoice: null, inbox_href: '/e/general/invoice-inbox' })
+    expect((body as { data: Record<string, unknown> }).data).toMatchObject({ deletable: true, supplier_invoice: null, inbox_href: '/e/general/invoice-inbox?fokus=item-1' })
     // Only an item still waiting for its first decision counts (whereInboxItemOpen).
     expect(findCalls('invoice_inbox_items', 'is')).toEqual([
       ['created_supplier_invoice_id', null],

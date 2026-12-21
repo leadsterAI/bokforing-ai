@@ -83,6 +83,7 @@ import type { AccountingMethod, InboxChannelContext, InvoiceExtractionResult, In
 import { renderChannelParticipant } from '@/lib/documents/channel-context-notes'
 import { isUnderlagDivergent, itemStage, removalCanBePutBack } from '@/lib/documents/inbox-item-state'
 import { nothingRead } from '@/lib/inkorg/decision'
+import { INKORG_FOCUS_QUERY } from '@/lib/inkorg/flag'
 import { selectInboxFields } from '@/lib/documents/inbox-field-visibility'
 import {
   inboxKindLabelKey,
@@ -1570,6 +1571,19 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     scrollIntoViewWhenStacked(row ?? listRef.current, 'center')
     row?.focus({ preventScroll: true })
   }, [])
+
+  // A link that names one item (?fokus=<id>, lib/inkorg/flag.ts
+  // inboxItemHref: Att göra's "Öppna i Inkorgen", a landed document) opens it
+  // as a tapped row does, in view on a phone. Read once, when the list has
+  // loaded; the address keeps it, so a reload opens the same item.
+  const focusRead = useRef(false)
+  useEffect(() => {
+    if (focusRead.current || isLoading) return
+    focusRead.current = true
+    const id = new URLSearchParams(window.location.search).get(INKORG_FOCUS_QUERY)
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return
+    void handleSelect(id).then(() => revealDetails())
+  }, [isLoading, handleSelect, revealDetails])
 
   // ── Render ─────────────────────────────────────────────────
 

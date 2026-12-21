@@ -44,6 +44,9 @@ export default function SIEJobProgress({importId,onCompleted,onUndone,onFailed,o
       try {
         const next = await fetchSIEJob(importId,controller.signal)
         setJob(next);setError(null)
+        // A finished job has let its year go: the hold banner refetches now,
+        // so "Import pågår" never stands over this job's own result.
+        if (['completed','undone','failed'].includes(next.job_state)) announceSIEHoldsChanged()
         if (next.job_state === 'completed') {
           if (next.job_kind !== 'duplicate_repair') callbacks.current.onCompleted?.(next.job_result as unknown as ImportResult)
           return

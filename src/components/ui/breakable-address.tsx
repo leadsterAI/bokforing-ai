@@ -32,3 +32,18 @@ export function breakableAddress(text: string): ReactNode {
     </>
   )
 }
+
+/**
+ * A line of words with an address in it ("AI-anslutning åt
+ * anna@bokföring.ai"): it wraps at its spaces as any text does, and the
+ * address moves to the next line whole; only an address wider than a whole
+ * line breaks, as breakableAddress lets it.
+ */
+export function breakableText(text: string): ReactNode {
+  if (!text.includes('@')) return text
+  return text.split(/(\s+)/).map((part, i) => (
+    <Fragment key={i}>
+      {part.includes('@') ? <span className="inline-block max-w-full">{breakableAddress(part)}</span> : part}
+    </Fragment>
+  ))
+}

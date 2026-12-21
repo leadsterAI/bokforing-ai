@@ -23,7 +23,9 @@ import { AnchoredPanel } from '@/components/ui/anchored-panel'
 import { Kbd } from '@/components/ui/count-tile'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { RowSelectCheckbox, HOVER_REVEAL_CLASS, LIST_BLEED_CLASS, QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { RowSelectCheckbox, HOVER_REVEAL_CLASS, LIST_BLEED_CLASS, QUIET_LINK_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { breakableText } from '@/components/ui/breakable-address'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
 import {
@@ -2318,18 +2320,22 @@ export default function PendingOperationsPage() {
                 <Fragment key={op.id}>
                 {run && (
                   // The band: who proposed, which day, how many, each once.
-                  <p className="flex items-end border-b-hairline px-1 pb-1.5 pt-5 text-xs text-muted-foreground first:pt-0" title={runLabel(op)}>
-                    <span className="line-clamp-1 min-w-0 break-all font-medium" data-ph-mask="">
-                      {runWho(op)}
+                  // Who wraps whole at its words, never cut with a "…" (our
+                  // rule), and the day and the count follow it as text: on
+                  // a line of their own where they do not fit after it.
+                  <p className="border-b-hairline px-1 pb-1.5 pt-5 text-xs text-muted-foreground first:pt-0">
+                    <span className={cn('font-medium', WRAP_WHOLE_CLASS)} data-ph-mask="">
+                      {breakableText(runWho(op))}
                     </span>
-                    {/* .date-figures sets white-space: nowrap, which drops a
-                        plain space at the start of the span; a no-break space
-                        keeps the gap before the first dot. */}
-                    <span className="date-figures shrink-0">
+                    {/* A plain space before the day and the count, outside
+                        their span: the line may break there. .date-figures
+                        keeps "· 2026-12-21 · 2 förslag" on one line. */}
+                    {' '}
+                    <span className="date-figures">
                       {[stagedDay(op) ? formatDate(stagedDay(op)) : null, t('run_count', { count: run.ops.length })]
                         .filter(Boolean)
-                        .map((part) => ` · ${part}`)
-                        .join('')}
+                        .map((part) => `· ${part}`)
+                        .join(' ')}
                     </span>
                   </p>
                 )}
@@ -2370,14 +2376,14 @@ export default function PendingOperationsPage() {
                     )}
                   </span>
                   {/* Line 1: what it is. The type ("Kategorisera:") is quiet and
-                      gives way first (a phone leaves it out); the part that
-                      identifies the item keeps the width. Line 2: ONE line, why it needs a person: a
+                      gives way first (a phone or a narrow row leaves it out); the part that
+                      identifies the item keeps the width and wraps whole. Line 2: why it needs a person, in full: a
                       refused approval, else the period lock that stops the
                       approval, else the staged warning (it must not
                       pass unseen, crm#1003), else the agent's reason. The
                       review has each in full; when it was staged is the
                       band's date, and in the hover text. */}
-                  <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="@container flex min-w-0 flex-1 flex-col">
                     <span
                       className="flex min-w-0 items-baseline gap-1 text-[13px]"
                       title={runRow?.detail ?? `${rowTitle.full} · ${formatRelativeTime(op.created_at, t)}`}
@@ -2387,9 +2393,10 @@ export default function PendingOperationsPage() {
                           before and after the ones around it are approved. */}
                       <ProposalNumber op={op} />
                       {!runRow && rowTitle.type && (
-                        <span className="min-w-0 shrink-[100] line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-muted-foreground max-sm:hidden">{rowTitle.type}</span>
+                        // Where the row is narrow (a phone, or beside both menus) the type gives way whole.
+                        <span className="shrink-0 whitespace-nowrap text-muted-foreground max-sm:hidden @max-[16rem]:hidden">{rowTitle.type}</span>
                       )}
-                      <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-strong">{runRow?.title ?? rowTitle.name}</span>
+                      <span className={cn('min-w-0 text-pretty text-strong', WRAP_WHOLE_CLASS)}>{runRow?.title ?? rowTitle.name}</span>
                     </span>
                     {rowLine && (
                       <span
@@ -2397,9 +2404,9 @@ export default function PendingOperationsPage() {
                         {...(rowLine.refused ? { 'data-refused': '' } : {})}
                       >
                         {rowLine.attention && <ExclamationTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />}
-                        {/* line-clamp, not truncate: the cut falls between words. */}
-                        <span className="line-clamp-1 min-w-0 break-words" title={rowLine.text} data-ph-mask="">
-                          {rowLine.text}
+                        {/* In full, wrapping at its words: never cut with a "…" (our rule); a date never splits at its hyphen. */}
+                        <span className={cn('min-w-0 text-pretty', WRAP_WHOLE_CLASS)} data-ph-mask="">
+                          <KeepDates text={rowLine.text} />
                         </span>
                         {rowLine.fixHref && (
                           <a href={rowLine.fixHref} className="shrink-0 underline underline-offset-2" onClick={(e) => e.stopPropagation()}>

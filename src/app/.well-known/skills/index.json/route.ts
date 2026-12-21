@@ -12,6 +12,7 @@ import { workflowSkills as skills } from '@/extensions/general/mcp-server/skills
 import { API_V1_VERSION } from '@/lib/api/v1/version'
 import { withPublicSecurityHeaders } from '@/lib/api/v1/security-headers'
 import { getCanonicalBaseUrl } from '@/lib/api/v1/base-url'
+import { publicToolNames } from '@/lib/docs/public-tool-names'
 
 export async function GET(_request: Request) {
   const base = getCanonicalBaseUrl()
@@ -20,11 +21,13 @@ export async function GET(_request: Request) {
     schema_version: '1',
     api_version: API_V1_VERSION,
     docs_url: `${base}/docs/api`,
-    mcp_endpoint: `${base}/api/extensions/ext/mcp-server/mcp`,
+    // The address the app hands out (onboarding/checklist.ts): its tools
+    // are bokforing_*, as the summaries below name them.
+    mcp_endpoint: `${base}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`,
     skills: skills.map((s) => ({
       slug: s.slug,
-      name: s.name,
-      summary: s.summary,
+      name: publicToolNames(s.name),
+      summary: publicToolNames(s.summary),
       tags: s.tags,
       /** MCP resource URI; load via the MCP server's resources/read with an authenticated key. */
       uri: `bokforing://skill/${s.slug}`,

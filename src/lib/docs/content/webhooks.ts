@@ -139,7 +139,7 @@ import crypto from 'node:crypto'
 import express from 'express'
 
 const app = express()
-const SECRET = process.env.GNUBOK_WEBHOOK_SECRET // whsec_...
+const SECRET = process.env.WEBHOOK_SECRET // whsec_...
 
 // Important: capture the RAW body before any JSON parsing: the signature
 // is computed against the exact bytes Bokföring.ai sent, not a re-serialised JSON.
@@ -202,7 +202,7 @@ import time
 from flask import Flask, request, abort
 
 app = Flask(__name__)
-SECRET = os.environ["GNUBOK_WEBHOOK_SECRET"].encode("utf-8")  # whsec_...
+SECRET = os.environ["WEBHOOK_SECRET"].encode("utf-8")  # whsec_...
 
 @app.post("/webhook")
 def webhook():

@@ -212,7 +212,7 @@ describe('what stands on the page and what stands behind the "?"', () => {
   })
 
   it('names no product: a byrå with its own brand shows these texts too', () => {
-    for (const texts of [sv.income_tax_filing, en.income_tax_filing]) expect(JSON.stringify(texts)).not.toContain('Accounted')
+    for (const texts of [sv.income_tax_filing, en.income_tax_filing]) expect(JSON.stringify(texts)).not.toContain('Bokföring.ai')
   })
 })
 

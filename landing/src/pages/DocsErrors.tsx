@@ -1892,6 +1892,7 @@ const ERROR_DATA: string[] = [
   "SALES_ORDER_SOURCE_NOT_PROFORMA|400||Bara en proformafaktura eller offert kan omvandlas till kundorder.",
   "SALES_ORDER_SOURCE_UNSUPPORTED_LINES|400||Underlaget innehåller rader som inte kan föras över till en kundorder (skattereduktion som ROT, RUT eller grön teknik, periodisering eller negativt antal). Skapa kundordern manuellt.",
   "SALES_ORDER_VAT_BOUND_TO_CUSTOMER|409||Kundorderns moms gäller bara kunden den skapades för, till exempel omvänd betalningsskyldighet för byggtjänster. Behåll den kunden, eller skapa en offert till den andra kunden och gör en kundorder av den.",
+  "SANDBOX_BLOCKED|403||Det här görs inte i en sandlåda: inget skickas härifrån och inga externa tjänster anropas.",
   "SCB_LOOKUP_FAILED|502||SCB:s företagsregister svarade inte. Försök igen om en stund.",
   "SCB_NOT_A_LEGAL_PERSON|400||Uppgifter hämtas bara för juridiska personer, inte för enskilda firmor.",
   "SCB_NOT_CONFIGURED|503||Uppslag mot SCB:s företagsregister är inte aktiverat i den här miljön.",

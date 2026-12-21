@@ -307,7 +307,7 @@ describe('generateNEDeclaration: the register names another legal form', () => {
     const result = await generateNEDeclaration(makeSupabase({ org_number: '556000-0000' }) as any, COMPANY_ID, PERIOD_ID)
 
     const text =
-      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Accounted. ' +
+      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Bokföring.ai. ' +
       'NE-bilagan här följer reglerna för enskild firma, inte för aktiebolag, så SRU-filen kan inte laddas ner. ' +
       'Kontakta support om företagsformen behöver ändras.'
     expect(result.sruBlockers).toEqual([text])
@@ -330,8 +330,8 @@ describe('generateNEDeclaration: the register names another legal form', () => {
     const result = await generateNEDeclaration(makeSupabase({ org_number: '969600-0000' }) as any, COMPANY_ID, PERIOD_ID)
 
     const text =
-      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som enskild firma i Accounted. ' +
-      'Accounted stöder inte handelsbolag ännu. NE-bilagan här följer reglerna för enskild firma, inte för handelsbolag.'
+      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som enskild firma i Bokföring.ai. ' +
+      'Bokföring.ai stöder inte handelsbolag ännu. NE-bilagan här följer reglerna för enskild firma, inte för handelsbolag.'
     expect(result.sruBlockers).toEqual([])
     expect(result.warnings[0]).toBe(text)
     expect(result.registeredForm).toEqual({ text, stops: false })

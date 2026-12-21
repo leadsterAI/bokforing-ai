@@ -101,8 +101,8 @@ export function registeredFormNotice(
   const setAs = ENTITY_TYPE_LABELS_SV[entityType].toLowerCase()
   const { subject, stopped } = returnWording(entityType)
   const text =
-    `Registret anger företagsformen ${named} för organisationsnumret, men företaget är upplagt som ${setAs} i Accounted.` +
-    (supported ? '' : ` Accounted stöder inte ${named} ännu.`) +
+    `Registret anger företagsformen ${named} för organisationsnumret, men företaget är upplagt som ${setAs} i Bokföring.ai.` +
+    (supported ? '' : ` Bokföring.ai stöder inte ${named} ännu.`) +
     ` ${subject} här följer reglerna för ${setAs}, inte för ${named}${stops ? `, ${stopped}` : ''}.` +
     // The form cannot be changed in the app (Inställningar: entity_form_help); support can set a form with a profile.
     (supported ? ' Kontakta support om företagsformen behöver ändras.' : '')

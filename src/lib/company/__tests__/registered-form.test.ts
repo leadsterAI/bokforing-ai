@@ -44,7 +44,7 @@ describe('registeredFormNotice: stops the return where both forms settle it', ()
     expect(registeredFormNotice(at('Ideell förening'), ORG, 'aktiebolag')).toEqual({
       stops: true,
       text:
-        'Registret anger företagsformen ideell förening för organisationsnumret, men företaget är upplagt som aktiebolag i Accounted. ' +
+        'Registret anger företagsformen ideell förening för organisationsnumret, men företaget är upplagt som aktiebolag i Bokföring.ai. ' +
         'Deklarationen här följer reglerna för aktiebolag, inte för ideell förening, ' +
         'så SRU-filen skapas inte och deklarationen kan inte skickas till Skatteverket. ' +
         'Kontakta support om företagsformen behöver ändras.',
@@ -52,14 +52,14 @@ describe('registeredFormNotice: stops the return where both forms settle it', ()
     expect(registeredFormNotice(at('Aktiebolag'), ORG, 'ideell_forening')).toEqual({
       stops: true,
       text:
-        'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som ideell förening i Accounted. ' +
+        'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som ideell förening i Bokföring.ai. ' +
         'Deklarationen här följer reglerna för ideell förening, inte för aktiebolag, så deklarationen kan inte skickas till Skatteverket. ' +
         'Kontakta support om företagsformen behöver ändras.',
     })
     expect(registeredFormNotice(at('Aktiebolag'), ORG, 'enskild_firma')).toEqual({
       stops: true,
       text:
-        'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Accounted. ' +
+        'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Bokföring.ai. ' +
         'NE-bilagan här följer reglerna för enskild firma, inte för aktiebolag, så SRU-filen kan inte laddas ner. ' +
         'Kontakta support om företagsformen behöver ändras.',
     })
@@ -87,10 +87,10 @@ describe('registeredFormNotice: only leads the warnings where the return is not 
     ['Annan stiftelse', 'aktiebolag', 'stiftelse'],
     ['Samfällighet', 'ideell_forening', 'samfällighetsförening'],
     ['Handelsbolag', 'enskild_firma', 'handelsbolag'],
-  ])('warns without a stop when the register names %s, a form Accounted does not book for yet', (registered, entityType, named) => {
+  ])('warns without a stop when the register names %s, a form Bokföring.ai does not book for yet', (registered, entityType, named) => {
     const notice = registeredFormNotice(at(registered), ORG, entityType)
     expect(notice?.stops).toBe(false)
-    expect(notice?.text).toContain(`Accounted stöder inte ${named} ännu.`)
+    expect(notice?.text).toContain(`Bokföring.ai stöder inte ${named} ännu.`)
     // Support cannot set a form Accounted does not book for.
     expect(notice?.text).not.toContain('Kontakta support')
     expect(notice?.text).not.toContain('SRU-filen')
@@ -100,12 +100,12 @@ describe('registeredFormNotice: only leads the warnings where the return is not 
     expect(registeredFormNotice(at('Handelsbolag'), ORG, 'aktiebolag')).toEqual({
       stops: false,
       text:
-        'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som aktiebolag i Accounted. ' +
-        'Accounted stöder inte handelsbolag ännu. Deklarationen här följer reglerna för aktiebolag, inte för handelsbolag.',
+        'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som aktiebolag i Bokföring.ai. ' +
+        'Bokföring.ai stöder inte handelsbolag ännu. Deklarationen här följer reglerna för aktiebolag, inte för handelsbolag.',
     })
     expect(registeredFormNotice(at('Handelsbolag'), ORG, 'enskild_firma')?.text).toBe(
-      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som enskild firma i Accounted. ' +
-        'Accounted stöder inte handelsbolag ännu. NE-bilagan här följer reglerna för enskild firma, inte för handelsbolag.',
+      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som enskild firma i Bokföring.ai. ' +
+        'Bokföring.ai stöder inte handelsbolag ännu. NE-bilagan här följer reglerna för enskild firma, inte för handelsbolag.',
     )
   })
 
@@ -113,7 +113,7 @@ describe('registeredFormNotice: only leads the warnings where the return is not 
     expect(registeredFormNotice(at('Bostadsrättsförening'), ORG, 'ekonomisk_forening')).toEqual({
       stops: false,
       text:
-        'Registret anger företagsformen bostadsrättsförening för organisationsnumret, men företaget är upplagt som ekonomisk förening i Accounted. ' +
+        'Registret anger företagsformen bostadsrättsförening för organisationsnumret, men företaget är upplagt som ekonomisk förening i Bokföring.ai. ' +
         'Deklarationen här följer reglerna för ekonomisk förening, inte för bostadsrättsförening. ' +
         'Kontakta support om företagsformen behöver ändras.',
     })

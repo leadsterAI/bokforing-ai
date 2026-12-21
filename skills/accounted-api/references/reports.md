@@ -821,7 +821,7 @@ Example response `200`:
 **The 13-week liquidity forecast: where the bank balance is heading, by day and by ISO week.**
 `scope:reports:read · risk:low · idempotent`
 
-Projects the bank balance from today: the opening balance (the banks' last reported balance, or the booked bank balance when no bank reports one, labelled), then every expected flow: open customer and supplier invoices on their due dates, the bank payment queue on its dates, salary runs as net pay, taxes through the skattekonto (Skatteverket's own debits, F-skatt, VAT and AGI), recurring invoices not created yet, and forecast rows. Answers 30 days by day and 13 ISO weeks (weeks, at most 26) as opening + in - out = closing, the lowest point flagged, and overdue invoices listed apart. Each flow is tagged known, derived or forecast; estimates say so. Read-only.
+Projects the bank balance from today: the opening balance (the banks' last reported balance; for an account no bank reports one for, the balance its latest bank file statement ends on, plus what is booked on the account after that day (booked_since); else the booked bank balance, labelled), then every expected flow: open customer and supplier invoices on their due dates, the bank payment queue on its dates, salary runs as net pay, taxes through the skattekonto (Skatteverket's own debits, F-skatt, VAT and AGI), recurring invoices not created yet, and forecast rows. Answers 30 days by day and 13 ISO weeks (weeks, at most 26) as opening + in - out = closing, the lowest point flagged, and overdue invoices listed apart. Each flow is tagged known, derived or forecast; estimates say so. Read-only.
 
 **Use when:** To answer "will we have money for X", find the week the balance is lowest, or plan payments.
 **Do not use for:** The historical cash flow (GET /reports/kassaflodesanalys) or what is booked on the bank accounts (GET /measures/bank_balance).
@@ -844,7 +844,7 @@ Response `200`:
     currency: "SEK",
     today: string,
     horizon: { start: string, end: string, weeks: number },
-    opening: { amount: number, source: "bank" | "booked" | "unknown", as_of: string | null, age_days: number | null, accounts: { cash_account_id: string | null, ledger_account: string, name: string | null, balance: number, balance_updated_at: string | null }[] },
+    opening: { amount: number, source: "bank" | "booked" | "unknown", as_of: string | null, age_days: number | null, booked_since?: number, accounts: { cash_account_id: string | null, ledger_account: string, name: string | null, balance: number, balance_updated_at: string | null }[] },
     days: { date: string, opening: number, inflow: number, outflow: number, closing: number, lowest: boolean }[],
     weeks: { iso_week: string, start: string, end: string, opening: number, inflow: number, outflow: number, closing: number, min_closing: number, lowest: boolean }[],
     lowest: { date: string, closing: number, iso_week: string },
@@ -2748,7 +2748,7 @@ The income tax return of an aktiebolag or ekonomisk förening as the two SRU fil
 - Only for aktiebolag and ekonomisk förening: another legal form answers 400 TAX_DECL_INK2_WRONG_LEGAL_FORM.
 - Refused while an SIE import is unfinished: complete or undo it first.
 - A declaration with sruBlockers (an account without an SRU field, a balance sheet that does not tie, a closed year whose resultatavslut did not put the declared result into fritt eget kapital, 2090-2099, a postnummer or postort missing or malformed in the company details, which INFO.SRU must carry, the register naming the company as an ideell förening, which files INK3, or an enskild firma, whose owner files the NE) answers 422 TAX_DECL_INK2_SRU_BLOCKED with the reason in details.reason: correct the books (or, when the register names another legal form, have support correct the company form), do not retry.
-- A register form Accounted does not book for yet (handelsbolag, kommanditbolag, stiftelse, samfällighetsförening) or a bostadsrättsförening does not refuse the file: the first warning names it, and the file follows the aktiebolag or ekonomisk förening rules.
+- A register form Bokföring.ai does not book for yet (handelsbolag, kommanditbolag, stiftelse, samfällighetsförening) or a bostadsrättsförening does not refuse the file: the first warning names it, and the file follows the aktiebolag or ekonomisk förening rules.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|---|---|
@@ -2776,7 +2776,7 @@ The figures an ideell förening types into Skatteverket's e-tjänst Inkomstdekla
 - allmannyttig null means the company has not stated it; INK3SUF is left out of filing until it says yes.
 - complete stays false for an allmännyttig förening until INK3SUF names at least one ändamål enligt stadgarna.
 - A non-empty blockers list says what to put right before anything is filed: the INK3R does not tie to the books (correct the entries, accounts or overrides), something is left to fill in (complete is then false), or the register names the förening as a form that files another return (have support correct the company form). The same sentences come first in warnings.
-- When the register names a form Accounted does not book for yet, or one that files no return here, the first warning says so and the declaration still follows the ideell förening rules.
+- When the register names a form Bokföring.ai does not book for yet, or one that files no return here, the first warning says so and the declaration still follows the ideell förening rules.
 - Amounts are whole kronor with öre dropped.
 
 | Parameter | In | Type | Required | Notes |
@@ -3259,7 +3259,7 @@ The enskild firma's NE-bilaga as SRU files, ISO 8859-1 encoded and zipped, byte-
 - Unzip and import BLANKETTER.SRU alone (Skatteverket's steps call it blanketter.sru); do not re-encode it to UTF-8. INFO.SRU is the envelope Filöverföring asks for; it is left out of the zip when the company details lack a postnummer or postort it can carry.
 - Only for enskild firma: another legal form answers 400 TAX_DECL_NE_WRONG_LEGAL_FORM.
 - A declaration with sruBlockers (an account without a ruta, R11 not the booked result, a booked periodiseringsfond or skatt, the register naming the firm as an aktiebolag, an ekonomisk förening or an ideell förening, which file INK2 or INK3) answers 422 TAX_DECL_NE_SRU_BLOCKED with the reason in details.reason: correct the books (or, when the register names another legal form, have support correct the company form), do not retry.
-- A register form Accounted does not book for yet (handelsbolag, kommanditbolag, stiftelse, samfällighetsförening) does not refuse the file on its own: the first warning names it. A firm whose number is no personnummer is refused anyway, with 422 FILING_IDENTITY_REFUSED.
+- A register form Bokföring.ai does not book for yet (handelsbolag, kommanditbolag, stiftelse, samfällighetsförening) does not refuse the file on its own: the first warning names it. A firm whose number is no personnummer is refused anyway, with 422 FILING_IDENTITY_REFUSED.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|---|---|

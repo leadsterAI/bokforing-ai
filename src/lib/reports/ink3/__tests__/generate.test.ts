@@ -81,7 +81,7 @@ describe('generateInk3Underlag: the register names another legal form', () => {
     const underlag = await generateInk3Underlag(supabase, COMPANY, PERIOD)
 
     const text =
-      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som ideell förening i Accounted. ' +
+      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som ideell förening i Bokföring.ai. ' +
       'Deklarationen här följer reglerna för ideell förening, inte för aktiebolag, så deklarationen kan inte skickas till Skatteverket. ' +
       'Kontakta support om företagsformen behöver ändras.'
     expect(underlag.warnings[0]).toBe(text)
@@ -110,8 +110,8 @@ describe('generateInk3Underlag: the register names another legal form', () => {
 
     // First after the reasons that stop the send.
     expect(underlag.warnings[underlag.blockers.length]).toBe(
-      'Registret anger företagsformen samfällighetsförening för organisationsnumret, men företaget är upplagt som ideell förening i Accounted. ' +
-        'Accounted stöder inte samfällighetsförening ännu. Deklarationen här följer reglerna för ideell förening, inte för samfällighetsförening.',
+      'Registret anger företagsformen samfällighetsförening för organisationsnumret, men företaget är upplagt som ideell förening i Bokföring.ai. ' +
+        'Bokföring.ai stöder inte samfällighetsförening ännu. Deklarationen här följer reglerna för ideell förening, inte för samfällighetsförening.',
     )
     expect(underlag.blockers.some((b) => b.startsWith('Registret anger'))).toBe(false)
   })

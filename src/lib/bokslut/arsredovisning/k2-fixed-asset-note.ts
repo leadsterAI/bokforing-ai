@@ -873,7 +873,7 @@ export function statedRevaluationIssues(
     const closing = block.rows.find((row) => row.kind === 'closing')?.amount ?? 0
     if (closing < 0) {
       issues.push(
-        `Anläggningsnoten för ${table.label}: raderna för uppskrivningar ger utgående uppskrivningar på ${signedKronor(closing)} kr, och de kan inte vara negativa. Finns det uppskrivningar från tidigare år som inte är angivna i Accounted anges de på raden revaluation.ingaende.`,
+        `Anläggningsnoten för ${table.label}: raderna för uppskrivningar ger utgående uppskrivningar på ${signedKronor(closing)} kr, och de kan inte vara negativa. Finns det uppskrivningar från tidigare år som inte är angivna i Bokföring.ai anges de på raden revaluation.ingaende.`,
       )
     }
     const { raised } = statedRevaluation(stated[table.post as FixedAssetNotePost] ?? {})

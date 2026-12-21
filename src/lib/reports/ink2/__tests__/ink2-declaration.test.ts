@@ -491,7 +491,7 @@ describe('generateINK2Declaration: the register names another legal form', () =>
     )
 
     const text =
-      'Registret anger företagsformen ideell förening för organisationsnumret, men företaget är upplagt som aktiebolag i Accounted. ' +
+      'Registret anger företagsformen ideell förening för organisationsnumret, men företaget är upplagt som aktiebolag i Bokföring.ai. ' +
       'Deklarationen här följer reglerna för aktiebolag, inte för ideell förening, ' +
       'så SRU-filen skapas inte och deklarationen kan inte skickas till Skatteverket. ' +
       'Kontakta support om företagsformen behöver ändras.'
@@ -522,8 +522,8 @@ describe('generateINK2Declaration: the register names another legal form', () =>
     )
 
     expect(result.warnings[0]).toBe(
-      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som aktiebolag i Accounted. ' +
-        'Accounted stöder inte handelsbolag ännu. Deklarationen här följer reglerna för aktiebolag, inte för handelsbolag.',
+      'Registret anger företagsformen handelsbolag för organisationsnumret, men företaget är upplagt som aktiebolag i Bokföring.ai. ' +
+        'Bokföring.ai stöder inte handelsbolag ännu. Deklarationen här följer reglerna för aktiebolag, inte för handelsbolag.',
     )
     expect(result.sruBlockers).toEqual([])
   })

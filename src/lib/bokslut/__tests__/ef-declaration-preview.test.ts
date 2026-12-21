@@ -103,7 +103,7 @@ describe('computeEfDeclarationPreview: the register names another legal form', (
     const preview = await computeEfDeclarationPreview(supabase, 'co-1', 'fp-1')
 
     const text =
-      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Accounted. ' +
+      'Registret anger företagsformen aktiebolag för organisationsnumret, men företaget är upplagt som enskild firma i Bokföring.ai. ' +
       'NE-bilagan här följer reglerna för enskild firma, inte för aktiebolag, så SRU-filen kan inte laddas ner. ' +
       'Kontakta support om företagsformen behöver ändras.'
     expect(preview.registeredForm).toEqual({ text, stops: true })

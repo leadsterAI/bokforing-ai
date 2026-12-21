@@ -27,7 +27,8 @@ export function OnboardingSignOut({ className }: { className?: string }) {
     <div className={cn('onb-signout', className)}>
       <Button
         variant="ghost"
-        className="text-muted-foreground"
+        // Ink at 70 %: on the warm frame the muted grey read 4.4:1 (AA asks 4.5:1).
+        className="text-foreground/70"
         loading={busy}
         onClick={async () => {
           setBusy(true)

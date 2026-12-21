@@ -18,7 +18,10 @@ const SOURCE_REPO_URL = 'https://github.com/leadsterAI/bokforing-ai'
 export function SourceCodeFooter({ className }: { className?: string }) {
   const t = useTranslations('common')
   return (
-    <p className={cn('text-center text-xs text-muted-foreground', className)}>
+    // Ink at 70 %, not the muted grey: the line stands on the warm frame on
+    // the sign-in, sign-up and way-in pages, where the grey read 4.4:1
+    // (WCAG AA asks 4.5:1 for small text); this reads about 4.9:1 there.
+    <p className={cn('text-center text-xs text-foreground/70', className)}>
       <a
         href={SOURCE_REPO_URL}
         target="_blank"

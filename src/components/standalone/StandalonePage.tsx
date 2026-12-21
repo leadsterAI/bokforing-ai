@@ -127,7 +127,9 @@ export function StandaloneSmall({ children, className }: { children: ReactNode; 
 
 /** The same small print as a line under the panel (the `below` slot of a hero page). */
 export function StandaloneBelowLine({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>
+  // Ink at 70 %, as the source-code line under it: the muted grey read 4.4:1
+  // on the warm frame (WCAG AA asks 4.5:1 for small text); this reads 4.9:1.
+  return <p className="text-xs text-foreground/70">{children}</p>
 }
 
 /** The link style inside small print and sentences. */

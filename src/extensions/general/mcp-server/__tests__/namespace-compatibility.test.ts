@@ -183,8 +183,8 @@ describe('MCP namespace compatibility', () => {
     const messages = prompt.messages as Array<{
       content: { text: string }
     }>
-    expect(messages[0].content.text).toContain('accounted_get_balance_sheet')
-    expect(messages[0].content.text).not.toContain('gnubok_get_balance_sheet')
+    expect(messages[0].content.text).toContain('accounted_get_cash_forecast')
+    expect(messages[0].content.text).not.toContain('gnubok_get_cash_forecast')
 
     const loaded = await readResult(
       mcpRequest(

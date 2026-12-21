@@ -22,9 +22,10 @@ export const prompts: McpPrompt[] = [
       'Hur mycket pengar har jag på företagskontot just nu? Anropa gnubok_list_cash_accounts ' +
       '(syns det inte i verktygskatalogen: anropa det via gnubok_call_tool) och ' +
       'rapportera bankens rapporterade saldo (balance, available_balance) per konto med tidsstämpeln ' +
-      'balance_updated_at. Saknas rapporterat saldo (manuellt konto eller aldrig synkat): fall tillbaka ' +
-      'på gnubok_get_balance_sheet för dagens datum och saldot på konto 1930, och säg att siffran är ' +
-      'bokförd, inte bankens. Visa även de senaste 5 transaktionerna ' +
+      'balance_updated_at. Saknas rapporterat saldo (manuellt konto eller aldrig synkat): anropa ' +
+      'gnubok_get_cash_forecast och rapportera opening, samma siffra som Hem visar: ett inläst ' +
+      'kontoutdrags saldo med dess datum (as_of) plus det som bokförts efter det (booked_since), ' +
+      'eller det bokförda saldot när source är booked, och säg vilket det är. Visa även de senaste 5 transaktionerna ' +
       'via gnubok_list_uncategorized_transactions (limit=5, sortera nyast först: men inkludera även ' +
       'kategoriserade om verktyget tillåter). Svara kort på svenska.',
   },

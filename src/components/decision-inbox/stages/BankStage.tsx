@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { BuildingLibraryIcon } from '@/components/icons'
+import { GlyphMark } from '@/components/parties/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FocusDesk, UnderlagDropSheet, useUnderlagDrop } from '@/components/inkorg/FocusDesk'
@@ -21,6 +23,7 @@ import {
   type ToBookRow,
 } from '@/lib/bookkeeping/to-book'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { TRANSACTION_FALLBACK_DESCRIPTION } from '@/types'
 import { useMatchWhat, useSuggestionLabel } from '../match-words'
 import type { StageContext } from '../stage-context'
 import {
@@ -193,6 +196,14 @@ export default function BankStage({ row, door, ctx }: { row: ToBookRow; door: Ex
     <FocusDesk sheet={sheet} {...(documentId ? {} : drop.dropHandlers)}>
       <PaneHead
         name={name}
+        // The bank's "Okänd transaktion" (or no text) names nobody: the bank's glyph, never a made-up mark.
+        mark={
+          !row.name || row.name === TRANSACTION_FALLBACK_DESCRIPTION ? (
+            <GlyphMark size={40}>
+              <BuildingLibraryIcon aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
+            </GlyphMark>
+          ) : undefined
+        }
         meta={[row.date ? formatDate(row.date) : null, account].filter(Boolean).join(' · ')}
         amount={amount}
         chip={

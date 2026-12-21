@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowTopRightOnSquareIcon } from '@/components/icons'
+import { ArrowTopRightOnSquareIcon, BuildingLibraryIcon } from '@/components/icons'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import {
@@ -18,7 +18,8 @@ import {
 } from '@/lib/inkorg/missing'
 import { formatCurrency } from '@/lib/utils'
 import { shortDate } from '@/lib/inkorg/dates'
-import { BrandMark } from '@/components/parties/BrandMark'
+import { BrandMark, GlyphMark } from '@/components/parties/BrandMark'
+import { TRANSACTION_FALLBACK_DESCRIPTION } from '@/types'
 import { FetchWithAiButton } from './FetchWithAiButton'
 import { PortalLinkForm } from './PortalLinkForm'
 import { useAffarContext } from './use-affar-context'
@@ -134,12 +135,20 @@ export function MissingFocusStage({
       }
     >
       <header className="flex items-start gap-3 border-b-hairline pb-6">
-        <BrandMark name={name ?? '?'} vendor={vendor} variant="mark" size={40} logoUrl={purchase.logo_url} />
+        {/* The bank's "Okänd transaktion", or no name, is nobody: the bank's glyph, never a made-up mark. */}
+        {name && name !== TRANSACTION_FALLBACK_DESCRIPTION ? (
+          <BrandMark name={name} vendor={vendor} variant="mark" size={40} logoUrl={purchase.logo_url} />
+        ) : (
+          <GlyphMark size={40}>
+            <BuildingLibraryIcon aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
+          </GlyphMark>
+        )}
         <div className="min-w-0 flex-1">
           <h2 data-ph-mask="" className="text-2xl leading-8 tracking-[-0.02em] [overflow-wrap:anywhere] sm:text-3xl sm:leading-9">
             {name ?? t('missing_unknown')}
           </h2>
-          <p data-ph-mask="" className="mt-1 truncate text-xs text-muted-foreground">
+          {/* Clamped to its line, never cut with a CSS "…" (Safari pops its own box over a cut text): our rule. */}
+          <p data-ph-mask="" className="mt-1 line-clamp-1 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {meta}
           </p>
         </div>

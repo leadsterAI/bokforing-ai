@@ -139,6 +139,23 @@ describe('a skattekonto event', () => {
   })
 })
 
+describe('a document addressed to another company', () => {
+  it('asks about that before its own question', () => {
+    const item = makeItem({
+      id: 'doc-other',
+      extracted_data: {
+        ...reading({ documentKind: 'receipt', supplier: { name: 'Butiken AB' }, totals: { total: 120 } }),
+        buyer: { name: 'Annat AB', orgNumber: '5590123450', vatNumber: null },
+        buyerIsOtherCompany: true,
+      },
+    })
+    const { list, faces } = build({ items: [item] })
+    const row = list.groups.flatMap((g) => g.rows).find((r) => r.subject.kind === 'to_book')
+    expect(row).toBeDefined()
+    expect(rowFace(row!, faces).ask).toEqual({ kind: 'other_company' })
+  })
+})
+
 describe('a document', () => {
   it("asks the Inkorg's own question for it, with the sender's stored icon", () => {
     const receipt = makeItem({ id: 'r', logo_url: '/vendor-logos/abc.png', extracted_data: reading({ documentKind: 'receipt', supplier: { name: 'Clas Ohlson' }, totals: { total: 249 } }) })
@@ -264,6 +281,17 @@ describe('shownTitle', () => {
     expect(shownTitle('')).toBeNull()
     expect(shownTitle('  ')).toBeNull()
     expect(shownTitle(null)).toBeNull()
+  })
+})
+
+describe('a bank row the bank names "Okänd transaktion"', () => {
+  it('keeps the words as its title and names no party: no made-up mark', () => {
+    const { list, faces } = build({ bankRows: [bank('u1', { description: 'Okänd transaktion' })] })
+    const row = list.groups.flatMap((g) => g.rows).find((r) => r.subject.kind === 'to_book' && r.subject.row.kind === 'bank')
+    expect(row).toBeDefined()
+    const face = rowFace(row!, faces)
+    expect(face.title).toBe('Okänd transaktion')
+    expect(face.counterpart).toBeNull()
   })
 })
 

@@ -59,7 +59,7 @@ export function useRowActions({
       {
         title: t('ignore_title'),
         // Only a bank row is ignored: one without text says so, as its row in the list does.
-        description: t('ignore_body', { name: row.name || t('record_bank'), amount: toBookAmountLabel(row), date: row.date ? formatDate(row.date) : '' }),
+        description: t('ignore_body', { name: row.name || tInbox('record_bank'), amount: toBookAmountLabel(row), date: row.date ? formatDate(row.date) : '' }),
         confirmLabel: t('ignore'),
         variant: 'warning',
       },

@@ -2479,6 +2479,7 @@ const ERROR_DATA: string[] = [
   "YEAR_END_CLOSING_ALREADY_POSTED|409||Räkenskapsårets bokslutsverifikat är redan bokfört.",
   "YEAR_END_COMPANY_LOCK_DATE|409||Bokföringens låsdatum täcker räkenskapsårets sista dag, där bokslutet bokförs. Flytta först tillbaka låsdatumet under Inställningar → Bokföring. Om automatisk låsning är på: stäng av den medan bokslutet görs, annars kan datumet låsas igen nästa natt.",
   "YEAR_END_DISPOSITIONS_WRONG_LEGAL_FORM|400||Bokslutsdispositioner (periodiseringsfond, överavskrivningar, bolagsskatt och särskild löneskatt) stöds inte för företagets företagsform.",
+  "YEAR_END_DISPOSITION_ALREADY_POSTED|409||Bokslutsdispositionerna ändrades nyss i en annan körning. Ladda om sidan, så visas det som är kvar att bokföra.",
   "YEAR_END_FAILED|400||Bokslutet kunde inte verkställas.",
   "YEAR_END_NEXT_PERIOD_HAS_IB|400||Nästa räkenskapsperiod har redan ingående balanser bokförda. Storno dem innan du kör om bokslutet.",
   "YEAR_END_NEXT_YEAR_LOCKED|409||Nästa räkenskapsår är stängt eller låst, så bokslutet kan inte bokföra dess ingående balans. Öppna det året under Inställningar → Räkenskapsår och gör sedan bokslutet. Är bokslutet för det här året redan gjort i ett tidigare program: välj Klarmarkera för det här året i stället.",

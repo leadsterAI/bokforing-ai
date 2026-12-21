@@ -2635,8 +2635,8 @@ function InboxRow({
           ) : (
             <ArrowUpTrayIcon className="h-3 w-3 text-muted-foreground shrink-0" />
           )}
-          {/* Clamped, not cut with "…": Safari pops its own box over a cut text. */}
-          <span className="text-sm font-medium line-clamp-1 flex-1 min-w-0">
+          {/* Whole, wrapping where the list is narrow: never cut with a "…" (our rule). */}
+          <span className="text-sm font-medium flex-1 min-w-0 [overflow-wrap:anywhere]">
             {isPlaceholder
               ? (item.fileName ?? 'Nytt dokument')
               : (supplierName ?? item.email_subject ?? item.file_name ?? 'Okänt dokument')}

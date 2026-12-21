@@ -38,6 +38,18 @@ function catalogOf(locale: Locale): Promise<Messages> {
 }
 
 /**
+ * Starts fetching a language's catalog ahead (the sign-up page, while the
+ * person types: the way in after it needs the whole catalog, about 0.5 MB
+ * over the wire). The page that renders MessageCatalog next finds it loaded.
+ */
+export function warmCatalog(locale: Locale): void {
+  void catalogOf(locale).catch(() => {
+    // Not fetched now (offline, a moment's error): MessageCatalog asks again
+    // when it renders, as it would have without the head start.
+  })
+}
+
+/**
  * Gives every client component below it the full message catalog of one
  * language. Rendered on the server too, so the document arrives translated.
  *

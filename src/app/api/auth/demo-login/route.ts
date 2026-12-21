@@ -17,6 +17,7 @@ function isLocal(): boolean {
     const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').hostname
     return host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
   } catch {
+    // No or a malformed Supabase address: not a local stack, so no demo sign-in.
     return false
   }
 }
@@ -26,6 +27,7 @@ function seededLogin(): { email: string; password: string } | null {
     const state = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.local', 'state.json'), 'utf8'))
     return state.email && state.password ? { email: state.email, password: state.password } : null
   } catch {
+    // No seeded local stack (.local/state.json): the route answers that there is no demo account.
     return null
   }
 }

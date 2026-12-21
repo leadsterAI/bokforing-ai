@@ -79,6 +79,7 @@ export function isPublishedDevServer(appUrl: string | undefined): boolean {
     const url = new URL(appUrl)
     return url.protocol === 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)
   } catch {
+    // An address that does not parse is no published server: the stricter answer.
     return false
   }
 }

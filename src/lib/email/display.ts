@@ -74,6 +74,7 @@ export function domainToUnicode(domain: string): string {
       try {
         return decodePunycodeLabel(label.slice(4).toLowerCase())
       } catch {
+        // Not valid punycode: shown as written, which is still the right address.
         return label
       }
     })
@@ -102,6 +103,7 @@ export function asciiEmail(email: string): string {
   try {
     return `${email.slice(0, at + 1)}${new URL(`http://${domain}`).hostname}`
   } catch {
+    // A domain no URL accepts: kept as typed, never altered into another address.
     return email
   }
 }

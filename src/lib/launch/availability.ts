@@ -19,7 +19,7 @@ type Env = Record<string, string | undefined>
 export async function launchAvailability(env: Env = process.env): Promise<LaunchAvailability> {
   const connector = isSelfHosted() && getConnectorConfig() !== null
   const peppol = await getPeppolTransportAvailability().catch(() => ({ available: false }))
-  const mail = await getEmailService().then((svc) => svc.isConfigured()).catch(() => false)
+  const mail = await getEmailService().then((svc) => svc.isConfigured()).catch(() => false) // unreadable mail settings: mail counts as not here, so nothing promises a sent mail
   return {
     bank: hasOwnEnableBankingCredentials() || connector,
     skatteverket: skatteverketHere(env),

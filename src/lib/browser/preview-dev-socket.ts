@@ -38,6 +38,7 @@ export function isDroppedDevServerMessage(data: unknown): boolean {
     const parsed = JSON.parse(data) as { type?: unknown }
     return typeof parsed.type === 'string' && DROPPED_DEV_SERVER_MESSAGES.has(parsed.type)
   } catch {
+    // Not JSON: not one of the messages this filter drops, so it goes through untouched.
     return false
   }
 }

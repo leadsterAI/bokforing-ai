@@ -29,7 +29,7 @@ import { cn, formatDate } from '@/lib/utils'
 import { parseAmountInput, parseDecimalInput } from '@/lib/money'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { ATTENDEE_CAPACITIES, DECISION_KINDS, DECISION_OUTCOMES, KAPITAL_DECISION_KINDS, KAPITAL_PATH, MEETING_KINDS, type DecisionKind } from '@/lib/bolaget/meetings/types'
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { todayIsoStockholm, hasEnded } from '@/lib/dates/iso'
 import { ArrowDownTrayIcon, PlusIcon, TrashIcon } from '@/components/icons'
 
 type Payload = Record<string, unknown>
@@ -221,7 +221,7 @@ export function MeetingsRegister() {
   // day has passed, not the year still running (the newest in the list).
   const arsstammaPeriodId = useMemo(() => {
     const today = todayIsoStockholm()
-    return (periods.find((p) => p.period_end < today) ?? periods[0])?.id ?? ''
+    return (periods.find((p) => hasEnded(p.period_end, today)) ?? periods[0])?.id ?? ''
   }, [periods])
   const [bankIdAvailable, setBankIdAvailable] = useState(false)
 

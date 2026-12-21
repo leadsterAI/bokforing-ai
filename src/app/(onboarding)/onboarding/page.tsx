@@ -2,6 +2,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { pageFiles } from '@/lib/navigation/page-files'
 import { CSP_NONCE_HEADER } from '@/lib/security/csp'
 import { registerConfigured } from '@/lib/register/provider'
 import { readViewCookie, VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
@@ -213,6 +214,9 @@ export default async function OnboardingPage({
       // The review was open in this tab before a reload: draw its rows at once.
       resume={readViewCookie((await cookies()).get(VIEW_COOKIE)?.value)}
       nonce={(await headers()).get(CSP_NONCE_HEADER) ?? undefined}
+      // Hem's files come in while the person answers, so Till Hem waits only
+      // for Hem's data.
+      prefetch={pageFiles('/(dashboard)/page')}
     />
   )
 }

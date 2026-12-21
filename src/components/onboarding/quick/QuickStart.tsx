@@ -8,7 +8,9 @@ import { computeFiscalPeriod } from '@/lib/company/compute-fiscal-period'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { creatableEntityTypes, fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { formatOrgNumberDisplay, normalizeOrgNumber, orgNumberKey, swedishNumberKind } from '@/lib/invariants/org-number'
-import { deriveSwedishVatNumber } from '@/lib/vat/vat-number'
+import { deriveSwedishVatNumber, vatRegisteredWithoutOrgNumber } from '@/lib/vat/vat-number'
+import { fiscalYearStartMonthFor } from '@/lib/company/fiscal-year'
+import { checkPeriodDuration } from '@/lib/bookkeeping/validate-period-duration'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import {
   answersFromRegister,
@@ -31,6 +33,7 @@ import { existingCompanyMatch, type ExistingCompany } from '@/lib/onboarding-jou
 import { performCompanySwitch } from '@/lib/company/switch-client'
 import { OnboardingSignOut } from '@/components/onboarding/OnboardingSignOut'
 import { SourceCodeFooter } from '@/components/branding/SourceCodeFooter'
+import { PrefetchWhenIdle } from '@/components/system/PrefetchWhenIdle'
 import './quickstart.css'
 import ByraClientQuestion from '@/components/onboarding/journey/ByraClientQuestion'
 import { readDraft, writeDraft, writeViewCookie, type QuickDraft, type QuickLayout } from './quickstart-draft'
@@ -79,6 +82,8 @@ async function postRegister<T>(body: unknown, signal?: AbortSignal): Promise<T |
     if (!res.ok) return null
     return (await res.json()) as T
   } catch {
+    // Offline, aborted by a newer search, or an answer that is not JSON: the
+    // screen asks by hand, as with no register at all (null).
     return null
   }
 }
@@ -224,8 +229,15 @@ function withForm(s: QuickSettings, form: EntityType | undefined, methodChosen: 
   const next: QuickSettings = { ...s, entity_type: form }
   if (!form) return next
   if (fiscalYearLockedToCalendar(form)) {
-    next.fiscal_year_start_month = 1
-    if (next.is_first_fiscal_year && next.first_year_start && !next.first_year_end?.endsWith('-12-31')) {
+    next.fiscal_year_start_month = fiscalYearStartMonthFor(next)
+    // A first year that does not end on 31 December (the one rule every door
+    // reads) ends on the 31 December of its start year.
+    const end = next.first_year_end
+    if (
+      next.is_first_fiscal_year &&
+      next.first_year_start &&
+      (!end || checkPeriodDuration(next.first_year_start, end, { isFirstPeriod: true, calendarYearOnly: true })?.rule === 'not_calendar_year_end')
+    ) {
       next.first_year_end = firstYearWithStartMonth(next.first_year_start, 1).end
     }
   }
@@ -241,6 +253,8 @@ function GoHem({ go }: { go: () => void }) {
   return null
 }
 
+const NO_FILES: readonly string[] = []
+
 export default function QuickStart({
   teamId,
   owner,
@@ -253,6 +267,7 @@ export default function QuickStart({
   initialLegalName,
   resume = null,
   nonce,
+  prefetch = NO_FILES,
 }: {
   teamId: string
   /** The signed-in person: the answers kept in the tab are theirs only. */
@@ -273,6 +288,8 @@ export default function QuickStart({
   resume?: QuickLayout | null
   /** This request's CSP nonce, for the one line of script that sets the scroll place on a reload. */
   nonce?: string
+  /** Hem's files (lib/navigation/page-files), fetched while the person answers. */
+  prefetch?: readonly string[]
 }) {
   const t = useTranslations('quickstart')
   const router = useRouter()
@@ -359,7 +376,7 @@ export default function QuickStart({
         if (dupFor.current !== key) return
         setDup(existingCompanyMatch(key, data?.companies)?.companies ?? null)
       })
-      .catch(() => {})
+      .catch(() => {}) // a failed check only leaves out the "you already have it" stop: the company is made as asked
   }, [])
 
   /** The review gets its own step in the browser's history: Back returns to the question. Same address. */
@@ -819,7 +836,7 @@ export default function QuickStart({
       setSubmitError(usesPersonnummerAsOrgNumber(form) ? t('err_form_not_person') : t('err_form_person'))
       return
     }
-    if (settings.vat_registered && !settings.org_number) {
+    if (vatRegisteredWithoutOrgNumber(settings.vat_registered, settings.org_number)) {
       setSubmitError(t('err_vat_orgnr'))
       return
     }
@@ -919,9 +936,16 @@ export default function QuickStart({
     </>
   )
 
+  // Hem's files, fetched while the person answers: first in every screen's
+  // fragment, so one instance outlives the screens (each screen's panel has a
+  // key of its own and is drawn afresh, as before).
+  const warm = <PrefetchWhenIdle files={prefetch} />
+
   if (byraAsk) {
     return (
-      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+      <>
+      {warm}
+      <div key="byra" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={<SourceCodeFooter />}>
           <StandaloneHeading title={<span className="[overflow-wrap:anywhere]">{settings.company_name?.trim() || TITLE_WAIT}</span>} />
           <div className="mt-4 flex flex-col gap-3">
@@ -940,13 +964,16 @@ export default function QuickStart({
           </div>
         </StandalonePage>
       </div>
+      </>
     )
   }
 
   if (phase === 'ask') {
     const listId = 'quickstart-hits'
     return (
-      <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+      <>
+      {warm}
+      <div key="ask" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
         <StandalonePage width="link" hero below={below}>
           <StandaloneHeading title={t('ask_title')} sub={pendingInvite ? <SentenceLines text={t('pending_invite')} /> : undefined} />
           <form
@@ -1043,6 +1070,7 @@ export default function QuickStart({
           )}
         </StandalonePage>
       </div>
+      </>
     )
   }
 
@@ -1052,7 +1080,8 @@ export default function QuickStart({
 
   return (
     <>
-    <div data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
+    {warm}
+    <div key="review" data-quickstart="" className="fixed inset-0 z-20 overflow-y-auto bg-background sm:bg-frame">
       <StandalonePage width="link" hero below={below}>
         <div data-quickstart-review="" ref={reviewRef}>
           <StandaloneHeading

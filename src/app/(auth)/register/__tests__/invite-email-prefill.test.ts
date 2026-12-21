@@ -204,6 +204,17 @@ describe('the post-auth destination parameter', () => {
     }
   })
 
+  it("moves inside the app only to the page's own fixed addresses", () => {
+    // A new account goes on to the way in without reloading the page
+    // (router.push('/onboarding')); a destination read from the URL is only
+    // ever left to the hard navigations above.
+    const targets = CODE.match(/router\.(?:push|replace)\([^)]*\)/g) ?? []
+    expect(targets).toContain("router.push('/onboarding')")
+    for (const target of targets) {
+      expect(target).toMatch(/^router\.(?:push|replace)\('\/(?:onboarding|login|select-company)'\)$/)
+    }
+  })
+
   it('would have to sanitize a destination through safeReturnTo if one is ever added', () => {
     // The ratchet, not a restatement of today's behaviour: the moment someone
     // reads a destination off this URL, the shared validator has to be the

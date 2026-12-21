@@ -6,6 +6,9 @@ import Image from 'next/image'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { warmCatalog } from '@/components/providers/MessageCatalog'
+import { whenIdle } from '@/components/system/PrefetchWhenIdle'
+import { DEFAULT_LOCALE, isLocale } from '@/i18n/config'
 import { verifyOtp } from '@/lib/auth/session-client'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -133,6 +136,10 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
   const tAuth = useTranslations('auth')
   const tInvite = useTranslations('invite')
   const errorLocale = useLocale() as ErrorLocale
+
+  // The way in after this page needs the whole message catalog (about 0.5 MB
+  // over the wire): fetched while the person types, once the page is idle.
+  useEffect(() => whenIdle(() => warmCatalog(isLocale(errorLocale) ? errorLocale : DEFAULT_LOCALE)), [errorLocale])
 
   // Which method owns the panel (mirrors the login page): BankID is the
   // Swedish default for a fresh signup; the email form is one chip away.
@@ -486,7 +493,11 @@ export function RegisterClient({ authSettings }: { authSettings: GoTrueAuthSetti
         // or resume the MCP consent flow when that is where we came from.
         // Straight to /onboarding: a new account has no company, and "/"
         // only redirected there (a hop of its own before the question).
-        if (nextPath === '/') window.location.href = '/onboarding'
+        // Inside the app, as Till Hem goes on to Hem: the browser keeps the
+        // page it has (its scripts already run) and asks only for the way
+        // in's part, which a reload of every file made seconds slower. The
+        // session's cookies are set by the sign-up answer before this runs.
+        if (nextPath === '/') router.push('/onboarding')
         else window.location.href = nextPath
         return
       }

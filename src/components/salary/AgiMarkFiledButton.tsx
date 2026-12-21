@@ -53,7 +53,7 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkF
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }).catch(() => null)
+    }).catch(() => null) // a request that never answered: the next line says the marking failed
     if (!res) return t('mark_filed_failed')
     if (res.ok) return null
     // The registry's sentences load lazily in the browser: without them a

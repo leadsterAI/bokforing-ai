@@ -4117,7 +4117,7 @@ export function EditableFieldsList({
                   .clone()
                   .json()
                   .then((json) => (json?.error?.code as string | undefined) ?? undefined)
-                  .catch(() => undefined)
+                  .catch(() => undefined) // a 409 without a JSON body: resolveFailure below gives its message
               : undefined
           const failure = await resolveFailure(res)
           toast({
@@ -4157,7 +4157,7 @@ export function EditableFieldsList({
   const persist = useCallback(
     (key: FieldKey, raw: string): Promise<void> => {
       const next = saveChainRef.current.then(() => persistNow(key, raw))
-      saveChainRef.current = next.catch(() => {})
+      saveChainRef.current = next.catch(() => {}) // the chain only orders the saves; each save's own promise (returned) carries its failure
       return next
     },
     [persistNow]

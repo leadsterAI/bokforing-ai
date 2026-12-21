@@ -19,7 +19,7 @@ export default async function LoginPage() {
   const authSettings: GoTrueAuthSettings = await fetchAuthSettings()
   // No mail provider on this installation yet (lib/launch, `mail`): a reset
   // link could not reach anyone, so the reset form says when it opens.
-  const mailClosed = !(await getEmailService().then((svc) => svc.isConfigured()).catch(() => false))
+  const mailClosed = !(await getEmailService().then((svc) => svc.isConfigured()).catch(() => false)) // unreadable mail settings read as no mail: the reset form says so instead of promising a link
 
   return (
     <Suspense fallback={<AuthPageSkeleton />}>

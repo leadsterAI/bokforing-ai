@@ -73,6 +73,7 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
   // original, so an ordinary invoice stays one query.
   let creditNote: { id: string; supplier_invoice_number: string | null; arrival_number: number; status: string } | null = null
   if (!invoice.is_credit_note && invoice.status === 'credited') {
+    // read-error-ignored: a pointer only; the page still says Krediterad from the invoice's own status, and nothing is booked or paid from this read.
     const { data: notes } = await supabase
       .from('supplier_invoices')
       .select('id, supplier_invoice_number, arrival_number, status')

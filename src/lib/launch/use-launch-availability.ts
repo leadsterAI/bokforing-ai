@@ -14,7 +14,7 @@ function load(): Promise<LaunchAvailability | null> {
     .then(() => fetch('/api/launch/availability', { cache: 'no-store' }))
     .then((r) => (r.ok ? r.json() : null))
     .then((j: { data?: LaunchAvailability } | null) => (cached = j?.data ?? null))
-    .catch(() => null)
+    .catch(() => null) // unknown (offline, refused): callers keep their usual behaviour, as without fetch
     .finally(() => {
       inflight = null
     })

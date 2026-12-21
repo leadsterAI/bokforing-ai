@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { cookies, headers } from 'next/headers'
 import QuickStart from '@/components/onboarding/quick/QuickStart'
+import { pageFiles } from '@/lib/navigation/page-files'
 import { CSP_NONCE_HEADER } from '@/lib/security/csp'
 import { registerConfigured } from '@/lib/register/provider'
 import { readViewCookie, VIEW_COOKIE } from '@/components/onboarding/quick/quickstart-draft'
@@ -43,6 +44,8 @@ export default async function NewCompanyPage() {
         mode="add"
         resume={readViewCookie((await cookies()).get(VIEW_COOKIE)?.value)}
         nonce={(await headers()).get(CSP_NONCE_HEADER) ?? undefined}
+        // Hem's files, in case this tab has not loaded them (opened on its own).
+        prefetch={pageFiles('/(dashboard)/page')}
       />
     </div>
   )

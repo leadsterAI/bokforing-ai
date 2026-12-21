@@ -64,6 +64,8 @@ export function readDraft(mode: QuickMode, owner: string, now: number = Date.now
     if (!draft.settings || typeof draft.settings !== 'object') return null
     return draft
   } catch {
+    // Storage switched off (private mode) or a copy that is not JSON: the way
+    // in starts from its question, as in a new tab.
     return null
   }
 }

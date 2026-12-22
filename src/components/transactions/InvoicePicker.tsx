@@ -310,7 +310,7 @@ export default function InvoicePicker(props: InvoicePickerProps) {
                       <BuildingLibraryIcon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <span className="font-medium text-sm">{request.name}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    <p className="text-xs text-muted-foreground mt-0.5 [overflow-wrap:anywhere]">
                       {t('rot_rut_request_meta', {
                         type: tInvoices(DEDUCTION_TYPE_LABEL_KEYS[request.deduction_type] ?? 'rot_rut_type_rot'),
                         count: request.invoices.length,
@@ -476,9 +476,11 @@ export default function InvoicePicker(props: InvoicePickerProps) {
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                {/* The counterparty and the due date read in full, wrapping where they must (never cut with "…"). */}
+                <p className="text-xs text-muted-foreground mt-0.5 [overflow-wrap:anywhere]">
                   {rowCounterparty(invoice) || (isSupplier ? t('unknown_supplier') : t('unknown_customer'))} ·{' '}
-                  {t('due_short', { date: formatDate(invoice.due_date) })}
+                  {/* "Förfaller 2027-01-21" moves to the next line whole. */}
+                  <span className="whitespace-nowrap">{t('due_short', { date: formatDate(invoice.due_date) })}</span>
                 </p>
               </div>
               <div className="text-right flex-shrink-0">

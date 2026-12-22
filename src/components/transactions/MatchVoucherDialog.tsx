@@ -333,10 +333,11 @@ export function MatchVoucherDialog({
             {isIncome ? <ArrowUpRightIcon className="h-4 w-4" /> : <ArrowDownRightIcon className="h-4 w-4" />}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{transaction.description}</p>
+            {/* The bank's text reads in full, wrapping where it must (never cut with "…": our rule). */}
+            <p className="font-medium [overflow-wrap:anywhere]">{transaction.description}</p>
             <p className="text-xs text-muted-foreground tabular-nums">{formatDate(transaction.date)}</p>
           </div>
-          <span className={`font-medium tabular-nums ${isIncome ? 'text-success' : ''}`}>
+          <span className={`shrink-0 font-medium tabular-nums ${isIncome ? 'text-success' : ''}`}>
             {isIncome ? '+' : ''}
             {formatCurrency(transaction.amount, transaction.currency)}
           </span>

@@ -754,10 +754,9 @@ export default function InvoiceMatchDialog({
                           })}
                   </p>
                   {candidate.description && (
-                    <p className="truncate text-[12px]" data-ph-mask="">
-                      {candidate.description.length > 80
-                        ? `${candidate.description.slice(0, 80).trimEnd()}…`
-                        : candidate.description}
+                    <p className="text-[12px] [overflow-wrap:anywhere]" data-ph-mask="">
+                      {/* The whole text, wrapping where it must: never cut with "…" (our rule). */}
+                      {candidate.description}
                     </p>
                   )}
                 </StateLine>
@@ -816,7 +815,8 @@ export default function InvoiceMatchDialog({
             <BankHeldPaymentNotes warnings={bankPayments.warnings} failed={bankPayments.failed} />
 
             {/* The bank row and the invoice it pays, side by side: the
-                payment as the headline number, the invoice as one line. Both
+                payment as the headline number, the invoice as one line (bokföring.ai:
+                each line reads in full and wraps, never cut with "…"). Both
                 columns show what is still owed (remaining_amount), never the
                 original total, so the invoice can never contradict the
                 comparison under it. */}
@@ -835,10 +835,10 @@ export default function InvoiceMatchDialog({
                 {/* What the bank says about the other party, beside the
                     invoice's: the payee, the reference, the giro. */}
                 {bankFacts?.counterparty && (
-                  <div className="mt-0.5 truncate text-[13px] leading-5 text-foreground">{bankFacts.counterparty}</div>
+                  <div className="mt-0.5 text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">{bankFacts.counterparty}</div>
                 )}
                 {(bankFacts?.reference || bankFacts?.account) && (
-                  <div className="mt-0.5 truncate text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                     {[
                       bankFacts.reference ? t('bank_reference', { reference: bankFacts.reference }) : null,
                       bankFacts.account
@@ -853,18 +853,18 @@ export default function InvoiceMatchDialog({
               {isCustomerInvoice ? (
                 <div className="min-w-0">
                   <div className="text-[12px] font-medium leading-4 text-muted-foreground">{t('invoice_label')}</div>
-                  <div className="mt-1 truncate text-[15px] font-medium leading-7 text-strong">
+                  <div className="mt-1 py-0.5 text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
                     {t('invoice_number', { number: transaction.potential_invoice!.invoice_number ?? '' })}
                     {' · '}
                     {transaction.potential_invoice!.customer?.name || t('unknown_customer')}
                   </div>
-                  <div className="mt-0.5 truncate text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                     {t('invoice_dated_due', {
                       date: formatDate(transaction.potential_invoice!.invoice_date),
                       due: formatDate(transaction.potential_invoice!.due_date),
                     })}
                   </div>
-                  <div className="mt-0.5 truncate text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                     {t('invoice_remaining', {
                       amount: formatCurrency(invRemaining, transaction.potential_invoice!.currency),
                     })}
@@ -873,18 +873,18 @@ export default function InvoiceMatchDialog({
               ) : (
                 <div className="min-w-0">
                   <div className="text-[12px] font-medium leading-4 text-muted-foreground">{t('supplier_invoice_label')}</div>
-                  <div className="mt-1 truncate text-[15px] font-medium leading-7 text-strong">
+                  <div className="mt-1 py-0.5 text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
                     {t('invoice_number', { number: transaction.potential_supplier_invoice!.supplier_invoice_number ?? '' })}
                     {' · '}
                     {transaction.potential_supplier_invoice!.supplier?.name || t('unknown_supplier')}
                   </div>
-                  <div className="mt-0.5 truncate text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                     {t('invoice_dated_due', {
                       date: formatDate(transaction.potential_supplier_invoice!.invoice_date),
                       due: formatDate(transaction.potential_supplier_invoice!.due_date),
                     })}
                   </div>
-                  <div className="mt-0.5 truncate text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                     {[
                       t('invoice_remaining', {
                         amount: formatCurrency(invRemaining, transaction.potential_supplier_invoice!.currency),

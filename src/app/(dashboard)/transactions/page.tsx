@@ -5582,7 +5582,8 @@ export default function TransactionsPage() {
           {invoicePickerTransaction && (
             <>
               <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
-                <span className="line-clamp-1 min-w-0 break-all text-muted-foreground">{invoicePickerTransaction.description}</span>
+                {/* The bank's text reads in full, wrapping where it must (no clamp's "…", our rule). */}
+                <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground">{invoicePickerTransaction.description}</span>
                 <span className="font-medium tabular-nums flex-shrink-0 ml-3 text-success">
                   +{formatCurrency(invoicePickerTransaction.amount, invoicePickerTransaction.currency)}
                 </span>
@@ -5612,7 +5613,8 @@ export default function TransactionsPage() {
           {supplierInvoicePickerTransaction && (
             <>
               <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
-                <span className="line-clamp-1 min-w-0 break-all text-muted-foreground">{supplierInvoicePickerTransaction.description}</span>
+                {/* The bank's text reads in full, wrapping where it must (no clamp's "…", our rule). */}
+                <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground">{supplierInvoicePickerTransaction.description}</span>
                 <span className="font-medium tabular-nums flex-shrink-0 ml-3">
                   {formatCurrency(supplierInvoicePickerTransaction.amount, supplierInvoicePickerTransaction.currency)}
                 </span>

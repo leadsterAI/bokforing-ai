@@ -312,9 +312,11 @@ describe("the inbox's groups in the menu", () => {
 describe('the rows lay out by the list, not the screen', () => {
   it("measures the list, and puts a row's ask under its name where the list is narrow", () => {
     expect(LIST).toContain('<ul className="stagger-enter @container border-t-hairline">')
-    // Clamped, never cut with a CSS "…" (our rule: Safari pops its own box over a cut text).
-    expect(LIST).toContain('<span className="block line-clamp-1 text-xs text-muted-foreground @xl:inline @xl:text-[13px]">')
+    // Never cut: neither a CSS "…" (Safari pops its own box over a cut text) nor a clamp's (our rule).
+    expect(LIST).toContain('<span className="block text-xs text-muted-foreground @xl:inline @xl:text-[13px]">')
     expect(LIST).not.toMatch(/\btruncate\b/)
+    const rowName = LIST.slice(LIST.indexOf('function RowName'), LIST.indexOf('/** The id a row'))
+    expect(rowName).not.toMatch(/line-clamp/)
   })
 
   it('keeps the selection column on every group, so the dates line up from group to group', () => {

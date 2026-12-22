@@ -574,11 +574,17 @@ function TransactionBooking({
           <span className="date-figures text-muted-foreground" data-booking-figure="date">
             {formatDate(transaction.date)}
           </span>
-          <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask="">
-            {transaction.description}
-          </span>
-          <span className="ml-auto tabular-nums text-strong" data-ph-mask="" data-booking-figure="total">
-            {amountLabel}
+          {/* The bank's text reads in full, wrapping where it must (a bankgiro payment's
+              "BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET …" was clamped): our rule, no "…".
+              The text and the amount wrap as one: a long text moves under the account with the
+              amount at the right of its first line, not alone on a line of its own. */}
+          <span className="flex min-w-0 flex-auto items-baseline justify-between gap-x-3">
+            <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask="">
+              {transaction.description}
+            </span>
+            <span className="shrink-0 tabular-nums text-strong" data-ph-mask="" data-booking-figure="total">
+              {amountLabel}
+            </span>
           </span>
         </div>
         {/* A row whose verifikat already exists is matched to it, not booked again (not once it is booked). */}

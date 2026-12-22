@@ -89,15 +89,16 @@ const ROW_FRAME_CLASS = 'group flex items-center border-b-hairline transition-co
  * own under the name, so neither is cut to a word. A row that asks nothing
  * of its own has its date there instead, where the date column is hidden: a
  * month of rent or phone bills otherwise reads as one row repeated.
- * Clamped to their lines, never cut with a CSS "…" (Safari pops its own box
- * over a cut text): our rule.
+ * Never cut, neither with a CSS "…" (Safari pops its own box over a cut text)
+ * nor a clamp's: a long name (a bank's "Insättning NORDLJUS MEDIA AKTIEBOLAG
+ * REF 1234567890123456") wraps whole. Our rule.
  */
 function RowName({ title, ask, quiet, date }: { title: string; ask: string | null; quiet: boolean; date?: { text: string; overdue: boolean } | null }) {
   return (
-    <span data-ph-mask="" className={cn('min-w-0 flex-1 [overflow-wrap:anywhere] @xl:line-clamp-1', quiet ? 'text-muted-foreground' : 'text-strong')}>
-      <span className="block line-clamp-1 @xl:inline">{title}</span>
+    <span data-ph-mask="" className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', quiet ? 'text-muted-foreground' : 'text-strong')}>
+      <span className="block @xl:inline">{title}</span>
       {ask ? (
-        <span className="block line-clamp-1 text-xs text-muted-foreground @xl:inline @xl:text-[13px]">
+        <span className="block text-xs text-muted-foreground @xl:inline @xl:text-[13px]">
           <span className="hidden @xl:inline">{' · '}</span>
           {ask}
         </span>

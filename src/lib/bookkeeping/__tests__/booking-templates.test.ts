@@ -29,8 +29,8 @@ import { matchSeedText } from '@/lib/parties/resolver/directory'
 // ============================================================
 
 describe('BOOKING_TEMPLATES data integrity', () => {
-  it('has exactly 87 templates', () => {
-    expect(BOOKING_TEMPLATES).toHaveLength(87)
+  it("has exactly 88 templates (bokföring.ai: + premises_cleaning)", () => {
+    expect(BOOKING_TEMPLATES).toHaveLength(88)
   })
 
   it('scopes templates to legal forms through templateAppliesToForm', () => {
@@ -442,9 +442,11 @@ describe('milersättning routing', () => {
     expect(fk.some((m) => m.template.id === 'revenue_exempt_domestic')).toBe(false)
   })
 
-  it('never offers office cleaning as rent or office supplies', () => {
+  it('never offers office cleaning as rent or office supplies: it is cleaning (5060)', () => {
     const clean = findMatchingTemplates(makeTransaction({ amount: -1800, description: 'Städning kontor' }))
     expect(clean.some((m) => m.template.id === 'premises_rent' || m.template.id === 'office_supplies_general')).toBe(false)
+    expect(clean[0]?.template.id).toBe('premises_cleaning')
+    expect(findMatchingTemplates(makeTransaction({ amount: -450, description: 'FÖNSTERPUTS AB' }))[0]?.template.debit_account).toBe('5060')
     expect(findMatchingTemplates(makeTransaction({ amount: -12000, description: 'Hyra kontor januari' }))[0]?.template.id).toBe('premises_rent')
   })
 

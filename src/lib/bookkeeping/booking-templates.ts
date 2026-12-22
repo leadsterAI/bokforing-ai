@@ -159,7 +159,7 @@ const GIFT_WORDS: readonly string[] = [
 const FOOD_SALE_KEYWORDS: readonly string[] = ['livsmedel', 'mat', 'food']
 
 export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
-  // --- PREMISES (3) ---
+  // --- PREMISES (4) ---
   {
     id: 'premises_rent',
     name_sv: 'Lokalhyra',
@@ -236,6 +236,31 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     fallback_category: 'expense_office',
     description_sv: 'El, uppvärmning och vatten för kontors- eller affärslokal',
     common: true,
+  },
+  // bokföring.ai: cleaning the premises had no template, so "Städning kontor"
+  // was offered as rent (5010) or office supplies (6110); BAS 5060.
+  {
+    id: 'premises_cleaning',
+    name_sv: 'Städning & renhållning',
+    name_en: 'Cleaning & waste',
+    group: 'premises',
+    direction: 'expense',
+    entity_applicability: 'all',
+    debit_account: '5060',
+    credit_account: '1930',
+    vat_treatment: 'standard_25',
+    vat_rate: 0.25,
+    deductibility: 'full',
+    mcc_codes: [7349],
+    keywords: ['städning', 'städfirma', 'städtjänst', 'städbolag', 'lokalvård', 'fönsterputs', 'renhållning', 'sophämtning', 'avfallshantering'],
+    risk_level: 'NONE',
+    requires_review: false,
+    impact_score: 6,
+    auto_match_confidence: 0.85,
+    default_private: false,
+    fallback_category: 'expense_office',
+    description_sv: 'Städning, fönsterputs och sophämtning för lokalen',
+    common: false,
   },
 
   // --- VEHICLE (4) ---

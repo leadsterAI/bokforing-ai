@@ -72,7 +72,7 @@ function DenseRow({
         selected && 'bg-secondary',
       )}
     >
-      <span className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere]">{name}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
       {note && <span className="shrink-0 text-xs text-muted-foreground">{note}</span>}
       {account && <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{account}</span>}
     </button>
@@ -277,7 +277,7 @@ function AccountResultCard({ account, onClick, dense }: { account: AccountSearch
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="font-mono text-sm shrink-0">{account.account_number}</span>
-          <span className="font-medium text-sm leading-tight line-clamp-1 [overflow-wrap:anywhere]">{account.account_name}</span>
+          <span className="font-medium text-sm leading-tight [overflow-wrap:anywhere]">{account.account_name}</span>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
           <PencilSquareIcon className="h-3 w-3" />

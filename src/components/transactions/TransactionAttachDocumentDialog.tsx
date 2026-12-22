@@ -153,7 +153,7 @@ export default function TransactionAttachDocumentDialog({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm truncate">{transaction.description}</p>
+            <p className="font-medium text-sm [overflow-wrap:anywhere]">{transaction.description}</p>
             <p className="text-xs text-muted-foreground">{formatDate(transaction.date)}</p>
           </div>
           <p className={`font-medium text-sm flex-shrink-0 ${isIncome ? 'text-success' : ''}`}>
@@ -200,7 +200,7 @@ export default function TransactionAttachDocumentDialog({
           {pickedDoc && (
             <div className="flex items-center gap-2 text-sm py-1.5 px-2 rounded-sm bg-muted/50">
               <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-              <span className="truncate flex-1">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {pickedDoc.supplier_name ?? pickedDoc.file_name}
               </span>
               {pickedDoc.amount != null && (

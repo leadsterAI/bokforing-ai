@@ -105,7 +105,7 @@ export default function MoveTransactionCashAccountDialog({
                   disabled={disabled}
                   className="h-4 w-4 shrink-0 accent-foreground"
                 />
-                <span className="min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {account.name || `Bankkonto ${account.currency}`}
                 </span>
                 {isCurrent && (

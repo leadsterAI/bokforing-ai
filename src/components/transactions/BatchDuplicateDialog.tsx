@@ -78,7 +78,7 @@ export default function BatchDuplicateDialog({
                     <TableCell className="date-figures text-muted-foreground">
                       {row.date ? formatDate(row.date) : ''}
                     </TableCell>
-                    <TableCell className="max-w-[16rem] truncate">{row.description}</TableCell>
+                    <TableCell className="max-w-[16rem] whitespace-normal [overflow-wrap:anywhere]">{row.description}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {row.amount != null
                         ? formatRowAmount(row.amount, row.currency ?? 'SEK')

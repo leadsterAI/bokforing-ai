@@ -70,7 +70,7 @@ export default function SkattekontoTaxDoubleDialog({
             </div>
             <div className="text-xs text-muted-foreground tabular-nums">{formatDate(candidate.entry_date)}</div>
             {candidate.description && (
-              <div className="truncate text-xs text-muted-foreground">{candidate.description}</div>
+              <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{candidate.description}</div>
             )}
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">

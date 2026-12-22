@@ -663,9 +663,9 @@ export default function BulkBookDialog({
                           )}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium text-strong">{tpl.name}</span>
+                          <span className="block text-[13px] font-medium text-strong [overflow-wrap:anywhere]">{tpl.name}</span>
                           {tpl.description && (
-                            <span className="block truncate text-[12px] leading-4 text-muted-foreground">
+                            <span className="block text-[12px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">
                               {tpl.description}
                             </span>
                           )}

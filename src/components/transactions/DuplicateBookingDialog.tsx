@@ -293,7 +293,7 @@ export default function DuplicateBookingDialog({
                 {formatDate(candidate.entry_date)}
               </div>
               {candidate.description && (
-                <div className="truncate text-xs text-muted-foreground">{candidate.description}</div>
+                <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{candidate.description}</div>
               )}
               {/* Rateless foreign sibling: the amounts matched exactly in the
                   shared currency, but no SEK value exists for it, so say that

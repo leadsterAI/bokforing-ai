@@ -1218,7 +1218,7 @@ export default function MatchAllocationDialog({
                 className={cn(MENU_ITEM_CLASS, 'items-start gap-3 py-1.5 text-left', highlighted && 'bg-secondary/60')}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-strong">
+                  <span className="block font-medium text-strong [overflow-wrap:anywhere]">
                     {t('picker_row_title', { label: c.label, name: c.counterpartyName })}
                   </span>
                   <span className="block text-[12px] leading-4 text-muted-foreground">
@@ -1304,7 +1304,7 @@ export default function MatchAllocationDialog({
                             {formatDate(v.entry_date)}
                           </span>
                           {v.description && (
-                            <span className="truncate text-[12px] text-muted-foreground">{v.description}</span>
+                            <span className="min-w-0 text-[12px] text-muted-foreground [overflow-wrap:anywhere]">{v.description}</span>
                           )}
                         </span>
                         <span className="shrink-0 tabular-nums">{formatCurrency(v.amount, 'SEK')}</span>
@@ -1491,7 +1491,7 @@ export default function MatchAllocationDialog({
                         key={`${skip.reason}-${skip.text}-${i}`}
                         className="flex items-center justify-between gap-3 border-b-hairline py-1"
                       >
-                        <span className="min-w-0 truncate font-mono tabular-nums">{skip.text}</span>
+                        <span className="min-w-0 font-mono tabular-nums [overflow-wrap:anywhere]">{skip.text}</span>
                         <span className="shrink-0 text-muted-foreground">{pasteReasonLabel(skip)}</span>
                       </li>
                     ))}
@@ -1555,7 +1555,7 @@ export default function MatchAllocationDialog({
                   <ChevronDownIcon
                     className={cn('h-4 w-4 shrink-0 transition-transform duration-150', !pickedExpanded && '-rotate-90')}
                   />
-                  <span className="truncate tabular-nums">
+                  <span className="min-w-0 tabular-nums [overflow-wrap:anywhere]">
                     {t('picked_summary', { count: pickedCount, amount: formatCurrency(allocated, txCurrency) })}
                   </span>
                 </button>
@@ -1583,9 +1583,9 @@ export default function MatchAllocationDialog({
                     const draft = drafts[c.id]
                     return (
                       <li key={c.id} className={cn(PICKED_GRID_CLASS, 'min-h-11 border-b-hairline py-1.5 text-[13px]')}>
-                        <span className="truncate font-medium tabular-nums text-strong">{c.label}</span>
+                        <span className="min-w-0 font-medium tabular-nums text-strong [overflow-wrap:anywhere]">{c.label}</span>
                         <span className="min-w-0">
-                          <span className="block truncate text-muted-foreground">{c.counterpartyName}</span>
+                          <span className="block text-muted-foreground [overflow-wrap:anywhere]">{c.counterpartyName}</span>
                           {invoicedAfterPayment(c) && (
                             <Badge variant="warning" className="mt-1">
                               {t('invoiced_after_payment_badge', { date: formatDate(c.invoiceDate!) })}
@@ -1784,7 +1784,7 @@ export default function MatchAllocationDialog({
                       <li key={payout.request.id} className="border-b-hairline py-1.5">
                         <div className={cn(FEE_GRID_CLASS, 'min-h-8')}>
                           <span className="text-[13px] text-foreground/80">{t('payout_source')}</span>
-                          <span className="min-w-0 truncate text-[13px]" title={invoiceNumbers.join(', ')}>
+                          <span className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
                             {payout.request.name}
                             {invoiceNumbers.length > 0 && (
                               <span className="text-muted-foreground">

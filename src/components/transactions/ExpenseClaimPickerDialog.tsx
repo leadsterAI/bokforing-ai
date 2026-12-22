@@ -235,7 +235,7 @@ export default function ExpenseClaimPickerDialog({ open, onOpenChange, transacti
                     disabled={submitting}
                   />
                   <span className="w-[86px] shrink-0 tabular-nums text-muted-foreground">{formatDate(c.expense_date)}</span>
-                  <span className="min-w-0 flex-1 truncate">{c.description}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.description}</span>
                   <span className="shrink-0 tabular-nums">{formatCurrency(Number(c.amount_sek))}</span>
                 </label>
               ))}

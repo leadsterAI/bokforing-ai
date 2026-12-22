@@ -19817,7 +19817,7 @@
     "status_all": "All",
     "status_draft": "Draft",
     "status_confirmed": "Confirmed",
-    "status_completed": "Completed",
+    "status_completed": "Fully invoiced",
     "status_cancelled": "Cancelled",
     "col_number": "No.",
     "col_customer": "Customer",

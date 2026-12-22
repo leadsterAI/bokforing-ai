@@ -73,7 +73,8 @@ export function InboxPipeline({
               className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}
               data-ph-mask
             >
-              {counts[s] || '-'}
+              {/* Zero reads 0, as in every other tab strip's count: a lone "-" stood for nothing. */}
+              {counts[s]}
             </span>
           </button>
         )

@@ -2050,11 +2050,14 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               <div className="text-center max-w-sm w-full">
                 <DocumentMagnifyingGlassIcon className="h-5 w-5 mx-auto mb-3 text-muted-foreground opacity-60" />
                 <p className="text-sm">{t('purchase_no_document')}</p>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  {selectedPurchase.portal
-                    ? `${selectedPurchase.portal.vendor} skickar ingen fil. Hämta fakturan och släpp den här.`
-                    : t(inboxMailClosed ? 'purchase_drop_hint_no_mail' : 'purchase_drop_hint')}
-                </p>
+                {/* Without an inbox address the drop zone below says the rest ("Släpp filen här …"). */}
+                {(selectedPurchase.portal || !inboxMailClosed) && (
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    {selectedPurchase.portal
+                      ? `${selectedPurchase.portal.vendor} skickar ingen fil. Hämta fakturan och släpp den här.`
+                      : t('purchase_drop_hint')}
+                  </p>
+                )}
 
                 {selectedPurchase.portal && (
                   <Button variant="outline" className="mt-4" asChild>
@@ -2901,6 +2904,8 @@ function PurchaseRow({
 
 function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
   const t = useTranslations('inbox_workspace')
+  // Forwarding is offered only where the company has an inbox address (lib/launch inboxMail).
+  const inboxMailClosed = useLaunchAvailability()?.inboxMail === false
   return (
     <div className="p-4 space-y-4">
       <div>
@@ -2946,8 +2951,7 @@ function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Vi hittade ingen bilaga och känner inte till någon portal för den här leverantören. Ladda upp
-          kvittot här, eller vidarebefordra det till inkorgsadressen.
+          {t(inboxMailClosed ? 'purchase_rail_none_no_mail' : 'purchase_rail_none')}
         </p>
       )}
     </div>

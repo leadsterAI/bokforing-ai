@@ -7,6 +7,7 @@ import { isAiSwitchedOff } from '@/lib/legal/data-choices-store'
 import { isUuid } from '@/lib/invariants/uuid'
 import { readSandboxFlag } from '@/lib/sandbox/guard'
 import type { AiService, AiTier, AiUsage } from './types'
+import { aiDailyBudgetReached, noteAiSpend, AiDailyBudgetError, type AiBudgetScope } from './daily-budget'
 
 const log = createLogger('ai-meter')
 
@@ -127,6 +128,20 @@ export async function aiRefusedFor(supabase: SupabaseClient, companyId: string):
 }
 
 /**
+ * The daily spend ceiling withMetering keeps (./daily-budget.ts): which
+ * ceiling a call for a company would cross, and each call that returned.
+ */
+export interface AiBudgetGate {
+  reached(companyId: string | null): Promise<AiBudgetScope | null>
+  spent(row: AiUsageRow): void
+}
+
+const dailyBudget: AiBudgetGate = {
+  reached: (companyId) => aiDailyBudgetReached(companyId, meterClient()),
+  spent: (row) => noteAiSpend(row),
+}
+
+/**
  * The service every caller gets, recording each call's tokens after it
  * returns. One place, so a new feature is metered the day it ships.
  *
@@ -136,15 +151,31 @@ export async function aiRefusedFor(supabase: SupabaseClient, companyId: string):
  * The feature gates (hasCapability) still decide first; this is the backstop,
  * and the only gate where the paywall is bypassed (local development,
  * self-hosted). An unlabelled call has no company to check.
+ *
+ * And the daily spend ceiling (./daily-budget.ts): once today's spend reaches
+ * AI_DAILY_BUDGET_USD, or one company's reaches AI_COMPANY_DAILY_BUDGET_USD,
+ * a call is refused with AiDailyBudgetError before it reaches the model. The
+ * company switch answers first. An unlabelled call counts toward the day but
+ * has no company ceiling.
  */
 export function withMetering(
   service: AiService,
   record: (row: AiUsageRow) => Promise<void> = (row) => recordAiUsage(row),
   switchedOff: (companyId: string) => Promise<boolean> = readAiSwitch,
+  budget: AiBudgetGate = dailyBudget,
 ): AiService {
-  async function refuseIfSwitchedOff(meter: AiMeter | undefined): Promise<void> {
+  async function refuseIfOverBudget(companyId: string | null): Promise<void> {
+    const scope = await budget.reached(companyId)
+    if (scope) throw new AiDailyBudgetError(scope)
+  }
+  async function refuseBeforeCall(meter: AiMeter | undefined): Promise<void> {
     const companyId = companyOf(meter)
     if (companyId && (await switchedOff(companyId))) throw new AiSwitchedOffError(companyId)
+    await refuseIfOverBudget(companyId)
+  }
+  async function recordCall(row: AiUsageRow): Promise<void> {
+    budget.spent(row)
+    await record(row)
   }
   return {
     get provider() {
@@ -155,22 +186,23 @@ export function withMetering(
     },
     modelFor: (tier) => service.modelFor(tier),
     async generateText(req) {
-      await refuseIfSwitchedOff(req.meter)
+      await refuseBeforeCall(req.meter)
       const out = await service.generateText(req)
-      await record(usageRow(req.meter, req.tier, out.model, out.usage))
+      await recordCall(usageRow(req.meter, req.tier, out.model, out.usage))
       return out
     },
     async generateStructured(req) {
-      await refuseIfSwitchedOff(req.meter)
+      await refuseBeforeCall(req.meter)
       const out = await service.generateStructured(req)
-      await record(usageRow(req.meter, req.tier, out.model, out.usage))
+      await recordCall(usageRow(req.meter, req.tier, out.model, out.usage))
       return out
     },
     async extractFromDocument(req) {
       const companyId = companyOf(req.meter)
       if (companyId && (await switchedOff(companyId))) return { ok: false, skipped: 'ai_switched_off' }
+      await refuseIfOverBudget(companyId)
       const out = await service.extractFromDocument(req)
-      if (out.ok) await record(usageRow(req.meter, req.tier ?? 'extraction', out.model, out.usage))
+      if (out.ok) await recordCall(usageRow(req.meter, req.tier ?? 'extraction', out.model, out.usage))
       return out
     },
   }

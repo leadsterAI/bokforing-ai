@@ -175,6 +175,7 @@ export function PartyDossier({
   // The unsupported missing role stays reachable behind the menu, because a
   // counterpart can genuinely be both.
   const missingRoles: PartyRole[] = p ? (['supplier', 'customer'] as PartyRole[]).filter((r) => (r === 'supplier' ? !p.roles.supplierId : !p.roles.customerId)) : []
+  const customerOnly = !!p && !!p.roles.customerId && !p.roles.supplierId
   const primaryRole: PartyRole | null = p ? (missingRoles.find((r) => p.defaultRoles.includes(r)) ?? null) : null
   const secondaryRole: PartyRole | null = missingRoles.find((r) => r !== primaryRole) ?? null
   const scbFetchedAt = dossier?.facts.filter((f) => f.source === 'registry_scb').map((f) => f.fetchedAt ?? f.recordedAt).sort().at(-1) ?? null
@@ -251,17 +252,19 @@ export function PartyDossier({
                 <SectionTitle>{t('section_money')}</SectionTitle>
                 <table className="w-full text-[13px]">
                   <tbody>
-                    {stats?.expenseSek || !stats?.revenueSek ? (
+                    {/* bokföring.ai: with no money yet, a party that is only a customer reads
+                        "Intäkt 0 kr" (it read "Kostnad 0 kr", as a supplier). */}
+                    {stats?.expenseSek || (!stats?.revenueSek && !customerOnly) ? (
                       <Row
                         label={t('money_expense')}
                         value={formatCurrency(stats?.expenseSek ?? 0)}
                         note={period === '12m' ? t('money_period_12m') : t('money_period_all')}
                       />
                     ) : null}
-                    {stats?.revenueSek ? (
+                    {stats?.revenueSek || (!stats?.expenseSek && customerOnly) ? (
                       <Row
                         label={t('money_revenue')}
-                        value={formatCurrency(stats.revenueSek)}
+                        value={formatCurrency(stats?.revenueSek ?? 0)}
                         note={period === '12m' ? t('money_period_12m') : t('money_period_all')}
                       />
                     ) : null}
@@ -284,7 +287,13 @@ export function PartyDossier({
                   <tbody>
                     <Row
                       label={t('bk_account')}
-                      value={<AccountNub account={stats?.dominantAccount ?? dominant?.account ?? null} />}
+                      // bokföring.ai: an empty value reads "Saknas" here as in every row below it
+                      // (order F item 16: a lone "·" stood where the others said so).
+                      value={
+                        (stats?.dominantAccount ?? dominant?.account)
+                          ? <AccountNub account={stats?.dominantAccount ?? dominant?.account ?? null} />
+                          : <span className="text-muted-foreground">{t('fact_missing')}</span>
+                      }
                       note={
                         stats?.dominantAccount && stats.occurrences
                           ? t('bk_account_share', {

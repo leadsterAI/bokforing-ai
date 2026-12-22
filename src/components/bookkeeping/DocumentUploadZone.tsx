@@ -72,40 +72,14 @@ interface DocumentUploadZoneProps {
 
 let uploadCounter = 0
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
-const FILE_NAME_TAIL_LENGTH = 16
 
-function TruncatedFileName({ fileName }: { fileName: string }) {
-  const characters = Array.from(fileName)
-
-  if (characters.length <= FILE_NAME_TAIL_LENGTH * 2) {
-    return (
-      <span className="min-w-0 flex-1 truncate" title={fileName}>
-        {fileName}
-      </span>
-    )
-  }
-
-  const splitAt = characters.length - FILE_NAME_TAIL_LENGTH
-  const start = characters.slice(0, splitAt).join('')
-  const end = characters.slice(splitAt).join('')
-
-  return (
-    <span
-      className="flex min-w-0 flex-1"
-      title={fileName}
-    >
-      <span className="sr-only">{fileName}</span>
-      <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-        {start}
-      </span>
-      <span
-        aria-hidden="true"
-        className="max-w-1/2 shrink overflow-hidden whitespace-nowrap text-right"
-      >
-        {end}
-      </span>
-    </span>
-  )
+/**
+ * bokföring.ai: a file's name reads in full, wrapping where it must (our
+ * rule: no "…", which Safari answers with its own box). Upstream cut its
+ * start and kept the last 16 characters.
+ */
+function WholeFileName({ fileName }: { fileName: string }) {
+  return <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{fileName}</span>
 }
 
 function isImageType(type: string): boolean {
@@ -444,7 +418,7 @@ export default function DocumentUploadZone({
               ) : (
                 <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               )}
-              <TruncatedFileName fileName={file.fileName} />
+              <WholeFileName fileName={file.fileName} />
               <span className="text-xs text-muted-foreground shrink-0">
                 {formatFileSize(file.fileSize)}
               </span>

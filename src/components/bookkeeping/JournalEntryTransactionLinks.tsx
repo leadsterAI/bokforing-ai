@@ -86,14 +86,18 @@ export default function JournalEntryTransactionLinks({
                 <Link
                   href={linkedTransactionHref(ref)}
                   // 40 px tall on a touch screen (the rows lie 28 px apart, too close for an ::after).
-                  className="inline-flex max-w-full items-center gap-2 hover:underline pointer-coarse:min-h-10"
+                  // bokföring.ai: the parts run as text, so the bank's text reads in full and wraps
+                  // (no clamp's "…": beside the Anteckning column at 1280 it read "Clas Ohlso…", and
+                  // at 768 it was gone and the amount ran past the column); the date and the amount
+                  // keep themselves whole. A block, so the label beside it stands on its first line.
+                  className="block max-w-full [overflow-wrap:anywhere] hover:underline pointer-coarse:min-h-10"
                   title={t('show')}
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{formatDate(ref.date)}</span>
-                  {/* Two lines at most, never a CSS "…" (Safari pops its own box over one). */}
-                  <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-ph-mask>{ref.description}</span>
-                  <span className={cn('shrink-0 tabular-nums', ref.amount > 0 && 'text-success')} data-ph-mask>
+                  <Icon className="mr-1 inline-block h-4 w-4 align-[-0.2em] text-muted-foreground" />{' '}
+                  <span className="mr-1 whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(ref.date)}</span>{' '}
+                  {/* Whole on the next line when it fits a line ("Clas Ohlson / 112" at 390 split the shop's number off). */}
+                  <span className="mr-1 inline-block max-w-full" data-ph-mask>{ref.description}</span>{' '}
+                  <span className={cn('whitespace-nowrap tabular-nums', ref.amount > 0 && 'text-success')} data-ph-mask>
                     {signedAmount(ref)}
                   </span>
                 </Link>
@@ -115,7 +119,8 @@ export default function JournalEntryTransactionLinks({
             className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5"
           >
             <span className="shrink-0 tabular-nums text-muted-foreground">{formatDate(ref.date)}</span>
-            <span className="truncate" data-ph-mask>{ref.description}</span>
+            {/* The bank's text reads in full, wrapping where it must (never cut with "…"). */}
+            <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask>{ref.description}</span>
             {ref.kind === 'skattekonto' && (
               <span className="shrink-0 text-muted-foreground">{t('skattekonto')}</span>
             )}

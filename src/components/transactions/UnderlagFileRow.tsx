@@ -22,7 +22,8 @@ export default function UnderlagFileRow({
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-sm bg-muted/50 px-2 py-1.5 text-sm">
       <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-      <span data-ph-mask="" className="min-w-0 flex-1 truncate" title={name}>
+      {/* The name reads in full, wrapping where it must: never cut with "…" (our rule). */}
+      <span data-ph-mask="" className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {name}
       </span>
       <Button

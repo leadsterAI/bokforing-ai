@@ -128,7 +128,12 @@ export function ContextPicker({
               'inline-flex h-5.5 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[12px] tabular-nums text-muted-foreground transition-colors duration-150'
             : // Stil v3: a context picker is the raised toolbar button with a
               // chevron (the same 32px as the buttons and search beside it).
-              'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-control px-3 text-[13px] pointer-coarse:h-10 font-medium text-strong shadow-raised transition-[box-shadow,transform] duration-150 active:scale-[0.97] active:duration-100',
+              // bokföring.ai: 32px is its least height, as Button's wrap
+              // variant, so a long name (a client, a renamed bank account)
+              // runs to a second line inside it instead of being cut; 2px
+              // above and below make two 20px lines a 44px button, and one
+              // line sits exactly where it always did.
+              'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-control px-3 py-0.5 text-[13px] pointer-coarse:min-h-10 font-medium text-strong shadow-raised transition-[box-shadow,transform] duration-150 active:scale-[0.97] active:duration-100',
           disabled
             ? 'opacity-40 cursor-not-allowed'
             : variant === 'quiet'
@@ -137,8 +142,16 @@ export function ContextPicker({
           className,
         )}
       >
-        {/* A long label keeps one line by a clamp, never a CSS "…" that Safari answers with its own box (our rule). */}
-        <span className="line-clamp-1 max-w-[220px] whitespace-normal text-left [overflow-wrap:anywhere]">{triggerLabel}</span>
+        {/* A label reads in full (our rule: no "…", no clamp). In the toolbar a long one wraps
+            inside 220px, breaking between words; the quiet chip holds a year and keeps its line. */}
+        <span
+          className={cn(
+            'text-left',
+            variant === 'quiet' ? 'whitespace-nowrap' : 'max-w-[220px] whitespace-normal text-pretty break-words',
+          )}
+        >
+          {triggerLabel}
+        </span>
         {!hideChevron && (
           <ChevronDownIcon className={cn('flex-shrink-0 text-muted-foreground', variant === 'quiet' ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5')} />
         )}

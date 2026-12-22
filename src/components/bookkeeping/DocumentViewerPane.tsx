@@ -313,10 +313,15 @@ export default function DocumentViewerPane({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusInside(false)
       }}
     >
-      <div className="flex shrink-0 items-center gap-0.5 border-b-hairline py-1 pl-3 pr-1">
-        <span className="mr-auto min-w-0 line-clamp-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
+      {/* bokföring.ai: the document's name reads in full (no clamp's "…"). Beside the tools while
+          12rem is left for it there (two of them on a phone); in a pane too narrow for that (seven
+          tools in the split booking screen squeezed it to five lines of a word or two) it takes its
+          own line and the tools keep theirs under it, at the right. */}
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-0.5 gap-y-0.5 border-b-hairline py-1 pl-3 pr-1">
+        <span className="mr-auto min-w-0 flex-[1_1_12rem] py-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
           {label}
         </span>
+        <div className="flex shrink-0 items-center gap-0.5">
         {viewable && (
           <>
             <ToolButton label={t('zoom_out')} keyHint="-" disabled={!canZoomOut(current.zoom)} onClick={() => act('zoom_out')}>
@@ -377,6 +382,7 @@ export default function DocumentViewerPane({
           </TooltipTrigger>
           <TooltipContent>{t('open_in_new_tab')}</TooltipContent>
         </Tooltip>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden bg-background">

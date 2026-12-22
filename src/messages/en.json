@@ -7834,6 +7834,8 @@
     "underlag_label": "Document",
     "kontering_label": "Lines",
     "already_booked": "This bank row is already booked.",
+    "booked_now": "Booked.",
+    "booked_next_opens": "The next row opens.",
     "open_voucher": "Open the voucher",
     "bank_line_description": "Business account",
     "doc_pick_inbox": "Choose from the Inbox",

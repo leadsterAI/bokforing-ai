@@ -494,7 +494,11 @@ export default function JournalEntryAttachments({
             return (
               <div key={doc.id}>
                 {/* Where the row is narrow (a phone), the badges, size and buttons wrap
-                    under the file name, which keeps at least 10rem: it was cut to "kg-…". */}
+                    under the file name, which keeps at least 10rem: it was cut to "kg-…".
+                    The name reads in full, wrapping where it must (no clamp's "…"), and
+                    the size and buttons move as one group, so a button never stands alone.
+                    The name's own width decides: the group goes under it when the whole
+                    name does not fit beside it (at 768 it stood in four lines of 153 px). */}
                 <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm py-1.5 px-2 rounded-sm', shownInPanel ? 'bg-secondary' : 'bg-muted/50')}>
                   {panel ? (
                     // The panel shows the underlag at once, never folded: a
@@ -504,14 +508,14 @@ export default function JournalEntryAttachments({
                       type="button"
                       onClick={() => setPickedDoc(doc.id)}
                       aria-pressed={shownInPanel}
-                      className={cn('flex min-w-[10rem] flex-1 items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
+                      className={cn('flex min-w-[10rem] flex-auto items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
                     >
                       {kind === 'image' ? (
                         <PhotoIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                       ) : (
                         <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                       )}
-                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </button>
                   ) : previewable ? (
                     // The chevron, the icon and the file name are one toggle:
@@ -521,7 +525,7 @@ export default function JournalEntryAttachments({
                       type="button"
                       onClick={() => handlePreviewToggle(doc)}
                       aria-expanded={isExpanded}
-                      className={cn('flex min-w-[10rem] flex-1 items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
+                      className={cn('flex min-w-[10rem] flex-auto items-center gap-2 text-left hover:text-primary transition-colors', TAP_AREA_CLASS)}
                     >
                       {isExpanded ? (
                         <ChevronUpIcon className="h-4 w-4 shrink-0" />
@@ -535,12 +539,12 @@ export default function JournalEntryAttachments({
                           <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                         )
                       )}
-                      <span className={cn('line-clamp-1 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </button>
                   ) : (
                     <>
                       <DocumentTextIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className={cn('line-clamp-1 min-w-[8rem] flex-1 whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
+                      <span className={cn('min-w-[8rem] flex-auto whitespace-normal [overflow-wrap:anywhere]', struck && 'line-through text-muted-foreground')}>{doc.file_name}</span>
                     </>
                   )}
                   {struck && (
@@ -553,6 +557,7 @@ export default function JournalEntryAttachments({
                       {t('via_supplier_invoice')}
                     </Badge>
                   )}
+                  <div className="ml-auto flex shrink-0 items-center gap-x-2">
                   <span className="text-xs text-muted-foreground shrink-0">
                     {formatFileSize(doc.file_size_bytes)}
                   </span>
@@ -596,6 +601,7 @@ export default function JournalEntryAttachments({
                   >
                     <ArrowDownTrayIcon className="h-4 w-4" />
                   </Button>
+                  </div>
                 </div>
 
                 {struck && (

@@ -519,9 +519,21 @@ function TransactionBooking({
       amount: formatCurrency(transaction.amount, transaction.currency),
     })
 
+  // bokföring.ai: the row just booked. The form empties itself once it has
+  // booked, and the files are linked and the next row read before the screen
+  // moves on: meanwhile the row stood over an empty kontering for seconds, as
+  // if the booking were lost. It says it is booked instead. By row, so the
+  // next row (the same screen, another address) opens with its form. Whether
+  // a row opens next is read as Bokför is pressed: the list is read again
+  // after a booking, and the booked row's place in it goes before the screen
+  // moves on.
+  const [bookedRow, setBookedRow] = useState<{ id: string; nextOpens: boolean } | null>(null)
+  const booked = bookedRow?.id === transaction.id
+
   // Everything attached here goes onto the verifikat (the new one, or the
   // existing one the duplicate guard matched the row to), as in the dialog.
   const handleBooked = async (journalEntryId: string) => {
+    setBookedRow({ id: transaction.id, nextOpens: nextUp !== null })
     const { failed } = await attachments.link(journalEntryId, transaction.id)
     if (failed.length > 0) {
       toast({
@@ -569,13 +581,15 @@ function TransactionBooking({
             {amountLabel}
           </span>
         </div>
-        {/* A row whose verifikat already exists is matched to it, not booked again. */}
-        <p className="text-xs text-muted-foreground">
-          {t('match_existing_lead')}{' '}
-          <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={() => setMatchOpen(true)}>
-            {t('match_existing_action')}
-          </button>
-        </p>
+        {/* A row whose verifikat already exists is matched to it, not booked again (not once it is booked). */}
+        {!booked && (
+          <p className="text-xs text-muted-foreground">
+            {t('match_existing_lead')}{' '}
+            <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={() => setMatchOpen(true)}>
+              {t('match_existing_action')}
+            </button>
+          </p>
+        )}
       </section>
       {matchOpen && (
         <MatchVoucherDialog
@@ -591,7 +605,8 @@ function TransactionBooking({
         />
       )}
 
-      {!hasDocument && (
+      {/* Booked: nothing more is attached to this row, so its ways in leave with the form. */}
+      {!hasDocument && !booked && (
         <section aria-labelledby="booking-screen-underlag-line" className="space-y-2">
           <SectionLabel id="booking-screen-underlag-line">{t('underlag_label')}</SectionLabel>
           <DocumentUploadZone
@@ -612,7 +627,7 @@ function TransactionBooking({
         underlag={
           hasDocument ? (
             <>
-              {foundHeld && <p className="text-xs text-muted-foreground">{t('underlag_found_held')}</p>}
+              {foundHeld && !booked && <p className="text-xs text-muted-foreground">{t('underlag_found_held')}</p>}
               <DocumentViewerPane
                 documentId={shownDocumentId}
                 mime={viewer.mime}
@@ -620,17 +635,28 @@ function TransactionBooking({
                 className={VIEWER_CLASS}
                 highlight={figureRegion(record, pointing.figure)}
               />
-              <HeldUnderlagRows
-                attachments={attachments}
-                onDetachEarlier={() => void detachEarlierUnderlag()}
-                dropSurfaceRef={dropSurfaceRef}
-                actions={pickFromInbox}
-              />
+              {/* Booked: the document stays in view, without ways to add or take off. */}
+              {!booked && (
+                <HeldUnderlagRows
+                  attachments={attachments}
+                  onDetachEarlier={() => void detachEarlierUnderlag()}
+                  dropSurfaceRef={dropSurfaceRef}
+                  actions={pickFromInbox}
+                />
+              )}
             </>
           ) : null
         }
         kontering={
-          bankAccount !== null ? (
+          booked ? (
+            <div role="status" className="flex items-start gap-2 text-sm">
+              <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="font-medium text-strong">{t('booked_now')}</p>
+                {bookedRow?.nextOpens && <p className="text-muted-foreground">{t('booked_next_opens')}</p>}
+              </div>
+            </div>
+          ) : bankAccount !== null ? (
             // A press, key or focus here is the person's: a suggestion still
             // on its way is not filled in over it.
             <div

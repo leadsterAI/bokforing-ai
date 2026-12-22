@@ -363,7 +363,8 @@ export default function RulesList() {
                   </td>
                   <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[36rem]:table-cell')}>{r.occurrence_count}</td>
                   <td className={cn(TD_CLASS, 'hidden text-right tabular-nums @[40rem]:table-cell', r.corrections === 0 && 'text-muted-foreground')}>
-                    {r.corrections || '-'}
+                    {/* Zero reads 0 (muted), as the Bokföringar count beside it does. */}
+                    {r.corrections}
                   </td>
                   <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
                     {/* A flex box, not a line box: the inline switch would add 4px to the row. */}

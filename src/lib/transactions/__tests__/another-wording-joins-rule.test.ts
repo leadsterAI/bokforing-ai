@@ -8,7 +8,8 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createQueuedMockSupabase, createRowsMockSupabase, makeCategorizationTemplate, makeTransaction } from '@/tests/helpers'
-import { calculateConfidence, findCounterpartyTemplate, matchingKey, normalizeCounterpartyName, unlearnCounterpartyTemplate } from '@/lib/bookkeeping/counterparty-templates'
+import { calculateConfidence, findCounterpartyTemplate, matchingKey, normalizeCounterpartyName, unlearnCounterpartyTemplate, upsertCounterpartyTemplate } from '@/lib/bookkeeping/counterparty-templates'
+import type { MappingResult } from '@/types'
 import type { CategorizationTemplate } from '@/types'
 import { learnFromBankLink } from '../link-learning'
 
@@ -249,5 +250,41 @@ describe('undoing a booking that joined a rule', () => {
     expect(t.updates).toHaveLength(1)
     expect(t.updates[0].filters).toMatchObject({ id: 'tpl-kvarnen' })
     expect(t.updates[0].payload).toEqual({ occurrence_count: 2, confidence: calculateConfidence(2) })
+  })
+})
+
+describe('booked through categorize (Att göra, agents, the API)', () => {
+  const rent: MappingResult = {
+    rule: null,
+    debit_account: '5010',
+    credit_account: '1930',
+    risk_level: 'NONE',
+    confidence: 0.9,
+    requires_review: false,
+    default_private: false,
+    vat_lines: [],
+    description: KVARNEN_GIRO,
+  }
+  const giroRow = () =>
+    makeTransaction({ id: 'tx-giro', merchant_name: null, description: KVARNEN_GIRO, original_description: KVARNEN_GIRO, amount: -2750, date: '2026-12-22' })
+
+  it('joins the landlord rule as one more booking, with the new wording as an alias', async () => {
+    const supabase = createRowsMockSupabase({ categorization_templates: [landlord()] }, writes).supabase
+    await upsertCounterpartyTemplate(supabase as never, COMPANY, giroRow(), rent, 'user_approved')
+
+    const templateWrites = writes.filter((w) => w.table === 'categorization_templates')
+    expect(templateWrites).toHaveLength(1)
+    expect(templateWrites[0]).toMatchObject({ method: 'update', row: { occurrence_count: 3 } })
+    expect((templateWrites[0].row as { counterparty_aliases: string[] }).counterparty_aliases).toContain(normalizeCounterpartyName(KVARNEN_GIRO))
+  })
+
+  it('a booking with moms the rule does not book teaches a rule of its own', async () => {
+    const supabase = createRowsMockSupabase({ categorization_templates: [landlord()] }, writes).supabase
+    const withVat: MappingResult = { ...rent, debit_account: '5010', vat_lines: [{ account_number: '2640', debit_amount: 550, credit_amount: 0, description: 'Ingående moms' }] }
+    await upsertCounterpartyTemplate(supabase as never, COMPANY, giroRow(), withVat, 'user_approved')
+
+    const templateWrites = writes.filter((w) => w.table === 'categorization_templates')
+    expect(templateWrites).toHaveLength(1)
+    expect(templateWrites[0]).toMatchObject({ method: 'insert', row: { counterparty_name: normalizeCounterpartyName(KVARNEN_GIRO) } })
   })
 })

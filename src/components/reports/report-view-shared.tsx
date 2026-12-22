@@ -139,8 +139,10 @@ export function ReportSectionTable({
   footer?: { label: string; amount: number; negate?: boolean; headline?: boolean }
 }) {
   const t = useTranslations('reports')
-  const fmt = (amount: number, neg?: boolean) =>
-    neg ? `-${formatAmount(amount)}` : formatAmount(amount)
+  // bokföring.ai: a negated figure is the figure with its sign turned, written with the
+  // minus every other figure has ("−78 400,00", not "-78 400,00"); a negative one
+  // negated reads positive, never "-−".
+  const fmt = (amount: number, neg?: boolean) => formatAmount(neg && amount !== 0 ? -amount : amount)
 
   if (sections.length === 0) {
     return <p className="text-[13px] text-muted-foreground">{t('view_no_items')}</p>
@@ -150,8 +152,12 @@ export function ReportSectionTable({
   // with the list's 8px bleed, rows without "kr", each Summa with it, and the
   // report total as the headline number.
   const cell = 'h-9 px-2 py-2 align-top border-b-hairline'
+  // bokföring.ai: below 26rem (a phone) the number and amount columns take only their
+  // content's width, and the report total is one line whose amount moves under its
+  // label when there is no room: the headline total (3xl) set the amount column to
+  // ~200 px and pushed Balansräkning 16 px past a 360 px screen.
   return (
-    <div className={cn(LIST_BLEED_CLASS, 'overflow-x-auto')}>
+    <div className={cn(LIST_BLEED_CLASS, '@container overflow-x-auto')}>
       <table className="w-full border-collapse text-[13px]">
         <tbody>
           {sections.map((section) => (
@@ -167,12 +173,12 @@ export function ReportSectionTable({
                   className={cn(drilldown && 'cursor-pointer transition-colors duration-150 hover:bg-secondary/35')}
                   onClick={drilldown ? accountDrilldownClick(drilldown, row.account_number) : undefined}
                 >
-                  <td className={cn(cell, 'w-20')}><AccountNumber number={row.account_number} name={row.account_name} /></td>
+                  <td className={cn(cell, '@[26rem]:w-20')}><AccountNumber number={row.account_number} name={row.account_name} /></td>
                   <td className={cell}>
                     {drilldown ? <Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link> : row.account_name}
                   </td>
                   {/* translate="no": a translated page would keep a figure's old value once React updates it. */}
-                  <td translate="no" className={cn(cell, 'w-32 text-right tabular-nums whitespace-nowrap')}>{fmt(row.amount, negate)}</td>
+                  <td translate="no" className={cn(cell, '@[26rem]:w-32 text-right tabular-nums whitespace-nowrap')}>{fmt(row.amount, negate)}</td>
                 </tr>
               ))}
               {/* A one-account group gets no Summa row: it would repeat the line. */}
@@ -190,15 +196,19 @@ export function ReportSectionTable({
         {footer && (
           <tfoot>
             <tr>
-              <td colSpan={2} className="px-2 pb-2 pt-5 align-baseline text-[13px] font-medium text-strong">{footer.label}</td>
-              <td
-                translate="no"
-                className={cn(
-                  'px-2 pb-2 pt-5 text-right align-baseline text-strong tabular-nums whitespace-nowrap',
-                  footer.headline ? 'font-display text-3xl' : 'text-[13px] font-medium',
-                )}
-              >
-                {fmt(footer.amount, footer.negate)} kr
+              <td colSpan={3} className="px-2 pb-2 pt-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="text-[13px] font-medium text-strong">{footer.label}</span>
+                  <span
+                    translate="no"
+                    className={cn(
+                      'ml-auto text-right text-strong tabular-nums whitespace-nowrap',
+                      footer.headline ? 'font-display text-3xl' : 'text-[13px] font-medium',
+                    )}
+                  >
+                    {fmt(footer.amount, footer.negate)} kr
+                  </span>
+                </div>
               </td>
             </tr>
           </tfoot>

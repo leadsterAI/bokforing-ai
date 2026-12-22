@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 /**
  * Discreet source-code footer line (WL-06 slice A6).
@@ -26,7 +27,8 @@ export function SourceCodeFooter({ className }: { className?: string }) {
         href={SOURCE_REPO_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="underline underline-offset-[3px] hover:text-foreground transition-colors"
+        // A 16 px line: on a touch screen the shared tap area makes it 40 px (nothing within 12 px of it).
+        className={cn('underline underline-offset-[3px] hover:text-foreground transition-colors', TAP_AREA_CLASS)}
       >
         {t('source_code')}
       </a>

@@ -4984,7 +4984,14 @@ export default function TransactionsPage() {
               // stands in the button; an account's name and balance ran past
               // its one line ("Företagskonto (SEK) 1930:…") and pushed the
               // search down a row, so an account's balance stays in the menu.
-              return active.annotation && active.id === 'all' ? `${active.label}: ${active.annotation}` : active.label
+              // The amount in the picker's own digits of one width, as in its menu, Hem and Konton.
+              return active.annotation && active.id === 'all' ? (
+                <>
+                  {active.label}: <span className="tabular-nums">{active.annotation}</span>
+                </>
+              ) : (
+                active.label
+              )
             })()}
             items={sourceItems}
           />

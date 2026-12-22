@@ -133,8 +133,10 @@ export function StandaloneBelowLine({ children }: { children: ReactNode }) {
 }
 
 /** The link style inside small print and sentences. */
+// bokföring.ai: on a touch screen the 32 px link (py-2) takes 4 px more above and below as an
+// invisible ::after, a 40 px tap without moving anything (our rule; every place leaves 8 px clear).
 export const STANDALONE_LINK_CLASS =
-  'font-medium text-strong underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60 pointer-coarse:inline-block pointer-coarse:py-2'
+  'font-medium text-strong underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60 pointer-coarse:inline-block pointer-coarse:py-2 pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1'
 
 /** "eller" between the primary way and the other ways in. */
 export function StandaloneOr({ children }: { children: ReactNode }) {

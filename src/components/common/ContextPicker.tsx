@@ -187,7 +187,8 @@ export function ContextPicker({
                   <span className="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]">{item.label}</span>
                   {item.annotation && (
                     <span className="flex-shrink-0 text-right text-[12px] text-muted-foreground">
-                      {item.annotation}
+                      {/* An amount reads as on Hem and Konton: digits of one width, so "41 001 kr" keeps its gap. */}
+                      <span className="tabular-nums">{item.annotation}</span>
                       {item.annotationDetail && (
                         <span className="block text-xs font-normal">{item.annotationDetail}</span>
                       )}

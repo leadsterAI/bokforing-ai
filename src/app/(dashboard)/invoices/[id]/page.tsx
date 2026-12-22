@@ -3332,7 +3332,8 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                         rel="noreferrer"
                         className={cn(ROW_ACTION_CLASS, 'inline-flex max-w-full items-center gap-1 text-foreground')}
                       >
-                        <span className="truncate">{doc.file_name}</span>
+                        {/* bokföring.ai: the file's name reads in full, never cut with "…": our rule. */}
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{doc.file_name}</span>
                         <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
                       </a>
                     ))}

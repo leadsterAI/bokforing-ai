@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -99,7 +99,22 @@ export default function UserMenu({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const flyoutRef = useRef<HTMLDivElement>(null)
+  const flyoutListRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 232 })
+
+  // bokföring.ai: the company flyout opens from the account row at the window's foot and grows
+  // downward; when its content (a long list, companies homed on another domain) reaches past
+  // the window's bottom, the list gives up the difference (down to 6rem) and scrolls, so Nytt
+  // klientbolag stays in reach.
+  useLayoutEffect(() => {
+    const fly = flyoutRef.current
+    const list = flyoutListRef.current
+    if (!companiesOpen || !fly || !list) return
+    list.style.maxHeight = ''
+    const over = fly.getBoundingClientRect().bottom - (window.innerHeight - 8)
+    if (over > 0) list.style.maxHeight = `${Math.max(96, list.clientHeight - over)}px`
+  }, [companiesOpen, query])
 
   const sandbox = isSandbox || companyCtxSandbox
   // Byrå owner/admin get the client path next to "Lägg till företag", which
@@ -293,7 +308,7 @@ export default function UserMenu({
               {companiesOpen && (
                 // Top-aligned with the company row, growing DOWNWARD
                 // (feedback 2026-07-23: never upward over the menu).
-                <div className={cn('absolute top-0 left-full z-[61] ml-1.5 w-60 p-1', POPOVER_SURFACE_CLASS, POPOVER_ENTER_CLASS)}>
+                <div ref={flyoutRef} className={cn('absolute top-0 left-full z-[61] ml-1.5 w-60 p-1', POPOVER_SURFACE_CLASS, POPOVER_ENTER_CLASS)}>
                   <div className="-mx-1 -mt-1 flex items-center gap-2 border-b-hairline px-3.5 pb-2 pt-2.5">
                     <MagnifyingGlassIcon className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
                     <input
@@ -304,7 +319,10 @@ export default function UserMenu({
                       className="w-full bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none"
                     />
                   </div>
-                  <div className="max-h-56 overflow-y-auto py-1" role="listbox">
+                  {/* bokföring.ai: 12rem, not 14: opened from the account row at the window's foot,
+                      the flyout with its search and Nytt klientbolag ran ~15 px past the bottom of a
+                      900 px window. The list scrolls past that. */}
+                  <div ref={flyoutListRef} className="max-h-48 overflow-y-auto py-1" role="listbox">
                     {filteredCompanies.length === 0 && (
                       <p className="px-2.5 py-2 text-xs text-muted-foreground">
                         {tSwitcher('no_results')}

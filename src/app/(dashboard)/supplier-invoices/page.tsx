@@ -1485,15 +1485,23 @@ export default function SupplierInvoicesPage() {
                         where it adds a fact (lib/supplier-invoices/payment-state-display.ts).
                         A standing "I banken" tick is the bock in the trailing cell: no second chip. */}
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures @min-[34rem]:table-cell')}>
+                      {/* bokföring.ai: a row with an attest note may wrap it under the chip, so the
+                          Status column never pushes the table past its edge; in a list of 60rem or
+                          more the note stands beside the chip. Rows without a note keep one line. */}
                       <PaymentStateChips
                         invoice={inv}
                         state={paymentState}
                         attests={attests}
                         hideMarkers={showBankEntered ? ['bank_entered'] : undefined}
+                        className={attestLine ? 'flex-wrap gap-x-2 gap-y-1 @min-[60rem]:flex-nowrap' : undefined}
                         note={
                           attestLine && (
+                            // bokföring.ai: who the attest waits for reads in full, wrapping in its
+                            // 12rem at its words (break-words, not anywhere, so the column keeps the
+                            // longest word), never cut ("Väntar på attest" stood as "V" at 985 when the
+                            // column was squeezed): the note keeps its words' width in the table.
                             <span
-                              className="ml-1 inline-flex min-w-0 max-w-48 items-center gap-1.5 text-xs text-muted-foreground"
+                              className="inline-flex max-w-48 items-center gap-1.5 text-xs text-muted-foreground"
                               title={
                                 attestLine.attest.kind === 'waiting' && attestLine.attest.on.length > 1
                                   ? attestLine.attest.on.join(', ')
@@ -1501,7 +1509,9 @@ export default function SupplierInvoicesPage() {
                               }
                             >
                               {attestLine.waits && <AttestMark />}
-                              <span data-ph-mask="" className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                              {/* At least 6.5rem: "Väntar på attest" and "attesterad 22 dec" stand on one
+                                  line (at 1280 they stood one word a line in a squeezed column). */}
+                              <span data-ph-mask="" className="min-w-[6.5rem] whitespace-normal break-words">
                                 {attestText(attestLine.attest)}
                               </span>
                             </span>

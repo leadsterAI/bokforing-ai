@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '@/components/icons'
 import { CountTile } from '@/components/ui/count-tile'
-import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useClockValue } from '@/lib/hooks/use-clock-value'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import type { HemStep } from '@/lib/worklist/hem-step'
@@ -97,9 +97,10 @@ function weekdayLine(now: Date, timeZone: string | undefined, locale: string): s
 
 export function amountText(amount: NeedRow['amount']): string {
   if (!amount) return ''
-  // Rows carry no "kr" (it stays on headlines and dialogs); another currency keeps its mark.
-  const text = formatCurrency(amount.value, amount.currency ?? undefined)
-  return /kr$/.test(text) ? formatAmount(amount.value) : text
+  // bokföring.ai: one money format on Hem, as Stäm av writes it: kr after every amount and öre
+  // only when there are any ("3 000 kr", "1 249,80 kr"); the list wrote "3 000,00" beside
+  // "504 918,80 kr" (order F item 18). Another currency keeps its mark.
+  return formatCurrency(amount.value, amount.currency ?? undefined)
 }
 
 /** When a row falls due: a chip while it is urgent (the exception), else the date. */
@@ -132,10 +133,18 @@ function TopBarAction({ children }: { children: ReactNode }) {
  * one named thing, else "Börja med N saker", the number the headline, the
  * sidebar and "Visa alla N som lista" show.
  */
+/**
+ * bokföring.ai: the longest name the start button carries ("Börja med {name}"). A longer one
+ * ("Bygg & Fastighetsservice i Västra Götaland Aktiebolag") was cut with "…" in the top bar's
+ * 40ch button and the phone's full-width one: the button then counts instead, and the list
+ * under it names the first row in full. Our rule: no "…".
+ */
+const START_NAME_MAX = 24
+
 function startLabel(rows: NeedRow[], t: T): string {
   const first = rows[0]
   // Named: the row has a name of its own (a supplier, a person, a document), not its label standing in for one.
-  if (first.name !== first.label && !first.embed) return t('start_with', { name: first.name })
+  if (first.name !== first.label && !first.embed && first.name.length <= START_NAME_MAX) return t('start_with', { name: first.name })
   const things = countThings(rows)
   return things > 0 ? t('start_count', { count: things }) : t('start')
 }
@@ -580,11 +589,12 @@ export function GuidedSteps({
                     aria-current={on ? 'step' : undefined}
                     onClick={() => onStep(item.key)}
                     className={cn(
-                      'flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
+                      'flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
                       on ? 'bg-secondary font-medium text-strong' : 'hover:bg-secondary/60',
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate" data-ph-mask="">{item.name}</span>
+                    {/* bokföring.ai: a long name wraps, never cut with "…": our rule. */}
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">{item.name}</span>
                     {on ? (
                       <span className="shrink-0 text-xs font-normal text-muted-foreground">{t('queue_now')}</span>
                     ) : twin ? (

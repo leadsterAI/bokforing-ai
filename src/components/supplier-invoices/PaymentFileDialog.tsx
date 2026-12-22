@@ -301,7 +301,9 @@ export default function PaymentFileDialog({
                         <td className={cn(VTD_CLASS, 'whitespace-nowrap tabular-nums')}>
                           {line.payee.label}
                         </td>
-                        <td className={cn(VTD_CLASS, 'max-w-[120px] truncate whitespace-nowrap tabular-nums text-muted-foreground')}>
+                        {/* bokföring.ai: the reference is checked before a payment file is sent: it reads
+                            in full, never cut with "…" (it stood at 120 px): our rule. */}
+                        <td className={cn(VTD_CLASS, 'min-w-[7rem] tabular-nums text-muted-foreground [overflow-wrap:anywhere]')}>
                           {line.reference.value}
                         </td>
                         <td className={cn(VTD_CLASS, 'whitespace-nowrap')}>

@@ -72,7 +72,11 @@ export function SegmentedControl<T extends string>({
         ref={listRef}
         className={cn(
           // On a touch screen the segments are 40 px, as the buttons' pointer-coarse:min-h-10.
-          'inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5 pointer-coarse:h-11',
+          // bokföring.ai: segments that do not fit the width go on a second row instead of
+          // scrolling under the strip's edge, where a label stood cut ("allna 0" for
+          // Förfallna on Fakturor at 390 and 768): nothing is cut. One row is as before
+          // (28 px segments in a 32 px strip, 40 in 44 on touch).
+          'inline-flex max-w-full shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 rounded-lg bg-secondary/80 p-0.5',
           className,
         )}
         role="tablist"
@@ -97,7 +101,7 @@ export function SegmentedControl<T extends string>({
               }}
               data-ph-unmask=""
               className={cn(
-                'group/seg inline-flex h-full items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150',
+                'group/seg inline-flex min-h-7 items-center gap-1.5 self-stretch rounded-md px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-150 pointer-coarse:min-h-10',
                 value === opt.value
                   ? 'bg-control text-strong shadow-raised'
                   : disabled

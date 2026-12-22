@@ -42,7 +42,7 @@ export function KeepCodes({ text }: { text: string }) {
   return (
     <>
       {parts.map((part, i) =>
-        i % 2 === 1 && part.length <= 20 ? (
+        i % 2 === 1 && part.length <= 20 && /\d/.test(part) ? (
           <span key={i} className="whitespace-nowrap">
             {part}
           </span>

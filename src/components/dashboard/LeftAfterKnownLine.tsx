@@ -8,7 +8,7 @@ import { QUIET_LINK_CLASS, TOTAL_TD_CLASS, VTD_CLASS } from '@/components/ui/dry
 import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popover-surface'
 import { StatusGlyph } from '@/components/ui/status-glyph'
 import type { KnownPaymentRow, LeftAfterKnownPayments } from '@/lib/forecast/known-left'
-import { cn, formatCurrency, formatDate, formatRowAmount } from '@/lib/utils'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
 
 /** A mouse resting on the line opens the breakdown after this long; leaving it closes it after the second. */
 const HOVER_OPEN_MS = 300
@@ -183,26 +183,27 @@ export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
             )}
             style={{ top: pos?.top ?? 0, left: pos?.left ?? 0 }}
           >
+            {/* bokföring.ai: kr after every amount on Hem, öre only when there are any (order F item 18). */}
             <table className="w-full border-collapse">
               <tbody data-ph-mask="">
                 <tr>
                   <td className={VTD_CLASS}>{left.bank.source === 'booked' ? t('left_bank_booked') : t('left_bank')}</td>
                   <td className={DATE_CELL}>{bankDate ? formatDate(bankDate) : null}</td>
-                  <td className={AMOUNT_CELL}>{formatRowAmount(left.bank.amount - left.bank.booked_since)}</td>
+                  <td className={AMOUNT_CELL}>{formatCurrency(left.bank.amount - left.bank.booked_since)}</td>
                 </tr>
                 {/* A statement's balance rolled forward: the statement's own figure above, what was booked since here. */}
                 {left.bank.booked_since !== 0 && (
                   <tr>
                     {/* No date of its own: the label takes the date's column too, so it stands on one line. */}
                     <td colSpan={2} className={VTD_CLASS}>{t('left_bank_after_statement')}</td>
-                    <td className={AMOUNT_CELL}>{formatRowAmount(left.bank.booked_since)}</td>
+                    <td className={AMOUNT_CELL}>{formatCurrency(left.bank.booked_since)}</td>
                   </tr>
                 )}
                 {left.payments.map((row) => (
                   <tr key={`${row.group}:${row.date ?? ''}:${row.period ?? ''}`}>
                     <td className={VTD_CLASS}>{paymentLabel(row)}</td>
                     <td className={DATE_CELL}>{row.date ? formatDate(row.date) : null}</td>
-                    <td className={AMOUNT_CELL}>{formatRowAmount(-row.amount)}</td>
+                    <td className={AMOUNT_CELL}>{formatCurrency(-row.amount)}</td>
                   </tr>
                 ))}
                 <tr>

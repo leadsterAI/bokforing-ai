@@ -453,30 +453,37 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
   return (
     // 560px at least: the other columns take ~420, and the description
     // needs ~140 to wrap by words (a narrower window scrolls).
-    <div className="overflow-x-auto -mx-2 px-2"><table className="w-full text-sm min-w-[560px]">
+    // bokföring.ai: in a list narrower than 34rem (a phone) the table does not scroll
+    // sideways: the date stands under the voucher, and one Belopp column holds the
+    // row's amount (debit as it is, credit with a minus); the totals stand as rows
+    // under it. Before, a phone showed Debet cut at the edge and Kredit and Saldo
+    // only by scrolling, so a payment row read with no amount at all.
+    <div className="@container -mx-2 px-2"><div className="overflow-x-auto"><table className="w-full text-sm @[34rem]:min-w-[560px]">
       <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
         <tr className="border-b-hairline text-left">
           <SortableTh label={t('th_voucher')} {...sortHead('voucher')} className={`${LEDGER_SORT_TH_START_CLASS} w-16`} />
-          <SortableTh label={t('th_date')} {...sortHead('date')} className={`${LEDGER_SORT_TH_START_CLASS} w-24`} />
+          <SortableTh label={t('th_date')} {...sortHead('date')} className={`${LEDGER_SORT_TH_START_CLASS} hidden w-24 @[34rem]:table-cell`} />
           <th className="py-2">{t('th_description')}</th>
           {/* The amounts' columns as wide as their figures ("136 875,00" and
               its sort arrow), so the description gets the rest; a larger
               figure widens its column (the amounts never wrap). */}
-          <SortableTh label={t('th_debit')} {...sortHead('debit')} align="right" className={`${LEDGER_SORT_TH_CLASS} w-20 text-right`} />
-          <SortableTh label={t('th_credit')} {...sortHead('credit')} align="right" className={`${LEDGER_SORT_TH_CLASS} w-20 text-right`} />
-          <th className="py-2 pl-2 w-24 text-right">
+          <SortableTh label={t('th_debit')} {...sortHead('debit')} align="right" className={`${LEDGER_SORT_TH_CLASS} hidden w-20 text-right @[34rem]:table-cell`} />
+          <SortableTh label={t('th_credit')} {...sortHead('credit')} align="right" className={`${LEDGER_SORT_TH_CLASS} hidden w-20 text-right @[34rem]:table-cell`} />
+          <th className="hidden py-2 pl-2 w-24 text-right @[34rem]:table-cell">
             {balanceRuns ? t('th_balance') : (
               <InfoTooltip content={t('balance_hidden_hint')} side="top" align="end">
                 {t('th_balance')}
               </InfoTooltip>
             )}
           </th>
+          {/* A narrow list's one amount column (see the table's note); last, so the wide heads keep their order. */}
+          <th className="py-2 pl-3 text-right whitespace-nowrap @[34rem]:hidden">{t('th_amount')}</th>
         </tr>
       </thead>
       <tbody>
         {lines.map((line, i) => (
           <tr key={i} className="border-b-hairline last:border-0">
-            <td className="py-1.5 pr-2 font-mono text-xs">
+            <td className="py-1.5 pr-2 font-mono text-xs @max-[34rem]:align-baseline">
               {/* 40 px tall on a touch screen: rows that fit one line lie
                   closer than an invisible tap area could reach. */}
               <Link
@@ -485,13 +492,14 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
               >
                 {formatVoucher(line)}
               </Link>
+              <span className="block font-sans text-xs date-figures text-muted-foreground @[34rem]:hidden">{formatDate(line.date)}</span>
             </td>
             {/* The date keeps its line and a gap: squeezed, the column took
                 less than the date and the description began right after it
                 ("2026-02-05Kundfaktura"). The description wraps whole, never
                 cut with "...". */}
-            <td className="py-1.5 pr-3 whitespace-nowrap date-figures">{formatDate(line.date)}</td>
-            <td className="py-1.5 pr-2">
+            <td className="hidden py-1.5 pr-3 whitespace-nowrap date-figures @[34rem]:table-cell">{formatDate(line.date)}</td>
+            <td className="py-1.5 pr-2 @max-[34rem]:align-baseline">
               <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)}>{line.description}</span>
               {line.dimensions && Object.keys(line.dimensions).length > 0 && (
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -502,18 +510,21 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
                 </span>
               )}
             </td>
-            <td className="py-1.5 pl-3 whitespace-nowrap text-right tabular-nums">
+            <td className="hidden py-1.5 pl-3 whitespace-nowrap text-right tabular-nums @[34rem]:table-cell">
               {line.debit > 0 ? formatAmount(line.debit) : ''}
             </td>
-            <td className="py-1.5 pl-3 whitespace-nowrap text-right tabular-nums">
+            <td className="hidden py-1.5 pl-3 whitespace-nowrap text-right tabular-nums @[34rem]:table-cell">
               {line.credit > 0 ? formatAmount(line.credit) : ''}
             </td>
-            <td className="py-1.5 pl-3 whitespace-nowrap text-right tabular-nums">{balanceRuns ? formatAmount(line.balance) : ''}</td>
+            <td className="hidden py-1.5 pl-3 whitespace-nowrap text-right tabular-nums @[34rem]:table-cell">{balanceRuns ? formatAmount(line.balance) : ''}</td>
+            <td className="py-1.5 pl-3 whitespace-nowrap text-right align-baseline tabular-nums @[34rem]:hidden">
+              {line.debit > 0 ? formatAmount(line.debit) : line.credit > 0 ? `\u2212${formatAmount(line.credit)}` : ''}
+            </td>
           </tr>
         ))}
         {found && found.count === 0 && !loading && (
           <tr>
-            <td colSpan={6} className="py-3 text-muted-foreground">
+            <td colSpan={7} className="py-3 text-muted-foreground">
               {t('no_matches')}{' '}
               <Button variant="link" onClick={onClearSearch}>{tCommon('clear_search')}</Button>
             </td>
@@ -523,20 +534,42 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
       <tfoot>
         {/* What the search found, named as that: the row under it stays the whole account. */}
         {found && found.count > 0 && (
-          <tr className="border-t-total text-muted-foreground">
+          <tr className="hidden border-t-total text-muted-foreground @[34rem]:table-row">
             <td colSpan={3} className="py-2">{t('found_total', { count: found.count })}</td>
             <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(found.debit)}</td>
             <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(found.credit)}</td>
             <td className="py-2" />
           </tr>
         )}
-        <tr className={found && found.count > 0 ? 'font-medium border-t-hairline text-strong' : 'font-medium border-t-total text-strong'}>
+        <tr className={cn('hidden @[34rem]:table-row', found && found.count > 0 ? 'font-medium border-t-hairline text-strong' : 'font-medium border-t-total text-strong')}>
           <td colSpan={3} className="py-2">{search ? t('account_total_searched') : t('account_total')}</td>
           <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(account.total_debit)}</td>
           <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(account.total_credit)}</td>
           <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(account.closing_balance)}</td>
         </tr>
+        {/* The same totals in a narrow list: one figure a row, under the Belopp column. */}
+        {found && found.count > 0 && (
+          <tr className="border-t-total text-muted-foreground @[34rem]:hidden">
+            <td colSpan={2} className="py-2">{t('found_total', { count: found.count })}</td>
+            <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">
+              <span className="block">{formatAmount(found.debit)}</span>
+              <span className="block">{`\u2212${formatAmount(found.credit)}`}</span>
+            </td>
+          </tr>
+        )}
+        <tr className={cn('@[34rem]:hidden', found && found.count > 0 ? 'border-t-hairline' : 'border-t-total')}>
+          <td colSpan={2} className="pt-2 pb-0.5 text-muted-foreground">{t('th_debit')}</td>
+          <td className="pt-2 pb-0.5 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(account.total_debit)}</td>
+        </tr>
+        <tr className="@[34rem]:hidden">
+          <td colSpan={2} className="py-0.5 text-muted-foreground">{t('th_credit')}</td>
+          <td className="py-0.5 pl-3 whitespace-nowrap text-right tabular-nums">{`\u2212${formatAmount(account.total_credit)}`}</td>
+        </tr>
+        <tr className="font-medium text-strong @[34rem]:hidden">
+          <td colSpan={2} className="pt-0.5 pb-2">{search ? t('account_total_searched') : t('account_total')}</td>
+          <td className="pt-0.5 pb-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(account.closing_balance)}</td>
+        </tr>
       </tfoot>
-    </table></div>
+    </table></div></div>
   )
 }

@@ -104,7 +104,8 @@ export function RuleTestRunDifferences({ state }: { state: RuleTestRunState }) {
           {result.differences.map((d) => (
             <tr key={d.transaction_id}>
               <td className={cn(VTD_CLASS, '!pl-0 whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(d.date)}</td>
-              <td className={cn(VTD_CLASS, 'max-w-0 truncate')} data-ph-mask>
+              {/* bokföring.ai: the bank's text reads in full, never cut with "…": our rule. */}
+              <td className={cn(VTD_CLASS, 'max-w-0 min-w-[8rem] [overflow-wrap:anywhere]')} data-ph-mask>
                 {d.description}
               </td>
               <td className={cn(VTD_CLASS, 'whitespace-nowrap text-right tabular-nums', d.amount > 0 && 'text-success')}>

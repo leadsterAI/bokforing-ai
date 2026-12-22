@@ -228,7 +228,9 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0.25,
     deductibility: 'full',
     mcc_codes: [4900],
-    keywords: ['el', 'electricity', 'vattenfall', 'eon', 'fortum', 'ellevio', 'kraftbolag', 'elnät', 'värme', 'fjärrvärme', 'uppvärmning', 'vatten', 'avlopp', 'e.on', 'göteborg energi', '=tibber', 'mälarenergi', 'jämtkraft', 'skellefteå kraft', 'öresundskraft', 'kraftringen', 'telge energi', 'bixia', 'stockholm exergi'],
+    keywords: ['el', 'electricity', 'vattenfall', 'eon', 'fortum', 'ellevio', 'kraftbolag', 'elnät', 'värme', 'fjärrvärme', 'uppvärmning', 'vatten', 'avlopp', '=e.on', 'göteborg energi', '=tibber', 'mälarenergi', 'jämtkraft', 'skellefteå kraft', 'öresundskraft', 'kraftringen', 'telge energi', 'bixia', 'stockholm exergi'],
+    // An energy company's broadband arm ("MÄLARENERGI STADSNÄT", "ÖRESUNDSKRAFT BREDBAND") is internet.
+    excluded_keywords: ['bredband', 'fiber', 'broadband', 'stadsnät', 'gothnet'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 8,
@@ -356,7 +358,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0.25,
     deductibility: 'full',
     mcc_codes: [7521, 7523, 4784],
-    keywords: ['parkering', 'parking', 'p-avgift', 'easypark', 'apcoa', 'q-park', 'aimo', 'trängselskatt', 'vägtull', 'toll', 'brobizz', 'parkster', 'mobilpark'],
+    keywords: ['parkering', 'parking', 'p-avgift', 'easypark', 'apcoa', 'q-park', 'aimo', 'trängselskatt', 'vägtull', 'toll', 'brobizz'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 7,
@@ -552,7 +554,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     mcc_codes: [7311],
     // Card texts write Google Ads "GOOGLE*ADS1234" and Meta's ads "FACEBK *"
     // (crm#1498: they matched only the 25 % software template's 'google').
-    keywords: ['google ads', 'google*ads', 'google *ads', 'googleads', 'facebook ads', 'meta ads', 'instagram ads', 'linkedin ads', 'tiktok', 'facebk', 'annons', 'advertising', 'adwords', 'kampanj', 'seo', 'sem', 'sökmotoroptimering', 'reklam'],
+    keywords: ['google ads', 'google*ads', 'google *ads', 'googleads', 'facebook ads', 'meta ads', 'instagram ads', 'linkedin ads', 'tiktok ads', 'tiktok*ads', 'tiktok business', 'facebk', 'annons', 'advertising', 'adwords', 'kampanj', 'seo', 'sem', 'sökmotoroptimering', 'reklam'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 9,
@@ -830,6 +832,8 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     special_rules_sv: 'Aktiebolag och ekonomisk förening: pensionskostnad är en avdragsgill personalkostnad',
     mcc_codes: [],
     keywords: ['pension', 'pensionsförsäkring', 'itp', 'tjänstepension', 'alecta', 'collectum', 'spp'],
+    // "ALECTA FASTIGHETER AB" is a landlord.
+    excluded_keywords: ['fastighet', 'hyra'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 5,
@@ -1096,7 +1100,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0.25,
     deductibility: 'full',
     mcc_codes: [4816],
-    keywords: ['internet', 'bredband', 'fiber', 'broadband', 'bahnhof', 'telia', 'comhem', 'com hem'],
+    keywords: ['internet', 'bredband', 'fiber', 'broadband', 'bahnhof', 'telia', 'comhem', 'com hem', 'stadsnät', 'gothnet'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 7,

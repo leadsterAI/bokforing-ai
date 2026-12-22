@@ -701,7 +701,7 @@ export default function BulkTagWorkbench() {
                       {voucher.annulled && (
                         <span
                           title="Verifikatet ingår i ett storno-par"
-                          className="inline-flex shrink-0"
+                          className="inline-flex h-5 shrink-0 items-center self-start"
                         >
                           <ArrowUturnLeftIcon
                             className="h-3.5 w-3.5 text-muted-foreground"

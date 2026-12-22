@@ -73,7 +73,8 @@ export default function CorrectionChain({ currentEntryId, chain }: Props) {
             <span className="tabular-nums text-muted-foreground">{formatDate(entry.entry_date)}</span>
             {entry.description && (
               // bokföring.ai: the text reads in full, wrapping where it must, never cut with "…": our rule.
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-muted-foreground">{entry.description}</span>
+              // At least 10rem wide: with less beside the voucher and date it takes a line of its own.
+              <span className="min-w-0 grow basis-40 [overflow-wrap:anywhere] text-muted-foreground">{entry.description}</span>
             )}
             {isCancelled && <JournalEntryStatusBadge entry={entry} />}
             {isCurrent && <Badge variant="outline">{t('current')}</Badge>}

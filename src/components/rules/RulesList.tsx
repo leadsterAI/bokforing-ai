@@ -29,6 +29,7 @@ import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { asksOnEveryHit, ruleCategoryAccount, ruleOneClick, type RuleMode, type RuleOneClick, type RuleRow } from '@/lib/rules/model'
 import { DIRECT_BOOKING_ON, type DirectBookingSettings } from '@/lib/transactions/direct-booking'
 import { accountLabel, counterpartyTitle, ruleTitle } from './rule-text'
+import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { PauseRuleDialog } from './PauseRuleDialog'
 
 const LADDER: RuleMode[] = ['proposed', 'propose', 'auto', 'paused']
@@ -326,10 +327,15 @@ export default function RulesList() {
                           href={`/rules/${r.id}`}
                           title={ruleTitle(r)}
                           data-row-link
-                          className="line-clamp-1 min-w-0 [overflow-wrap:anywhere] underline-offset-[3px] hover:underline @max-[36rem]:line-clamp-2"
+                          // bokföring.ai: the name and its account read in full, wrapping where they
+                          // must, never cut with "…" (a phone cut "Betvia Internet Fastighetsaktie-
+                          // bolaget Kvarnen i Västra Göta…"): our rule.
+                          className="block min-w-0 [overflow-wrap:anywhere] underline-offset-[3px] hover:underline"
                         >
                           <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
-                          <span className="text-muted-foreground @max-[36rem]:block"> → {accountLabel(ruleCategoryAccount(r))}</span>
+                          {/* The arrow stays with the account, and the account's number with its
+                              name: a wrapped line never ends on "→" or leaves "5010" alone. */}
+                          <span className="text-muted-foreground @max-[36rem]:block"> →{'\u00a0'}{keepShortTail(accountLabel(ruleCategoryAccount(r)))}</span>
                         </Link>
                         <span className="hidden text-xs text-muted-foreground @max-[36rem]:block">
                           {oneClickText(t, ruleOneClick(r, directBooking))}

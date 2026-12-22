@@ -291,7 +291,8 @@ export default function RuleDetail({ id }: { id: string }) {
                   <tr key={m.id}>
                     <td className={cn(TD_CLASS, '!pl-0 whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(m.date)}</td>
                     <td className={cn(TD_CLASS, 'max-w-0')} data-ph-mask>
-                      <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{m.description}</span>
+                      {/* bokföring.ai: the bank's text reads in full, never cut with "…": our rule. */}
+                      <span className="whitespace-normal [overflow-wrap:anywhere]">{m.description}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums', m.amount > 0 && 'text-success')}>
                       {formatRowAmount(m.amount, m.currency)}

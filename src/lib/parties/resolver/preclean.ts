@@ -120,7 +120,9 @@ export function splitRail(text: string): { rail: string | null; subMerchant: str
 
 // ── Noise ───────────────────────────────────────────────────────────────
 
-const METHOD_WORDS = /\b(?:kortköp\/uttag|kortköp|kortkop|kortkp|uttag|överföring via internet|bg-bet\. via internet|pg-bet\. via internet|bg-bet|pg-bet|via internet|autogiro|swish skickad|swish|card transaction of [\d.,]+ [A-Z]{3} issued by)\b/gi
+// bokföring.ai: "insättning" and "inbetalning" too, the bank's words for money in: a deposit's
+// payer read "Insättning NORDLJUS MEDIA AB" in Motparter (the alias key already left them out).
+const METHOD_WORDS = /\b(?:kortköp\/uttag|kortköp|kortkop|kortkp|uttag|överföring via internet|bg-bet\. via internet|pg-bet\. via internet|bg-bet|pg-bet|via internet|autogiro|swish skickad|swish|insättning|inbetalning|card transaction of [\d.,]+ [A-Z]{3} issued by)\b/gi
 const CARD_SUFFIX = /\bK\d{4}\b:?/g
 const LEADING_DATE = /^(?:kortköp|kortkop)?\s*\d{6}\s+/i
 const DATE_FRAGMENT = /\/?\b\d{2}-\d{2}-\d{2}\b/g

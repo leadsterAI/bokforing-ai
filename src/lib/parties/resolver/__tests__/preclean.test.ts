@@ -62,6 +62,9 @@ describe('stripNoise', () => {
   it('removes card suffixes, method words and dates', () => {
     expect(stripNoise('Hotel at Booking.com K3667 Kortköp/uttag').text).toBe('Hotel at Booking.com')
     expect(stripNoise('Kortköp 260822 WILLYS VARMDO KOPCEN').text).toBe('WILLYS VARMDO KOPCEN')
+    // bokföring.ai: a deposit's payer, without the bank's word for money in.
+    expect(stripNoise('Insättning NORDLJUS MEDIA AB').text).toBe('NORDLJUS MEDIA AB')
+    expect(stripNoise('Inbetalning Strecket Produktion AB').text).toBe('Strecket Produktion AB')
     expect(stripNoise('UBER    TRIP/26-04-16').text).toBe('UBER TRIP')
     expect(stripNoise('LinkedIn Pre P30426919 K9263: Kortköp/uttag').text).toBe('LinkedIn Pre')
   })

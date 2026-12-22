@@ -55,7 +55,9 @@ jobs:
             next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Build
-        run: npm run build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
 
       - name: Bundle
         run: |
@@ -87,3 +89,22 @@ jobs:
               --notes "The latest production bundle of bokföring.ai, built from main by .github/workflows/prod-build.yml."
           gh release upload prod-build bokforing-app.tar.gz --clobber
           gh release upload prod-build bokforing-app.sha --clobber
+          # A good build clears the last failure report.
+          gh release delete-asset prod-build build-failure.txt -y 2>/dev/null || true
+
+      # A failed build leaves production on the last good one. The report (commit and the build's last
+      # lines) goes on the release, where the server picks it up for the agent that wrote the code.
+      - name: Report a failed build
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "commit $GITHUB_SHA"
+            echo "run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            tail -n 150 build.log 2>/dev/null || echo "The build did not start (install or checkout failed)."
+          } > build-failure.txt
+          gh release view prod-build >/dev/null 2>&1 || \
+            gh release create prod-build --prerelease --title "prod-build" --notes "The latest production bundle of bokföring.ai."
+          gh release upload prod-build build-failure.txt --clobber

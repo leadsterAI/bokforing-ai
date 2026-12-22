@@ -29412,7 +29412,7 @@
     "go_note": "Gamla böcker, banken och Skatteverket tar du från Hem, när du vill.",
     "dup_title": "Du har redan det här företaget.",
     "dup_title_many": "Du har redan {count} företag med det här numret.",
-    "dup_sub": "Öppna det och fortsätt där du var, i stället för att börja om i en tom kopia.",
+    "dup_sub": "Öppna det och fortsätt där du var, i stället för att börja om i en tom kopia.",
     "dup_sub_ef": "En enskild firma har en bokföring för allt. Det som ska hållas isär blir ett projekt i samma firma.",
     "dup_open": "Öppna {name}",
     "dup_copy": "Skapa en kopia ändå",

@@ -832,7 +832,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
                   <tr>
                     <th className={VTH_CLASS}>{t('th_description')}</th>
                     <th className={cn(VTH_CLASS, 'text-right')}>{t('th_quantity')}</th>
-                    <th className={cn(VTH_CLASS, 'text-right')}>{t('th_unit_price')}</th>
+                    {/* "à-pris" is one word: a narrow column must not break it at its hyphen. */}
+                    <th className={cn(VTH_CLASS, 'whitespace-nowrap text-right')}>{t('th_unit_price')}</th>
                     <th className={cn(VTH_CLASS, 'pr-0 text-right')}>{t('th_amount')}</th>
                   </tr>
                 </thead>

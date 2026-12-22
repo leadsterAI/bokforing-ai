@@ -261,6 +261,10 @@ const itemHasAccrual = (item: InvoiceItem): boolean =>
 // actions next to plain values, the hairline underline darkening on hover. On a
 // touch screen each takes a 40 px tap (the rows are farther apart than that).
 const ROW_ACTION_CLASS = `underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground disabled:opacity-50 ${TAP_AREA_CLASS}`
+// A link inside a Kund or Detaljer row (the customer, a credit note, the
+// offert's invoices, an order): underlined on hover, the app's ring on
+// keyboard focus instead of the browser's outline, and a 40 px tap on touch.
+const DETAIL_LINK_CLASS = `rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 ${TAP_AREA_CLASS}`
 
 /**
  * The file the customer received, in the page as the file itself (V7: an
@@ -3520,7 +3524,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               {customer ? (
                 <>
                   <DefRow label={t('def_customer')}>
-                    <Link href={`/customers/${customer.id}`} className={cn('hover:underline', TAP_AREA_CLASS)}>
+                    <Link href={`/customers/${customer.id}`} className={DETAIL_LINK_CLASS}>
                       {customer.name}
                     </Link>
                   </DefRow>
@@ -3534,7 +3538,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   )}
                   <DefRow label={t('def_email')}>
                     {customer.email ? (
-                      <a href={`mailto:${customer.email}`} className={cn('break-all hover:underline', TAP_AREA_CLASS)}>
+                      <a href={`mailto:${customer.email}`} className={cn('break-all', DETAIL_LINK_CLASS)}>
                         {displayEmail(customer.email)}
                       </a>
                     ) : (
@@ -3606,7 +3610,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               {/* Debited by Autogiro (frozen at issue): the invoice told the customer so. */}
               {(invoice as Invoice).autogiro_payer_number && !isQuote && (
                 <DefRow label={t('autogiro_label')}>
-                  <Link href="/invoices/autogiro" className="hover:underline">
+                  <Link href="/invoices/autogiro" className={DETAIL_LINK_CLASS}>
                     {t('autogiro_value', { payer: (invoice as Invoice).autogiro_payer_number ?? '' })}
                   </Link>
                 </DefRow>
@@ -3732,7 +3736,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   proforma this invoice was converted from. */}
               {creditNote && (
                 <DefRow label={t('def_credit_note')}>
-                  <Link href={`/invoices/${creditNote.id}`} className="hover:underline">
+                  <Link href={`/invoices/${creditNote.id}`} className={DETAIL_LINK_CLASS}>
                     {creditNote.invoice_number ?? statusLabel('draft')}
                   </Link>
                   {creditNote.status === 'draft' && creditNote.invoice_number && (
@@ -3742,7 +3746,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               )}
               {!creditNote && undoneCreditNote && (
                 <DefRow label={t('def_credit_note')}>
-                  <Link href={`/invoices/${undoneCreditNote.id}`} className="hover:underline">
+                  <Link href={`/invoices/${undoneCreditNote.id}`} className={DETAIL_LINK_CLASS}>
                     {undoneCreditNote.invoice_number ?? ''}
                   </Link>
                   <span className="text-muted-foreground">{' · '}{tInvoices('status_credit_undone')}</span>
@@ -3750,7 +3754,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               )}
               {invoice.credited_invoice_id && originalInvoice && (
                 <DefRow label={t('def_credits')}>
-                  <Link href={`/invoices/${originalInvoice.id}`} className="hover:underline">
+                  <Link href={`/invoices/${originalInvoice.id}`} className={DETAIL_LINK_CLASS}>
                     {t('title_invoice', { number: originalInvoice.invoice_number ?? '' })}
                   </Link>
                 </DefRow>
@@ -3770,7 +3774,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               )}
               {convertedFromInvoice && (
                 <DefRow label={t('def_converted_from')}>
-                  <Link href={`/invoices/${convertedFromInvoice.id}`} className="hover:underline">
+                  <Link href={`/invoices/${convertedFromInvoice.id}`} className={DETAIL_LINK_CLASS}>
                     {t(convertedFromInvoice.document_type === 'quote' ? 'title_quote' : 'title_proforma', {
                       number: convertedFromInvoice.invoice_number ?? '',
                     })}
@@ -3788,7 +3792,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                     {quoteInvoices.map((row, index) => (
                       <span key={row.id}>
                         {index > 0 && ', '}
-                        <Link href={`/invoices/${row.id}`} className="hover:underline">
+                        <Link href={`/invoices/${row.id}`} className={DETAIL_LINK_CLASS}>
                           {t('title_invoice', { number: row.invoice_number ?? '' })}
                         </Link>
                       </span>
@@ -3798,14 +3802,14 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               )}
               {isQuote && quoteOrder && (
                 <DefRow label={t('def_sales_order')}>
-                  <Link href={`/sales-orders/${quoteOrder.id}`} className="hover:underline">
+                  <Link href={`/sales-orders/${quoteOrder.id}`} className={DETAIL_LINK_CLASS}>
                     {quoteOrder.order_number ?? t('open_sales_order')}
                   </Link>
                 </DefRow>
               )}
               {invoice.sales_order_id && (
                 <DefRow label={t('def_sales_order')}>
-                  <Link href={`/sales-orders/${invoice.sales_order_id}`} className="hover:underline">
+                  <Link href={`/sales-orders/${invoice.sales_order_id}`} className={DETAIL_LINK_CLASS}>
                     {t('open_sales_order')}
                   </Link>
                 </DefRow>

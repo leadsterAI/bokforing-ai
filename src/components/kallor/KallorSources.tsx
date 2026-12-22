@@ -13,6 +13,9 @@ import { useReceiptHunt, type ReceiptHunt } from '@/components/extensions/genera
 import { useDigitalMailboxes } from '@/components/inkorg/AddMailboxDialog'
 import { useCompany } from '@/contexts/CompanyContext'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
+import { fetchPaymentsAvailability } from '@/components/payments/payments-client'
+import { paymentsConnectionRow, type PaymentsConnectionRow } from '@/lib/payments/orders/connection-row'
+import { isSelfHosted } from '@/lib/env/public-flags'
 import { useFeedConnector, type FeedConnectorState } from '@/lib/hooks/use-feed-connector'
 import { peppolConnectionState } from '@/lib/invoices/peppol-access'
 import { kallorGroups, type KallorFacts, type KallorGroup, type KallorGroupId } from '@/lib/kallor/sources'
@@ -53,6 +56,8 @@ interface KallorSourcesValue {
   pos: ConnectedPlatform[] | undefined
   spend: ConnectedPlatform[] | undefined
   paymentFeeds: ConnectedPlatform[] | undefined
+  /** Betalningar via banken's state (lib/payments/orders/connection-row.ts); undefined while read. */
+  bankPayments: PaymentsConnectionRow | undefined
   /** The venues Connect lists for the company's organisation number, by kassasystem; [] when none or the read failed. */
   posVenues: readonly PosVenueSeen[]
   /** Whether Stripe, Zettle and the shops have an active connection; undefined while read, or when the read failed. */
@@ -151,6 +156,8 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   const [feedsOffered, setFeedsOffered] = useState<string[] | null>(null)
   const [shops, setShops] = useState<Partial<Record<ShopTable, boolean>>>({})
   const [posOffer, setPosOffer] = useState<{ providers: string[]; venues: PosVenueSeen[] } | null>(null)
+  // Betalningar via banken, as its row on Kopplingar read it; undefined while read.
+  const [bankPayments, setBankPayments] = useState<PaymentsConnectionRow | undefined>(undefined)
 
   useEffect(() => {
     if (!companyId) return
@@ -241,6 +248,9 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
         })
         .catch(() => !cancelled && setPosOffer({ providers: [], venues: [] }))
     }
+    fetchPaymentsAvailability()
+      .then((data) => !cancelled && setBankPayments(paymentsConnectionRow(data, { selfHosted: isSelfHosted() })))
+      .catch(() => !cancelled && setBankPayments('hidden'))
     fetch('/api/webshop-orders/payment-feeds/providers')
       .then(async (res) => {
         const body = (await res.json()) as { data?: { providers?: Array<{ displayName: string }> } }
@@ -265,6 +275,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     extensions: ENABLED_EXTENSION_IDS,
     openPayments: openPayments.status === 'available',
     bankConnections: banking ? bankConnections.rows : [],
+    bankPayments: all ? bankPayments : 'hidden',
     mail: !hasMail || mail.loading ? null : mail.view ? { connections: mail.view.connections, canConnect: summary.canConnect, configured: mail.view.configured } : 'failed',
     digital: { kivra: offers('kivra'), billo: offers('billo') },
     nyehandel: nyehandel.configured,
@@ -275,7 +286,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   }
   const groups = kallorGroups(facts)
   const ready: Record<KallorGroupId, boolean> = {
-    money: (!banking || (bankConnections.rows !== null && openPayments.status !== 'loading')) && (!all || isSandbox || (feedsOffered !== null && spendOfferedState !== null && posOfferState !== null && paymentFeeds !== undefined && spend !== undefined)),
+    money: (!banking || (bankConnections.rows !== null && openPayments.status !== 'loading')) && (!all || isSandbox || (feedsOffered !== null && spendOfferedState !== null && posOfferState !== null && paymentFeeds !== undefined && spend !== undefined && bankPayments !== undefined)),
     documents: (!hasMail || !mail.loading) && (!hasInbox || digitalReady),
     sales: true,
     authorities: ai !== null && (!hasSkatteverket || skvState !== null),
@@ -295,6 +306,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     pos: all ? pos : [],
     spend: all ? spend : [],
     paymentFeeds: all ? paymentFeeds : [],
+    bankPayments: all ? bankPayments : 'hidden',
     shops: all ? shops : {},
     posVenues: all ? (posOfferState?.venues ?? []) : [],
     nyehandel,

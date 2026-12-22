@@ -7,6 +7,15 @@ import { KeepDates } from '@/components/ui/keep-dates'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import type { BankBalanceCheck } from '@/lib/reconciliation/bank-balance-check'
 
+/**
+ * What the rows read: the page's balance check, or the sign-off preview's
+ * comparison on its day (SignoffBankBalance with every figure known).
+ */
+export type BalanceLinesInput = Pick<BankBalanceCheck, 'as_of' | 'bank_balance' | 'booked_balance' | 'difference' | 'unbooked' | 'rest'> & {
+  bank_source?: BankBalanceCheck['bank_source']
+  before_history: { history_start: string; difference: number } | null
+}
+
 /** At or above this, a difference or a part of it is shown (as the page's verdict reads it). */
 const ORE = 0.005
 
@@ -21,7 +30,8 @@ const ORE = 0.005
  *     4 bankrader är inte bokförda             54 353 kr
  *     Skillnad redan före första bankraden …  100 000 kr
  *
- * or one green line when they agree. A bank file's balance (bank_source
+ * or one green line when they agree (the page under its verdict, and the
+ * sign-off dialog for its day). A bank file's balance (bank_source
  * 'statement', where no bank sync reports one) is named as the statement's,
  * so a week-old figure never reads as what the bank shows today. The parts
  * under Skillnad add up to it (bank-balance-check.ts). A label that wraps on
@@ -32,7 +42,7 @@ export function BalanceCheckLines({
   accountNumber,
   currency,
 }: {
-  check: BankBalanceCheck
+  check: BalanceLinesInput
   accountNumber: string
   currency: string
 }) {
@@ -57,7 +67,7 @@ export function BalanceCheckLines({
 
   return (
     <dl
-      className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 text-[13px] leading-5 [&_dd]:self-end [&_dd]:whitespace-nowrap [&_dd]:text-right [&_dd]:tabular-nums [&_dt]:text-pretty [&_dt]:text-muted-foreground"
+      className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-[13px] leading-5 [&_dd]:self-end [&_dd]:whitespace-nowrap [&_dd]:text-right [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
       data-ph-mask
     >
       {differs ? (

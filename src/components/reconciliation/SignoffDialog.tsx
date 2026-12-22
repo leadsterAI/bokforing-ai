@@ -15,10 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { roundOre, parseAmountInput } from '@/lib/money'
 import type { SignoffBankBalance, SignoffWarningCode } from '@/lib/reconciliation/signoff'
+import { BalanceCheckLines, type BalanceLinesInput } from './BalanceCheckLines'
 import { AttnLine } from '@/components/ui/attn-line'
 
 /**
@@ -177,27 +177,25 @@ export function SignoffDialog({
         : previewUnexplained
   // A stated statement balance is the one the bank had none of.
   const bank = stated != null && previewBank?.warning === 'NO_BANK_BALANCE' ? null : previewBank
-  // The parts of a difference, named as on the account page; they sum to it.
-  const bankParts =
-    bank?.warning === 'BANK_BALANCE_DIFFERS'
-      ? [
-          bank.balance.unbooked && bank.balance.unbooked.count > 0
-            ? t('balance_check_part_unbooked', {
-                count: bank.balance.unbooked.count,
-                amount: formatCurrency(bank.balance.unbooked.total, currency),
-              })
-            : null,
-          bank.balance.before_history && Math.abs(bank.balance.before_history.difference) >= 0.005
-            ? t('balance_check_part_before', {
-                date: formatDate(bank.balance.before_history.history_start),
-                amount: formatCurrency(bank.balance.before_history.difference, currency),
-              })
-            : null,
-          bank.balance.rest != null && Math.abs(bank.balance.rest) >= 0.005
-            ? t('balance_check_part_rest', { amount: formatCurrency(bank.balance.rest, currency) })
-            : null,
-        ].filter((part): part is string => part !== null)
-      : []
+  // The bank's figure against the books on the day, as the account page's
+  // rows read it (BalanceCheckLines), when every figure is known.
+  const bankLines: BalanceLinesInput | null =
+    bank &&
+    (bank.warning === null || bank.warning === 'BANK_BALANCE_DIFFERS') &&
+    bank.balance.bank_balance !== null &&
+    bank.balance.booked_balance !== null &&
+    bank.balance.difference !== null
+      ? {
+          as_of: bank.balance.as_of,
+          bank_balance: bank.balance.bank_balance,
+          booked_balance: bank.balance.booked_balance,
+          difference: bank.balance.difference,
+          unbooked: bank.balance.unbooked ?? { count: 0, total: 0 },
+          before_history: bank.balance.before_history,
+          rest: bank.balance.rest ?? 0,
+          bank_source: bank.balance.bank_source,
+        }
+      : null
   const needsForce =
     preview?.kind === 'ok' && stated == null
       ? false
@@ -256,53 +254,23 @@ export function SignoffDialog({
               }
               data-ph-mask
             >
-              <p>
-                {/* A bank file's balance (bokföring.ai: no bank sync reports one here) is named as the statement's. */}
-                {bank.warning === null && bank.balance.bank_balance !== null
-                  ? bank.balance.bank_source === 'statement'
-                    ? t('balance_check_ok_statement', {
+              {/* bokföring.ai: one fact a line with its amount, as on the account
+                  page; a bank file's balance is named as the statement's. */}
+              {bankLines ? (
+                <BalanceCheckLines check={bankLines} accountNumber={accountNumber} currency={currency} />
+              ) : (
+                <p>
+                  {bank.balance.booked_balance !== null
+                    ? t('signoff_bank_balance_missing', {
                         date: formatDate(bank.balance.as_of),
-                        amount: formatCurrency(bank.balance.bank_balance, currency),
+                        account: accountNumber,
+                        booked: formatCurrency(bank.balance.booked_balance, currency),
                       })
-                    : t('balance_check_ok', {
+                    : t('signoff_bank_balance_missing_short', {
                         date: formatDate(bank.balance.as_of),
-                        amount: formatCurrency(bank.balance.bank_balance, currency),
-                      })
-                  : bank.warning === 'BANK_BALANCE_DIFFERS' &&
-                      bank.balance.bank_balance !== null &&
-                      bank.balance.booked_balance !== null &&
-                      bank.balance.difference !== null
-                    ? bank.balance.bank_source === 'statement'
-                      ? t('balance_check_diff_statement', {
-                          bank: formatCurrency(bank.balance.bank_balance, currency),
-                          date: formatDate(bank.balance.as_of),
-                          account: accountNumber,
-                          booked: formatCurrency(bank.balance.booked_balance, currency),
-                          difference: formatCurrency(bank.balance.difference, currency),
-                        })
-                      : t('balance_check_diff', {
-                          bank: formatCurrency(bank.balance.bank_balance, currency),
-                          date: formatDate(bank.balance.as_of),
-                          account: accountNumber,
-                          booked: formatCurrency(bank.balance.booked_balance, currency),
-                          difference: formatCurrency(bank.balance.difference, currency),
-                        })
-                    : bank.balance.booked_balance !== null
-                      ? t('signoff_bank_balance_missing', {
-                          date: formatDate(bank.balance.as_of),
-                          account: accountNumber,
-                          booked: formatCurrency(bank.balance.booked_balance, currency),
-                        })
-                      : t('signoff_bank_balance_missing_short', {
-                          date: formatDate(bank.balance.as_of),
-                          account: accountNumber,
-                        })}
-              </p>
-              {bankParts.length > 0 && (
-                <div className="flex items-center gap-1">
-                  <span>{t('balance_check_parts', { parts: bankParts.join(' · ') })}</span>
-                  <InfoTooltip content={t('balance_check_help', { account: accountNumber })} iconClassName="h-3 w-3" />
-                </div>
+                        account: accountNumber,
+                      })}
+                </p>
               )}
               {bank.warning !== null && <p className="text-muted-foreground">{t('signoff_bank_balance_hint')}</p>}
             </div>

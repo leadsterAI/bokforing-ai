@@ -36,6 +36,12 @@ const COL_PRIOR = 'hidden @[30rem]:table-cell print:table-cell'
 // table scrolls inside its own box, as Huvudbok's.
 const COL_PRIOR_BESIDE_BUDGET = 'hidden @[56rem]:table-cell print:table-cell'
 const COL_DEVIATION = 'hidden @[44rem]:table-cell print:table-cell'
+// Where Föregående is hidden, the column before it is the table's last and
+// ends flush with its edge, as Föregående does (pr-0): Innevarande under a
+// 30rem table, Avv. % beside a budget under 56rem. Without it the figures
+// stopped 16 px short of the rule under them at 768 beside both menus.
+const LAST_WITHOUT_PRIOR = '@max-[30rem]:pr-0'
+const LAST_WITHOUT_PRIOR_BESIDE_BUDGET = '@max-[56rem]:pr-0'
 
 /** An account name whose rate keeps its "%" on its line ("Sverige, 6 / % moms" split on a phone). */
 function keepRate(name: string): string {
@@ -56,7 +62,7 @@ function BudgetCells({ figures, total = false }: { figures: BudgetComparison | u
     <>
       <td className={cn(cell, 'text-right tabular-nums')}>{figures ? formatAmount(figures.budget) : ''}</td>
       <td className={cn(cell, 'text-right tabular-nums', tone, COL_DEVIATION)}>{figures ? formatAmount(figures.deviation) : ''}</td>
-      <td className={cn(cell, 'whitespace-nowrap text-right tabular-nums', tone)}>{figures ? formatPercent(figures.deviation_percent) : ''}</td>
+      <td className={cn(cell, 'whitespace-nowrap text-right tabular-nums', tone, LAST_WITHOUT_PRIOR_BESIDE_BUDGET)}>{figures ? formatPercent(figures.deviation_percent) : ''}</td>
     </>
   )
 }
@@ -75,7 +81,7 @@ function SumRow({ label, current, prior, budget, hasBudget, hasPrior }: {
       <td colSpan={2} className={cn(TOTAL_TD_CLASS, 'text-right')}>
         {label}
       </td>
-      <td className={cn(TOTAL_TD_CLASS, 'text-right')}>{formatAmount(current)}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right', !hasBudget && LAST_WITHOUT_PRIOR)}>{formatAmount(current)}</td>
       {hasBudget && <BudgetCells figures={budget} total />}
       <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right text-muted-foreground', hasBudget ? COL_PRIOR_BESIDE_BUDGET : COL_PRIOR)}>
         {hasPrior ? formatAmount(prior) : '-'}
@@ -131,7 +137,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
       <td lang="sv" className={cn(VTD_CLASS, WRAP_WHOLE_CLASS)}>
         {drilldown ? <Link href={drilldown.href(row.account_number)} className="block">{keepRate(row.account_name)}</Link> : keepRate(row.account_name)}
       </td>
-      <td className={cn(VTD_CLASS, 'text-right tabular-nums')}>{formatAmount(row.current_period)}</td>
+      <td className={cn(VTD_CLASS, 'text-right tabular-nums', !hasBudget && LAST_WITHOUT_PRIOR)}>{formatAmount(row.current_period)}</td>
       {hasBudget && <BudgetCells figures={row.budget} />}
       <td className={cn(VTD_CLASS, 'pr-0 text-right tabular-nums text-muted-foreground', colPrior)}>
         {hasPrior ? formatAmount(row.prior_period) : '-'}
@@ -181,7 +187,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                   {/* With a budget a phone's table scrolls in its box anyway: the name keeps 9rem instead of five lines. */}
                   <th className={cn(VTH_CLASS, hasBudget && 'min-w-[9rem]')}>Kontonamn</th>
                   <th
-                    className={cn(VTH_CLASS, 'w-32 text-right tabular-nums')}
+                    className={cn(VTH_CLASS, 'w-32 text-right tabular-nums', !hasBudget && LAST_WITHOUT_PRIOR)}
                     title={`${data.period.start} till ${data.period.end}`}
                   >
                     Innevarande
@@ -195,7 +201,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                         {t('budget_column')}
                       </th>
                       <th className={cn(VTH_CLASS, 'w-32 text-right tabular-nums', COL_DEVIATION)}>{t('deviation_column')}</th>
-                      <th className={cn(VTH_CLASS, 'w-20 whitespace-nowrap text-right tabular-nums')}>{t('deviation_percent_column')}</th>
+                      <th className={cn(VTH_CLASS, 'w-20 whitespace-nowrap text-right tabular-nums', LAST_WITHOUT_PRIOR_BESIDE_BUDGET)}>{t('deviation_percent_column')}</th>
                     </>
                   )}
                   <th
@@ -222,7 +228,7 @@ export default function ResultatrapportView({ periodId, dateRange, dimensionFilt
                         {data.result_after_financial && (
                           <tr>
                             <td colSpan={2} className={TOTAL_TD_CLASS}>{data.result_after_financial.label}</td>
-                            <td className={cn(TOTAL_TD_CLASS, 'text-right')}>{formatAmount(data.result_after_financial.current)}</td>
+                            <td className={cn(TOTAL_TD_CLASS, 'text-right', !hasBudget && LAST_WITHOUT_PRIOR)}>{formatAmount(data.result_after_financial.current)}</td>
                             {hasBudget && <BudgetCells figures={data.result_after_financial.budget} total />}
                             <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right text-muted-foreground', colPrior)}>
                               {hasPrior ? formatAmount(data.result_after_financial.prior) : '-'}

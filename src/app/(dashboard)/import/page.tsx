@@ -92,6 +92,7 @@ import dynamic from 'next/dynamic'
 import { ImportDropZone, type ImportDropTarget } from '@/components/import/ImportDropZone'
 import { ImportRow, LogoChip } from '@/components/import/ImportRow'
 import { MIGRATION_PROVIDERS } from '@/lib/providers/catalog'
+import { WAYS_IN_HREF } from '@/lib/navigation/settings-sections'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import BankSyncStatusChip from '@/components/transactions/BankSyncStatusChip'
 import { useCameFrom } from '@/components/dashboard/use-came-from'
@@ -2358,13 +2359,13 @@ export default function ImportPage() {
               />
             )}
             {/* What arrives on its own (bank, Stripe, a webshop) is set up
-                under Kopplingar: one line where five rows used to be. */}
+                under Källor: one line where five rows used to be. */}
             <p className="pt-3 text-xs leading-5 text-muted-foreground">
               {t.rich(pointerKey, {
                 link: (chunks) => (
                   // 43 px to a finger (an invisible ::after, 14 px above and below the
                   // 15 px link): 43 px are free above it and more below.
-                  <Link href="/settings/connections" className={cn('text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60', TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}>
+                  <Link href={WAYS_IN_HREF} className={cn('text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60', TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}>
                     {chunks}
                   </Link>
                 ),

@@ -2,8 +2,6 @@ import { getConnectorConfig } from '@/lib/connect/instance/config'
 import { hasOwnEnableBankingCredentials } from '@/lib/entitlements/own-credentials'
 import { skatteverketHere } from './skatteverket-here'
 import { isSelfHosted } from '@/lib/env/public-flags'
-import { getPeppolTransportAvailability } from '@/lib/invoices/peppol-transport'
-import { getEmailService } from '@/lib/email/service'
 import { getAiStatus } from '@/lib/ai/config'
 import { isGoogleOAuthConfigured } from '@/extensions/general/cloud-backup/lib/google-oauth'
 import { isDropboxOAuthConfigured } from '@/extensions/general/cloud-backup/lib/dropbox-oauth'
@@ -14,14 +12,36 @@ import type { LaunchAvailability } from './types'
 type Env = Record<string, string | undefined>
 
 /**
+ * Whether outbound mail is set up, by the rules the email extension picks
+ * its provider with (extensions/general/email/lib/email-provider.ts:
+ * EMAIL_PROVIDER, else Resend when RESEND_API_KEY is set, else SMTP when
+ * SMTP_HOST is) and the test each provider's isConfigured() makes. Read
+ * from the environment rather than getEmailService(), which waits for the
+ * extensions to load: the dashboard layout reads this on every page, and
+ * Hem must never wait for init (scripts/checks/static-init-import).
+ */
+function mailConfigured(env: Env): boolean {
+  const explicit = (env.EMAIL_PROVIDER ?? '').trim().toLowerCase()
+  const provider = explicit === 'resend' || explicit === 'smtp' ? explicit : env.RESEND_API_KEY ? 'resend' : env.SMTP_HOST ? 'smtp' : 'resend'
+  if (provider === 'smtp') return Boolean(env.SMTP_HOST?.trim() && env.SMTP_FROM_EMAIL?.trim())
+  return Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL && env.RESEND_FROM_EMAIL !== 'noreply@localhost')
+}
+
+/**
  * The same tests the services themselves make before they call out: the
  * credentials they need, or a connector key on a self-host (hosted never
  * routes through the connector). See lib/launch/types.ts.
  */
 export async function launchAvailability(env: Env = process.env): Promise<LaunchAvailability> {
   const connector = isSelfHosted() && getConnectorConfig() !== null
-  const peppol = await getPeppolTransportAvailability().catch(() => ({ available: false }))
-  const mail = await getEmailService().then((svc) => svc.isConfigured()).catch(() => false) // unreadable mail settings: mail counts as not here, so nothing promises a sent mail
+  // Peppol from the settings the transport registry reads, without waiting
+  // for the extensions to load: the dashboard layout reads this on every
+  // page, and Hem must never wait for init (scripts/checks/static-init-import;
+  // getPeppolTransportAvailability awaits whenInitialized). A named provider
+  // registers its transport, and a self-host with a connector key has the
+  // connector's own.
+  const peppol = { available: Boolean(env.PEPPOL_TRANSPORT_PROVIDER?.trim()) || connector }
+  const mail = mailConfigured(env)
   return {
     bank: hasOwnEnableBankingCredentials() || connector,
     skatteverket: skatteverketHere(env),

@@ -46,7 +46,9 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
   // number it heard (`base`); a new value from the caller replaces it.
   const [draft, setDraft] = React.useState<{ text: string; base: string } | null>(null)
   const typing = controlled && draft !== null && sameNumberValue(draft.base, current) ? draft.text : null
-  const limits = { min, max, step }
+  // A controlled field without min is never off its step (React keeps the
+  // value attribute, where a native field counts from, equal to the value).
+  const limits = { min, max, step, stepFrom: controlled ? null : (defaultValue as number | string | undefined) }
 
   // The stand-in reads these at call time: it is made once per field.
   const live = React.useRef({ decimal })
@@ -169,16 +171,22 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault()
       const node = e.currentTarget
-      take(e, node, steppedNumberText(node.value, decimal, e.key === 'ArrowUp' ? 1 : -1, limits))
+      const text = steppedNumberText(node.value, decimal, e.key === 'ArrowUp' ? 1 : -1, limits)
+      // Written as typing writes it: the native setter, so React sees a new
+      // text, and an input event, so onChange runs (controlled or not) and the
+      // form hears the change as it hears typing (a settings save bar, a
+      // dialog's unsaved changes).
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(node, text)
+      node.dispatchEvent(new Event('input', { bubbles: true }))
     }
   }
 
   // The keyboard a phone opens: digits and the decimal mark where the value
-  // cannot be negative (the pads have no minus); the full keyboard otherwise.
-  const stepNumber = step === 'any' ? null : Number(step ?? 1)
+  // cannot be negative (the pads have no minus key), whole numbers included,
+  // since an amount in whole kronor can still be typed with öre; the full
+  // keyboard otherwise.
   const nonNegative = min !== undefined && min !== '' && Number(min) >= 0
-  const keyboard =
-    inputMode ?? (nonNegative ? (stepNumber !== null && Number.isInteger(stepNumber) ? 'numeric' : 'decimal') : undefined)
+  const keyboard = inputMode ?? (nonNegative ? 'decimal' : undefined)
 
   return (
     <input

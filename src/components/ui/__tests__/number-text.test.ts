@@ -109,6 +109,24 @@ describe('numberFieldIssue: what refuses a submit, as the native field did', () 
     expect(numberFieldIssue('3', ',', { min: 1, step: 2 })).toBeNull()
     expect(numberFieldIssue('2', ',', { min: 1, step: 2 })).toEqual({ kind: 'step', step: 2 })
   })
+
+  it('counts the step in whole units, so large amounts with öre pass as the browser lets them', () => {
+    for (const text of ['150 000,30', '1 234 567,89', '111 848,18', '99 999 999,99']) {
+      expect(numberFieldIssue(text, ',', { min: 0, step: '0.01' })).toBeNull()
+    }
+    expect(numberFieldIssue('150 000,305', ',', { min: 0, step: '0.01' })).toEqual({ kind: 'decimals', places: 2 })
+  })
+
+  it('counts from the field\'s own value where there is no min, as the browser does', () => {
+    // Controlled: React keeps the value attribute equal to the value.
+    expect(numberFieldIssue('2,5', ',', { stepFrom: null })).toBeNull()
+    // Uncontrolled: from the default the field was given.
+    expect(numberFieldIssue('12 345,67', ',', { stepFrom: '12345.67' })).toBeNull()
+    expect(numberFieldIssue('12 346,67', ',', { stepFrom: '12345.67' })).toBeNull()
+    expect(numberFieldIssue('12 346,5', ',', { stepFrom: '12345.67' })).toEqual({ kind: 'whole' })
+    // min wins over the value.
+    expect(numberFieldIssue('2,5', ',', { min: 0, stepFrom: null })).toEqual({ kind: 'whole' })
+  })
 })
 
 describe('steppedNumberText: ArrowUp and ArrowDown', () => {
@@ -148,8 +166,8 @@ describe('Input type="number" renders a text field', () => {
     expect(attr(en, 'value')).toBe('349.5')
   })
 
-  it('opens the digit keyboard for a whole number that cannot be negative, the full one where it can', () => {
-    expect(attr(tags(render({ type: 'number', min: 1, defaultValue: 3 }), 'input')[0], 'inputMode')).toBe('numeric')
+  it('opens the decimal pad where the value cannot be negative, whole numbers too, the full keyboard where it can', () => {
+    expect(attr(tags(render({ type: 'number', min: 1, defaultValue: 3 }), 'input')[0], 'inputMode')).toBe('decimal')
     expect(attr(tags(render({ type: 'number', defaultValue: 3 }), 'input')[0], 'inputMode')).toBeUndefined()
     expect(attr(tags(render({ type: 'number', inputMode: 'decimal', defaultValue: 3 }), 'input')[0], 'inputMode')).toBe('decimal')
   })

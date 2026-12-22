@@ -20,6 +20,14 @@ export interface NumberFieldLimits {
   min?: number | string
   max?: number | string
   step?: number | string
+  /**
+   * Where the step counts from when there is no min: a native field counts
+   * from its value attribute, which React keeps equal to a controlled
+   * field's value (so a controlled field without min is never off its
+   * step: pass null) and which an uncontrolled field has from its
+   * defaultValue (pass it). 0 when not given.
+   */
+  stepFrom?: number | string | null
 }
 
 /** The caller's value for the text typed: "349.5" for "349,50", '' when the text is no number. */
@@ -74,6 +82,19 @@ function stepOf(step: number | string | undefined): number | null {
   return n !== null && n > 0 ? n : 1
 }
 
+/**
+ * True when n is not `from` plus a whole number of steps. Counted in whole
+ * units of the smallest decimal any of them carries, as the browser counts
+ * in decimals: dividing floats made 150 000,30 look off a 0,01 step.
+ */
+function offStep(n: number, from: number, step: number): boolean {
+  const places = Math.min(10, Math.max(decimalsOf(n), decimalsOf(from), decimalsOf(step)))
+  const scale = 10 ** places
+  const units = Math.round(step * scale)
+  if (units <= 0) return false
+  return (Math.round(n * scale) - Math.round(from * scale)) % units !== 0
+}
+
 function decimalsOf(n: number): number {
   const text = String(n)
   if (/e-/i.test(text)) return Number(text.split(/e-/i)[1]) + (text.split('.')[1]?.split(/e/i)[0].length ?? 0)
@@ -91,8 +112,8 @@ export type NumberFieldIssue =
 /**
  * Why a native number field would refuse the text at submit, or null: text
  * that is no number, a value under min or over max, or one off the step
- * (counted from min, as the browser counts it). An empty field is the
- * caller's `required` to judge.
+ * (counted from min, else from `stepFrom`, as the browser counts it). An
+ * empty field is the caller's `required` to judge.
  */
 export function numberFieldIssue(text: string, decimal: DecimalMark, limits: NumberFieldLimits): NumberFieldIssue | null {
   if (text.trim() === '') return null
@@ -104,15 +125,13 @@ export function numberFieldIssue(text: string, decimal: DecimalMark, limits: Num
   if (min !== null && n < min) return { kind: 'low', min }
   if (max !== null && n > max) return { kind: 'high', max }
   const step = stepOf(limits.step)
-  if (step !== null) {
-    const units = (n - (min ?? 0)) / step
-    if (Math.abs(units - Math.round(units)) > 1e-9) {
-      if (step === 1) return { kind: 'whole' }
-      // A step of 0.1, 0.01, ... is a number of decimals ("högst två decimaler").
-      const places = -Math.log10(step)
-      if (step < 1 && Math.abs(places - Math.round(places)) < 1e-9) return { kind: 'decimals', places: Math.round(places) }
-      return { kind: 'step', step }
-    }
+  const from = min ?? (limits.stepFrom === null ? null : (limit(limits.stepFrom) ?? 0))
+  if (step !== null && from !== null && offStep(n, from, step)) {
+    if (step === 1) return { kind: 'whole' }
+    // A step of 0.1, 0.01, ... is a number of decimals ("högst två decimaler").
+    const places = -Math.log10(step)
+    if (step < 1 && Math.abs(places - Math.round(places)) < 1e-9) return { kind: 'decimals', places: Math.round(places) }
+    return { kind: 'step', step }
   }
   return null
 }

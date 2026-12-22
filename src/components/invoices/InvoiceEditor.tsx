@@ -373,13 +373,15 @@ type ArticleOption = Pick<
 
 // Borderless in-table cell input: quiet at rest, beige on hover, ringed on
 // focus. rounded-sm: nested leaf inside the rows surface (radius ladder).
+// bokföring.ai: 40 px on a touch screen, as the row's own icon button and the add-row links
+// are; the phone's second row is 40 px already (the row menu), so only the description's grows.
 const CELL_INPUT_CLASS =
-  'rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors duration-150 hover:bg-secondary/60 focus-visible:bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/60'
+  'rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors duration-150 hover:bg-secondary/60 focus-visible:bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/60 pointer-coarse:min-h-10'
 
 // Ghost cell in the entry row: previews the append default in the italic
 // muted tone, hovers like a cell input so it reads as clickable.
 const ENTRY_GHOST_CLASS =
-  'rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] italic text-muted-foreground tabular-nums transition-colors duration-150 hover:bg-secondary/60 cursor-text'
+  'rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] italic text-muted-foreground tabular-nums transition-colors duration-150 hover:bg-secondary/60 cursor-text pointer-coarse:min-h-10'
 
 // The add-row links under the table. Quiet links on desktop, inflated to a
 // 40px touch target on coarse pointers: on Android they are the only way into
@@ -396,14 +398,14 @@ const ROW_ICON_BUTTON_CLASS =
 
 // Compact borderless Select trigger for in-table cells (unit, VAT).
 const CELL_SELECT_TRIGGER_CLASS =
-  'h-7 w-auto gap-1 rounded-sm border-transparent bg-transparent px-2 py-1 text-[13px] shadow-none hover:bg-secondary/60 tabular-nums'
+  'h-7 w-auto gap-1 rounded-sm border-transparent bg-transparent px-2 py-1 text-[13px] shadow-none hover:bg-secondary/60 tabular-nums pointer-coarse:h-10'
 
 // Antal and Enhet share one cell: one hover and focus surface around the
 // quantity input and the unit picker, so "6 tim" reads as one value.
 const QTY_UNIT_CELL_CLASS =
-  'flex items-center rounded-sm border border-transparent transition-colors duration-150 hover:bg-secondary/60 focus-within:bg-background focus-within:ring-1 focus-within:ring-ring'
+  'flex items-center rounded-sm border border-transparent transition-colors duration-150 hover:bg-secondary/60 focus-within:bg-background focus-within:ring-1 focus-within:ring-ring pointer-coarse:min-h-10'
 const QTY_UNIT_INPUT_CLASS =
-  'min-w-0 bg-transparent py-1 text-[13px] tabular-nums focus-visible:outline-none placeholder:text-muted-foreground/60'
+  'min-w-0 bg-transparent py-1 text-[13px] tabular-nums focus-visible:outline-none placeholder:text-muted-foreground/60 pointer-coarse:min-h-10'
 
 // The rows' query container: the row layout follows the rows' own width, not
 // the viewport's. It also sets the row menu's track, --row-icon: 24px, and

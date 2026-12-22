@@ -98,7 +98,8 @@ interface MatchPickerProps {
 export function MatchVerifikationPicker({
   glLines,
   disabled,
-  placeholder = 'Sök ver.nr, datum, belopp eller beskrivning…',
+  // bokföring.ai: short enough to read whole in a phone's dialog (it stopped at "… eller beskri").
+  placeholder = 'Sök ver.nr, datum, belopp, text…',
   selectedIds,
   onToggle,
 }: MatchPickerProps) {
@@ -205,8 +206,11 @@ export function MatchVerifikationPicker({
                 {picked && <CheckIcon className="h-3.5 w-3.5" />}
               </span>
               <span className="font-mono text-xs shrink-0 w-12">{formatVoucher(line)}</span>
-              <span className="text-muted-foreground shrink-0 tabular-nums w-24">{formatDate(line.entry_date)}</span>
-              <span className="tabular-nums shrink-0 w-24 text-right">{formatCurrency(amount)}</span>
+              {/* bokföring.ai: on a phone the date and the amount take their own width and the
+                  amount the row's right end, so it stays on the first line (fixed 6rem columns
+                  pushed it onto a line of its own, ragged under the date). */}
+              <span className="text-muted-foreground shrink-0 tabular-nums sm:w-24">{formatDate(line.entry_date)}</span>
+              <span className="tabular-nums shrink-0 ml-auto text-right sm:ml-0 sm:w-24">{formatCurrency(amount)}</span>
               <span className={cn(DESCRIPTION_CELL, 'gap-3 pl-7 sm:pl-0')}>
                 <span className="min-w-0 flex-1 break-words text-muted-foreground">
                   {line.line_description || line.entry_description}

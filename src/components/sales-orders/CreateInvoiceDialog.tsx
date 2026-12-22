@@ -21,9 +21,14 @@ import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn } from '@/lib/utils'
-import { formatQty } from '@/components/sales-orders/labels'
+import { OrderLineDescriptionCell, OrderLineQuantityCell } from '@/components/sales-orders/order-line-cells'
 import type { SalesOrder, SalesOrderItem } from '@/types'
 import { parseDecimalInput } from '@/lib/money'
+import { invoiceDueDate, todayIsoStockholm } from '@/lib/dates/iso'
+import { ISO_DATE_RE } from '@/lib/invariants/iso-date'
+import { invoiceTermsFor } from '@/lib/invoices/due-date'
+import { consumerInvoiceTerms } from '@/lib/invoices/consumer-credit'
+import { useCompanySettings } from '@/lib/reference-data/hooks'
 
 interface CreateInvoiceDialogProps {
   open: boolean
@@ -71,6 +76,22 @@ export default function CreateInvoiceDialog({
   const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [invoiceDate, setInvoiceDate] = useState('')
   const [dueDate, setDueDate] = useState('')
+  // bokföring.ai: the dates the invoice will get stand in the fields from the
+  // start (order F item 20): today, and the due date from the customer's terms,
+  // the way the server derives it (create-invoice-from-order.ts). The due date
+  // follows a changed invoice date until the person sets one themselves.
+  const [dueDateSetByHand, setDueDateSetByHand] = useState(false)
+  const { settings, isLoading: settingsLoading } = useCompanySettings()
+  const customerTerms = order.customer?.default_payment_terms
+  const termsKnown = customerTerms != null || !settingsLoading
+  const derivedDueDate =
+    termsKnown && ISO_DATE_RE.test(invoiceDate)
+      ? invoiceDueDate(
+          invoiceDate,
+          consumerInvoiceTerms(invoiceTermsFor(customerTerms, settings?.invoice_default_days), order.customer?.customer_type, invoiceDate),
+        )
+      : ''
+  const shownDueDate = dueDateSetByHand ? dueDate : derivedDueDate
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [failure, setFailure] = useDialogFailure(open)
 
@@ -87,8 +108,9 @@ export default function CreateInvoiceDialog({
 
   useEffect(() => {
     if (!open) return
-    setInvoiceDate('')
+    setInvoiceDate(todayIsoStockholm())
     setDueDate('')
+    setDueDateSetByHand(false)
     const next: Record<string, string> = {}
     for (const item of productLines(order)) {
       const qty = remainingOf(item)
@@ -115,7 +137,9 @@ export default function CreateInvoiceDialog({
         body: JSON.stringify({
           lines: picked,
           ...(invoiceDate ? { invoice_date: invoiceDate } : {}),
-          ...(dueDate ? { due_date: dueDate } : {}),
+          // A due date set by hand goes as it is; otherwise the server derives
+          // the same one as shown (an emptied field too).
+          ...(dueDateSetByHand && dueDate ? { due_date: dueDate } : {}),
         }),
       })
       const json = await response.json().catch(() => null)
@@ -172,17 +196,8 @@ export default function CreateInvoiceDialog({
               <tbody>
                 {lines.map((item) => (
                   <tr key={item.id}>
-                    {/* bokföring.ai: the description wraps in the room the two
-                        figures leave. A one-line "…" made the table as wide as
-                        the text, so the field to type in stood past the
-                        dialog's edge behind a sideways scroll. */}
-                    <td className={cn(TD_CLASS, 'w-full pl-0')}>
-                      <span lang="sv" className="block break-words pt-1.5 hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] pointer-coarse:pt-2.5">{item.description}</span>
-                    </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
-                      {/* Level with the field's text beside it. */}
-                      <span className="inline-block pt-1.5 pointer-coarse:pt-2.5">{formatQty(remainingOf(item))} {item.unit}</span>
-                    </td>
+                    <OrderLineDescriptionCell description={item.description} />
+                    <OrderLineQuantityCell quantity={remainingOf(item)} unit={item.unit} />
                     <td className={cn(TD_CLASS, 'pr-0 text-right')}>
                       <Input
                         type="number"
@@ -219,8 +234,11 @@ export default function CreateInvoiceDialog({
               <Input
                 id="so-due-date"
                 type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                value={shownDueDate}
+                onChange={(e) => {
+                  setDueDate(e.target.value)
+                  setDueDateSetByHand(true)
+                }}
                 className="tabular-nums"
               />
             </div>

@@ -19,7 +19,7 @@ import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn } from '@/lib/utils'
-import { formatQty } from '@/components/sales-orders/labels'
+import { OrderLineDescriptionCell, OrderLineQuantityCell } from '@/components/sales-orders/order-line-cells'
 import type { SalesOrder, SalesOrderItem } from '@/types'
 import { parseDecimalInput } from '@/lib/money'
 import { todayIsoStockholm } from '@/lib/dates/iso'
@@ -137,17 +137,8 @@ export default function RegisterDeliveryDialog({
               <tbody>
                 {lines.map((item) => (
                   <tr key={item.id}>
-                    {/* bokföring.ai: the description wraps in the room the two
-                        figures leave. A one-line "…" made the table as wide as
-                        the text, so the field to type in stood past the
-                        dialog's edge behind a sideways scroll. */}
-                    <td className={cn(TD_CLASS, 'w-full pl-0')}>
-                      <span lang="sv" className="block break-words pt-1.5 hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] pointer-coarse:pt-2.5">{item.description}</span>
-                    </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
-                      {/* Level with the field's text beside it. */}
-                      <span className="inline-block pt-1.5 pointer-coarse:pt-2.5">{formatQty(item.quantity)} {item.unit}</span>
-                    </td>
+                    <OrderLineDescriptionCell description={item.description} />
+                    <OrderLineQuantityCell quantity={item.quantity} unit={item.unit} />
                     <td className={cn(TD_CLASS, 'pr-0 text-right')}>
                       <Input
                         type="number"

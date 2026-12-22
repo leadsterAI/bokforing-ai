@@ -16,7 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DetailSection, DefRow, DefEmpty } from '@/components/ui/detail-section'
-import { QUIET_LINK_CLASS, TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TH_CLASS, TD_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui/destructive-confirm-dialog'
 import { DetailPageSkeleton } from '@/components/common/DetailPageSkeleton'
@@ -82,16 +82,15 @@ function isTextLine(item: SalesOrderItem): boolean {
   return item.line_type === 'text'
 }
 
-// bokföring.ai: a line's text in a narrow list. A long Swedish compound
-// ("Fastighetsförvaltningsplanering") hyphenates, so it never sets the
-// table's width (at 360 it pushed Belopp 76 px past the edge); words split
-// only past 10 letters with 4 on each side (Safari reads the -webkit pair).
-// Below 46rem a line's own row loses its bottom rule and padding: the row
-// of figures under it carries them.
+// bokföring.ai: below 46rem a line's own row takes its content's height and
+// loses its bottom rule and padding: the row of figures under it carries them.
 const NARROW_MAIN_ROW_CLASS = '@max-[46rem]:[&>td]:h-auto @max-[46rem]:[&>td]:border-b-0 @max-[46rem]:[&>td]:pb-1'
 
-const LINE_TEXT_CLASS =
-  'break-words hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4]'
+// bokföring.ai: a line's text never sets the table's width (at 360
+// "Fastighetsförvaltningsplanering" pushed Belopp 76 px past the edge): the
+// house wrap hyphenates long Swedish words (10+ letters, 4 on each side) and
+// breaks a long code (a serial number) only as the last resort.
+const LINE_TEXT_CLASS = WRAP_WHOLE_CLASS
 
 export default function SalesOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)

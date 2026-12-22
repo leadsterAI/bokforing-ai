@@ -23,7 +23,7 @@ describe('the way in\'s field', () => {
     expect(mayGrowLonger('1990010123')).toBe(true)
     expect(mayGrowLonger('199001012385')).toBe(false)
     expect(mayGrowLonger('5591000624')).toBe(false)
-    expect(mayGrowLonger('121212-1212')).toBe(false)
+    expect(mayGrowLonger('200101-1235')).toBe(false)
   })
 
   it('reads a number pasted with an en dash or a minus as a number, and leaves a name its dashes', () => {

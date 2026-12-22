@@ -33,7 +33,6 @@ import { countUnderlagForJournalEntries } from '@/lib/core/documents/underlag-co
 import { k3TransitionVoucherAmong } from '@/lib/core/bookkeeping/k3-transition-voucher'
 import { gateReviewedVatSettlement, reviewedVatSettlementRaceLost } from '@/lib/reports/vat-settlement-booking'
 import { markPostedNoDocumentRequired } from '@/lib/bookkeeping/mark-posted-no-doc'
-import type { OperationContext } from '@/lib/operations/types'
 
 // Query params are hand-parsed with per-param clamping/regex validation (see
 // each param's comment), except `who`, read with JournalEntryListQuerySchema;

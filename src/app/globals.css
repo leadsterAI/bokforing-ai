@@ -723,15 +723,15 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* bokföring.ai: on a phone the document scrolls under the sticky page
-   header (48 px, 72 px when a long title takes two lines) and the fixed tab
-   bar (--bottom-nav-h). A field the keyboard moves to (Tab, Safari's next
-   and previous arrows) or anything scrolled into view stops clear of both,
-   instead of behind the tab bar or under the header (seen on a sales
-   order's À-pris at 390). From md nothing is fixed there. */
+/* bokföring.ai: on a phone the document scrolls above the fixed tab bar
+   (--bottom-nav-h). A field the keyboard moves to (Tab, Safari's next
+   arrow) or anything scrolled into view stops clear of it instead of
+   behind it (seen on a sales order's À-pris at 390). Only the bottom: the
+   targets that must clear the sticky page header carry their own
+   scroll-margin already (scroll-mt-14, scroll-mt-24), and a top padding
+   would add to them. From md nothing is fixed there. */
 @media (max-width: 47.99rem) {
   html {
-    scroll-padding-top: 5rem;
     scroll-padding-bottom: calc(var(--bottom-nav-h) + 0.5rem);
   }
 }

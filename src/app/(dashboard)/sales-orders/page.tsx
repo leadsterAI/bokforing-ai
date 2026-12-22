@@ -14,7 +14,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { ListPageSkeleton } from '@/components/common/ListPageSkeleton'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { ContextPicker } from '@/components/common/ContextPicker'
-import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
@@ -191,16 +191,20 @@ function SalesOrdersPageInner() {
         )
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto">
+          {/* bokföring.ai: the columns follow the list's own width (@container),
+              not the window's: beside both menus a 768 px window leaves the
+              list 354 px, and with Orderdatum shown a customer's name stood in
+              a 70 px column over seven hyphenated lines. */}
+          <div className="-mx-2 overflow-x-auto @container">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={TH_CLASS}>{t('col_number')}</th>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('col_customer')}</th>
-                  <th className={cn(TH_CLASS, 'hidden md:table-cell')}>{t('col_date')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('col_date')}</th>
                   <th className={TH_CLASS}>{t('col_status')}</th>
-                  <th className={cn(TH_CLASS, 'hidden lg:table-cell')}>{t('col_delivery')}</th>
-                  <th className={cn(TH_CLASS, 'hidden lg:table-cell')}>{t('col_invoicing')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[52rem]:table-cell')}>{t('col_delivery')}</th>
+                  <th className={cn(TH_CLASS, 'hidden @[52rem]:table-cell')}>{t('col_invoicing')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('col_total')}</th>
                 </tr>
               </thead>
@@ -217,15 +221,18 @@ function SalesOrdersPageInner() {
                         {order.order_number || '-'}
                       </td>
                       <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
+                        {/* bokföring.ai: the customer's name reads in full, wrapped (a
+                            CSS "…" makes Safari pop its own box over it). */}
                         <Link
                           href={`/sales-orders/${order.id}`}
-                          className="block truncate hover:underline"
+                          lang="sv"
+                          className={cn('block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', WRAP_WHOLE_CLASS)}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {order.customer?.name || '-'}
                         </Link>
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground md:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[36rem]:table-cell')}>
                         {formatDate(order.order_date)}
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
@@ -237,10 +244,10 @@ function SalesOrdersPageInner() {
                           <span className="text-muted-foreground">{t(STATUS_LABEL_KEY[order.status])}</span>
                         )}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground lg:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[52rem]:table-cell')}>
                         {t(DELIVERY_LABEL_KEY[order.delivery_progress ?? 'none'])}
                       </td>
-                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground lg:table-cell')}>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[52rem]:table-cell')}>
                         {t(INVOICING_LABEL_KEY[order.invoicing_progress ?? 'none'])}
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>

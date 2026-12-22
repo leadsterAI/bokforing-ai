@@ -174,7 +174,8 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'full',
     special_rules_sv: 'Lokalhyra är momsfri om hyresvärden inte är frivilligt momsregistrerad',
     mcc_codes: [],
-    keywords: ['hyra', 'lokal', 'kontor', 'rent', 'office space', 'kontorslokal', 'coworking', 'kontorshotell', 'wework', 'norrsken', 'regus'],
+    // bokföring.ai: "rent" as a word of its own: inside a word it read "RENTOKIL" as rent.
+    keywords: ['hyra', 'lokal', 'kontor', '=rent', 'office space', 'kontorslokal', 'coworking', 'kontorshotell', 'wework', 'norrsken', 'regus'],
     // bokföring.ai: "Städning kontor" was offered as rent; cleaning is 5060.
     excluded_keywords: ['städning', 'städfirma', 'städtjänst', 'städbolag', 'lokalvård', 'fönsterputs'],
     risk_level: 'NONE',
@@ -1095,7 +1096,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0.25,
     deductibility: 'full',
     mcc_codes: [4816],
-    keywords: ['internet', 'bredband', 'fiber', 'broadband', 'bahnhof', 'telia', 'comhem'],
+    keywords: ['internet', 'bredband', 'fiber', 'broadband', 'bahnhof', 'telia', 'comhem', 'com hem'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 7,
@@ -1225,7 +1226,9 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     keywords: ['preliminärskatt', 'skatt', 'tax', 'skatteverket', 'skattekonto'],
     // A provider's fee that names a tax (Stripe Tax, a tax API, a transfer
     // service's fee on a tax payment) is a cost, not tax paid.
-    excluded_keywords: ['stripe', '=api', '=calculation', '=fee', '=fees', '=charge', '=charges'],
+    // bokföring.ai: a payment of moms or employer's fees is no preliminary tax ("Skatteverket
+    // moms" was offered as 2518); the skattekonto template takes it.
+    excluded_keywords: ['stripe', '=api', '=calculation', '=fee', '=fees', '=charge', '=charges', 'moms', 'arbetsgivaravgift'],
     risk_level: 'NONE',
     requires_review: true,
     impact_score: 7,
@@ -1682,6 +1685,8 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'non_deductible',
     mcc_codes: [],
     keywords: ['aktieägare', 'lån', 'shareholder', 'skuld till ägare', 'insättning', 'tillskott'],
+    // bokföring.ai: a loan from a lender is no owner's loan ("Lån Almi" was offered as 2393).
+    excluded_keywords: ['almi', 'bank', 'banklån', 'företagslån', 'kreditinstitut', 'nordea', 'seb', 'qred', 'froda', 'capcito', 'santander', 'collector'],
     risk_level: 'LOW',
     requires_review: true,
     impact_score: 6,

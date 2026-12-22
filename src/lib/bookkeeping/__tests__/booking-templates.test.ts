@@ -437,6 +437,17 @@ describe('milersättning routing', () => {
     expect(findMatchingTemplates(makeTransaction({ amount: -199, description: 'TRE' }))[0]?.template.id).toBe('telecom_mobile')
   })
 
+  it('reads RENTOKIL as no rent, a loan from Almi as no owner\'s loan, and a moms payment as no preliminary tax', () => {
+    expect(findMatchingTemplates(makeTransaction({ amount: -600, description: 'RENTOKIL' })).some((m) => m.template.id === 'premises_rent')).toBe(false)
+    expect(findMatchingTemplates(makeTransaction({ amount: -12000, description: 'OFFICE RENT DECEMBER' }))[0]?.template.id).toBe('premises_rent')
+    expect(findMatchingTemplates(makeTransaction({ amount: 200000, description: 'Lån Almi' })).some((m) => m.template.id === 'shareholder_loan_received')).toBe(false)
+    expect(findMatchingTemplates(makeTransaction({ amount: 20000, description: 'Lån från ägare' })).some((m) => m.template.id === 'shareholder_loan_received')).toBe(true)
+    const moms = findMatchingTemplates(makeTransaction({ amount: -15000, description: 'Skatteverket moms' }))
+    expect(moms.some((m) => m.template.id === 'personnel_preliminary_tax')).toBe(false)
+    expect(moms[0]?.template.id).toBe('financial_tax_account')
+    expect(findMatchingTemplates(makeTransaction({ amount: -8000, description: 'Skatteverket F-skatt' }))[0]?.template.id).toBeDefined()
+  })
+
   it('never offers money from Försäkringskassan as a VAT-exempt sale', () => {
     const fk = findMatchingTemplates(makeTransaction({ amount: 4500, description: 'FÖRSÄKRINGSKASSAN' }))
     expect(fk.some((m) => m.template.id === 'revenue_exempt_domestic')).toBe(false)

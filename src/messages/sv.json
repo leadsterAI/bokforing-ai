@@ -15629,7 +15629,10 @@
   "reskontra_tie": {
     "open": "{count, plural, =0 {Inga obetalda} one {# obetald, {amount}} other {# obetalda, {amount}}}",
     "ties": "{open}, stämmer med {account}",
-    "account_shows": "{account} visar {amount}"
+    "differs_lead": "{open}, men",
+    "books_show": "bokföringen visar {amount} på {account}",
+    "account_customer": "Kundfordringar {account}",
+    "account_supplier": "Leverantörsskulder {account}"
   },
   "reports": {
     "chart_top_accounts": "Topp 10 konton (nettosaldo)",

@@ -1,4 +1,5 @@
 export function AccountNub({ account }: { account: string | null }) {
-  if (!account) return <span className="text-muted-foreground">·</span>
+  // An empty account is the caller's to say in words (PartyDossier: "Saknas"); never a lone "·".
+  if (!account) return null
   return <span className="rounded-sm bg-secondary px-1 py-px font-mono text-xs tabular-nums">{account}</span>
 }

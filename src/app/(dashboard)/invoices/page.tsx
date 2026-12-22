@@ -1871,7 +1871,10 @@ export default function InvoicesPage() {
                           rememberListContext()
                         }}
                       >
-                        {number ?? '·'}
+                        {/* bokföring.ai: a draft has no number until it is sent; the cell
+                            says so in words, as a sales order's invoice list does (order F
+                            item 21: a lone "·" read as nothing). */}
+                        {number ?? <span className="text-muted-foreground">{t('status_draft')}</span>}
                       </IntentLink>
                     </td>
                     {/* The customer and the marking read in full, wrapped, never cut

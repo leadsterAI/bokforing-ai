@@ -37,9 +37,13 @@ export function registryLabel(t: (k: string) => string, field: string): string {
   return REGISTRY_FIELDS.includes(field as (typeof REGISTRY_FIELDS)[number]) ? t(`fact_${field}`) : field
 }
 
-/** Coded facts show their label; address and seat compose; the rest print. */
-export function registryValue(value: unknown): ReactNode {
-  if (value === null || value === undefined) return '·'
+/**
+ * Coded facts show their label; address and seat compose; the rest print. An
+ * empty fact shows `missing`, the panel's own word for it ("Saknas", order F
+ * items 16 and 21: a lone "·" read as nothing).
+ */
+export function registryValue(value: unknown, missing: ReactNode): ReactNode {
+  if (value === null || value === undefined) return missing
   if (typeof value === 'string' || typeof value === 'number') return String(value)
   const v = value as Record<string, unknown>
   if (typeof v.label === 'string') {

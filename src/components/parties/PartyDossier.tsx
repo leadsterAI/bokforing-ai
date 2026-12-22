@@ -350,7 +350,7 @@ export function PartyDossier({
                       <Row
                         key={f.id}
                         label={f.field === 'postal_address' && !(f.value as { street?: string | null })?.street ? t('fact_postal_code_city') : registryLabel(t, f.field)}
-                        value={registryValue(f.value)}
+                        value={registryValue(f.value, <span className="text-muted-foreground">{t('fact_missing')}</span>)}
                       />
                     ))}
                   </tbody>

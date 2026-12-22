@@ -79,19 +79,22 @@ export function ReskontraTieSentence({ tie, ledger }: { tie: ReskontraTie; ledge
   const t = useTranslations('reskontra_tie')
   const tReports = useTranslations('reports')
   const open = t('open', { count: tie.count, amount: formatCurrency(tie.total, 'SEK') })
+  // bokföring.ai (order F item 21): the account by its name and number
+  // ("Kundfordringar 1510"), and a difference said in plain words: the list
+  // shows one thing, "men bokföringen visar" another.
+  const account = tie.kind === 'register_only' ? '' : t(ledger === 'supplier' ? 'account_supplier' : 'account_customer', { account: tie.account })
   // data-ph-mask: counts and amounts are the company's data.
-  if (tie.kind === 'ties') return <span data-ph-mask="">{t('ties', { open, account: tie.account })}</span>
+  if (tie.kind === 'ties') return <span data-ph-mask="">{t('ties', { open, account })}</span>
   if (tie.kind === 'register_only') return <span data-ph-mask="">{open}</span>
   return (
     <span data-ph-mask="">
-      {open}
-      <span aria-hidden="true"> · </span>
+      {t('differs_lead', { open })}{' '}
       <Link
         href={reskontraHref(ledger)}
         title={tReports(ledger === 'supplier' ? 'name_supplier_ledger' : 'name_kundreskontra')}
         className="underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
       >
-        {t('account_shows', { account: tie.account, amount: formatCurrency(tie.accountBalance, 'SEK') })}
+        {t('books_show', { amount: formatCurrency(tie.accountBalance, 'SEK'), account })}
       </Link>
     </span>
   )

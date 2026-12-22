@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { globalSingleton } from '@/lib/global-singleton'
 import { createLogger } from '@/lib/logger'
+import { roundDecimals } from '@/lib/money'
 
 const log = createLogger('ai-budget')
 
@@ -200,7 +201,7 @@ export async function aiDailyBudgetReached(
       log.warn('ai daily budget reached', {
         scope,
         companyId: scope === 'company' ? companyId : undefined,
-        spentUsd: Math.round((scope === 'total' ? spend.total : spend.byCompany.get(companyId as string) ?? 0) * 100) / 100,
+        spentUsd: roundDecimals((scope === 'total' ? spend.total : spend.byCompany.get(companyId as string) ?? 0), 2),
         budgetUsd: scope === 'total' ? total : perCompany,
       })
     }

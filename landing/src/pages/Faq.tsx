@@ -257,7 +257,8 @@ export default function Faq() {
               <AskForm />
             </div>
           </div>
-          <nav aria-label="Innehåll" className="mt-16 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-8">
+          {/* 20 px between wrapped rows on a touch screen: each link's 40 px area (.tap) needs 17 above and below its 23 px line. */}
+          <nav aria-label="Innehåll" className="mt-16 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-8 pointer-coarse:gap-y-5">
             {GROUPS.map((g) => (
               <a key={g.id} href={`#${g.id}`} className="tap text-[15px] text-ink transition-colors hover:text-[#2563eb]">
                 {g.title}

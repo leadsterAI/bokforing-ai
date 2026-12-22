@@ -25,8 +25,9 @@ function appUrl(): string {
     const state = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.local/state.json'), 'utf8'))
     return state.appUrl
   } catch {
-    // No local stack here (the aisetups box): the hosted preview app with its demo company.
-    return 'https://app-bsxekktc.116-203-5-206.sslip.io'
+    // No local stack here (the aisetups box): the production app (bokforing-prod, built on GitHub from
+    // main). The preview the agent works in (app-bsxekktc) shares its database but is not where visitors go.
+    return 'https://bokforing.116-203-5-206.sslip.io'
   }
 }
 

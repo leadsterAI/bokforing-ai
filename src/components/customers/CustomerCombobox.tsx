@@ -20,6 +20,7 @@ import {
   type SearchableCustomer,
 } from '@/lib/customers/search'
 import { useAnchoredDropdown } from '@/components/bookkeeping/use-anchored-dropdown'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 /**
  * The one customer picker every form uses (invoice editor, recurring
@@ -252,7 +253,8 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
       }}
     >
       <PlusIcon className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">
+      {/* Wrapped, never cut with "…" (our rule): the name typed reads in full. */}
+      <span className="min-w-0 break-words">
         {trimmedQuery ? t('create_named', { query: trimmedQuery }) : t('create')}
       </span>
     </button>
@@ -307,7 +309,8 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
             onMouseEnter={() => setHighlightedIndex(position)}
           >
             <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate">{customer.name}</span>
+              {/* The name and its details read in full, wrapped, never cut with "…" (our rule). */}
+              <span className={cn('min-w-0 flex-1', WRAP_WORDS_CLASS)}>{customer.name}</span>
               {customer.archived_at && (
                 <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
                   {t('archived')}
@@ -315,7 +318,7 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
               )}
             </span>
             {secondary && (
-              <span className="truncate text-xs text-muted-foreground">{secondary}</span>
+              <span className="break-words text-xs text-muted-foreground">{secondary}</span>
             )}
           </button>
         )

@@ -8,6 +8,7 @@
  */
 
 import { orgNumberIsPersonalIdentifier, vatNumberHoldsPersonalNumber } from '@/lib/invariants/personal-number-shape'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * Placeholder used when a stored personal_number cannot be decrypted
@@ -98,8 +99,12 @@ export function customerListIdentifier(row: {
   if (orgNumberIsPersonalIdentifier(orgNumber)) {
     return maskCustomerPersonalNumber(orgNumber) ?? ''
   }
-  if (row.customer_type !== 'individual') return orgNumber || row.personal_number || ''
-  return orgNumber
+  // A Swedish number reads NNNNNN-NNNN however it was stored (the register
+  // stores ten digits); a foreign one (a Polish NIP) as it was written.
+  const shown =
+    row.customer_type === 'eu_business' || row.customer_type === 'non_eu_business' ? orgNumber : formatOrgNumberDisplay(orgNumber)
+  if (row.customer_type !== 'individual') return shown || row.personal_number || ''
+  return shown
 }
 
 /**

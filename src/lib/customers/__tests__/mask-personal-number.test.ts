@@ -7,6 +7,13 @@ import {
 
 // Synthetic personnummer throughout, never a real one.
 describe('customerListIdentifier', () => {
+  it('shows a Swedish org number as NNNNNN-NNNN however it was stored, a foreign one as written', () => {
+    // The register (Leadster) stores ten digits.
+    expect(customerListIdentifier({ customer_type: 'swedish_business', org_number: '5599900007' })).toBe('559990-0007')
+    expect(customerListIdentifier({ customer_type: 'eu_business', org_number: '123-456-32-18' })).toBe('123-456-32-18')
+    expect(customerListIdentifier({ customer_type: 'non_eu_business', org_number: '1234567890' })).toBe('1234567890')
+  })
+
   it('shows org_number for business rows', () => {
     expect(customerListIdentifier({ customer_type: 'swedish_business', org_number: '556677-8899' })).toBe('556677-8899')
     expect(customerListIdentifier({ customer_type: 'swedish_business', org_number: null })).toBe('')

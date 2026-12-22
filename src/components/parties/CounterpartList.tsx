@@ -125,14 +125,17 @@ export function CounterpartList({
                   <div className="flex min-w-0 items-center gap-2">
                     <BrandMark name={row.name} className="shrink-0" />
                     {/* Name and detail share a line while the detail has 8rem
-                        beside the name; with less (a phone) it goes under it. */}
+                        beside the name; with less (a phone) it goes under it.
+                        bokföring.ai: the name reads in full, wrapping where it must
+                        (it was clamped to one line, two on a phone): our rule. A long
+                        word breaks with a hyphen ("förbruknings-inventarie"). */}
                     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                       {row.partyId ? (
-                        <button type="button" className="line-clamp-1 min-w-0 text-left text-foreground [overflow-wrap:anywhere] hover:underline underline-offset-[3px] @max-[30rem]:line-clamp-2" onClick={() => onOpen(row)}>
+                        <button type="button" className="min-w-0 text-left text-foreground hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere] hover:underline underline-offset-[3px]" onClick={() => onOpen(row)}>
                           {row.name}
                         </button>
                       ) : (
-                        <span className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere] @max-[30rem]:line-clamp-2">{row.name}</span>
+                        <span className="min-w-0 text-foreground hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]">{row.name}</span>
                       )}
                       {row.status === 'tentative' ? (
                         <Badge variant="warning" className="shrink-0 font-normal">

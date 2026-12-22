@@ -396,7 +396,9 @@ function useDialogFailure(open?: boolean) {
  * docked support panel, components/ui/support-link.tsx).
  */
 const DIALOG_TITLE_CLASS = "break-words text-[15px] font-medium leading-[22px] tracking-[-0.006em] text-strong"
-const DIALOG_DESCRIPTION_CLASS = "break-words text-[12px] leading-4 text-muted-foreground"
+// bokföring.ai: text-pretty keeps a last line from being one word ("…förrän du återupptar / den."
+// in Pausa regel at 390 px).
+const DIALOG_DESCRIPTION_CLASS = "break-words text-pretty text-[12px] leading-4 text-muted-foreground"
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,

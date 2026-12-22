@@ -185,6 +185,17 @@ const CELL_INPUT_CLASS =
 // icon-button floor), revealed on hover/focus-within, always on coarse pointers.
 const ROW_ICON_BTN_CLASS =
   'inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground'
+// Kontering below 36rem of the dialog (a phone): the table's head gives way
+// and a row stacks as its account, its description, then Belopp, Momssats
+// and Moms side by side under their own small labels, then its controls, so
+// nothing needs a sideways scroll. From 36rem it is the table it was.
+// Moms takes the width of its figure; Belopp and Momssats share the rest, so
+// the rate field keeps room for its presets button.
+const KONTERING_ROW_NARROW_CLASS =
+  '@max-[36rem]:grid @max-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 @max-[36rem]:py-2'
+const KONTERING_WIDE_CELL_NARROW_CLASS = '@max-[36rem]:col-span-3 @max-[36rem]:pr-0'
+const KONTERING_LABEL_CLASS = 'mb-0.5 hidden px-2 text-xs text-muted-foreground @max-[36rem]:block'
+const KONTERING_PANEL_NARROW_CLASS = '@max-[36rem]:block'
 
 const UNDERLAG_MAX_SIZE = 10 * 1024 * 1024
 
@@ -2933,9 +2944,11 @@ export default function NewSupplierInvoiceForm({
               </div>
             )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-[13px]">
-                <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
+            {/* -mx-1 px-1: the scroller clips 4 px outside the rows, so a field at
+                the edge keeps its focus ring; the rows stand where they did. */}
+            <div className="@container -mx-1 overflow-x-auto px-1">
+              <table className="w-full border-collapse text-[13px] @[36rem]:min-w-[560px] @max-[36rem]:block">
+                <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground @max-[36rem]:hidden">
                   <tr className="border-b-hairline text-left">
                     <th className="w-28 pb-2 pr-2">{t('col_account')}</th>
                     <th className="pb-2 pr-2">{t('col_description')}</th>
@@ -2955,12 +2968,13 @@ export default function NewSupplierInvoiceForm({
                     <th className="w-20 pb-2"></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={KONTERING_PANEL_NARROW_CLASS}>
                   {fields.map((field, index) => (
                     <Fragment key={field.id}>
                       <tr
                         className={cn(
                           'group align-middle',
+                          KONTERING_ROW_NARROW_CLASS,
                           (canUseAccrual && isAccrualOpen(index)) ||
                             (dimensionsEnabled && isDimOpen(index)) ||
                             slpRowVisible(index) ||
@@ -2973,7 +2987,7 @@ export default function NewSupplierInvoiceForm({
                           settledFields.has('items') && 'prefill-settle',
                         )}
                       >
-                        <td className="py-1 pr-2">
+                        <td className={cn('py-1 pr-2', KONTERING_WIDE_CELL_NARROW_CLASS)}>
                           <Controller
                             name={`items.${index}.account_number`}
                             control={control}
@@ -2990,7 +3004,7 @@ export default function NewSupplierInvoiceForm({
                             )}
                           />
                         </td>
-                        <td className="py-1 pr-2">
+                        <td className={cn('py-1 pr-2', KONTERING_WIDE_CELL_NARROW_CLASS)}>
                           <Controller
                             name={`items.${index}.description`}
                             control={control}
@@ -3006,7 +3020,10 @@ export default function NewSupplierInvoiceForm({
                             )}
                           />
                         </td>
-                        <td className="py-1 pr-2">
+                        <td className="py-1 pr-2 @max-[36rem]:pr-0">
+                          <span className={KONTERING_LABEL_CLASS}>
+                            {vatColsVisible ? t('col_amount_excl') : t('col_amount')}
+                          </span>
                           <Controller
                             name={`items.${index}.amount`}
                             control={control}
@@ -3024,7 +3041,10 @@ export default function NewSupplierInvoiceForm({
                         </td>
                         {vatColsVisible && (
                           <>
-                            <td className="py-1 pr-2">
+                            <td className="py-1 pr-2 @max-[36rem]:pr-0">
+                              <span className={KONTERING_LABEL_CLASS}>
+                                {watchedReverseCharge ? t('col_rc_vat_rate') : t('col_vat_rate')}
+                              </span>
                               {/* One Controller per field, each with its own key:
                                   a Controller whose name changes hands the new
                                   field the value the cell was first shown with. */}
@@ -3054,12 +3074,18 @@ export default function NewSupplierInvoiceForm({
                                 />
                               )}
                             </td>
-                            <td className="py-1 pr-2 text-right tabular-nums text-muted-foreground">
-                              {formatAmount(roundOre((itemTotals[index]?.vatAmount ?? 0) + (nonDeductibleVat[index] ?? 0)))}
+                            <td className="py-1 pr-2 text-right tabular-nums text-muted-foreground @max-[36rem]:pr-0">
+                              <span className={cn(KONTERING_LABEL_CLASS, 'text-right')}>
+                                {watchedReverseCharge ? t('col_rc_vat') : t('col_vat')}
+                              </span>
+                              {/* Level with the fields beside it on a phone. */}
+                              <span className="@max-[36rem]:flex @max-[36rem]:h-8 @max-[36rem]:items-center @max-[36rem]:justify-end @max-[36rem]:pointer-coarse:h-10">
+                                {formatAmount(roundOre((itemTotals[index]?.vatAmount ?? 0) + (nonDeductibleVat[index] ?? 0)))}
+                              </span>
                             </td>
                           </>
                         )}
-                        <td className="py-1 text-right whitespace-nowrap">
+                        <td className={cn('py-1 text-right whitespace-nowrap', '@max-[36rem]:col-span-3')}>
                           {/* The controls reveal on hover in groups, so the
                               %-button can stay visible where it is needed. */}
                           <span className="inline-flex items-center justify-end gap-1">
@@ -3136,8 +3162,8 @@ export default function NewSupplierInvoiceForm({
                         </td>
                       </tr>
                       {(inputVatRowHintVisible(index) || personbilFullVatHintVisible(index) || personbilPurchaseHintVisible(index)) && (
-                        <tr className={cn((canUseAccrual && isAccrualOpen(index)) || (dimensionsEnabled && isDimOpen(index)) || slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
-                          <td colSpan={vatColsVisible ? 6 : 4} className="pb-2">
+                        <tr className={cn(KONTERING_PANEL_NARROW_CLASS, KONTERING_PANEL_NARROW_CLASS, (canUseAccrual && isAccrualOpen(index)) || (dimensionsEnabled && isDimOpen(index)) || slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
+                          <td colSpan={vatColsVisible ? 6 : 4} className={cn('pb-2', KONTERING_PANEL_NARROW_CLASS)}>
                             {inputVatRowHintVisible(index) ? (
                               <InputVatRowHint />
                             ) : personbilPurchaseHintVisible(index) ? (
@@ -3149,29 +3175,29 @@ export default function NewSupplierInvoiceForm({
                         </tr>
                       )}
                       {canUseAccrual && isAccrualOpen(index) && (
-                        <tr className={cn((dimensionsEnabled && isDimOpen(index)) || slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
-                          <td colSpan={vatColsVisible ? 6 : 4} className="pb-3">
+                        <tr className={cn(KONTERING_PANEL_NARROW_CLASS, (dimensionsEnabled && isDimOpen(index)) || slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
+                          <td colSpan={vatColsVisible ? 6 : 4} className={cn('pb-3', KONTERING_PANEL_NARROW_CLASS)}>
                             {renderAccrualPanel(index, `accrual-${index}`)}
                           </td>
                         </tr>
                       )}
                       {dimensionsEnabled && isDimOpen(index) && (
-                        <tr className={cn(slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
-                          <td colSpan={vatColsVisible ? 6 : 4} className="pb-3">
+                        <tr className={cn(KONTERING_PANEL_NARROW_CLASS, slpRowVisible(index) || isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
+                          <td colSpan={vatColsVisible ? 6 : 4} className={cn('pb-3', KONTERING_PANEL_NARROW_CLASS)}>
                             {renderDimensionsPanel(index)}
                           </td>
                         </tr>
                       )}
                       {slpRowVisible(index) && (
-                        <tr className={cn(isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
-                          <td colSpan={vatColsVisible ? 6 : 4} className="pb-3">
+                        <tr className={cn(KONTERING_PANEL_NARROW_CLASS, isLimitedDeductionOpen(index) ? 'border-0' : 'border-b-hairline')}>
+                          <td colSpan={vatColsVisible ? 6 : 4} className={cn('pb-3', KONTERING_PANEL_NARROW_CLASS)}>
                             {renderSlpPanel(index)}
                           </td>
                         </tr>
                       )}
                       {isLimitedDeductionOpen(index) && (
-                        <tr className="border-b-hairline">
-                          <td colSpan={vatColsVisible ? 6 : 4} className="pb-3">
+                        <tr className={cn('border-b-hairline', KONTERING_PANEL_NARROW_CLASS)}>
+                          <td colSpan={vatColsVisible ? 6 : 4} className={cn('pb-3', KONTERING_PANEL_NARROW_CLASS)}>
                             {renderLimitedDeductionPanel(index)}
                           </td>
                         </tr>
@@ -3179,12 +3205,12 @@ export default function NewSupplierInvoiceForm({
                     </Fragment>
                   ))}
                 </tbody>
-                <tfoot>
+                <tfoot className={KONTERING_PANEL_NARROW_CLASS}>
                   {/* Ghost entry row: never part of form state until committed.
                       The autocomplete opens on focus; Enter (or a full 4-digit
                       number) commits and moves focus to the new row's amount. */}
-                  <tr>
-                    <td className="py-2 pr-2">
+                  <tr className={KONTERING_ROW_NARROW_CLASS}>
+                    <td className="py-2 pr-2 @max-[36rem]:col-span-3 @max-[36rem]:pr-0">
                       <AccountCombobox
                         key={entryResetKey}
                         value=""
@@ -3197,21 +3223,22 @@ export default function NewSupplierInvoiceForm({
                         }}
                       />
                     </td>
-                    <td className="py-2 pr-2 italic text-muted-foreground">
+                    {/* On a phone the ghost row is its account field alone. */}
+                    <td className="py-2 pr-2 italic text-muted-foreground @max-[36rem]:hidden">
                       {t('ghost_description')}
                     </td>
-                    <td className="py-2 pr-2 text-right italic tabular-nums text-muted-foreground">
+                    <td className="py-2 pr-2 text-right italic tabular-nums text-muted-foreground @max-[36rem]:hidden">
                       0
                     </td>
                     {vatColsVisible && (
                       <>
-                        <td className="py-2 pr-2 italic tabular-nums text-muted-foreground">
+                        <td className="py-2 pr-2 italic tabular-nums text-muted-foreground @max-[36rem]:hidden">
                           {nonEuGoods ? '0 %' : '25 %'}
                         </td>
-                        <td className="py-2 pr-2 text-right italic text-muted-foreground">-</td>
+                        <td className="py-2 pr-2 text-right italic text-muted-foreground @max-[36rem]:hidden">-</td>
                       </>
                     )}
-                    <td></td>
+                    <td className="@max-[36rem]:hidden"></td>
                   </tr>
                 </tfoot>
               </table>

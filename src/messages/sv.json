@@ -19710,6 +19710,8 @@
     "unbalanced": "Obalanserad",
     "preview_debit": "Debet",
     "preview_credit": "Kredit",
+    "preview_debit_in": "Debet {currency}",
+    "preview_credit_in": "Kredit {currency}",
     "preview_summary": "Bokförs {date} som utlägg för {name}. Kvittot kopplas till verifikatet.",
     "friskvard_used": "Friskvård {year}: {name} har sedan tidigare utlägg på {account} för {used}. Skattefritt upp till {limit} per år.",
     "friskvard_with_this": "Med det här utlägget blir det {total}.",

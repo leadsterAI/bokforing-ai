@@ -19710,6 +19710,8 @@
     "unbalanced": "Unbalanced",
     "preview_debit": "Debit",
     "preview_credit": "Credit",
+    "preview_debit_in": "Debit {currency}",
+    "preview_credit_in": "Credit {currency}",
     "preview_summary": "Booked {date} as an expense claim for {name}. The receipt is attached to the verifikat.",
     "friskvard_used": "Friskvård {year}: {name} already has expense claims of {used} on {account}. Tax-free up to {limit} a year.",
     "friskvard_with_this": "With this claim it is {total}.",

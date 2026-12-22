@@ -74,7 +74,7 @@ import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { ACCOUNT_NUMBER_RE } from '@/lib/invariants'
 import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
-import { formatCurrency, formatDate, formatAmount, formatRowAmount } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatAmount, formatRowAmount } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { ATTEST_COMMENT_MAX } from '@/lib/supplier-invoices/attest-policy'
 import { postDocumentForm, uploadViaSignedUrl } from '@/lib/documents/direct-upload'
@@ -163,6 +163,18 @@ interface ExtractedReceipt extends PartialReading {
 function rateKey(rate: number): string {
   return String(Math.round(rate * 10000))
 }
+
+// Step 2's verifikat below 26rem of the dialog (a phone): a row is its
+// account on a line of its own, then Debet and Kredit under their heads, so
+// the credit side never needs a sideways scroll.
+const PREVIEW_TABLE_CLASS = 'w-full border-collapse text-[13px] @max-[26rem]:block'
+const PREVIEW_PART_CLASS = '@max-[26rem]:block'
+const PREVIEW_ROW_CLASS =
+  '@max-[26rem]:grid @max-[26rem]:grid-cols-[minmax(0,1fr)_6rem_6rem] @max-[26rem]:border-b-hairline'
+const PREVIEW_NARROW_CELL_CLASS = '@max-[26rem]:h-auto @max-[26rem]:border-b-0'
+const PREVIEW_ACCOUNT_CELL_CLASS = '@max-[26rem]:col-span-3 @max-[26rem]:pb-1'
+const PREVIEW_DEBIT_CELL_CLASS = '@max-[26rem]:col-start-2 @max-[26rem]:pt-0'
+const PREVIEW_CREDIT_CELL_CLASS = '@max-[26rem]:col-start-3 @max-[26rem]:pt-0'
 
 const OWNER_VALUE = 'owner'
 const NO_RECEIPT_VALUE = 'none'
@@ -2178,21 +2190,26 @@ export default function ExpenseClaimsPage() {
                       {showRowEditor ? t('hide_row_editor') : t('edit_rows')}
                     </Button>
                   </div>
-              <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-[13px]">
-                <thead>
-                  <tr>
-                    <th className={TH_CLASS}>{t('preview_account')}</th>
-                    <th className={`${TH_CLASS} w-[110px] text-right`}>{t('preview_debit')}</th>
-                    <th className={`${TH_CLASS} w-[110px] text-right`}>{t('preview_credit')}</th>
-                    <th className={`${TH_CLASS} w-[36px]`} aria-hidden="true"></th>
+              {/* -mx-1 px-1: a field at the edge keeps its focus ring inside the scroller. */}
+              <div className="@container -mx-1 overflow-x-auto px-1">
+              <table className={PREVIEW_TABLE_CLASS}>
+                <thead className={PREVIEW_PART_CLASS}>
+                  <tr className={PREVIEW_ROW_CLASS}>
+                    <th className={cn(TH_CLASS, PREVIEW_NARROW_CELL_CLASS)}>{t('preview_account')}</th>
+                    <th className={cn(TH_CLASS, PREVIEW_NARROW_CELL_CLASS, 'w-[110px] text-right @max-[26rem]:w-auto')}>
+                      {isLedgerCurrency(currency) ? t('preview_debit') : t('preview_debit_in', { currency })}
+                    </th>
+                    <th className={cn(TH_CLASS, PREVIEW_NARROW_CELL_CLASS, 'w-[110px] text-right @max-[26rem]:w-auto')}>
+                      {isLedgerCurrency(currency) ? t('preview_credit') : t('preview_credit_in', { currency })}
+                    </th>
+                    <th className={cn(TH_CLASS, 'w-[36px] @max-[26rem]:hidden')} aria-hidden="true"></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={PREVIEW_PART_CLASS}>
                   {editorRows.map((row) =>
                     showRowEditor ? (
-                      <tr key={row.key}>
-                        <td className={`${TD_CLASS} pr-2`}>
+                      <tr key={row.key} className={PREVIEW_ROW_CLASS}>
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_ACCOUNT_CELL_CLASS, 'pr-2')}>
                           <AccountCombobox
                             value={row.account}
                             accounts={accounts}
@@ -2200,27 +2217,36 @@ export default function ExpenseClaimsPage() {
                             onChange={(v) => editRow(row.key, { account: v })}
                           />
                         </td>
-                        <td className={`${TD_CLASS} text-right`}>
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_DEBIT_CELL_CLASS, 'text-right')}>
                           <Input
                             type="number"
                             step="0.01"
                             min="0"
+                            aria-label={t('preview_debit')}
                             className="text-right tabular-nums"
                             value={row.debit}
                             onChange={(e) => editRow(row.key, { debit: e.target.value, credit: '' })}
                           />
                         </td>
-                        <td className={`${TD_CLASS} text-right`}>
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_CREDIT_CELL_CLASS, 'text-right')}>
                           <Input
                             type="number"
                             step="0.01"
                             min="0"
+                            aria-label={t('preview_credit')}
                             className="text-right tabular-nums"
                             value={row.credit}
                             onChange={(e) => editRow(row.key, { credit: e.target.value, debit: '' })}
                           />
                         </td>
-                        <td className={TD_CLASS}>
+                        {/* On a phone the remove button stands left of the row's amounts. */}
+                        <td
+                          className={cn(
+                            TD_CLASS,
+                            PREVIEW_NARROW_CELL_CLASS,
+                            '@max-[26rem]:col-start-1 @max-[26rem]:row-start-2 @max-[26rem]:pt-0',
+                          )}
+                        >
                           <Button
                             type="button"
                             variant="ghost"
@@ -2233,23 +2259,24 @@ export default function ExpenseClaimsPage() {
                         </td>
                       </tr>
                     ) : (
-                      <tr key={row.key}>
-                        <td className={TD_CLASS}>
+                      <tr key={row.key} className={PREVIEW_ROW_CLASS}>
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_ACCOUNT_CELL_CLASS)}>
                           {row.account}{' '}
                           <span className="text-muted-foreground">{accountName(row.account)}</span>
                         </td>
-                        <td className={`${TD_CLASS} text-right tabular-nums`}>
-                          {row.debit && `${formatAmount(parseFloat(row.debit) || 0)} ${currency}`}
+                        {/* The amounts as the sum row writes them; a foreign currency is named in the heads. */}
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_DEBIT_CELL_CLASS, 'text-right tabular-nums')}>
+                          {row.debit && formatAmount(parseFloat(row.debit) || 0)}
                         </td>
-                        <td className={`${TD_CLASS} text-right tabular-nums`}>
-                          {row.credit && `${formatAmount(parseFloat(row.credit) || 0)} ${currency}`}
+                        <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_CREDIT_CELL_CLASS, 'text-right tabular-nums')}>
+                          {row.credit && formatAmount(parseFloat(row.credit) || 0)}
                         </td>
-                        <td className={TD_CLASS} />
+                        <td className={cn(TD_CLASS, '@max-[26rem]:hidden')} />
                       </tr>
                     ),
                   )}
-                  <tr>
-                    <td className={TD_CLASS}>
+                  <tr className={PREVIEW_ROW_CLASS}>
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_ACCOUNT_CELL_CLASS)}>
                       <LockClosedIcon
                         className="mr-1.5 inline h-3.5 w-3.5 align-[-2px] text-muted-foreground"
                         aria-hidden="true"
@@ -2257,14 +2284,15 @@ export default function ExpenseClaimsPage() {
                       {liabilityAccount}{' '}
                       <span className="text-muted-foreground">{accountName(liabilityAccount)}</span>
                     </td>
-                    <td className={`${TD_CLASS} text-right`} />
-                    <td className={`${TD_CLASS} text-right tabular-nums`}>
-                      {formatAmount(parsedAmount)} {currency}
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_DEBIT_CELL_CLASS, 'text-right')} />
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, PREVIEW_CREDIT_CELL_CLASS, 'text-right tabular-nums')}>
+                      {formatAmount(parsedAmount)}
                     </td>
-                    <td className={TD_CLASS} />
+                    <td className={cn(TD_CLASS, '@max-[26rem]:hidden')} />
                   </tr>
-                  <tr>
-                    <td className={`${TD_CLASS} font-medium`}>
+                  {/* The sums: on a phone level with "Lägg till rad" beside them. */}
+                  <tr className={cn(PREVIEW_ROW_CLASS, '@max-[26rem]:items-center')}>
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, 'font-medium')}>
                       {showRowEditor && (
                         <Button type="button" variant="ghost" className="-ml-2" onClick={addRow}>
                           <PlusIcon className="h-4 w-4" />
@@ -2272,13 +2300,13 @@ export default function ExpenseClaimsPage() {
                         </Button>
                       )}
                     </td>
-                    <td className={`${TD_CLASS} text-right font-medium tabular-nums`}>
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, '@max-[26rem]:col-start-2 text-right font-medium tabular-nums')}>
                       {formatAmount(totalDebit)}
                     </td>
-                    <td className={`${TD_CLASS} text-right font-medium tabular-nums`}>
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, '@max-[26rem]:col-start-3 text-right font-medium tabular-nums')}>
                       {formatAmount(totalCredit)}
                     </td>
-                    <td className={TD_CLASS}>
+                    <td className={cn(TD_CLASS, PREVIEW_NARROW_CELL_CLASS, '@max-[26rem]:col-span-3 @max-[26rem]:pt-0 @max-[26rem]:empty:hidden')}>
                       {/* A balanced verifikat is the normal state: only the
                           exception gets a chip (convention 5). */}
                       {!(bookingBalanced && bookingRowsValid) && (

@@ -1,0 +1,89 @@
+# bokföring.ai production build (22 Dec 2026).
+# Builds the app the way docker/Dockerfile does, on an Arm runner like the server it runs on, and puts the
+# bundle on the rolling release "prod-build". The server (bokforing-prod-deploy) fetches each new bundle and
+# writes in its real addresses before it starts it. The source snapshots that land here never touch this
+# folder (bokforing-publish), so the job stays.
+name: prod-build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One build at a time. Newer snapshots wait as one pending run; a running build always finishes.
+concurrency:
+  group: prod-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    env:
+      NODE_OPTIONS: --max-old-space-size=12288
+      SKIP_BUILD_TYPECHECK: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Written in on the server at start, as docker/docker-entrypoint.sh does.
+      NEXT_PUBLIC_SUPABASE_URL: __NEXT_PUBLIC_SUPABASE_URL__
+      NEXT_PUBLIC_SUPABASE_WS_URL: __NEXT_PUBLIC_SUPABASE_WS_URL__
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: __NEXT_PUBLIC_SUPABASE_ANON_KEY__
+      NEXT_PUBLIC_APP_URL: __NEXT_PUBLIC_APP_URL__
+      # The switch the running app has on.
+      NEXT_PUBLIC_FX_MONTHLY_REVALUATION_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --fund=false
+
+      - name: Next build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}-
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle
+        run: |
+          set -euo pipefail
+          B=bundle
+          rm -rf "$B"
+          cp -R .next/standalone "$B"
+          rm -rf "$B/.next/static" "$B/public"
+          cp -R .next/static "$B/.next/static"
+          cp -R public "$B/public"
+          [ -d packs ] && cp -R packs "$B/packs"
+          mkdir -p "$B/src/lib/agent/support"
+          rm -rf "$B/src/lib/agent/support/_generated"
+          cp -R src/lib/agent/support/_generated "$B/src/lib/agent/support/_generated"
+          test -s "$B/server.js"
+          test -s "$B/src/lib/agent/support/_generated/page-texts.json"
+          echo "$GITHUB_SHA" > "$B/BUILD_SHA"
+          tar -C "$B" -czf bokforing-app.tar.gz .
+          echo "$GITHUB_SHA" > bokforing-app.sha
+          ls -la bokforing-app.tar.gz
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view prod-build >/dev/null 2>&1 || \
+            gh release create prod-build --prerelease --title "prod-build" \
+              --notes "The latest production bundle of bokföring.ai, built from main by .github/workflows/prod-build.yml."
+          gh release upload prod-build bokforing-app.tar.gz --clobber
+          gh release upload prod-build bokforing-app.sha --clobber

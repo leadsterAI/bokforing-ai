@@ -4,6 +4,7 @@ import { CalendarIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { Button } from "./button"
 import { FIELD_CLASS, FIELD_LINE_CLASS } from "./field-classes"
+import { NumberField } from "./number-field"
 import {
   dateRangeIssue,
   dateTarget,
@@ -248,6 +249,19 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     )
 
     if (type === "date") return <DateInput ref={ref} className={className} onWheel={onWheel} {...props} />
+    // A number is typed into a text field read by the app's language: a
+    // native number field reads the browser's, and an English Chrome turned
+    // "349,50" into 34950 (number-field.tsx). The wheel cannot step it.
+    if (type === "number") {
+      return (
+        <NumberField
+          ref={ref}
+          className={cn(FIELD_CLASS, FIELD_LINE_CLASS, "items-center", className)}
+          onWheel={onWheel}
+          {...props}
+        />
+      )
+    }
 
     return (
       <input

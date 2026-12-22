@@ -74,9 +74,10 @@ describe('Input type="date": a typed date field with the calendar on its icon', 
   })
 
   it('leaves the other input types alone', () => {
-    const html = render({ type: 'number', id: 'n', defaultValue: 5 })
+    // A number field is a text field of its own (number-field.tsx, number-text.test.ts).
+    const html = render({ type: 'email', id: 'e', defaultValue: 'a@b.se' })
     expect(html.startsWith('<input')).toBe(true)
-    expect(attr(tags(html, 'input')[0], 'type')).toBe('number')
+    expect(attr(tags(html, 'input')[0], 'type')).toBe('email')
     expect(tags(html, 'button')).toHaveLength(0)
   })
 })

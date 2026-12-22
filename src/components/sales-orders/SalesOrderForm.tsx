@@ -591,8 +591,10 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
       <DetailSection kicker={t('section_lines')}>
         {/* relative: the cells' absolutely placed helpers (sr-only text, a
             select's hidden native element) stay inside the scroller instead of
-            widening the page on a phone. */}
-        <div className="relative overflow-x-auto @container">
+            widening the page on a phone. -mx-1 px-1: the scroller clips 4 px
+            outside the lines, so a field at the edge keeps its edge and its
+            focus ring; the lines stand where they did. */}
+        <div className="relative -mx-1 overflow-x-auto px-1 @container">
           <table className={LINES_TABLE_CLASS}>
             <thead className={LINES_HEAD_CLASS}>
               <tr>

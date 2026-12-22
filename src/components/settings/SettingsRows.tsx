@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { FIELD_CLASS } from '@/components/ui/field-classes'
 import { HelpPopover, type HelpPopoverContent } from '@/components/ui/help-popover'
 import { Input } from '@/components/ui/input'
+import { NumberField } from '@/components/ui/number-field'
 import { blurNumberFieldOnWheel } from '@/components/ui/number-wheel'
 import { Switch } from '@/components/ui/switch'
 import { ViewerLock } from '@/components/ui/viewer-lock'
@@ -270,6 +271,11 @@ const SETTINGS_FIELD_CLASS = cn(FIELD_CLASS, 'min-w-0 flex-1 px-2.5')
 export function SettingsInput({ className, onWheel, ...rest }: React.InputHTMLAttributes<HTMLInputElement>) {
   if (rest.type === 'date') {
     return <Input {...rest} onWheel={onWheel} className={cn('min-w-0 flex-1', className)} />
+  }
+  // A number is typed as text read by the app's language (ui/number-field.tsx).
+  if (rest.type === 'number') {
+    const { type: _number, ...field } = rest
+    return <NumberField {...field} onWheel={onWheel} className={cn(SETTINGS_FIELD_CLASS, 'h-8 pointer-coarse:h-10', className)} />
   }
   return (
     <input

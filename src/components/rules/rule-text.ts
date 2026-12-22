@@ -1,5 +1,5 @@
 import { getAccountName } from '@/lib/bookkeeping/client-account-names'
-import { NAME_SMALL_WORDS } from '@/lib/bookkeeping/counterparty-template-format'
+import { NAME_SMALL_WORDS, shownCounterpartyName } from '@/lib/bookkeeping/counterparty-template-format'
 import { ruleCategoryAccount, type RuleRow } from '@/lib/rules/model'
 
 /**
@@ -8,7 +8,7 @@ import { ruleCategoryAccount, type RuleRow } from '@/lib/rules/model'
  * söner" -> "Berg och Söner"), never read as an acronym ("OCH").
  */
 export function counterpartyTitle(name: string): string {
-  return name
+  return shownCounterpartyName(name)
     .split(' ')
     .filter(Boolean)
     .map((w, i) =>

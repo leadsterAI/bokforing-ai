@@ -12,6 +12,8 @@ import { SettingsGroup } from '@/components/settings/SettingsRows'
 import { ChevronDownIcon, PencilIcon, TrashIcon, UsersIcon } from '@/components/icons'
 import { formatAccountWithName } from '@/lib/bookkeeping/client-account-names'
 import { formatCounterpartyName } from '@/lib/bookkeeping/counterparty-template-format'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { cn } from '@/lib/utils'
 import { useFormat } from '@/lib/hooks/use-format'
 import type { CategorizationTemplate } from '@/types'
 
@@ -177,7 +179,7 @@ export function CounterpartyTemplatesPanel() {
                 className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors duration-150 hover:bg-secondary/60"
               >
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="truncate text-sm">{formatCounterpartyName(tt.counterparty_name)}</span>
+                  <span className={cn('text-sm', WRAP_WHOLE_CLASS)}>{formatCounterpartyName(tt.counterparty_name)}</span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     {isMultiLine ? (
                       <span className="font-mono">

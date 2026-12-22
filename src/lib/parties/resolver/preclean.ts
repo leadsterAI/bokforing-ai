@@ -154,7 +154,9 @@ export function stripNoise(text: string): { text: string; country: string | null
 // ── Anchors ─────────────────────────────────────────────────────────────
 
 const DOMAIN = /\b((?:[a-z0-9-]+\.)+(?:com|se|io|net|org|co|ai|app|dev|eu|nl|de|uk|dk|no|fi|us|shop|store|me|tv|info))\b(?:\/[a-z0-9]*)?/i
-const GIRO_IN_TEXT = /\b(BG|PG)\s*0*(\d{3,4})-?(\d{4})\b/i
+// bokföring.ai: also the payee's giro after the bank's own words, "BG-BET.VIA
+// INTERNET 5566-7786 …", so a supplier the register knows by it is found.
+const GIRO_IN_TEXT = /\b(BG|PG)(?:-BET\.?\s*(?:VIA\s+INTERNET)?)?\s*0*(\d{3,4})-?(\d{4})\b/i
 
 export function extractDomain(text: string): string | null {
   const m = DOMAIN.exec(text)

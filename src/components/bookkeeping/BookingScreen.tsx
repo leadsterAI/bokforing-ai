@@ -674,9 +674,12 @@ function TransactionBooking({
             >
               {usedShown ? (
                 <>
+                  {/* The tick and its words are one piece: a long name wraps beside the tick, never leaving it alone on a line (390 px). */}
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
-                    <span className="text-foreground/80">{t('offer_used', { name: usedShown.proposal.name_sv })}</span>
+                    <span className="flex min-w-0 items-start gap-2">
+                      <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                      <span className="text-foreground/80">{t('offer_used', { name: usedShown.proposal.name_sv })}</span>
+                    </span>
                     {/* Filled without a press: the why the offer showed stays beside it. */}
                     {usedShown.filled && <span className="text-xs text-muted-foreground">{whyFor(usedShown.proposal)}</span>}
                     <Button variant="ghost" onClick={() => setUsed(null)}>
@@ -715,8 +718,10 @@ function TransactionBooking({
               {appliedShown && (
                 <>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <CheckIcon className="h-4 w-4 text-success" aria-hidden="true" />
-                    <span className="text-foreground/80">{t('template_used', { name: appliedShown.name_sv })}</span>
+                    <span className="flex min-w-0 items-start gap-2">
+                      <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                      <span className="text-foreground/80">{t('template_used', { name: appliedShown.name_sv })}</span>
+                    </span>
                   </div>
                   {appliedRules.length > 0 && (
                     <div className="-mt-2 max-w-prose space-y-1 text-xs text-muted-foreground">

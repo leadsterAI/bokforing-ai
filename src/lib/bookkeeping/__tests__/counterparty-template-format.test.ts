@@ -15,4 +15,24 @@ describe('formatCounterpartyName', () => {
   it('still capitalizes a joining word that starts the name', () => {
     expect(formatCounterpartyName('i love coffee ab')).toBe('I Love Coffee AB')
   })
+
+  it('leaves out how the money moved, which the stored name keeps from the bank text', () => {
+    // "BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND"
+    expect(formatCounterpartyName('betvia internet fastighetsaktiebolaget kvarnen i västra götaland')).toBe(
+      'Fastighetsaktiebolaget Kvarnen i Västra Götaland',
+    )
+    expect(formatCounterpartyName('betalning telia sverige ab')).toBe('Telia Sverige AB')
+    expect(formatCounterpartyName('betalningsservice nord ab')).toBe('Betalningsservice Nord AB')
+    expect(formatCounterpartyName('betalning')).toBe('Betalning')
+  })
+
+  it('leaves out a reference and a shop number at the end (order F item 19)', () => {
+    // "Autogiro TELIA SVERIGE AB AVTALSNUMMER 88123456789"
+    expect(formatCounterpartyName('telia sverige avtalsnummer')).toBe('Telia Sverige')
+    // "Insättning NORDLJUS MEDIA AKTIEBOLAG REF 1234567890123456"
+    expect(formatCounterpartyName('insättning nordljus media aktiebolag ref')).toBe('Nordljus Media Aktiebolag')
+    // "Kortköp 221220 CLAS OHLSON 112 GÖTEBORG": the shop, not the company
+    expect(formatCounterpartyName('clas ohlson 112')).toBe('Clas Ohlson')
+    expect(formatCounterpartyName('7 eleven')).toBe('7 Eleven')
+  })
 })

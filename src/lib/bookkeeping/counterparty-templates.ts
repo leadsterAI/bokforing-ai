@@ -61,6 +61,7 @@ import type {
 } from '@/types'
 import type { SIEVoucher } from '@/lib/import/types'
 import { FOOD_SIX_PERCENT_FROM } from './food-vat-rate'
+import { withoutBankWording } from './counterparty-template-format'
 
 const log = createLogger('counterparty-templates')
 
@@ -235,6 +236,34 @@ export function mappingPatternText(pattern: string): string {
 export function counterpartyTokenSet(raw: string): Set<string> {
   const full = normalizeMerchantName(stripBankNoise(raw))
   return new Set(full.split(' ').filter(Boolean))
+}
+
+/** A legal form as a word of its own, or written into one word with the name. */
+const LEGAL_FORM_WORD = /^(aktiebolaget|aktiebolag|handelsbolaget|handelsbolag|kommanditbolaget|kommanditbolag)$/
+const GLUED_LEGAL_FORM = /^(\p{L}{3,}?)(aktiebolaget|aktiebolag|handelsbolaget|handelsbolag|kommanditbolaget|kommanditbolag)$/u
+
+/**
+ * bokföring.ai (order F item 19): a stored key as the matcher reads it. The
+ * persisted key (normalizeCounterpartyName, mirrored in SQL) keeps the
+ * bank's method words and reference words and a legal form written into
+ * the name: "BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN"
+ * is stored "betvia internet fastighetsaktiebolaget kvarnen", "Autogiro
+ * TELIA SVERIGE AB AVTALSNUMMER 88…" "telia sverige avtalsnummer". Read
+ * without them ("fastighets kvarnen", "telia sverige") a new wording of a
+ * counterparty finds the rule the company already has for it, which "Fastighets
+ * AB Kvarnen" taught as "fastighets kvarnen", instead of starting a second
+ * one. Matching only: the persisted key is unchanged. One word always stays.
+ */
+export function matchingKey(key: string): string {
+  const words = withoutBankWording(key)
+    .split(' ')
+    .filter(Boolean)
+    .flatMap((word) => {
+      if (LEGAL_FORM_WORD.test(word)) return []
+      const glued = GLUED_LEGAL_FORM.exec(word)
+      return glued ? [glued[1]] : [word]
+    })
+  return words.length > 0 ? words.join(' ') : key
 }
 
 /**
@@ -478,6 +507,37 @@ export async function findCounterpartyTemplateForName(
 }
 
 /**
+ * bokföring.ai (order F item 19): the rule a booking of another wording of a
+ * counterparty belongs to. A bank text no rule is keyed on yet ("BG-BET.VIA
+ * INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN …") can name a
+ * counterparty the company already has a rule for ("fastighets kvarnen",
+ * taught by "Fastighets AB Kvarnen"): the matcher's exact and word tiers
+ * find it, never its fuzzy one (a near spelling can be another firm). Booked
+ * with the same pair, the booking joins that rule, its key an alias, instead
+ * of starting a second rule for one company. Null when there is no such
+ * rule or the booking books otherwise: then it teaches a rule of its own,
+ * as before.
+ */
+/** A rule the matcher leaves out: removed or paused (the mode follows is_active). */
+export function offMatching(template: Pick<CategorizationTemplate, 'is_active' | 'mode'>): boolean {
+  return template.is_active === false || template.mode === 'paused'
+}
+
+export async function findSameCounterpartyTemplate(
+  supabase: SupabaseClient,
+  companyId: string,
+  rawText: string,
+  debitAccount: string,
+  creditAccount: string,
+  moneyLedgers: readonly string[] = [],
+): Promise<CategorizationTemplate | null> {
+  const probe = { id: 'probe', merchant_name: null, description: rawText } as unknown as Transaction
+  const match = matchCounterpartyTemplates(await fetchActiveTemplates(supabase, companyId), [probe]).get('probe')
+  if (!match || match.matchMethod === 'fuzzy') return null
+  return samePairButBankLedger(match.template, debitAccount, creditAccount, moneyLedgers) ? match.template : null
+}
+
+/**
  * Batch counterparty template matching for multiple transactions.
  * One DB query, all matching done in memory.
  */
@@ -652,10 +712,20 @@ function matchCounterpartyTemplates(
     }
   }
   const referenceFreeAliasMap = templatesByReferenceFreeAlias(templates)
+  // bokföring.ai: the keys as the matcher reads them (matchingKey). Two rules
+  // read the same (one company learned under two wordings before this): the
+  // one with the most bookings behind it.
+  const matchingKeyMap = new Map<string, CategorizationTemplate>()
+  for (const tmpl of templates) {
+    const key = matchingKey(tmpl.counterparty_name)
+    const held = matchingKeyMap.get(key)
+    if (key.length >= 2 && (!held || tmpl.occurrence_count > held.occurrence_count)) matchingKeyMap.set(key, tmpl)
+  }
 
-  // Each key split once for the token and fuzzy tiers below.
+  // Each key split once for the token and fuzzy tiers below, as the matcher
+  // reads it (matchingKey).
   const keyed = templates.map((tmpl) => {
-    const tokens = tmpl.counterparty_name.split(' ')
+    const tokens = matchingKey(tmpl.counterparty_name).split(' ')
     const name = nameTokens(tokens)
     return { tmpl, tokens, bare: withoutRails(tokens).join(' '), name, distinct: distinctiveTokens(name) }
   })
@@ -693,8 +763,12 @@ function matchCounterpartyTemplates(
     // gone on either side: "Microsoft-G194" is the template learned from
     // "Microsoft AB" or from "Microsoft-G187" (crm#1552).
     const referenceFree = referenceFreeKey(rawName)
+    const readKey = matchingKey(normalized)
     const exactMatch =
-      nameMap.get(normalized) ?? nameMap.get(referenceFree) ?? referenceFreeAliasMap.get(referenceFree)
+      nameMap.get(normalized) ??
+      nameMap.get(referenceFree) ??
+      referenceFreeAliasMap.get(referenceFree) ??
+      matchingKeyMap.get(readKey)
     if (exactMatch) {
       result.set(tx.id, {
         template: exactMatch,
@@ -718,8 +792,11 @@ function matchCounterpartyTemplates(
     // short words. And a key that is the same name once the rails' wording
     // is gone is the same counterpart on another card, with or without
     // booking history behind it.
+    // The words of the text as the matcher reads its key (matchingKey) join
+    // its full set: "fastighetsaktiebolaget" is read "fastighets" too.
     const txTokens = counterpartyTokenSet(rawName)
-    const coreTokens = normalized.split(' ')
+    for (const word of readKey.split(' ')) if (word) txTokens.add(word)
+    const coreTokens = readKey.split(' ')
     const coreBare = withoutRails(coreTokens).join(' ')
     const coreName = nameTokens(coreTokens)
     const coreDistinct = distinctiveTokens(coreName)
@@ -2063,6 +2140,27 @@ export async function upsertCounterpartyTemplate(
     const chosen = await bookedOnTemplate(supabase, companyId, options.bookedOnTemplateId)
     if (chosen && samePairButBankLedger(chosen, learned.debit_account, learned.credit_account, moneyLedgers)) {
       existing = chosen
+      aliases.unshift(normalized)
+    }
+  }
+  // bokföring.ai: another wording of a counterparty the company has a rule
+  // for joins that rule (findSameCounterpartyTemplate), as a booking on it
+  // does; also when the row's own key belongs to a rule switched off
+  // (offMatching), which would otherwise take the booking and stay off. A
+  // failed read joins nothing: the booking teaches under its own key, as
+  // before, rather than not at all.
+  if (!existing || offMatching(existing)) {
+    const same = await findSameCounterpartyTemplate(
+      supabase, companyId, rawName, learned.debit_account, learned.credit_account, moneyLedgers,
+    ).catch((err: unknown) => {
+      log.warn('could not read the rules for another wording of the counterparty; learning under its own key', {
+        companyId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    })
+    if (same) {
+      existing = same
       aliases.unshift(normalized)
     }
   }

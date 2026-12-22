@@ -204,7 +204,50 @@ function nameTokensBefore(before: string): string[] {
   return tokens.slice(-6).map((t) => t.replace(/^[("'`]+|[)"'`.]+$/gu, ''))
 }
 
+/**
+ * bokföring.ai (order F item 19): the words of a Swedish name that follow its
+ * legal form, as in "Fastighets AB Kvarnen" or "Bostads AB Mimer": up to
+ * four words with letters (a joining word such as "och" or "i" included),
+ * stopping at a number, a reference word or a word that says how the money
+ * moved.
+ */
+const AFTER_NAME_STOPS = new Set([
+  'avtalsnummer', 'avtalsnr', 'kundnummer', 'kundnr', 'referensnummer', 'referens', 'ref', 'ocr', 'ocrnummer', 'fakturanummer', 'fakturanr', 'meddelande',
+  'kortköp', 'kortköp/uttag', 'uttag', 'betalning', 'internet', 'via', 'autogiro', 'överföring', 'insättning', 'inbetalning', 'utbetalning',
+])
+function nameWordsAfter(after: string): string[] {
+  const out: string[] = []
+  for (const word of after.trim().split(/\s+/u).filter(Boolean)) {
+    const bare = word.replace(/[.,;:)]+$/u, '')
+    const lower = bare.toLowerCase()
+    if (out.length === 4 || !/^\p{L}[\p{L}&'-]*$/u.test(bare) || AFTER_NAME_STOPS.has(lower)) break
+    out.push(bare)
+  }
+  return out
+}
+
+/**
+ * bokföring.ai (order F item 19): a Swedish legal form written into the name's
+ * first word, "FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND" ("Fastighets
+ * AB Kvarnen" spelled out): the name is that word and the ones after it.
+ */
+const GLUED_SWEDISH_FORM = /(?:^|\s)(\p{L}{3,}aktiebolag(?:et)?)(?=\s)/iu
+
 function legalFormCandidate(segment: string, next: string | undefined, whole: string): NameCandidate | null {
+  const glued = GLUED_SWEDISH_FORM.exec(segment)
+  if (glued) {
+    const words = nameWordsAfter(segment.slice(glued.index + glued[0].length))
+    if (words.length > 0) {
+      const country = countryHint(`${segment} ${next ?? ''}`) ?? countryHint(whole)
+      return {
+        name: `${glued[1]} ${words.join(' ')}`,
+        legalForm: 'AB',
+        ...(country ? { country } : {}),
+        foreign: false,
+        source: 'legal_form',
+      }
+    }
+  }
   let best: { index: number; length: number; spec: FormSpec } | null = null
   for (const { spec, re } of FORM_REGEXES) {
     const m = re.exec(segment)
@@ -218,8 +261,14 @@ function legalFormCandidate(segment: string, next: string | undefined, whole: st
   const after = `${segment.slice(best.index + best.length)} ${next ?? ''}`
   const country = best.spec.country ?? countryHint(after) ?? countryHint(whole)
   const foreign = best.spec.foreign
+  // bokföring.ai: "Fastighets AB Kvarnen" names "Kvarnen", not "Fastighets AB":
+  // one word before an AB that only says what kind of firm ("Fastighets",
+  // "Bostads", a genitive), and the name follows the form.
+  const tail = best.spec.canonical === 'AB' && tokens.length === 1 && /^\p{L}{4,}s$/u.test(tokens[0]!)
+    ? nameWordsAfter(segment.slice(best.index + best.length))
+    : []
   return {
-    name: `${tokens.join(' ')} ${best.spec.canonical}`,
+    name: [tokens.join(' '), best.spec.canonical, ...tail].join(' '),
     legalForm: best.spec.canonical,
     ...(country ? { country } : {}),
     foreign,

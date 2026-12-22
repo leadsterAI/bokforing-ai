@@ -62,8 +62,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   calculateConfidence,
   detectVatTreatment,
+  findSameCounterpartyTemplate,
   findTemplateByKey,
   insertOrUpdateTemplate,
+  offMatching,
   isOneCostReverseCharge,
   isRoutineVoucherText,
   learnedMoms,
@@ -287,7 +289,18 @@ async function teach(
     // As a categorize booking: one occurrence, a correction when the stored
     // template books otherwise (insertOrUpdateTemplate decides), the
     // company's VAT registration read as categorize reads it.
-    const written = await insertOrUpdateTemplate(supabase, companyId, upsertParams(link, 1, 'user_approved', vatRegistered))
+    const params = upsertParams(link, 1, 'user_approved', vatRegistered)
+    // bokföring.ai: a text no rule is keyed on (or only a rule switched
+    // off), booked as the rule the company already has for its counterparty,
+    // joins that rule with its key as an alias (findSameCounterpartyTemplate),
+    // as upsertCounterpartyTemplate does.
+    const keyed = await findTemplateByKey(supabase, companyId, link.key)
+    const same = keyed && !offMatching(keyed)
+      ? null
+      : await findSameCounterpartyTemplate(supabase, companyId, link.rawName, params.debitAccount, params.creditAccount)
+    const written = same
+      ? await insertOrUpdateTemplate(supabase, companyId, { ...params, aliases: [link.key, ...params.aliases] }, same)
+      : await insertOrUpdateTemplate(supabase, companyId, params, keyed)
     return { outcome: written ? 'learned' : 'write_failed' }
   }
 

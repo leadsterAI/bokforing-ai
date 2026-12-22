@@ -2,6 +2,22 @@ import { describe, it, expect } from 'vitest'
 import { extractNameCandidates, extractVatNumbers } from '../name-extract'
 
 describe('extractNameCandidates', () => {
+  it('keeps the name that follows a kind-of-firm word and AB (order F item 19)', () => {
+    expect(extractNameCandidates('Fastighets AB Kvarnen')[0]).toMatchObject({ name: 'Fastighets AB Kvarnen', legalForm: 'AB', source: 'legal_form' })
+    expect(extractNameCandidates('Bostads AB Mimer')[0]).toMatchObject({ name: 'Bostads AB Mimer', legalForm: 'AB' })
+    expect(extractNameCandidates('TELIA SVERIGE AB AVTALSNUMMER')[0]).toMatchObject({ name: 'TELIA SVERIGE AB' })
+    expect(extractNameCandidates('Dustin Sverige AB')[0]).toMatchObject({ name: 'Dustin Sverige AB' })
+  })
+
+  it('reads a legal form written into the first word of the name', () => {
+    expect(extractNameCandidates('5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')[0]).toMatchObject({
+      name: 'FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND',
+      legalForm: 'AB',
+      foreign: false,
+      source: 'legal_form',
+    })
+  })
+
   it('reads a Swedish legal person out of an assistant-written description', () => {
     const c = extractNameCandidates('1511768101 · Visma Spcs AB, faktura 2025-10-02, programvarulicens/abonnemang')
     expect(c[0]).toMatchObject({ name: 'Visma Spcs AB', legalForm: 'AB', foreign: false, source: 'legal_form' })

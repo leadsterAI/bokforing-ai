@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractDomain, parseLbLine, preclean, repairCharset, splitRail, stripNoise } from '../preclean'
+import { extractDomain, extractGiro, parseLbLine, preclean, repairCharset, splitRail, stripNoise } from '../preclean'
 
 describe('repairCharset', () => {
   it('maps ISO 646-SE braces to Swedish letters when the text has none', () => {
@@ -119,5 +119,19 @@ describe('preclean', () => {
     const p = preclean('LinkedIn Pre P30426919 K9263: Kortköp/uttag')
     expect(p.rail).toBeNull()
     expect(p.text).toBe('LinkedIn Pre')
+  })
+})
+
+describe('extractGiro after the bank\'s own words (order F item 19)', () => {
+  it('reads the payee\'s bankgiro in "BG-BET.VIA INTERNET 5566-7786 …"', () => {
+    expect(extractGiro('BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')).toEqual({ scheme: 'bg', value: '5566-7786' })
+    expect(extractGiro('PG-BET. VIA INTERNET 4789-2345 SVEA')).toEqual({ scheme: 'pg', value: '4789-2345' })
+    expect(extractGiro('BG 5050-1055 SKATTEVERKET')).toEqual({ scheme: 'bg', value: '5050-1055' })
+  })
+
+  it('and a whole bank text names its landlord, without the bank\'s words', () => {
+    const pre = preclean('BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')
+    expect(pre.giro).toEqual({ scheme: 'bg', value: '5566-7786' })
+    expect(pre.legalName?.name).toBe('FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')
   })
 })

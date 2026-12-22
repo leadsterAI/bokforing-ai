@@ -17,7 +17,6 @@ import { namesSkatteverket } from '@/lib/bookkeeping/skatteverket-payment'
 import { withoutCardToken } from '@/lib/documents/bank-match/card-token'
 import { focusDecision, type DecisionQuestion } from '@/lib/inkorg/decision'
 import { itemHeadline, type InkorgItem } from '@/lib/inkorg/items'
-import { readableName } from '@/lib/inkorg/names'
 import type { AppQuestion } from '@/lib/questions/app-answer'
 import type { EvidenceLine } from '@/lib/questions/evidence-lines'
 import { stageOf } from '@/lib/worklist/decision-inbox'
@@ -112,14 +111,16 @@ function party(name: string | null | undefined, item: InkorgItem | null): RowFac
 }
 
 /**
- * A row's name as the list shows it: a bank's capitals set as a person reads
- * them, without the card token every purchase on the card repeats
- * ("KONTORSBUTIKEN K4821" -> "Kontorsbutiken"). The opened row quotes the bank's
- * text as written.
+ * A row's name as the list shows it: without the card token every purchase on
+ * the card repeats ("KONTORSBUTIKEN K4821" -> "KONTORSBUTIKEN").
+ * bokföring.ai: in the bank's own letters, as on every screen that shows a
+ * bank's text (order F item 15). Set in title case only where it was all
+ * capitals, the same row read two ways ("Bg-Bet.via Internet … Kvarnen I
+ * Västra Götaland" here, "BG-BET.VIA INTERNET …" on the booking screen).
  */
 export function shownTitle(name: string | null | undefined): string | null {
   const trimmed = name?.trim()
-  return trimmed ? readableName(withoutCardToken(trimmed)) : null
+  return trimmed ? withoutCardToken(trimmed) : null
 }
 
 /**

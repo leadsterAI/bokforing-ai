@@ -27,6 +27,7 @@ import { canHaveEmailReceipt } from '@/lib/receipt-hunt/select'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { vendorLook } from '@/lib/vendor-marks'
 import { purchaseDisplay } from './missing'
+import { readableName } from './names'
 
 export type PortalFailureCode =
   | 'INKORG_PORTAL_URL_INVALID'
@@ -79,7 +80,9 @@ export function portalSupplierOf(purchase: { merchant_name: string | null; descr
   const key = portalKeyFor(descriptor)
   const { name, vendor: mark } = purchaseDisplay(purchase)
   const title = mark ? vendorLook(mark)?.title : null
-  const vendor = (title ?? (name ? withoutTrailingNoise(name) : '')).slice(0, MAX_PORTAL_VENDOR_LENGTH).trim()
+  // A portal's supplier is a name of its own, set as a person reads it ("PAPPERSSLADAN K3667" ->
+  // "Papperssladan"); purchaseDisplay shows the bank's text as written (bokföring.ai).
+  const vendor = (title ?? (name ? readableName(withoutTrailingNoise(name)) : '')).slice(0, MAX_PORTAL_VENDOR_LENGTH).trim()
   if (!key || !vendor) return null
   return { key, vendor }
 }

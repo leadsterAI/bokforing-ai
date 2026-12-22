@@ -27,7 +27,6 @@
 import { vendorKeyFor, vendorLook, type VendorKey } from '@/lib/vendor-marks'
 import type { AiClient } from '@/lib/onboarding/ai-clients'
 import { canHaveEmailReceipt } from '@/lib/receipt-hunt/select'
-import { readableName } from './names'
 
 /** A bank purchase with no underlag, one row of GET /purchases. */
 export interface MissingPurchase {
@@ -168,9 +167,13 @@ export function purchaseBankText(purchase: Pick<MissingPurchase, 'merchant_name'
  * How a purchase is shown: who it was (the bank's merchant name, else the
  * vendor its text names, else the text itself), the vendor for its mark, and
  * the bank's text when it says something the name does not. "OPENAI *CHATGPT
- * SUBSCR" with no merchant name reads as OpenAI over its bank text. The name
- * is set as a person reads it ("KAFE SOLROS" -> "Kafe Solros"); the bank text
- * stays as the bank wrote it.
+ * SUBSCR" with no merchant name reads as OpenAI over its bank text.
+ * bokföring.ai: a bank's text reads as the bank wrote it, here as on every
+ * screen (Bankrader, the booking screen, Att bokföra): set in title case only
+ * where it was all capitals, the same row read two ways ("Bg-Bet.via Internet
+ * … Kvarnen I Västra Götaland" here, "BG-BET.VIA INTERNET …" there) and a
+ * mixed one ("Kortköp … CLAS OHLSON") stayed in capitals. A known vendor still
+ * names the row by its own name.
  */
 export function purchaseDisplay(purchase: Pick<MissingPurchase, 'merchant_name' | 'description'>): {
   name: string | null
@@ -180,7 +183,7 @@ export function purchaseDisplay(purchase: Pick<MissingPurchase, 'merchant_name' 
   const merchant = purchase.merchant_name?.trim() || null
   const text = purchase.description?.trim() || null
   const vendor = vendorKeyFor(merchant) ?? vendorKeyFor(text)
-  const name = readableName(merchant ?? (vendor ? vendorLook(vendor)?.title : null) ?? text)
+  const name = merchant ?? (vendor ? vendorLook(vendor)?.title : null) ?? text
   const saysTheName = text !== null && text.toLocaleLowerCase('sv-SE') === name?.toLocaleLowerCase('sv-SE')
   return { name, vendor, bankText: text && !saysTheName ? text : null }
 }

@@ -292,7 +292,8 @@ describe('bookingRow and proposalRow', () => {
       { ...entry({ committed_actor_type: 'system', committed_actor_label: 'Kundbetalning med OCR' }), description: 'SPOTIFY', source_type: 'bank_transaction', committed_at: '2026-12-16T06:00:00Z' },
       VIEWER,
     )
-    expect(row).toMatchObject({ name: 'Spotify', door: 'bank_feed', outcome: { kind: 'booked', voucher: 'A218' }, actor: { type: 'system', label: 'Kundbetalning med OCR' } })
+    // The verifikat's text as written, a bank's capitals included (one rule for a bank's text on every screen).
+    expect(row).toMatchObject({ name: 'SPOTIFY', door: 'bank_feed', outcome: { kind: 'booked', voucher: 'A218' }, actor: { type: 'system', label: 'Kundbetalning med OCR' } })
   })
 
   it('opens the one verifikat an approved proposal posted', () => {

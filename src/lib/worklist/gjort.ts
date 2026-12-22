@@ -642,7 +642,8 @@ export function bookingRow(entry: BookingEntryRow, viewerId: string): GjortRow {
     key: `booking:${entry.id}`,
     kind: 'booking',
     at: entry.committed_at,
-    name: readableName(entry.description?.trim() || null),
+    // The verifikat's text as written (a bank's text as the bank wrote it, as on every screen).
+    name: entry.description?.trim() || null,
     doc_kind: null,
     door: entry.source_type === 'bank_transaction' ? 'bank_feed' : null,
     arrived_at: null,

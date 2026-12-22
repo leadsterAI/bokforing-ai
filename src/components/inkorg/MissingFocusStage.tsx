@@ -16,7 +16,7 @@ import {
   type MissingPurchase,
   type UnderlagRoute,
 } from '@/lib/inkorg/missing'
-import { formatCurrency } from '@/lib/utils'
+import { cn, formatCurrency } from '@/lib/utils'
 import { shortDate } from '@/lib/inkorg/dates'
 import { BrandMark, GlyphMark } from '@/components/parties/BrandMark'
 import { TRANSACTION_FALLBACK_DESCRIPTION } from '@/types'
@@ -78,6 +78,7 @@ export function MissingFocusStage({
   const [addingPortal, setAddingPortal] = useState(false)
   const portalOffered = !!onAddPortal && decision.route.kind !== 'portal' && canAddPortal(purchase)
   const { name, vendor, bankText } = purchaseDisplay(purchase)
+  const bankTextName = name !== null && !vendor && !purchase.merchant_name?.trim()
   const date = shortDate(purchase.date, locale)
   const meta = [date, bankText].filter(Boolean).join(' · ')
   // What we know about the purchase, by its bank row: shown when it adds to the header and the question.
@@ -144,11 +145,23 @@ export function MissingFocusStage({
           </GlyphMark>
         )}
         <div className="min-w-0 flex-1">
-          <h2 data-ph-mask="" className="text-2xl leading-8 tracking-[-0.02em] [overflow-wrap:anywhere] sm:text-3xl sm:leading-9">
+          {/* bokföring.ai: a name no merchant or vendor gives is the bank's own text, in the bank's
+              letters (order F item 15): a size smaller, and split with a hyphen where a word must
+              break, so "BG-BET.VIA INTERNET … FASTIGHETSAKTIEBOLAGET …" does not fill a phone in
+              eight lines broken inside its words. */}
+          <h2
+            data-ph-mask=""
+            className={cn(
+              // Only a word of ten letters or more, four kept on each side (as the page titles):
+              // "KVAR-NEN" and "INTER-NET" stay whole.
+              'tracking-[-0.02em] hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]',
+              bankTextName ? 'text-xl leading-7 sm:text-2xl sm:leading-8' : 'text-2xl leading-8 sm:text-3xl sm:leading-9',
+            )}
+          >
             {name ?? t('missing_unknown')}
           </h2>
-          {/* Clamped to its line, never cut with a CSS "…" (Safari pops its own box over a cut text): our rule. */}
-          <p data-ph-mask="" className="mt-1 line-clamp-1 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {/* In full, never cut: neither a CSS "…" nor a clamp's (our rule). */}
+          <p data-ph-mask="" className="mt-1 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {meta}
           </p>
         </div>

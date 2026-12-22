@@ -242,13 +242,14 @@ describe('purchaseDisplay', () => {
     expect(purchaseDisplay({ merchant_name: null, description: 'OPENAI *CHATGPT SUBSCR' })).toEqual({ name: 'OpenAI', vendor: 'openai', bankText: 'OPENAI *CHATGPT SUBSCR' })
   })
 
-  it('keeps the bank text as the name when nobody is known, and says it once', () => {
-    expect(purchaseDisplay({ merchant_name: null, description: 'KAFE SOLROS 12' })).toEqual({ name: 'Kafe Solros 12', vendor: null, bankText: null })
+  it('keeps the bank text as the name when nobody is known, as the bank wrote it, and says it once', () => {
+    expect(purchaseDisplay({ merchant_name: null, description: 'KAFE SOLROS 12' })).toEqual({ name: 'KAFE SOLROS 12', vendor: null, bankText: null })
     expect(purchaseDisplay({ merchant_name: null, description: null })).toEqual({ name: null, vendor: null, bankText: null })
   })
 
-  it("sets a bank merchant name in capitals as a person reads it, and keeps the bank's text as written", () => {
-    expect(purchaseDisplay({ merchant_name: 'BYGGHANDELN SOLNA', description: 'BYGGHANDELN SOLNA 0412' })).toEqual({ name: 'Bygghandeln Solna', vendor: null, bankText: 'BYGGHANDELN SOLNA 0412' })
+  it("shows a bank's merchant name and its text as the bank wrote them (one rule on every screen)", () => {
+    expect(purchaseDisplay({ merchant_name: 'BYGGHANDELN SOLNA', description: 'BYGGHANDELN SOLNA 0412' })).toEqual({ name: 'BYGGHANDELN SOLNA', vendor: null, bankText: 'BYGGHANDELN SOLNA 0412' })
+    expect(purchaseDisplay({ merchant_name: null, description: 'BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND' }).name).toBe('BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')
   })
 })
 

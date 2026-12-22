@@ -271,9 +271,10 @@ describe('the ask a group says once', () => {
 })
 
 describe('shownTitle', () => {
-  it("sets a bank's capitals as a person reads them, without the card token", () => {
-    expect(shownTitle('KONTORSBUTIKEN K4821')).toBe('Kontorsbutiken')
-    expect(shownTitle('MOLNTJANSTEN STOCKHOLM')).toBe('Molntjansten Stockholm')
+  it("keeps a bank's text in its own letters, as every screen shows it, without the card token", () => {
+    expect(shownTitle('KONTORSBUTIKEN K4821')).toBe('KONTORSBUTIKEN')
+    expect(shownTitle('MOLNTJANSTEN STOCKHOLM')).toBe('MOLNTJANSTEN STOCKHOLM')
+    expect(shownTitle('BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')).toBe('BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND')
     expect(shownTitle('Kategorisera: Kontorsbutiken K4821')).toBe('Kategorisera: Kontorsbutiken')
   })
 

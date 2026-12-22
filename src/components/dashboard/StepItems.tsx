@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
-import { LIST_BLEED_CLASS, QUIET_LINK_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, QUIET_LINK_CLASS, TD_CLASS, TH_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { pressRowLink } from '@/components/ui/row-press'
 import { createClient } from '@/lib/supabase/client'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
@@ -783,7 +783,9 @@ export function StepItems({
                     href={item.href}
                     data-row-link=""
                     className={cn(
-                      'min-w-0 line-clamp-1 rounded-sm text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
+                      // The name reads in full, wrapped between words, never cut with "…" (our rule).
+                      'min-w-0 rounded-sm text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
+                      WRAP_WORDS_CLASS,
                       // On a phone the name gives way before the sentence beside it does.
                       item.booked && 'max-sm:min-w-10 max-sm:shrink-[99]',
                     )}

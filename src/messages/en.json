@@ -15333,14 +15333,14 @@
     "row_expense_payout_detail_other": "{count} receipts · oldest {date}",
     "row_supplier_invoices_to_pay": "{count, plural, one {Pay # supplier invoice} other {Pay # supplier invoices}}",
     "row_attested_to_pay_detail": "Next due {date}",
-    "row_attested_to_pay_detail_overdue": "{overdue, plural, one {One overdue} other {# overdue}} since {date}",
+    "row_attested_to_pay_detail_overdue": "{overdue, plural, one {One of them is overdue} other {# of them are overdue}}",
     "row_payments_to_sign": "{count, plural, one {Sign # payment} other {Sign # payments}}",
     "row_payments_to_sign_detail": "First payment date {date}",
-    "row_payments_to_sign_detail_approve": "{count} to approve first · first payment date {date}",
+    "row_payments_to_sign_detail_approve": "{count} to approve first",
     "row_payments_to_sign_hint": "{count, plural, one {The payment is prepared but not signed} other {The payments are prepared but not signed}}. Nothing is sent to the bank until someone signs with BankID.",
     "row_skattekonto_payment": "Pay in to Skatteverket",
-    "row_skattekonto_payment_detail": "Bankgiro {bankgiro} · OCR {ocr} · by {date}",
-    "row_skattekonto_payment_detail_no_ocr": "Bankgiro {bankgiro} · by {date}",
+    "row_skattekonto_payment_detail": "Bankgiro {bankgiro} · OCR {ocr}",
+    "row_skattekonto_payment_detail_no_ocr": "Bankgiro {bankgiro}",
     "row_skattekonto_payment_detail_negative": "Tax account below zero · Bankgiro {bankgiro} · OCR {ocr}",
     "row_skattekonto_payment_detail_negative_no_ocr": "Tax account below zero · Bankgiro {bankgiro}",
     "result": "Net result",
@@ -15540,7 +15540,7 @@
     "payments_verification_expired_badge": "Expired",
     "row_document_to_sign": "Sign {title}",
     "row_document_to_sign_detail": "Open until {date}",
-    "row_document_to_sign_detail_role": "As {role}, open until {date}"
+    "row_document_to_sign_detail_role": "As {role}"
   },
   "cash_forecast": {
     "title": "Liquidity forecast",
@@ -24803,7 +24803,7 @@
     "state_other_step": "The invoice is waiting for a step that is not yours: pre-approval first, then the attest."
   },
   "att_gora_attest": {
-    "row_label": "Approve {supplier} {amount}",
+    "row_label": "Approve {supplier}",
     "row_detail": "Due {date}",
     "supplier_fallback": "supplier invoice"
   },

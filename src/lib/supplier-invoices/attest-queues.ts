@@ -108,6 +108,8 @@ export interface LoadAttestQueuesOptions {
    * payment is simply still to pay.
    */
   leaveOut?: () => Promise<ReadonlySet<string>>
+  /** Called for each invoice the to-pay queue counts (loadToPayQueue), so a caller can add up what they come to. */
+  onCounted?: (invoice: AttestQueueInvoice) => void
 }
 
 /**
@@ -301,6 +303,7 @@ export async function loadToPayQueue(
   for (const invoice of candidates) {
     if (inBankPayment.has(invoice.id) || shownElsewhere.has(invoice.id)) continue
     queue = addToQueue(queue, invoice, today)
+    options.onCounted?.(invoice)
   }
   return { queue }
 }

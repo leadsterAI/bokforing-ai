@@ -60,7 +60,7 @@ describe('listAttestedToPayDue (attested_to_pay)', () => {
 
   it('keeps an invoice the payment_failed row does not show (past its scan), so none falls between the two rows', async () => {
     const supabase = seed([invoice('unscanned')], [{ supplier_invoice_id: 'unscanned', status: 'failed', created_at: '2026-10-30T10:00:00Z', supplier_invoice_payment_id: null }])
-    expect(await listAttestedToPayDue(supabase, 'c1', { today: '2026-10-31', paymentsFailed: [] })).toEqual({ count: 1, next_due: '2026-11-19', overdue: 0 })
+    expect(await listAttestedToPayDue(supabase, 'c1', { today: '2026-10-31', paymentsFailed: [] })).toEqual({ count: 1, next_due: '2026-11-19', overdue: 0, amount: 11250, currency: 'SEK' })
   })
 
   it('counts it again once a newer payment of it is made and fails no more, and counts a part-paid one', async () => {
@@ -72,7 +72,7 @@ describe('listAttestedToPayDue (attested_to_pay)', () => {
         { supplier_invoice_id: 'retried', status: 'cancelled', created_at: '2026-10-30T10:00:00Z', supplier_invoice_payment_id: null },
       ],
     )
-    expect(await listAttestedToPayDue(supabase, 'c1', { today: '2026-10-31' })).toEqual({ count: 2, next_due: '2026-11-19', overdue: 0 })
+    expect(await listAttestedToPayDue(supabase, 'c1', { today: '2026-10-31' })).toEqual({ count: 2, next_due: '2026-11-19', overdue: 0, amount: 17250, currency: 'SEK' })
   })
 })
 
@@ -101,6 +101,8 @@ describe('listAttestedToPayDue without an attest queue (crm#1631)', () => {
       count: 3,
       next_due: '2026-10-20',
       overdue: 1,
+      amount: 23000,
+      currency: 'SEK',
     })
   })
 
@@ -120,7 +122,7 @@ describe('listAttestedToPayDue without an attest queue (crm#1631)', () => {
     )
     expect(
       await listAttestedToPayDue(supabase as unknown as SupabaseClient, 'c1', { today: '2026-10-31', paymentsFailed: [shownAsFailed('refused')] }),
-    ).toEqual({ count: 1, next_due: '2026-11-30', overdue: 0 })
+    ).toEqual({ count: 1, next_due: '2026-11-30', overdue: 0, amount: 11250, currency: 'SEK' })
   })
 
   // Without an attest policy attest is not a step before payment: the payment
@@ -137,6 +139,8 @@ describe('listAttestedToPayDue without an attest queue (crm#1631)', () => {
       count: 3,
       next_due: '2026-10-01',
       overdue: 1,
+      amount: 33750,
+      currency: 'SEK',
     })
   })
 
@@ -145,6 +149,21 @@ describe('listAttestedToPayDue without an attest queue (crm#1631)', () => {
     expect(await listAttestedToPayDue(mock.supabase as unknown as SupabaseClient, 'c1', { today: '2026-10-31' })).toBeNull()
     // Both the bank read and the failed-payment list read payment_orders.
     expect(mock.tables()).not.toContain('payment_orders')
+  })
+
+  it('adds up what is left to pay in one currency, and gives no sum across currencies', async () => {
+    const one = seedWithoutPolicy('cash', [registered('a', { remaining_amount: 1000.5 }), registered('b', { remaining_amount: 249.5 })])
+    expect(await listAttestedToPayDue(one.supabase as unknown as SupabaseClient, 'c1', { today: '2026-10-31', paymentsFailed: [] })).toMatchObject({
+      count: 2,
+      amount: 1250,
+      currency: 'SEK',
+    })
+    const mixed = seedWithoutPolicy('cash', [registered('sek'), registered('eur', { currency: 'EUR', remaining_amount: 100 })])
+    expect(await listAttestedToPayDue(mixed.supabase as unknown as SupabaseClient, 'c1', { today: '2026-10-31', paymentsFailed: [] })).toMatchObject({
+      count: 2,
+      amount: null,
+      currency: null,
+    })
   })
 
   it('counts kontantmetoden this way even where an attest policy is on: there is no attest step', async () => {
@@ -159,6 +178,8 @@ describe('listAttestedToPayDue without an attest queue (crm#1631)', () => {
       count: 1,
       next_due: '2026-11-19',
       overdue: 0,
+      amount: 11250,
+      currency: 'SEK',
     })
   })
 })

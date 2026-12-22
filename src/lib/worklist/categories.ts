@@ -593,9 +593,23 @@ export async function listAttestedToPayDue(
   try {
     const leaveOut = async () =>
       new Set((await (options.paymentsFailed ?? listPaymentsFailedDue(supabase, companyId))).map((p) => p.supplier_invoice_id))
-    const { queue } = await loadToPayQueue(supabase, companyId, options.today ?? todayIsoStockholm(), { leaveOut })
+    // What the counted invoices come to, in their one currency (null across currencies).
+    let amount: number | null = 0
+    let currency: string | null = null
+    const onCounted = (invoice: { currency: string; remaining_amount: number }) => {
+      if (amount === null) return
+      currency ??= invoice.currency
+      amount = invoice.currency === currency ? roundOre(amount + invoice.remaining_amount) : null
+    }
+    const { queue } = await loadToPayQueue(supabase, companyId, options.today ?? todayIsoStockholm(), { leaveOut, onCounted })
     if (queue.count === 0 || !queue.next_due) return null
-    return { count: queue.count, next_due: queue.next_due, overdue: queue.overdue }
+    return {
+      count: queue.count,
+      next_due: queue.next_due,
+      overdue: queue.overdue,
+      amount,
+      currency: amount === null ? null : currency,
+    }
   } catch (error) {
     logAndZero('attested_to_pay', companyId, error)
     return null

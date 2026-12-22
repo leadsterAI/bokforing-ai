@@ -654,10 +654,11 @@ export default function AttGoraSection({
       group: 'attest',
       icon: CheckBadgeIcon,
       name: supplier,
-      label: tAttest('row_label', { supplier, amount: formatCurrency(a.total, a.currency) }),
+      // Each fact once (order F item 25): the text says what to do, När carries
+      // the due date and Belopp the sum; the step lists them among its facts.
+      label: tAttest('row_label', { supplier }),
       // The step shows the amount beside its heading: the heading is who and which invoice.
       stepTitle: tHem('step_title_invoice', { supplier, invoice: a.supplier_invoice_number ?? `#${a.arrival_number}` }),
-      detail: tAttest('row_detail', { date: formatDate(a.due_date) }),
       href: `/supplier-invoices/${a.supplier_invoice_id}`,
       due: a.due_date,
       amount: { value: a.total, currency: a.currency },
@@ -697,12 +698,15 @@ export default function AttGoraSection({
       group: 'pay',
       icon: BanknotesIcon,
       label: t('row_supplier_invoices_to_pay', { count: attestedToPay.count }),
+      // När carries the next due date and Belopp what they come to; the text
+      // adds only how many of several are overdue (one alone has its chip).
       detail:
-        attestedToPay.overdue > 0
-          ? t('row_attested_to_pay_detail_overdue', { overdue: attestedToPay.overdue, date: formatDate(attestedToPay.next_due) })
-          : t('row_attested_to_pay_detail', { date: formatDate(attestedToPay.next_due) }),
+        attestedToPay.overdue > 0 && attestedToPay.count > 1
+          ? t('row_attested_to_pay_detail_overdue', { overdue: attestedToPay.overdue })
+          : undefined,
       href: '/supplier-invoices?tab=to_pay',
       due: attestedToPay.next_due,
+      amount: attestedToPay.amount !== null ? { value: attestedToPay.amount, currency: attestedToPay.currency } : undefined,
       things: attestedToPay.count,
       urgentThings: attestedToPay.overdue > 0 ? attestedToPay.overdue : attestedToPay.count,
       stepBody: <StepItems kind="to_pay" total={attestedToPay.count} href="/supplier-invoices?tab=to_pay" />,
@@ -722,10 +726,8 @@ export default function AttGoraSection({
       icon: PencilSquareIcon,
       label,
       hint: t('row_payments_to_sign_hint', { count: paymentsToSign.count }),
-      detail:
-        paymentsToSign.to_approve > 0
-          ? t('row_payments_to_sign_detail_approve', { count: paymentsToSign.to_approve, date: paymentDay })
-          : t('row_payments_to_sign_detail', { date: paymentDay }),
+      // När carries the first payment day; the text adds only what waits for approval first.
+      detail: paymentsToSign.to_approve > 0 ? t('row_payments_to_sign_detail_approve', { count: paymentsToSign.to_approve }) : undefined,
       href: PAYMENTS_PAGE_PATH,
       due: paymentsToSign.next_date,
       things: paymentsToSign.count,
@@ -751,8 +753,8 @@ export default function AttGoraSection({
             ? t('row_skattekonto_payment_detail_negative', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr })
             : t('row_skattekonto_payment_detail_negative_no_ocr', { bankgiro: skattekontoPayment.bankgiro })
           : skattekontoPayment.ocr
-            ? t('row_skattekonto_payment_detail', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr, date: formatDate(skattekontoPayment.due) })
-            : t('row_skattekonto_payment_detail_no_ocr', { bankgiro: skattekontoPayment.bankgiro, date: formatDate(skattekontoPayment.due) }),
+            ? t('row_skattekonto_payment_detail', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr })
+            : t('row_skattekonto_payment_detail_no_ocr', { bankgiro: skattekontoPayment.bankgiro }),
       href: '/skattekonto?betala=1',
       due: skattekontoPayment.due,
       amount: { value: skattekontoPayment.amount },
@@ -788,9 +790,8 @@ export default function AttGoraSection({
       icon: PencilSquareIcon,
       name: d.title,
       label: t('row_document_to_sign', { title: d.title }),
-      detail: d.role_label
-        ? t('row_document_to_sign_detail_role', { role: d.role_label, date: formatDateLong(d.expires_at) })
-        : t('row_document_to_sign_detail', { date: formatDateLong(d.expires_at) }),
+      // När carries the last day; the text adds only the signer's role.
+      detail: d.role_label ? t('row_document_to_sign_detail_role', { role: d.role_label }) : undefined,
       href: `/signering/${d.signer_id}`,
       due: d.expires_at,
       facts: [...fact('role', d.role_label), ...fact('open_until', formatDateLong(d.expires_at))],

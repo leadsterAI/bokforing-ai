@@ -564,6 +564,14 @@ export interface AttestedToPayDue {
   next_due: string
   /** How many have passed their due date. */
   overdue: number
+  /**
+   * What is left to pay on them (remaining_amount) when they share one
+   * currency; null across currencies. The row's Belopp: "Betala 1
+   * leverantörsfaktura" stood without the 10 000 kr it asks for.
+   */
+  amount: number | null
+  /** The currency of `amount`; null across currencies. */
+  currency: string | null
 }
 
 /**

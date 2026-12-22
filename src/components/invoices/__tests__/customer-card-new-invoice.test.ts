@@ -28,7 +28,7 @@ describe('a customer card starts an invoice for its customer', () => {
     const aside = section.slice(0, section.indexOf('>\n        {customer.invoices'))
     expect(aside).toContain("{t('invoice_count', { count: customer.invoices.length })}")
     expect(aside).toContain('{canWrite && !customer.archived_at && (')
-    expect(aside).toContain('<Link href={newEditorHref({ customerId: customer.id })} className={QUIET_LINK_CLASS}>')
+    expect(aside).toContain('<Link href={newEditorHref({ customerId: customer.id })} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>')
   })
 
   it('carries the parsed id from the address to the editor, on a plain new document only', () => {

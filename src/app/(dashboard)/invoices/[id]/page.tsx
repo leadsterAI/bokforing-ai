@@ -3,8 +3,9 @@
 import { isOwedInvoiceStatus } from '@/lib/bookkeeping/matchable-statuses'
 import { useState, useEffect, useRef, use } from 'react'
 import { useCompanySettings, useFiscalPeriods } from '@/lib/reference-data/hooks'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useClaimNavRow } from '@/components/dashboard/nav-row-claim'
 import { useLocale, useTranslations } from 'next-intl'
 import { isCreditableInvoiceStatus } from '@/lib/bookkeeping/creditable-statuses'
 import { createClient } from '@/lib/supabase/client'
@@ -336,6 +337,10 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   // list when the invoice was reached some other way.
   const listKind = invoice?.document_type === 'quote' ? 'quotes' : 'invoices'
   const listHref = useListReturnHref(listContextKey(listKind, company?.id), `/${listKind}`, id)
+  // An offert belongs under Offerter in the sidebar, as in its editor; the
+  // URL's row (Fakturor) stays lit for every other type.
+  const pathname = usePathname()
+  useClaimNavRow(pathname, listKind === 'quotes' ? '/quotes' : null)
   // The list keeps what it showed while nothing changes
   // (lib/invoices/invoice-list-last-read.ts). Leaving this page for anything
   // but the list or another invoice of it (an editor, a credit note, another
@@ -3308,7 +3313,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
           {/* Invoice lines: the list-page table idiom straight on the panel, with
               the totals as a right-aligned block and the amount due in the serif. */}
-          <DetailSection kicker={t('items_card_title')}>
+          <DetailSection kicker={t(isQuote ? 'items_card_title_quote' : 'items_card_title')}>
             {registeredFromBooks ? (
               // crm#1131: no lines to list. Say why, and lead to the original: the
               // verifikat that booked the invoice and the documents attached to it.
@@ -3580,7 +3585,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                   {(invoice as Invoice).self_billing_agreement_ref}
                 </DefRow>
               )}
-              <DefRow label={t('invoice_date_label')}>
+              <DefRow label={t(isQuote ? 'quote_date_label' : 'invoice_date_label')}>
                 <span className="tabular-nums">{formatDate(invoice.invoice_date)}</span>
               </DefRow>
               {isQuote ? (

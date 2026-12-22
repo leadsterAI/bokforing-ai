@@ -7,6 +7,7 @@ import type { Logger } from '@/lib/logger'
 import type { WebshopOrder } from '@/types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { linkBasisColumns } from '@/lib/links/stamp'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * Orderunderlag for a booked webshop order (issue #1881).
@@ -373,7 +374,7 @@ export function WebshopOrderUnderlagPDF({
               <Text style={styles.companyName}>{company.company_name}</Text>
             ) : null}
             {company.org_number ? (
-              <Text style={styles.meta}>Org.nr: {company.org_number}</Text>
+              <Text style={styles.meta}>Org.nr: {formatOrgNumberDisplay(company.org_number)}</Text>
             ) : null}
           </View>
         </View>

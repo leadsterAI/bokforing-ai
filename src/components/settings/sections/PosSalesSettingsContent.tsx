@@ -28,6 +28,7 @@ import { useAccounts } from '@/lib/reference-data/hooks'
 import { formatDate } from '@/lib/utils'
 import { addDaysIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { ConnectDialogSlot, useConnectDialog, type ConnectStep } from '@/components/connect/use-connect-dialog'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 interface VenueJson {
   provider: { ref: string; displayName: string; accessRequestSv: string | null }
@@ -220,7 +221,7 @@ export function PosSalesSettingsContent() {
               ) : connectable.length === 0 ? (
                 (venues?.providers ?? []).map((provider) => (
                   <SettingsRow key={provider.ref} label={provider.displayName} help={provider.accessRequestSv ?? undefined}>
-                    <SettingsRowNote>{t('no_venue_yet', { org: venues?.org_number ?? '' })}</SettingsRowNote>
+                    <SettingsRowNote>{t('no_venue_yet', { org: formatOrgNumberDisplay(venues?.org_number) })}</SettingsRowNote>
                   </SettingsRow>
                 ))
               ) : (

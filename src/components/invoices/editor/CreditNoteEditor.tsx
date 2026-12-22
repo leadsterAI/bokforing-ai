@@ -78,6 +78,8 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
 import { invoiceRowStatus } from '@/lib/invoices/status-display'
 import { postalPlaceLine } from '@/lib/invoices/postal-address'
 import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { displayEmail } from '@/lib/email/display'
 
 type CreditIntent = { kind: 'send'; channel: EditorChannel } | { kind: 'create' }
 
@@ -628,9 +630,9 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const statusLabel = originalStatus.labelKey ? tInvoices(originalStatus.labelKey, originalStatusValues) : invoice.status
   const customerLine = customer
     ? [
-        customer.customer_type === 'individual' ? '' : customer.org_number ?? '',
+        customer.customer_type === 'individual' ? '' : formatOrgNumberDisplay(customer.org_number),
         [customer.address_line1, postalPlaceLine(customer)].filter(Boolean).join(', '),
-        customer.email ?? '',
+        displayEmail(customer.email) ?? '',
       ]
         .filter(Boolean)
         .join(' · ')

@@ -38,6 +38,7 @@ import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoi
 import { OmbudSignatoryLinkDialog } from '@/components/skatteverket/OmbudSignatoryLinkDialog'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { OmbudAppointment, OmbudRole, OmbudRoleState } from '@/lib/skatteverket/ombud-appointment'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 type Environment = 'test' | 'prod'
 
@@ -340,7 +341,7 @@ function OmbudStep({ state, reload }: { state: SystemConnectionState; reload: (k
       <p>{t('ombud_checks_first', { appName })}</p>
       {state.ombud_org_number && (
         <p>
-          {t('system_org_label')}: <span className="font-mono tabular-nums">{state.ombud_org_number}</span>
+          {t('system_org_label')}: <span className="font-mono tabular-nums">{formatOrgNumberDisplay(state.ombud_org_number)}</span>
         </p>
       )}
       {/* The way round a deep link Skatteverket turns down ("Felaktig länk"):

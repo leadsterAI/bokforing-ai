@@ -5,6 +5,7 @@ import { roundOre } from '@/lib/money'
 import type { SelfBillingParty, SelfBillingSnapshot } from './snapshot'
 import { DEFAULT_SELF_BILLING_BRANDING, type SelfBillingBranding } from './branding'
 import { postalPlaceLine } from '@/lib/invoices/postal-address'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * The self-billing invoice (självfaktura) a buyer issues in its supplier's
@@ -182,7 +183,7 @@ function PartyBlock({ heading, party, styles }: { heading: string; party: SelfBi
       {addressLines(party).map((line) => (
         <Text key={line}>{line}</Text>
       ))}
-      {party.org_number ? <Text>Org.nr {party.org_number}</Text> : null}
+      {party.org_number ? <Text>Org.nr {formatOrgNumberDisplay(party.org_number)}</Text> : null}
       {party.vat_number ? <Text>Momsreg.nr {party.vat_number}</Text> : null}
     </View>
   )
@@ -221,7 +222,7 @@ export function SelfBillingPDF({ invoice, items, snapshot, branding, draft = fal
             {branding?.logoUrl ? <Image src={branding.logoUrl} style={styles.logo} /> : null}
             <Text style={styles.muted}>Utfärdad av köparen</Text>
             <Text style={styles.issuerName}>{snapshot.buyer.name}</Text>
-            {snapshot.buyer.org_number ? <Text>Org.nr {snapshot.buyer.org_number}</Text> : null}
+            {snapshot.buyer.org_number ? <Text>Org.nr {formatOrgNumberDisplay(snapshot.buyer.org_number)}</Text> : null}
           </View>
         </View>
 

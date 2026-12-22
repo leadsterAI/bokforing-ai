@@ -303,6 +303,8 @@ import { addDaysIso, todayIsoStockholm, invoiceDueDate } from '@/lib/dates/iso'
 import { consumerInvoiceTerms } from '@/lib/invoices/consumer-credit'
 import { lineQuantityIssue } from '@/lib/invoices/line-quantity'
 import { registrationMissingFromSetting, registryRegistrationsOf } from '@/lib/company/registry-registrations'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { displayEmail } from '@/lib/email/display'
 
 const currencies: readonly Currency[] = CURRENCIES
 
@@ -3989,9 +3991,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
           : null
   const customerLine = selectedCustomer
     ? [
-        selectedCustomer.customer_type === 'individual' ? '' : selectedCustomer.org_number ?? '',
+        selectedCustomer.customer_type === 'individual' ? '' : formatOrgNumberDisplay(selectedCustomer.org_number),
         [selectedCustomer.address_line1, postalPlaceLine(selectedCustomer)].filter(Boolean).join(', '),
-        selectedCustomer.email ?? '',
+        displayEmail(selectedCustomer.email) ?? '',
       ]
         .filter(Boolean)
         .join(' · ')

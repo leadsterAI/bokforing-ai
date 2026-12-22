@@ -1,6 +1,7 @@
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { formatAmount, styles, type OrderUnderlagCompany } from './order-underlag'
 import { UnderlagFooter } from './underlag-kontering'
+import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 /**
  * Utbetalningsrapport: what a payout from Stripe is made of, as the underlag
@@ -71,7 +72,7 @@ function PayoutReportPDF({
           </View>
           <View style={styles.companyInfo}>
             {company.company_name ? <Text style={styles.companyName}>{company.company_name}</Text> : null}
-            {company.org_number ? <Text style={styles.meta}>Org.nr: {company.org_number}</Text> : null}
+            {company.org_number ? <Text style={styles.meta}>Org.nr: {formatOrgNumberDisplay(company.org_number)}</Text> : null}
           </View>
         </View>
 

@@ -18,6 +18,7 @@ import { formatAmountInput, parseAmountInput, roundOre, sumOre } from '@/lib/mon
 import type { CreditSetoffView } from '@/lib/invoices/supplier-credit-setoff/book'
 import { referencedFirst, suggestReferencedSetoff } from '@/lib/invoices/supplier-credit-setoff/plan'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 /** The route's answer: the set-off view and the invoice the credit note names (lib/supplier-invoices/credit-reference.ts). */
 type SetoffDialogView = CreditSetoffView & { referenced_invoice_id?: string | null }
@@ -161,7 +162,7 @@ export function CreditSetoffDialog({
                 return (
                   <li key={invoice.supplier_invoice_id} className="flex items-center gap-3 border-t-hairline py-2 first:border-t-0">
                     <Label htmlFor={inputId} className="min-w-0 flex-1 font-normal">
-                      <span className="block truncate text-[13px] font-medium">{labelOf(invoice)}</span>
+                      <span className={`block text-[13px] font-medium ${WRAP_WORDS_CLASS}`}>{labelOf(invoice)}</span>
                       <span className="block text-xs text-muted-foreground tabular-nums">
                         {invoice.supplier_invoice_id === referencedId ? t('setoff_row_referenced') + ' · ' : ''}
                         {invoice.due_date ? t('setoff_row_due', { date: formatDate(invoice.due_date) }) + ' · ' : ''}

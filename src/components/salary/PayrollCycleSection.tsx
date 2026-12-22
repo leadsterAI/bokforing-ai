@@ -8,6 +8,7 @@ import { StatusGlyph } from '@/components/ui/status-glyph'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { cn, formatDate } from '@/lib/utils'
 import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { KeepDates } from '@/components/ui/keep-dates'
 import type { CycleStep, CycleStepKey, PayrollCycle } from '@/lib/salary/payroll-cycle'
 
 /**
@@ -132,7 +133,13 @@ export function PayrollCycleSection({
               <span lang="sv" className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS, step.state === 'upcoming' && 'text-foreground/80', step.state === 'done' && 'text-muted-foreground')}>
                 <span className={cn(step.state !== 'done' && 'text-strong font-medium')}>{t(`step_${step.key}`)}</span>
                 <span className="text-muted-foreground"> · </span>
-                <span className="date-figures">{sentence(step)}</span>
+                {/* The step sentence as one block: beside the step name when it fits, under it whole when not,
+                    as before, and wrapped inside itself only when longer than the line ("senast 2026-12-22, så att
+                    lönen når fram på lönedagen" ran 6 px past a 390 px phone as one unbreakable line). Its dates
+                    never split at a hyphen (KeepDates). */}
+                <span className="inline-block proportional-nums">
+                  <KeepDates text={sentence(step)} />
+                </span>
               </span>
               <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{step.state !== 'done' ? t(`actor_${step.actor}`) : ''}</span>
               <span className="w-36 shrink-0 whitespace-nowrap text-right">{now && step.state !== 'done' ? action(step.key) : null}</span>

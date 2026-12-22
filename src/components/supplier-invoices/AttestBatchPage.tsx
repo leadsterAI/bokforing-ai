@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { AttestBatchDecisionResult, AttestBatchInvoiceView, AttestBatchPageData } from '@/lib/supplier-invoices/attest-batch-route'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 /**
  * The page the batched attest mail opens, without a login: every invoice the
@@ -186,13 +187,13 @@ export function AttestBatchPage({ token, initial }: { token: string; initial: At
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-baseline justify-between gap-4">
                       {invoice.state === 'open' && invoice.may_approve ? (
-                        <label htmlFor={checkboxId} className="truncate text-[13px] font-medium">
+                        <label htmlFor={checkboxId} className={`min-w-0 text-[13px] font-medium ${WRAP_WORDS_CLASS}`}>
                           {supplierOf(invoice)}
                         </label>
                       ) : (
-                        <span className="truncate text-[13px] font-medium">{supplierOf(invoice)}</span>
+                        <span className={`min-w-0 text-[13px] font-medium ${WRAP_WORDS_CLASS}`}>{supplierOf(invoice)}</span>
                       )}
-                      <span className="text-[13px] font-medium tabular-nums">{formatCurrency(invoice.total, invoice.currency)}</span>
+                      <span className="shrink-0 text-[13px] font-medium tabular-nums">{formatCurrency(invoice.total, invoice.currency)}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span>{labelOf(invoice)}</span>

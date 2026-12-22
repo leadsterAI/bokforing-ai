@@ -467,7 +467,8 @@ export function SupplierPaymentDialog({
                   <div key={c.id} className="flex items-center justify-between gap-3 text-sm">
                     <div className="min-w-0">
                       <div className="font-medium tabular-nums">{formatDate(c.date)}</div>
-                      <div className="truncate text-xs text-muted-foreground">
+                      {/* The bank's text in full, wrapped, never cut with "…" (our rule). */}
+                      <div className="break-words text-xs text-muted-foreground">
                         {c.merchant_name || c.description || t('bank_transaction_fallback')}
                       </div>
                       {alreadyBooked && (

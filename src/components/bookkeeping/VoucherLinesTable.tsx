@@ -1,9 +1,10 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { AccountNumber } from '@/components/ui/account-number'
 import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { KeepCodes } from '@/components/ui/keep-dates'
 import { getAccountDescription } from '@/lib/bookkeeping/account-descriptions'
 import type { VoucherLineView } from '@/lib/bookkeeping/voucher-line-view'
 import { roundOre } from '@/lib/money'
@@ -66,6 +67,60 @@ const SWEDISH_HEADS = { account: 'Konto', description: 'Beskrivning', debit: 'De
 
 const amountOf = (value: number | string | null | undefined): number => Number(value) || 0
 
+/**
+ * Below a 30rem table (a phone) the gaps after Konto and Debet are 12 px, not
+ * 16: at 360 a long account name ("5410 Förbrukningsinventarier") and two
+ * amounts then fit beside each other. A word still too long for what is left
+ * breaks as the last resort (overflow-wrap on the Konto cell), so Kredit is
+ * never behind a sideways scroll; the amounts never break.
+ */
+const NARROW_GAP_CLASS = '@max-[30rem]:pr-3'
+
+/** A line's own row when the table is stacked (useStackedWhenCramped): its cells sit just under the account. */
+const STACKED_CELL_CLASS = 'group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1'
+
+/**
+ * Below a 30rem table, when a line does not fit on one row (a long account
+ * name beside two large amounts: "5410 Förbrukningsinventarier" with
+ * 100 000,00 and 125 000,00 at 360), every line goes in two rows: the account
+ * and its text across the table, then Debet and Kredit under their heads. A
+ * word then never breaks inside and Kredit is never behind a sideways scroll.
+ * Measured with the lines on one row, before each paint and whenever the
+ * table's width changes; the scroller carries data-stacked while it holds.
+ */
+function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    let width = -1
+    let frame = 0
+    let live = true
+    const check = () => {
+      box.removeAttribute('data-stacked')
+      width = box.clientWidth
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      if (width > 0 && width < 30 * rem && box.scrollWidth > width + 1) box.setAttribute('data-stacked', '')
+    }
+    check()
+    // Only a new width can change the answer; stacking itself changes the height.
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(check)
+    })
+    observer.observe(box)
+    // The names come in a font that may still be loading.
+    void document.fonts?.ready.then(() => {
+      if (live) check()
+    })
+    return () => {
+      live = false
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  })
+}
+
 /** The Summa row's figures: every line that is not struck, rounded to the öre. */
 export function voucherLinesTotals(lines: readonly VoucherTableLine[]): { debit: number; credit: number } {
   const live = lines.filter((l) => !l.struck)
@@ -125,7 +180,8 @@ export function VoucherLinesTable({
     return {
       line,
       // A figure keeps its "%" on its line ("(24,26 %)" broke before the %
-      // in a narrow column); the stored text keeps its plain space.
+      // in a narrow column), and an invoice number its hyphens (KeepCodes:
+      // "R94-" / "REVIEW-1" on a phone); the stored text keeps its plain space.
       text: text.replace(/(\d) %/g, '$1\u00a0%'),
       givenName,
       showText: lineTextAddsSomething(text, accountName, redundantTexts),
@@ -134,6 +190,8 @@ export function VoucherLinesTable({
   // The text column only when some line has a text of its own (or an extra):
   // a head over an empty column says nothing.
   const showTextColumn = rows.some(({ line, showText }) => showText || Boolean(line.extra))
+  const boxRef = useRef<HTMLDivElement>(null)
+  useStackedWhenCramped(boxRef)
 
   return (
     // Its own scroller: four columns can outgrow a phone, and the page must
@@ -142,7 +200,7 @@ export function VoucherLinesTable({
     // on an iPad) Beskrivning goes under the account name and its column
     // hides, so Debet and Kredit stay in view; the sum and "more rows" rows
     // carry a cell for each layout so the columns stay aligned.
-    <div className="relative overflow-x-auto @container">
+    <div ref={boxRef} className="group/vt relative overflow-x-auto @container">
       <table className={cn('w-full border-collapse text-[13px]', className)} aria-label={ariaLabel}>
         <thead>
           <tr>
@@ -152,10 +210,12 @@ export function VoucherLinesTable({
                 there is room the column still sizes to the name on one line. */}
             {/* Half the table, not the widest name: the names come from the
                 chart after the rows do, and the columns beside them moved. */}
-            <th className={cn(VTH_CLASS, '@min-[30rem]:w-1/2')}>{head('account')}</th>
+            {/* Stacked, the account rows span the table: Konto takes the room
+                left, so Debet and Kredit keep their widths at the right. */}
+            <th className={cn(VTH_CLASS, NARROW_GAP_CLASS, '@min-[30rem]:w-1/2 group-data-[stacked]/vt:w-full')}>{head('account')}</th>
             {showTextColumn && <th className={cn(VTH_CLASS, 'hidden @min-[30rem]:table-cell')}>{head('description')}</th>}
             <th
-              className={cn(VTH_CLASS, 'text-right')}
+              className={cn(VTH_CLASS, NARROW_GAP_CLASS, 'text-right')}
               style={amountColumnWidths ? { width: amountColumnWidths.debit } : undefined}
             >
               {head('debit')}
@@ -182,34 +242,51 @@ export function VoucherLinesTable({
                   )}
                 </>
               ) : null
+            const account = accountNames ? (
+              <>
+                <span translate="no" className="font-mono text-sm">{line.account_number}</span>
+                {givenName && <span className="ml-1">{givenName}</span>}
+              </>
+            ) : (
+              <AccountNumber number={line.account_number} name={givenName || undefined} showName boxClassName="@max-[30rem]:inline" />
+            )
+            const lineText = (showText || line.extra) && (
+              <>
+                {showText && <span className={strike}><KeepCodes text={text} /></span>}
+                {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
+              </>
+            )
+            const rowTone = line.struck ? 'text-muted-foreground' : undefined
             // translate="no": a translated page would keep a figure's old value once React updates it.
             return (
-              <tr key={line.key ?? i} className={line.struck ? 'text-muted-foreground' : undefined}>
-                <td className={cn(VTD_CLASS, strike)}>
-                  {accountNames ? (
-                    <>
-                      <span translate="no" className="font-mono text-sm">{line.account_number}</span>
-                      {givenName && <span className="ml-1">{givenName}</span>}
-                    </>
-                  ) : (
-                    <AccountNumber number={line.account_number} name={givenName || undefined} showName />
-                  )}
-                  {(showText || line.extra) && (
-                    <span data-narrow-text="" className="mt-0.5 block text-muted-foreground @min-[30rem]:hidden">
-                      {showText && <span className={strike}>{text}</span>}
-                      {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
-                    </span>
-                  )}
-                </td>
-                {showTextColumn && (
-                  <td className={cn(VTD_CLASS, 'hidden text-muted-foreground @min-[30rem]:table-cell')}>
-                    {showText && <span className={strike}>{text}</span>}
-                    {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
+              <Fragment key={line.key ?? i}>
+                {/* The account and its text across the table, shown only when stacked. */}
+                <tr className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
+                  <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
+                    {account}
+                    {lineText && <span className="mt-0.5 block text-muted-foreground">{lineText}</span>}
                   </td>
-                )}
-                <td translate="no" className={cn(VTD_CLASS, 'text-right tabular-nums whitespace-nowrap')}>{amountCell(debit)}</td>
-                <td translate="no" className={cn(VTD_CLASS, 'pr-0 text-right tabular-nums whitespace-nowrap')}>{amountCell(credit)}</td>
-              </tr>
+                </tr>
+                <tr className={rowTone}>
+                  <td className={cn(VTD_CLASS, NARROW_GAP_CLASS, STACKED_CELL_CLASS, strike)}>
+                    <div className="group-data-[stacked]/vt:hidden">
+                      {account}
+                      {lineText && (
+                        <span data-narrow-text="" className="mt-0.5 block text-muted-foreground @min-[30rem]:hidden">
+                          {lineText}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  {showTextColumn && (
+                    <td className={cn(VTD_CLASS, 'hidden text-muted-foreground @min-[30rem]:table-cell')}>
+                      {lineText}
+                    </td>
+                  )}
+                  <td translate="no" className={cn(VTD_CLASS, 'text-right tabular-nums whitespace-nowrap @max-[30rem]:pr-3 group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1')}>{amountCell(debit)}</td>
+                  <td translate="no" className={cn(VTD_CLASS, 'pr-0 text-right tabular-nums whitespace-nowrap group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1')}>{amountCell(credit)}</td>
+                </tr>
+              </Fragment>
             )
           })}
           {hidden > 0 && (
@@ -226,11 +303,11 @@ export function VoucherLinesTable({
           )}
           {showTotals && (
             <tr>
-              <td className={cn(TOTAL_TD_CLASS, showTextColumn && '@min-[30rem]:hidden')}>{totalLabel ?? head('total')}</td>
+              <td className={cn(TOTAL_TD_CLASS, NARROW_GAP_CLASS, showTextColumn && '@min-[30rem]:hidden')}>{totalLabel ?? head('total')}</td>
               {showTextColumn && (
                 <td colSpan={2} className={cn(TOTAL_TD_CLASS, 'hidden @min-[30rem]:table-cell')}>{totalLabel ?? head('total')}</td>
               )}
-              <td translate="no" className={cn(TOTAL_TD_CLASS, 'text-right whitespace-nowrap')}>{money(totals.debit)}</td>
+              <td translate="no" className={cn(TOTAL_TD_CLASS, 'text-right whitespace-nowrap @max-[30rem]:pr-3')}>{money(totals.debit)}</td>
               <td translate="no" className={cn(TOTAL_TD_CLASS, 'pr-0 text-right whitespace-nowrap')}>{money(totals.credit)}</td>
             </tr>
           )}

@@ -448,7 +448,8 @@ export default function PaymentBookingDialog({
                           {formatCurrency(c.amount, invoice.currency)}
                         </span>
                       </div>
-                      <p className="truncate text-xs text-muted-foreground">
+                      {/* The bank's text in full, wrapped, never cut with "…" (our rule). */}
+                      <p className="break-words text-xs text-muted-foreground">
                         {c.merchant_name || c.description || '-'}
                       </p>
                       {/* A Bankgirot aggregate: the row also settles other

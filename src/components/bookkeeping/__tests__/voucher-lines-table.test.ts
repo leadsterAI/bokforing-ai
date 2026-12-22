@@ -116,7 +116,7 @@ describe('the text column shows only when a line has a text', () => {
     // 30rem table (Beskrivning under the account), four from it.
     expect(src).toContain("<td colSpan={3} className={cn(VTD_CLASS, 'pr-0 text-center text-muted-foreground', showTextColumn && '@min-[30rem]:hidden')}>")
     expect(src).toContain("<td colSpan={4} className={cn(VTD_CLASS, 'hidden pr-0 text-center text-muted-foreground @min-[30rem]:table-cell')}>")
-    expect(src).toContain("<td className={cn(TOTAL_TD_CLASS, showTextColumn && '@min-[30rem]:hidden')}>")
+    expect(src).toContain("<td className={cn(TOTAL_TD_CLASS, NARROW_GAP_CLASS, showTextColumn && '@min-[30rem]:hidden')}>")
     expect(src).toContain("<td colSpan={2} className={cn(TOTAL_TD_CLASS, 'hidden @min-[30rem]:table-cell')}>")
   })
 })

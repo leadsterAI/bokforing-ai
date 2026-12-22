@@ -29,12 +29,21 @@ const TYPE_LABELS: Record<AccountType, string> = {
   untaxed_reserves: 'Obeskattade reserver',
 }
 
+const TRIGGER_UNDERLINE_CLASS = 'decoration-dotted underline underline-offset-4 decoration-foreground/25'
+
 interface AccountNumberProps {
   number: string
   name?: string
   showName?: boolean
   size?: 'sm' | 'default'
   className?: string
+  /**
+   * Classes for the box holding the number and the name. The voucher table
+   * passes "@max-[30rem]:inline": on a phone a name runs on under its number
+   * as text does, so a long word ("Förbrukningsinventarier") no longer needs
+   * room beside the number and push Kredit out of view.
+   */
+  boxClassName?: string
 }
 
 export function AccountNumber({
@@ -43,6 +52,7 @@ export function AccountNumber({
   showName,
   size = 'default',
   className,
+  boxClassName,
 }: AccountNumberProps) {
   // Loads the BAS chart chunk after mount and re-renders once names and
   // descriptions for non-hardcoded accounts are available.
@@ -97,23 +107,30 @@ export function AccountNumber({
               // Baseline: a name that wraps (a narrow voucher table) keeps
               // the number on its first line instead of centered beside it.
               'inline-flex items-baseline gap-1 cursor-help',
-              'decoration-dotted underline underline-offset-4 decoration-foreground/25',
+              boxClassName,
             )}
           >
+            {/* The dotted line under each part, not the box: where the box
+                is plain text (boxClassName) the space between stays clear,
+                as the gap is. The space shows only there. */}
             <span
               translate="no"
               className={cn(
                 'font-mono',
                 size === 'sm' ? 'text-xs' : 'text-sm',
+                TRIGGER_UNDERLINE_CLASS,
                 className,
               )}
             >
               {number}
             </span>
             {showName && displayName && (
-              <span className={size === 'sm' ? 'text-xs' : 'text-sm'}>
-                {displayName}
-              </span>
+              <>
+                {' '}
+                <span className={cn(size === 'sm' ? 'text-xs' : 'text-sm', TRIGGER_UNDERLINE_CLASS)}>
+                  {displayName}
+                </span>
+              </>
             )}
           </span>
         </TooltipTrigger>

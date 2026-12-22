@@ -58,6 +58,11 @@ vi.mock('../spend-offer', () => ({
   loadSpendNotOfferedLines: (...args: unknown[]) => loadSpendNotOfferedLines(...args),
 }))
 
+const loadNotHereLines = vi.fn()
+vi.mock('../not-here', () => ({
+  loadNotHereLines: (...args: unknown[]) => loadNotHereLines(...args),
+}))
+
 import { answerSupportQuestion } from '../service'
 import { supportSystemPrompt } from '../prompt'
 import { EmptyModelAnswerError } from '@/lib/agent/ask/errors'
@@ -93,6 +98,7 @@ beforeEach(() => {
   loadPageTextIndex.mockReturnValue(INDEX)
   loadBankSwitchLines.mockResolvedValue(null)
   loadSpendNotOfferedLines.mockResolvedValue(null)
+  loadNotHereLines.mockResolvedValue(null)
 })
 
 describe('answerSupportQuestion', () => {
@@ -149,6 +155,17 @@ describe('answerSupportQuestion', () => {
     // The shared, cached system prompt is the same whether or not the company has a switch to make.
     expect(req.system).toBe(supportSystemPrompt({ locale: 'sv', hasLedgerTools: true, hasPageTexts: true, hasSkillTools: true }))
     expect(req.system).not.toContain('Swedbank')
+  })
+
+  it('tells the assistant what this installation does not run yet, in the user turn before its menu, never in the shared prompt', async () => {
+    const block = 'Finns inte här än (säg det rakt ut när frågan gäller något av det, och lova det aldrig):\n- Bolagets inkorgsadress finns inte här än.'
+    loadNotHereLines.mockResolvedValue(block)
+    await ask()
+    const req = generateText.mock.calls[0][0]
+    const prompt: string = req.prompt
+    expect(prompt).toContain(block)
+    expect(prompt.indexOf(block)).toBeLessThan(prompt.indexOf('Appens meny för det här bolaget'))
+    expect(req.system).not.toContain('Finns inte här än')
   })
 
   it('tells the assistant that Kortköp cannot be connected, in the user turn, unless the company has a connection', async () => {

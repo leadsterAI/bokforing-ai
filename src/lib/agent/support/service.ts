@@ -15,6 +15,7 @@ import { loadMessageTree, loadPageTextIndex, stripRoleMarks } from './page-texts
 import { SEND_TO_SUPPORT_LABEL, supportSystemPrompt } from './prompt'
 import { supportAssistantEffort } from './rollout'
 import { loadSpendNotOfferedLines } from './spend-offer'
+import { loadNotHereLines } from './not-here'
 
 const log = createLogger('agent.support')
 
@@ -98,7 +99,7 @@ export async function answerSupportQuestion(req: SupportAskRequest): Promise<Sup
   const locale = req.locale ?? 'sv'
   const index = loadPageTextIndex()
 
-  const [readTools, profile, snapshot, bankSwitch, spendNotOffered, ui, messages] = await Promise.all([
+  const [readTools, profile, snapshot, bankSwitch, spendNotOffered, ui, messages, notHere] = await Promise.all([
     buildLedgerTools(req.supabase, req.companyId, req.userId, req.conversationId, [
       ...LEDGER_READ_TOOLS,
       ...SUPPORT_SKILL_TOOLS,
@@ -109,6 +110,7 @@ export async function answerSupportQuestion(req: SupportAskRequest): Promise<Sup
     loadSpendNotOfferedLines(req.supabase, req.companyId, req.userId),
     loadUi(req.supabase, req.companyId, locale),
     index ? loadMessageTree(locale) : Promise.resolve(null),
+    loadNotHereLines(),
   ])
 
   let handoff: HandoffOffer | null = null
@@ -148,6 +150,12 @@ export async function answerSupportQuestion(req: SupportAskRequest): Promise<Sup
   // A company with a connection keeps its row on Kopplingar whatever Connect offers.
   if (spendNotOffered && ui && !ui.ctx.hasSpend) {
     promptParts.push(spendNotOffered)
+    promptParts.push('')
+  }
+  // What this installation does not run yet (no inbox address, no bank
+  // connection...), in the words its pages use: not promised in an answer.
+  if (notHere) {
+    promptParts.push(notHere)
     promptParts.push('')
   }
   if (ui) {

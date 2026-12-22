@@ -25,6 +25,7 @@ import { itemHasAccrual } from '@/lib/bookkeeping/accruals/account-suggestions'
 import type { InvoiceBookingMoment } from '@/lib/bookkeeping/booking-mode'
 import type { Supplier, SupplierInvoiceReverseChargeKind } from '@/types'
 import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 interface ReviewLineItem {
   description: string
@@ -204,7 +205,7 @@ export function SupplierInvoiceReviewContent({
       {/* Supplier info */}
       <div className="border-b-hairline pb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
         <div className="min-w-0">
-          <p className="font-medium text-base truncate">{supplier.name}</p>
+          <p className={`font-medium text-base ${WRAP_WORDS_CLASS}`}>{supplier.name}</p>
           <p className="text-sm text-muted-foreground">{t('review_invoice_number_label', { number: invoiceNumber })}</p>
         </div>
         <div className="flex flex-wrap gap-1.5 sm:gap-2 shrink-0">

@@ -78,7 +78,8 @@ it.each([false, true])('renders a rounding credit and the actual 2440 total (exp
   }))
   const body = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].at(-1)![1]
   const cellsFor = (account: string) => {
-    const row = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].find(m => m[1].includes(account))![1]
+    // Not a stacked line's own row (VoucherLinesTable), which spans the table and holds no amounts.
+    const row = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].find(m => m[1].includes(account) && !/colspan/i.test(m[1]))![1]
     return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1].replace(/<[^>]+>/g, '')).slice(-2)
   }
   expect(cellsFor('3740')).toEqual(['', formatAmount(0.25)])
@@ -127,7 +128,7 @@ it.each([
     chartVatTreatments: new Map(),
   }))
   const body = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].at(-1)![1]
-  const vatRow = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].find(row => row[1].includes('2647'))![1]
+  const vatRow = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].find(row => row[1].includes('2647') && !/colspan/i.test(row[1]))![1]
   const vatCells = [...vatRow.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(cell => cell[1].replace(/<[^>]+>/g, '')).slice(-2)
   expect(vatCells).toEqual([formatAmount(expectedVat), ''])
 })

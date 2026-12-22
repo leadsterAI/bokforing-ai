@@ -375,7 +375,8 @@ export default function LinkVoucherPicker({
                           <Badge variant="outline">{t('period_locked')}</Badge>
                         )}
                       </div>
-                      <p className="truncate text-xs text-muted-foreground">
+                      {/* Read in full, wrapped, never cut with "…" (our rule). */}
+                      <p className="break-words text-xs text-muted-foreground">
                         {c.match_reason || c.description}
                       </p>
                     </div>

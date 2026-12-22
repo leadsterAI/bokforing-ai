@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 /** One of the caller's companies, as GET /api/settings/api-keys lists them in `meta.companies`. */
 export interface PickerCompany {
@@ -65,7 +66,8 @@ export function CompanyPickerList({
                 onCheckedChange={(value) => onToggle(company.company_id, value === true)}
                 className="shrink-0"
               />
-              <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+              {/* The company's name reads in full, wrapped, never cut with "…" (our rule). */}
+              <span className={cn('min-w-0 flex-1 text-xs font-medium text-foreground', WRAP_WORDS_CLASS)}>
                 {company.name}
               </span>
               {company.is_active && (

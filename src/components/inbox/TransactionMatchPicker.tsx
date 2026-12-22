@@ -23,6 +23,7 @@ import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { POSSIBLE_MATCH_CONFIDENCE, STRONG_MATCH_CONFIDENCE } from '@/lib/documents/underlag-bank-candidates'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { isUnreadUnderlag } from '@/lib/launch/unread-underlag'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 // TransactionMatchPicker
 //
@@ -174,7 +175,7 @@ export default function TransactionMatchPicker({
         {(total != null || prominentAmounts.length > 0 || supplier) && (
           <div className="rounded-lg px-3 py-2 text-xs flex items-center gap-x-3 gap-y-1 flex-wrap bg-control shadow-raised">
             <span className="text-muted-foreground shrink-0">Underlag</span>
-            {supplier && <span className="font-medium truncate">{supplier}</span>}
+            {supplier && <span className={cn('min-w-0 font-medium', WRAP_WORDS_CLASS)}>{supplier}</span>}
             {total != null && (
               <span className="tabular-nums font-medium shrink-0">
                 {formatCurrency(total, receiptCurrency)}
@@ -278,8 +279,9 @@ export default function TransactionMatchPicker({
                   )}
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm font-medium truncate">
+                    {/* The bank's text and the reasons read in full, wrapped, never cut with "…" (our rule). */}
+                    <div className="flex items-baseline gap-2 min-w-0">
+                      <span className={cn('min-w-0 text-sm font-medium', WRAP_WORDS_CLASS)}>
                         {c.merchant_name ?? c.description ?? tInbox('match_picker_unknown')}
                       </span>
                       {tier ? (
@@ -290,12 +292,12 @@ export default function TransactionMatchPicker({
                         <span className="shrink-0 text-xs text-muted-foreground">{tierLabel}</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                      <span>{formatDate(c.date)}</span>
+                    <div className="flex items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
+                      <span className="shrink-0">{formatDate(c.date)}</span>
                       {c.reasons.length > 0 && (
                         <>
                           <span>·</span>
-                          <span className="truncate">{c.reasons.join(' · ')}</span>
+                          <span className="min-w-0 break-words">{c.reasons.join(' · ')}</span>
                         </>
                       )}
                     </div>

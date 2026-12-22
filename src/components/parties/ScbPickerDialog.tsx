@@ -11,6 +11,7 @@ import type { ScbCandidate } from '@/lib/parties/scb/client'
 import type { RegistryCandidatesResult } from '@/lib/parties/registry-search'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { SentenceLines } from '@/components/ui/sentence-lines'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 function regionName(code: string, locale: string): string {
   try {
@@ -147,11 +148,12 @@ export function ScbPickerDialog({
                       className={`flex w-full items-start gap-3 px-4 py-3 text-left text-[13px] transition-colors duration-150 hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? 'bg-secondary/60' : ''}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate font-medium">{c.name}</span>
+                        {/* The name and its facts read in full, wrapped, never cut with "…" (our rule). */}
+                        <div className="flex items-baseline gap-2">
+                          <span className={`min-w-0 font-medium ${WRAP_WORDS_CLASS}`}>{c.name}</span>
                           {!c.active ? <Badge variant="warning">{c.status ?? t('picker_inactive')}</Badge> : null}
                         </div>
-                        <div className="truncate text-xs text-muted-foreground tabular-nums">
+                        <div className="break-words text-xs text-muted-foreground tabular-nums">
                           {[formatOrgNumberDisplay(c.orgNumber), c.city, c.industry].filter(Boolean).join(' · ')}
                         </div>
                       </div>

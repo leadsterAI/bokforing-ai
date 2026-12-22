@@ -857,7 +857,11 @@ function Step({
             <button
               type="button"
               onClick={onSkip}
-              className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
+              // A 16 px line: on a touch screen the shared tap area makes it 40 px (nothing within 12 px of it).
+              className={cn(
+                'text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground',
+                TAP_AREA_CLASS,
+              )}
             >
               {skipLabel}
             </button>

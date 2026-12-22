@@ -823,7 +823,7 @@ export function InvoicePaymentAccountsSettings({
                     <button
                       type="button"
                       onClick={() => (isEditing ? cancelEdit() : startEdit(account))}
-                      className="text-xs text-muted-foreground underline underline-offset-[3px] transition-colors duration-150 hover:text-foreground"
+                      className={`text-xs text-muted-foreground underline underline-offset-[3px] transition-colors duration-150 hover:text-foreground ${TAP_AREA_CLASS}`}
                     >
                       {isEditing ? t('cancel') : t('edit')}
                     </button>

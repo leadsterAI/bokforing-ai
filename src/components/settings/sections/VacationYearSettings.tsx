@@ -18,6 +18,7 @@ import {
 } from '@/lib/salary/vacation-year'
 import { formatDate } from '@/lib/utils'
 import type { CompanySettings } from '@/types'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 const BASES: VacationYearBasis[] = ['calendar', 'statutory_apr_mar']
 
@@ -130,7 +131,7 @@ export function VacationYearSettings({
         <SettingsRow label={t('vacation_rule_label')} help={t('vacation_info')}>
           <Link
             href="/salary/employees"
-            className="text-sm text-muted-foreground underline underline-offset-[3px] transition-colors duration-150 hover:text-foreground"
+            className={`text-sm text-muted-foreground underline underline-offset-[3px] transition-colors duration-150 hover:text-foreground ${TAP_AREA_CLASS}`}
           >
             {t('vacation_info_link')}
           </Link>

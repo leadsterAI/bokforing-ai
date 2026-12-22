@@ -37,6 +37,7 @@ import { getBranding } from '@/lib/branding/service'
 import type { ApiKeyScope } from '@/lib/auth/scope-catalog'
 import { STALE_AFTER_DAYS, connectionKind, isStaleConnection, sharedNames, type ConnectionKind } from '@/lib/settings/mcp-connections'
 import { cn, formatCurrency, formatDateLong } from '@/lib/utils'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { useSiteHref } from '@/lib/legal/use-site-href'
 
 const branding = getBranding()
@@ -570,7 +571,9 @@ export function McpConnectionsPanel({
                 })}
               </ol>
             </div>
-            <div className="flex flex-col items-start gap-3">
+            {/* On a touch screen the small links under the button take a 40 px tap (TAP_AREA_CLASS, 12 px
+                above and below), so the column spaces them 24 px apart instead of 12. */}
+            <div className="flex flex-col items-start gap-3 pointer-coarse:gap-6">
               {plan === 'team' ? (
                 <>
                   <Button asChild size="lg">
@@ -586,7 +589,7 @@ export function McpConnectionsPanel({
                     aria-disabled={!origin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
+                    className={cn('text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline', TAP_AREA_CLASS)}
                   >
                     {t('hero_team_owner_link', { appName: branding.appName })}
                   </a>
@@ -607,7 +610,7 @@ export function McpConnectionsPanel({
                   <button
                     type="button"
                     onClick={() => openDialog('claude', 'claude_signin')}
-                    className="text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
+                    className={cn('text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline', TAP_AREA_CLASS)}
                   >
                     {t('hero_manual')}
                   </button>
@@ -620,7 +623,7 @@ export function McpConnectionsPanel({
                 href={claudeGuideHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline"
+                className={cn('inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-[3px] transition-colors duration-150 hover:text-foreground hover:underline', TAP_AREA_CLASS)}
               >
                 {t('full_guide_link')}
                 <ArrowUpRightIcon className="h-3 w-3" />

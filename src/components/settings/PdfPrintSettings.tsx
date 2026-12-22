@@ -37,6 +37,7 @@ import {
   type InvoiceLayout,
   type InvoiceQrMode,
 } from '@/types'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 interface PdfPrintSettingsProps {
   settings: CompanySettings
@@ -479,7 +480,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
             type="button"
             onClick={() => fontInputRef.current?.click()}
             disabled={isUploadingFont || isDeletingFont}
-            className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 ${TAP_AREA_CLASS}`}
           >
             {isUploadingFont ? (
               <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />

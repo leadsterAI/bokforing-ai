@@ -23,6 +23,7 @@ import {
   type VoucherSeriesMap,
 } from '@/lib/bookkeeping/voucher-series-resolver'
 import type { CompanySettings, JournalEntrySourceType } from '@/types'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 // Subset of source_types presented to the user. The DB column accepts every
 // JournalEntrySourceType, but several values (storno, correction, etc.) are
@@ -248,7 +249,7 @@ export function VoucherSeriesPerSourceTypeForm({ settings, onSettingsUpdated }: 
         type="button"
         onClick={() => setShowAll((v) => !v)}
         aria-expanded={showAll}
-        className="flex items-center gap-1.5 px-1 py-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
+        className={cn('flex items-center gap-1.5 px-1 py-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground', TAP_AREA_CLASS)}
       >
         <ChevronDownIcon
           aria-hidden="true"

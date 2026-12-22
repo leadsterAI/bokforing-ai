@@ -22,7 +22,7 @@ import { PayTypesPanel } from '@/components/salary/pay-types/PayTypesPanel'
 import { PayCodeMapsPanel } from '@/components/salary/pay-import/PayCodeMapsPanel'
 import { VacationLiabilitySettings } from '@/components/settings/sections/VacationLiabilitySettings'
 import { Switch } from '@/components/ui/switch'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useSettings } from '@/components/settings/useSettings'
 import { usePaymentFileAccount } from '@/lib/hooks/use-payment-file-account'
 import { payingAccountDisplay } from '@/lib/payments/paying-account-label'
@@ -299,7 +299,7 @@ export function SalarySettingsContent() {
                 </Link>
               </SettingsRowNote>
             )}
-            <Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>
+            <Link href={BANK_ACCOUNTS_HOME_HREF} className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>
               {t('paying_account_change')}
             </Link>
           </SettingsRow>
@@ -434,7 +434,7 @@ export function SalarySettingsContent() {
               value={currentSeriesName ? `${currentSeries}  ${currentSeriesName}` : currentSeries}
               className="basis-full font-mono"
             />
-            <Link href="/settings/bookkeeping" className={QUIET_LINK_CLASS}>
+            <Link href="/settings/bookkeeping" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>
               {t('voucher_series_change')}
             </Link>
           </SettingsRow>

@@ -37,6 +37,7 @@ import { financeLeaseEnabled } from '@/lib/env/finance-lease-switch'
 import type { AccountingFramework, CompanySettings } from '@/types'
 
 import { isEntityType, preparesArsredovisning, supportsAccountingFramework } from '@/lib/company/entity-type'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 const SERIES_OPTIONS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
 export function BookkeepingSettingsContent() {
@@ -279,7 +280,9 @@ export function BookkeepingSettingsContent() {
         <SettingsRow label={t('periodisering_label')} help={t('periodisering_help')}>
           <Link
             href="/bookkeeping/year-end/periodisering"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            // On a phone the row's label and its help icon stand right above the link, so its touch
+            // area reaches only down (14 px, clear of the next row): the help icon keeps its 40 px.
+            className="relative inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-0 pointer-coarse:after:-bottom-3.5"
           >
             <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
             {t('periodisering_open_wizard')}
@@ -317,7 +320,7 @@ export function BookkeepingSettingsContent() {
         <SettingsRow label={t('related_heading')} borderless>
           <Link
             href="/chart-of-accounts"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className={`inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground ${TAP_AREA_CLASS}`}
           >
             <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
             {t('related_chart_of_accounts')}

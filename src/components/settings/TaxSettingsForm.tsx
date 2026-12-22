@@ -14,7 +14,7 @@ import {
   SettingsRowNote,
   SettingsSelect,
 } from '@/components/settings/SettingsRows'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useFormat } from '@/lib/hooks/use-format'
 import {
   registrationMissingFromSetting,
@@ -63,7 +63,7 @@ function RegistryFact({ readAt, onChange }: { readAt: string | null; onChange: (
         {readAt ? t('registry_fact_source_dated', { date: formatDateLong(readAt) }) : t('registry_fact_source')}
       </SettingsRowNote>
       <SettingsRowEnd>
-        <button type="button" className={QUIET_LINK_CLASS} onClick={onChange}>
+        <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={onChange}>
           {t('registry_fact_change')}
         </button>
       </SettingsRowEnd>

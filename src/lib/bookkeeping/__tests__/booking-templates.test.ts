@@ -395,6 +395,13 @@ describe('stripBankNoise', () => {
     expect(stripBankNoise('lokalhyra mars 2026')).toBe('lokalhyra mars 2026')
   })
 
+  it('strips a giro payment made in the internet bank ("BG-BET.VIA INTERNET"), so its payee is what is matched', () => {
+    expect(stripBankNoise('bg-bet.via internet 5566-7786 fastighetsaktiebolaget kvarnen')).toBe('5566-7786 fastighetsaktiebolaget kvarnen')
+    expect(stripBankNoise('bg-bet. via internet 5050-1055 bahnhof ab')).toBe('5050-1055 bahnhof ab')
+    expect(stripBankNoise('pg-bet.via internet 123456-7 vattenfall')).toBe('123456-7 vattenfall')
+    expect(stripBankNoise('betalning via internet hyra')).toBe('betalning hyra')
+  })
+
   it('strips Handelsbanken\'s truncated "internet bet" so it never reads as an internet subscription', () => {
     expect(stripBankNoise('internet bet 1')).toBe('1')
     expect(stripBankNoise('internet bet 1 if skadeförsäkring')).toBe('1 if skadeförsäkring')
@@ -415,6 +422,14 @@ describe('milersättning routing', () => {
     const matches = findMatchingTemplates(tx)
     expect(matches[0]?.template.id).toBe('personnel_mileage_taxfree')
     expect(matches[0]?.template.debit_account).toBe('7331')
+  })
+
+  it('does NOT match telecom_internet for a giro payment made in the internet bank', () => {
+    const tx = makeTransaction({ amount: -2500, description: 'BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND' })
+    expect(findMatchingTemplates(tx).some((m) => m.template.id === 'telecom_internet')).toBe(false)
+    // A real internet provider paid the same way is still found by its own name.
+    const isp = makeTransaction({ amount: -499, description: 'BG-BET.VIA INTERNET 5050-1055 BAHNHOF AB' })
+    expect(findMatchingTemplates(isp).some((m) => m.template.id === 'telecom_internet')).toBe(true)
   })
 
   it('does NOT match telecom_internet when description contains "överföring via internet"', () => {

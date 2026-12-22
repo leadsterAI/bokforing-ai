@@ -2581,6 +2581,17 @@ const BANK_NOISE_PHRASES: readonly string[] = [
   'bg betalning',
   'pg-betalning',
   'pg betalning',
+  // bokföring.ai: a giro payment made in the internet bank, as banks write it
+  // ("BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET …"): the payee
+  // follows, never an internet subscription (it was offered as
+  // Internetanslutning, 6230). "via internet" alone is the bank's channel too.
+  'bg-bet.via internet',
+  'bg-bet. via internet',
+  'pg-bet.via internet',
+  'pg-bet. via internet',
+  'via internet',
+  'bg-bet.',
+  'pg-bet.',
   'bgmax',
   'bg-inb',
   'plusgiro',

@@ -551,10 +551,8 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
         {found && found.count > 0 && (
           <tr className="border-t-total text-muted-foreground @[34rem]:hidden">
             <td colSpan={2} className="py-2">{t('found_total', { count: found.count })}</td>
-            <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">
-              <span className="block">{formatAmount(found.debit)}</span>
-              <span className="block">{`\u2212${formatAmount(found.credit)}`}</span>
-            </td>
+            {/* One figure, as the Belopp column counts: the found rows' debit less their credit. */}
+            <td className="py-2 pl-3 whitespace-nowrap text-right tabular-nums">{formatAmount(found.debit - found.credit)}</td>
           </tr>
         )}
         <tr className={cn('@[34rem]:hidden', found && found.count > 0 ? 'border-t-hairline' : 'border-t-total')}>

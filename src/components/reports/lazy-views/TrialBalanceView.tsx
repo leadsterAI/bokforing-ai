@@ -122,16 +122,20 @@ export default function TrialBalanceView({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto -mx-2 px-2">
+          {/* bokföring.ai: in a list narrower than 34rem (a phone) the simplified table does not
+              scroll sideways: Konto, Namn and Utgående saldo stay, Ingående saldo and Förändring
+              stand under the name. Before, a phone showed Förändring cut at the edge and Utgående
+              saldo only by scrolling. The detailed view keeps its four columns and scrolls. */}
+          <div className="@container -mx-2 px-2"><div className="overflow-x-auto">
             {viewMode === 'simplified' ? (
-              <table className="w-full text-sm tabular-nums min-w-[500px]">
+              <table className="w-full text-sm tabular-nums @[34rem]:min-w-[500px]">
                 <thead>
                   <tr>
                     <th className={cn(VTH_CLASS, 'w-8')}></th>
                     <th className={cn(VTH_CLASS, 'w-20')}>Konto</th>
                     <th className={VTH_CLASS}>Namn</th>
-                    <th className={cn(VTH_CLASS, 'w-32 text-right')}>Ingående saldo</th>
-                    <th className={cn(VTH_CLASS, 'w-32 text-right')}>Förändring</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-32 text-right @[34rem]:table-cell')}>Ingående saldo</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-32 text-right @[34rem]:table-cell')}>Förändring</th>
                     <th className={cn(VTH_CLASS, 'w-32 pr-0 text-right')}>Utgående saldo</th>
                   </tr>
                 </thead>
@@ -193,7 +197,7 @@ export default function TrialBalanceView({
                 </tfoot>
               </table>
             )}
-          </div>
+          </div></div>
         </CardContent>
       </Card>
     </div>
@@ -261,11 +265,19 @@ function TrialBalanceSimplifiedRow({
           onClick={accountDrilldownClick(drilldown, row.account_number)}
         >
           <Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link>
+          {/* A narrow list: the two figures the hidden columns hold, under the name. */}
+          {(ob !== 0 || ch !== 0) && (
+            <span className="block text-xs text-muted-foreground tabular-nums @[34rem]:hidden">
+              {/* As the columns: a figure that is 0 stands empty, so its line is left out. */}
+              {ob !== 0 && <span className="block">Ingående <span className={ob < 0 ? 'text-destructive' : ''}>{formatSigned(ob)}</span></span>}
+              {ch !== 0 && <span className="block">Förändring <span className={ch < 0 ? 'text-destructive' : ''}>{formatSigned(ch)}</span></span>}
+            </span>
+          )}
         </td>
-        <td className={cn(VTD_CLASS, 'text-right tabular-nums', ob < 0 ? 'text-destructive' : '')}>
+        <td className={cn(VTD_CLASS, 'hidden text-right tabular-nums @[34rem]:table-cell', ob < 0 ? 'text-destructive' : '')}>
           {formatSigned(ob)}
         </td>
-        <td className={cn(VTD_CLASS, 'text-right tabular-nums', ch < 0 ? 'text-destructive' : '')}>
+        <td className={cn(VTD_CLASS, 'hidden text-right tabular-nums @[34rem]:table-cell', ch < 0 ? 'text-destructive' : '')}>
           {formatSigned(ch)}
         </td>
         <td className={cn(VTD_CLASS, 'pr-0 text-right tabular-nums font-medium', cb < 0 ? 'text-destructive' : '')}>

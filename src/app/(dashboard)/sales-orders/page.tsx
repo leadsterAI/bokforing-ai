@@ -14,7 +14,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { ListPageSkeleton } from '@/components/common/ListPageSkeleton'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { ContextPicker } from '@/components/common/ContextPicker'
-import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, SHOW_MORE_STEP, ShowMoreFooter, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
@@ -202,7 +202,9 @@ function SalesOrdersPageInner() {
                   <th className={TH_CLASS}>{t('col_number')}</th>
                   <th className={cn(TH_CLASS, 'w-full')}>{t('col_customer')}</th>
                   <th className={cn(TH_CLASS, 'hidden @[36rem]:table-cell')}>{t('col_date')}</th>
-                  <th className={TH_CLASS}>{t('col_status')}</th>
+                  {/* Under 26rem (a phone) the status reads under the customer, so the
+                      name keeps room to break between words (order F item 23). */}
+                  <th className={cn(TH_CLASS, 'hidden @[26rem]:table-cell')}>{t('col_status')}</th>
                   <th className={cn(TH_CLASS, 'hidden @[52rem]:table-cell')}>{t('col_delivery')}</th>
                   <th className={cn(TH_CLASS, 'hidden @[52rem]:table-cell')}>{t('col_invoicing')}</th>
                   <th className={cn(TH_CLASS, 'text-right')}>{t('col_total')}</th>
@@ -211,6 +213,13 @@ function SalesOrdersPageInner() {
               <tbody className="stagger-enter">
                 {visible.map((order) => {
                   const badgeVariant = STATUS_BADGE_VARIANT[order.status]
+                  const statusLabel = badgeVariant ? (
+                    <Badge variant={badgeVariant} className="font-normal">
+                      {t(STATUS_LABEL_KEY[order.status])}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">{t(STATUS_LABEL_KEY[order.status])}</span>
+                  )
                   return (
                     <tr
                       key={order.id}
@@ -221,29 +230,22 @@ function SalesOrdersPageInner() {
                         {order.order_number || '-'}
                       </td>
                       <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
-                        {/* bokföring.ai: the customer's name reads in full, wrapped (a
-                            CSS "…" makes Safari pop its own box over it). */}
+                        {/* bokföring.ai: the customer's name reads in full, wrapped between
+                            words (a CSS "…" makes Safari pop its own box over it). */}
                         <Link
                           href={`/sales-orders/${order.id}`}
                           lang="sv"
-                          className={cn('block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', WRAP_WHOLE_CLASS)}
+                          className={cn('block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70', WRAP_WORDS_CLASS)}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {order.customer?.name || '-'}
                         </Link>
+                        <span className="mt-1 block @[26rem]:hidden">{statusLabel}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap date-figures text-muted-foreground @[36rem]:table-cell')}>
                         {formatDate(order.order_date)}
                       </td>
-                      <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
-                        {badgeVariant ? (
-                          <Badge variant={badgeVariant} className="font-normal">
-                            {t(STATUS_LABEL_KEY[order.status])}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground">{t(STATUS_LABEL_KEY[order.status])}</span>
-                        )}
-                      </td>
+                      <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @[26rem]:table-cell')}>{statusLabel}</td>
                       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[52rem]:table-cell')}>
                         {t(DELIVERY_LABEL_KEY[order.delivery_progress ?? 'none'])}
                       </td>

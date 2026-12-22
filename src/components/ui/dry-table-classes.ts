@@ -17,6 +17,12 @@ export const TD_CLASS = 'h-11 px-2 py-3 border-b-hairline align-top'
 export const WRAP_WHOLE_CLASS =
   'hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] [overflow-wrap:anywhere]'
 
+// A name in a list's narrow column (a customer, a supplier): it breaks
+// between words only, never hyphenated inside one ("Aktie- / bolag" read as
+// two words on a phone); a single word longer than the whole line breaks as
+// the last resort. Order F item 23.
+export const WRAP_WORDS_CLASS = 'hyphens-manual [overflow-wrap:anywhere]'
+
 // A small text action's tap area on a touch screen (a 16-20 px line): an
 // ::after 12 px above and below makes it 40 px tall without moving anything
 // or showing anything. Only for an action with nothing else tappable within

@@ -34,6 +34,7 @@ import {
   SHOW_MORE_STEP,
   ShowMoreFooter,
   WRAP_WHOLE_CLASS,
+  WRAP_WORDS_CLASS,
 } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
@@ -1701,10 +1702,11 @@ export default function InvoicesPage() {
                 {showRotRut && (
                   <th className={cn(TH_CLASS, 'hidden whitespace-nowrap @min-[40rem]:table-cell')}>{t('th_rot_rut')}</th>
                 )}
-                {/* Under 23rem (a 360 px phone) the status goes under the customer. */}
+                {/* Under 26rem (a phone, 360 or 390 px) the status goes under the customer, so the
+                    name keeps room to break between words, never inside one (order F item 23). */}
                 <SortableTh
                   label={t('th_status')}
-                  className="hidden @[23rem]:table-cell"
+                  className="hidden @[26rem]:table-cell"
                   direction={sort?.column === 'status' ? sort.direction : null}
                   onSort={() => updateSort('status')}
                 />
@@ -1782,7 +1784,7 @@ export default function InvoicesPage() {
                           .join(' · ')}
                       </td>
                       {showRotRut && <td className={cn(TD_CLASS, 'hidden @min-[40rem]:table-cell')} />}
-                      <td className={cn(TD_CLASS, 'hidden @[23rem]:table-cell')} />
+                      <td className={cn(TD_CLASS, 'hidden @[26rem]:table-cell')} />
                     </tr>
                   )
                 }
@@ -1883,7 +1885,7 @@ export default function InvoicesPage() {
                         Status left over, 48 px; it keeps 96 px and Status wraps its
                         date under its word instead. */}
                     <td className={cn(TD_CLASS, 'min-w-24 max-w-0 w-full')}>
-                      <span lang="sv" className={cn('block', WRAP_WHOLE_CLASS)}>
+                      <span lang="sv" className={cn('block', WRAP_WORDS_CLASS)}>
                         {(invoice.customer as { name: string })?.name ?? '-'}
                       </span>
                       {/* What the invoice is about, so several invoices to the
@@ -1893,8 +1895,8 @@ export default function InvoicesPage() {
                           {marking}
                         </span>
                       )}
-                      {/* A 360 px phone has no room for a Status column: it reads here. */}
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 @[23rem]:hidden">
+                      {/* A phone has no room for a Status column: it reads here. */}
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 @[26rem]:hidden">
                         {typeMarker && (
                           <Badge variant="outline" className="font-normal">
                             {typeMarker}
@@ -1943,7 +1945,7 @@ export default function InvoicesPage() {
                         (beside both menus, or a phone) the status's date goes under its
                         word, so Kund keeps its 96 px and "Betald 2026-12-16" never runs
                         past the box on a phone. */}
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @max-lg:whitespace-normal @[23rem]:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @max-lg:whitespace-normal @[26rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">
                         {typeMarker && (
                           <Badge variant="outline" className="font-normal">

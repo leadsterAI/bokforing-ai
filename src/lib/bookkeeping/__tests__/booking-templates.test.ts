@@ -429,6 +429,25 @@ describe('milersättning routing', () => {
     expect(findMatchingTemplates(tx).some((m) => m.template.id === 'telecom_internet')).toBe(false)
   })
 
+  it('takes "Tre" in a restaurant\'s name for the restaurant, not the mobile operator; HI3G is the operator', () => {
+    const lunch = findMatchingTemplates(makeTransaction({ amount: -380, description: 'RESTAURANG TRE KRONOR' }))
+    expect(lunch.some((m) => m.template.id === 'telecom_mobile')).toBe(false)
+    expect(lunch[0]?.template.id).toBe('representation_external')
+    expect(findMatchingTemplates(makeTransaction({ amount: -199, description: 'HI3G ACCESS AB' }))[0]?.template.id).toBe('telecom_mobile')
+    expect(findMatchingTemplates(makeTransaction({ amount: -199, description: 'TRE' }))[0]?.template.id).toBe('telecom_mobile')
+  })
+
+  it('never offers money from Försäkringskassan as a VAT-exempt sale', () => {
+    const fk = findMatchingTemplates(makeTransaction({ amount: 4500, description: 'FÖRSÄKRINGSKASSAN' }))
+    expect(fk.some((m) => m.template.id === 'revenue_exempt_domestic')).toBe(false)
+  })
+
+  it('never offers office cleaning as rent or office supplies', () => {
+    const clean = findMatchingTemplates(makeTransaction({ amount: -1800, description: 'Städning kontor' }))
+    expect(clean.some((m) => m.template.id === 'premises_rent' || m.template.id === 'office_supplies_general')).toBe(false)
+    expect(findMatchingTemplates(makeTransaction({ amount: -12000, description: 'Hyra kontor januari' }))[0]?.template.id).toBe('premises_rent')
+  })
+
   it('reads AMAZON WEB SERVICES as hosting, never as a car service (5613)', () => {
     const aws = findMatchingTemplates(makeTransaction({ amount: -350, description: 'AMAZON WEB SERVICES' }))
     expect(aws.some((m) => m.template.id === 'vehicle_repairs')).toBe(false)

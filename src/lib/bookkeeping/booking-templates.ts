@@ -175,6 +175,8 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     special_rules_sv: 'Lokalhyra är momsfri om hyresvärden inte är frivilligt momsregistrerad',
     mcc_codes: [],
     keywords: ['hyra', 'lokal', 'kontor', 'rent', 'office space', 'kontorslokal', 'coworking', 'kontorshotell', 'wework', 'norrsken', 'regus'],
+    // bokföring.ai: "Städning kontor" was offered as rent; cleaning is 5060.
+    excluded_keywords: ['städning', 'städfirma', 'städtjänst', 'städbolag', 'lokalvård', 'fönsterputs'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 10,
@@ -472,6 +474,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'full',
     mcc_codes: [5111, 5112, 5943, 5944],
     keywords: ['kontorsmaterial', 'pennor', 'papper', 'office supplies', 'staples', 'kontorsvaror', 'kontor', 'tryck', 'print', 'trycksaker', 'kopiering', 'visitkort'],
+    excluded_keywords: ['städning', 'städfirma', 'städtjänst', 'städbolag', 'lokalvård', 'fönsterputs'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 7,
@@ -1037,11 +1040,14 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'conditional',
     deductibility_note_sv: 'Blandad användning: bara yrkesmässig del avdragsgill',
     mcc_codes: [4812, 4813, 4814],
-    keywords: ['mobil', 'tele2', 'telia', 'tre', 'telenor', 'hallon', 'comviq', 'mobilabonnemang', 'telefon'],
+    // bokföring.ai: "hi3g" is Tre's company (HI3G ACCESS AB on the bank's line).
+    keywords: ['mobil', 'tele2', 'telia', 'tre', 'hi3g', 'telenor', 'hallon', 'comviq', 'mobilabonnemang', 'telefon'],
     // A landline, VoIP or switchboard bill belongs on 6211 Fast telefoni, not
     // on this template's 6212 Mobiltelefon (BAS 2026). 'växel' sits inside any
     // switchboard compound: telefonväxel, växeltjänst, molnväxel.
-    excluded_keywords: ['fast telefon', 'fasttelefon', 'ip-telefon', 'ip telefon', 'voip', 'växel'],
+    // bokföring.ai: "Tre" is also a word in many a name ("RESTAURANG TRE KRONOR" was
+    // offered as a mobile subscription): a line that names a place to eat is none.
+    excluded_keywords: ['fast telefon', 'fasttelefon', 'ip-telefon', 'ip telefon', 'voip', 'växel', 'restaurang', 'restaurant', 'krog', 'pizzeria', 'bistro', 'kronor'],
     risk_level: 'LOW',
     requires_review: false,
     impact_score: 8,
@@ -1529,6 +1535,9 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     special_rules_sv: 'Momsfri försäljning inom Sverige (t.ex. sjukvård, tandvård, utbildning, social omsorg, försäkring, finansiella tjänster) → rapportera i ruta 42',
     mcc_codes: [],
     keywords: ['momsfri', 'momsfritt', 'sjukvård', 'tandvård', 'utbildning', 'undervisning', 'social omsorg', 'kultur', 'försäkring', 'finansiella tjänster', 'exempt', 'healthcare', 'education'],
+    // bokföring.ai: money from Försäkringskassan (sjuklön, lönebidrag) or an
+    // insurance payout is no sale; "försäkring" inside them read as one (3100).
+    excluded_keywords: ['försäkringskassan', 'försäkringsersättning', 'skadeersättning', 'skadereglering'],
     risk_level: 'LOW',
     requires_review: false,
     impact_score: 5,

@@ -722,8 +722,8 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
   // own counted lines ("9 omatchade banktransaktioner"). The Differens and
   // Oförklarat tiles above carry the amounts, so the sentence never repeats
   // them; the full bridge stays behind a disclosure.
-  // bokföring.ai: the count and its words agree ("1 verifikation", never
-  // "1 verifikationer på 1930"): the lines a bank or skattekonto verdict
+  // bokföring.ai: the count and its words agree ("1 omatchad
+  // banktransaktion", never "1 omatchade"): the lines a bank or skattekonto verdict
   // names take their own singular and plural; any other keeps its label.
   const countedLine = (l: { key: string; count: number | null; label_sv: string; label_en: string }): string => {
     const values = { count: l.count ?? 0, account: status.account_number }

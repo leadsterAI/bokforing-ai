@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import {
-  CheckIcon,
   ChevronDownIcon,
   CodeBracketSquareIcon,
   DocumentArrowDownIcon,
@@ -21,6 +20,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Stepper } from '@/components/ui/stepper'
 import { StepBar, StepBarSkeleton } from '@/components/ui/step-bar'
 import { Table, TableBody } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, holdEscapeWhileUnsaved, useEditedSinceOpen } from '@/components/ui/dialog'
@@ -634,33 +634,8 @@ function VatStepper({
   /** No record, but Skatteverket has booked the period's moms on the skattekonto. */
   booked: boolean
 }) {
-  // Row or stacked (see the return): the row's own width, measured when it
-  // overflowed, decides when it may come back.
-  const listRef = React.useRef<HTMLDivElement>(null)
-  const rowWidth = React.useRef(0)
-  const [stacked, setStacked] = useState(false)
-  React.useLayoutEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const check = () => {
-      if (list.hasAttribute('data-row')) {
-        if (list.scrollWidth > list.clientWidth + 1) {
-          rowWidth.current = list.scrollWidth
-          setStacked(true)
-        }
-      } else if (rowWidth.current > 0 && list.clientWidth >= rowWidth.current) {
-        setStacked(false)
-      }
-    }
-    check()
-    const observer = new ResizeObserver(check)
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [stacked, errorCount, warningCount, ruta49, nil, bookingStatus, bookedVoucher, partlySettled, filed, booked])
-
   const steps = [
     {
-      n: 1,
       label: 'Kontrollera',
       sub:
         errorCount > 0
@@ -672,7 +647,6 @@ function VatStepper({
       warn: errorCount > 0,
     },
     {
-      n: 2,
       label: 'Granska',
       sub:
         ruta49 > 0
@@ -686,7 +660,6 @@ function VatStepper({
       warn: false,
     },
     {
-      n: 3,
       label: 'Bokför',
       sub:
         bookingStatus === 'booked' && partlySettled
@@ -705,7 +678,6 @@ function VatStepper({
       warn: bookingStatus === 'booked' && partlySettled,
     },
     {
-      n: 4,
       label: 'Lämna in',
       sub: filed ? 'inlämnad' : booked ? 'bokförd av Skatteverket' : 'till Skatteverket',
       done: filed,
@@ -713,105 +685,7 @@ function VatStepper({
     },
   ]
 
-  const dot = (step: (typeof steps)[number]) => (
-    <span
-      className={cn(
-        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-150',
-        step.done
-          ? 'border-success/40 text-success'
-          : active === step.n
-            ? 'border-foreground bg-foreground text-background'
-            : 'border-border text-muted-foreground group-hover:border-foreground/30',
-      )}
-    >
-      {step.done ? <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" /> : step.n}
-    </span>
-  )
-  const words = (step: (typeof steps)[number]) => (
-    <>
-      <span
-        className={cn(
-          'block text-xs transition-colors duration-150',
-          active === step.n
-            ? 'font-medium'
-            : 'text-muted-foreground group-hover:text-foreground',
-        )}
-      >
-        {step.label}
-      </span>
-      {step.sub && (
-        <span
-          className={cn(
-            'block text-xs tabular-nums',
-            step.warn ? 'text-attn' : 'text-muted-foreground',
-          )}
-        >
-          {step.sub}
-        </span>
-      )}
-    </>
-  )
-
-  // The row while it fits; four columns with the words under the dots when
-  // it does not (beside both menus at 985 px the row scrolled and step 4,
-  // Lämna in, was cut at the edge). Measured as StepRail's stackWhenNarrow.
-  if (stacked) {
-    return (
-      <div
-        ref={listRef}
-        className="grid w-full grid-cols-4"
-        role="tablist"
-        aria-label="Momsdeklarationens steg"
-      >
-        {steps.map((step, i) => (
-          <div key={step.n} className="relative flex justify-center">
-            {i > 0 && (
-              <span
-                className="absolute top-3.5 right-[calc(50%+20px)] h-px w-[calc(100%-40px)] bg-border"
-                aria-hidden="true"
-              />
-            )}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={active === step.n}
-              onClick={() => onSelect(step.n)}
-              className="group flex w-full min-w-0 flex-col items-center gap-[7px] rounded-lg px-1 text-center"
-            >
-              {dot(step)}
-              <span className="max-w-full leading-tight">{words(step)}</span>
-            </button>
-          </div>
-        ))}
-      </div>
-    )
-  }
-
-  return (
-    <div
-      ref={listRef}
-      data-row=""
-      className="flex w-full items-center gap-3 overflow-x-auto px-1"
-      role="tablist"
-      aria-label="Momsdeklarationens steg"
-    >
-      {steps.map((step, i) => (
-        <React.Fragment key={step.n}>
-          {i > 0 && <span className="h-px min-w-4 flex-1 bg-border" aria-hidden="true" />}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={active === step.n}
-            onClick={() => onSelect(step.n)}
-            className="group flex shrink-0 items-center gap-2 text-left"
-          >
-            {dot(step)}
-            <span className="leading-tight whitespace-nowrap">{words(step)}</span>
-          </button>
-        </React.Fragment>
-      ))}
-    </div>
-  )
+  return <Stepper steps={steps} active={active} onSelect={onSelect} label="Momsdeklarationens steg" />
 }
 
 const MONTH_NAMES = [

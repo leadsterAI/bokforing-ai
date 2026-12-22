@@ -695,8 +695,8 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
       toast({
         title: 'Bokfört',
         description: voucher
-          ? `Verifikation ${formatVoucher(voucher)} skapad.`
-          : 'Verifikation skapad.',
+          ? `Verifikat ${formatVoucher(voucher)} skapat.`
+          : 'Verifikat skapat.',
       })
       await onSuccess()
       onOpenChange(false)
@@ -988,8 +988,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
               {!selectedTransactionId && (
                 <p className={HELP_CLASS}>
                   Välj en transaktion om dokumentet motsvarar en redan-bokad
-                  bankhändelse: den bokas då samtidigt. Lämna tom för en
-                  fristående verifikation.
+                  bankhändelse: den bokas då samtidigt. Lämna tom för ett fristående verifikat.
                 </p>
               )}
             </section>
@@ -1286,7 +1285,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
                       onChange={(e) => setNotes(e.target.value)}
                       disabled={isSubmitting}
                       rows={2}
-                      placeholder="Intern kommentar om verifikationen"
+                      placeholder="Intern kommentar om verifikatet"
                     />
                   </div>
                 </div>

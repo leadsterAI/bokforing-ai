@@ -16633,8 +16633,8 @@ export const tools: McpTool[] = [
         userId,
         type: 'retag_line_dimensions',
         title: mode === 'merge'
-          ? stagedTitle('retag_line_dimensions_merge')`Tagga om ${lineCount} verifikationsrader: ${bagLabel}`
-          : stagedTitle('retag_line_dimensions')`Ersätt dimensionerna på ${lineCount} verifikationsrader: ${bagLabel}`,
+          ? stagedTitle('retag_line_dimensions_merge')`Tagga om ${lineCount} verifikatrader: ${bagLabel}`
+          : stagedTitle('retag_line_dimensions')`Ersätt dimensionerna på ${lineCount} verifikatrader: ${bagLabel}`,
         params: params as unknown as Record<string, unknown>,
         preview: {
           matched_lines: rows.length,
@@ -27974,7 +27974,7 @@ export const tools: McpTool[] = [
         companyId,
         userId,
         type: 'explain_voucher_gap',
-        title: stagedTitle('explain_voucher_gap')`Förklara verifikationslucka ${gap.voucher_series}:${gap.gap_start}-${gap.gap_end}`,
+        title: stagedTitle('explain_voucher_gap')`Förklara verifikatlucka ${gap.voucher_series}:${gap.gap_start}-${gap.gap_end}`,
         params: {
           fiscal_period_id: gap.fiscal_period_id,
           voucher_series: gap.voucher_series,
@@ -30156,7 +30156,7 @@ export const tools: McpTool[] = [
         type: 'create_voucher',
         title: isOpeningBalance
           ? stagedTitle('create_opening_balance_voucher')`Ingående balans: ${description}`
-          : stagedTitle('create_voucher')`Manuell verifikation: ${description}`,
+          : stagedTitle('create_voucher')`Manuellt verifikat: ${description}`,
         params: {
           entry_date: entryDate,
           description,

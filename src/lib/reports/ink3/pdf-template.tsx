@@ -2,7 +2,7 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
 import '@/lib/pdf/hyphenation'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { formatDateSv, pdfNumberText, pdfText } from '@/lib/pdf/number-text'
-import { ink3IsPercent, ink3Sections, ink3SignMark } from './presentation'
+import { ink3FieldsAwaitingInput, ink3IsPercent, ink3Sections, ink3SignMark } from './presentation'
 import type { Ink3Field, Ink3FirstPageField, Ink3Underlag } from './types'
 
 /**
@@ -145,7 +145,7 @@ export function Ink3UnderlagPDF({ underlag, generatedAt }: { underlag: Ink3Under
   const sections = ink3Sections(underlag.fields)
   const { companyInfo, fiscalYear } = underlag
   const filesInk3r = underlag.blanketter.includes('INK3R')
-  const waiting = underlag.fields.filter((f) => f.needsInput && underlag.blanketter.includes(f.blankett)).length
+  const waiting = ink3FieldsAwaitingInput(underlag.fields, underlag.blanketter).length
   const allmannyttig =
     underlag.allmannyttig === null ? 'inte angivet' : underlag.allmannyttig ? 'ja' : 'nej'
 

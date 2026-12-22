@@ -31,6 +31,7 @@ import { DIRECT_BOOKING_ON, type DirectBookingSettings } from '@/lib/transaction
 import { accountLabel, counterpartyTitle, ruleTitle } from './rule-text'
 import { keepShortTail } from '@/lib/clients/keep-short-tail'
 import { PauseRuleDialog } from './PauseRuleDialog'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 const LADDER: RuleMode[] = ['proposed', 'propose', 'auto', 'paused']
 type Filter = 'all' | RuleMode
@@ -329,13 +330,22 @@ export default function RulesList() {
                           data-row-link
                           // bokföring.ai: the name and its account read in full, wrapping where they
                           // must, never cut with "…" (a phone cut "Betvia Internet Fastighetsaktie-
-                          // bolaget Kvarnen i Västra Göta…"): our rule.
-                          className="block min-w-0 [overflow-wrap:anywhere] underline-offset-[3px] hover:underline"
+                          // bolaget Kvarnen i Västra Göta…"): our rule. In a narrow list a long word
+                          // hyphenates rather than breaking anywhere (at 360 "Fastighetsaktiebola /
+                          // get", and "Förbrukningsinventarier 541 / 0" split its account's number).
+                          className={cn('block min-w-0 underline-offset-[3px] hover:underline', WRAP_WHOLE_CLASS, '@[36rem]:hyphens-manual')}
                         >
                           <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>
                           {/* The arrow stays with the account, and the account's number with its
-                              name: a wrapped line never ends on "→" or leaves "5010" alone. */}
-                          <span className="text-muted-foreground @max-[36rem]:block"> →{'\u00a0'}{keepShortTail(accountLabel(ruleCategoryAccount(r)))}</span>
+                              name: a wrapped line never ends on "→" or leaves "5010" alone. In a
+                              narrow list a long name and its number do not fit one line ("→
+                              Förbrukningsinventarier 5410" at 360), and glued they broke inside the
+                              number ("541 / 0"): there the number may move down whole. */}
+                          <span className="text-muted-foreground @max-[36rem]:block">
+                            {' '}→{'\u00a0'}
+                            <span className="hidden @[36rem]:inline">{keepShortTail(accountLabel(ruleCategoryAccount(r)))}</span>
+                            <span className="@[36rem]:hidden">{accountLabel(ruleCategoryAccount(r))}</span>
+                          </span>
                         </Link>
                         <span className="hidden text-xs text-muted-foreground @max-[36rem]:block">
                           {oneClickText(t, ruleOneClick(r, directBooking))}

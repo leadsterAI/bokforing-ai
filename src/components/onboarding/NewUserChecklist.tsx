@@ -169,6 +169,11 @@ export default function NewUserChecklist({
   const launch = useLaunchAvailability()
   const skvOpen = launch?.skatteverket !== false
   const bankOpen = launch?.bank !== false
+  // The receipts step names only the ways in this installation has: mailing in needs the
+  // company's inbox address, WhatsApp its number, "tolkas" the document reading.
+  const inboxMailOpen = launch?.inboxMail !== false
+  const readingOpen = launch?.documentReading !== false
+  const whatsAppOpen = launch?.whatsapp !== false
   const tClients = useTranslations('clients')
   // In a byrå's client the bank is the client's to sign for: the step offers the link beside its button
   // (where this installation reads banks at all).
@@ -646,11 +651,25 @@ export default function NewUserChecklist({
             )}
             marks={
               <span className="text-xs text-muted-foreground">
-                {hasWhatsApp ? t('step_receipts_channels') : t('step_receipts_channels_no_wa')}
+                {inboxMailOpen
+                  ? hasWhatsApp && whatsAppOpen
+                    ? t('step_receipts_channels')
+                    : t('step_receipts_channels_no_wa')
+                  : hasWhatsApp && whatsAppOpen
+                    ? t('step_receipts_channels_wa_upload')
+                    : t('step_receipts_channels_upload')}
               </span>
             }
           >
-            {t('step_receipts_description')}
+            {t(
+              inboxMailOpen
+                ? readingOpen
+                  ? 'step_receipts_description'
+                  : 'step_receipts_description_kept'
+                : readingOpen
+                  ? 'step_receipts_description_no_mail'
+                  : 'step_receipts_description_no_mail_kept',
+            )}
           </Step>
         )}
 

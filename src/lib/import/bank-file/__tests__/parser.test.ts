@@ -1097,6 +1097,27 @@ describe('parseBankFile: Swedbank format', () => {
     expect(descriptions).not.toContain('Kontouppgifter')
   })
 
+  it('names a row once when Referens and Beskrivning say the same', () => {
+    const csv = [
+      'Radnummer,Clearingnummer,Kontonummer,Produkt,Valuta,Bokföringsdag,Transaktionsdag,Valutadag,Referens,Beskrivning,Belopp,Bokfört saldo',
+      '1,8327-9,9136542870,Företagskonto,SEK,2026-12-21,2026-12-21,2026-12-21,"Clas Ohlson","Clas Ohlson",-1249.00,48211.50',
+      '2,8327-9,9136542870,Företagskonto,SEK,2026-12-18,2026-12-18,2026-12-18,"5050-1055","Bg 5050-1055 Kundbetalning",18750.00,49460.50',
+      '3,8327-9,9136542870,Företagskonto,SEK,2026-12-15,2026-12-15,2026-12-15,"Telia Sverige AB","Telia",-649.00,30710.50',
+      '4,8327-9,9136542870,Företagskonto,SEK,2026-12-14,2026-12-14,2026-12-14,"SPOTIFY","Kortköp 261213",-99.00,31359.50',
+    ].join('\n')
+
+    const result = parseBankFile(csv, 'swedbank.csv')
+
+    expect(result.format).toBe('swedbank')
+    expect(result.transactions.map((t) => t.description)).toEqual([
+      'Clas Ohlson',
+      'Bg 5050-1055 Kundbetalning',
+      'Telia Sverige AB',
+      'SPOTIFY: Kortköp 261213',
+    ])
+    expect(result.transactions.map((t) => t.counterparty)).toEqual(['Clas Ohlson', '5050-1055', 'Telia Sverige AB', 'SPOTIFY'])
+  })
+
   it('works when header is on the first line (no metadata)', () => {
     const result = parseBankFile(SWEDBANK_CSV_NO_METADATA, 'swedbank.csv')
 

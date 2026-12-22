@@ -24,6 +24,22 @@ import { accountIdentity, sharedAccountIdentity } from '../account-identity'
 import { inferDecimalMark, parseSwedishAmount, roundOre } from '@/lib/money'
 
 /**
+ * A row's text from Referens and Beskrivning. Swedbank often puts the same words in both
+ * (Referens "Clas Ohlson", Beskrivning "Clas Ohlson") or one inside the other
+ * ("5050-1055" in "Bg 5050-1055 Kundbetalning"): then the row is named once, by the longer.
+ */
+function describeSwedbankRow(reference: string | null | undefined, text: string | null | undefined): string {
+  if (reference && text) {
+    const ref = reference.toLowerCase()
+    const txt = text.toLowerCase()
+    if (txt.includes(ref)) return text
+    if (ref.includes(txt)) return reference
+    return `${reference}: ${text}`
+  }
+  return reference || text || 'Unknown'
+}
+
+/**
  * Check if a header value matches any of the given patterns (case-insensitive)
  */
 function matchesHeader(header: string, patterns: string[]): boolean {
@@ -182,9 +198,7 @@ export const swedbankFormat: BankFileFormat = {
       const balance = balanceStr ? parseSwedishAmount(balanceStr, decimalMark) : null
 
       // Build description: use reference (counterparty) as primary, text as secondary
-      const description = reference && textDesc
-        ? `${reference}: ${textDesc}`
-        : reference || textDesc || 'Unknown'
+      const description = describeSwedbankRow(reference, textDesc)
 
       if (accountIdx >= 0) {
         rowAccounts.push(accountIdentity({

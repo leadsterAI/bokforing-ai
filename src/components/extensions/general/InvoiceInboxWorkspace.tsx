@@ -1945,7 +1945,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                     layout="bleed-left"
                     dense
                     title={tStart('inbox_title')}
-                    body={readingClosedForCard ? tLaunch('inbox_card') : tStart('inbox_body')}
+                    body={readingClosedForCard ? tLaunch('inbox_card') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
                     primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                     onDismiss={handleDismissOnboarding}
                     dismissLabel={tStart('inbox_dismiss')}
@@ -2053,7 +2053,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                 <p className="text-xs text-muted-foreground mt-1.5">
                   {selectedPurchase.portal
                     ? `${selectedPurchase.portal.vendor} skickar ingen fil. Hämta fakturan och släpp den här.`
-                    : t('purchase_drop_hint')}
+                    : t(inboxMailClosed ? 'purchase_drop_hint_no_mail' : 'purchase_drop_hint')}
                 </p>
 
                 {selectedPurchase.portal && (
@@ -2124,7 +2124,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   floatIcons
                   floatBadges={cardBadges}
                   title={tStart('inbox_title')}
-                  body={readingClosedForCard ? tLaunch('inbox_card') : tStart('inbox_body')}
+                  // Mailing in is offered only where the company has an inbox address (lib/launch inboxMail).
+                  body={readingClosedForCard ? tLaunch('inbox_card') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
                   primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                   onDismiss={handleDismissOnboarding}
                   dismissLabel={tStart('inbox_dismiss')}

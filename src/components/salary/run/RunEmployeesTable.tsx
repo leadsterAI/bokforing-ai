@@ -528,7 +528,8 @@ export function RunEmployeesTable({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={e => e.stopPropagation()}
-                          className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                          // 40 x 40 on a touch screen, as the remove button beside it.
+                          className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground pointer-coarse:h-10 pointer-coarse:w-10"
                           title={t('view_payslip_title')}
                           aria-label={t('view_payslip_title')}
                         >

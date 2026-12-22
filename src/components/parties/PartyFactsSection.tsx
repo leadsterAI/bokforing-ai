@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DetailSection, DefRow } from '@/components/ui/detail-section'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import type { Dossier } from '@/lib/parties/register'
 import type { RegistrySummary } from '@/lib/parties/registry-summary'
@@ -123,7 +123,7 @@ export function PartyFactsSection({
       <p className="text-xs text-muted-foreground">
         <button
           type="button"
-          className={QUIET_LINK_CLASS}
+          className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
           disabled={busy}
           onClick={canFetch ? () => void fetchRegistry() : () => setPicker(true)}
         >

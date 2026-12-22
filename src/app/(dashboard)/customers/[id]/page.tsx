@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DetailSection, DefRow, DefEmpty } from '@/components/ui/detail-section'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import {
@@ -385,7 +385,7 @@ export default function CustomerDetailPage({
         )}
         <DefRow label={t('def_email')}>
           {customer.email ? (
-            <a href={`mailto:${customer.email}`} className="break-all hover:underline">
+            <a href={`mailto:${customer.email}`} className={cn('break-all hover:underline', TAP_AREA_CLASS)}>
               {displayEmail(customer.email)}
             </a>
           ) : (
@@ -524,7 +524,7 @@ export default function CustomerDetailPage({
                 </span>
               )}
               {canWrite && !customer.archived_at && (
-                <Link href={newEditorHref({ customerId: customer.id })} className={QUIET_LINK_CLASS}>
+                <Link href={newEditorHref({ customerId: customer.id })} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
                   {t('new_invoice')}
                 </Link>
               )}

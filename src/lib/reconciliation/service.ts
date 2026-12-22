@@ -63,6 +63,42 @@ export interface ListAccountsOptions {
 /** A statement older than this is not shown as an account's balance (as the cash forecast's opening). */
 const STATEMENT_BALANCE_MAX_AGE_DAYS = 366
 
+/** What {@link readStatementBalance} needs of a cash_accounts row. */
+export interface StatementBalanceAccount {
+  id: string
+  currency: string | null
+  is_primary: boolean
+  ledger_account: string
+  balance: number | null
+  balance_updated_at: string | null
+}
+
+/** A balance a bank reported: the amount with the time it was read (a balance without its time is none). */
+export function hasReportedBalance(account: { balance: number | null; balance_updated_at: string | null }): boolean {
+  return account.balance != null && account.balance_updated_at != null
+}
+
+/**
+ * bokföring.ai: no bank sync runs here, so an account fed by bank files has no
+ * balance a bank reported. Its latest statement's balance (the file's balance
+ * column on its last day through today) is the bank's last word, dated that
+ * day: for a bank account (not a till, a card or a payment provider) without a
+ * reported balance, not a reconnect duplicate (`superseded`), a statement
+ * under a year old; null otherwise. Konton och saldo and the Bankrader picker
+ * read it alike. Throws when the read fails.
+ */
+export async function readStatementBalance(
+  supabase: SupabaseClient,
+  companyId: string,
+  account: StatementBalanceAccount,
+  today: string,
+  superseded: boolean,
+): Promise<{ balance: number; date: string } | null> {
+  if (hasReportedBalance(account) || !isBankCashAccount(account) || superseded) return null
+  const statement = await latestRowBalance(supabase, companyId, { id: account.id, currency: account.currency, is_primary: account.is_primary }, today)
+  return statement && daysBetweenIso(statement.date, today) <= STATEMENT_BALANCE_MAX_AGE_DAYS ? statement : null
+}
+
 interface CashAccountRow {
   id: string
   name: string | null
@@ -404,21 +440,15 @@ export async function listReconciliationAccounts(
       // One read of the sync time serves both the status and the row.
       const syncedAtRead = latestBankSyncAt(supabase, companyId, a, connectionSyncedAt)
       syncedAtRead.catch(() => undefined) // awaited below, where a failure is handled
-      // bokföring.ai: no bank sync runs here, so an account fed by bank files
-      // has no balance a bank reported. Its latest statement's balance (the
-      // file's balance column on its last day through today) is the bank's
-      // last word, dated that day: for a bank account (not a till, a card or
-      // a payment provider), not a reconnect duplicate, a statement under a
-      // year old. A balance without its time is no bank balance (bankStatus).
-      // A failed read leaves the balance unknown.
-      const reported = a.balance != null && a.balance_updated_at != null
+      // bokföring.ai: an account fed by bank files shows its latest
+      // statement's balance (readStatementBalance). A balance without its
+      // time is no bank balance (bankStatus). A failed read leaves the
+      // balance unknown.
+      const reported = hasReportedBalance(a)
       const statementRead: Promise<{ balance: number; date: string } | null> =
-        reported || !options.statementBalances || !isBankCashAccount(a) || supersededBy.has(a.id)
+        !options.statementBalances
           ? Promise.resolve(null)
-          : latestRowBalance(supabase, companyId, { id: a.id, currency: a.currency, is_primary: a.is_primary }, today)
-              .then((statement) =>
-                statement && daysBetweenIso(statement.date, today) <= STATEMENT_BALANCE_MAX_AGE_DAYS ? statement : null,
-              )
+          : readStatementBalance(supabase, companyId, a, today, supersededBy.has(a.id))
               .catch((err) => {
                 log.warn('statement balance read failed', {
                   companyId,

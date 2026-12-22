@@ -57,13 +57,26 @@ const buttonVariants = cva(
         icon: "h-7 w-7 pointer-coarse:min-w-10",
         "icon-toolbar": "h-8 w-8 pointer-coarse:min-w-10",
       },
+      // bokföring.ai: a label that can run to two lines (a sender's or a
+      // company's name in it) wraps inside the button instead of widening a
+      // phone's page or being cut; the size's height stays its least height.
+      wrap: {
+        true: "h-auto whitespace-normal",
+        false: "",
+      },
     },
     // A link is text in the line: the size's height and padding never apply
     // (compound classes land after the size's, so they win the merge).
-    compoundVariants: [{ variant: "link", className: "h-auto px-0" }],
+    compoundVariants: [
+      { variant: "link", className: "h-auto px-0" },
+      { wrap: true, size: "default", className: "min-h-7 py-1" },
+      { wrap: true, size: "toolbar", className: "min-h-8 py-1.5" },
+      { wrap: true, size: "lg", className: "min-h-11 py-2.5 pointer-coarse:min-h-11" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
+      wrap: false,
     },
   }
 )
@@ -79,7 +92,7 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, wrap, asChild = false, loading = false, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     // data-ph-unmask: button labels are static i18n chrome in session
     // replays. Combobox-style triggers render a selected VALUE (user data),
@@ -93,7 +106,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         {...phUnmask}
         {...phCapture}
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, wrap, className }))}
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}

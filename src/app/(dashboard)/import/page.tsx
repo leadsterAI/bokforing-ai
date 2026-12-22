@@ -486,6 +486,9 @@ function BankFileImportWizard({ onBack, initialFile, onInitialFileTaken }: {
 
       setIngestResult(data.data)
       setBankStep('result')
+      // The file may have added an account, and it moves the statement's balance
+      // (the Bankrader picker's, Konton's): the cash accounts are read again.
+      void invalidateReferenceData('ref:cash-accounts')
 
       toast({
         title: 'Import genomförd',

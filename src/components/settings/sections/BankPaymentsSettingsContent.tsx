@@ -40,7 +40,7 @@ import { VerificationStateText } from '@/components/payments/VerificationStateTe
 import { useDecidesUsageCharge } from '@/components/settings/use-decides-usage-charge'
 import { BuyPaymentPacksDialog, RequestMorePaymentsDialog, usePaymentPacks } from '@/components/payments/BankPaymentsAllowance'
 import { useFormat } from '@/lib/hooks/use-format'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { NEEDS_LINK_STATES } from '@/lib/payments/orders/verification-state'
 import { formatCurrency, formatMonth, formatTime } from '@/lib/utils'
@@ -361,7 +361,7 @@ export function BankPaymentsSettingsContent() {
             )}
             {/* The accounts are shown here and changed in their one home. */}
             <div className="flex justify-end px-1 py-3">
-              <Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>
+              <Link href={BANK_ACCOUNTS_HOME_HREF} className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>
                 {tAccounts('manage_link')}
               </Link>
             </div>

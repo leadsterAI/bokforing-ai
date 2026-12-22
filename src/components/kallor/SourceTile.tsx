@@ -138,7 +138,8 @@ export function SourceTile({ logo, name, line, connected = false, attention = fa
         ) : null}
       </div>
       <div className={cn('min-w-0', compact ? 'mt-1 w-full' : 'mt-1')}>
-        <p className={cn('line-clamp-1 whitespace-normal text-[13px] font-medium text-strong [overflow-wrap:anywhere]', compact && 'text-center')} {...(maskName ? { 'data-ph-mask': '' } : {})}>
+        {/* A name reads whole, wrapped, never cut with a "…" (our rule): "Betalningar via banken" in a phone's half-width tile. */}
+        <p className={cn('text-pretty text-[13px] font-medium text-strong [overflow-wrap:anywhere]', compact && 'text-center')} {...(maskName ? { 'data-ph-mask': '' } : {})}>
           {/* The small tiles have no room for the mark at the top: the glyph goes before the name, with its word for screen readers. */}
           {connected && compact ? (
             <span className="mr-1 inline-flex align-[-2px]">

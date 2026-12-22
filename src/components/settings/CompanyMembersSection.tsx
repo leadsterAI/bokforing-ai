@@ -25,6 +25,7 @@ import { isInviteExpired } from '@/components/settings/invite-expiry'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { GRANTABLE_COMPANY_ROLES } from '@/lib/company/member-roles'
 import { cn } from '@/lib/utils'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useFormat } from '@/lib/hooks/use-format'
 import { ArrowPathIcon, EnvelopeIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { displayEmail } from '@/lib/email/display'
@@ -627,7 +628,7 @@ export function CompanyMembersSection() {
           {byraReach.accessHref && (
             <>
               {' '}
-              <Link href={byraReach.accessHref} className="underline underline-offset-[3px] hover:text-foreground">
+              <Link href={byraReach.accessHref} className={cn('underline underline-offset-[3px] hover:text-foreground', TAP_AREA_CLASS)}>
                 {t('members_byra_reach_link')}
               </Link>
             </>

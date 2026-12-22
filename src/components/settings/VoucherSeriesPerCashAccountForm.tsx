@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useToast } from '@/components/ui/use-toast'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { SettingsGroup, SettingsRow, SettingsRowEnd, SettingsRowNote, SettingsSelect } from '@/components/settings/SettingsRows'
 import { useCashAccounts } from '@/lib/reference-data/hooks'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
@@ -139,7 +139,7 @@ export function VoucherSeriesPerCashAccountForm({ settings }: Props) {
         ))
       )}
       <div className="flex justify-end px-1 py-3">
-        <Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>
+        <Link href={BANK_ACCOUNTS_HOME_HREF} className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>
           {tAccounts('manage_link')}
         </Link>
       </div>

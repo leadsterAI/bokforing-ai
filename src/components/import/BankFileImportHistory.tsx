@@ -15,6 +15,7 @@ import type { BankFileFormatId } from '@/lib/import/bank-file/types'
 import { cn, formatDate } from '@/lib/utils'
 import { useImportHistoryRows, ImportHistorySkeleton, ImportStatus } from './import-history-parts'
 import { useViewerLock } from '@/components/ui/viewer-lock'
+import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 
 /**
  * Subset of the bank_file_imports row (GET /api/import/bank-file) actually
@@ -97,6 +98,8 @@ export default function BankFileImportHistory() {
         return
       }
 
+      // The rows left, and with them the statement's balance (the Bankrader picker's).
+      void invalidateReferenceData('ref:cash-accounts')
       // The full report, clearly: X removed, and any rows the undo refused
       // to touch (booked / match history) so nothing disappears silently.
       const report = data as UndoReport

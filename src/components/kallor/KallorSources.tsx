@@ -57,7 +57,7 @@ interface KallorSourcesValue {
   spend: ConnectedPlatform[] | undefined
   paymentFeeds: ConnectedPlatform[] | undefined
   /** Betalningar via banken's state (lib/payments/orders/connection-row.ts); undefined while read. */
-  bankPayments: PaymentsConnectionRow | undefined
+  bankPayments: PaymentsConnectionRow | 'closed' | undefined
   /** The venues Connect lists for the company's organisation number, by kassasystem; [] when none or the read failed. */
   posVenues: readonly PosVenueSeen[]
   /** Whether Stripe, Zettle and the shops have an active connection; undefined while read, or when the read failed. */
@@ -270,12 +270,16 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   const offers = (provider: 'kivra' | 'billo') => digital.state.status === 'ready' && digital.state.providers[provider].available.receive
   const summary = summarizeMailboxes(mail.view)
 
+  // No bank provider here (lib/launch): Betalningar via banken keeps its tile, as the
+  // other closed sources do, and opens the page with the payment files' way.
+  const bankPaymentsShown = all ? (bankPayments === 'hidden' && launch?.bank === false && !isSandbox ? 'closed' : bankPayments) : 'hidden'
+
   const facts: KallorFacts = {
     sandbox: isSandbox,
     extensions: ENABLED_EXTENSION_IDS,
     openPayments: openPayments.status === 'available',
     bankConnections: banking ? bankConnections.rows : [],
-    bankPayments: all ? bankPayments : 'hidden',
+    bankPayments: bankPaymentsShown,
     mail: !hasMail || mail.loading ? null : mail.view ? { connections: mail.view.connections, canConnect: summary.canConnect, configured: mail.view.configured } : 'failed',
     digital: { kivra: offers('kivra'), billo: offers('billo') },
     nyehandel: nyehandel.configured,
@@ -306,7 +310,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     pos: all ? pos : [],
     spend: all ? spend : [],
     paymentFeeds: all ? paymentFeeds : [],
-    bankPayments: all ? bankPayments : 'hidden',
+    bankPayments: bankPaymentsShown,
     shops: all ? shops : {},
     posVenues: all ? (posOfferState?.venues ?? []) : [],
     nyehandel,

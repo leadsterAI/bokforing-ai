@@ -193,18 +193,22 @@ function BankConnectTile({ more, compact }: { more: boolean; compact: boolean })
 
 /**
  * Betalningar via banken: its page where payments are open to the company;
- * where a paid plan is all that is missing, that, and Abonnemang.
+ * where a paid plan is all that is missing, that, and Abonnemang. With no
+ * bank provider here, "Finns inte här än" and the page, which offers payment
+ * files and the banks' ids for them.
  */
 function BankPaymentsTile({ compact }: { compact: boolean }) {
   const t = useTranslations('kallor')
   const tConn = useTranslations('settings_connections')
+  const tLaunch = useTranslations('launch')
   const { bankPayments } = useKallorSources()
   const needsPlan = bankPayments === 'subscription'
+  const closed = bankPayments === 'closed'
   return (
     <SourceTile
       logo={{ glyph: BanknotesIcon }}
       name={tConn('bank_payments')}
-      line={needsPlan ? tConn('bank_payments_requires_subscription') : firstSentence(tConn('bank_payments_help')).first}
+      line={closed ? tLaunch('row') : needsPlan ? tConn('bank_payments_requires_subscription') : firstSentence(tConn('bank_payments_help')).first}
       compact={compact}
       actions={
         needsPlan ? (

@@ -13886,6 +13886,7 @@
     "create_synka_desc_last": "Senast synkad {age}",
     "source_all_label": "Alla källor",
     "source_balance_read_at": "uppdaterat {when}",
+    "source_balance_statement": "kontoutdraget {when}",
     "source_bank_label": "Bank",
     "source_bank_other": "Övriga bankhändelser",
     "source_skatteverket_label": "Skattekonto",
@@ -17184,7 +17185,8 @@
     "add_line_save": "Lägg till",
     "add_line_cancel": "Avbryt",
     "line_added": "Raden är tillagd",
-    "line_one_off_tax": "engångsskatt {percent, number}\u00a0%",
+    "line_one_off_tax": "engångsskatt {percent, number} %",
+    "line_one_off_tax_line": "Engångsskatt {percent, number} %",
     "line_add_failed": "Kunde inte lägga till raden"
   },
   "salary_tax_tables": {
@@ -26630,8 +26632,8 @@
     "ku31_famans_question": "Var bolaget ett fåmansföretag under inkomståret?",
     "ku31_nothing": "Ingen utdelning att lämna kontrolluppgift för med betalningsdag {year}.",
     "ku31_famans_suggest_empty": "Aktieboken är tom, så den kan inte föreslå något svar.",
-    "ku31_famans_suggest_yes": "Aktieboken tyder på det: de fyra största ägarna har {pct}\u00a0% av rösterna.",
-    "ku31_famans_suggest_no": "De fyra största ägarna har {pct}\u00a0% av rösterna. Närstående räknas som en ägare, så svaret kan ändå vara ja.",
+    "ku31_famans_suggest_yes": "Aktieboken tyder på det: de fyra största ägarna har {pct} % av rösterna.",
+    "ku31_famans_suggest_no": "De fyra största ägarna har {pct} % av rösterna. Närstående räknas som en ägare, så svaret kan ändå vara ja.",
     "ku31_famans_unanswered": "Inte besvarat",
     "ku31_famans_yes": "Ja, fåmansföretag (fält 061)",
     "ku31_famans_no": "Nej, onoterat företag som inte är fåmansföretag (fält 062)",

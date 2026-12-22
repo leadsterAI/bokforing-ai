@@ -78,9 +78,12 @@ export interface KallorFacts {
   /**
    * Betalningar via banken (lib/payments/orders/connection-row.ts): 'on' where
    * payments are open to the company, 'subscription' where a paid plan is all
-   * that is missing, 'hidden' or undefined otherwise.
+   * that is missing, 'hidden' or undefined otherwise. bokföring.ai: 'closed'
+   * where this installation has no bank provider (lib/launch): the tile stays,
+   * says "Finns inte här än" and opens the page, which offers payment files
+   * and the banks' ids for them.
    */
-  bankPayments?: 'on' | 'subscription' | 'hidden'
+  bankPayments?: 'on' | 'subscription' | 'closed' | 'hidden'
   /**
    * The company's mailboxes (mail-connections.ts); null while they are read,
    * 'failed' when the read failed.
@@ -129,7 +132,7 @@ function moneyTiles(facts: KallorFacts): KallorTile[] {
     if (facts.bankConnections !== null) tiles.push({ kind: 'bank_connect', key: 'bank_connect', more: connections.length > 0 })
   }
   // Paying from the bank sits beside the banks it pays from, whether or not a bank is read here.
-  if (facts.bankPayments === 'on' || facts.bankPayments === 'subscription') tiles.push(single('bank_payments'))
+  if (facts.bankPayments === 'on' || facts.bankPayments === 'subscription' || facts.bankPayments === 'closed') tiles.push(single('bank_payments'))
   if (facts.extensions.has('stripe')) tiles.push(single('stripe'))
   if (facts.extensions.has('zettle')) tiles.push(single('zettle'))
   // Each kassasystem by its own name, as the payment providers are, so Heynow is never behind a word.

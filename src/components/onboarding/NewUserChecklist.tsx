@@ -492,6 +492,8 @@ export default function NewUserChecklist({
           done={step2Done}
           active={activeStep === 2}
           title={t('step_bank_title')}
+          // One sentence a line where the bank is not here: the pitch's own row, the logos under it, as step 1.
+          wideText={!unfinished && !bankOpen}
           last={lastStep === 'bank'}
           action={(variant) => (
             <>
@@ -546,7 +548,8 @@ export default function NewUserChecklist({
             ) : undefined
           }
         >
-          {unfinished ? <BankStateLine state={unfinished} /> : bankOpen ? t('step_bank_description') : tLaunch('bank')}
+          {/* No bank connection here: one sentence a line (our rule), as the other steps. */}
+          {unfinished ? <BankStateLine state={unfinished} /> : bankOpen ? t('step_bank_description') : <SentenceLines text={tLaunch('bank')} />}
           {linkOffered && ` ${t('step_bank_client_link')}`}
         </Step>
 
@@ -556,6 +559,7 @@ export default function NewUserChecklist({
             done={step3Done}
             active={activeStep === 3}
             title={t('step_skv_title')}
+            wideText={!skvOpen}
             badge={ombudWaiting ? tOmbud('waiting') : undefined}
             last={lastStep === 'skv'}
             onSkip={skipStep && (() => skipStep('skatteverket'))}
@@ -563,7 +567,11 @@ export default function NewUserChecklist({
             doneNote={skvSkipped ? skippedNote : undefined}
             marks={<LogoMark src="/logos/skatteverket_color.svg" name="Skatteverket" />}
             action={(variant) =>
-              !skvOpen ? undefined : skvOmbudEnabled ? (
+              !skvOpen ? (
+                // No Skatteverket connection here (lib/launch): the closed step says so
+                // beside its title, as Källor's tile does; the open step says it in full.
+                activeStep === 3 ? undefined : <span className="text-xs text-muted-foreground">{tLaunch('row')}</span>
+              ) : skvOmbudEnabled ? (
                 <Button
                   variant={variant}
                   loading={ombud.linking || ombud.checking}
@@ -589,7 +597,8 @@ export default function NewUserChecklist({
             }
           >
             {!skvOpen
-              ? tLaunch('skatteverket')
+              ? // One sentence a line (our rule), as step 1's text: the note, the way meanwhile, the first deadline.
+                <SentenceLines text={tLaunch('skatteverket')} />
               : ombudWaiting
               ? tOmbud('waiting_hint', { appName })
               : skvOmbudEnabled
@@ -597,18 +606,21 @@ export default function NewUserChecklist({
                 : t('step_skv_description')}
             {vatLine?.kind === 'date' && (
               <>
-                {' '}
-                <span className="text-foreground">
+                {skvOpen && ' '}
+                <span className={cn('text-foreground', !skvOpen && 'block [text-wrap:balance]')}>
                   {t('step_skv_next_vat', { date: formatDateLong(vatLine.dueDate) })}
                 </span>
               </>
             )}
             {vatLine?.kind === 'missing_period' && (
               <>
-                {' '}
+                {skvOpen && ' '}
                 <Link
                   href="/settings/tax"
-                  className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
+                  className={cn(
+                    'underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground',
+                    !skvOpen && 'block w-fit',
+                  )}
                 >
                   {t('step_skv_choose_period')}
                 </Link>

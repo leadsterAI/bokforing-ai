@@ -38,7 +38,7 @@ import { TemplateForm } from '@/components/settings/TemplateForm'
 import { downloadFile } from '@/lib/browser/download-file'
 import type { ErrorLocale } from '@/lib/errors/get-error-message'
 import { cn } from '@/lib/utils'
-import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import type { BookingTemplateLibrary, BookingTemplateLibraryLine } from '@/types'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { useAccounts, useBookingTemplates } from '@/lib/reference-data/hooks'
@@ -392,7 +392,7 @@ export function BookingTemplatesPanel() {
               teamOrigin.editAtByra ? (
                 <Link
                   href={BYRA_TEMPLATES_HREF}
-                  className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground"
+                  className={cn('text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground', TAP_AREA_CLASS)}
                 >
                   {t('edit_at_byra')}
                 </Link>

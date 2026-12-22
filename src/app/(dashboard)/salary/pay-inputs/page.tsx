@@ -162,7 +162,7 @@ export default function PayInputsPage() {
             <div className="flex flex-wrap gap-2">
               {(source === ALL ? sources : [source]).map((s) => (
                 // A long sender name wraps rather than widening a phone's page.
-                <Button key={s} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(s)}>
+                <Button key={s} variant="row" wrap className="max-w-full text-left" onClick={() => void remove(s)}>
                   {s === EMPLOYEE_REPORTS_SOURCE_KEY
                     ? t('remove_employee_reports_month', { month: label })
                     : t('remove_source_month', { source: payInputSourceName(s, sourceNames, true), month: label })}

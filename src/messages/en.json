@@ -13886,6 +13886,7 @@
     "create_synka_desc_last": "Last synced {age}",
     "source_all_label": "All sources",
     "source_balance_read_at": "updated {when}",
+    "source_balance_statement": "statement {when}",
     "source_bank_label": "Bank",
     "source_bank_other": "Other bank items",
     "source_skatteverket_label": "Skattekonto",
@@ -17185,6 +17186,7 @@
     "add_line_cancel": "Cancel",
     "line_added": "Line added",
     "line_one_off_tax": "one-off tax {percent, number}\u00a0%",
+    "line_one_off_tax_line": "One-off tax {percent, number}\u00a0%",
     "line_add_failed": "Could not add the line"
   },
   "salary_tax_tables": {

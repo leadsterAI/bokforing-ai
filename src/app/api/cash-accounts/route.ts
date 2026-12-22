@@ -5,6 +5,9 @@ import { CreateCashAccountRequestSchema, splitCreateCashAccountRequest } from '@
 import { listForCompany } from '@/lib/cash-accounts/service'
 import { createCardAccount, createCashAccount } from '@/lib/cash-accounts/manage'
 import { sessionFailureResponse } from '@/lib/operations/session'
+import { readStatementBalance } from '@/lib/reconciliation/service'
+import { supersededTwins } from '@/lib/cash-accounts/twins'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 
 /**
  * GET /api/cash-accounts
@@ -18,15 +21,37 @@ import { sessionFailureResponse } from '@/lib/operations/session'
  *
  * Query params:
  *   - enabled_only=true → only accounts with enabled=true (default returns all)
+ *   - statement_balances=true → bokföring.ai: each account also carries
+ *     statement_balance and statement_balance_date, its latest bank statement's
+ *     balance where no bank reports one (readStatementBalance, as Konton och
+ *     saldo shows it), else null. Two reads per such account, so only the
+ *     Bankrader picker asks; the cached reference list never does.
  */
 export const GET = withRouteContext('cash_accounts.list', async (request, ctx) => {
-  const { supabase, companyId } = ctx
+  const { supabase, companyId, log } = ctx
 
   const url = new URL(request.url)
   const enabledOnly = url.searchParams.get('enabled_only') === 'true'
 
   const accounts = await listForCompany(supabase, companyId, { enabledOnly })
-  return NextResponse.json({ data: accounts })
+  if (url.searchParams.get('statement_balances') !== 'true') return NextResponse.json({ data: accounts })
+
+  const today = todayIsoStockholm()
+  const twins = await supersededTwins(supabase, companyId, accounts).catch(() => new Map<string, string>())
+  const data = await Promise.all(
+    accounts.map(async (account) => {
+      // A failed read leaves the balance unknown, never the list.
+      const statement = await readStatementBalance(supabase, companyId, account, today, twins.has(account.id)).catch((err) => {
+        log.warn('statement balance read failed', {
+          cashAccountId: account.id,
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return null
+      })
+      return { ...account, statement_balance: statement?.balance ?? null, statement_balance_date: statement?.date ?? null }
+    }),
+  )
+  return NextResponse.json({ data })
 })
 
 /**

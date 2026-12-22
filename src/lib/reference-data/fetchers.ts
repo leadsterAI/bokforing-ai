@@ -79,6 +79,28 @@ export async function fetchCashAccounts(companyId: string): Promise<CashAccountW
   return (data ?? []) as unknown as CashAccountWithBank[]
 }
 
+/** bokföring.ai: an account's latest bank statement balance, dated, where no bank reports one. */
+export interface CashAccountStatementBalance {
+  id: string
+  balance: number
+  date: string
+}
+
+/**
+ * bokföring.ai: the enabled accounts' statement balances (GET
+ * /api/cash-accounts?statement_balances=true; the server reads them only on
+ * this request). Accounts without one are left out.
+ */
+export async function fetchCashAccountStatementBalances(): Promise<CashAccountStatementBalance[]> {
+  const rows = await getJson<Array<{ id: string; statement_balance?: number | null; statement_balance_date?: string | null }>>(
+    '/api/cash-accounts?enabled_only=true&statement_balances=true',
+    (b) => b.data,
+  )
+  return rows.flatMap((r) =>
+    r.statement_balance != null && r.statement_balance_date ? [{ id: r.id, balance: Number(r.statement_balance), date: r.statement_balance_date }] : [],
+  )
+}
+
 async function getJson<T>(url: string, pick: (body: Record<string, unknown>) => unknown): Promise<T> {
   const res = await fetch(url)
   let body: unknown = null

@@ -592,12 +592,17 @@ export default function SalaryRunEmployeeDetailPage({
                         {li.description}
                         {li.one_off_tax_percent != null && (
                           // On a phone the note reads on its own line under the description,
-                          // without the brackets it needs beside it.
-                          <span className="text-muted-foreground max-sm:block max-sm:text-xs max-sm:first-letter:uppercase">
-                            <span className="max-sm:hidden"> (</span>
-                            {t('line_one_off_tax', { percent: li.one_off_tax_percent })}
-                            <span className="max-sm:hidden">)</span>
-                          </span>
+                          // without the brackets it needs beside it, and starts with a capital.
+                          <>
+                            <span className="text-muted-foreground max-sm:hidden">
+                              {' ('}
+                              {t('line_one_off_tax', { percent: li.one_off_tax_percent })}
+                              {')'}
+                            </span>
+                            <span className="hidden text-xs text-muted-foreground max-sm:block">
+                              {t('line_one_off_tax_line', { percent: li.one_off_tax_percent })}
+                            </span>
+                          </>
                         )}
                       </td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{text ? null : (li.quantity ?? '-')}</td>

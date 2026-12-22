@@ -22,7 +22,7 @@
  *     /api/settings falls back to companies.entity_type, this hook does not.
  */
 
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import useSWR, { type SWRConfiguration } from 'swr'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
@@ -46,6 +46,7 @@ import {
   fetchArticles,
   fetchBookingTemplates,
   fetchCashAccounts,
+  fetchCashAccountStatementBalances,
   fetchCustomer,
   fetchCustomers,
   fetchDimensions,
@@ -54,6 +55,7 @@ import {
   fetchSuppliers,
   selectAccounts,
   type BookingTemplateWithUsage,
+  type CashAccountStatementBalance,
 } from './fetchers'
 
 export { useCompanySettings } from '@/components/settings/useSettings'
@@ -123,6 +125,52 @@ export function useCashAccounts(
     [items, enabledOnly],
   )
   return { cashAccounts, ...state }
+}
+
+const KEPT_STATEMENTS_PREFIX = 'bokforing:statement-balances:v1:'
+
+function keptStatements(companyId: string | null): CashAccountStatementBalance[] | null {
+  if (!companyId) return null
+  try {
+    const raw = window.localStorage.getItem(KEPT_STATEMENTS_PREFIX + companyId)
+    const rows = raw ? (JSON.parse(raw) as unknown) : null
+    return Array.isArray(rows) ? (rows as CashAccountStatementBalance[]) : null
+  } catch {
+    // Storage switched off or a copy that does not parse: the picker waits for the read.
+    return null
+  }
+}
+
+function keepStatements(companyId: string | null, rows: CashAccountStatementBalance[]) {
+  if (!companyId) return
+  try {
+    window.localStorage.setItem(KEPT_STATEMENTS_PREFIX + companyId, JSON.stringify(rows))
+  } catch {
+    // Storage full or switched off: the next visit reads the server first.
+  }
+}
+
+/**
+ * bokföring.ai: each enabled bank account's latest statement balance where no
+ * bank reports one, by account id: the Bankrader picker shows it beside the
+ * account, as Konton och saldo does. Read on its own after the page (the
+ * server pays two reads per such account), under the cash accounts' key so an
+ * import or an account change reads it again. The company's last answer is
+ * kept in this browser and shown at once (our rule), then the read replaces it.
+ */
+export function useCashAccountStatementBalances(): ReadonlyMap<string, CashAccountStatementBalance> {
+  const companyId = useActiveCompanyId()
+  const [kept, setKept] = useState<CashAccountStatementBalance[] | null>(null)
+  // Before the first paint, never on the server: hydration sees what the server drew.
+  useLayoutEffect(() => {
+    setKept(keptStatements(companyId))
+  }, [companyId])
+  const { data } = useSWR<CashAccountStatementBalance[]>(
+    refKeys.cashAccountStatements(companyId),
+    () => fetchCashAccountStatementBalances(),
+    { ...REFERENCE_SWR_OPTIONS, onSuccess: (rows) => keepStatements(companyId, rows) },
+  )
+  return useMemo(() => new Map((data ?? kept ?? []).map((row) => [row.id, row])), [data, kept])
 }
 
 /**

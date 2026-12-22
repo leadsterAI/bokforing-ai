@@ -17,7 +17,7 @@ import {
   SettingsSelect,
 } from '@/components/settings/SettingsRows'
 import { AttnLine } from '@/components/ui/attn-line'
-import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { LoadError } from '@/components/ui/empty-state'
 import { useToast } from '@/components/ui/use-toast'
 import { useCompany } from '@/contexts/CompanyContext'
@@ -873,7 +873,7 @@ export function InvoicePaymentAccountsSettings({
           {!isAdding ? (
             <div className="flex items-center justify-between gap-3 px-1 py-3">
               {/* Name, ledger account, primary and on/off: the account's one home. */}
-              <Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>
+              <Link href={BANK_ACCOUNTS_HOME_HREF} className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>
                 {tAccounts('manage_link')}
               </Link>
               <Button type="button" variant="outline" onClick={() => startAdd()} disabled={isSaving}>

@@ -27,6 +27,7 @@ import type { AccountingMethod, EntityType, MomsPeriod } from '@/types'
 import { StandalonePage, StandaloneHeading, STANDALONE_LINK_CLASS } from '@/components/standalone/StandalonePage'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FIELD_CLASS, FIELD_LINE_CLASS } from '@/components/ui/field-classes'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { existingCompanyMatch, type ExistingCompany } from '@/lib/onboarding-journey/duplicate-gate'
@@ -170,7 +171,7 @@ function Row({
       data-ask={ask ? testId : undefined}
       data-open={showControl ? '' : undefined}
       style={reserve ? { minHeight: reserve } : undefined}
-      className="grid grid-cols-[6.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-border/60 py-2 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:py-2.5"
+      className="grid grid-cols-[6.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t-hairline py-2 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:py-2.5"
     >
       <p
         className={cn(
@@ -303,6 +304,9 @@ export default function QuickStart({
   const [askError, setAskError] = useState<string | null>(null)
   const [hits, setHits] = useState<RegisterHit[]>([])
   const [active, setActive] = useState(-1)
+  // The company under the pointer: tinted as the arrow keys' mark is, but never
+  // taken by Enter (that stays the arrow keys' or the exact name's).
+  const [pointed, setPointed] = useState(-1)
   const [noHits, setNoHits] = useState(false)
   const searchOff = useRef(!registerReady)
   // The last name the register answered for, and how: a name it knows no
@@ -748,6 +752,7 @@ export default function QuickStart({
         if (answer.status === 'found') {
           setHits(answer.hits)
           setActive(-1)
+          setPointed(-1)
         } else {
           setHits([])
           if (answer.status === 'unavailable' && answer.reason === 'not_configured') searchOff.current = true
@@ -764,15 +769,20 @@ export default function QuickStart({
   }, [text, phase])
 
   const onAskKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    // The arrow keys go on from the row the pointer is on, and the pointer's tint gives way to theirs.
+    const from = active >= 0 ? active : pointed
     if (hits.length > 0 && e.key === 'ArrowDown') {
       e.preventDefault()
-      setActive((i) => (i + 1) % hits.length)
+      setActive((from + 1) % hits.length)
+      setPointed(-1)
     } else if (hits.length > 0 && e.key === 'ArrowUp') {
       e.preventDefault()
-      setActive((i) => (i <= 0 ? hits.length - 1 : i - 1))
+      setActive(from <= 0 ? hits.length - 1 : from - 1)
+      setPointed(-1)
     } else if (e.key === 'Escape') {
       setHits([])
       setActive(-1)
+      setPointed(-1)
     } else if (e.key === 'Enter') {
       e.preventDefault()
       submitAsk(text, true)
@@ -1045,6 +1055,7 @@ export default function QuickStart({
                   setAskError(null)
                   // A company marked with the arrow keys belongs to the old text.
                   setActive(-1)
+                  setPointed(-1)
                 }}
                 onKeyDown={onAskKey}
                 className="h-11 text-[15px]"
@@ -1054,6 +1065,7 @@ export default function QuickStart({
                   id={listId}
                   role="listbox"
                   aria-label={t('hits_label')}
+                  onMouseLeave={() => setPointed(-1)}
                   className="flex flex-col overflow-hidden rounded-lg bg-control p-1 shadow-raised"
                 >
                   {hits.map((hit, i) => (
@@ -1063,10 +1075,17 @@ export default function QuickStart({
                       role="option"
                       aria-selected={i === active}
                       onMouseDown={(e) => e.preventDefault()}
+                      // One tinted row: the pointer's, until the arrow keys mark one.
+                      onMouseMove={() => {
+                        if (i !== pointed || active >= 0) {
+                          setPointed(i)
+                          setActive(-1)
+                        }
+                      }}
                       onClick={() => startLookup(hit.orgNumber, hit.name)}
                       className={cn(
-                        'flex cursor-pointer flex-col rounded-md px-2.5 py-2 text-left pointer-coarse:min-h-10',
-                        i === active ? 'bg-secondary/70' : 'hover:bg-secondary/50',
+                        'flex cursor-pointer flex-col rounded-md px-2.5 py-2 text-left transition-colors duration-150 pointer-coarse:min-h-10',
+                        (i === active || (active < 0 && i === pointed)) && 'bg-secondary/60',
                       )}
                     >
                       <span
@@ -1201,7 +1220,8 @@ export default function QuickStart({
                   key={c.id}
                   type="button"
                   size="lg"
-                  className="h-auto min-h-11 w-full py-2.5"
+                  wrap
+                  className="w-full"
                   loading={dupOpening === c.id}
                   disabled={!!dupOpening}
                   onClick={() => {
@@ -1496,7 +1516,7 @@ export default function QuickStart({
                   <label className="flex flex-col gap-1.5 text-[12px] text-muted-foreground">
                     {t('year_start_label')}
                     <select
-                      className="h-9 w-full max-w-[16rem] rounded-md bg-control px-2 text-[13px] text-strong shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:h-10"
+                      className={cn(FIELD_CLASS, FIELD_LINE_CLASS, 'max-w-[16rem]')}
                       value={startMonth}
                       onChange={(e) => {
                         const month = Number(e.target.value)
@@ -1621,7 +1641,7 @@ export default function QuickStart({
           )}
           <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', ((dup && !dupAck) || formStop) && 'hidden')}>{t('go_note')}</p>
           <div className={cn(((dup && !dupAck) || formStop) && 'hidden')}>
-          <div className="sticky bottom-0 -mx-4 mt-3 border-t border-border/60 bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-0 -mx-4 mt-3 border-t-hairline bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
             <Button
               type="button"
               size="lg"

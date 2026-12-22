@@ -42,6 +42,9 @@ export const refKeys = {
     companyId ? (['ref:fiscal-periods', companyId] as const) : null,
   cashAccounts: (companyId: string | null): Key<'ref:cash-accounts'> =>
     companyId ? (['ref:cash-accounts', companyId] as const) : null,
+  /** bokföring.ai: the accounts' statement balances, read again with the cash accounts. */
+  cashAccountStatements: (companyId: string | null): Key<'ref:cash-accounts', ['statements']> =>
+    companyId ? (['ref:cash-accounts', companyId, 'statements'] as const) : null,
   accounts: (
     companyId: string | null,
     activeOnly = true,

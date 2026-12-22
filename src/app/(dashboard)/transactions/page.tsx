@@ -128,7 +128,7 @@ import { useAssistantReadsAvailable, useBookingScreenEnabled, useCompany } from 
 import { bookingScreenHref } from '@/lib/bookkeeping/booking-screen'
 import { stagePickedProposal } from '@/lib/bookkeeping/booking-screen-pick'
 import { forgetToBookRows } from '@/components/bookkeeping/to-book-cache'
-import { useCashAccounts } from '@/lib/reference-data/hooks'
+import { useCashAccounts, useCashAccountStatementBalances } from '@/lib/reference-data/hooks'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { collectPages } from '@/lib/lists/collect-pages'
@@ -728,6 +728,9 @@ export default function TransactionsPage() {
   // and seeded by the dashboard layout (lib/reference-data), so the chooser
   // renders populated on the first paint. Bank sync invalidates the entry.
   const { cashAccounts } = useCashAccounts({ enabledOnly: true })
+  // bokföring.ai: an account fed by bank files has no balance a bank reported;
+  // the picker shows its latest statement's, dated, as Konton och saldo does.
+  const statementBalances = useCashAccountStatementBalances()
   // v2 column texts. Konto = the account's bank plus its last digits (or its
   // ledger account), from lib/cash-accounts/labels.ts: the connection's bank,
   // never the payee columns an invoice prints. Kategori = the match hint the
@@ -975,16 +978,36 @@ export default function TransactionsPage() {
   // one figure would be a lie); null hides the annotation entirely. A company
   // card's balance is a debt, not cash: "Alla konton" never nets it against
   // the bank (the card keeps its own figure in the picker).
+  //
+  // bokföring.ai: an account a bank file feeds shows its latest statement's
+  // balance where no bank reported one (a balance without its read time is
+  // none, as on the server: readStatementBalance), else what the row holds.
+  // The total needs a figure for every SEK bank account: with bank files a
+  // missing balance is common, and a part of the money must not read as all
+  // of it. Its line dates the figures: the oldest read time, the oldest
+  // statement, or nothing when the two kinds mix.
+  const accountFigure = useCallback(
+    (a: (typeof cashAccounts)[number]): { amount: number; statementDate: string | null } | null => {
+      if (a.balance != null && a.balance_updated_at != null) return { amount: a.balance, statementDate: null }
+      const statement = statementBalances.get(a.id)
+      if (statement) return { amount: statement.balance, statementDate: statement.date }
+      return a.balance != null ? { amount: a.balance, statementDate: null } : null
+    },
+    [statementBalances],
+  )
   const totalSourceBalance = useMemo(() => {
-    const sekBalances = cashAccounts.filter(
-      (a) => a.currency === 'SEK' && a.balance != null && (a.kind ?? 'bank') === 'bank',
-    )
-    if (sekBalances.length === 0) return null
+    const sekBank = cashAccounts.filter((a) => a.currency === 'SEK' && (a.kind ?? 'bank') === 'bank')
+    if (sekBank.length === 0) return null
+    const figures = sekBank.map((a) => ({ account: a, figure: accountFigure(a) }))
+    if (figures.some(({ figure }) => figure === null)) return null
+    const statementDates = figures.flatMap(({ figure }) => (figure?.statementDate ? [figure.statementDate] : []))
+    const reported = figures.filter(({ figure }) => !figure?.statementDate).map(({ account }) => account)
     return {
-      amount: sekBalances.reduce((sum, a) => sum + (a.balance ?? 0), 0),
-      readAt: oldestBalanceRead(sekBalances),
+      amount: figures.reduce((sum, { figure }) => sum + (figure?.amount ?? 0), 0),
+      readAt: statementDates.length === 0 ? oldestBalanceRead(reported) : null,
+      statementDate: reported.length === 0 ? [...statementDates].sort()[0] : null,
     }
-  }, [cashAccounts])
+  }, [cashAccounts, accountFigure])
 
   // The picker is shared by both view modes (convention 8), so 'bank:other'
   // must surface when EITHER dataset holds unassigned rows: history can hold
@@ -1006,21 +1029,28 @@ export default function TransactionsPage() {
     // when it was read. Always with its day: it can be from the day before.
     const readAtLine = (at: string | null) =>
       at ? t('source_balance_read_at', { when: shortDateTime(at, errorLocale) }) : undefined
+    // A statement's balance says the day it is from (the file's last day), never "uppdaterat",
+    // in the read time's short form so the account's name keeps its line.
+    const statementLine = (date: string) => t('source_balance_statement', { when: shortDateTime(date, errorLocale) })
     const items: ContextPickerItem[] = [
       {
         id: 'all',
         label: t('source_all_label'),
         annotation: totalSourceBalance ? formatCurrency(totalSourceBalance.amount) : undefined,
-        annotationDetail: totalSourceBalance ? readAtLine(totalSourceBalance.readAt) : undefined,
+        annotationDetail: totalSourceBalance
+          ? totalSourceBalance.statementDate
+            ? statementLine(totalSourceBalance.statementDate)
+            : readAtLine(totalSourceBalance.readAt)
+          : undefined,
       },
     ]
     for (const account of cashAccounts) {
+      const figure = accountFigure(account)
       items.push({
         id: `acct:${account.id}`,
         label: `${account.name || t('source_account_fallback')} ${account.ledger_account}`,
-        annotation:
-          account.balance != null ? formatCurrency(account.balance, account.currency) : undefined,
-        annotationDetail: readAtLine(account.balance_updated_at),
+        annotation: figure ? formatCurrency(figure.amount, account.currency) : undefined,
+        annotationDetail: figure?.statementDate ? statementLine(figure.statementDate) : readAtLine(account.balance_updated_at),
       })
     }
     if (cashAccounts.length === 0 && showSkvSource) {
@@ -1033,7 +1063,7 @@ export default function TransactionsPage() {
       items.push({ id: 'skatteverket', label: t('source_skatteverket_label') })
     }
     return items
-  }, [cashAccounts, errorLocale, hasUnassignedBankRows, skvNeedsReconnect, skvRows.length, t, totalSourceBalance])
+  }, [accountFigure, cashAccounts, errorLocale, hasUnassignedBankRows, skvNeedsReconnect, skvRows.length, t, totalSourceBalance])
 
   // What the page actually filters by. A narrowed filter whose source is not
   // (yet) among the items, because cash accounts / skv rows / transactions
@@ -4950,8 +4980,11 @@ export default function TransactionsPage() {
                 sourceItems.find((item) => item.id === effectiveSourceFilter) ?? sourceItems[0]
               // The annotation is a balance: a colon, not a middle dot,
               // which reads as a minus sign in front of an amount on a
-              // small screen (PostHog PH 119).
-              return active.annotation ? `${active.label}: ${active.annotation}` : active.label
+              // small screen (PostHog PH 119). bokföring.ai: only the total
+              // stands in the button; an account's name and balance ran past
+              // its one line ("Företagskonto (SEK) 1930:…") and pushed the
+              // search down a row, so an account's balance stays in the menu.
+              return active.annotation && active.id === 'all' ? `${active.label}: ${active.annotation}` : active.label
             })()}
             items={sourceItems}
           />

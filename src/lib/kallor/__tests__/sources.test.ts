@@ -61,6 +61,8 @@ describe('kallorGroups', () => {
     expect(keys(facts({ bankPayments: 'on' }), 'money').slice(0, 2)).toEqual(['bank_connect', 'bank_payments'])
     expect(keys(facts({ bankPayments: 'subscription' }), 'money')).toContain('bank_payments')
     expect(keys(facts({ bankPayments: 'hidden' }), 'money')).not.toContain('bank_payments')
+    // bokföring.ai: no bank provider here, the tile stays and says so.
+    expect(keys(facts({ bankPayments: 'closed' }), 'money')).toContain('bank_payments')
     expect(keys(facts({}), 'money')).not.toContain('bank_payments')
     expect(keys(facts({ sandbox: true, bankPayments: 'on' }), 'money')).toEqual([])
   })

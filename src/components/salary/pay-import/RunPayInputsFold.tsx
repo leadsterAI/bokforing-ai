@@ -99,7 +99,7 @@ export function RunPayInputsFold({
         <div className="flex flex-wrap gap-2 pt-3">
           {sources.map((source) => (
             // A long sender name wraps rather than widening a phone's page.
-            <Button key={source} variant="row" className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left" onClick={() => void remove(source)}>
+            <Button key={source} variant="row" wrap className="max-w-full text-left" onClick={() => void remove(source)}>
               {source === EMPLOYEE_REPORTS_SOURCE_KEY ? t('remove_employee_reports') : t('remove_source', { source: inSentence(source) })}
             </Button>
           ))}

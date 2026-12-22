@@ -9,6 +9,7 @@ import {
 } from '@/lib/domains/trusted-app-origin'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { createLogger } from '@/lib/logger'
+import { authRateLimit, clientNetwork, emailRateKey } from '@/lib/auth/auth-route-helpers'
 
 const log = createLogger('auth-password-reset')
 
@@ -28,7 +29,8 @@ const log = createLogger('auth-password-reset')
  * Anonymous by design: a user asking for a reset has no session, so no
  * withRouteContext / requireAuth. Abuse is bounded exactly as the direct
  * GoTrue call was: the forwarded Turnstile token (verified by GoTrue) plus
- * GoTrue's own recovery rate limits. A signed-in user may also call this
+ * GoTrue's own recovery rate limits, plus the app's own limits per network
+ * and per address (authRateLimit, as /api/auth/login has). A signed-in user may also call this
  * (the login page is reachable while signed in); the cookie-backed client
  * carries their session and GoTrue behaves the same either way.
  *
@@ -45,6 +47,14 @@ export async function POST(request: Request) {
   const validation = await validateBody(request, PasswordResetSchema)
   if (!validation.success) return validation.response
   const { email, captchaToken } = validation.data
+
+  // Without Turnstile, GoTrue's per-user mail spacing alone would let anyone mail an existing user every
+  // minute, from our sender. These limits hold whether or not a captcha is configured.
+  const limited = await authRateLimit([
+    { prefix: 'auth:reset:net', identifier: clientNetwork(request), maxRequests: 20, windowMs: 60 * 60_000 },
+    { prefix: 'auth:reset:email', identifier: emailRateKey(email), maxRequests: 5, windowMs: 60 * 60_000 },
+  ])
+  if (limited) return limited
 
   let redirectTo: string
   try {

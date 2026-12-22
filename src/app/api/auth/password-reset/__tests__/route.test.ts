@@ -13,6 +13,11 @@ vi.mock('@/lib/branding/resolve', () => ({
   resolveBrandResultByHost: (...args: unknown[]) => resolveBrandResultByHostMock(...args),
 }))
 
+const rateLimitMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/auth/rate-limit-http', () => ({
+  checkRateLimit: (...args: unknown[]) => rateLimitMock(...args),
+}))
+
 import { POST } from '../route'
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}): Request {
@@ -27,6 +32,7 @@ const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL
 
 beforeEach(() => {
   vi.clearAllMocks()
+  rateLimitMock.mockResolvedValue({ ok: true })
   process.env.NEXT_PUBLIC_APP_URL = 'https://app.accounted.test'
   resetPasswordForEmailMock.mockResolvedValue({ data: {}, error: null })
   resolveBrandResultByHostMock.mockImplementation(async (host: string) => ({
@@ -41,6 +47,20 @@ afterEach(() => {
 })
 
 describe('POST /api/auth/password-reset', () => {
+  it('429s without mailing when a limit trips', async () => {
+    rateLimitMock.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false })
+    const res = await POST(makeRequest({ email: 'kund@example.com' }))
+    const { body } = await parseJsonResponse<{ error: { code: string } }>(res)
+    expect(res.status).toBe(429)
+    expect(body.error.code).toBe('over_request_rate_limit')
+    expect(resetPasswordForEmailMock).not.toHaveBeenCalled()
+    // One limit per network, one per (hashed) address.
+    const prefixes = rateLimitMock.mock.calls.map((call) => (call[0] as { prefix: string }).prefix)
+    expect(prefixes).toEqual(['auth:reset:net', 'auth:reset:email'])
+    const emailKey = (rateLimitMock.mock.calls[1][0] as { identifier: string }).identifier
+    expect(emailKey).not.toContain('@')
+  })
+
   it('400s on invalid body', async () => {
     const res = await POST(makeRequest({ email: 'not-an-email' }))
     expect(res.status).toBe(400)

@@ -25,6 +25,11 @@ vi.mock('@/lib/branding/resolve', () => ({
   resolveBrandResultByHost: (...args: unknown[]) => resolveBrandResultByHostMock(...args),
 }))
 
+const rateLimitMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/auth/rate-limit-http', () => ({
+  checkRateLimit: (...args: unknown[]) => rateLimitMock(...args),
+}))
+
 import { POST } from '../route'
 import { ACCEPTED_DOCUMENTS, LEGAL_DOCUMENTS } from '@/lib/legal/documents'
 
@@ -43,6 +48,7 @@ const validBody = { email: 'kund@example.com', password: 'Str0ng!Pass' }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  rateLimitMock.mockResolvedValue({ ok: true })
   process.env.NEXT_PUBLIC_APP_URL = 'https://app.accounted.se'
   // app.testbrand.example is a registered brand host; app.accounted.se is
   // the canonical host and never consults the registry.
@@ -60,6 +66,16 @@ beforeEach(() => {
 })
 
 describe('POST /api/auth/signup', () => {
+  it('429s without creating the account when the network limit trips', async () => {
+    rateLimitMock.mockResolvedValueOnce({ ok: false })
+    const res = await POST(makeRequest(validBody))
+    const { body } = await parseJsonResponse<{ error: { code: string } }>(res)
+    expect(res.status).toBe(429)
+    expect(body.error.code).toBe('over_request_rate_limit')
+    expect(signUpMock).not.toHaveBeenCalled()
+    expect((rateLimitMock.mock.calls[0][0] as { prefix: string }).prefix).toBe('auth:signup:net')
+  })
+
   it('400s on invalid body', async () => {
     const res = await POST(makeRequest({ email: 'not-an-email', password: 'x' }))
     expect(res.status).toBe(400)

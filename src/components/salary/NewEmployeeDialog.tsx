@@ -412,7 +412,9 @@ function NewEmployeeForm({ onCreated, onCancel }: { onCreated: () => void; onCan
         {/* Anställning & lön */}
         <section className="space-y-3 py-4">
           <h3 className={SECTION_HEADER}>Anställning &amp; lön</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {/* One field a row on a phone: in two ~150 px columns the date fields' ÅÅÅÅ-MM-DD ran
+              into their calendar icon and the personalkategori's hint stood four lines deep. */}
+          <div className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 md:grid-cols-3">
             <Field label="Typ" htmlFor="employment_type">
               <Select value={employmentType} onValueChange={setEmploymentType}>
                 <SelectTrigger id="employment_type">

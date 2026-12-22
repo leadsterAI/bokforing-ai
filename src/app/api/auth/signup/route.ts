@@ -10,6 +10,7 @@ import { safeReturnTo } from '@/lib/auth/safe-return-to'
 import { resolveTrustedAppOrigin } from '@/lib/domains/trusted-app-origin'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { createLogger } from '@/lib/logger'
+import { authRateLimit, clientNetwork } from '@/lib/auth/auth-route-helpers'
 import { recordSignupAcceptances } from '@/lib/legal/acceptance'
 
 const log = createLogger('auth-signup')
@@ -44,6 +45,13 @@ export async function POST(request: Request) {
   const validation = await validateBody(request, SignupSchema)
   if (!validation.success) return validation.response
   const { email, password, captchaToken } = validation.data
+
+  // Without Turnstile nothing else stops one network creating accounts in a loop. This limit holds whether
+  // or not a captcha is configured.
+  const limited = await authRateLimit([
+    { prefix: 'auth:signup:net', identifier: clientNetwork(request), maxRequests: 10, windowMs: 60 * 60_000 },
+  ])
+  if (limited) return limited
 
   const host =
     request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? ''

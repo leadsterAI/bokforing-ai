@@ -7,6 +7,15 @@ describe('extractNameCandidates', () => {
     expect(extractNameCandidates('Bostads AB Mimer')[0]).toMatchObject({ name: 'Bostads AB Mimer', legalForm: 'AB' })
     expect(extractNameCandidates('TELIA SVERIGE AB AVTALSNUMMER')[0]).toMatchObject({ name: 'TELIA SVERIGE AB' })
     expect(extractNameCandidates('Dustin Sverige AB')[0]).toMatchObject({ name: 'Dustin Sverige AB' })
+    expect(extractNameCandidates('FASTIGHETS AB KVARNEN')[0]).toMatchObject({ name: 'FASTIGHETS AB KVARNEN' })
+    expect(extractNameCandidates('Betalning BG 5566-7786 Fastighets AB Kvarnen')[0]).toMatchObject({ name: 'Fastighets AB Kvarnen' })
+  })
+
+  it('stops the name at what was paid, a month or a city, and reads a brand ending in s as before', () => {
+    expect(extractNameCandidates('Fastighets AB Kvarnen hyra december')[0]).toMatchObject({ name: 'Fastighets AB Kvarnen' })
+    expect(extractNameCandidates('FASTIGHETS AB KVARNEN HYRA DECEMBER')[0]).toMatchObject({ name: 'FASTIGHETS AB KVARNEN' })
+    expect(extractNameCandidates('Willys AB Göteborg')[0]).toMatchObject({ name: 'Willys AB' })
+    expect(extractNameCandidates('Ellos AB Borås')[0]).toMatchObject({ name: 'Ellos AB' })
   })
 
   it('reads a legal form written into the first word of the name', () => {

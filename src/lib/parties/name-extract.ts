@@ -207,35 +207,53 @@ function nameTokensBefore(before: string): string[] {
 /**
  * bokföring.ai (order F item 19): the words of a Swedish name that follow its
  * legal form, as in "Fastighets AB Kvarnen" or "Bostads AB Mimer": up to
- * four words with letters (a joining word such as "och" or "i" included),
- * stopping at a number, a reference word or a word that says how the money
- * moved.
+ * four words, stopping at a number, a reference, a payment word, a month or
+ * a word saying what was paid ("hyra"). In mixed case a name word starts
+ * with a capital ("Fastighets AB Kvarnen hyra december" names "Kvarnen"); a
+ * joining word ("i", "och") counts only before one that does.
  */
 const AFTER_NAME_STOPS = new Set([
   'avtalsnummer', 'avtalsnr', 'kundnummer', 'kundnr', 'referensnummer', 'referens', 'ref', 'ocr', 'ocrnummer', 'fakturanummer', 'fakturanr', 'meddelande',
   'kortköp', 'kortköp/uttag', 'uttag', 'betalning', 'internet', 'via', 'autogiro', 'överföring', 'insättning', 'inbetalning', 'utbetalning',
+  'hyra', 'lokalhyra', 'faktura', 'avgift', 'abonnemang', 'månad', 'kvartal',
+  'januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december',
+  'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec',
 ])
+const JOINING_WORDS = new Set(['i', 'och', 'på', '&', 'av', 'för'])
 function nameWordsAfter(after: string): string[] {
+  const words = after.trim().split(/\s+/u).filter(Boolean).map((w) => w.replace(/[.,;:)]+$/u, ''))
+  const mixedCase = /\p{Ll}/u.test(after)
   const out: string[] = []
-  for (const word of after.trim().split(/\s+/u).filter(Boolean)) {
-    const bare = word.replace(/[.,;:)]+$/u, '')
-    const lower = bare.toLowerCase()
-    if (out.length === 4 || !/^\p{L}[\p{L}&'-]*$/u.test(bare) || AFTER_NAME_STOPS.has(lower)) break
-    out.push(bare)
+  for (let i = 0; i < words.length && out.length < 4; i++) {
+    const word = words[i]!
+    const lower = word.toLowerCase()
+    if (!/^\p{L}[\p{L}&'-]*$/u.test(word) || AFTER_NAME_STOPS.has(lower)) break
+    if (mixedCase && !/^\p{Lu}/u.test(word)) {
+      const next = words[i + 1]
+      if (!(JOINING_WORDS.has(lower) && out.length > 0 && next && /^\p{Lu}/u.test(next))) break
+    }
+    out.push(word)
   }
   return out
 }
+
+/**
+ * The one word before AB that only says what kind of firm it is ("Fastighets
+ * AB Kvarnen", "BOSTADS AB MIMER"): the name follows the form, not before it.
+ * A list, not every word ending in s: "Willys AB Göteborg" names Willys.
+ */
+const KIND_OF_FIRM = /^(fastighets|bostads|förvaltnings|fastighetsförvaltnings|byggnads|hyres|hyresbostads)$/iu
 
 /**
  * bokföring.ai (order F item 19): a Swedish legal form written into the name's
  * first word, "FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND" ("Fastighets
  * AB Kvarnen" spelled out): the name is that word and the ones after it.
  */
-const GLUED_SWEDISH_FORM = /(?:^|\s)(\p{L}{3,}aktiebolag(?:et)?)(?=\s)/iu
+const GLUED_SWEDISH_FORM = /(?:^|\s)((\p{L}{3,}?)aktiebolag(?:et)?)(?=\s)/iu
 
 function legalFormCandidate(segment: string, next: string | undefined, whole: string): NameCandidate | null {
   const glued = GLUED_SWEDISH_FORM.exec(segment)
-  if (glued) {
+  if (glued && KIND_OF_FIRM.test(glued[2]!)) {
     const words = nameWordsAfter(segment.slice(glued.index + glued[0].length))
     if (words.length > 0) {
       const country = countryHint(`${segment} ${next ?? ''}`) ?? countryHint(whole)
@@ -262,13 +280,14 @@ function legalFormCandidate(segment: string, next: string | undefined, whole: st
   const country = best.spec.country ?? countryHint(after) ?? countryHint(whole)
   const foreign = best.spec.foreign
   // bokföring.ai: "Fastighets AB Kvarnen" names "Kvarnen", not "Fastighets AB":
-  // one word before an AB that only says what kind of firm ("Fastighets",
-  // "Bostads", a genitive), and the name follows the form.
-  const tail = best.spec.canonical === 'AB' && tokens.length === 1 && /^\p{L}{4,}s$/u.test(tokens[0]!)
-    ? nameWordsAfter(segment.slice(best.index + best.length))
-    : []
+  // the word before AB only says what kind of firm (KIND_OF_FIRM), and the
+  // name follows the form. Then that word starts the name, whatever came
+  // before it ("Betalning BG 5566-7786 Fastighets AB Kvarnen").
+  const kindOfFirm = best.spec.canonical === 'AB' && KIND_OF_FIRM.test(tokens[tokens.length - 1]!)
+  const tail = kindOfFirm ? nameWordsAfter(segment.slice(best.index + best.length)) : []
+  const head = tail.length > 0 ? tokens.slice(-1) : tokens
   return {
-    name: [tokens.join(' '), best.spec.canonical, ...tail].join(' '),
+    name: [head.join(' '), best.spec.canonical, ...tail].join(' '),
     legalForm: best.spec.canonical,
     ...(country ? { country } : {}),
     foreign,

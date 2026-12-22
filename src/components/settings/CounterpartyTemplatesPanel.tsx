@@ -11,7 +11,7 @@ import { useViewerLock } from '@/components/ui/viewer-lock'
 import { SettingsGroup } from '@/components/settings/SettingsRows'
 import { ChevronDownIcon, PencilIcon, TrashIcon, UsersIcon } from '@/components/icons'
 import { formatAccountWithName } from '@/lib/bookkeeping/client-account-names'
-import { formatCounterpartyName } from '@/lib/bookkeeping/counterparty-template-format'
+import { formatCounterpartyKey, formatCounterpartyName } from '@/lib/bookkeeping/counterparty-template-format'
 import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { cn } from '@/lib/utils'
 import { useFormat } from '@/lib/hooks/use-format'
@@ -106,7 +106,8 @@ export function CounterpartyTemplatesPanel() {
 
   function startRename(tt: CategorizationTemplate) {
     setEditingId(tt.id)
-    setEditName(formatCounterpartyName(tt.counterparty_name))
+    // The stored name as it is (formatCounterpartyKey): a rename saved unchanged keeps the key.
+    setEditName(formatCounterpartyKey(tt.counterparty_name))
   }
 
   function cancelRename() {

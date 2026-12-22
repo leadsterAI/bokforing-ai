@@ -125,7 +125,9 @@ export default function TrialBalanceView({
           {/* bokföring.ai: in a list narrower than 34rem (a phone) the simplified table does not
               scroll sideways: Konto, Namn and Utgående saldo stay, Ingående saldo and Förändring
               stand under the name. Before, a phone showed Förändring cut at the edge and Utgående
-              saldo only by scrolling. The detailed view keeps its four columns and scrolls. */}
+              saldo only by scrolling. The detailed view does the same below 40rem (its four
+              columns need 600 px: 985 px beside both menus gives 570): its four figures
+              stand as labelled lines under the name, each only when it is not 0. */}
           <div className="@container -mx-2 px-2"><div className="overflow-x-auto">
             {viewMode === 'simplified' ? (
               <table className="w-full text-sm tabular-nums @[34rem]:min-w-[500px]">
@@ -154,16 +156,16 @@ export default function TrialBalanceView({
                 </tbody>
               </table>
             ) : (
-              <table className="w-full text-sm tabular-nums min-w-[600px]">
+              <table className="w-full text-sm tabular-nums @[40rem]:min-w-[600px]">
                 <thead>
                   <tr>
                     <th className={cn(VTH_CLASS, 'w-8')}></th>
                     <th className={cn(VTH_CLASS, 'w-20')}>Konto</th>
                     <th className={VTH_CLASS}>Namn</th>
-                    <th className={cn(VTH_CLASS, 'w-28 text-right')}>Period debet</th>
-                    <th className={cn(VTH_CLASS, 'w-28 text-right')}>Period kredit</th>
-                    <th className={cn(VTH_CLASS, 'w-28 text-right')}>Saldo debet</th>
-                    <th className={cn(VTH_CLASS, 'w-28 pr-0 text-right')}>Saldo kredit</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-28 text-right @[40rem]:table-cell')}>Period debet</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-28 text-right @[40rem]:table-cell')}>Period kredit</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-28 text-right @[40rem]:table-cell')}>Saldo debet</th>
+                    <th className={cn(VTH_CLASS, 'hidden w-28 pr-0 text-right @[40rem]:table-cell')}>Saldo kredit</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -180,17 +182,28 @@ export default function TrialBalanceView({
                 <tfoot>
                   <tr>
                     <td className={TOTAL_TD_CLASS}></td>
-                    <td colSpan={2} className={TOTAL_TD_CLASS}>Summa</td>
-                    <td className={cn(TOTAL_TD_CLASS, 'text-right')}>
+                    <td colSpan={2} className={TOTAL_TD_CLASS}>
+                      Summa
+                      {/* A narrow list: the four totals as lines, as the rows' figures. */}
+                      <DetailedFigures
+                        lines={[
+                          ['Period debet', data.rows.reduce((s, r) => s + r.period_debit, 0), ''],
+                          ['Period kredit', data.rows.reduce((s, r) => s + r.period_credit, 0), ''],
+                          ['Saldo debet', data.totalDebit, data.isBalanced ? 'text-success' : 'text-destructive'],
+                          ['Saldo kredit', data.totalCredit, data.isBalanced ? 'text-success' : 'text-destructive'],
+                        ]}
+                      />
+                    </td>
+                    <td className={cn(TOTAL_TD_CLASS, 'hidden text-right @[40rem]:table-cell')}>
                       {formatAmount(data.rows.reduce((s, r) => s + r.period_debit, 0))}
                     </td>
-                    <td className={cn(TOTAL_TD_CLASS, 'text-right')}>
+                    <td className={cn(TOTAL_TD_CLASS, 'hidden text-right @[40rem]:table-cell')}>
                       {formatAmount(data.rows.reduce((s, r) => s + r.period_credit, 0))}
                     </td>
-                    <td className={cn(TOTAL_TD_CLASS, 'text-right', data.isBalanced ? 'text-success' : 'text-destructive')}>
+                    <td className={cn(TOTAL_TD_CLASS, 'hidden text-right @[40rem]:table-cell', data.isBalanced ? 'text-success' : 'text-destructive')}>
                       {formatAmount(data.totalDebit)}
                     </td>
-                    <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right', data.isBalanced ? 'text-success' : 'text-destructive')}>
+                    <td className={cn(TOTAL_TD_CLASS, 'hidden pr-0 text-right @[40rem]:table-cell', data.isBalanced ? 'text-success' : 'text-destructive')}>
                       {formatAmount(data.totalCredit)}
                     </td>
                   </tr>
@@ -289,6 +302,27 @@ function TrialBalanceSimplifiedRow({
   )
 }
 
+/**
+ * bokföring.ai: the detailed view's figures in a list narrower than 40rem,
+ * where its four columns are gone: one labelled line each, under the name,
+ * left out when the figure is 0 (its column stands empty then). At most
+ * 18rem wide, so a figure stays near its label in a wide name column.
+ */
+function DetailedFigures({ lines }: { lines: Array<[label: string, value: number, tone: string]> }) {
+  const shown = lines.filter(([, value]) => value > 0)
+  if (shown.length === 0) return null
+  return (
+    <span className="mt-0.5 block max-w-[18rem] text-xs font-normal tabular-nums @[40rem]:hidden">
+      {shown.map(([label, value, tone]) => (
+        <span key={label} className="flex justify-between gap-3">
+          <span className="text-muted-foreground">{label}</span>
+          <span className={cn('whitespace-nowrap text-foreground', tone)}>{formatAmount(value)}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function TrialBalanceDetailedRow({
   row,
   periodId,
@@ -324,17 +358,25 @@ function TrialBalanceDetailedRow({
           onClick={accountDrilldownClick(drilldown, row.account_number)}
         >
           <Link href={drilldown.href(row.account_number)} className="block">{row.account_name}</Link>
+          <DetailedFigures
+            lines={[
+              ['Period debet', row.period_debit, ''],
+              ['Period kredit', row.period_credit, ''],
+              ['Saldo debet', row.closing_debit, ''],
+              ['Saldo kredit', row.closing_credit, ''],
+            ]}
+          />
         </td>
-        <td className={cn(VTD_CLASS, 'text-right')}>
+        <td className={cn(VTD_CLASS, 'hidden text-right @[40rem]:table-cell')}>
           {row.period_debit > 0 ? formatAmount(row.period_debit) : ''}
         </td>
-        <td className={cn(VTD_CLASS, 'text-right')}>
+        <td className={cn(VTD_CLASS, 'hidden text-right @[40rem]:table-cell')}>
           {row.period_credit > 0 ? formatAmount(row.period_credit) : ''}
         </td>
-        <td className={cn(VTD_CLASS, 'text-right')}>
+        <td className={cn(VTD_CLASS, 'hidden text-right @[40rem]:table-cell')}>
           {row.closing_debit > 0 ? formatAmount(row.closing_debit) : ''}
         </td>
-        <td className={cn(VTD_CLASS, 'pr-0 text-right')}>
+        <td className={cn(VTD_CLASS, 'hidden pr-0 text-right @[40rem]:table-cell')}>
           {row.closing_credit > 0 ? formatAmount(row.closing_credit) : ''}
         </td>
       </tr>

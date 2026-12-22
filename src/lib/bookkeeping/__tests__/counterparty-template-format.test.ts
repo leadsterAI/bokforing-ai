@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCounterpartyName } from '../counterparty-template-format'
+import { formatCounterpartyKey, formatCounterpartyName } from '../counterparty-template-format'
 
 describe('formatCounterpartyName', () => {
   it('capitalizes words and upper-cases company suffixes', () => {
@@ -33,6 +33,14 @@ describe('formatCounterpartyName', () => {
     expect(formatCounterpartyName('insättning nordljus media aktiebolag ref')).toBe('Nordljus Media Aktiebolag')
     // "Kortköp 221220 CLAS OHLSON 112 GÖTEBORG": the shop, not the company
     expect(formatCounterpartyName('clas ohlson 112')).toBe('Clas Ohlson')
+    expect(formatCounterpartyName('clas ohlson 112 göteborg kungsgatan')).toBe('Clas Ohlson')
     expect(formatCounterpartyName('7 eleven')).toBe('7 Eleven')
+  })
+
+  it('keeps a number that is part of a one-word name, and the rename form keeps everything', () => {
+    expect(formatCounterpartyName('lager 157')).toBe('Lager 157')
+    expect(formatCounterpartyName('kanal 5')).toBe('Kanal 5')
+    expect(formatCounterpartyKey('clas ohlson 112')).toBe('Clas Ohlson 112')
+    expect(formatCounterpartyKey('betvia internet telia')).toBe('Betvia Internet Telia')
   })
 })

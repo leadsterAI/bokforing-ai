@@ -19281,7 +19281,7 @@
     "balance_check_part_before": "före bankens första transaktion {date} {amount}",
     "balance_check_part_rest": "övrigt {amount}",
     "balance_check_help": "Banktransaktioner utan verifikat är pengar banken har flyttat som inte är bokförda. Före bankens första transaktion jämförs bankens saldo innan dess med bokföringen dagen före: oftast ett ingående saldo som aldrig bokfördes, eller en ignorerad transaktion som var en riktig betalning. Övrigt är verifikat på {account} utan banktransaktion, eller banktransaktioner bokförda på ett annat konto eller belopp.",
-    "tile_bank_breakdown": "{inflow} in · {outflow} ut · {count} transaktioner",
+    "tile_bank_breakdown": "{inflow} in · {outflow} ut · {count} transaktioner",
     "tile_ledger": "Bokfört på {account}",
     "tile_ledger_bank": "Bokfört på {account} i perioden",
     "tile_difference": "Differens",

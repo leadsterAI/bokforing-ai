@@ -61,6 +61,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   calculateConfidence,
+  correctsTemplate,
   detectVatTreatment,
   findSameCounterpartyTemplate,
   findTemplateByKey,
@@ -297,7 +298,7 @@ async function teach(
     const keyed = await findTemplateByKey(supabase, companyId, link.key)
     const same = keyed && !offMatching(keyed)
       ? null
-      : await findSameCounterpartyTemplate(supabase, companyId, link.rawName, params.debitAccount, params.creditAccount)
+      : await findSameCounterpartyTemplate(supabase, companyId, link.rawName, (rule) => !correctsTemplate(rule, params))
     const written = same
       ? await insertOrUpdateTemplate(supabase, companyId, { ...params, aliases: [link.key, ...params.aliases] }, same)
       : await insertOrUpdateTemplate(supabase, companyId, params, keyed)

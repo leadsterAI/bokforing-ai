@@ -18,6 +18,7 @@ import { useDimensions } from '@/lib/reference-data/hooks'
 import { useReportData } from '@/lib/hooks/use-report-data'
 import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
 import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import type { DateRangeValue } from '@/components/common/ReportDateRange'
 import type { DimensionPnlReport } from '@/types'
 
@@ -137,21 +138,26 @@ export default function DimensionPnlView({ periodId, dateRange, budgetId = null 
 
       <Card>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* bokföring.ai: in a list narrower than 34rem (a phone) the account's
+              number stands before its name and the figure columns take only their
+              figures' width, so "(Utan dimension)" and Totalt fit without a sideways
+              scroll (Totalt was 29 px past a 390 px screen). From 34rem the columns
+              are as before; more dimension values than fit still scroll the matrix. */}
+          <div className="@container overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th className={cn(VTH_CLASS, 'w-20')}>{t('months_col_account')}</th>
+                  <th className={cn(VTH_CLASS, 'hidden w-20 @[34rem]:table-cell')}>{t('months_col_account')}</th>
                   <th className={VTH_CLASS}>Kontonamn</th>
                   {data.columns.map((c, i) => (
                     /* data-ph-mask: the pivot column header is a user dimension
                        value. No title attribute: replay masking covers text
                        nodes, not attributes. */
-                    <th key={i} data-ph-mask="" className={cn(VTH_CLASS, 'text-right w-32 tabular-nums')}>
+                    <th key={i} data-ph-mask="" className={cn(VTH_CLASS, 'text-right @[34rem]:w-32 tabular-nums')}>
                       {columnLabel(c)}
                     </th>
                   ))}
-                  <th className={cn(VTH_CLASS, 'pr-0 text-right w-32 tabular-nums')}>Totalt</th>
+                  <th className={cn(VTH_CLASS, 'pr-0 text-right @[34rem]:w-32 tabular-nums')}>Totalt</th>
                 </tr>
               </thead>
               <tbody>
@@ -164,26 +170,34 @@ export default function DimensionPnlView({ periodId, dateRange, budgetId = null 
                     </tr>
                     {group.rows.map((row) => (
                       <tr key={row.account_number}>
-                        <td className={VTD_CLASS}>
+                        <td className={cn(VTD_CLASS, 'hidden @[34rem]:table-cell')}>
                           <AccountNumber number={row.account_number} name={row.account_name} />
                         </td>
-                        <td className={VTD_CLASS}>{row.account_name}</td>
+                        {/* A long name ("Förbrukningsinventarier") hyphenates in the narrowest
+                            lists (under 22rem, a 360 px phone), so it does not set the column's
+                            width past the screen; from 22rem it moves down whole, as words do. */}
+                        <td className={cn(VTD_CLASS, WRAP_WHOLE_CLASS, '@[22rem]:hyphens-manual @[22rem]:[overflow-wrap:normal]')}>
+                          <span className="mr-2 @[34rem]:hidden">
+                            <AccountNumber number={row.account_number} name={row.account_name} />
+                          </span>
+                          {row.account_name}
+                        </td>
                         {row.values.map((v, i) => (
-                          <td key={i} className={cn(VTD_CLASS, 'text-right tabular-nums')}>
+                          <td key={i} className={cn(VTD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                             {Math.abs(v) >= 0.005 ? formatAmount(v) : ''}
                           </td>
                         ))}
-                        <td className={cn(VTD_CLASS, 'pr-0 text-right tabular-nums font-medium')}>{formatAmount(row.total)}</td>
+                        <td className={cn(VTD_CLASS, 'whitespace-nowrap pr-0 text-right tabular-nums font-medium')}>{formatAmount(row.total)}</td>
                       </tr>
                     ))}
                     <tr>
-                      <td colSpan={2} className={cn(TOTAL_TD_CLASS, 'text-right')}>
-                        Summa
-                      </td>
+                      {/* The Konto column's place, gone with it below 34rem, so Summa stays under Kontonamn. */}
+                      <td className={cn(TOTAL_TD_CLASS, 'hidden @[34rem]:table-cell')} />
+                      <td className={cn(TOTAL_TD_CLASS, 'text-right')}>Summa</td>
                       {group.subtotals.map((v, i) => (
-                        <td key={i} className={cn(TOTAL_TD_CLASS, 'text-right')}>{formatAmount(v)}</td>
+                        <td key={i} className={cn(TOTAL_TD_CLASS, 'whitespace-nowrap text-right')}>{formatAmount(v)}</td>
                       ))}
-                      <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right')}>{formatAmount(group.subtotal_total)}</td>
+                      <td className={cn(TOTAL_TD_CLASS, 'whitespace-nowrap pr-0 text-right')}>{formatAmount(group.subtotal_total)}</td>
                     </tr>
                   </React.Fragment>
                 ))}

@@ -184,13 +184,13 @@ function ExpansionContent({
     // bokföring.ai: a row's verifikat read in full and on a phone. The text was cut with "…"
     // at 448 px; in a panel narrower than 34rem the four 96 px columns also left it no room.
     // There the date stands under the verifikat and Debet and Kredit take only their figures'
-    // width (a single signed column read a sale in Moms as "−82 500,00"); from 34rem the
-    // columns are as before.
+    // width (a single signed column read a sale in Moms as "−82 500,00"), and Verifikat only
+    // its own; from 34rem the columns are as before.
     <div className="@container px-4 py-2">
       <table className="w-full text-xs">
         <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
           <tr className="text-left">
-            <th className="py-1 w-24">Verifikat</th>
+            <th className="py-1 pr-3 @[34rem]:w-24">Verifikat</th>
             <th className="hidden py-1 w-24 @[34rem]:table-cell">Datum</th>
             <th className="py-1">Beskrivning</th>
             <th className="py-1 pl-2 text-right @[34rem]:w-24 @[34rem]:pl-0">Debet</th>
@@ -200,7 +200,7 @@ function ExpansionContent({
         <tbody>
           {lines.map((line) => (
             <tr key={`${formatVoucher(line)}-${line.journal_entry_id}`} className="border-t-hairline">
-              <td className="py-1.5 @max-[34rem]:align-baseline">
+              <td className="py-1.5 pr-3 @max-[34rem]:align-baseline">
                 {line.journal_entry_id ? (
                   <Link
                     href={`/bookkeeping/${line.journal_entry_id}`}
@@ -216,7 +216,9 @@ function ExpansionContent({
               <td className="hidden py-1.5 date-figures text-muted-foreground @[34rem]:table-cell">
                 {line.date ? formatDate(line.date) : ''}
               </td>
-              <td className="py-1.5 pr-2 [overflow-wrap:anywhere] @max-[34rem]:align-baseline">
+              {/* bokföring.ai: a word wraps whole or with a hyphen, never cut inside ("Kundfaktur / a 1004"
+                  at 390 px: overflow-wrap anywhere let the table squeeze this column below a word). */}
+              <td className="py-1.5 pr-2 break-words hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] @max-[34rem]:align-baseline @[34rem]:hyphens-manual">
                 {line.description}
               </td>
               {/* translate="no": a translated page would keep a figure's old value once React updates it. */}

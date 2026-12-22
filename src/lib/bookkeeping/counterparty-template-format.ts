@@ -87,13 +87,16 @@ export function withoutBankWording(name: string): string {
 
 /**
  * The name a person reads for a stored one (order F item 19): no method
- * words, no reference, and no shop number at its end ("clas ohlson 112",
- * from "Kortköp 221220 CLAS OHLSON 112 GÖTEBORG"), which tells the shop,
- * not the company. Matching keeps the number: it is for reading only.
+ * words, no reference, and no shop number with what follows it ("clas
+ * ohlson 112 göteborg kungsgatan", from "Kortköp 221220 CLAS OHLSON 112
+ * GÖTEBORG KUNGSGATAN"), which tells the shop, not the company. Only after
+ * two words of name: "Lager 157" and "Kanal 5" are names with their number.
+ * Matching keeps it all: this is for reading only, and never written back
+ * as a key (formatCounterpartyKey is the stored name, capitalized).
  */
 export function shownCounterpartyName(name: string): string {
   const named = withoutBankWording(name)
-  const rest = named.replace(/(\s\d{1,3})+$/, '').trim()
+  const rest = named.replace(/^(\S+\s+\S+.*?)\s\d{1,3}(\s.*)?$/u, '$1').trim()
   return rest === '' ? named : rest
 }
 
@@ -103,7 +106,15 @@ export function shownCounterpartyName(name: string): string {
  * "bröderna berg och söner ab" → "Bröderna Berg och Söner AB"
  */
 export function formatCounterpartyName(name: string): string {
-  return shownCounterpartyName(name)
+  return formatCounterpartyKey(shownCounterpartyName(name))
+}
+
+/**
+ * A stored name capitalized as it is, nothing left out: where the name is
+ * written back (a rename starts from it), so saving it unchanged keeps the key.
+ */
+export function formatCounterpartyKey(name: string): string {
+  return name
     .split(' ')
     .map((w, i) =>
       UPPER_SUFFIXES.has(w)

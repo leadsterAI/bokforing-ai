@@ -506,35 +506,59 @@ export async function findCounterpartyTemplateForName(
   return findCounterpartyTemplate(supabase, companyId, probe)
 }
 
+/** A rule the matcher leaves out: removed or paused (the mode follows is_active). */
+export function offMatching(template: Pick<CategorizationTemplate, 'is_active' | 'mode'>): boolean {
+  return template.is_active === false || template.mode === 'paused'
+}
+
+/**
+ * The company's active rules for findSameCounterpartyTemplate, read once per
+ * database client (one request: a bulk booking or an import's run books many
+ * rows on one) and kept 30 seconds, so learning a new text does not read
+ * every rule again for each row. A rule written meanwhile is found by its key
+ * (findTemplateByKey reads fresh); only the join may miss it.
+ */
+const activeRulesRead = new WeakMap<SupabaseClient, Map<string, { at: number; rules: Promise<CategorizationTemplate[]> }>>()
+const ACTIVE_RULES_KEEP_MS = 30_000
+
+function activeRulesForJoin(supabase: SupabaseClient, companyId: string): Promise<CategorizationTemplate[]> {
+  let byCompany = activeRulesRead.get(supabase)
+  if (!byCompany) {
+    byCompany = new Map()
+    activeRulesRead.set(supabase, byCompany)
+  }
+  const held = byCompany.get(companyId)
+  if (held && Date.now() - held.at < ACTIVE_RULES_KEEP_MS) return held.rules
+  const rules = fetchActiveTemplates(supabase, companyId)
+  const kept = byCompany
+  kept.set(companyId, { at: Date.now(), rules })
+  rules.catch(() => kept.delete(companyId)) // a failed read is not kept: the caller gets it (and logs it), the next one reads again
+  return rules
+}
+
 /**
  * bokföring.ai (order F item 19): the rule a booking of another wording of a
  * counterparty belongs to. A bank text no rule is keyed on yet ("BG-BET.VIA
  * INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN …") can name a
  * counterparty the company already has a rule for ("fastighets kvarnen",
  * taught by "Fastighets AB Kvarnen"): the matcher's exact and word tiers
- * find it, never its fuzzy one (a near spelling can be another firm). Booked
- * with the same pair, the booking joins that rule, its key an alias, instead
- * of starting a second rule for one company. Null when there is no such
- * rule or the booking books otherwise: then it teaches a rule of its own,
- * as before.
+ * find it, never its fuzzy one (a near spelling can be another firm). The
+ * booking joins that rule, its key an alias, only when it would count as one
+ * more approval of it (`reapproves`, the caller's correctsTemplate test:
+ * same pair, same moms, same lines), so a join never corrects the rule it
+ * joins. Null otherwise: then the booking teaches a rule of its own, as
+ * before.
  */
-/** A rule the matcher leaves out: removed or paused (the mode follows is_active). */
-export function offMatching(template: Pick<CategorizationTemplate, 'is_active' | 'mode'>): boolean {
-  return template.is_active === false || template.mode === 'paused'
-}
-
 export async function findSameCounterpartyTemplate(
   supabase: SupabaseClient,
   companyId: string,
   rawText: string,
-  debitAccount: string,
-  creditAccount: string,
-  moneyLedgers: readonly string[] = [],
+  reapproves: (template: CategorizationTemplate) => boolean,
 ): Promise<CategorizationTemplate | null> {
   const probe = { id: 'probe', merchant_name: null, description: rawText } as unknown as Transaction
-  const match = matchCounterpartyTemplates(await fetchActiveTemplates(supabase, companyId), [probe]).get('probe')
+  const match = matchCounterpartyTemplates(await activeRulesForJoin(supabase, companyId), [probe]).get('probe')
   if (!match || match.matchMethod === 'fuzzy') return null
-  return samePairButBankLedger(match.template, debitAccount, creditAccount, moneyLedgers) ? match.template : null
+  return reapproves(match.template) ? match.template : null
 }
 
 /**
@@ -712,22 +736,34 @@ function matchCounterpartyTemplates(
     }
   }
   const referenceFreeAliasMap = templatesByReferenceFreeAlias(templates)
-  // bokföring.ai: the keys as the matcher reads them (matchingKey). Two rules
-  // read the same (one company learned under two wordings before this): the
-  // one with the most bookings behind it.
+  // bokföring.ai: the keys as the matcher reads them (matchingKey). A rule
+  // whose own key is that reading comes first ("anna" before "insättning
+  // anna", read "anna" too), then the one with the most bookings. A reading
+  // of one word stands only for a rule keyed so: "insättning anna" is no
+  // match for every "Överföring Anna" (a first name alone is thin evidence,
+  // as MIN_SINGLE_TOKEN_OCCURRENCES says).
   const matchingKeyMap = new Map<string, CategorizationTemplate>()
   for (const tmpl of templates) {
     const key = matchingKey(tmpl.counterparty_name)
+    const own = key === tmpl.counterparty_name
+    if (key.length < 2 || (!own && !key.includes(' '))) continue
     const held = matchingKeyMap.get(key)
-    if (key.length >= 2 && (!held || tmpl.occurrence_count > held.occurrence_count)) matchingKeyMap.set(key, tmpl)
+    const heldOwn = held !== undefined && matchingKey(held.counterparty_name) === held.counterparty_name
+    if (!held || (own && !heldOwn) || (own === heldOwn && tmpl.occurrence_count > held.occurrence_count)) matchingKeyMap.set(key, tmpl)
   }
 
-  // Each key split once for the token and fuzzy tiers below, as the matcher
-  // reads it (matchingKey).
+  // Each key split once for the token and fuzzy tiers below. bokföring.ai:
+  // also as the matcher reads it (matchingKey), for the one word-tier route
+  // that reading opens (readDistinct, used only when two or more words stay).
   const keyed = templates.map((tmpl) => {
-    const tokens = matchingKey(tmpl.counterparty_name).split(' ')
+    const tokens = tmpl.counterparty_name.split(' ')
     const name = nameTokens(tokens)
-    return { tmpl, tokens, bare: withoutRails(tokens).join(' '), name, distinct: distinctiveTokens(name) }
+    const readTokens = matchingKey(tmpl.counterparty_name).split(' ')
+    const readName = nameTokens(readTokens)
+    return {
+      tmpl, tokens, bare: withoutRails(tokens).join(' '), name, distinct: distinctiveTokens(name),
+      readTokens, readName, readDistinct: distinctiveTokens(readName),
+    }
   })
 
   for (const tx of transactions) {
@@ -792,17 +828,20 @@ function matchCounterpartyTemplates(
     // short words. And a key that is the same name once the rails' wording
     // is gone is the same counterpart on another card, with or without
     // booking history behind it.
-    // The words of the text as the matcher reads its key (matchingKey) join
-    // its full set: "fastighetsaktiebolaget" is read "fastighets" too.
     const txTokens = counterpartyTokenSet(rawName)
-    for (const word of readKey.split(' ')) if (word) txTokens.add(word)
-    const coreTokens = readKey.split(' ')
+    const coreTokens = normalized.split(' ')
     const coreBare = withoutRails(coreTokens).join(' ')
     const coreName = nameTokens(coreTokens)
     const coreDistinct = distinctiveTokens(coreName)
+    // bokföring.ai: the text as the matcher reads its key (matchingKey), for
+    // one more route: every word of a rule's reading, two or more, found in
+    // the text's reading, its lead word too ("fastighets kvarnen" in
+    // "BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN …").
+    const readTxTokens = new Set([...txTokens, ...readKey.split(' ').filter(Boolean)])
+    const readCoreName = nameTokens(readKey.split(' '))
     let tokenBest: CategorizationTemplate | null = null
     let tokenBestShared = 0
-    for (const { tmpl, tokens: tmplTokens, bare: tmplBare, name: tmplName, distinct: tmplDistinct } of keyed) {
+    for (const { tmpl, tokens: tmplTokens, bare: tmplBare, name: tmplName, distinct: tmplDistinct, readTokens, readName, readDistinct } of keyed) {
       const sameName = coreName.length > 0 && coreBare === tmplBare
       const leadShared =
         (coreName.length > 0 && tmplTokens.includes(coreName[0])) ||
@@ -817,8 +856,18 @@ function matchCounterpartyTemplates(
         coreDistinct.length > 0 &&
         coreDistinct.every((t) => tmplTokens.includes(t)) &&
         (coreDistinct.length >= 2 || tmpl.occurrence_count >= MIN_SINGLE_TOKEN_OCCURRENCES)
-      if (!sameName && !templateInTx && !coreInTemplate) continue
-      const shared = sameName ? Infinity : templateInTx ? tmplDistinct.length : coreDistinct.length
+      const readTemplateInTx =
+        readDistinct.length >= 2 &&
+        ((readCoreName.length > 0 && readTokens.includes(readCoreName[0])) || readTxTokens.has(readName[0])) &&
+        readDistinct.every((t) => readTxTokens.has(t))
+      if (!sameName && !templateInTx && !coreInTemplate && !readTemplateInTx) continue
+      const shared = sameName
+        ? Infinity
+        : templateInTx
+          ? tmplDistinct.length
+          : coreInTemplate
+            ? coreDistinct.length
+            : readDistinct.length
       if (
         shared > tokenBestShared ||
         (shared === tokenBestShared &&
@@ -1599,6 +1648,15 @@ export async function findTemplateByKey(
   if (byNameError) throw dbError(byNameError, 'Failed to load the counterparty template')
   if (byName) return byName as CategorizationTemplate
 
+  return findActiveTemplateByAlias(supabase, companyId, counterpartyName)
+}
+
+/** The active rule that holds a key among its aliases (the one with the most bookings), or null. */
+async function findActiveTemplateByAlias(
+  supabase: SupabaseClient,
+  companyId: string,
+  counterpartyName: string,
+): Promise<CategorizationTemplate | null> {
   const { data: byAlias, error: byAliasError } = await supabase
     .from('categorization_templates')
     .select('*')
@@ -1828,6 +1886,43 @@ export function isOneCostReverseCharge(pattern: readonly LinePatternEntry[] | nu
  * post-refactor NOT NULL mismatch went unnoticed for months because these
  * results were discarded).
  */
+/**
+ * Whether a booking corrects the template rather than counting as one more
+ * approval of it: insertOrUpdateTemplate's own test. bokföring.ai: also asked
+ * before a booking of another wording joins a rule (findSameCounterpartyTemplate),
+ * so a join never corrects the rule it joins.
+ */
+export function correctsTemplate(
+  existing: CategorizationTemplate,
+  params: TemplateUpsertParams,
+  moneyLedgers: readonly string[] = [],
+): boolean {
+  // A pair that remembers another box than the default is always reviewed. A
+  // pattern of the same purchase (one cost line and its basis pair in that
+  // box) books the same verifikat, so the pair stays and only counts it. A
+  // pattern that splits the cost books something else, so it is a
+  // correction: taking over the pair's count, it would book from one click.
+  const remembersBox = rememberedReverseChargeKind(existing) !== null
+  const isPattern = !!params.linePattern && params.linePattern.length > 0
+  const keepsPair = remembersBox && isOneCostReverseCharge(params.linePattern)
+  // The main pair and the moms say nothing about a pattern's other accounts:
+  // counted as one more approval, a one-off split took over a settled pair's
+  // count and booked from one click, and a plain booking a pattern's.
+  // A pair and a pattern of one reverse-charge purchase are the same booking,
+  // and an averaged pattern holds an account once however many lines booked it.
+  const holdsPattern = !!existing.line_pattern && existing.line_pattern.length > 0
+  const samePurchase = isPattern !== holdsPattern &&
+    isOneCostReverseCharge(isPattern ? params.linePattern : existing.line_pattern)
+  const distinct = (accountSet: string) => [...new Set(accountSet.split('+'))].join('+')
+  const otherAccounts = params.accountSet !== undefined &&
+    (isPattern || holdsPattern) && !samePurchase &&
+    distinct(templateAccountSet(existing)) !== distinct(params.accountSet)
+  return otherAccounts ||
+    !samePairButBankLedger(existing, params.debitAccount, params.creditAccount, moneyLedgers) ||
+    learnsOtherMoms(existing, params) ||
+    (remembersBox && isPattern && !keepsPair)
+}
+
 export async function insertOrUpdateTemplate(
   supabase: SupabaseClient,
   companyId: string,
@@ -1851,30 +1946,11 @@ export async function insertOrUpdateTemplate(
   }
 
   if (existing) {
-    // A pair that remembers another box than the default is always reviewed. A
-    // pattern of the same purchase (one cost line and its basis pair in that
-    // box) books the same verifikat, so the pair stays and only counts it. A
-    // pattern that splits the cost books something else, so it is a
-    // correction: taking over the pair's count, it would book from one click.
+    // A pair that remembers another box than the default is always reviewed;
+    // a pattern of the same purchase only counts it (correctsTemplate).
     const remembersBox = rememberedReverseChargeKind(existing) !== null
-    const isPattern = !!params.linePattern && params.linePattern.length > 0
     const keepsPair = remembersBox && isOneCostReverseCharge(params.linePattern)
-    // The main pair and the moms say nothing about a pattern's other accounts:
-    // counted as one more approval, a one-off split took over a settled pair's
-    // count and booked from one click, and a plain booking a pattern's.
-    // A pair and a pattern of one reverse-charge purchase are the same booking,
-    // and an averaged pattern holds an account once however many lines booked it.
-    const holdsPattern = !!existing.line_pattern && existing.line_pattern.length > 0
-    const samePurchase = isPattern !== holdsPattern &&
-      isOneCostReverseCharge(isPattern ? params.linePattern : existing.line_pattern)
-    const distinct = (accountSet: string) => [...new Set(accountSet.split('+'))].join('+')
-    const otherAccounts = params.accountSet !== undefined &&
-      (isPattern || holdsPattern) && !samePurchase &&
-      distinct(templateAccountSet(existing)) !== distinct(params.accountSet)
-    const isCorrection = otherAccounts ||
-      !samePairButBankLedger(existing, params.debitAccount, params.creditAccount, moneyLedgers) ||
-      learnsOtherMoms(existing, params) ||
-      (remembersBox && isPattern && !keepsPair)
+    const isCorrection = correctsTemplate(existing, params, moneyLedgers)
 
     // Merge aliases (deduplicated)
     const mergedAliases = [...(existing.counterparty_aliases || [])]
@@ -2150,8 +2226,23 @@ export async function upsertCounterpartyTemplate(
   // failed read joins nothing: the booking teaches under its own key, as
   // before, rather than not at all.
   if (!existing || offMatching(existing)) {
+    const joining: TemplateUpsertParams = {
+      counterpartyName: normalized,
+      aliases,
+      debitAccount: learned.debit_account,
+      creditAccount: learned.credit_account,
+      vatTreatment: bookedVat,
+      vatAccount: mappingResult.vat_lines[0]?.account_number || null,
+      reverseChargeKind: bookedKind,
+      category,
+      occurrenceCount: 1,
+      confidence: calculateConfidence(1),
+      lastSeenDate: transaction.date,
+      source,
+      vatRegistered: options.vatRegistered,
+    }
     const same = await findSameCounterpartyTemplate(
-      supabase, companyId, rawName, learned.debit_account, learned.credit_account, moneyLedgers,
+      supabase, companyId, rawName, (rule) => !correctsTemplate(rule, joining, moneyLedgers),
     ).catch((err: unknown) => {
       log.warn('could not read the rules for another wording of the counterparty; learning under its own key', {
         companyId,
@@ -2287,7 +2378,11 @@ export async function unlearnCounterpartyTemplate(
   const normalized = normalizeCounterpartyName(rawName)
   if (!normalized || normalized.length < 2) return null
 
-  const template = await findTemplateByKey(supabase, companyId, normalized)
+  let template = await findTemplateByKey(supabase, companyId, normalized)
+  // bokföring.ai: a key whose own rule is switched off was joined into the
+  // counterparty's active rule as an alias (findSameCounterpartyTemplate):
+  // the booking is taken back from the rule that counted it.
+  if (template && offMatching(template)) template = (await findActiveTemplateByAlias(supabase, companyId, normalized)) ?? template
   if (!template || !template.is_active || template.mode === 'auto') return null
   if (!verifikatCarriesPair(template, lines)) return null
   // A verifikat whose moms the template has since been corrected away from

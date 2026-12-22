@@ -9,6 +9,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { KeepCodes } from '@/components/ui/keep-dates'
 import { useToast } from '@/components/ui/use-toast'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -270,11 +272,15 @@ export default function RuleDetail({ id }: { id: string }) {
           <h2 className="mb-2 mt-6 text-xs font-medium text-muted-foreground">
             {t('matches_title')}
           </h2>
+          {/* bokföring.ai: in a list narrower than 34rem (a phone, or 768 px beside
+              both menus) the date stands under the bank's text, so the text keeps
+              the room the Datum column took. From 34rem the columns are as before. */}
+          <div className="@container">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
-                <th className={cn(TH_CLASS, '!pl-0')}>{t('th_date')}</th>
-                <th className={cn(TH_CLASS, 'w-full')}>{t('th_text')}</th>
+                <th className={cn(TH_CLASS, '!pl-0 hidden @[34rem]:table-cell')}>{t('th_date')}</th>
+                <th className={cn(TH_CLASS, 'w-full @max-[34rem]:!pl-0')}>{t('th_text')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('th_amount')}</th>
                 <th className={cn(TH_CLASS, '!pr-0')}>{t('th_entry')}</th>
               </tr>
@@ -289,10 +295,16 @@ export default function RuleDetail({ id }: { id: string }) {
               ) : (
                 matches.map((m) => (
                   <tr key={m.id}>
-                    <td className={cn(TD_CLASS, '!pl-0 whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(m.date)}</td>
-                    <td className={cn(TD_CLASS, 'max-w-0')} data-ph-mask>
-                      {/* bokföring.ai: the bank's text reads in full, never cut with "…": our rule. */}
-                      <span className="whitespace-normal [overflow-wrap:anywhere]">{m.description}</span>
+                    <td className={cn(TD_CLASS, '!pl-0 hidden @[34rem]:table-cell whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(m.date)}</td>
+                    <td className={cn(TD_CLASS, 'max-w-0 @max-[34rem]:!pl-0')} data-ph-mask>
+                      {/* bokföring.ai: the bank's text reads in full, never cut with "…": our rule.
+                          A long word is hyphenated, not broken anywhere ("FASTIGHETSAKTIEBOL / AGET" at
+                          390 px), and a code such as a bankgiro (5566-7786) never splits at its dash. In
+                          the wide column a whole word moves to the next line instead (no hyphen needed). */}
+                      <span className={cn('whitespace-normal', WRAP_WHOLE_CLASS, '@[34rem]:hyphens-manual')}>
+                        <KeepCodes text={m.description} />
+                      </span>
+                      <span className="block whitespace-nowrap date-figures text-muted-foreground @[34rem]:hidden">{formatDate(m.date)}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums', m.amount > 0 && 'text-success')}>
                       {formatRowAmount(m.amount, m.currency)}
@@ -311,6 +323,7 @@ export default function RuleDetail({ id }: { id: string }) {
               )}
             </tbody>
           </table>
+          </div>
 
           <RuleTestRunDifferences state={testRun.state} />
         </div>

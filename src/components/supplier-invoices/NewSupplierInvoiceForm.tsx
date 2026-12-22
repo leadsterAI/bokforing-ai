@@ -195,6 +195,10 @@ const KONTERING_ROW_NARROW_CLASS =
   '@max-[36rem]:grid @max-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 @max-[36rem]:py-2'
 const KONTERING_WIDE_CELL_NARROW_CLASS = '@max-[36rem]:col-span-3 @max-[36rem]:pr-0'
 const KONTERING_LABEL_CLASS = 'mb-0.5 hidden px-2 text-xs text-muted-foreground @max-[36rem]:block'
+// A field's own label: read out at every width (the table's head is not a
+// field's name), shown above the field where the head gives way.
+const KONTERING_FIELD_LABEL_CLASS =
+  'sr-only px-2 text-xs text-muted-foreground @max-[36rem]:not-sr-only @max-[36rem]:mb-0.5 @max-[36rem]:block'
 const KONTERING_PANEL_NARROW_CLASS = '@max-[36rem]:block'
 
 const UNDERLAG_MAX_SIZE = 10 * 1024 * 1024
@@ -2988,11 +2992,15 @@ export default function NewSupplierInvoiceForm({
                         )}
                       >
                         <td className={cn('py-1 pr-2', KONTERING_WIDE_CELL_NARROW_CLASS)}>
+                          <label htmlFor={`si-account-${index}`} className="sr-only">
+                            {t('col_account')}
+                          </label>
                           <Controller
                             name={`items.${index}.account_number`}
                             control={control}
                             render={({ field: f }) => (
                               <AccountCombobox
+                                id={`si-account-${index}`}
                                 value={f.value}
                                 accounts={accounts}
                                 onChange={(val) => handleAccountChange(index, val)}
@@ -3011,6 +3019,7 @@ export default function NewSupplierInvoiceForm({
                             render={({ field }) => (
                               <Input
                                 placeholder={t('description_placeholder')}
+                                aria-label={t('col_description')}
                                 className={CELL_INPUT_CLASS}
                                 ref={field.ref}
                                 value={field.value ?? ''}
@@ -3021,14 +3030,15 @@ export default function NewSupplierInvoiceForm({
                           />
                         </td>
                         <td className="py-1 pr-2 @max-[36rem]:pr-0">
-                          <span className={KONTERING_LABEL_CLASS}>
+                          <label htmlFor={`si-amount-${index}`} className={KONTERING_FIELD_LABEL_CLASS}>
                             {vatColsVisible ? t('col_amount_excl') : t('col_amount')}
-                          </span>
+                          </label>
                           <Controller
                             name={`items.${index}.amount`}
                             control={control}
                             render={({ field }) => (
                               <AmountCell
+                                id={`si-amount-${index}`}
                                 value={field.value}
                                 onChange={field.onChange}
                                 className={cn(CELL_INPUT_CLASS, 'text-right tabular-nums')}
@@ -3042,7 +3052,8 @@ export default function NewSupplierInvoiceForm({
                         {vatColsVisible && (
                           <>
                             <td className="py-1 pr-2 @max-[36rem]:pr-0">
-                              <span className={KONTERING_LABEL_CLASS}>
+                              {/* The rate field names itself (VatRateCell's aria-label): this is the visible label only. */}
+                              <span aria-hidden="true" className={KONTERING_LABEL_CLASS}>
                                 {watchedReverseCharge ? t('col_rc_vat_rate') : t('col_vat_rate')}
                               </span>
                               {/* One Controller per field, each with its own key:

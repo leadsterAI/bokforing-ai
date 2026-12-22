@@ -771,7 +771,9 @@ export function StepItems({
           {shown.map((item) => (
             <tr key={item.id} className="group cursor-pointer hover:bg-secondary/35" onClick={pressRowLink}>
               <td className={cn(TD_CLASS, 'max-w-0')} data-ph-mask="">
-                <span className="flex min-w-0 items-center gap-2">
+                {/* flex-wrap: a sentence beside the name (a deadline Skatteverket has booked) goes under it
+                    when both do not fit, so the name never squeezes into a few letters a line. */}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   {/* On a phone the door is its mark beside the name; from sm up it has a column with its name. */}
                   {item.door && (
                     <span className="shrink-0 sm:hidden" title={doorName(item.door)}>
@@ -786,8 +788,6 @@ export function StepItems({
                       // The name reads in full, wrapped between words, never cut with "…" (our rule).
                       'min-w-0 rounded-sm text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
                       WRAP_WORDS_CLASS,
-                      // On a phone the name gives way before the sentence beside it does.
-                      item.booked && 'max-sm:min-w-10 max-sm:shrink-[99]',
                     )}
                   >
                     {item.name || (item.door ? tInkorg('row_unknown') : t('step_item_unnamed'))}

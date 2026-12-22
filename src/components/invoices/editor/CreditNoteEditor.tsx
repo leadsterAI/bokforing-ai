@@ -630,7 +630,12 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const statusLabel = originalStatus.labelKey ? tInvoices(originalStatus.labelKey, originalStatusValues) : invoice.status
   const customerLine = customer
     ? [
-        customer.customer_type === 'individual' ? '' : formatOrgNumberDisplay(customer.org_number),
+        // A Swedish number as NNNNNN-NNNN; a foreign one (a Polish NIP) as the customer wrote it.
+        customer.customer_type === 'individual'
+          ? ''
+          : customer.customer_type === 'eu_business' || customer.customer_type === 'non_eu_business'
+            ? customer.org_number ?? ''
+            : formatOrgNumberDisplay(customer.org_number),
         [customer.address_line1, postalPlaceLine(customer)].filter(Boolean).join(', '),
         displayEmail(customer.email) ?? '',
       ]

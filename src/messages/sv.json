@@ -15333,14 +15333,17 @@
     "row_expense_payout_detail_other": "{count} kvitton · äldsta {date}",
     "row_supplier_invoices_to_pay": "{count, plural, one {Betala # leverantörsfaktura} other {Betala # leverantörsfakturor}}",
     "row_attested_to_pay_detail": "Närmast förfaller {date}",
-    "row_attested_to_pay_detail_overdue": "{overdue, plural, one {En av dem är förfallen} other {# av dem är förfallna}}",
+    "row_attested_to_pay_detail_overdue": "{overdue, plural, one {En förfallen} other {# förfallna}} sedan {date}",
     "row_payments_to_sign": "{count, plural, one {Signera # betalning} other {Signera # betalningar}}",
     "row_payments_to_sign_detail": "Första betalningsdag {date}",
     "row_payments_to_sign_detail_approve": "{count} att godkänna först",
+    "row_payments_to_sign_detail_approve_dated": "{count} att godkänna först · första betalningsdag {date}",
     "row_payments_to_sign_hint": "{count, plural, one {Betalningen är förberedd men inte signerad} other {Betalningarna är förberedda men inte signerade}}. Inget skickas till banken förrän någon signerar med BankID.",
     "row_skattekonto_payment": "Betala in till Skatteverket",
     "row_skattekonto_payment_detail": "Bankgiro {bankgiro} · OCR {ocr}",
     "row_skattekonto_payment_detail_no_ocr": "Bankgiro {bankgiro}",
+    "row_skattekonto_payment_detail_dated": "Bankgiro {bankgiro} · OCR {ocr} · senast {date}",
+    "row_skattekonto_payment_detail_no_ocr_dated": "Bankgiro {bankgiro} · senast {date}",
     "row_skattekonto_payment_detail_negative": "Skattekontot ligger på minus · Bankgiro {bankgiro} · OCR {ocr}",
     "row_skattekonto_payment_detail_negative_no_ocr": "Skattekontot ligger på minus · Bankgiro {bankgiro}",
     "result": "Resultat",
@@ -24804,7 +24807,9 @@
   },
   "att_gora_attest": {
     "row_label": "Attestera {supplier}",
+    "row_label_invoice": "Attestera {supplier}, faktura {invoice}",
     "row_detail": "Förfaller {date}",
+    "row_detail_passed": "Förföll {date}",
     "supplier_fallback": "leverantörsfaktura"
   },
   "supplier_payee_change": {

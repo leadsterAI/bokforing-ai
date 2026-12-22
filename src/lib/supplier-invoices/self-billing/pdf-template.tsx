@@ -183,7 +183,8 @@ function PartyBlock({ heading, party, styles }: { heading: string; party: SelfBi
       {addressLines(party).map((line) => (
         <Text key={line}>{line}</Text>
       ))}
-      {party.org_number ? <Text>Org.nr {formatOrgNumberDisplay(party.org_number)}</Text> : null}
+      {/* A Swedish number as NNNNNN-NNNN; a party abroad keeps its own number as written. */}
+      {party.org_number ? <Text>Org.nr {party.country && party.country !== 'SE' ? party.org_number : formatOrgNumberDisplay(party.org_number)}</Text> : null}
       {party.vat_number ? <Text>Momsreg.nr {party.vat_number}</Text> : null}
     </View>
   )
@@ -222,7 +223,7 @@ export function SelfBillingPDF({ invoice, items, snapshot, branding, draft = fal
             {branding?.logoUrl ? <Image src={branding.logoUrl} style={styles.logo} /> : null}
             <Text style={styles.muted}>Utfärdad av köparen</Text>
             <Text style={styles.issuerName}>{snapshot.buyer.name}</Text>
-            {snapshot.buyer.org_number ? <Text>Org.nr {formatOrgNumberDisplay(snapshot.buyer.org_number)}</Text> : null}
+            {snapshot.buyer.org_number ? <Text>Org.nr {snapshot.buyer.country && snapshot.buyer.country !== 'SE' ? snapshot.buyer.org_number : formatOrgNumberDisplay(snapshot.buyer.org_number)}</Text> : null}
           </View>
         </View>
 

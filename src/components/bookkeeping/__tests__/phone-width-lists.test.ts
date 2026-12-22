@@ -137,6 +137,7 @@ describe('Bokför direkt lines on a phone', () => {
   })
 
   it('hide the account name beside the number below sm', () => {
-    expect(lines).toContain('<span className="hidden min-w-0 flex-1 truncate text-muted-foreground sm:block">')
+    // Wrapped, never cut with "…" (our rule): the name reads in full beside the number from sm.
+    expect(lines).toContain("<span className={cn('hidden min-w-0 flex-1 text-muted-foreground sm:block', WRAP_WHOLE_CLASS)}>")
   })
 })

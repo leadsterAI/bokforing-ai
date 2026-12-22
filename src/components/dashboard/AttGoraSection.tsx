@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePublishNeedCount } from './need-count'
-import { countThings, countUrgentThings } from './need-model'
+import { countThings, countUrgentThings, dueStateOf } from './need-model'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -647,8 +647,18 @@ export default function AttGoraSection({
     if (show) add(row)
   }
 
+  // A date the När column does not show: once it has passed, the column holds
+  // the "Förfallen" chip, so the text says when.
+  const passed = (iso: string | null | undefined) => dueStateOf(iso, todayIso) === 'overdue'
+  // Two invoices from one supplier are told apart by their numbers.
+  const attestSuppliers = new Map<string, number>()
   for (const a of attestSteps) {
     const supplier = a.supplier_name ?? tAttest('supplier_fallback')
+    attestSuppliers.set(supplier, (attestSuppliers.get(supplier) ?? 0) + 1)
+  }
+  for (const a of attestSteps) {
+    const supplier = a.supplier_name ?? tAttest('supplier_fallback')
+    const invoiceRef = a.supplier_invoice_number ?? `#${a.arrival_number}`
     rows.push({
       key: `attest-${a.supplier_invoice_id}`,
       group: 'attest',
@@ -656,9 +666,13 @@ export default function AttGoraSection({
       name: supplier,
       // Each fact once (order F item 25): the text says what to do, När carries
       // the due date and Belopp the sum; the step lists them among its facts.
-      label: tAttest('row_label', { supplier }),
+      label:
+        (attestSuppliers.get(supplier) ?? 0) > 1
+          ? tAttest('row_label_invoice', { supplier, invoice: invoiceRef })
+          : tAttest('row_label', { supplier }),
       // The step shows the amount beside its heading: the heading is who and which invoice.
-      stepTitle: tHem('step_title_invoice', { supplier, invoice: a.supplier_invoice_number ?? `#${a.arrival_number}` }),
+      stepTitle: tHem('step_title_invoice', { supplier, invoice: invoiceRef }),
+      detail: passed(a.due_date) ? tAttest('row_detail_passed', { date: formatDate(a.due_date) }) : undefined,
       href: `/supplier-invoices/${a.supplier_invoice_id}`,
       due: a.due_date,
       amount: { value: a.total, currency: a.currency },
@@ -698,12 +712,16 @@ export default function AttGoraSection({
       group: 'pay',
       icon: BanknotesIcon,
       label: t('row_supplier_invoices_to_pay', { count: attestedToPay.count }),
-      // När carries the next due date and Belopp what they come to; the text
-      // adds only how many of several are overdue (one alone has its chip).
+      // När carries the due date and Belopp what they come to. The text says
+      // when they fell due once the column shows the "Förfallen" chip, and that
+      // the date is the nearest when there are several; one invoice due later
+      // needs no text.
       detail:
-        attestedToPay.overdue > 0 && attestedToPay.count > 1
-          ? t('row_attested_to_pay_detail_overdue', { overdue: attestedToPay.overdue })
-          : undefined,
+        attestedToPay.overdue > 0
+          ? t('row_attested_to_pay_detail_overdue', { overdue: attestedToPay.overdue, date: formatDate(attestedToPay.next_due) })
+          : attestedToPay.count > 1
+            ? t('row_attested_to_pay_detail', { date: formatDate(attestedToPay.next_due) })
+            : undefined,
       href: '/supplier-invoices?tab=to_pay',
       due: attestedToPay.next_due,
       amount: attestedToPay.amount !== null ? { value: attestedToPay.amount, currency: attestedToPay.currency } : undefined,
@@ -726,8 +744,18 @@ export default function AttGoraSection({
       icon: PencilSquareIcon,
       label,
       hint: t('row_payments_to_sign_hint', { count: paymentsToSign.count }),
-      // När carries the first payment day; the text adds only what waits for approval first.
-      detail: paymentsToSign.to_approve > 0 ? t('row_payments_to_sign_detail_approve', { count: paymentsToSign.to_approve }) : undefined,
+      // När carries the payment day; the text adds what waits for approval
+      // first, and names the day where the column does not (it has passed) or
+      // where it is only the first of several.
+      detail: (() => {
+        const named = passed(paymentsToSign.next_date) || paymentsToSign.count > 1
+        if (paymentsToSign.to_approve > 0) {
+          return named
+            ? t('row_payments_to_sign_detail_approve_dated', { count: paymentsToSign.to_approve, date: paymentDay })
+            : t('row_payments_to_sign_detail_approve', { count: paymentsToSign.to_approve })
+        }
+        return named ? t('row_payments_to_sign_detail', { date: paymentDay }) : undefined
+      })(),
       href: PAYMENTS_PAGE_PATH,
       due: paymentsToSign.next_date,
       things: paymentsToSign.count,
@@ -752,9 +780,14 @@ export default function AttGoraSection({
           ? skattekontoPayment.ocr
             ? t('row_skattekonto_payment_detail_negative', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr })
             : t('row_skattekonto_payment_detail_negative_no_ocr', { bankgiro: skattekontoPayment.bankgiro })
-          : skattekontoPayment.ocr
-            ? t('row_skattekonto_payment_detail', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr })
-            : t('row_skattekonto_payment_detail_no_ocr', { bankgiro: skattekontoPayment.bankgiro }),
+          : // The last day, where the När column holds the "Förfallen" chip instead.
+            passed(skattekontoPayment.due)
+            ? skattekontoPayment.ocr
+              ? t('row_skattekonto_payment_detail_dated', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr, date: formatDate(skattekontoPayment.due) })
+              : t('row_skattekonto_payment_detail_no_ocr_dated', { bankgiro: skattekontoPayment.bankgiro, date: formatDate(skattekontoPayment.due) })
+            : skattekontoPayment.ocr
+              ? t('row_skattekonto_payment_detail', { bankgiro: skattekontoPayment.bankgiro, ocr: skattekontoPayment.ocr })
+              : t('row_skattekonto_payment_detail_no_ocr', { bankgiro: skattekontoPayment.bankgiro }),
       href: '/skattekonto?betala=1',
       due: skattekontoPayment.due,
       amount: { value: skattekontoPayment.amount },

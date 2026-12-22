@@ -3991,7 +3991,12 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
           : null
   const customerLine = selectedCustomer
     ? [
-        selectedCustomer.customer_type === 'individual' ? '' : formatOrgNumberDisplay(selectedCustomer.org_number),
+        // A Swedish number as NNNNNN-NNNN; a foreign one (a Polish NIP) as the customer wrote it.
+        selectedCustomer.customer_type === 'individual'
+          ? ''
+          : selectedCustomer.customer_type === 'eu_business' || selectedCustomer.customer_type === 'non_eu_business'
+            ? selectedCustomer.org_number ?? ''
+            : formatOrgNumberDisplay(selectedCustomer.org_number),
         [selectedCustomer.address_line1, postalPlaceLine(selectedCustomer)].filter(Boolean).join(', '),
         displayEmail(selectedCustomer.email) ?? '',
       ]

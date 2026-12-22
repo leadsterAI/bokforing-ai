@@ -182,9 +182,9 @@ export default function TrialBalanceView({
                 <tfoot>
                   <tr>
                     <td className={TOTAL_TD_CLASS}></td>
-                    <td colSpan={2} className={TOTAL_TD_CLASS}>
-                      Summa
-                      {/* A narrow list: the four totals as lines, as the rows' figures. */}
+                    <td className={cn(TOTAL_TD_CLASS, 'align-top')}>Summa</td>
+                    <td className={TOTAL_TD_CLASS}>
+                      {/* A narrow list: the four totals as lines under Namn, where the rows' figures stand. */}
                       <DetailedFigures
                         lines={[
                           ['Period debet', data.rows.reduce((s, r) => s + r.period_debit, 0), ''],

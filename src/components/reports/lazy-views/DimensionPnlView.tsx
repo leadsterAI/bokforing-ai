@@ -176,7 +176,7 @@ export default function DimensionPnlView({ periodId, dateRange, budgetId = null 
                         {/* A long name ("Förbrukningsinventarier") hyphenates in the narrowest
                             lists (under 22rem, a 360 px phone), so it does not set the column's
                             width past the screen; from 22rem it moves down whole, as words do. */}
-                        <td className={cn(VTD_CLASS, WRAP_WHOLE_CLASS, '@[22rem]:hyphens-manual @[22rem]:[overflow-wrap:normal]')}>
+                        <td lang="sv" className={cn(VTD_CLASS, WRAP_WHOLE_CLASS, '@[22rem]:hyphens-manual @[22rem]:[overflow-wrap:normal]')}>
                           <span className="mr-2 @[34rem]:hidden">
                             <AccountNumber number={row.account_number} name={row.account_name} />
                           </span>

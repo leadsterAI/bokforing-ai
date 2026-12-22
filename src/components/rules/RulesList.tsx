@@ -333,6 +333,7 @@ export default function RulesList() {
                           // bolaget Kvarnen i Västra Göta…"): our rule. In a narrow list a long word
                           // hyphenates rather than breaking anywhere (at 360 "Fastighetsaktiebola /
                           // get", and "Förbrukningsinventarier 541 / 0" split its account's number).
+                          lang="sv"
                           className={cn('block min-w-0 underline-offset-[3px] hover:underline', WRAP_WHOLE_CLASS, '@[36rem]:hyphens-manual')}
                         >
                           <span className="text-foreground">{counterpartyTitle(r.counterparty_name)}</span>

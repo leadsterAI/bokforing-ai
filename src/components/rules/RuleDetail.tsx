@@ -301,7 +301,7 @@ export default function RuleDetail({ id }: { id: string }) {
                           A long word is hyphenated, not broken anywhere ("FASTIGHETSAKTIEBOL / AGET" at
                           390 px), and a code such as a bankgiro (5566-7786) never splits at its dash. In
                           the wide column a whole word moves to the next line instead (no hyphen needed). */}
-                      <span className={cn('whitespace-normal', WRAP_WHOLE_CLASS, '@[34rem]:hyphens-manual')}>
+                      <span lang="sv" className={cn('whitespace-normal', WRAP_WHOLE_CLASS, '@[34rem]:hyphens-manual')}>
                         <KeepCodes text={m.description} />
                       </span>
                       <span className="block whitespace-nowrap date-figures text-muted-foreground @[34rem]:hidden">{formatDate(m.date)}</span>

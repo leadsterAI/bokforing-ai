@@ -7,6 +7,7 @@ import { ChevronDownIcon, ChevronRightIcon, ExclamationCircleIcon } from '@/comp
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatAmount, formatDate } from '@/lib/utils'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
+import { KeepCodes } from '@/components/ui/keep-dates'
 import {
   createSourceLoader,
   type ReportSourceLine,
@@ -190,7 +191,7 @@ function ExpansionContent({
       <table className="w-full text-xs">
         <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:text-muted-foreground">
           <tr className="text-left">
-            <th className="py-1 pr-3 @[34rem]:w-24">Verifikat</th>
+            <th className="hidden py-1 pr-3 @[24rem]:table-cell @[34rem]:w-24">Verifikat</th>
             <th className="hidden py-1 w-24 @[34rem]:table-cell">Datum</th>
             <th className="py-1">Beskrivning</th>
             <th className="py-1 pl-2 text-right @[34rem]:w-24 @[34rem]:pl-0">Debet</th>
@@ -198,28 +199,41 @@ function ExpansionContent({
           </tr>
         </thead>
         <tbody>
-          {lines.map((line) => (
+          {lines.map((line) => {
+            const voucher = line.journal_entry_id ? (
+              <Link
+                href={`/bookkeeping/${line.journal_entry_id}`}
+                className="font-mono text-foreground hover:underline underline-offset-[3px]"
+              >
+                {formatVoucher(line)}
+              </Link>
+            ) : (
+              <span className="font-mono text-muted-foreground">-</span>
+            )
+            return (
             <tr key={`${formatVoucher(line)}-${line.journal_entry_id}`} className="border-t-hairline">
-              <td className="py-1.5 pr-3 @max-[34rem]:align-baseline">
-                {line.journal_entry_id ? (
-                  <Link
-                    href={`/bookkeeping/${line.journal_entry_id}`}
-                    className="font-mono text-foreground hover:underline underline-offset-[3px]"
-                  >
-                    {formatVoucher(line)}
-                  </Link>
-                ) : (
-                  <span className="font-mono text-muted-foreground">-</span>
-                )}
+              <td className="hidden py-1.5 pr-3 @[24rem]:table-cell @max-[34rem]:align-baseline">
+                {voucher}
                 {line.date && <span className="block date-figures text-muted-foreground @[34rem]:hidden">{formatDate(line.date)}</span>}
               </td>
               <td className="hidden py-1.5 date-figures text-muted-foreground @[34rem]:table-cell">
                 {line.date ? formatDate(line.date) : ''}
               </td>
-              {/* bokföring.ai: a word wraps whole or with a hyphen, never cut inside ("Kundfaktur / a 1004"
-                  at 390 px: overflow-wrap anywhere let the table squeeze this column below a word). */}
-              <td className="py-1.5 pr-2 break-words hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] @max-[34rem]:align-baseline @[34rem]:hyphens-manual">
-                {line.description}
+              {/* bokföring.ai: in a phone's panel (under 24rem) four columns leave the text no room
+                  ("Kundfaktur / a 1004" at 390, Kredit past the edge at 360): there the verifikat and
+                  its date stand under the text, and a long Swedish word hyphenates. Wider, the text
+                  wraps whole words as before (overflow-wrap anywhere only for what is longer than
+                  the line). */}
+              <td
+                lang="sv"
+                className="py-1.5 pr-2 [overflow-wrap:anywhere] @max-[24rem]:hyphens-auto @max-[24rem]:[hyphenate-limit-chars:10_4_4] @max-[24rem]:[-webkit-hyphenate-limit-before:4] @max-[24rem]:[-webkit-hyphenate-limit-after:4] @max-[34rem]:align-baseline"
+              >
+                {/* A code with a digit (F-2026-1187, a date, an org number) never splits at its dash. */}
+                <KeepCodes text={line.description} />
+                <span className="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground @[24rem]:hidden">
+                  {voucher}
+                  {line.date && <span className="date-figures">{formatDate(line.date)}</span>}
+                </span>
               </td>
               {/* translate="no": a translated page would keep a figure's old value once React updates it. */}
               <td translate="no" className="py-1.5 pl-2 whitespace-nowrap text-right tabular-nums @max-[34rem]:align-baseline @[34rem]:pl-0">
@@ -229,7 +243,8 @@ function ExpansionContent({
                 {line.credit > 0 ? formatAmount(line.credit) : ''}
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

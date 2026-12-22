@@ -133,14 +133,17 @@ export default function SupplierLedgerView({ periodId }: { periodId: string }) {
           <CardContent>
             {/* @container: below 44rem (a phone, or 768 and 985 beside both menus) the four
                 overdue buckets fold into one Förfallet column, so the table fits
-                without scrolling sideways. */}
+                without scrolling sideways. bokföring.ai: below 30rem (a phone, 768 beside both
+                menus) Ej förfallet and Förfallet stand as lines under the supplier's name,
+                each only when it is not 0: three columns left the name 30 px at 360 and
+                pushed Totalt 16 px past the edge. */}
             <div className="@container overflow-x-auto -mx-2 px-2"><table className="w-full text-sm tabular-nums @[44rem]:min-w-[500px] [&_td.text-right]:pl-2 [&_th.text-right]:pl-2">
               <thead>
                 <tr>
                   <th className={cn(VTH_CLASS, 'w-8')}></th>
                   <th className={VTH_CLASS}>{t('col_supplier')}</th>
-                  <th className={cn(VTH_CLASS, 'text-right')}>{t('not_due')}</th>
-                  <th className={cn(VTH_CLASS, 'text-right @[44rem]:hidden')}>{t('overdue')}</th>
+                  <th className={cn(VTH_CLASS, 'text-right hidden @[30rem]:table-cell')}>{t('not_due')}</th>
+                  <th className={cn(VTH_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden')}>{t('overdue')}</th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_1_30')} /></th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_31_60')} /></th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_61_90')} /></th>
@@ -156,14 +159,17 @@ export default function SupplierLedgerView({ periodId }: { periodId: string }) {
               <tfoot>
                 <tr>
                   <td className={TOTAL_TD_CLASS}></td>
-                  <td className={TOTAL_TD_CLASS}>{t('sum')}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
+                    {t('sum')}
+                    <AgingLines notDue={ledger.entries.reduce((s, e) => s + e.current, 0)} overdue={ledger.total_overdue} />
+                  </td>
+                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_1_30, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_31_60, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_61_90, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell', ledger.entries.some((e) => e.days_90_plus > 0) && 'text-destructive')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_90_plus, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right')}>{formatAmount(ledger.total_outstanding)}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right align-top')}>{formatAmount(ledger.total_outstanding)}</td>
                 </tr>
               </tfoot>
             </table></div>
@@ -225,6 +231,32 @@ function makeSupplierFetcher(supplierId: string, loadFailed: string): ReportSour
   }
 }
 
+/**
+ * bokföring.ai: in a list narrower than 30rem the Ej förfallet and Förfallet
+ * columns are gone: their figures stand as lines under the supplier's name
+ * (or under Summa), each only when it is not 0, Förfallet in red as in its column.
+ */
+function AgingLines({ notDue, overdue }: { notDue: number; overdue: number }) {
+  const t = useTranslations('reskontra')
+  if (Math.abs(notDue) < 0.005 && Math.abs(overdue) < 0.005) return null
+  return (
+    <span className="mt-0.5 block max-w-[16rem] text-xs font-normal tabular-nums @[30rem]:hidden">
+      {Math.abs(notDue) >= 0.005 && (
+        <span className="flex justify-between gap-3">
+          <span className="text-muted-foreground">{t('not_due')}</span>
+          <span className="whitespace-nowrap text-foreground">{formatAmount(notDue)}</span>
+        </span>
+      )}
+      {Math.abs(overdue) >= 0.005 && (
+        <span className="flex justify-between gap-3">
+          <span className="text-muted-foreground">{t('overdue')}</span>
+          <span className="whitespace-nowrap text-destructive">{formatAmount(overdue)}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
 function SupplierLedgerRow({
   entry,
 }: {
@@ -253,9 +285,10 @@ function SupplierLedgerRow({
         <td className={VTD_CLASS}>
           {/* A long name may split (Swedish hyphenation) so the table fits a phone. */}
           <span lang="sv" className={WRAP_WHOLE_CLASS}>{entry.supplier_name}</span>
+          <AgingLines notDue={entry.current} overdue={entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus} />
         </td>
-        <td className={cn(VTD_CLASS, 'text-right tabular-nums')}>{agingCell(entry.current)}</td>
-        <td className={cn(VTD_CLASS, 'text-right tabular-nums text-destructive @[44rem]:hidden')}>{agingCell(entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus)}</td>
+        <td className={cn(VTD_CLASS, 'text-right tabular-nums hidden @[30rem]:table-cell')}>{agingCell(entry.current)}</td>
+        <td className={cn(VTD_CLASS, 'text-right tabular-nums text-destructive hidden @[30rem]:table-cell @[44rem]:hidden')}>{agingCell(entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus)}</td>
         <td className={cn(VTD_CLASS, 'text-right tabular-nums hidden @[44rem]:table-cell')}>{agingCell(entry.days_1_30)}</td>
         <td className={cn(VTD_CLASS, 'text-right tabular-nums hidden @[44rem]:table-cell')}>{agingCell(entry.days_31_60)}</td>
         <td className={cn(VTD_CLASS, 'text-right tabular-nums hidden @[44rem]:table-cell')}>{agingCell(entry.days_61_90)}</td>

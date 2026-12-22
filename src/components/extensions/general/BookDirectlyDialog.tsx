@@ -28,7 +28,7 @@ import {
 } from '@/components/icons'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
-import { TOTAL_TD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { TOTAL_TD_CLASS, VTH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { MENU_SEPARATOR_CLASS } from '@/components/ui/field-classes'
 import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popover-surface'
 import { cn, formatCurrency, formatAmount } from '@/lib/utils'
@@ -127,9 +127,11 @@ const LINE_TD_CLASS = 'h-9 border-b-hairline py-1 pr-2 align-middle'
 function BankRowText({ tx, matched }: { tx: PickerTransaction; matched: boolean }) {
   const cur = (tx.currency || 'SEK').toUpperCase()
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3 text-[13px]">
+    // The bank's text reads in full, wrapped, never cut with "…" (our rule);
+    // the date and the amount stand level with its first line.
+    <span className="flex min-w-0 flex-1 items-baseline gap-3 text-[13px]">
       <span className="date-figures shrink-0 text-[12px] text-muted-foreground">{tx.date}</span>
-      <span className="min-w-0 flex-1 truncate">{tx.description}</span>
+      <span className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS)}>{tx.description}</span>
       {matched && (
         <Badge variant="secondary" className="shrink-0">
           Matchad
@@ -1068,7 +1070,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
                                 className="h-7"
                               />
                             </div>
-                            <span className="hidden min-w-0 flex-1 truncate text-muted-foreground sm:block">
+                            <span className={cn('hidden min-w-0 flex-1 text-muted-foreground sm:block', WRAP_WHOLE_CLASS)}>
                               {accountLabel(line.account_number)}
                             </span>
                             {rule.mode !== 'none' && (

@@ -675,7 +675,8 @@ function Calculator() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-4">
+      {/* The steps wrap on a phone: 20 px between their rows there, so each one's 40 px area (.tap) stays its own. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-4 pointer-coarse:gap-y-5">
         {STEPS.map((name, k) => {
           const state = done || k < step ? 'past' : k === step ? 'now' : 'next'
           return (

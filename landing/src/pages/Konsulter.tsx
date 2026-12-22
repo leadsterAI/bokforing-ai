@@ -337,7 +337,8 @@ function Price() {
             <span className="mt-2 block text-[13.5px] text-muted">Auto, per månad med årsbetalning. 249 kr med månadsbetalning.</span>
           </div>
         </div>
-        <div className="flex flex-col gap-2.5">
+        {/* On a touch screen each arrow link's 40 px area (.arrow-link) needs 20 px between them, or the second takes the first's. */}
+        <div className="flex flex-col gap-2.5 pointer-coarse:gap-5">
           <Link href="/priser" className="arrow-link text-ink">Allt som ingår</Link>
           <Link href="/priskalkylator" className="arrow-link text-ink">Räkna på ditt nuvarande system</Link>
         </div>

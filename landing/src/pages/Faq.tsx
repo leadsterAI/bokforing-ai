@@ -293,10 +293,11 @@ export default function Faq() {
             <h2 className="h-headline max-w-[20ch] text-ink">Härnäst</h2>
             <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.5] text-muted min-[900px]:mt-0">Vi lovar inga datum i förväg. Men koden är öppen, så det går att följa arbetet.</p>
           </div>
-          <p className="mt-8 text-[14px] text-muted">
-            <Link href="/community" className={`${linkCls} whitespace-nowrap`}>Följ arbetet i communityt</Link>
+          {/* 40 px lines on a touch screen: at 360 the two links wrap, and each keeps its own 40 px (.tap). */}
+          <p className="mt-8 text-[14px] text-muted pointer-coarse:leading-10">
+            <Link href="/community" className={`${linkCls} tap whitespace-nowrap`}>Följ arbetet i communityt</Link>
             <span className="mx-2 opacity-40">·</span>
-            <Link href="/blog" className={`${linkCls} whitespace-nowrap`}>Läs utvecklarbloggen</Link>
+            <Link href="/blog" className={`${linkCls} tap whitespace-nowrap`}>Läs utvecklarbloggen</Link>
           </p>
         </Container>
       </section>

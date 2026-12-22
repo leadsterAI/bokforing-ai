@@ -192,7 +192,7 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
       disposalDate,
       category: asset.category,
       basAssetAccount: asset.bas_asset_account,
-      originalInputVat: Number(originalInputVat) || 0,
+      originalInputVat: parseAmountInput(originalInputVat) ?? 0,
       originalDeductionPercent: Number(originalDeductionPercent) || 0,
       disposalType,
       vatTreatment: disposalType === 'sale' ? vatTreatment : undefined,
@@ -221,7 +221,8 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
     }
     if (disposalType === 'sale') body.vat_treatment = vatTreatment
     if (originalInputVat !== '' && originalDeductionPercent !== '') {
-      body.jamkning_original_input_vat = Number(originalInputVat)
+      // Typed as a person writes it ("12 500,50"), read as the proceeds are.
+      body.jamkning_original_input_vat = parseAmountInput(originalInputVat)
       body.jamkning_original_deduction_percent = Number(originalDeductionPercent)
     }
     if (disposalType === 'business_transfer') {

@@ -94,6 +94,9 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const tNav = useTranslations('nav')
   const tCommon = useTranslations('common')
   const locale = useLocale()
+  // A percent in a sentence ("62,5 %"): a plain message argument would print "62.5".
+  const percentText = (value: number | string) =>
+    Number(value).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })
   const router = useRouter()
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
@@ -756,7 +759,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
             </span>
           ) : employee.extra_tax_percentage != null ? (
             <span className="tabular-nums">
-              {t('tax_extra_detail_percentage', { percentage: employee.extra_tax_percentage })}
+              {t('tax_extra_detail_percentage', { percentage: percentText(employee.extra_tax_percentage) })}
             </span>
           ) : (
             <DefEmpty />
@@ -1093,8 +1096,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                             }
                           >
                             {t('form_sammaloneregeln_degree_changed', {
-                              from: sammaloneregelnChoice.from,
-                              to: sammaloneregelnChoice.to,
+                              from: percentText(sammaloneregelnChoice.from),
+                              to: percentText(sammaloneregelnChoice.to),
                             })}
                           </AttnLine>
                           <div className="flex items-start gap-2">

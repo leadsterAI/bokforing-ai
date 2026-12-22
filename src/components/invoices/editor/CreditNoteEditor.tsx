@@ -851,7 +851,11 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
                           <span className="block">{item.description}</span>
                           {hasLineDiscount(item.discount_percent) && (
                             <Badge variant="secondary" className="mt-1 tabular-nums">
-                              {t('badge_discount', { percent: item.discount_percent ?? 0 })}
+                              {t('badge_discount', {
+                                percent: (item.discount_percent ?? 0).toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', {
+                                  maximumFractionDigits: 2,
+                                }),
+                              })}
                             </Badge>
                           )}
                         </td>

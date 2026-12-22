@@ -134,6 +134,8 @@ export function CapitalEvents() {
   const tCommon = useTranslations('common')
   const tNav = useTranslations('nav')
   const locale = useLocale() as ErrorLocale
+  // "66,67 %" in Swedish: a plain message argument would print "66.67".
+  const votesPct = (pct: number) => pct.toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 })
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
   const paymentLedger = usePaymentBankLedger()
@@ -882,8 +884,8 @@ export function CapitalEvents() {
                   {ku31.famansforetag_derivation.holders === 0
                     ? t('ku31_famans_suggest_empty')
                     : ku31.famansforetag_derivation.derived
-                      ? t('ku31_famans_suggest_yes', { pct: ku31.famansforetag_derivation.top_four_votes_pct })
-                      : t('ku31_famans_suggest_no', { pct: ku31.famansforetag_derivation.top_four_votes_pct })}
+                      ? t('ku31_famans_suggest_yes', { pct: votesPct(ku31.famansforetag_derivation.top_four_votes_pct) })
+                      : t('ku31_famans_suggest_no', { pct: votesPct(ku31.famansforetag_derivation.top_four_votes_pct) })}
                 </p>
                 <SettingsSelect id="cap-famans" value={ku31Form.famansforetag || 'unanswered'} onChange={(e) => setKu31Form({ ...ku31Form, famansforetag: e.target.value === 'unanswered' ? '' : e.target.value })} wrapperClassName="max-w-sm" disabled={!canWrite}>
                   <option value="unanswered">{t('ku31_famans_unanswered')}</option>

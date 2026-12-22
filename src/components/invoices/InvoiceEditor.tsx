@@ -5418,7 +5418,10 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                       }
                       const badgeLabel = (badge: RowBadge) =>
                         badge.kind === 'discount'
-                          ? tForm('badge_discount', { percent: badge.percent })
+                          ? tForm('badge_discount', {
+                              // "12,5" in Swedish: a plain message argument would print "12.5".
+                              percent: badge.percent.toLocaleString(locale === 'en' ? 'en-GB' : 'sv-SE', { maximumFractionDigits: 2 }),
+                            })
                           : badge.kind === 'account'
                             ? tForm('badge_account', { account: badge.account })
                             : badge.kind === 'accrual'

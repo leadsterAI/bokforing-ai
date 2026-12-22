@@ -155,7 +155,8 @@ export function RunEmployeesTable({
     switch (reason.code) {
       case 'new_employee': return t('review_reason_new_employee')
       case 'salary_changed': return t('review_reason_salary_changed', { from: formatRunAmount(reason.from), to: formatRunAmount(reason.to) })
-      case 'degree_changed': return t('review_reason_degree_changed', { from: reason.from, to: reason.to })
+      // "62,5 %", as the degree hint below writes it: a plain message argument would print "62.5".
+      case 'degree_changed': return t('review_reason_degree_changed', { from: reason.from.toLocaleString('sv-SE'), to: reason.to.toLocaleString('sv-SE') })
       case 'tax_table_changed': return t('review_reason_tax_table_changed', { from: reason.from ?? '-', to: reason.to ?? '-' })
       case 'absence': return t('review_reason_absence', { days: reason.days, type: t(`review_absence_${reason.absence_type}`) })
       case 'vacation': return t('review_reason_vacation', { days: reason.days })

@@ -79,7 +79,8 @@ const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(
       <div
         className={cn(
           FIELD_CLASS,
-          'flex min-h-8 flex-wrap items-center gap-1.5 px-2 py-1',
+          // bokföring.ai: 40 px on a touch screen, as every field line (FIELD_LINE_CLASS).
+          'flex min-h-8 flex-wrap items-center gap-1.5 px-2 py-1 pointer-coarse:min-h-10',
           'focus-within:field-focus',
           disabled && 'cursor-not-allowed opacity-50',
           className

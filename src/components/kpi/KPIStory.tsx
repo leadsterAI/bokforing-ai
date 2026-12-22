@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { useTranslations } from 'next-intl'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { cn, formatCurrency } from '@/lib/utils'
@@ -386,7 +387,8 @@ export function KPIPanes({
         href={source.href}
         title={t('figure_link_title', { report: reportName })}
         aria-label={t('figure_link_aria', { figure: pane.title, amount: pane.value, report: reportName })}
-        className="block w-fit rounded-sm decoration-foreground/30 underline-offset-[3px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // A 32 px figure: on a touch screen the shared tap area makes it 56 px (72 px clear around it).
+        className={`block w-fit rounded-sm decoration-foreground/30 underline-offset-[3px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${TAP_AREA_CLASS}`}
       >
         {value}
       </Link>

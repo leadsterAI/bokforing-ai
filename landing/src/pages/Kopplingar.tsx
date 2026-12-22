@@ -96,7 +96,7 @@ function BuiltIn() {
                 <p className="text-[15px] font-semibold leading-[1.3] tracking-[-0.006em] text-[#17140f]">{r.title}</p>
                 <p className="mt-1 max-w-[34ch] text-pretty text-[14px] leading-[1.5] text-muted">{r.text}</p>
                 {r.link && (
-                  <Link href={r.link[1]} className="mt-2.5 inline-block text-[13.5px] text-ink underline decoration-[rgb(26_20_16/0.25)] underline-offset-[3px] hover:decoration-ink">
+                  <Link href={r.link[1]} className="tap mt-2.5 inline-block text-[13.5px] text-ink underline decoration-[rgb(26_20_16/0.25)] underline-offset-[3px] hover:decoration-ink">
                     {r.link[0]}
                   </Link>
                 )}
@@ -218,7 +218,9 @@ export default function Kopplingar() {
         <div ref={frame} className="rounded-[18px] border border-line [overflow:clip]">
           <div className="pointer-events-none sticky top-[78px] z-30 flex justify-center py-5">
             <div className="pointer-events-auto max-w-[calc(100vw-48px)] rounded-lg bg-[rgb(236_234_231/0.82)] p-0.5 shadow-[0_0_0_0.5px_rgb(28_24_18/0.06)] backdrop-blur-[20px] backdrop-saturate-[1.8]">
-              <nav aria-label="Hoppa till en grupp av kopplingar" className="flex gap-0.5 overflow-x-auto [scrollbar-width:none]">
+              {/* The strip scrolls sideways, which clips its chips' 40 px touch area (.tap) to their 32 px: on a
+                  touch screen it reaches 4 px past them on both sides and takes the room back with margins. */}
+              <nav aria-label="Hoppa till en grupp av kopplingar" className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] pointer-coarse:-my-1 pointer-coarse:py-1">
                 {GROUPS.map(([g, label]) => (
                   <button
                     key={g}

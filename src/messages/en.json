@@ -8528,7 +8528,10 @@
     "match_picker_possible": "Possible match",
     "match_picker_weak": "Weak match",
     "match_picker_unknown": "Unknown transaction",
-    "dialog_edit_kontering_title": "Edit the booking"
+    "dialog_edit_kontering_title": "Edit the booking",
+    "parsed_none_yet": "Nothing is read yet. What waits for you is under Received.",
+    "save_failed": "Could not save",
+    "fields_locked_booked": "The document is booked: its fields cannot be changed."
   },
   "inbox_arrivals": {
     "line": {
@@ -15758,6 +15761,9 @@
     "vat_basis_fix_all_unclassified": "{count, plural, =1 {1 voucher has} other {# vouchers have}} no supplier type. Choose one on the row or for the other rows above.",
     "vat_basis_fix_all_confirm": "This creates {count} reversals and {count} new vouchers.",
     "vat_basis_fix_all_confirm_shared": "{count, plural, =1 {1 row is} other {# rows are}} classified as {supplier}, {supply}.",
+    "vat_supplier_prose_eu": "EU supplier",
+    "vat_supplier_prose_non_eu": "supplier outside the EU",
+    "vat_supplier_prose_swedish": "Swedish reverse charge",
     "vat_basis_fix_all_confirm_preselected": "{count, plural, =1 {1 row has} other {# rows have}} the supplier type preselected from the supplier's country.",
     "vat_basis_fix_all_confirm_own": "{count, plural, =1 {1 row uses its own choice} other {# rows use their own choices}}.",
     "download_pdf": "Download PDF",
@@ -16162,7 +16168,8 @@
     "row_hide_vouchers": "Hide vouchers",
     "row_show_vouchers": "Show vouchers",
     "row_no_vouchers": "No underlying vouchers.",
-    "view_no_items": "No items."
+    "view_no_items": "No items.",
+    "row_opening_short": "Opening"
   },
   "contract_revenue": {
     "title": "Work in progress",
@@ -26157,7 +26164,10 @@
     "zeroed_by": "The tax is 0 kr if these proposed dispositions are booked: {list}.",
     "zeroed_without": "Without them the tax is {amount}.",
     "zeroed_skip": "Excess depreciation and an allocation to a tax allocation reserve are optional. To pay tax this year instead, untick them (Hoppa över) and the tax is recalculated on what is booked.",
-    "recompute_failed": "Could not recalculate the tax on your choices."
+    "recompute_failed": "Could not recalculate the tax on your choices.",
+    "avsattning_correction_required": "Correct the booked allocation to the tax allocation reserve (periodiseringsfond) and reload the page before you continue.",
+    "depreciation_first": "Book the depreciation above ({amount}) first: it changes the result the tax is worked out on.",
+    "show_booking_on_account": "Show the booking on account {account}"
   },
   "deferred_tax": {
     "title": "Deferred tax",

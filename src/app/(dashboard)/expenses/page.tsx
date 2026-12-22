@@ -780,7 +780,7 @@ export default function ExpenseClaimsPage() {
   // whole amount as cost (the gross hint says why).
   useEffect(() => {
     if (sellerCountryPickedRef.current) return
-    const byCurrency: SellerCountry = currency === 'SEK' ? 'se' : 'abroad'
+    const byCurrency: SellerCountry = isLedgerCurrency(currency) ? 'se' : 'abroad'
     if (sellerCountry === byCurrency) return
     setSellerCountry(byCurrency)
     setReverseCharge(false)

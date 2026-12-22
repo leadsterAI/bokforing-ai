@@ -1973,7 +1973,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               </div>
             ) : filter === 'parsed' && unreadWaiting ? (
               <p className="px-4 py-3 text-[13px] text-muted-foreground">
-                Inget är tolkat än. Det som väntar på dig ligger under Inkommet.
+                {t('parsed_none_yet')}
               </p>
             ) : filter === 'todo' || filter === 'parsed' || filter === 'missing' ? (
               <EmptyState
@@ -3187,7 +3187,7 @@ function FieldsRail({
       })
       if (!res.ok) {
         const failure = await resolveFailure(res)
-        toast({ variant: 'destructive', title: 'Kunde inte spara', description: failure.message })
+        toast({ variant: 'destructive', title: t('save_failed'), description: failure.message })
         return
       }
       const json = await res.json()
@@ -4104,6 +4104,7 @@ export function EditableFieldsList({
   variant?: 'rail' | 'expanded'
 }) {
   const { toast } = useToast()
+  const t = useTranslations('inbox_workspace')
   const [drafts, setDrafts] = useState<Record<FieldKey, string>>(() =>
     Object.fromEntries(FIELD_DEFS.map((f) => [f.key, readField(data, f.key)])) as Record<FieldKey, string>
   )
@@ -4379,7 +4380,7 @@ export function EditableFieldsList({
           )}
         >
           {bookedDirectly
-            ? 'Underlaget är bokfört: fälten kan inte ändras.'
+            ? t('fields_locked_booked')
             : 'Posten är kopplad till en leverantörsfaktura: fälten kan inte ändras.'}
         </p>
       )}

@@ -22,6 +22,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Logger } from '@/lib/logger'
 import { appendProcessingHistory } from '@/lib/processing-history/append'
 import { VOUCHER_BLOCK_WARNINGS } from '@/lib/composition/voucher-block-warnings'
+import { isPreBas2026CarAccount } from './car-accounts'
 import { isPersonbilLeaseOrHireAccount, isPersonbilPurchaseAccount } from './personbil-accounts'
 import {
   checkVoucherPlausibility,
@@ -133,7 +134,7 @@ async function personbilPurchaseAccounts(
   log: Logger,
 ): Promise<(account: string) => boolean> {
   const olderCarAccounts = [
-    ...new Set(lines.filter((l) => (l.account_number === '1240' || l.account_number === '1241') && Number(l.debit_amount) > 0).map((l) => l.account_number)),
+    ...new Set(lines.filter((l) => isPreBas2026CarAccount(l.account_number) && Number(l.debit_amount) > 0).map((l) => l.account_number)),
   ]
   const names = new Map<string, string>()
   if (olderCarAccounts.length > 0) {

@@ -1,3 +1,4 @@
+import { BAS_CAR_PURCHASE_ACCOUNT, isPreBas2026CarAccount } from './car-accounts'
 import { BOOKING_TEMPLATES } from './booking-templates'
 
 /**
@@ -28,8 +29,8 @@ export function isPersonbilLeaseOrHireAccount(account: string | null | undefined
  * personbil (ML 2023:200 2 kap. 17 §). So the editor tells, never stops.
  */
 export function isPersonbilPurchaseAccount(account: string | null | undefined, chartName?: string | null): boolean {
-  if (account === '1226') return true
-  if (account !== '1240' && account !== '1241') return false
+  if (account === BAS_CAR_PURCHASE_ACCOUNT) return true
+  if (!isPreBas2026CarAccount(account)) return false
   return (chartName ?? '').toLocaleLowerCase('sv-SE').includes('bil')
 }
 

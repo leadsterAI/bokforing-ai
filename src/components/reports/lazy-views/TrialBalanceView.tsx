@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -250,6 +251,7 @@ function TrialBalanceSimplifiedRow({
   getNetBalance: (row: TrialBalanceRow, type: 'opening' | 'period' | 'closing') => number
   formatSigned: (amount: number) => string
 }) {
+  const t = useTranslations('reports')
   const { fromDate, toDate } = dateRange
   const fetcher = React.useMemo(
     () => makeTrialBalanceFetcher(row.account_number, periodId, { fromDate, toDate }),
@@ -282,8 +284,8 @@ function TrialBalanceSimplifiedRow({
           {(ob !== 0 || ch !== 0) && (
             <span className="block text-xs text-muted-foreground tabular-nums @[34rem]:hidden">
               {/* As the columns: a figure that is 0 stands empty, so its line is left out. */}
-              {ob !== 0 && <span className="block">Ingående <span className={ob < 0 ? 'text-destructive' : ''}>{formatSigned(ob)}</span></span>}
-              {ch !== 0 && <span className="block">Förändring <span className={ch < 0 ? 'text-destructive' : ''}>{formatSigned(ch)}</span></span>}
+              {ob !== 0 && <span className="block">{t('row_opening_short')} <span className={ob < 0 ? 'text-destructive' : ''}>{formatSigned(ob)}</span></span>}
+              {ch !== 0 && <span className="block">{t('balansrapport_col_change')} <span className={ch < 0 ? 'text-destructive' : ''}>{formatSigned(ch)}</span></span>}
             </span>
           )}
         </td>

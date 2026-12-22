@@ -1,5 +1,5 @@
 import type { EntityType } from '@/types'
-import { creatableEntityTypes, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
+import { companyLaw, creatableEntityTypes, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { swedishNumberKind } from '@/lib/invariants/org-number'
 import { readOrgFieldText } from '@/lib/onboarding-journey/org-number-hint'
 
@@ -8,11 +8,17 @@ import { readOrgFieldText } from '@/lib/onboarding-journey/org-number-hint'
  * name, whether a number is whole yet, the form a number settles by itself.
  */
 
+/** Bolagsverket's group number 5, the first digit of every aktiebolag's number (556…, 559…). */
+const isAktiebolagGroup = (orgKey: string) => orgKey.startsWith('5')
+
+/** A form under aktiebolagslagen: the one form a group-5 number belongs to. */
+const isUnderAbl = (form: EntityType) => companyLaw(form) === 'ABL'
+
 /** The form a number settles by itself: a personnummer is an enskild firma, a 55/56 number an aktiebolag. */
 export function formFromNumber(key: string): EntityType | null {
   const creatable = creatableEntityTypes()
   if (swedishNumberKind(key) === 'person') return creatable.find(usesPersonnummerAsOrgNumber) ?? null
-  if (/^5[0-9]/.test(key) && creatable.includes('aktiebolag')) return 'aktiebolag'
+  if (isAktiebolagGroup(key)) return creatable.find(isUnderAbl) ?? null
   return null
 }
 
@@ -56,6 +62,6 @@ export function formsForNumber(key: string | null | undefined): EntityType[] | n
   const creatable = creatableEntityTypes()
   if (kind === 'person') return creatable.filter(usesPersonnummerAsOrgNumber)
   if (kind !== 'legal_person') return null
-  if (/^5/.test(key)) return creatable.filter((f) => f === 'aktiebolag')
-  return creatable.filter((f) => f !== 'aktiebolag' && !usesPersonnummerAsOrgNumber(f))
+  if (isAktiebolagGroup(key)) return creatable.filter(isUnderAbl)
+  return creatable.filter((f) => !isUnderAbl(f) && !usesPersonnummerAsOrgNumber(f))
 }

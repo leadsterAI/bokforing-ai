@@ -124,6 +124,15 @@ export const SE_PACK_TERRITORY = [
   // base and revenue debited in a purchase, by BAS class range (the
   // 2026-10-26 forensic sweep).
   'lib/bookkeeping/voucher-plausibility.ts',
+  // The BAS accounts a car's purchase is booked on (1226, and 1240/1241 on a
+  // chart from before BAS 2026): no moms deduction on a personbil (ML
+  // 2023:200 2 kap. 17 §). A file of its own so the client's supplier
+  // invoice form can import it.
+  'lib/bookkeeping/car-accounts.ts',
+  // The BAS accounts that hold insurance premiums only (6310, 7410-7419,
+  // 7570, 7580): insurance is exempt from moms (ML 2023:200 10 kap.), so a
+  // purchase row on one starts at 0 %. Browser-safe, read by the forms.
+  'lib/vat/insurance-premium-accounts.ts',
 ]
 
 /**

@@ -61,22 +61,14 @@ interface TaxAdjustmentDraft {
 // Why "Bokför valda dispositioner" is off while a booked bolagsskatt does not
 // match: shown under the button whenever it holds, not only after a click.
 const TAX_CORRECTION_REQUIRED = 'Rätta den bokförda bolagsskatten och ladda om sidan innan du fortsätter.'
-const AVSATTNING_CORRECTION_REQUIRED = 'Rätta den bokförda avsättningen till periodiseringsfond och ladda om sidan innan du fortsätter.'
 
-/** The sentence for what must be corrected first: the tax's own words when the tax is among them. */
-function correctionRequired(proposal: DispositionsProposal | null): string | null {
+/** What must be corrected first: the tax when it is among them, else the avsättning to periodiseringsfond. */
+function correctionRequired(proposal: DispositionsProposal | null): 'tax' | 'avsattning' | null {
   const needing = (proposal?.completedDispositions ?? []).filter((item) => item.status === 'needs_correction')
   if (needing.length === 0) return null
   return needing.some((item) => item.kind === 'bolagsskatt') || !needing.some((item) => item.kind === 'periodiseringsfond_avsattning')
-    ? TAX_CORRECTION_REQUIRED
-    : AVSATTNING_CORRECTION_REQUIRED
-}
-
-// The planenliga avskrivningar are booked first: they change the result the
-// dispositions and the tax are worked out from, and a year closed without
-// them overstates both the assets and the tax (ÅRL 4 kap. 4 §).
-function depreciationFirst(amount: number): string {
-  return `Bokför avskrivningarna ovan (${formatCurrency(amount)}) först: de ändrar resultatet som skatten räknas på.`
+    ? 'tax'
+    : 'avsattning'
 }
 
 /**
@@ -99,6 +91,15 @@ export function DispositionsStep({
   const { toast } = useToast()
   const { canWrite, lockedTitle } = useViewerLock()
   const t = useTranslations('dispositions_tax_basis')
+  // The sentence for what must be corrected first.
+  const correctionText = useCallback(
+    (kind: 'tax' | 'avsattning') => (kind === 'tax' ? TAX_CORRECTION_REQUIRED : t('avsattning_correction_required')),
+    [t],
+  )
+  // The planenliga avskrivningar are booked first: they change the result the
+  // dispositions and the tax are worked out from, and a year closed without
+  // them overstates both the assets and the tax (ÅRL 4 kap. 4 §).
+  const depreciationFirst = (amount: number) => t('depreciation_first', { amount: formatCurrency(amount) })
   const [proposal, setProposal] = useState<DispositionsProposal | null>(null)
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState<string | null>(null)
@@ -253,7 +254,7 @@ export function DispositionsStep({
     }
     const correction = correctionRequired(proposal)
     if (correction) {
-      setPostError(correction)
+      setPostError(correctionText(correction))
       return
     }
     setPosting(true)
@@ -286,7 +287,7 @@ export function DispositionsStep({
     } finally {
       setPosting(false)
     }
-  }, [proposal, ui, periodId, onContinue, toast, taxDepreciationDirty, previewStale])
+  }, [proposal, ui, periodId, onContinue, toast, taxDepreciationDirty, previewStale, correctionText])
 
   // ---- Render branches ----
   if (loading) {
@@ -308,7 +309,7 @@ export function DispositionsStep({
   const hasCorrectionRequired = proposal.completedDispositions?.some(
     (item) => item.status === 'needs_correction',
   ) ?? false
-  const correctionSentence = correctionRequired(proposal) ?? TAX_CORRECTION_REQUIRED
+  const correctionSentence = correctionText(correctionRequired(proposal) ?? 'tax')
 
   // By capability, never by form name. Depreciation applies to every form
   // (skattemässig hanteras separat). A form that files an NE return replaces
@@ -495,7 +496,7 @@ export function DispositionsStep({
                   href={`/reports/huvudbok?account=${encodeURIComponent(completed.account)}&from_date=${proposal.fiscalPeriod.period_start}&to_date=${proposal.fiscalPeriod.period_end}`}
                   className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
                 >
-                  Visa bokningen på konto {completed.account}
+                  {t('show_booking_on_account', { account: completed.account })}
                 </Link>
               )}
             </CardContent>

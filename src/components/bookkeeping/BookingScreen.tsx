@@ -37,7 +37,7 @@ import { focusKeyAction, focusPosition, neighbour } from '@/lib/inkorg/focus'
 import { isEditableTarget, isOverlayBlocking } from '@/lib/hooks/detail-pager-guards'
 import { categorizeBodyFor, statedAtShare, templateBehind, type BookingProposal } from '@/lib/bookkeeping/proposal'
 import type { BookingTemplate } from '@/lib/bookkeeping/booking-templates'
-import { resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
+import { isLedgerCurrency, resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import { rowProposal, type SuggestedTemplate } from '@/lib/transactions/category-suggestions'
 import { fetchProposalPreview } from '@/lib/hooks/use-proposal-preview'
 import { proposalLinesToFormLines, type ProposalLine } from '@/lib/bookkeeping/proposal-lines'
@@ -754,7 +754,7 @@ function TransactionBooking({
                   initialDescription={transaction.description}
                   // "Använd mall" starts from the row's amount (in kronor; a row
                   // in another currency leaves the total to the person).
-                  templateDefaultAmount={!transaction.currency || transaction.currency === 'SEK' ? Math.abs(transaction.amount) : undefined}
+                  templateDefaultAmount={isLedgerCurrency(transaction.currency) ? Math.abs(transaction.amount) : undefined}
                   submitUrl={`/api/transactions/${transaction.id}/book`}
                   extraBody={clearingBody}
                   sourceType="bank_transaction"

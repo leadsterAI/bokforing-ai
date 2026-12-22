@@ -20,6 +20,8 @@ import { createLogger } from '@/lib/logger'
 import { getMeasure } from '@/lib/measures'
 import { roundOre } from '@/lib/money'
 import { latestRowBalance } from '@/lib/reconciliation/bank-balance-check'
+import { ID_READ_CHUNK } from '@/lib/supabase/read-in-slices'
+import { chunk } from '@/lib/utils'
 import type { ForecastCaveat, ForecastOpening } from '../types'
 
 const log = createLogger('cash-forecast')
@@ -152,15 +154,6 @@ export interface LoadedOpening {
   incomplete: boolean
 }
 
-/** Read size for an `in` filter over ids: well inside a request line's length. */
-const ID_CHUNK = 100
-
-function chunks<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
-  return out
-}
-
 /**
  * What the books moved on one account after `day` through `today`, as the
  * statement cannot hold it yet: debit less credit of the posted and reversed
@@ -194,7 +187,7 @@ async function bookedAfter(
 
   const inWindow = new Set(entries.map((e) => e.id))
   const left = new Set(entries.filter((e) => e.source_type === 'opening_balance').map((e) => e.id))
-  for (const ids of chunks([...inWindow], ID_CHUNK)) {
+  for (const ids of chunk([...inWindow], ID_READ_CHUNK)) {
     const { data, error } = await supabase
       .from('transactions')
       .select('journal_entry_id')
@@ -206,7 +199,7 @@ async function bookedAfter(
   }
   const originalOf = (e: (typeof entries)[number]) => e.reverses_id ?? e.correction_of_id
   const outside = [...new Set(entries.map(originalOf).filter((id): id is string => !!id && !inWindow.has(id)))]
-  for (const ids of chunks(outside, ID_CHUNK)) {
+  for (const ids of chunk(outside, ID_READ_CHUNK)) {
     const { data, error } = await supabase
       .from('journal_entries')
       .select('id, entry_date, source_type')

@@ -16,15 +16,15 @@ describe('CompanySetupSchema', () => {
     expect(CompanySetupSchema.safeParse(base).success).toBe(true)
   })
 
-  // Synthetic: the suite's personnummer 800101-1231.
+  // Synthetic: Skatteverket's test personnummer 900101-2385.
   it('refuses a number of the wrong kind for the form, as creation does', () => {
-    const ab = CompanySetupSchema.safeParse({ ...base, org_number: '800101-1231' })
+    const ab = CompanySetupSchema.safeParse({ ...base, org_number: '900101-2385' })
     expect(ab.success).toBe(false)
     if (!ab.success) expect(ab.error.issues.map((i) => i.path.join('.'))).toContain('org_number')
     const ef = CompanySetupSchema.safeParse({ ...base, entity_type: 'enskild_firma' })
     expect(ef.success).toBe(false)
     if (!ef.success) expect(ef.error.issues.map((i) => i.path.join('.'))).toContain('org_number')
-    expect(CompanySetupSchema.safeParse({ ...base, entity_type: 'enskild_firma', org_number: '800101-1231' }).success).toBe(true)
+    expect(CompanySetupSchema.safeParse({ ...base, entity_type: 'enskild_firma', org_number: '900101-2385' }).success).toBe(true)
   })
 
   it('refuses a VAT-registered company without a moms_period (silent zero-deadline trap)', () => {
@@ -61,7 +61,7 @@ describe('CompanySetupSchema', () => {
     const ef = CompanySetupSchema.safeParse({
       ...base,
       entity_type: 'enskild_firma',
-      org_number: '8001011231',
+      org_number: '9001012385',
       accounting_method: undefined,
     })
     expect(ef.success).toBe(true)
@@ -108,7 +108,7 @@ describe('CompanySetupSchema', () => {
     const result = CompanySetupSchema.safeParse({
       ...base,
       entity_type: 'enskild_firma',
-      org_number: '8001011231',
+      org_number: '9001012385',
       first_fiscal_year: { start: '2026-03-15', end: '2027-06-30' },
     })
     expect(result.success).toBe(false)
@@ -147,7 +147,7 @@ describe('planCompanySetup', () => {
 
   it('forces enskild firma onto the calendar year regardless of the requested start month', () => {
     const plan = planCompanySetup(
-      CompanySetupSchema.parse({ ...base, entity_type: 'enskild_firma', org_number: '8001011231', fiscal_year_start_month: 7 })
+      CompanySetupSchema.parse({ ...base, entity_type: 'enskild_firma', org_number: '9001012385', fiscal_year_start_month: 7 })
     )
     expect(plan.ok).toBe(true)
     if (!plan.ok) return
@@ -175,7 +175,7 @@ describe('planCompanySetup', () => {
       CompanySetupSchema.parse({
         ...base,
         entity_type: 'enskild_firma',
-        org_number: '8001011231',
+        org_number: '9001012385',
         first_fiscal_year: { start: '2026-03-15', end: '2026-12-31' },
       })
     )

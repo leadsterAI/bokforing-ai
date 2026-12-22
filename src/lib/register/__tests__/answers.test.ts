@@ -13,7 +13,7 @@ import {
 } from '../answers'
 import type { RegisterCompany } from '../types'
 
-// Synthetic: made-up 559100-06xx numbers and the suite's personnummer 800101-1231.
+// Synthetic: made-up 559100-06xx numbers and Skatteverket's test personnummer 900101-2385.
 function company(overrides: Partial<RegisterCompany> = {}): RegisterCompany {
   return {
     orgNumber: '5591000624',
@@ -177,7 +177,7 @@ describe('answersFromRegister', () => {
 
   it('gives a small enskild firma the year, the calendar and kontantmetoden, and no säte', () => {
     const a = answersFromRegister(
-      company({ orgNumber: '8001011231', entityType: 'enskild_firma', municipality: 'Uppsala', revenueSek: null, revenueBand: '500 - 999 tkr', registrations: { vat: true, fTax: true, employer: false } }),
+      company({ orgNumber: '9001012385', entityType: 'enskild_firma', municipality: 'Uppsala', revenueSek: null, revenueBand: '500 - 999 tkr', registrations: { vat: true, fTax: true, employer: false } }),
       '2026-12-20',
     )
     expect(a.settings).toMatchObject({ entity_type: 'enskild_firma', moms_period: 'yearly', accounting_method: 'cash', fiscal_year_start_month: 1, pays_salaries: false })

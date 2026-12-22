@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createCompanyFromOnboarding } from '@/lib/company/actions'
 import { computeFiscalPeriod } from '@/lib/company/compute-fiscal-period'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
-import { creatableEntityTypes, fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
+import { companyLaw, creatableEntityTypes, fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { formatOrgNumberDisplay, normalizeOrgNumber, orgNumberKey, swedishNumberKind } from '@/lib/invariants/org-number'
 import { deriveSwedishVatNumber, vatRegisteredWithoutOrgNumber } from '@/lib/vat/vat-number'
 import { fiscalYearStartMonthFor } from '@/lib/company/fiscal-year'
@@ -66,6 +66,9 @@ const FORM_KEY: Record<EntityType, string> = {
   ekonomisk_forening: 'form_ekonomisk',
   bostadsrattsforening: 'form_brf',
 }
+
+/** The forms the picker offers where the number does not decide: most new companies are one of these. */
+const COMMON_FORMS: readonly EntityType[] = ['aktiebolag', 'enskild_firma']
 
 const MONTHS_SV = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
 
@@ -203,10 +206,10 @@ function Row({
 }
 
 /** A value still on its way from the register: a quiet bar where the text will be. */
-const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded bg-secondary/80 align-middle" />
+const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded-sm bg-secondary/80 align-middle" />
 
 /** The company's name still on its way: a wider bar in the heading's line. */
-const TITLE_WAIT = <span aria-hidden="true" className="inline-block h-4 w-48 max-w-full rounded bg-secondary/80 align-middle" />
+const TITLE_WAIT = <span aria-hidden="true" className="inline-block h-4 w-48 max-w-full rounded-sm bg-secondary/80 align-middle" />
 
 /**
  * The settings with a new form and what follows from it, wherever the form
@@ -549,7 +552,7 @@ export default function QuickStart({
       }
       const layout = {
         orgRow: orgAsked,
-        seat: settings.entity_type === 'aktiebolag',
+        seat: settings.entity_type != null && companyLaw(settings.entity_type) === 'ABL',
         salaries: fromRegister.includes('employer'),
         formFixed,
         byra: false,
@@ -949,7 +952,7 @@ export default function QuickStart({
   // enskild firma, a 5-number only an aktiebolag (an aktiebolag can never
   // carry a personnummer: every filing would be refused).
   const allowedForms = formsForNumber(settings.org_number)
-  const formOptions = (allowedForms ?? creatableEntityTypes().filter((f) => f === 'aktiebolag' || f === 'enskild_firma' || f === form))
+  const formOptions = (allowedForms ?? creatableEntityTypes().filter((f) => COMMON_FORMS.includes(f) || f === form))
     .map((f) => ({ value: f, label: t(FORM_KEY[f]) }))
   // Ändra only where there is another form to pick (on a reload, until the
   // tab's copy is read, as the row was).
@@ -1100,7 +1103,7 @@ export default function QuickStart({
                       <span className="text-[12px] leading-5 text-muted-foreground">
                         {[
                           hit.city,
-                          hit.entityType === 'enskild_firma' ? t('form_ef') : formatOrgNumberDisplay(hit.orgNumber),
+                          hit.entityType && usesPersonnummerAsOrgNumber(hit.entityType) ? t('form_ef') : formatOrgNumberDisplay(hit.orgNumber),
                           // A förening, a handelsbolag: said before it is picked.
                           !hit.entityType && t('hit_unsupported'),
                         ]
@@ -1398,7 +1401,7 @@ export default function QuickStart({
             </Row>
 
             {/* Säte: an aktiebolag's kommun */}
-            {form === 'aktiebolag' && (
+            {form != null && companyLaw(form) === 'ABL' && (
               <Row
                 testId="registered_office"
                 reserve={reserve('registered_office')}

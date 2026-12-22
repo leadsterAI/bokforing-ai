@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { PAYMENT_WORDS } from '@/lib/parties/payment-words'
 import { vendorLook, vendorLookFor, type VendorKey, type VendorLook } from '@/lib/vendor-marks'
 
 /**
@@ -28,16 +29,6 @@ function hueFor(name: string): number {
   for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return HUES[h % HUES.length]!
 }
-
-/**
- * Words a bank's text puts before the counterpart, never its name: how the
- * money moved. "BG 5402-7719 TRYGGHETSPENSION" read "B5", "Swish 0701234567
- * Anna Lind" "S0".
- */
-const PAYMENT_WORDS = new Set([
-  'bg', 'pg', 'bankgiro', 'plusgiro', 'swish', 'kortköp', 'kort', 'autogiro', 'ag', 'ocr',
-  'betalning', 'överföring', 'insättning', 'uttag', 'lb', 'girering',
-])
 
 export function initialsFor(name: string): string {
   const all = name

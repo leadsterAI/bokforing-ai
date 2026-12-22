@@ -61,12 +61,12 @@ const SUPPLIER_LABELS: Record<SupplierType, string> = {
   non_eu_business: 'Utanför EU',
   swedish_business: 'Svensk omvänd skattskyldighet',
 }
-/** The supplier types inside a sentence: lowercased where Swedish prose has it, EU kept whole. */
-const SUPPLIER_PROSE: Record<SupplierType, string> = {
-  eu_business: 'EU-leverantör',
-  non_eu_business: 'leverantör utanför EU',
-  swedish_business: 'svensk omvänd skattskyldighet',
-}
+/** The supplier types inside a sentence (lowercased where Swedish prose has it, EU kept whole), by message key. */
+const SUPPLIER_PROSE_KEY = {
+  eu_business: 'vat_supplier_prose_eu',
+  non_eu_business: 'vat_supplier_prose_non_eu',
+  swedish_business: 'vat_supplier_prose_swedish',
+} as const satisfies Record<SupplierType, string>
 const SUPPLY_LABELS: Record<SupplyType, string> = {
   service: 'tjänst',
   goods: 'vara',
@@ -378,7 +378,7 @@ export function VatChecksCard({
         sharedCount > 0 && sharedSel.supplierType
           ? t('vat_basis_fix_all_confirm_shared', {
               count: sharedCount,
-              supplier: SUPPLIER_PROSE[sharedSel.supplierType],
+              supplier: t(SUPPLIER_PROSE_KEY[sharedSel.supplierType]),
               supply: SUPPLY_LABELS[sharedSel.supplyType],
             })
           : null,

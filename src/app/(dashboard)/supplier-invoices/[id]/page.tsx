@@ -279,6 +279,8 @@ export default function SupplierInvoiceDetailPage() {
   const params = useParams()
   const router = useRouter()
   const company = useCompanyOptional()?.company ?? null
+  // The form the line's account picker reads its templates for (one for the table's cell and the narrow page's).
+  const accountCellEntityType = (company?.entity_type ?? 'aktiebolag') as EntityType
   // The list this invoice was opened from, as it was then (its tab, search
   // and sort): where the top bar's link back and a deletion lead. The plain
   // list when the invoice was reached some other way.
@@ -1492,7 +1494,7 @@ export default function SupplierInvoiceDetailPage() {
                         {formatRowAmount(item.unit_price, invoice.currency)}
                       </td>
                       <td className={TD_CLASS}>
-                        <InlineAccountCell item={item} editable={lineAccountEditable} entityType={(company?.entity_type ?? 'aktiebolag') as EntityType} accounts={accounts} label={t('line_account_edit')} onCommit={changeLineAccount} />
+                        <InlineAccountCell item={item} editable={lineAccountEditable} entityType={accountCellEntityType} accounts={accounts} label={t('line_account_edit')} onCommit={changeLineAccount} />
                       </td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{Math.round(item.vat_rate * 100)} %</td>
                       <td className={cn(TD_CLASS, 'text-right tabular-nums')}>
@@ -1520,7 +1522,7 @@ export default function SupplierInvoiceDetailPage() {
                         chip and picker, so a narrow page loses no step. */}
                     {lineAccountEditable && (
                       <div className="mt-1">
-                        <InlineAccountCell item={item} editable entityType={(company?.entity_type ?? 'aktiebolag') as EntityType} accounts={accounts} label={t('line_account_edit')} onCommit={changeLineAccount} />
+                        <InlineAccountCell item={item} editable entityType={accountCellEntityType} accounts={accounts} label={t('line_account_edit')} onCommit={changeLineAccount} />
                       </div>
                     )}
                     <p className="text-xs text-muted-foreground tabular-nums">

@@ -1,7 +1,7 @@
 import type { AccountingMethod, CompanySettings, EntityType, MomsPeriod } from '@/types'
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import { deriveSwedishVatNumber } from '@/lib/vat/vat-number'
-import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
+import { companyLaw, defaultAccountingMethod as formAccountingMethod, fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
 import { exceedsFiscalYearCap } from '@/lib/bookkeeping/validate-period-duration'
 import type { RegisterCompany } from './types'
 
@@ -113,7 +113,7 @@ export function momsPeriodFromRevenue(revenueSek: number | null | undefined, ban
  * faktureringsmetoden is allowed at any size, kontantmetoden only below it.
  */
 export function defaultAccountingMethod(entityType: EntityType | null | undefined, revenueSek?: number | null, band?: string | null): AccountingMethod {
-  if (entityType !== 'enskild_firma') return 'accrual'
+  if (!entityType || formAccountingMethod(entityType) === 'accrual') return 'accrual'
   const range = revenueRange(band)
   const size = typeof revenueSek === 'number' ? revenueSek : range ? (range.max ?? Number.POSITIVE_INFINITY) : null
   return size !== null && size > 3 * MSEK ? 'accrual' : 'cash'
@@ -216,7 +216,7 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
     settings.city = addressCase(company.address.city)
     fromRegister.push('address')
   }
-  if (entityType === 'aktiebolag' && company.municipality) {
+  if (entityType && companyLaw(entityType) === 'ABL' && company.municipality) {
     settings.registered_office = addressCase(company.municipality)
     fromRegister.push('registered_office')
   }
@@ -271,6 +271,9 @@ export type RegisterSnapshot = CompanyLookupResult & {
   financials: { netSalesK: number | null; operatingProfitK: null } | null
 }
 
+/** The short name the original lookup stored for the two forms it named so (legalEntityType); other forms keep the register's own name. */
+const SHORT_FORM_NAME: Partial<Record<EntityType, string>> = { aktiebolag: 'AB', enskild_firma: 'EF' }
+
 export function registerSnapshot(company: RegisterCompany): RegisterSnapshot {
   const endMonth = company.fiscalYearEnd ? company.fiscalYearEnd.slice(5) : null
   const startMonth = startMonthFromYearEnd(company.fiscalYearEnd)
@@ -292,7 +295,7 @@ export function registerSnapshot(company: RegisterCompany): RegisterSnapshot {
     phone: null,
     sniCodes: company.industries,
     fiscalYear: endMonth && startMonth ? { startMonthDay: `${String(startMonth).padStart(2, '0')}-01`, endMonthDay: endMonth } : null,
-    legalEntityType: company.entityType === 'aktiebolag' ? 'AB' : company.entityType === 'enskild_firma' ? 'EF' : company.legalFormName,
+    legalEntityType: (company.entityType && SHORT_FORM_NAME[company.entityType]) || company.legalFormName,
     registrationDate: company.registrationDate ? Date.parse(`${company.registrationDate}T00:00:00Z`) : null,
   }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { generateARLedger } from '@/lib/reports/ar-ledger'
-import type { ReskontraInvoiceRow } from '@/lib/reports/reskontra-pdf-template'
+import { openReskontraInvoiceRows, reskontraAgingTotals } from '@/lib/reports/reskontra-pdf-rows'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { parseLedgerAsOfDate } from '@/lib/reports/ledger-as-of'
 import { ledgerAsOfRefusal } from '@/lib/reports/ledger-as-of-refusal'
@@ -29,27 +29,9 @@ export const GET = withRouteContext('report.ar_ledger.pdf', async (request, { su
   try {
     const ledger = await generateARLedger(supabase, companyId, asOfDate)
 
-    const invoices: ReskontraInvoiceRow[] = []
-    for (const entry of ledger.entries) {
-      for (const inv of entry.invoices) {
-        if (inv.outstanding === 0) continue
-        invoices.push({
-          counterparty: entry.customer_name,
-          invoice_number: inv.invoice_number,
-          invoice_date: inv.invoice_date,
-          due_date: inv.due_date,
-          outstanding: inv.outstanding,
-          // The SEK bridge: `outstanding` is in the invoice's own currency
-          // while the aging table above it is in SEK, so the PDF needs the
-          // converted amount to let a reader tie the two together. `null`
-          // means the FX rate was missing, i.e. the row is absent from the
-          // aging totals. Matches the XLSX export's "Utestående (SEK)".
-          outstanding_sek: inv.outstanding_sek,
-          currency: inv.currency,
-          days_overdue: inv.days_overdue,
-        })
-      }
-    }
+    const invoices = ledger.entries.flatMap((entry) =>
+      openReskontraInvoiceRows(entry.customer_name, entry.invoices, (invoice) => invoice.invoice_number),
+    )
 
     const [{ renderToBuffer }, { ReskontraPDF }] = await Promise.all([
       import('@react-pdf/renderer'),
@@ -69,15 +51,7 @@ export const GET = withRouteContext('report.ar_ledger.pdf', async (request, { su
           days_90_plus: e.days_90_plus,
           total_outstanding: e.total_outstanding,
         })),
-        totals: {
-          name: 'Summa',
-          current: ledger.total_current,
-          days_1_30: ledger.entries.reduce((s, e) => s + e.days_1_30, 0),
-          days_31_60: ledger.entries.reduce((s, e) => s + e.days_31_60, 0),
-          days_61_90: ledger.entries.reduce((s, e) => s + e.days_61_90, 0),
-          days_90_plus: ledger.entries.reduce((s, e) => s + e.days_90_plus, 0),
-          total_outstanding: ledger.total_outstanding,
-        },
+        totals: reskontraAgingTotals(ledger),
         unpaidCount: ledger.unpaid_count,
         unconvertedFxCount: ledger.unconverted_fx_count,
         invoices,

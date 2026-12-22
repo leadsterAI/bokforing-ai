@@ -78,20 +78,20 @@ describe('registerAsPartyClient', () => {
   it('lists names that start with the search first, and leaves out sole traders unless asked', async () => {
     const hits = [
       { orgNumber: '5599900015', name: 'TAKTEXEMPEL AB', city: 'Arvika', entityType: 'aktiebolag' as const, legalFormName: 'Aktiebolag' },
-      { orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma' as const, legalFormName: 'Enskild firma' },
+      { orgNumber: '9001012385', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma' as const, legalFormName: 'Enskild firma' },
       { orgNumber: '5599900007', name: 'EXEMPEL PRODUKTION AB', city: 'Stockholm', entityType: 'aktiebolag' as const, legalFormName: 'Aktiebolag' },
     ]
     const client = registerAsPartyClient(provider({ search: vi.fn(async () => ({ status: 'found' as const, hits })) }))
     const result = await client.searchByName('exempel')
     expect(result.candidates.map((c) => c.name)).toEqual(['Exempel Produktion AB', 'Taktexempel AB'])
-    expect(JSON.stringify(result)).not.toContain('8001011231')
+    expect(JSON.stringify(result)).not.toContain('9001012385')
     const withFirms = await client.searchByName('exempel', { includeSoleTraders: true })
-    expect(withFirms.candidates.map((c) => c.orgNumber)).toContain('8001011231')
+    expect(withFirms.candidates.map((c) => c.orgNumber)).toContain('9001012385')
   })
 
   it('never lists a person-numbered row by name, whatever form the register gives it', async () => {
     const hits = [
-      { orgNumber: '8001011231', name: 'Dödsbo efter Exempel', city: 'Uppsala', entityType: null, legalFormName: 'Dödsbon' },
+      { orgNumber: '9001012385', name: 'Dödsbo efter Exempel', city: 'Uppsala', entityType: null, legalFormName: 'Dödsbon' },
       { orgNumber: '5599900007', name: 'Exempel AB', city: 'Stockholm', entityType: 'aktiebolag' as const, legalFormName: 'Aktiebolag' },
     ]
     const client = registerAsPartyClient(provider({ search: vi.fn(async () => ({ status: 'found' as const, hits })) }))

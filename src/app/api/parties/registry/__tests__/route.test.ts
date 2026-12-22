@@ -96,7 +96,7 @@ describe('GET /api/parties/registry', () => {
   })
 
   it('refuses a personnummer with 400 and never calls SCB', async () => {
-    const { status, body } = await parseJsonResponse<{ error: { code: string } }>(await call('800101-1231'))
+    const { status, body } = await parseJsonResponse<{ error: { code: string } }>(await call('900101-2385'))
     expect(status).toBe(400)
     expect(body.error.code).toBe('SCB_NOT_A_LEGAL_PERSON')
     expect(lookupByOrgNumber).not.toHaveBeenCalled()
@@ -191,7 +191,7 @@ describe('GET /api/parties/registry with our own register instead of SCB', () =>
   })
 
   it('never asks the register about a personnummer', async () => {
-    expect((await parseJsonResponse(await call('800101-1231'))).status).toBe(400)
+    expect((await parseJsonResponse(await call('900101-2385'))).status).toBe(400)
     expect(registerLookup).not.toHaveBeenCalled()
   })
 })

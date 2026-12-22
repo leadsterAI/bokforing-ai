@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth/require-auth'
+import { usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { registerProvider, takeRegisterCall } from '@/lib/register/provider'
 import { rankHitsByName } from '@/lib/register/rank'
 import { REGISTER_SEARCH_MAX, REGISTER_SEARCH_MIN_CHARS, type RegisterHit } from '@/lib/register/types'
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
   if (found.status !== 'found') return json(found)
   const offerable = offerableSearchHits<RegisterHit>(
     found.hits,
-    (hit) => ({ orgNumber: hit.orgNumber, legalForm: hit.entityType === 'enskild_firma' ? 'EF' : hit.legalFormName }),
+    (hit) => ({ orgNumber: hit.orgNumber, legalForm: hit.entityType && usesPersonnummerAsOrgNumber(hit.entityType) ? 'EF' : hit.legalFormName }),
     ownHash,
   )
   const hits = rankHitsByName(query, offerable).slice(0, REGISTER_SEARCH_MAX)

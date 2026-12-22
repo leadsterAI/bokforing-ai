@@ -1283,7 +1283,7 @@ describe('journeyReducer: säte where no register fills it', () => {
   function abAtAddress(seatFromRegister: boolean, entityType: 'aktiebolag' | 'enskild_firma' = 'aktiebolag'): JourneyState {
     return run(
       initJourney({ seatFromRegister }),
-      { type: 'ORG_SUBMITTED', orgNumber: entityType === 'aktiebolag' ? '559999-9999' : '199001011239' },
+      { type: 'ORG_SUBMITTED', orgNumber: entityType === 'aktiebolag' ? '559999-9999' : '199001012385' },
       { type: 'LOOKUP_RESULT', outcome: { status: 'not_found' } },
       { type: 'NOTFOUND_CONTINUE' },
       ...(entityType === 'aktiebolag' ? [{ type: 'ENTITY_PICKED', entityType } as JourneyAction] : []),

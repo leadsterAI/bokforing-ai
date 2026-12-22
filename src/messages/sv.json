@@ -8528,7 +8528,10 @@
     "match_picker_possible": "Möjlig match",
     "match_picker_weak": "Svag match",
     "match_picker_unknown": "Okänd transaktion",
-    "dialog_edit_kontering_title": "Ändra kontering"
+    "dialog_edit_kontering_title": "Ändra kontering",
+    "parsed_none_yet": "Inget är tolkat än. Det som väntar på dig ligger under Inkommet.",
+    "save_failed": "Kunde inte spara",
+    "fields_locked_booked": "Underlaget är bokfört: fälten kan inte ändras."
   },
   "inbox_arrivals": {
     "line": {
@@ -15758,6 +15761,9 @@
     "vat_basis_fix_all_unclassified": "{count, plural, =1 {1 verifikat saknar} other {# verifikat saknar}} leverantörstyp. Välj typ på raden eller för övriga rader ovan.",
     "vat_basis_fix_all_confirm": "Detta skapar {count} stornon och {count} nya verifikat.",
     "vat_basis_fix_all_confirm_shared": "{count, plural, =1 {1 rad klassificeras} other {# rader klassificeras}} som {supplier}, {supply}.",
+    "vat_supplier_prose_eu": "EU-leverantör",
+    "vat_supplier_prose_non_eu": "leverantör utanför EU",
+    "vat_supplier_prose_swedish": "svensk omvänd skattskyldighet",
     "vat_basis_fix_all_confirm_preselected": "{count, plural, =1 {1 rad har} other {# rader har}} leverantörstypen förvald efter leverantörens land.",
     "vat_basis_fix_all_confirm_own": "{count, plural, =1 {1 rad använder sitt eget val} other {# rader använder sina egna val}}.",
     "download_pdf": "Ladda ner PDF",
@@ -16162,7 +16168,8 @@
     "row_hide_vouchers": "Dölj verifikat",
     "row_show_vouchers": "Visa verifikat",
     "row_no_vouchers": "Inga underliggande verifikat.",
-    "view_no_items": "Inga poster."
+    "view_no_items": "Inga poster.",
+    "row_opening_short": "Ingående"
   },
   "contract_revenue": {
     "title": "Pågående arbeten",
@@ -26157,7 +26164,10 @@
     "zeroed_by": "Skatten blir 0 kr om de här föreslagna dispositionerna bokförs: {list}.",
     "zeroed_without": "Utan dem blir skatten {amount}.",
     "zeroed_skip": "Överavskrivning och avsättning till periodiseringsfond är frivilliga. Vill du hellre betala skatt i år, avmarkera dem (Hoppa över), så räknas skatten om på det som bokförs.",
-    "recompute_failed": "Kunde inte räkna om skatten på dina val."
+    "recompute_failed": "Kunde inte räkna om skatten på dina val.",
+    "avsattning_correction_required": "Rätta den bokförda avsättningen till periodiseringsfond och ladda om sidan innan du fortsätter.",
+    "depreciation_first": "Bokför avskrivningarna ovan ({amount}) först: de ändrar resultatet som skatten räknas på.",
+    "show_booking_on_account": "Visa bokningen på konto {account}"
   },
   "deferred_tax": {
     "title": "Uppskjuten skatt",

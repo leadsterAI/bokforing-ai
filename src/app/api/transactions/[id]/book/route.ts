@@ -32,7 +32,7 @@ import type { Transaction } from '@/types'
 import { linkBasisColumns } from '@/lib/links/stamp'
 import { refuseImportVatWithoutBase } from '@/lib/bookkeeping/import-vat-base'
 import { recordVoucherWarningsAcknowledged, runVoucherWarningsGuard } from '@/lib/bookkeeping/voucher-warnings-guard'
-import { markPostedNoDocumentRequired } from '@/lib/bookkeeping/no-doc-required'
+import { markPostedNoDocumentRequired } from '@/lib/bookkeeping/mark-posted-no-doc'
 
 export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
   'transaction.book',

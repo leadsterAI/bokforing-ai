@@ -332,7 +332,15 @@ async function bankStatus(
  */
 async function latestBankRowDate(supabase: SupabaseClient, companyId: string, account: CashAccountRow, today: string): Promise<string | null> {
   const statement = await latestRowBalance(supabase, companyId, { id: account.id, currency: account.currency, is_primary: account.is_primary }, today).catch(
-    () => null,
+    (err: unknown) => {
+      // The latest row's own day below is the fallback; the trace says why it was used.
+      log.warn('statement balance read failed; latest row date instead', {
+        companyId,
+        accountId: account.id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    },
   )
   if (statement) return statement.date
   const { data, error } = await supabase

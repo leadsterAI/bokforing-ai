@@ -1,3 +1,5 @@
+import { CLAUDE_DESKTOP_BRIDGE_CONFIG } from './claude-desktop-bridge'
+
 /**
  * Swedish translation of CONNECT_CLAUDE_MD (src/lib/docs/content/connect-claude.ts).
  *
@@ -80,22 +82,7 @@ Bäst när du hellre använder en långlivad API-nyckel än OAuth-flödet, eller
 
 1. Skapa en API-nyckel i Bokföring.ai under **Agenter › Koppla en agent** (\`/settings/api\`, gruppen Utvecklare). En \`bokforing_sk_test_*\`-nyckel läser ditt riktiga bolag men skriver aldrig: en skrivning som går att provköra tvingas till dry-run, och en som inte går att provköra (till exempel \`bokforing_categorize_transaction\`) nekas, så den är säker medan du utvärderar; byt till en skarp nyckel (\`bokforing_sk_*\`, utan \`test_\`) när skrivningar ska bokföras.
 2. Lägg till bryggan i din \`claude_desktop_config.json\`:
-   \`\`\`json
-   {
-     "mcpServers": {
-       "bokforing-ai": {
-         "command": "npx",
-         "args": ["-y", "accounted-mcp"],
-         "env": {
-           "ACCOUNTED_API_KEY": "bokforing_sk_test_...",
-           "ACCOUNTED_URL": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-desktop",
-           "ACCOUNTED_CLIENT": "claude-desktop"
-         }
-       }
-     }
-   }
-   \`\`\`
-   \`ACCOUNTED_URL\` pekar bryggan mot Bokföring.ai. Utan den ansluter bryggan till en annan tjänst, så låt den stå kvar. Kör du Bokföring.ai i egen drift skriver du din egen server där.
+${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`ACCOUNTED_URL\` pekar bryggan mot Bokföring.ai. Utan den ansluter bryggan till en annan tjänst, så låt den stå kvar. Kör du Bokföring.ai i egen drift skriver du din egen server där.
 3. Starta om Claude Desktop. Bryggan skickar vidare stdio-JSON-RPC till den hostade MCP-servern över HTTPS, och nyckeln bär de rättigheter du gav den när den skapades.
 
 Nyckelns rättigheter styr exakt vilka verktyg som går att kalla: en nyckel utan skrivrättigheter kan läsa rapporter och reskontror men inte lägga upp en bokföring.

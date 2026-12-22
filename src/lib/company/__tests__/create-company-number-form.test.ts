@@ -6,7 +6,7 @@ vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({}) }))
 import { COMPANY_CREATION_ERRORS, createCompanyCore } from '../create-company'
 import { ORG_NUMBER_REFUSALS } from '../org-number-refusals'
 
-// Synthetic numbers: the suite's personnummer 800101-1231 and a made-up 559100-0624.
+// Synthetic numbers: Skatteverket's test personnummer 900101-2385 and a made-up 559100-0624.
 const year = { startDate: '2026-01-01', endDate: '2026-12-31', name: '2026' }
 
 function create(entityType: 'aktiebolag' | 'enskild_firma', orgNumber: string) {
@@ -17,7 +17,7 @@ function create(entityType: 'aktiebolag' | 'enskild_firma', orgNumber: string) {
 
 describe('createCompanyCore: the number and the form agree', () => {
   it('refuses an aktiebolag with a personnummer before writing anything', async () => {
-    const { result, createRow } = create('aktiebolag', '800101-1231')
+    const { result, createRow } = create('aktiebolag', '900101-2385')
     expect(await result).toEqual({ error: COMPANY_CREATION_ERRORS.org_number_is_personnummer })
     expect(createRow).not.toHaveBeenCalled()
   })

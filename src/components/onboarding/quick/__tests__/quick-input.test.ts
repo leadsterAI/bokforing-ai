@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText, withoutVatShape } from '../quick-input'
 
-// Synthetic numbers: made-up 559100-06xx and the suite's personnummer 800101-1231.
+// Synthetic numbers: made-up 559100-06xx and Skatteverket's test personnummer 900101-2385.
 describe('the way in\'s field', () => {
   it('tells a number from a name', () => {
     expect(looksLikeNumber('559100-0624')).toBe(true)
@@ -20,22 +20,22 @@ describe('the way in\'s field', () => {
   })
 
   it('waits while a 12-digit personnummer is still being typed', () => {
-    expect(mayGrowLonger('1980010112')).toBe(true)
-    expect(mayGrowLonger('198001011231')).toBe(false)
+    expect(mayGrowLonger('1990010123')).toBe(true)
+    expect(mayGrowLonger('199001012385')).toBe(false)
     expect(mayGrowLonger('5591000624')).toBe(false)
-    expect(mayGrowLonger('200101-1234')).toBe(false)
+    expect(mayGrowLonger('121212-1212')).toBe(false)
   })
 
   it('reads a number pasted with an en dash or a minus as a number, and leaves a name its dashes', () => {
     expect(looksLikeNumber('559100\u20130624')).toBe(true)
-    expect(looksLikeNumber('800101\u22121231')).toBe(true)
+    expect(looksLikeNumber('900101\u22122385')).toBe(true)
     expect(numberText(' 559100\u20130624 ')).toBe('559100-0624')
     expect(numberText('SE5591000624\u201301')).toBe('5591000624')
     expect(looksLikeNumber('Bygg \u2013 Exempel AB')).toBe(false)
   })
 
   it('knows the forms a number allows', () => {
-    expect(formsForNumber('8001011231')).toEqual(['enskild_firma'])
+    expect(formsForNumber('9001012385')).toEqual(['enskild_firma'])
     expect(formsForNumber('5591000624')).toEqual(['aktiebolag'])
     expect(formsForNumber(null)).toBeNull()
     // A förening's number: none of the forms open here (the förening switches are off in tests).
@@ -44,7 +44,7 @@ describe('the way in\'s field', () => {
   })
 
   it('settles the form a number names', () => {
-    expect(formFromNumber('8001011231')).toBe('enskild_firma')
+    expect(formFromNumber('9001012385')).toBe('enskild_firma')
     expect(formFromNumber('5591000624')).toBe('aktiebolag')
     expect(formFromNumber('7696390000')).toBeNull()
   })

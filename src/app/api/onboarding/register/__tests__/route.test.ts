@@ -22,7 +22,7 @@ import { POST } from '../route'
 
 const mockCreateClient = vi.mocked(createClient)
 
-// Synthetic numbers: made-up 559100-06xx and the suite's personnummer 800101-1231.
+// Synthetic numbers: made-up 559100-06xx and Skatteverket's test personnummer 900101-2385.
 function buildSupabase(user: { id: string } | null) {
   return {
     auth: {
@@ -87,27 +87,27 @@ describe('POST /api/onboarding/register', () => {
       status: 'found',
       hits: [
         { orgNumber: '5591000624', name: 'Exempelbolaget AB', city: 'Stockholm', entityType: 'aktiebolag', legalFormName: 'Aktiebolag' },
-        { orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' },
+        { orgNumber: '9001012385', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' },
       ],
     })
     const res = await POST(post({ kind: 'search', query: 'Exempel' }))
     const body = await res.json()
     expect(body.status).toBe('found')
     expect(body.hits.map((h: { orgNumber: string }) => h.orgNumber)).toEqual(['5591000624'])
-    expect(JSON.stringify(body)).not.toContain('8001011231')
+    expect(JSON.stringify(body)).not.toContain('9001012385')
   })
 
   it('says when a name matched only enskilda firmor it does not offer, never their numbers', async () => {
     search.mockResolvedValue({
       status: 'found',
-      hits: [{ orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
+      hits: [{ orgNumber: '9001012385', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
     })
     const body = await (await POST(post({ kind: 'search', query: 'Exempel Snickeri' }))).json()
     expect(body).toEqual({ status: 'not_found', soleTradersOnly: true })
   })
 
   it("offers the person's own enskild firma (their BankID personnummer, e-mail confirmed)", async () => {
-    const own = hashPersonalNumber('198001011231')
+    const own = hashPersonalNumber('199001012385')
     mockCreateClient.mockResolvedValue({
       ...buildSupabase({ id: 'user-1' }),
       from: vi.fn(() => ({
@@ -116,18 +116,18 @@ describe('POST /api/onboarding/register', () => {
     } as never)
     search.mockResolvedValue({
       status: 'found',
-      hits: [{ orgNumber: '8001011231', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
+      hits: [{ orgNumber: '9001012385', name: 'Exempel Snickeri', city: 'Uppsala', entityType: 'enskild_firma', legalFormName: 'Enskild firma' }],
     })
     const body = await (await POST(post({ kind: 'search', query: 'Exempel' }))).json()
-    expect(body).toEqual({ status: 'found', hits: [expect.objectContaining({ orgNumber: '8001011231' })] })
+    expect(body).toEqual({ status: 'found', hits: [expect.objectContaining({ orgNumber: '9001012385' })] })
   })
 
   it('does not search numbers or short words', async () => {
     expect(await (await POST(post({ kind: 'search', query: '5591' }))).json()).toEqual({ status: 'not_found' })
     expect(await (await POST(post({ kind: 'search', query: 'Ex' }))).json()).toEqual({ status: 'not_found' })
     // A number pasted with an en dash or a minus sign is a number too.
-    expect(await (await POST(post({ kind: 'search', query: '800101\u20131231' }))).json()).toEqual({ status: 'not_found' })
-    expect(await (await POST(post({ kind: 'search', query: '800101\u22121231' }))).json()).toEqual({ status: 'not_found' })
+    expect(await (await POST(post({ kind: 'search', query: '900101\u20132385' }))).json()).toEqual({ status: 'not_found' })
+    expect(await (await POST(post({ kind: 'search', query: '900101\u22122385' }))).json()).toEqual({ status: 'not_found' })
     expect(search).not.toHaveBeenCalled()
   })
 

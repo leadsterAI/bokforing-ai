@@ -20,8 +20,7 @@ const mockLinkOther = vi.fn()
 // The other accounts' rows a booking links (its own reads) are covered in
 // lib/reconciliation, not by this file's queued client.
 const mockMarkNoDoc = vi.fn()
-vi.mock('@/lib/bookkeeping/no-doc-required', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bookkeeping/no-doc-required')>()),
+vi.mock('@/lib/bookkeeping/mark-posted-no-doc', () => ({
   markPostedNoDocumentRequired: (...args: unknown[]) => mockMarkNoDoc(...args),
 }))
 vi.mock('@/lib/reconciliation/voucher-bank-link', () => ({

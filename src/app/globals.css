@@ -723,6 +723,19 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* bokföring.ai: on a phone the document scrolls under the sticky page
+   header (48 px, 72 px when a long title takes two lines) and the fixed tab
+   bar (--bottom-nav-h). A field the keyboard moves to (Tab, Safari's next
+   and previous arrows) or anything scrolled into view stops clear of both,
+   instead of behind the tab bar or under the header (seen on a sales
+   order's À-pris at 390). From md nothing is fixed there. */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(var(--bottom-nav-h) + 0.5rem);
+  }
+}
+
 /* Stop pull-to-refresh from hijacking list scrolling and stop inner scrollers
    from chaining into the document. `contain`, not `none`: none would also kill
    iOS rubber-banding, which should stay. */

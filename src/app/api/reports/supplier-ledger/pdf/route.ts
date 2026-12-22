@@ -8,7 +8,7 @@ import type { CompanySettings } from '@/types'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { fileResponse } from '@/lib/api/file-response'
-import type { ReskontraInvoiceRow } from '@/lib/reports/reskontra-pdf-template'
+import { openReskontraInvoiceRows, reskontraAgingTotals } from '@/lib/reports/reskontra-pdf-rows'
 
 export const GET = withRouteContext('report.supplier_ledger.pdf', async (request, { supabase, companyId, log, requestId }) => {
   const { searchParams } = new URL(request.url)
@@ -32,23 +32,11 @@ export const GET = withRouteContext('report.supplier_ledger.pdf', async (request
     // The open invoices behind the aging table, as the customer ledger's PDF
     // lists them: the supplier's own number, else the arrival number the
     // books name it by ("ankomstnr 5").
-    const invoices: ReskontraInvoiceRow[] = []
-    for (const entry of ledger.entries) {
-      for (const inv of entry.invoices ?? []) {
-        if (inv.outstanding === 0) continue
-        invoices.push({
-          counterparty: entry.supplier_name,
-          invoice_number:
-            inv.supplier_invoice_number ?? (inv.arrival_number !== null ? `ankomstnr ${inv.arrival_number}` : ''),
-          invoice_date: inv.invoice_date,
-          due_date: inv.due_date,
-          outstanding: inv.outstanding,
-          outstanding_sek: inv.outstanding_sek,
-          currency: inv.currency,
-          days_overdue: inv.days_overdue,
-        })
-      }
-    }
+    const invoices = ledger.entries.flatMap((entry) =>
+      openReskontraInvoiceRows(entry.supplier_name, entry.invoices ?? [], (invoice) =>
+        invoice.supplier_invoice_number ?? (invoice.arrival_number !== null ? `ankomstnr ${invoice.arrival_number}` : ''),
+      ),
+    )
 
     const [{ renderToBuffer }, { ReskontraPDF }] = await Promise.all([
       import('@react-pdf/renderer'),
@@ -68,15 +56,7 @@ export const GET = withRouteContext('report.supplier_ledger.pdf', async (request
           days_90_plus: e.days_90_plus,
           total_outstanding: e.total_outstanding,
         })),
-        totals: {
-          name: 'Summa',
-          current: ledger.total_current,
-          days_1_30: ledger.entries.reduce((s, e) => s + e.days_1_30, 0),
-          days_31_60: ledger.entries.reduce((s, e) => s + e.days_31_60, 0),
-          days_61_90: ledger.entries.reduce((s, e) => s + e.days_61_90, 0),
-          days_90_plus: ledger.entries.reduce((s, e) => s + e.days_90_plus, 0),
-          total_outstanding: ledger.total_outstanding,
-        },
+        totals: reskontraAgingTotals(ledger),
         unpaidCount: ledger.unpaid_count,
         unconvertedFxCount: ledger.unconverted_fx_count,
         invoices,

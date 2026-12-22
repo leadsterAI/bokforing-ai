@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useCallback, useEffect, useState } from 'react'
+import { Fragment, use, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -81,6 +81,17 @@ const TRANSITION_COPY: Record<
 function isTextLine(item: SalesOrderItem): boolean {
   return item.line_type === 'text'
 }
+
+// bokföring.ai: a line's text in a narrow list. A long Swedish compound
+// ("Fastighetsförvaltningsplanering") hyphenates, so it never sets the
+// table's width (at 360 it pushed Belopp 76 px past the edge); words split
+// only past 10 letters with 4 on each side (Safari reads the -webkit pair).
+// Below 46rem a line's own row loses its bottom rule and padding: the row
+// of figures under it carries them.
+const NARROW_MAIN_ROW_CLASS = '@max-[46rem]:[&>td]:h-auto @max-[46rem]:[&>td]:border-b-0 @max-[46rem]:[&>td]:pb-1'
+
+const LINE_TEXT_CLASS =
+  'break-words hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4]'
 
 export default function SalesOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -426,18 +437,23 @@ export default function SalesOrderDetailPage({ params }: { params: Promise<{ id:
       </DetailSection>
 
       <DetailSection kicker={t('section_lines')}>
-        <div className="overflow-x-auto">
+        {/* bokföring.ai: the columns follow the list's own width (@container),
+            not the window's: beside both menus a 985 px window left 571 px and
+            Belopp stood past the edge. Under 46rem À-pris, Rabatt and Moms go,
+            under 34rem Levererat and Fakturerat too, each as a line under the
+            description; Antal, Återstår and Belopp stay. */}
+        <div className="overflow-x-auto @container">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={cn(TH_CLASS, 'pl-0')}>{t('th_description')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('th_quantity')}</th>
-                <th className={cn(TH_CLASS, 'text-right')}>{t('th_delivered')}</th>
-                <th className={cn(TH_CLASS, 'text-right')}>{t('th_invoiced')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[34rem]:table-cell')}>{t('th_delivered')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[34rem]:table-cell')}>{t('th_invoiced')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('th_remaining')}</th>
-                <th className={cn(TH_CLASS, 'hidden text-right md:table-cell')}>{t('th_unit_price')}</th>
-                <th className={cn(TH_CLASS, 'hidden text-right md:table-cell')}>{t('th_discount')}</th>
-                <th className={cn(TH_CLASS, 'hidden text-right md:table-cell')}>{t('th_vat')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[46rem]:table-cell')}>{t('th_unit_price')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[46rem]:table-cell')}>{t('th_discount')}</th>
+                <th className={cn(TH_CLASS, 'hidden text-right @[46rem]:table-cell')}>{t('th_vat')}</th>
                 <th className={cn(TH_CLASS, 'pr-0 text-right')}>{t('th_amount')}</th>
               </tr>
             </thead>
@@ -446,37 +462,57 @@ export default function SalesOrderDetailPage({ params }: { params: Promise<{ id:
                 isTextLine(item) ? (
                   <tr key={item.id}>
                     <td colSpan={9} className={cn(TD_CLASS, 'pl-0 pr-0 text-muted-foreground')}>
-                      {item.description || ' '}
+                      <span lang="sv" className={LINE_TEXT_CLASS}>{item.description || ' '}</span>
                     </td>
                   </tr>
                 ) : (
-                  <tr key={item.id}>
-                    <td className={cn(TD_CLASS, 'pl-0')}>{item.description}</td>
+                  <Fragment key={item.id}>
+                  <tr className={NARROW_MAIN_ROW_CLASS}>
+                    <td className={cn(TD_CLASS, 'pl-0')}>
+                      <span lang="sv" className={LINE_TEXT_CLASS}>{item.description}</span>
+                    </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                       {formatQty(item.quantity)} {item.unit}
                     </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[34rem]:table-cell')}>
                       {formatQty(item.delivered_qty)}
                     </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[34rem]:table-cell')}>
                       {formatQty(item.invoiced_qty ?? 0)}
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                       {formatQty(item.remaining_qty ?? Math.max(0, item.quantity - (item.invoiced_qty ?? 0)))}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums @[46rem]:table-cell')}>
                       {formatRowAmount(item.unit_price, order.currency)}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[46rem]:table-cell')}>
                       {item.discount_percent > 0 ? `${formatQty(item.discount_percent)} %` : ''}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[46rem]:table-cell')}>
                       {formatQty(item.vat_rate)} %
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap pr-0 text-right tabular-nums')}>
                       {formatRowAmount(item.line_total, order.currency)}
                     </td>
                   </tr>
+                  {/* Below 46rem the figures the hidden columns hold, as lines across
+                      the whole row; a label and its figure never part, a line breaks
+                      only at a "·". */}
+                  <tr className="@[46rem]:hidden">
+                    <td colSpan={9} className={cn(TD_CLASS, 'h-auto pl-0 pr-0 pt-0 text-xs tabular-nums text-muted-foreground')}>
+                      <span className="block">
+                        <span className="whitespace-nowrap">{t('th_unit_price')} {formatRowAmount(item.unit_price, order.currency)}</span>
+                        {item.discount_percent > 0 && <>{' · '}<span className="whitespace-nowrap">{t('th_discount')} {formatQty(item.discount_percent)} %</span></>}
+                        {' · '}<span className="whitespace-nowrap">{t('th_vat')} {formatQty(item.vat_rate)} %</span>
+                      </span>
+                      <span className="block @[34rem]:hidden">
+                        <span className="whitespace-nowrap">{t('th_delivered')} {formatQty(item.delivered_qty)}</span>
+                        {' · '}<span className="whitespace-nowrap">{t('th_invoiced')} {formatQty(item.invoiced_qty ?? 0)}</span>
+                      </span>
+                    </td>
+                  </tr>
+                  </Fragment>
                 ),
               )}
             </tbody>

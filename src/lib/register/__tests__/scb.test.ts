@@ -61,7 +61,7 @@ describe('createScbRegisterProvider', () => {
 
   it('never sends a personnummer to SCB: the firm is asked by hand', async () => {
     const c = client()
-    expect(await createScbRegisterProvider({ client: c }).lookup('800101-1231')).toEqual({ status: 'unavailable', reason: 'not_supported' })
+    expect(await createScbRegisterProvider({ client: c }).lookup('900101-2385')).toEqual({ status: 'unavailable', reason: 'not_supported' })
     expect(c.lookupByOrgNumber).not.toHaveBeenCalled()
   })
 

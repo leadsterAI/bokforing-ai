@@ -137,11 +137,16 @@ export default function RegisterDeliveryDialog({
               <tbody>
                 {lines.map((item) => (
                   <tr key={item.id}>
-                    <td className={cn(TD_CLASS, 'pl-0')}>
-                      <span className="block truncate">{item.description}</span>
+                    {/* bokföring.ai: the description wraps in the room the two
+                        figures leave. A one-line "…" made the table as wide as
+                        the text, so the field to type in stood past the
+                        dialog's edge behind a sideways scroll. */}
+                    <td className={cn(TD_CLASS, 'w-full pl-0')}>
+                      <span lang="sv" className="block break-words pt-1.5 hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] pointer-coarse:pt-2.5">{item.description}</span>
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right tabular-nums text-muted-foreground')}>
-                      {formatQty(item.quantity)} {item.unit}
+                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums text-muted-foreground')}>
+                      {/* Level with the field's text beside it. */}
+                      <span className="inline-block pt-1.5 pointer-coarse:pt-2.5">{formatQty(item.quantity)} {item.unit}</span>
                     </td>
                     <td className={cn(TD_CLASS, 'pr-0 text-right')}>
                       <Input
@@ -154,7 +159,7 @@ export default function RegisterDeliveryDialog({
                           setQuantities((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
                         aria-label={`${t('th_delivered_qty')}: ${item.description}`}
-                        className="ml-auto h-8 w-24 text-right tabular-nums"
+                        className="ml-auto h-8 w-24 text-right tabular-nums pointer-coarse:h-10"
                       />
                     </td>
                   </tr>

@@ -24,7 +24,7 @@ const draft = (owner: string): QuickDraft => ({
   owner,
   text: '',
   source: 'manual',
-  settings: { org_number: '8001011231', entity_type: 'enskild_firma' },
+  settings: { org_number: '9001012385', entity_type: 'enskild_firma' },
   fromRegister: [],
   periodBasis: 'default',
   company: null,
@@ -39,7 +39,7 @@ describe('the kept answers', () => {
 
   it("are read back by their owner only, and another person's are dropped", () => {
     writeDraft('first', draft('user-a'))
-    expect(readDraft('first', 'user-a')?.settings.org_number).toBe('8001011231')
+    expect(readDraft('first', 'user-a')?.settings.org_number).toBe('9001012385')
     expect(readDraft('first', 'user-b')).toBeNull()
     // Gone, also for the first person: the tab passed to someone else.
     expect(readDraft('first', 'user-a')).toBeNull()
@@ -94,8 +94,8 @@ describe('the qs_view cookie', () => {
   it('ignores anything else', () => {
     expect(readViewCookie(undefined)).toBeNull()
     expect(readViewCookie('')).toBeNull()
-    expect(readViewCookie('review.8001011231')).toBeNull()
-    expect(readViewCookie('review.O.f.n8001011231')).toBeNull()
+    expect(readViewCookie('review.9001012385')).toBeNull()
+    expect(readViewCookie('review.O.f.n9001012385')).toBeNull()
     expect(readViewCookie('review.O.f.o56.x')).toBeNull()
     expect(readViewCookie('reviewed')).toBeNull()
   })

@@ -414,9 +414,9 @@ export function PeriodiskSammanstallningView() {
                       <TableHead className={WIDE_CELL}>Land</TableHead>
                       <TableHead>VAT-nummer</TableHead>
                       <TableHead className={cn(NARROW_CELL, 'text-right')}>Belopp</TableHead>
-                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Tjänster</TableHead>
-                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Varor</TableHead>
-                      <TableHead className={cn(WIDE_CELL, 'text-right')}>Trepart</TableHead>
+                      {PS_COLUMNS.map((column) => (
+                        <TableHead key={column.key} className={cn(WIDE_CELL, 'text-right')}>{column.label}</TableHead>
+                      ))}
                       <TableHead className={WIDE_CELL}>Typ</TableHead>
                       <TableHead className={WIDE_CELL}>Kund</TableHead>
                     </TableRow>

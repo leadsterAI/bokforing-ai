@@ -50,9 +50,23 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
 // Dense-row cell controls: same vocabulary as the invoice editor's line grid
 // (rounded-sm leaves inside the table surface, hairline-free until focus).
 const CELL_INPUT_CLASS =
-  'h-8 rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors duration-150 hover:bg-secondary/60 focus-visible:bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/60'
+  'h-8 rounded-sm border border-transparent bg-transparent px-2 py-1 text-[13px] transition-colors duration-150 hover:bg-secondary/60 focus-visible:bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:text-muted-foreground/60 pointer-coarse:h-10'
 const CELL_SELECT_TRIGGER_CLASS =
-  'h-8 w-auto gap-1 rounded-sm border-transparent bg-transparent px-2 py-1 text-[13px] shadow-none hover:bg-secondary/60 tabular-nums'
+  'h-8 w-auto gap-1 rounded-sm border-transparent bg-transparent px-2 py-1 text-[13px] shadow-none hover:bg-secondary/60 tabular-nums pointer-coarse:h-10'
+
+// bokföring.ai: the order lines follow their own width (@container). From
+// 56rem the table as before; below it (a phone, or a 985-1280 px window
+// beside both menus, where the eight columns needed a sideways scroll and
+// hid À-pris, Moms and Belopp) a line is its description on a line of its
+// own and its fields in one wrapping row, each under a small label.
+const LINES_TABLE_CLASS = 'w-full border-collapse text-[13px] @max-[56rem]:block'
+const LINES_HEAD_CLASS = '@max-[56rem]:hidden'
+const LINES_BODY_CLASS = '@max-[56rem]:block'
+const LINE_ROW_CLASS =
+  'align-top @max-[56rem]:flex @max-[56rem]:flex-wrap @max-[56rem]:items-end @max-[56rem]:gap-x-3 @max-[56rem]:gap-y-2 @max-[56rem]:border-b-hairline @max-[56rem]:py-3'
+const LINE_CELL_NARROW_CLASS = '@max-[56rem]:block @max-[56rem]:h-auto @max-[56rem]:border-b-0 @max-[56rem]:p-0'
+// A field's label in the narrow layout, where the table's head is hidden.
+const LINE_LABEL_CLASS = 'mb-0.5 hidden px-2 text-xs text-muted-foreground @max-[56rem]:block'
 
 interface LineState {
   key: string
@@ -578,9 +592,9 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
         {/* relative: the cells' absolutely placed helpers (sr-only text, a
             select's hidden native element) stay inside the scroller instead of
             widening the page on a phone. */}
-        <div className="relative overflow-x-auto">
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
+        <div className="relative overflow-x-auto @container">
+          <table className={LINES_TABLE_CLASS}>
+            <thead className={LINES_HEAD_CLASS}>
               <tr>
                 <th className={cn(TH_CLASS, 'pl-0')}>{t('th_description')}</th>
                 <th className={cn(TH_CLASS, 'text-right')}>{t('th_quantity')}</th>
@@ -594,25 +608,26 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={LINES_BODY_CLASS}>
               {lines.map((line, index) => {
                 const isText = line.line_type === 'text'
                 const dimsOpen = dimensionsEnabled && !isText && line.dimensions != null
                 return (
                   <Fragment key={line.key}>
-                  <tr className="align-top">
-                    <td className={cn(TD_CLASS, 'pl-0')}>
+                  <tr className={LINE_ROW_CLASS}>
+                    {/* A text line keeps its remove button beside it; a product line's fields go on the line under it. */}
+                    <td className={cn(TD_CLASS, 'pl-0', LINE_CELL_NARROW_CLASS, isText ? '@max-[56rem]:min-w-0 @max-[56rem]:flex-1' : '@max-[56rem]:basis-full')}>
                       {isText ? (
                         <Input
                           value={line.description}
                           onChange={(e) => updateLine(line.key, { description: e.target.value })}
                           placeholder={t('text_row_placeholder')}
                           aria-label={t('th_description')}
-                          className={cn(CELL_INPUT_CLASS, 'w-full min-w-[16rem] text-muted-foreground')}
+                          className={cn(CELL_INPUT_CLASS, 'w-full min-w-[16rem] text-muted-foreground @max-[56rem]:min-w-0')}
                           maxLength={2000}
                         />
                       ) : (
-                        <div className="min-w-[16rem] space-y-1">
+                        <div className="min-w-[16rem] space-y-1 @max-[56rem]:min-w-0">
                           <Input
                             value={line.description}
                             onChange={(e) => updateLine(line.key, { description: e.target.value })}
@@ -644,7 +659,8 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                         </div>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right')}>
+                    <td className={cn(TD_CLASS, 'text-right', LINE_CELL_NARROW_CLASS, isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_quantity')}</span>}
                       {!isText && (
                         <Input
                           type="number"
@@ -658,17 +674,19 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                         />
                       )}
                     </td>
-                    <td className={TD_CLASS}>
+                    <td className={cn(TD_CLASS, LINE_CELL_NARROW_CLASS, isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_unit')}</span>}
                       {!isText && (
                         <UnitPicker
                           value={line.unit}
                           onChange={(unit) => updateLine(line.key, { unit })}
                           aria-label={t('th_unit')}
-                          className="h-8 px-2"
+                          className="h-8 px-2 pointer-coarse:h-10"
                         />
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right')}>
+                    <td className={cn(TD_CLASS, 'text-right', LINE_CELL_NARROW_CLASS, isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_unit_price')}</span>}
                       {!isText && (
                         <Input
                           type="number"
@@ -681,7 +699,8 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                         />
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'text-right')}>
+                    <td className={cn(TD_CLASS, 'text-right', LINE_CELL_NARROW_CLASS, isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_discount')}</span>}
                       {!isText && (
                         <Input
                           type="number"
@@ -696,7 +715,8 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                         />
                       )}
                     </td>
-                    <td className={TD_CLASS}>
+                    <td className={cn(TD_CLASS, LINE_CELL_NARROW_CLASS, isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_vat')}</span>}
                       {!isText && (
                         <Select
                           value={String(line.vat_rate)}
@@ -716,10 +736,11 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                         </Select>
                       )}
                     </td>
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
-                      {!isText && formatRowAmount(lineNet(line), currency)}
+                    <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums', LINE_CELL_NARROW_CLASS, '@max-[56rem]:ml-auto', isText && '@max-[56rem]:hidden')}>
+                      {!isText && <span aria-hidden="true" className={LINE_LABEL_CLASS}>{t('th_amount')}</span>}
+                      {!isText && <span className="@max-[56rem]:block @max-[56rem]:px-2 @max-[56rem]:leading-8 @max-[56rem]:pointer-coarse:leading-10">{formatRowAmount(lineNet(line), currency)}</span>}
                     </td>
-                    <td className={cn(TD_CLASS, 'pr-0 text-right')}>
+                    <td className={cn(TD_CLASS, 'pr-0 text-right', LINE_CELL_NARROW_CLASS)}>
                       <span className="inline-flex items-center gap-1">
                         {dimensionsEnabled && !isText && (
                           <Button
@@ -752,8 +773,8 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
                   {/* Per-line dims override: merged over the order default on
                       the invoice line this order line becomes. */}
                   {dimsOpen && (
-                    <tr>
-                      <td colSpan={8} className={cn(TD_CLASS, 'pl-0 pr-0')}>
+                    <tr className="@max-[56rem]:block">
+                      <td colSpan={8} className={cn(TD_CLASS, 'pl-0 pr-0', '@max-[56rem]:block @max-[56rem]:h-auto')}>
                         <div className="space-y-1 rounded-lg p-3 bg-control shadow-raised">
                           <div className="max-w-md">
                             <LineDimensionFields

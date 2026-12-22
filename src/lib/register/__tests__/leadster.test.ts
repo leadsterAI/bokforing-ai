@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createLeadsterProvider, leadsterEntityType, parseLeadsterCompany, parseLeadsterHit } from '../leadster'
 
 // Made-up companies in the shape Leadster's /api/v1/companies answers with
-// (requested, found, companies[], rowsUsed). The personnummer 800101-1231 is
+// (requested, found, companies[], rowsUsed). The personnummer 900101-2385 is
 // the suite's synthetic one.
 const AB = {
   orgNumber: '5591000624',
@@ -23,7 +23,7 @@ const AB = {
 }
 
 const EF = {
-  orgNumber: '8001011231',
+  orgNumber: '9001012385',
   name: 'Exempel Snickeri',
   address: { street: 'BYVÄGEN 2', postalCode: '753 20', city: 'UPPSALA' },
   municipality: 'Uppsala',

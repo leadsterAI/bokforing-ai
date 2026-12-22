@@ -1,3 +1,5 @@
+import { CLAUDE_DESKTOP_BRIDGE_CONFIG } from './claude-desktop-bridge'
+
 export const CONNECT_CLAUDE_MD = `# Connect with Claude
 
 > Talk to your bookkeeping. Connect Bokföring.ai to Claude (claude.ai, Claude Desktop, or Claude Code) and ask questions, categorise transactions, and prepare a momsdeklaration in plain language: every write still stages for your approval first.
@@ -73,22 +75,7 @@ Best for Claude Desktop on a machine where you'd rather use a long-lived API key
 
 1. Mint an API key in Bokföring.ai under **Agents › Connect an agent** (\`/settings/api\`, the Developers group). A \`bokforing_sk_test_*\` key reads your real company but never writes: a write that supports a dry run is forced into one, and a write that cannot be simulated (for example \`bokforing_categorize_transaction\`) is refused, so it is safe while you evaluate; switch to a live key (\`bokforing_sk_*\`, no \`test_\` infix) when you want writes to commit.
 2. Add the stdio bridge to your \`claude_desktop_config.json\`:
-   \`\`\`json
-   {
-     "mcpServers": {
-       "bokforing-ai": {
-         "command": "npx",
-         "args": ["-y", "accounted-mcp"],
-         "env": {
-           "ACCOUNTED_API_KEY": "bokforing_sk_test_...",
-           "ACCOUNTED_URL": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-desktop",
-           "ACCOUNTED_CLIENT": "claude-desktop"
-         }
-       }
-     }
-   }
-   \`\`\`
-   \`ACCOUNTED_URL\` points the bridge at Bokföring.ai. Leave it out and the bridge connects to another service, so keep it in. Running Bokföring.ai yourself? Put your own host there.
+${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`ACCOUNTED_URL\` points the bridge at Bokföring.ai. Leave it out and the bridge connects to another service, so keep it in. Running Bokföring.ai yourself? Put your own host there.
 3. Restart Claude Desktop. The bridge proxies stdio JSON-RPC to the hosted MCP endpoint over HTTPS; the key carries the scopes you granted it at mint time.
 
 The key's scopes gate exactly which tools are callable: a key without write scopes can read reports and ledgers but cannot stage a booking.

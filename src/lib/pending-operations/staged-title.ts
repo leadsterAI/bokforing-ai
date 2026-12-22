@@ -22,6 +22,8 @@
  * English beside it in the code (a package's) is a localizedValue.
  */
 
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
+
 /** A name with its own translation: the Swedish in the title text, both in the message. */
 export interface StagedTitleLocalized {
   sv: string
@@ -226,7 +228,7 @@ function writeAmounts(values: Record<string, string>, template: string): void {
     if (!beforeCode && !template.includes(`{${key}} kr`)) continue
     const amount = Number(value)
     values[key] = (Number.isInteger(amount) ? AMOUNT_FORMATS.whole : AMOUNT_FORMATS.ore).format(amount)
-    if (beforeCode && next === 'SEK') values[String(Number(key) + 1)] = 'kr'
+    if (beforeCode && isLedgerCurrency(next)) values[String(Number(key) + 1)] = 'kr'
   }
 }
 

@@ -282,11 +282,7 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPend
                 <TableCell className="text-sm">
                   {item.asset.name}
                   <span className="mt-1 block @[28rem]:hidden">
-                    {item.existingJournalEntryId ? (
-                      <span className="text-xs text-muted-foreground">Bokförd</span>
-                    ) : (
-                      <Badge variant="outline">Föreslagen</Badge>
-                    )}
+                    <DepreciationState posted={!!item.existingJournalEntryId} />
                   </span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
@@ -299,11 +295,7 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPend
                   {formatRowAmount(item.netBookValueAfter)}
                 </TableCell>
                 <TableCell className="hidden @[28rem]:table-cell">
-                  {item.existingJournalEntryId ? (
-                    <span className="text-xs text-muted-foreground">Bokförd</span>
-                  ) : (
-                    <Badge variant="outline">Föreslagen</Badge>
-                  )}
+                  <DepreciationState posted={!!item.existingJournalEntryId} />
                 </TableCell>
               </TableRow>
             ))}
@@ -327,6 +319,11 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPend
     {taxPanel}
     </div>
   )
+}
+
+/** A row's state: booked, or proposed by the year-end (in the table's Status column, or under the name in a narrow card). */
+function DepreciationState({ posted }: { posted: boolean }) {
+  return posted ? <span className="text-xs text-muted-foreground">Bokförd</span> : <Badge variant="outline">Föreslagen</Badge>
 }
 
 function TaxDepreciationCard({

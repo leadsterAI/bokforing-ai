@@ -261,7 +261,8 @@ export function VoucherPeekUnderlagView({ read, onRetry }: VoucherPeekUnderlagVi
             >
               {/* The glyph says it opens a new tab. */}
               <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="truncate underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 group-hover:decoration-foreground/60">
+              {/* bokföring.ai: a file's name reads in full, never cut with "…": our rule. */}
+              <span className="min-w-0 [overflow-wrap:anywhere] underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 group-hover:decoration-foreground/60">
                 {doc.source === 'entry'
                   ? // A file stored without a name still gets a link with a name.
                     doc.fileName.trim() || tAttachments('title')

@@ -14,6 +14,7 @@ import { AccountChip } from './AccountChip'
 import { BrandMark } from './BrandMark'
 import { reasonText } from './format'
 import { regionName } from './region-name'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 // What named a reading, in the row's own words. A model reading has no key
 // here: it says "läst ur texten" in the same muted place.
@@ -131,11 +132,11 @@ export function CounterpartList({
                         word breaks with a hyphen ("förbruknings-inventarie"). */}
                     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                       {row.partyId ? (
-                        <button type="button" className="min-w-0 text-left text-foreground hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere] hover:underline underline-offset-[3px]" onClick={() => onOpen(row)}>
+                        <button type="button" className={cn('min-w-0 text-left text-foreground hover:underline underline-offset-[3px]', WRAP_WHOLE_CLASS)} onClick={() => onOpen(row)}>
                           {row.name}
                         </button>
                       ) : (
-                        <span className="min-w-0 text-foreground hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]">{row.name}</span>
+                        <span className={cn('min-w-0 text-foreground', WRAP_WHOLE_CLASS)}>{row.name}</span>
                       )}
                       {row.status === 'tentative' ? (
                         <Badge variant="warning" className="shrink-0 font-normal">

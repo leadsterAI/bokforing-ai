@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Badge } from '@/components/ui/badge'
-import { KeepDates } from '@/components/ui/keep-dates'
+import { KeepCodes, KeepDates } from '@/components/ui/keep-dates'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -603,7 +603,9 @@ export function GuidedSteps({
         {/* Head: who and what, the amount, when. */}
         <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-64">
-            <h2 className="break-words text-xl text-strong" data-ph-mask="">{row.stepTitle ?? row.label}</h2>
+            {/* bokföring.ai: a code in the heading (an invoice number, a date) never splits at
+                its hyphen over two lines ("F-2026-" / "1203" on a phone). */}
+            <h2 className="break-words text-xl text-strong" data-ph-mask=""><KeepCodes text={row.stepTitle ?? row.label} /></h2>
             {row.detail && (
               <p className="mt-0.5 break-words text-[13px] text-muted-foreground" data-ph-mask="">
                 <KeepDates text={row.detail} />

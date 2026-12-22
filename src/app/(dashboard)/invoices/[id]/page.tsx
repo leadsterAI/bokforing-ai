@@ -194,6 +194,7 @@ import {
 import { displayEmail } from '@/lib/email/display'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { roundOre } from '@/lib/money'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 /** Minimized Peppol delivery projection from GET /api/invoices/[id]/peppol/deliveries. */
 interface PeppolDeliveryView {
@@ -3284,7 +3285,10 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           comes to; the number and the status are the top bar's. */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2" data-ph-mask="">
         <div className="min-w-0">
-          <h2 className="truncate text-xl text-strong">{customer?.name ?? title}</h2>
+          {/* bokföring.ai: the customer's name reads in full, wrapping where it must, never cut
+              with "…" (a long name stood as "Nordljus Media Aktiebolag i Götebor…" on a phone):
+              our rule. A very long word breaks with a hyphen. */}
+          <h2 className={cn('text-xl text-strong', WRAP_WHOLE_CLASS)}>{customer?.name ?? title}</h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">{metaParts.slice(customer?.name ? 1 : 0).join(' · ')}</p>
         </div>
         <p className="font-display text-3xl tabular-nums">{formatCurrency(rounding.displayed, invoice.currency)}</p>

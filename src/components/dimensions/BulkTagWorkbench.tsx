@@ -690,11 +690,14 @@ export default function BulkTagWorkbench() {
                       <p className="text-sm tabular-nums">{formatCurrency(total)}</p>
                     }
                   >
-                    <DataListPrimary className="flex items-center gap-2">
+                    {/* bokföring.ai: the voucher's text reads in full, wrapping where it must, its
+                        number beside the first line; never cut with "…" (a phone read "Ingående
+                        balanser från SIE-…"): our rule. */}
+                    <DataListPrimary className="flex items-baseline gap-2">
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">
                         {formatVoucher(voucher)}
                       </span>
-                      <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">{voucher.description}</span>
+                      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{voucher.description}</span>
                       {voucher.annulled && (
                         <span
                           title="Verifikatet ingår i ett storno-par"

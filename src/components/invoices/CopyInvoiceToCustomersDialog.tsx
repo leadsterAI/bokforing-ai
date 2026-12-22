@@ -17,6 +17,7 @@ import {
 import { useCustomers } from '@/lib/reference-data/hooks'
 import type { Customer } from '@/types'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 /** How many customers a toast sentence names; the rest are counted. */
 const NAMED_CUSTOMERS = 3
@@ -241,7 +242,9 @@ export function CopyInvoiceToCustomersDialog({
                       onCheckedChange={(next) => toggle(customer.id, next === true)}
                     />
                     <label htmlFor={id} className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-                      <span className="min-w-0 truncate" data-ph-mask>
+                      {/* bokföring.ai: a customer's name reads in full, wrapping where it must,
+                          never cut with "…": our rule. */}
+                      <span className={`min-w-0 ${WRAP_WHOLE_CLASS}`} data-ph-mask>
                         {customer.name}
                       </span>
                       {customer.customer_number && (

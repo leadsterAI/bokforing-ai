@@ -242,12 +242,13 @@ export function InvoiceUnderlagSection({
           {rows.map((row) => (
             <li key={row.document_id} className="flex min-w-0 items-center gap-3 py-2">
               <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {/* data-ph-mask: the file name is user data */}
+              {/* data-ph-mask: the file name is user data. bokföring.ai: the name reads in
+                  full, wrapping where it must, never cut with "…": our rule. */}
               <button
                 type="button"
                 onClick={() => open(row.document_id)}
                 title={t('open', { name: row.file_name })}
-                className="min-w-0 flex-1 truncate text-left underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none"
+                className="min-w-0 flex-1 text-left [overflow-wrap:anywhere] underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none"
                 data-ph-mask=""
               >
                 {row.file_name}
@@ -280,7 +281,7 @@ export function InvoiceUnderlagSection({
           {pending.map((p) => (
             <li key={p.key} className="flex min-w-0 items-center gap-3 py-2 text-muted-foreground">
               <SpinnerIcon className="h-4 w-4 shrink-0 animate-spin" aria-label={t('linking')} />
-              <span className="min-w-0 flex-1 truncate" data-ph-mask="">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
                 {p.file_name}
               </span>
             </li>

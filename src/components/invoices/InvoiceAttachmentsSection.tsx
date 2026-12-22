@@ -376,8 +376,9 @@ export function InvoiceAttachmentsSection({
               className="flex min-w-0 items-center gap-2 rounded-sm bg-muted/50 px-2 py-1 text-sm"
             >
               <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {/* data-ph-mask: the file name is user data */}
-              <span className="min-w-0 flex-1 truncate" title={a.file_name} data-ph-mask="">
+              {/* data-ph-mask: the file name is user data. bokföring.ai: the name reads in
+                  full, wrapping where it must, never cut with "…": our rule. */}
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
                 {a.file_name}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -403,7 +404,7 @@ export function InvoiceAttachmentsSection({
               className="flex min-w-0 items-center gap-2 rounded-sm bg-muted/50 px-2 py-1 text-sm text-muted-foreground"
             >
               <SpinnerIcon className="h-4 w-4 shrink-0 animate-spin" aria-label={t('uploading')} />
-              <span className="min-w-0 flex-1 truncate" title={p.file_name} data-ph-mask="">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
                 {p.file_name}
               </span>
               <span className="shrink-0 text-xs tabular-nums">{formatSize(p.file_size_bytes, locale)}</span>

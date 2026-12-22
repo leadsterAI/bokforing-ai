@@ -345,11 +345,15 @@ function SupplierInvoiceUnderlag({ invoiceId }: { invoiceId: string }) {
         <div className="border-t-hairline text-[13px]">
           {state.items.map((item) => (
             <div key={item.id} className="flex min-h-9 items-center gap-4 border-b-hairline py-2">
-              <span className="min-w-0 flex-1 truncate" data-ph-mask="">
-                {item.account_number && <span className="font-mono text-muted-foreground">{item.account_number} </span>}
-                {item.description}
+              {/* bokföring.ai: a line reads in full, wrapping where it must, its amount at the
+                  right of the first line; never cut with "…": our rule. */}
+              <span className="flex min-w-0 flex-1 items-baseline justify-between gap-4">
+                <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask="">
+                  {item.account_number && <span className="font-mono text-muted-foreground">{item.account_number} </span>}
+                  {item.description}
+                </span>
+                <span className="shrink-0 tabular-nums">{formatCurrency(item.line_total, state.currency)}</span>
               </span>
-              <span className="shrink-0 tabular-nums">{formatCurrency(item.line_total, state.currency)}</span>
             </div>
           ))}
         </div>
@@ -827,10 +831,14 @@ export default function AttGoraSection({
       // The bank row itself, as the bank wrote it.
       stepBody: (
         <div className="flex min-h-11 items-center gap-3 border-y-hairline py-2 text-[13px]">
-          <span className="min-w-0 flex-1 truncate" data-ph-mask="">
-            <span className="date-figures">{formatDate(item.transaction_date)}</span> · {item.transaction_description}
+          {/* bokföring.ai: the bank's text reads in full, wrapping where it must, the amount at
+              the right of its first line; never cut with "…": our rule. */}
+          <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+            <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask="">
+              <span className="date-figures">{formatDate(item.transaction_date)}</span> · {item.transaction_description}
+            </span>
+            <span className="shrink-0 tabular-nums">{formatCurrency(item.transaction_amount, item.transaction_currency)}</span>
           </span>
-          <span className="shrink-0 tabular-nums">{formatCurrency(item.transaction_amount, item.transaction_currency)}</span>
         </div>
       ),
     })

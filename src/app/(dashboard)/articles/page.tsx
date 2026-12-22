@@ -42,6 +42,7 @@ import {
 import Link from 'next/link'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import type { Article, ArticleType, CreateArticleInput } from '@/types'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 const ArticleForm = dynamic(
   () => import('@/components/articles/ArticleForm'),
@@ -410,7 +411,7 @@ function ArticlesPageInner() {
                         )}
                         <Link
                           href={`/articles/${article.id}`}
-                          className="min-w-0 hyphens-auto [hyphenate-limit-chars:10_4_4] hover:underline [overflow-wrap:anywhere]"
+                          className={cn('min-w-0 hover:underline', WRAP_WHOLE_CLASS)}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {article.name}

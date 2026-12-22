@@ -189,7 +189,9 @@ export function TransactionDrawer({
     >
       <div className="flex items-start gap-3 border-b-hairline px-5 pb-3 pt-4">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium" data-ph-mask title={title}>
+          {/* bokföring.ai: the bank's text reads in full, wrapping where it must, never cut
+              with "…": our rule. */}
+          <p className="text-[13px] font-medium [overflow-wrap:anywhere]" data-ph-mask>
             {title}
           </p>
           <p className={cn('mt-0.5 text-xl tabular-nums tracking-tight', isIncome && 'text-success')} data-ph-mask>

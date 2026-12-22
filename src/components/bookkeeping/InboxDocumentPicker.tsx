@@ -494,11 +494,13 @@ export default function InboxDocumentPicker({ open, onClose, journalEntryId, jou
                     className="w-full text-left flex items-center gap-3 py-3 px-2 -ml-2 rounded-sm transition-colors hover:bg-secondary/60"
                   >
                     <DocIcon mime={null} fileName={it.file_name} />
+                    {/* bokföring.ai: the title and the file's name read in full, wrapping where
+                        they must, never cut with "…": our rule. */}
                     <div className="flex-1 min-w-0">
-                      <span data-ph-mask="" className="block text-sm font-medium truncate">{it.title}</span>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                        {it.document_date && <span>{formatDate(it.document_date)}</span>}
-                        <span data-ph-mask="" className="truncate font-normal">{it.file_name}</span>
+                      <span data-ph-mask="" className="block text-sm font-medium [overflow-wrap:anywhere]">{it.title}</span>
+                      <div className="flex items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
+                        {it.document_date && <span className="shrink-0">{formatDate(it.document_date)}</span>}
+                        <span data-ph-mask="" className="min-w-0 font-normal [overflow-wrap:anywhere]">{it.file_name}</span>
                       </div>
                     </div>
                     {it.voucher && (
@@ -538,15 +540,17 @@ export default function InboxDocumentPicker({ open, onClose, journalEntryId, jou
                     >
                       <DocIcon mime={it.mime_type} fileName={it.file_name} />
                       <div className="flex-1 min-w-0">
+                        {/* bokföring.ai: the name and the file's name read in full, wrapping where
+                            they must, never cut with "…": our rule. */}
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-sm font-medium truncate">
+                          <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
                             {it.supplier_name ?? it.file_name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                          {it.invoice_date && <span>{formatDate(it.invoice_date)}</span>}
+                        <div className="flex items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
+                          {it.invoice_date && <span className="shrink-0">{formatDate(it.invoice_date)}</span>}
                           {it.supplier_name && (
-                            <span className="truncate font-normal">{it.file_name}</span>
+                            <span className="min-w-0 font-normal [overflow-wrap:anywhere]">{it.file_name}</span>
                           )}
                           <span className="shrink-0">{sourceLabel}</span>
                         </div>
@@ -582,7 +586,7 @@ export default function InboxDocumentPicker({ open, onClose, journalEntryId, jou
         <DialogContent size="wide">
           <DialogHeader>
             {/* data-ph-mask: the file name and supplier details are user data */}
-            <DialogTitle data-ph-mask="" className="truncate pr-6">{previewItem?.file_name}</DialogTitle>
+            <DialogTitle data-ph-mask="" className="pr-6 [overflow-wrap:anywhere]">{previewItem?.file_name}</DialogTitle>
             {previewItem && (previewItem.supplier_name || previewItem.amount != null) && (
               <DialogDescription data-ph-mask="" className="flex items-center gap-2 tabular-nums">
                 {previewItem.supplier_name && <span>{previewItem.supplier_name}</span>}
@@ -637,7 +641,7 @@ export default function InboxDocumentPicker({ open, onClose, journalEntryId, jou
         <DialogContent size="wide">
           <DialogHeader>
             {/* data-ph-mask: the file name is user data */}
-            <DialogTitle data-ph-mask="" className="truncate pr-6">{copyItem?.title}</DialogTitle>
+            <DialogTitle data-ph-mask="" className="pr-6 [overflow-wrap:anywhere]">{copyItem?.title}</DialogTitle>
             <DialogDescription>
               {copyItem?.voucher
                 ? t('picker_copy_confirm', { voucher: copyItem.voucher })
@@ -694,7 +698,7 @@ export default function InboxDocumentPicker({ open, onClose, journalEntryId, jou
         <DialogContent size="wide">
           <DialogHeader>
             {/* data-ph-mask: the file name is user data */}
-            <DialogTitle data-ph-mask="" className="truncate pr-6">{sweepItem?.title}</DialogTitle>
+            <DialogTitle data-ph-mask="" className="pr-6 [overflow-wrap:anywhere]">{sweepItem?.title}</DialogTitle>
             <DialogDescription>
               {!sweepItem?.held
                 ? t('picker_sweep_confirm', { count: sweepIds.length })

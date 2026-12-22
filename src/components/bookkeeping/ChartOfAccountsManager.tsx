@@ -54,6 +54,7 @@ import { ensureBasLoaded } from '@/lib/bookkeeping/bas-lazy'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { useViewerLock } from '@/components/ui/viewer-lock'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -914,7 +915,7 @@ export default function ChartOfAccountsManager() {
                                       (Leverantörs-skulder), never a short one (el-ler). A marker that has no room beside
                                       the name goes under it, so the name keeps the column's
                                       width (a phone's ~110 px, not ~65). */}
-                                  <span lang="sv" className="min-w-0 hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]">{account.account_name}</span>
+                                  <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{account.account_name}</span>
                                   {account.is_system_account && (
                                     <span className="shrink-0 text-xs text-muted-foreground">
                                       {t('system_badge')}

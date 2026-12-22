@@ -29,6 +29,7 @@ import {
 } from '@/components/icons'
 import { displayEmail } from '@/lib/email/display'
 import { breakableAddress } from '@/components/ui/breakable-address'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 interface UserMenuProps {
   userName: string | null
@@ -325,14 +326,17 @@ export default function UserMenu({
                         )}
                       >
                         <CompanyMark name={c.name} />
+                        {/* bokföring.ai: a company's name reads in full, wrapping where it must,
+                            never cut with "…" (a client "Fastighetsaktiebolaget Kvar…" in the
+                            byrå's list): our rule. */}
                         {createdLine ? (
                           // Another listed company has this name: when it was created tells them apart.
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate">{c.name}</span>
-                            <span className="block truncate text-xs">{createdLine}</span>
+                            <span className={cn('block', WRAP_WHOLE_CLASS)}>{c.name}</span>
+                            <span className="block [overflow-wrap:anywhere] text-xs">{createdLine}</span>
                           </span>
                         ) : (
-                          <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                          <span className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS)}>{c.name}</span>
                         )}
                         {roleLabel && <span className="flex-shrink-0 text-xs text-muted-foreground">{roleLabel}</span>}
                         {isPending && <SpinnerIcon className="h-3 w-3 flex-shrink-0 animate-spin text-muted-foreground" />}
@@ -355,8 +359,8 @@ export default function UserMenu({
                           className="group flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs leading-snug text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate">{entry.name}</span>
-                            <span className="block truncate text-xs">
+                            <span className={cn('block', WRAP_WHOLE_CLASS)}>{entry.name}</span>
+                            <span className="block [overflow-wrap:anywhere] text-xs">
                               {tSwitcher('managed_via', { domain: entry.domain })}
                             </span>
                           </span>

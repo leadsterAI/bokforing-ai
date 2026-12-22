@@ -2407,7 +2407,8 @@ export default function NewSupplierInvoiceForm({
                 <div className="flex min-w-0 items-center gap-3">
                   <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0">
-                    <p className="truncate text-[13px]">{underlagFile.fileName}</p>
+                    {/* bokföring.ai: the file's name reads in full, never cut with "…": our rule. */}
+                    <p className="text-[13px] [overflow-wrap:anywhere]">{underlagFile.fileName}</p>
                     {(underlagFile.status === 'uploading' || extractionPhase === 'processing') && (
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <SpinnerIcon className="h-3 w-3 animate-spin" />

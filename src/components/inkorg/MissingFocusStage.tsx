@@ -24,6 +24,7 @@ import { FetchWithAiButton } from './FetchWithAiButton'
 import { PortalLinkForm } from './PortalLinkForm'
 import { useAffarContext } from './use-affar-context'
 import { FOCUS_DROP_SHEET_CLASS, FocusDesk, UnderlagDropSheet, useUnderlagDrop } from './FocusDesk'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 // Loaded on demand: the section reads its facts after the item, so it never has to be in the first view's bundle.
 const WhatWeKnow = dynamic(() => import('./WhatWeKnow').then((mod) => mod.WhatWeKnow), { ssr: false })
@@ -154,7 +155,8 @@ export function MissingFocusStage({
             className={cn(
               // Only a word of ten letters or more, four kept on each side (as the page titles):
               // "KVAR-NEN" and "INTER-NET" stay whole.
-              'tracking-[-0.02em] hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]',
+              'tracking-[-0.02em]',
+              WRAP_WHOLE_CLASS,
               bankTextName ? 'text-xl leading-7 sm:text-2xl sm:leading-8' : 'text-2xl leading-8 sm:text-3xl sm:leading-9',
             )}
           >

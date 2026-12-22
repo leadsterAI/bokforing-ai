@@ -162,7 +162,8 @@ export function ReadyMatchesDialog({
                           {formatDate(match.date)}
                         </td>
                         <td className={cn(TD_CLASS, 'w-1/3 max-w-0')}>
-                          <span className="block truncate text-strong" data-ph-mask="">
+                          {/* bokföring.ai: the bank's text reads in full, never cut with "…": our rule. */}
+                          <span className="block [overflow-wrap:anywhere] text-strong" data-ph-mask="">
                             {match.description}
                           </span>
                         </td>
@@ -213,12 +214,14 @@ export function ReadyMatchesDialog({
                       {formatDate(m.date)}
                     </td>
                     <td className={cn(TD_CLASS, 'w-1/2 max-w-0')}>
-                      <span className="block truncate text-strong" data-ph-mask="">
+                      {/* bokföring.ai: the bank's text and the proposal read in full, never cut
+                          with "…": our rule. */}
+                      <span className="block [overflow-wrap:anywhere] text-strong" data-ph-mask="">
                         {m.description || t('unnamed')}
                       </span>
                     </td>
                     <td className={cn(TD_CLASS, 'w-1/2 max-w-0')}>
-                      <span className="block truncate text-foreground/80" data-ph-mask="">
+                      <span className="block [overflow-wrap:anywhere] text-foreground/80" data-ph-mask="">
                         {proposalLabel(m)}
                       </span>
                     </td>

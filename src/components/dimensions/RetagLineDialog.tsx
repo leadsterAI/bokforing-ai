@@ -114,8 +114,10 @@ export default function RetagLineDialog({ open, onOpenChange, line, onRetagged }
 
         <div className="rounded-lg p-3 text-sm bg-control shadow-raised">
           <AccountNumber number={line.account_number} showName />
-          <div className="mt-1 flex items-center justify-between text-muted-foreground">
-            <span className="truncate">{line.line_description || '-'}</span>
+          {/* bokföring.ai: the line's text reads in full, wrapping where it must, the amount at
+              the right of its first line; never cut with "…": our rule. */}
+          <div className="mt-1 flex items-baseline justify-between text-muted-foreground">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{line.line_description || '-'}</span>
             <span className="tabular-nums shrink-0 ml-3">
               {formatCurrency(amount)} {side}
             </span>

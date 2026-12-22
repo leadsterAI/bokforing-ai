@@ -31,6 +31,7 @@ import { payingAccountName } from '@/lib/payments/paying-account-label'
 import type { OpenSupplierCredit } from '@/lib/supplier-invoices/open-credits'
 import { OpenSupplierCreditNotice } from './OpenSupplierCreditNotice'
 import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 interface PreviewLine {
   id: string
@@ -282,7 +283,8 @@ export default function PaymentFileDialog({
                     {preview.eligible.map((line) => (
                       <tr key={line.id} className="align-middle">
                         <td className={cn(VTD_CLASS, 'max-w-0 w-1/3')}>
-                          <span className="block truncate">{line.supplier_name}</span>
+                          {/* bokföring.ai: a supplier's name reads in full, never cut with "…": our rule. */}
+                          <span className={cn('block', WRAP_WHOLE_CLASS)}>{line.supplier_name}</span>
                           <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                             <span className="tabular-nums">{line.invoice_number ?? tInvoices('number_missing')}</span>
                             {line.warnings.map((warning) => (

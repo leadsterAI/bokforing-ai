@@ -248,7 +248,9 @@ export function SupplierInvoiceAttestPanel({
           <ul className="stagger-enter" data-ph-mask="">
             {state.attestations.map((a) => (
               <li key={a.attestation_id} className="flex items-baseline justify-between gap-4 border-b-hairline py-2">
-                <span className="min-w-0 truncate">
+                {/* bokföring.ai: who decided (an e-mail address when no name is set) and the
+                    comment read in full, never cut with "…": our rule. */}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   {t(a.decision === 'approved' ? 'decision_approved' : 'decision_rejected', {
                     name: a.on_behalf_of ? t('trail_on_behalf', { name: nameOf(a.user, someone), for: nameOf(a.on_behalf_of, someone) }) : nameOf(a.user, someone),
                   })}

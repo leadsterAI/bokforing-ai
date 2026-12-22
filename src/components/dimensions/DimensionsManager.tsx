@@ -52,6 +52,7 @@ import {
   type DimensionValueDto,
 } from '@/components/dimensions/types'
 import { placementOf, planDimensionReorder } from '@/components/dimensions/dimension-order'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 type SortColumn = 'code' | 'name' | 'status' | 'start_date' | 'end_date'
 type SortDir = 'asc' | 'desc'
@@ -582,8 +583,11 @@ export default function DimensionsManager() {
                   <td className={cn(TD_CLASS, 'whitespace-nowrap font-mono tabular-nums')}>
                     {value.code}
                   </td>
-                  <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
-                    <span className="block truncate">{value.name}</span>
+                  {/* bokföring.ai: a value's name reads in full, wrapping in the column's width
+                      (at least 8rem), never cut with "…" (a long project name stood in 229 px
+                      on a phone): our rule. A long word breaks with a hyphen. */}
+                  <td className={cn(TD_CLASS, 'max-w-0 w-full min-w-[8rem]')}>
+                    <span className={cn('block', WRAP_WHOLE_CLASS)}>{value.name}</span>
                   </td>
                   {showDates && (
                     <>

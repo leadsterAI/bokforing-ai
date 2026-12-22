@@ -424,6 +424,20 @@ describe('milersättning routing', () => {
     expect(matches[0]?.template.debit_account).toBe('7331')
   })
 
+  it('does NOT match telecom_internet for a transfer named by the internet bank', () => {
+    const tx = makeTransaction({ amount: -8000, description: 'Internetbank överföring Svea' })
+    expect(findMatchingTemplates(tx).some((m) => m.template.id === 'telecom_internet')).toBe(false)
+  })
+
+  it('reads AMAZON WEB SERVICES as hosting, never as a car service (5613)', () => {
+    const aws = findMatchingTemplates(makeTransaction({ amount: -350, description: 'AMAZON WEB SERVICES' }))
+    expect(aws.some((m) => m.template.id === 'vehicle_repairs')).toBe(false)
+    expect(aws[0]?.template.debit_account).toBe('5420')
+    // A car's service still finds its template, as a word of its own or a compound.
+    expect(findMatchingTemplates(makeTransaction({ amount: -2400, description: 'SERVICE VOLVO GÖTEBORG' })).some((m) => m.template.id === 'vehicle_repairs')).toBe(true)
+    expect(findMatchingTemplates(makeTransaction({ amount: -2400, description: 'NORDBY BILSERVICE AB' })).some((m) => m.template.id === 'vehicle_repairs')).toBe(true)
+  })
+
   it('does NOT match telecom_internet for a giro payment made in the internet bank', () => {
     const tx = makeTransaction({ amount: -2500, description: 'BG-BET.VIA INTERNET 5566-7786 FASTIGHETSAKTIEBOLAGET KVARNEN I VÄSTRA GÖTALAND' })
     expect(findMatchingTemplates(tx).some((m) => m.template.id === 'telecom_internet')).toBe(false)

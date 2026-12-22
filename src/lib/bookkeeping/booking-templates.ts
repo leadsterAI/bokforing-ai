@@ -300,7 +300,10 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0.25,
     deductibility: 'full',
     mcc_codes: [5511, 5521, 5531, 5532, 5533, 7531, 7534, 7535, 7538, 7542],
-    keywords: ['bilverkstad', 'service', 'reparation', 'däck', 'mekonomen', 'autoexperten', 'bilprovning', 'besiktning'],
+    // bokföring.ai: "service" only as a word of its own ("SERVICE VOLVO"), and the
+    // compounds that name a car's: as a part of any word it read "AMAZON WEB
+    // SERVICES" (and every "IT-service", "kundservice") as a car repair, 5613.
+    keywords: ['bilverkstad', '=service', 'bilservice', 'däckservice', 'reparation', 'däck', 'mekonomen', 'autoexperten', 'bilprovning', 'besiktning'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 6,
@@ -443,7 +446,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     deductibility: 'full',
     special_rules_sv: 'Bokförs som tjänst från annat EU-land med omvänd skattskyldighet (ruta 21, 30 och 48). Leverantör utanför EU: välj Programvara / SaaS utanför EU (ruta 22). Svensk leverantör som tar ut moms: välj Programvara / SaaS.',
     mcc_codes: [4816],
-    keywords: ['aws', 'azure', 'google cloud', 'gcp', 'hosting', 'server', 'cloud', 'vercel', 'heroku', 'digitalocean', 'cloudflare', 'hetzner', 'domain', 'dns', 'godaddy'],
+    keywords: ['aws', 'amazon web services', 'azure', 'google cloud', 'gcp', 'hosting', 'server', 'cloud', 'vercel', 'heroku', 'digitalocean', 'cloudflare', 'hetzner', 'domain', 'dns', 'godaddy'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 9,
@@ -2592,6 +2595,9 @@ const BANK_NOISE_PHRASES: readonly string[] = [
   'via internet',
   'bg-bet.',
   'pg-bet.',
+  // The internet bank itself ("Internetbank överföring Svea"): a channel, not a subscription.
+  'internetbanken',
+  'internetbank',
   'bgmax',
   'bg-inb',
   'plusgiro',

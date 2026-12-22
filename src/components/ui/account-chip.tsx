@@ -36,7 +36,7 @@ export function AccountChip({
   // No 16rem cap: where the cell has room the name stays on one line.
   if (wrap) {
     return (
-      <span lang="sv" className={cn('block min-w-0 max-w-full rounded-md bg-secondary/60 px-2 py-1 text-xs leading-4 text-pretty', WRAP_WHOLE_CLASS, className)}>
+      <span lang="sv" className={cn('block min-w-0 max-w-full rounded-md bg-secondary/60 px-2 py-1 text-left text-xs leading-4 text-pretty', WRAP_WHOLE_CLASS, className)}>
         <span translate={shown ? undefined : 'no'}>{shown || account}</span>
         {/* A real space, not a margin: the line may break there (a margin glued "inventarier5410" into
             one word that split anywhere), and the number starts its own line without an indent. */}
@@ -51,9 +51,10 @@ export function AccountChip({
   }
   // translate="no" on the number, not the name, as in AccountNumber.
   return (
-    <span className={cn('inline-flex h-6 max-w-[16rem] items-center gap-1.5 rounded-md bg-secondary/60 px-2 text-xs', className)}>
-      {/* One line, clamped rather than cut with a CSS "…" (Safari pops its own box over a cut text). */}
-      <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere]" translate={shown ? undefined : 'no'}>{shown || account}</span>
+    <span className={cn('inline-flex min-h-6 max-w-[16rem] items-center gap-1.5 rounded-md bg-secondary/60 px-2 py-0.5 text-left text-xs leading-4', className)}>
+      {/* bokföring.ai: the name reads in full, a second line inside the chip where it is long
+          ("Reparation och underhåll av fastighet" was clamped on a phone): never a "…" (our rule). */}
+      <span className="min-w-0 [overflow-wrap:anywhere]" translate={shown ? undefined : 'no'}>{shown || account}</span>
       {shown && <span translate="no" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{account}</span>}
     </span>
   )

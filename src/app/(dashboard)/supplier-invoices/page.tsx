@@ -1389,7 +1389,7 @@ export default function SupplierInvoicesPage() {
                     )}
                     <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="line-clamp-2 min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={inv.supplier?.name || undefined}>{inv.supplier?.name || '-'}</span>
+                        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{inv.supplier?.name || '-'}</span>
                         {payeeMarkers.has(inv.id) && (
                           <Badge variant="warning" className="shrink-0 font-normal">
                             {t('payee_alert_badge')}

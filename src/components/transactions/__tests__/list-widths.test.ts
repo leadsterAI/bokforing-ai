@@ -125,10 +125,10 @@ describe('the columns of Obokförda', () => {
     expect(ACCOUNT_NAME_CLASS).toMatch(/^flex max-w-\[min\(16rem,\d+cqw\)\] /)
   })
 
-  it("cut the bank's name and never the last digits, which tell two accounts at one bank apart", () => {
+  it("wrap the bank's name (never cut, our rule) and never the last digits, which tell two accounts at one bank apart", () => {
     const account = (row: string) => cells(row).find((c) => c.includes(COLUMN_SHOWN_CLASS.account))!.match(/<span class="flex [^]*<\/span>(?=<\/span><\/td>)/)?.[0]
     const name = (bank: string, tail: string) =>
-      `<span class="${ACCOUNT_NAME_CLASS}">${bank && `<span class="min-w-0 line-clamp-1 [overflow-wrap:anywhere]">${bank} </span>`}<span class="shrink-0">${tail}</span></span>`
+      `<span class="${ACCOUNT_NAME_CLASS}">${bank && `<span class="min-w-0 [overflow-wrap:anywhere]">${bank} </span>`}<span class="shrink-0">${tail}</span></span>`
     expect(account(bankRow({}, { accountLabel: 'Länsförsäkringar Bank ••1234' }))).toBe(name('Länsförsäkringar Bank', '••1234'))
     expect(account(skattekontoRow({ accountLabel: 'Skatteverket 1630' }))).toBe(name('Skatteverket', '1630'))
     // An account nothing names is its tail alone; a row on no known account says nothing.

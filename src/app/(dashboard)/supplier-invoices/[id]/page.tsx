@@ -161,7 +161,9 @@ function InlineAccountCell({
     setAnchor(null)
     if (account && account !== item.account_number) void onCommit(item.id, account)
   }
-  if (!editable) return <AccountChip account={item.account_number} name={accountName} />
+  // bokföring.ai: the chip's wrapping form, at least 10rem wide, so a long name ("Reparation
+  // och underhåll av fastighet") takes two lines in the table, never a clamp's "…".
+  if (!editable) return <AccountChip account={item.account_number} name={accountName} wrap className="min-w-[10rem]" />
   return (
     <>
       <button
@@ -173,7 +175,7 @@ function InlineAccountCell({
           setAnchor(e.currentTarget)
         }}
       >
-        <AccountChip account={item.account_number} name={accountName} />
+        <AccountChip account={item.account_number} name={accountName} wrap className="min-w-[10rem]" />
       </button>
       {anchor && (
         <CategoryPopover anchor={anchor} onClose={() => setAnchor(null)}>

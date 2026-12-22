@@ -808,7 +808,9 @@ export function InvoicePDF({ invoice, customer, items, company, originalInvoiceN
           Skatteverket needs it. A VAT number of a private person works
           as a personal tax identifier in some EU jurisdictions. */}
       {customer.customer_type !== 'individual' && customer.org_number && (
-        <Text style={styles.metaLineFull} hyphenationCallback={wrapDescriptionWords}>{bareLabel(L.orgNo)} {customer.org_number}</Text>
+        // bokföring.ai: a Swedish buyer's number as the seller's is written (NNNNNN-NNNN), whichever
+        // form it was typed in ("5599900007" printed as typed beside the seller's "556527-7752").
+        <Text style={styles.metaLineFull} hyphenationCallback={wrapDescriptionWords}>{bareLabel(L.orgNo)} {customer.customer_type === 'swedish_business' ? formatOrgNumberDisplay(customer.org_number) : customer.org_number}</Text>
       )}
       {customer.customer_type !== 'individual' && customer.vat_number && (
         <Text style={styles.metaLineFull} hyphenationCallback={wrapDescriptionWords}>{bareLabel(L.vat)} {customer.vat_number}</Text>

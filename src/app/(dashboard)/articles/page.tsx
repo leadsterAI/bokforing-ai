@@ -352,17 +352,19 @@ function ArticlesPageInner() {
         )
       ) : (
         <>
-          <div className="-mx-2 overflow-x-auto">
+          {/* bokföring.ai: the columns follow the list's own width (@container), not the window's:
+              beside both menus at 985 the window counted as wide and the name kept ~100 px. */}
+          <div className="-mx-2 overflow-x-auto @container">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   {canWrite && <th className={cn(TH_CLASS, 'w-[26px] !pl-1')} aria-hidden="true"></th>}
-                  <SortableTh direction={sortColumn === 'article_number' ? sortDir : null} onSort={() => updateSort('article_number')} label={t('col_number')} />
+                  <SortableTh direction={sortColumn === 'article_number' ? sortDir : null} onSort={() => updateSort('article_number')} label={t('col_number')} className="hidden @[30rem]:table-cell" />
                   <SortableTh direction={sortColumn === 'name' ? sortDir : null} onSort={() => updateSort('name')} label={t('col_name')} className="w-full" />
-                  <SortableTh direction={sortColumn === 'type' ? sortDir : null} onSort={() => updateSort('type')} label={t('col_type')} className="hidden md:table-cell" />
-                  <SortableTh direction={sortColumn === 'unit' ? sortDir : null} onSort={() => updateSort('unit')} label={t('col_unit')} className="hidden text-right sm:table-cell" />
+                  <SortableTh direction={sortColumn === 'type' ? sortDir : null} onSort={() => updateSort('type')} label={t('col_type')} className="hidden @[44rem]:table-cell" />
+                  <SortableTh direction={sortColumn === 'unit' ? sortDir : null} onSort={() => updateSort('unit')} label={t('col_unit')} className="hidden text-right @[40rem]:table-cell" />
                   <SortableTh direction={sortColumn === 'price_excl_vat' ? sortDir : null} onSort={() => updateSort('price_excl_vat')} label={t('col_price')} className="text-right" />
-                  <SortableTh direction={sortColumn === 'vat_rate' ? sortDir : null} onSort={() => updateSort('vat_rate')} label={t('col_vat')} className="hidden text-right sm:table-cell" />
+                  <SortableTh direction={sortColumn === 'vat_rate' ? sortDir : null} onSort={() => updateSort('vat_rate')} label={t('col_vat')} className="hidden text-right @[34rem]:table-cell" />
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -392,16 +394,23 @@ function ArticlesPageInner() {
                         />
                       </td>
                     )}
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap tabular-nums text-muted-foreground @[30rem]:table-cell')}>
                       {article.article_number || '-'}
                     </td>
                     {/* Active is the normal state and says nothing; an inactive
                         article carries a muted suffix after its name. */}
+                    {/* bokföring.ai: the name reads in full, wrapping in the column's width and
+                        hyphenating a long word, never cut with "…" (a long article name stood in
+                        84-98 px): our rule. */}
                     <td className={cn(TD_CLASS, 'max-w-0 w-full')}>
                       <span className="flex min-w-0 items-baseline gap-2">
+                        {/* A narrow list (a phone) has no number column: the number stands before the name. */}
+                        {article.article_number && (
+                          <span className="shrink-0 tabular-nums text-muted-foreground @[30rem]:hidden">{article.article_number}</span>
+                        )}
                         <Link
                           href={`/articles/${article.id}`}
-                          className="truncate hover:underline"
+                          className="min-w-0 hyphens-auto [hyphenate-limit-chars:10_4_4] hover:underline [overflow-wrap:anywhere]"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {article.name}
@@ -413,16 +422,16 @@ function ArticlesPageInner() {
                         )}
                       </span>
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground md:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground @[44rem]:table-cell')}>
                       {t(ARTICLE_TYPE_LABEL_KEYS[article.type])}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right text-muted-foreground sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right text-muted-foreground @[40rem]:table-cell')}>
                       {article.unit}
                     </td>
                     <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>
                       {formatRowAmount(article.price_excl_vat, article.currency)}
                     </td>
-                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell')}>
+                    <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground @[34rem]:table-cell')}>
                       {article.vat_rate} %
                     </td>
                   </tr>

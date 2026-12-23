@@ -35,6 +35,7 @@ import { POST } from '../route'
 import { parseCustomersFile } from '@/lib/import/customers/parser'
 import { rowsForExecute } from '@/lib/import/register-import-flow'
 import { getActiveCompanyId } from '@/lib/company/context'
+import { DOMESTIC_EXEMPT_NOTICE_SV } from '@/lib/invoices/vat-rules'
 
 const mockUser = { id: 'user-1', email: 'test@test.se' }
 const ROUTE_CTX = { params: Promise.resolve({}) }
@@ -354,10 +355,14 @@ describe('POST /api/import/customers/execute', () => {
       expect(status).toBe(200)
       expect(body.data.updated).toBe(1)
       expect(findCall('customers', 'update')![0]).toMatchObject({ customer_type: 'swedish_business', country: 'SE' })
+      // bokföring.ai: the draft's 0 % service row is, for a customer in Sweden,
+      // a momsfri row (the only 0 % a domestic customer is offered), so the
+      // header carries the exemption notice the editor stamps for it
+      // (deriveInvoiceVatHeader); the row's rate is the user's to change.
       expect(findCall('invoices', 'update')![0]).toEqual({
         vat_treatment: 'standard_25',
         moms_ruta: '05',
-        reverse_charge_text: null,
+        reverse_charge_text: DOMESTIC_EXEMPT_NOTICE_SV,
       })
       // Before the run is recorded: the undo reads a draft written after the
       // run as the customer used since the import, and would keep it.
@@ -409,11 +414,11 @@ describe('POST /api/import/customers/execute', () => {
       expect(body.data.updated).toBe(1)
       expect(callIndex('register_import_runs', 'insert')).toBeGreaterThan(-1)
       expect(callIndex('register_import_runs', 'insert')).toBeLessThan(callIndex('invoices', 'select'))
-      // The draft still follows the customer.
+      // The draft still follows the customer (its 0 % row momsfri, as above).
       expect(findCall('invoices', 'update')![0]).toEqual({
         vat_treatment: 'standard_25',
         moms_ruta: '05',
-        reverse_charge_text: null,
+        reverse_charge_text: DOMESTIC_EXEMPT_NOTICE_SV,
       })
     })
 

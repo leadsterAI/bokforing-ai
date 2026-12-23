@@ -48,6 +48,8 @@ const LABELS = {
     bodyOrderConfirmation: 'Tack för din beställning! Bifogat hittar du vår orderbekräftelse.',
     questionsOrderConfirmation: 'Har du frågor om ordern? Svara direkt på detta mejl så hjälper vi dig.',
     toPay: 'Att betala:',
+    // bokföring.ai: a credit note's total, as its PDF says it (pdf/payment-area.ts).
+    toCredit: 'Att kreditera:',
     // A quote or an order confirmation is not a payment request, so its grand
     // total is a neutral sum.
     totalQuote: 'Summa:',
@@ -61,7 +63,8 @@ const LABELS = {
     registeredOffice: 'Säte:',
     vat: 'VAT:',
     fSkatt: 'Innehar F-skattsedel',
-    documentSummary: (doc: string) => `${doc.toLowerCase()}sammanfattning:`,
+    // bokföring.ai: it starts its line in the text mail, so with a capital ("Fakturasammanfattning:").
+    documentSummary: (doc: string) => `${doc.charAt(0).toUpperCase()}${doc.slice(1).toLowerCase()}sammanfattning:`,
     subjectFrom: (doc: string, num: string, sender: string) => `${doc} ${num} från ${sender}`,
     // Resend of an emailed invoice (crm#1339)
     copySubjectPrefix: 'Kopia: ',
@@ -102,6 +105,7 @@ const LABELS = {
     bodyOrderConfirmation: 'Thank you for your order. Attached you will find our order confirmation.',
     questionsOrderConfirmation: 'Questions about the order? Reply directly to this email and we will help you.',
     toPay: 'Total due:',
+    toCredit: 'To credit:',
     totalQuote: 'Total:',
     payOnline: 'Pay online',
     paymentHeading: 'Payment information',
@@ -242,9 +246,13 @@ function summaryRowsFor(invoice: PrintedInvoice, lang: EmailLang): {
   return {
     numberLabel: L.documentNumber(documentType),
     dateLabel: L.documentDate(documentType),
+    // bokföring.ai: a credit note asks nothing to be paid by a day, and its PDF
+    // shows no due date either.
     laterDate: invoice.document_type === 'quote'
       ? { label: L.validUntil, value: quoteValidUntil(invoice) }
-      : { label: L.dueDate, value: formatDate(invoice.due_date) },
+      : invoice.credited_invoice_id
+        ? null
+        : { label: L.dueDate, value: formatDate(invoice.due_date) },
   }
 }
 
@@ -599,7 +607,7 @@ export function generateInvoiceEmailHtml(data: InvoiceEmailData): string {
           <td colspan="2" style="padding: 15px 0 8px 0; border-top: 1px solid #e5e7eb;"></td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; font-size: 18px; font-weight: 600;">${isQuote || isOrderConfirmation ? L.totalQuote : L.toPay}</td>
+          <td style="padding: 8px 0; font-size: 18px; font-weight: 600;">${isCreditNote ? L.toCredit : isQuote || isOrderConfirmation ? L.totalQuote : L.toPay}</td>
           <td style="padding: 8px 0; text-align: right; font-size: 18px; font-weight: 600; color: ${isCreditNote ? '#059669' : primaryColor};">
             ${formatCurrencyForCustomer(getAmountToPay(invoice, company).toPay, invoice.currency, lang)}
           </td>
@@ -731,7 +739,7 @@ export function generateInvoiceEmailText(data: InvoiceEmailData): string {
   text += `${summary.numberLabel} ${invoice.invoice_number}\n`
   text += `${summary.dateLabel} ${formatDate(invoice.invoice_date)}\n`
   if (summary.laterDate) text += `${summary.laterDate.label} ${summary.laterDate.value}\n`
-  text += `${isQuote || isOrderConfirmation ? L.totalQuote : L.toPay} ${formatCurrencyForCustomer(getAmountToPay(invoice, company).toPay, invoice.currency, lang)}\n`
+  text += `${isCreditNote ? L.toCredit : isQuote || isOrderConfirmation ? L.totalQuote : L.toPay} ${formatCurrencyForCustomer(getAmountToPay(invoice, company).toPay, invoice.currency, lang)}\n`
   text += `---\n\n`
 
   if (!hidePayment) {

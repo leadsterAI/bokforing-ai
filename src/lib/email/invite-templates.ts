@@ -1,5 +1,7 @@
 import { getBranding } from '@/lib/branding/service'
 import { INVITE_TTL_HOURS } from '@/lib/auth/invite-ttl'
+import { displayEmail } from '@/lib/email/display'
+import { escapeHtml } from '@/lib/email/user-text'
 
 /**
  * How long the link in the mail works, as the mail says it ("24 timmar"):
@@ -26,8 +28,13 @@ export function generateInviteEmailSubject(data: InviteEmailData): string {
 }
 
 export function generateInviteEmailHtml(data: InviteEmailData): string {
-  const { companyName, inviterEmail, inviteUrl } = data
-  const appName = data.appName ?? getBranding().appName
+  // bokföring.ai: the company's name is the inviter's own text and the addresses
+  // read in Unicode; everything put in the HTML is escaped, so a name holding
+  // markup (a link, say) arrives as the text it is.
+  const companyName = escapeHtml(data.companyName)
+  const inviterEmail = escapeHtml(displayEmail(data.inviterEmail))
+  const inviteUrl = escapeHtml(data.inviteUrl)
+  const appName = escapeHtml(data.appName ?? getBranding().appName)
 
   return `
 <!DOCTYPE html>
@@ -70,7 +77,7 @@ export function generateInviteEmailHtml(data: InviteEmailData): string {
 
 export function generateInviteEmailText(data: InviteEmailData): string {
   const appName = data.appName ?? getBranding().appName
-  return `Du har bjudits in till ${data.companyName} på ${appName.toLowerCase()} av ${data.inviterEmail}.
+  return `Du har bjudits in till ${data.companyName} på ${appName.toLowerCase()} av ${displayEmail(data.inviterEmail)}.
 
 Acceptera inbjudan: ${data.inviteUrl}
 
@@ -103,15 +110,18 @@ export function generateTeamInviteEmailSubject(data?: Pick<TeamInviteEmailData, 
 }
 
 export function generateTeamInviteEmailHtml(data: TeamInviteEmailData): string {
-  const { inviterEmail, inviteUrl } = data
-  const appName = data.appName ?? getBranding().appName
+  // bokföring.ai: escaped in the HTML, the address in Unicode (as the company invite).
+  const inviterEmail = escapeHtml(displayEmail(data.inviterEmail))
+  const inviteUrl = escapeHtml(data.inviteUrl)
+  const brandName = data.appName ? escapeHtml(data.appName) : null
+  const appName = brandName ?? escapeHtml(getBranding().appName)
   // Branded byrå: headline and body name the byrå itself; brandless teams
   // keep the generic team wording.
-  const headline = data.appName
-    ? `Du har blivit inbjuden till ${data.appName}`
+  const headline = brandName
+    ? `Du har blivit inbjuden till ${brandName}`
     : 'Du har blivit inbjuden till ett team'
-  const bodyLine = data.appName
-    ? `<strong>${inviterEmail}</strong> har bjudit in dig till <strong>${data.appName}</strong>. Du får tillgång till alla företag i teamet.`
+  const bodyLine = brandName
+    ? `<strong>${inviterEmail}</strong> har bjudit in dig till <strong>${brandName}</strong>. Du får tillgång till alla företag i teamet.`
     : `<strong>${inviterEmail}</strong> har bjudit in dig som konsult. Du får tillgång till alla företag i teamet.`
 
   return `
@@ -155,13 +165,13 @@ export function generateTeamInviteEmailHtml(data: TeamInviteEmailData): string {
 
 export function generateTeamInviteEmailText(data: TeamInviteEmailData): string {
   if (data.appName) {
-    return `Du har blivit inbjuden till ${data.appName} av ${data.inviterEmail}. Du får tillgång till alla företag i teamet.
+    return `Du har blivit inbjuden till ${data.appName} av ${displayEmail(data.inviterEmail)}. Du får tillgång till alla företag i teamet.
 
 Acceptera inbjudan: ${data.inviteUrl}
 
 Länken är giltig i ${INVITE_VALIDITY}.`
   }
-  return `Du har bjudits in som konsult till ett team på ${getBranding().appName.toLowerCase()} av ${data.inviterEmail}. Du får tillgång till alla företag i teamet.
+  return `Du har bjudits in som konsult till ett team på ${getBranding().appName.toLowerCase()} av ${displayEmail(data.inviterEmail)}. Du får tillgång till alla företag i teamet.
 
 Acceptera inbjudan: ${data.inviteUrl}
 

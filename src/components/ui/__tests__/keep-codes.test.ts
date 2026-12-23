@@ -26,4 +26,10 @@ describe('KeepCodes', () => {
     const long = 'REF-1234567890-1234567890'
     expect(html(`Betalning ${long}`)).toBe(`Betalning ${long}`)
   })
+
+  it('lets a code in a box that does not grow move whole to the next line, breaking only when longer than a line (fit)', () => {
+    expect(renderToStaticMarkup(createElement(KeepCodes, { text: 'Leverantörsfaktura R94-WALK-2', fit: true }))).toBe(
+      'Leverantörsfaktura <span class="inline-block max-w-full">R94-WALK-2</span>',
+    )
+  })
 })

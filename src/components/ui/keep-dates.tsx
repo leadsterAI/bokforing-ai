@@ -35,15 +35,21 @@ const CODE = /((?=[\p{L}\d-]*\d)[\p{L}\d]+(?:-[\p{L}\d]+)+)/u
  * A heading or sentence whose codes never split at a hyphen over two lines:
  * "faktura F-2026-1203" read "F-2026-" / "1203" where Hem's step heading ran
  * out on a phone. KeepDates' rule, for every code with a digit in it.
+ *
+ * `fit`, for a box that does not grow (a record page's title in the phone's
+ * top bar, which clips): a code moves to the next line whole, and only one
+ * longer than a whole line breaks after all, instead of running past the
+ * edge. Without it a code never breaks, which a table column needs: there
+ * the column grows to the code.
  */
-export function KeepCodes({ text }: { text: string }) {
+export function KeepCodes({ text, fit = false }: { text: string; fit?: boolean }) {
   const parts = text.split(CODE)
   if (parts.length === 1) return <>{text}</>
   return (
     <>
       {parts.map((part, i) =>
         i % 2 === 1 && part.length <= 20 && /\d/.test(part) ? (
-          <span key={i} className="whitespace-nowrap">
+          <span key={i} className={fit ? 'inline-block max-w-full' : 'whitespace-nowrap'}>
             {part}
           </span>
         ) : (

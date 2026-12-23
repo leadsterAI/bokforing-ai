@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { PageHeaderBelow, PageHeaderParent } from '@/components/ui/page-header'
 import { PageHeaderActions } from '@/components/ui/page-header-actions'
+import { KeepCodes } from '@/components/ui/keep-dates'
 
 interface RecordHeaderProps {
   /** The list this record sits under, as the quiet link before the title. */
@@ -37,7 +38,11 @@ export function RecordHeader({ parent, title, mask, help, status, facts, actions
         <div className="page-header-lead min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <PageHeaderParent label={parent.label} href={parent.href} />
-            <h1 data-ph-mask={masked} className="page-header-title">{title}</h1>
+            {/* A number in the title stays whole ("Leverantörsfaktura R94-WALK-2"
+                read "R94-" / "WALK-2" in the phone's top bar). */}
+            <h1 data-ph-mask={masked} className="page-header-title">
+              {typeof title === 'string' ? <KeepCodes text={title} fit /> : title}
+            </h1>
             {help}
             <span className="hidden md:contents">{status}</span>
           </div>

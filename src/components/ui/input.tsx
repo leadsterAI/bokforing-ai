@@ -199,7 +199,9 @@ const DateInput = React.forwardRef<HTMLInputElement, Omit<InputProps, "type">>(f
         onBlur={handleBlur}
         onFocus={handleFocus}
         onKeyDown={handleKeyDown}
-        className={cn(FIELD_CLASS, FIELD_LINE_CLASS, field, "pr-8")}
+        // bokföring.ai: room for the calendar button, which is 28 px with a mouse and 40 px on a touch
+        // screen (Button size icon): with 32 px on a phone the date and ÅÅÅÅ-MM-DD ran under it.
+        className={cn(FIELD_CLASS, FIELD_LINE_CLASS, field, "pr-8 pointer-coarse:pr-11")}
       />
       <input
         ref={calendarRef}

@@ -286,7 +286,10 @@ export function ReportDateRange({
             <div className="my-1 h-px bg-border" />
             <div className="space-y-2 px-3 py-2">
               <p className="text-xs font-medium text-muted-foreground">{presetLabels.custom}</p>
-              <div className="grid grid-cols-2 gap-2">
+              {/* bokföring.ai: on a touch screen a date field needs about 144 px beside its 40 px
+                  calendar button, and the popover's 320 px gives two fields 140 each: there Från
+                  and Till stand under each other, so neither date is cut at 360. */}
+              <div className="grid grid-cols-2 gap-2 pointer-coarse:grid-cols-1">
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">{t('date_range_from')}</Label>
                   <Input

@@ -608,7 +608,7 @@ const ERROR_DATA: string[] = [
   "CORRECTION_BANK_ACCOUNT_CHANGED|409||Verifikationen är kopplad till en banktransaktion, och rättelsen flyttar beloppet till ett annat bankkonto än det banken visar. Behåll beloppet på bankkontot. Hör banktransaktionen inte till verifikationen, makulera verifikationen i stället, så kommer transaktionen tillbaka till Att bokföra.",
   "CORRECTION_CHAIN_TOO_DEEP|409||Rättelsekedjan är redan flera nivåer djup. Räkna ut nettoeffekten av hela kedjan och gör EN rättelse i stället, eller skicka allow_deep_chain=true för att rätta ändå.",
   "CORRECTION_MOVED_SINCE_STAGED|409||Originalverifikatets period har låsts sedan rättelsen föreslogs, så stornot och det rättade verifikatet skulle nu bokföras i första öppna period, och rättelsen ändrar momsen. Inget har bokförts. Rätta verifikatet med Rätta rader, eller be agenten föreslå rättelsen igen, så visas vilken momsperiod felet hör till innan något bokförs.",
-  "COUNTERPARTY_TEMPLATE_NAME_TAKEN|409||Det finns redan en mall med det här namnet.",
+  "COUNTERPARTY_TEMPLATE_NAME_TAKEN|409||Det finns redan en mall med det här namnet, aktiv eller pausad.",
   "COUNTERPARTY_TEMPLATE_NOT_FOUND|404||Regeln finns inte.",
   "CREDIT_NOTE_REFUND_EXCEEDS_OWED|400||Återbetalningen är större än det kunden har tillgodo på kreditfakturan.",
   "CREDIT_NOTE_REFUND_LIKELY_BOOKED|409||Återbetalningen ser redan ut att vara bokförd: en verifikation debiterar 1510 med samma belopp. Registrera den bara om det är en annan återbetalning.",

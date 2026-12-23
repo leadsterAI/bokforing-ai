@@ -514,7 +514,7 @@ export function LikviditetsprognosReport({
             {pastRows.map((row) => (
               <li key={row.cash_forecast_row_id} className="flex items-center gap-3 py-2">
                 <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(row.expected_date)}</span>
-                <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {row.note ?? t(`category_${row.category}`)}
                   {row.external_source && <span className="text-muted-foreground"> · {row.external_source}</span>}
                 </span>
@@ -563,7 +563,7 @@ function FlowLine({ flow, onCancel }: { flow: CashFlow; onCancel?: () => void })
   return (
     <li className="flex items-center gap-3 text-[13px]">
       <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatDate(flow.date)}</span>
-      <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {href ? (
           <Link href={href} className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground">
             {title}
@@ -613,7 +613,7 @@ function OverdueList({ title, total, items }: { title: string; total: number; it
         <ul className="space-y-1 text-[13px]">
           {shown.map((item) => (
             <li key={item.key} className="flex items-center gap-3">
-              <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <Link href={item.href} className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground">
                   {item.name}
                 </Link>

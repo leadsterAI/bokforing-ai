@@ -223,7 +223,7 @@ export function InvoiceDeliveryHistory({
                           rel="noreferrer"
                           className="inline-flex max-w-full items-center gap-1 hover:underline"
                         >
-                          <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                             {delivery.attachment_filename || t('delivery_pdf_fallback')}
                           </span>
                           <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -327,7 +327,7 @@ export function InvoiceDeliveryHistory({
                               rel="noreferrer"
                               className="inline-flex max-w-full items-center gap-1 hover:underline"
                             >
-                              <span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                                 {delivery.attachment_filename || t('delivery_pdf_fallback')}
                               </span>
                               <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 text-muted-foreground" />

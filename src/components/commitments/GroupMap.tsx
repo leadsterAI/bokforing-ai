@@ -508,8 +508,8 @@ export function GroupMap() {
       >
         <NodeTile node={other} />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-1 [overflow-wrap:anywhere] text-sm text-strong" data-ph-mask="">{other.name}</span>
-          {main && <span className="block truncate text-xs text-muted-foreground">{sourceShort(main)}</span>}
+          <span className="block [overflow-wrap:anywhere] text-sm text-strong" data-ph-mask="">{other.name}</span>
+          {main && <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">{sourceShort(main)}</span>}
         </span>
         <span className={cn('date-figures text-sm', e.public_only ? 'text-muted-foreground' : 'font-medium text-strong')}>{shareLabel(e)}</span>
       </button>
@@ -766,11 +766,10 @@ export function GroupMap() {
                       style={{ left: p.x, top: p.y, width: CARD_W, height: CARD_H }}
                     >
                       <NodeTile node={n} />
-                      {/* A name too long for the card is clamped to its line (line-clamp), never cut by
-                          text-overflow, which Safari answers with its own box over the map. */}
+                      {/* A name too long for the card wraps whole: never cut with "…" (our rule, clamps too). */}
                       <span className="min-w-0">
-                        <span className={cn('line-clamp-1 [overflow-wrap:anywhere] text-sm font-medium', ghost ? 'text-foreground/80' : 'text-strong')} data-ph-mask="">{n.name}</span>
-                        <span className="date-figures block truncate text-xs text-muted-foreground">{sub}</span>
+                        <span className={cn('block [overflow-wrap:anywhere] text-sm font-medium', ghost ? 'text-foreground/80' : 'text-strong')} data-ph-mask="">{n.name}</span>
+                        <span className="date-figures block text-xs text-muted-foreground">{sub}</span>
                       </span>
                     </button>
                   )

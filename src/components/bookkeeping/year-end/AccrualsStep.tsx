@@ -194,7 +194,7 @@ export function AccrualsStep({ periodId, onBack, onContinue }: AccrualsStepProps
                 {vacationEmployees.map((employee) => (
                   <li key={employee.employee_id} className="text-xs tabular-nums">
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                      <span className="min-w-0 line-clamp-1">{employee.employee_name}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{employee.employee_name}</span>
                       <span className="shrink-0">{formatRowAmount(employee.liability)}</span>
                     </div>
                     <div className="text-muted-foreground">

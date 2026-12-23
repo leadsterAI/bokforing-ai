@@ -73,7 +73,7 @@ export function HemDone() {
           <li key={row.id} className="flex min-h-11 items-center gap-3 border-b-hairline px-2 py-2">
             <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">{timeOf(whenOf(row))}</span>
             <ProposalNumber op={row} className="text-xs" />
-            <span className="line-clamp-1 min-w-0 flex-1 whitespace-normal text-[13px] text-strong [overflow-wrap:anywhere]" data-ph-mask="">
+            <span className="min-w-0 flex-1 whitespace-normal text-[13px] text-strong [overflow-wrap:anywhere]" data-ph-mask="">
               {proposalTitle(row)}
             </span>
             <ProposalDecision status={row.status} />

@@ -16,7 +16,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { SHOW_MORE_STEP, ShowMoreFooter, SortableTh } from '@/components/ui/dry-table'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/dry-table-classes'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 import { ChevronRightIcon } from '@/components/icons'
 import { inboxFocusHref } from '@/components/dashboard/StepItems'
 import { INKORG_HREF, LEGACY_INBOX_HREF } from '@/lib/inkorg/flag'
@@ -324,7 +324,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                         <button
                           type="button"
                           onClick={() => (row.kind === 'skattekonto' ? openSkattekonto(row.skattekontoId) : openMatcher(row))}
-                          className="min-w-0 line-clamp-1 text-left text-strong"
+                          className={cn('min-w-0 text-left text-strong', WRAP_WORDS_CLASS)}
                           data-row-link=""
                           data-ph-mask=""
                         >
@@ -333,7 +333,7 @@ export function ToBookList({ inkorgV2Enabled }: { inkorgV2Enabled: boolean }) {
                       ) : (
                         <Link
                           href={hrefOf(row)}
-                          className="min-w-0 line-clamp-1 text-strong"
+                          className={cn('min-w-0 text-strong', WRAP_WORDS_CLASS)}
                           data-row-link=""
                           data-ph-mask=""
                         >

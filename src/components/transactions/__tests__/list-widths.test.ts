@@ -12,7 +12,7 @@ import { createElement, type ComponentProps, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTransaction } from '@/tests/helpers'
-import { ACCOUNT_NAME_CLASS, BUTTON_LABEL_CLASS, COLUMN_CHOOSER_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_NOTE_CLASS } from '../list-widths'
+import { ACCOUNT_NAME_CLASS, BUTTON_LABEL_CLASS, COLUMN_CHOOSER_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from '../list-widths'
 
 vi.mock('next-intl', () => {
   const t = (key: string) => key
@@ -85,7 +85,6 @@ function buttonSays(row: string): { title: string | null; words: [string, string
 /** The list width, in rem, a class shows something from. */
 const CONTAINER_REM: Record<string, number> = { xl: 36, '2xl': 42, '3xl': 48, '4xl': 56, '5xl': 64, '6xl': 72 }
 function shownFrom(classes: string): number {
-  // [display:-webkit-box]: a note that clamps to one line (line-clamp, never a CSS "…").
   const match = classes.match(/(?:^| )@(?:\[([\d.]+)rem\]|(\w+)):(?:table-cell|inline-flex|inline|block|hidden|\[display:-webkit-box\])(?= |$)/)
   expect(match, classes).not.toBeNull()
   return match![1] ? Number(match![1]) : CONTAINER_REM[match![2]]
@@ -220,7 +219,7 @@ describe("the row's button", () => {
 })
 
 describe('what stands beside the description', () => {
-  it('gives way before the name does', () => {
+  it('reads whole beside the name, or on the next line when the line has no room', () => {
     const row = bankRow(
       {
         description: 'SKATTEVERKET',
@@ -240,8 +239,12 @@ describe('what stands beside the description', () => {
     expect(beside).toContain(ROW_BADGE_CLASS)
     // Only an icon may hold its size.
     expect(beside.replace(/<span data-icon[^>]*>/g, '')).not.toContain('shrink-0')
-    for (const classes of [ROW_NOTE_CLASS, ROW_BADGE_CLASS]) expect(classes).toMatch(/ min-w-\S+ shrink-\[9999\] /)
-    // A badge cut to its icon still says itself on hover.
+    // Never shrunk to a letter and an "…", never clamped (our rule: no "…" anywhere):
+    // the text block wraps, so a note that does not fit goes on the next line.
+    for (const classes of [ROW_NOTE_CLASS, ROW_BADGE_CLASS]) expect(classes).not.toMatch(/shrink-\[9999\]|line-clamp|overflow-hidden/)
+    expect(beside).toContain(`class="${ROW_TEXT_CLASS}"`)
+    expect(ROW_TEXT_CLASS).toContain(' flex-wrap ')
+    // The badge says itself on hover too.
     expect(beside).toMatch(new RegExp(`class="[^"]*${ROW_BADGE_CLASS.split(' ')[1]}[^"]*" title="Möjlig bank↔skattekonto"`))
   })
 

@@ -35,7 +35,7 @@ interface Props {
   className?: string
 }
 
-const badgeClass = 'h-4 gap-1 px-1.5 py-0 text-xs font-normal'
+const badgeClass = 'h-auto min-h-4 gap-1 whitespace-normal px-1.5 py-0 text-xs font-normal'
 // Enlarges the hit area beyond the 16px badge without shifting layout: as wide
 // as its line at most, plus the padding it reaches out with.
 const hitAreaClass = 'max-w-[calc(100%+0.5rem)] shrink-0 p-1 -m-1'
@@ -142,7 +142,7 @@ export function TransactionAttachmentIndicator({
     return (
       <span className={cn('max-w-full shrink-0', className)} title={t('earlier_system_title')}>
         <Badge variant="outline" className={cn(badgeClass, 'max-w-full text-muted-foreground')}>
-          <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('earlier_system_label')}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t('earlier_system_label')}</span>
         </Badge>
       </span>
     )
@@ -152,7 +152,7 @@ export function TransactionAttachmentIndicator({
     const badge = (
       <Badge variant="outline" className={cn(badgeClass, 'max-w-full text-muted-foreground')}>
         <PaperClipIcon className="h-3 w-3 shrink-0" />
-        <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('missing_label')}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{t('missing_label')}</span>
       </Badge>
     )
     if (!onAttach) return <span className={cn('max-w-full shrink-0', className)}>{badge}</span>

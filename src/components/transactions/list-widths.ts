@@ -49,12 +49,23 @@ export const NARROW_LINE_CLASS =
 
 /**
  * A note beside the description (whose giro, "redigerad", the category). It
- * gives way before the name does: held at its full length it left the row
- * nameless. It shows from where NARROW_LINE_CLASS ends, so what both can say
- * (a possible duplicate) is always said by one of them.
+ * reads whole: where the line has no room it goes on the next line, under the
+ * description (the text block wraps, ROW_TEXT_CLASS), never shrunk to "Ö…"
+ * (our rule: no "…" anywhere, clamps included). It shows from where
+ * NARROW_LINE_CLASS ends, so what both can say (a possible duplicate) is
+ * always said by one of them.
  */
-export const ROW_NOTE_CLASS =
-  'hidden min-w-0 shrink-[9999] overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:1] [overflow-wrap:anywhere] text-xs text-muted-foreground @xl:[display:-webkit-box]'
+export const ROW_NOTE_CLASS = 'hidden min-w-0 [overflow-wrap:anywhere] text-xs text-muted-foreground @xl:inline'
 
-/** The same for a badge, which keeps its icon; its text goes in a `line-clamp-1` span. */
-export const ROW_BADGE_CLASS = 'hidden min-w-7 shrink-[9999] overflow-hidden @xl:inline-flex'
+/** The same for a badge, which keeps its icon; a text wider than the cell wraps inside it. */
+export const ROW_BADGE_CLASS = 'hidden h-auto min-h-4 min-w-0 max-w-full whitespace-normal @xl:inline-flex'
+
+/** The description and its notes and badges: a note that does not fit goes on the next line. */
+export const ROW_TEXT_CLASS = 'row-collapsible row-collapsible-text flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5'
+
+/**
+ * Inside ROW_TEXT_CLASS, the description with its marks (underlag, linked):
+ * they stay beside the text, which wraps to make room, while the worded notes
+ * after them go on the next line when the line has none.
+ */
+export const ROW_LEAD_CLASS = 'flex min-w-0 items-center gap-2'

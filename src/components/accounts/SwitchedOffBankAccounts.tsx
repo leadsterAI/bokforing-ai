@@ -43,7 +43,7 @@ export function SwitchedOffBankAccounts({ onChanged }: { onChanged?: () => unkno
       <ul>
         {switchedOff.map((account) => (
           <li key={account.id} className="group flex min-h-11 items-center gap-3 border-b-hairline text-[13px]">
-            <span className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere]" data-ph-mask="">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
               {cashAccountLabel(account)}
             </span>
             <Button

@@ -533,7 +533,7 @@ export function CompanyMembersSection() {
               {member.email.charAt(0).toUpperCase()}
             </span>
           </div>
-          <p className="line-clamp-1 min-w-0 flex-1 break-all text-sm">
+          <p className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm">
             {displayEmail(member.email)}
             {member.is_current_user && (
               <span className="ml-1 text-muted-foreground">{t('members_you')}</span>
@@ -575,7 +575,7 @@ export function CompanyMembersSection() {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
             <EnvelopeIcon className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
-          <p className="line-clamp-1 min-w-0 flex-1 break-all text-sm text-muted-foreground">
+          <p className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm text-muted-foreground">
             {displayEmail(inv.email)}
             <span className="ml-1 text-xs">
               ·{' '}

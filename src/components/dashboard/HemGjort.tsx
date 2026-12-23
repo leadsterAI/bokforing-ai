@@ -197,7 +197,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
     <>
       <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">{timeOf(row.at)}</span>
       {row.proposal && <ProposalNumber op={row.proposal} className="text-xs" />}
-      <span className="line-clamp-1 min-w-0 flex-1 whitespace-normal text-[13px] [overflow-wrap:anywhere]" data-ph-mask="">
+      <span className="min-w-0 flex-1 whitespace-normal text-[13px] [overflow-wrap:anywhere]" data-ph-mask="">
         <span className="text-strong">{name}</span>
         {/* On a phone the name and what it became get the row: the kind and the door wait for a wider screen. */}
         {meta && <span className="hidden text-muted-foreground sm:inline">{` · ${meta}`}</span>}
@@ -205,7 +205,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
       {row.outcome.kind === 'decided' ? (
         <ProposalDecision status={row.outcome.status} />
       ) : (
-        <span className="line-clamp-1 min-w-0 max-w-[45%] shrink-0 whitespace-normal text-right text-xs text-muted-foreground [overflow-wrap:anywhere]">{outcome()}</span>
+        <span className="min-w-0 max-w-[45%] shrink-0 whitespace-normal text-right text-xs text-muted-foreground [overflow-wrap:anywhere]">{outcome()}</span>
       )}
     </>
   )

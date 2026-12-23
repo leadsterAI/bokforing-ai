@@ -225,7 +225,7 @@ export function TransactionDrawer({
               onClick={(e) => onOpenCategory(e.currentTarget)}
               disabled={processing}
             >
-              <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{categoryLabel ?? t('category_pick')}</span>
+              <span className="whitespace-normal [overflow-wrap:anywhere]">{categoryLabel ?? t('category_pick')}</span>
               <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 opacity-60" />
             </button>
             {categoryLabel && proposalWhy && (

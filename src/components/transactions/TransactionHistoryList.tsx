@@ -35,7 +35,7 @@ import {
   TrashIcon,
 } from '@/components/icons'
 import { TransactionAttachmentIndicator } from './TransactionAttachmentIndicator'
-import { BUTTON_LABEL_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_NOTE_CLASS } from './list-widths'
+import { BUTTON_LABEL_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
 import { suggestedMatchDialog } from './potential-matches'
 import { WithCorrection } from '@/components/bookkeeping/WithCorrection'
 import { VoucherPeekLink } from '@/components/bookkeeping/VoucherPeekLink'
@@ -492,33 +492,35 @@ function BankHistoryRow({
       {/* overflow-hidden: see #2003, the underlag marker does not truncate
           and would paint over Belopp. */}
       <td className={DESCRIPTION_CELL_CLASS}>
-        <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
-          {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
-          <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+        <span className={ROW_TEXT_CLASS}>
+          <span className={ROW_LEAD_CLASS}>
+            {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
+            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+            {markerSaysWords ? (
+              <span className="hidden @[62rem]:contents">{underlagMarkerFor()}</span>
+            ) : (
+              <span className="hidden @xl:contents">{underlagMarkerFor('hidden @[62rem]:inline')}</span>
+            )}
+            {isLinkedToInvoice && (
+              // The link mark alone until the list is 48rem wide: beside the
+              // text the words left it too little room at 985 px. Its title says it.
+              <span className={cn(ROW_NOTE_CLASS, 'shrink-0')} title={t('linked_to_invoice')}>
+                <LinkIcon className="mr-1 inline-block h-3 w-3 align-[-0.125rem]" />
+                <span className="hidden @3xl:inline">{t('linked_to_invoice')}</span>
+              </span>
+            )}
+          </span>
           {giroCounterparty && (
             <span className={cn(ROW_NOTE_CLASS, 'max-w-[16rem]')} title={giroText.sentence(giroCounterparty)}>
               {giroText.short(giroCounterparty)}
             </span>
           )}
-          {markerSaysWords ? (
-            <span className="hidden @[62rem]:contents">{underlagMarkerFor()}</span>
-          ) : (
-            <span className="hidden @xl:contents">{underlagMarkerFor('hidden @[62rem]:inline')}</span>
-          )}
           {categoryLabel && <span className={ROW_NOTE_CLASS}>{categoryLabel}</span>}
-          {isLinkedToInvoice && (
-            // The link mark alone until the list is 48rem wide: clamped beside
-            // the text the words read "Koppla…" at 985 px. Its title says it.
-            <span className={ROW_NOTE_CLASS} title={t('linked_to_invoice')}>
-              <LinkIcon className="mr-1 inline-block h-3 w-3 align-[-0.125rem]" />
-              <span className="hidden @3xl:inline">{t('linked_to_invoice')}</span>
-            </span>
-          )}
           {hasInvoiceMatch && (
             // ph-no-capture: the title names the invoice, and a replay records attributes unmasked.
             <Badge data-ph-mask="" variant="secondary" className={cn(ROW_BADGE_CLASS, 'ph-no-capture gap-1 font-normal')} title={matchText ?? undefined}>
               <DocumentTextIcon className="h-3 w-3 shrink-0" />
-              <span className="line-clamp-1 [overflow-wrap:anywhere]">{matchText}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{matchText}</span>
             </Badge>
           )}
         </span>
@@ -719,8 +721,8 @@ function SkattekontoHistoryRow({
   const isIncome = amount > 0
   const isBooked = !!row.journal_entry_id
   const duplicateMarker = !isBooked && row.match_suggestion && (
-    <Badge variant="warning" className="h-4 max-w-full shrink-0 px-1.5 py-0 text-xs">
-      <span className="line-clamp-1 [overflow-wrap:anywhere]">{t('possible_duplicate')}</span>
+    <Badge variant="warning" className="h-auto min-h-4 max-w-full shrink-0 whitespace-normal px-1.5 py-0 text-xs">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{t('possible_duplicate')}</span>
     </Badge>
   )
 

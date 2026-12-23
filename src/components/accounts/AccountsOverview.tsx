@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { useTranslations } from 'next-intl'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { DefEmpty } from '@/components/ui/detail-section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
@@ -145,11 +145,12 @@ export default function AccountsOverview({ autorun = false }: { autorun?: boolea
           <Link href={href} onClick={(e) => e.stopPropagation()} className="flex items-center gap-3">
             <AccountLogo account={a} className="h-7 w-7 text-xs" />
             {/* Number, currency and the superseded marker ride muted beside
-                the name; the source stays in the tooltip. A long name (the BAS
-                accounts under Övriga balanskonton beside both menus) takes a
-                second line within the row's height rather than "Ackumulerade…". */}
-            <span className="flex min-w-0 items-baseline gap-2" title={t(`source_${a.source.type}`)}>
-              <span className="line-clamp-2 whitespace-normal font-medium [overflow-wrap:anywhere]" data-ph-mask>
+                the name, or under it where both do not fit (beside both menus
+                at 985 the name had about 120 px: "Företagsk / onto (SEK)"); the
+                source stays in the tooltip. A long name wraps between words, as
+                list names do (never "försälj- / ning"), never cut with "…". */}
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2" title={t(`source_${a.source.type}`)}>
+              <span className={cn('min-w-0 whitespace-normal font-medium', WRAP_WORDS_CLASS)} data-ph-mask>
                 {a.name}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

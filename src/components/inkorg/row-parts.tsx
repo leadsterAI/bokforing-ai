@@ -45,18 +45,18 @@ export function ViewHeading({
 }
 
 /**
- * A row's name over its meta line (where it came from, when). Each is clamped
- * to its line, never cut with a CSS "…" (Safari pops its own box over a cut
- * text): our rule. A long file name stays one line, as a supplier's does.
+ * A row's name over its meta line (where it came from, when). Each reads in
+ * full and wraps: our rule is no "…" anywhere, neither a CSS cut (Safari pops
+ * its own box over it) nor a line clamp. The row grows for a long file name.
  */
 export function RowTitle({ name, meta, muted = false }: { name: ReactNode; meta?: ReactNode; muted?: boolean }) {
   return (
     <span className="min-w-0">
-      <span data-ph-mask="" className={cn('line-clamp-1 whitespace-normal font-medium [overflow-wrap:anywhere]', muted && 'text-muted-foreground')}>
+      <span data-ph-mask="" className={cn('block whitespace-normal font-medium [overflow-wrap:anywhere]', muted && 'text-muted-foreground')}>
         {name}
       </span>
       {meta && (
-        <span data-ph-mask="" className="line-clamp-1 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">
+        <span data-ph-mask="" className="block whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {meta}
         </span>
       )}

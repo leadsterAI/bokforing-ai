@@ -274,11 +274,11 @@ export function KonteringLinesEditor({
       <div className="col-span-2 space-y-1 text-xs text-muted-foreground @min-[34rem]:col-span-full" title={generated.title}>
         {generated.lines.map((line, gi) => (
           <div key={gi} className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[34rem]:items-center', columns)}>
-            <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere] @min-[34rem]:pl-3">
+            <span className="min-w-0 [overflow-wrap:anywhere] @min-[34rem]:pl-3">
               <AccountNumber number={line.account_number} size="sm" />
               <span className="@min-[34rem]:hidden"> {line.line_description}</span>
             </span>
-            {withDescription && <span className="hidden min-w-0 @min-[34rem]:block"><span className="line-clamp-1 [overflow-wrap:anywhere]">{line.line_description}</span></span>}
+            {withDescription && <span className="hidden min-w-0 [overflow-wrap:anywhere] @min-[34rem]:block">{line.line_description}</span>}
             {/* translate="no": a translated page would keep a figure's old value once React updates it.
                 The side label is keyed by its side, so a line that changes side gets a new label node,
                 which the translation reads afresh. */}

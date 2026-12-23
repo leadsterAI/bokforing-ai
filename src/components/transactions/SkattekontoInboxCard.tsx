@@ -16,7 +16,7 @@ import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import type { TxColumnId } from '@/lib/transactions/columns-v2'
 import { AccountName } from './AccountName'
-import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS } from './list-widths'
+import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_TEXT_CLASS } from './list-widths'
 import { EllipsisHorizontalIcon, ExclamationCircleIcon, LinkIcon } from '@/components/icons'
 import type {
   SkattekontoBookingSuggestion,
@@ -94,9 +94,9 @@ export default function SkattekontoInboxCard({
         })
       : t('duplicate_title_draft')
   const duplicateBadge = (className: string) => (
-    <Badge variant="warning" className={cn('h-4 gap-1 px-1.5 py-0 text-xs', className)} title={duplicateLabel}>
+    <Badge variant="warning" className={cn('h-auto min-h-4 gap-1 whitespace-normal px-1.5 py-0 text-xs', className)} title={duplicateLabel}>
       <ExclamationCircleIcon className="h-3 w-3 shrink-0" />
-      <span className="line-clamp-1 [overflow-wrap:anywhere]">{duplicateLabel}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{duplicateLabel}</span>
     </Badge>
   )
 
@@ -138,7 +138,7 @@ export default function SkattekontoInboxCard({
       {/* overflow-hidden: in a list too narrow for the badge the cell must
           clip instead of painting over the Belopp column. */}
       <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-        <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
+        <span className={ROW_TEXT_CLASS}>
           {/* The whole text, wrapped, never cut with "…". */}
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {matchSuggestion && duplicateBadge(ROW_BADGE_CLASS)}

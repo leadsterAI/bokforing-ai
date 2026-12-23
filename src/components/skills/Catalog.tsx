@@ -394,21 +394,21 @@ function CatalogList({ kind, items }: { kind: ItemKind; items: Item[] }) {
           {items.map((item) => (
             <tr key={item.key} className="group cursor-pointer hover:bg-secondary/35" onClick={pressRowLink}>
               <td className={cn(TD_CLASS, 'py-0 align-middle')}>
-                {/* One line, clamped rather than cut with a CSS "…". A press anywhere on the row presses the link (pressRowLink). */}
-                <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">
+                {/* Whole, wrapped: never cut with "…" (our rule, clamps too). A press anywhere on the row presses the link (pressRowLink). */}
+                <span className="block whitespace-normal [overflow-wrap:anywhere]">
                   <Link href={item.href} className="rounded-sm font-medium text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70" data-row-link="" data-ph-mask={item.source === 'own' ? '' : undefined}>{item.title}</Link>
                   {item.desc && <span className="text-muted-foreground" data-ph-mask={item.source === 'own' ? '' : undefined}> · {item.desc}</span>}
                 </span>
               </td>
               <td className={cn(TD_CLASS, 'hidden py-0 align-middle text-muted-foreground @min-[44rem]:table-cell')}>
                 {item.connections && item.connections.length > 0
-                  ? <span className="flex min-w-0 items-center gap-2"><SourceMarks connections={item.connections} /><span className="line-clamp-1 min-w-0 whitespace-normal [overflow-wrap:anywhere]">{item.connections.map((c) => t(`conn_${c}`)).join(', ')}</span></span>
+                  ? <span className="flex min-w-0 items-center gap-2"><SourceMarks connections={item.connections} /><span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{item.connections.map((c) => t(`conn_${c}`)).join(', ')}</span></span>
                   : item.meta ? <CommunityFoot meta={item.meta} />
                   : item.usedByFlows ? t('used_by', { count: item.usedByFlows })
                   : kind === 'workflow' ? t('no_connections') : null}
               </td>
               <td className={cn(TD_CLASS, 'hidden py-0 align-middle text-muted-foreground @min-[54rem]:table-cell')}>
-                <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{item.source === 'accounted' ? appName : t(`source_${item.source}`)}</span>
+                <span className="block whitespace-normal [overflow-wrap:anywhere]">{item.source === 'accounted' ? appName : t(`source_${item.source}`)}</span>
               </td>
               <td className={cn(TD_CLASS, 'py-1.5 align-middle')}>
                 {item.status

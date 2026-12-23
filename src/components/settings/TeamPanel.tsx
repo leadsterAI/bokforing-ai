@@ -426,7 +426,7 @@ export function TeamPanel() {
                 {displayEmail(member.email).charAt(0).toUpperCase()}
               </span>
             </div>
-            <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] line-clamp-1 [overflow-wrap:anywhere] text-sm @max-[32rem]:line-clamp-2">
+            <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] [overflow-wrap:anywhere] text-sm">
               {displayEmail(member.email)}
               {member.is_current_user && (
                 <span className="ml-1 text-muted-foreground">{t('you_suffix')}</span>
@@ -499,7 +499,7 @@ export function TeamPanel() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
                 <EnvelopeIcon className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
-              <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] line-clamp-1 [overflow-wrap:anywhere] text-sm text-muted-foreground @max-[32rem]:line-clamp-none">
+              <p className="min-w-0 max-w-[calc(100%-2.75rem)] flex-[1_0_auto] [overflow-wrap:anywhere] text-sm text-muted-foreground">
                 {displayEmail(inv.email)}
                 <span className="ml-1 text-xs">
                   ·{' '}

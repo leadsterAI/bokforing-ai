@@ -1159,7 +1159,7 @@ export function ReviewWalk({
               <h2
                 ref={titleRef}
                 tabIndex={-1}
-                className="break-words text-xl text-strong outline-none md:line-clamp-2"
+                className="break-words text-xl text-strong outline-none"
                 title={proposalTitle(op)}
                 data-ph-mask=""
               >

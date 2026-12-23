@@ -6342,7 +6342,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     className="mt-4 border-t-hairline pt-4"
                   >
                     {deductionRowIndexes.length > 1 && (
-                      <p className="mb-2 line-clamp-1 text-xs text-muted-foreground [overflow-wrap:anywhere]" data-ph-mask="">
+                      <p className="mb-2 text-xs text-muted-foreground [overflow-wrap:anywhere]" data-ph-mask="">
                         {item?.description?.trim() || t('row_label', { index: index + 1 })}
                       </p>
                     )}

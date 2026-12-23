@@ -1731,7 +1731,7 @@ export default function ExpenseClaimsPage() {
                   // A receipt picked from the inbox: one line, like an upload.
                   <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
                     <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 line-clamp-1 break-all">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       {inboxOptions.find((i) => i.id === inboxChoice)?.label ?? inboxChoice}
                     </span>
                     <span className="text-xs text-muted-foreground">{t('form_receipt')}</span>
@@ -1810,7 +1810,7 @@ export default function ExpenseClaimsPage() {
                     ) : (
                       <SpinnerIcon className="h-4 w-4 shrink-0 animate-spin" />
                     )}
-                    <span className="min-w-0 flex-1 line-clamp-1 break-all">{upload.fileName}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{upload.fileName}</span>
                     <span className="text-xs text-muted-foreground">
                       {upload.phase === 'uploading' && t('upload_uploading')}
                       {upload.phase === 'extracting' && t('upload_extracting')}

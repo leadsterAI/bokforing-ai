@@ -61,7 +61,7 @@ const HAS_AI_EXTRACTION = ENABLED_EXTENSION_IDS.has('document-extraction')
 import { TransactionAttachmentIndicator } from './TransactionAttachmentIndicator'
 import { canDetachDocument } from './detach-underlag'
 import { AccountName } from './AccountName'
-import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_NOTE_CLASS } from './list-widths'
+import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
 import type { TransactionWithInvoice, CategorizeHandler } from './transaction-types'
 import type { BatchAllocationPrefill } from '@/lib/transactions/parts-read'
 import type { CashAccount } from '@/types'
@@ -483,23 +483,25 @@ export default function TransactionInboxCard({
             list too narrow for it the cell must clip instead of painting
             over the Belopp column. */}
         <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
-          <span className="row-collapsible row-collapsible-text flex min-w-0 items-center gap-2">
-            {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
-            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+          <span className={ROW_TEXT_CLASS}>
+            <span className={ROW_LEAD_CLASS}>
+              {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
+              <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+              {/* In a narrow list the marker is on the line below, with the date:
+                  beside the title it left only a few letters of the description. */}
+              <span className="hidden @xl:contents">
+                <TransactionAttachmentIndicator documentId={attachedDocumentId} labelClassName="hidden @[62rem]:inline" />
+              </span>
+            </span>
             {/* Derived, beside the bank's text: whose giro the row shows. */}
             {giroCounterparty && (
               <span className={cn(ROW_NOTE_CLASS, 'max-w-[16rem]')} title={giroText.sentence(giroCounterparty)}>
                 {giroText.short(giroCounterparty)}
               </span>
             )}
-            {/* In a narrow list the marker is on the line below, with the date:
-                beside the title it left only a few letters of the description. */}
-            <span className="hidden @xl:contents">
-              <TransactionAttachmentIndicator documentId={attachedDocumentId} labelClassName="hidden @[62rem]:inline" />
-            </span>
-            {/* The notes below give way before the name does, and a phone has
-                none of them; the drawer says it all (TransactionHistoryList
-                draws its notes the same way). */}
+            {/* The notes below read whole, beside the text or on the next line,
+                and a phone has none of them; the drawer says it all
+                (TransactionHistoryList draws its notes the same way). */}
             {transaction.title_edited_at && (
               <span
                 className={ROW_NOTE_CLASS}
@@ -509,9 +511,9 @@ export default function TransactionInboxCard({
               </span>
             )}
             {skvCounterpartDate && (
-              <Badge variant="warning" className={cn(ROW_BADGE_CLASS, 'h-4 gap-1 px-1.5 py-0 text-xs')} title={skvCounterpartLabel}>
+              <Badge variant="warning" className={cn(ROW_BADGE_CLASS, 'gap-1 px-1.5 py-0 text-xs')} title={skvCounterpartLabel}>
                 <ExclamationCircleIcon className="h-3 w-3 shrink-0" />
-                <span className="line-clamp-1 [overflow-wrap:anywhere]">{skvCounterpartLabel}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{skvCounterpartLabel}</span>
               </Badge>
             )}
             {/* Quiet pre-migration marker (muted text, not a chip: it is

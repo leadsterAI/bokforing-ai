@@ -5527,7 +5527,7 @@ export default function TransactionsPage() {
           <div className="flex min-w-0 items-center justify-between gap-3 border-b-hairline px-3 py-2 text-xs">
             {templatePickerTransaction && (
               <>
-                <span className="min-w-0 line-clamp-1 [overflow-wrap:anywhere]" title={templatePickerTransaction.description} data-ph-mask>{templatePickerTransaction.description}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]" title={templatePickerTransaction.description} data-ph-mask>{templatePickerTransaction.description}</span>
                 <span className="shrink-0 font-medium tabular-nums" data-ph-mask>
                   {templatePickerTransaction.amount > 0 ? '+' : ''}{formatCurrency(templatePickerTransaction.amount, templatePickerTransaction.currency)}
                 </span>

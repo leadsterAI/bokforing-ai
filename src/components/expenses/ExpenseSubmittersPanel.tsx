@@ -173,8 +173,8 @@ export function ExpenseSubmittersPanel({ canWrite, className }: { canWrite: bool
               {people.map((person) => (
                 <tr key={person.id} className="group transition-colors duration-150 hover:bg-secondary/35">
                   <td className={cn(TD_CLASS, 'w-full max-w-0')}>
-                    {/* Whole, never cut with a CSS "…": a name on one clamped line, the address wrapping. */}
-                    <div className="line-clamp-1 [overflow-wrap:anywhere]" data-ph-mask="">
+                    {/* Whole, never cut with "…": the name and the address wrap. */}
+                    <div className="[overflow-wrap:anywhere]" data-ph-mask="">
                       {person.name}
                     </div>
                     <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]" data-ph-mask="">

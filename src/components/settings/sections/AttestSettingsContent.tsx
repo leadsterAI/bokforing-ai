@@ -588,7 +588,7 @@ export function AttestSettingsContent() {
                     <span data-ph-mask="">{nameOf(c)}</span>
                     {c.role === 'viewer' ? <span className="ml-1.5 text-xs text-muted-foreground">{t('candidate_viewer')}</span> : null}
                     {c.name && c.email ? (
-                      <span className="block line-clamp-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
+                      <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
                         {displayEmail(c.email)}
                       </span>
                     ) : null}

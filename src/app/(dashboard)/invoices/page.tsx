@@ -1765,7 +1765,7 @@ export default function InvoicesPage() {
                             )}
                             aria-hidden="true"
                           />
-                          <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" title={name}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={name}>
                             {name}
                           </span>
                           <span className="shrink-0 font-normal tabular-nums text-muted-foreground">

@@ -369,7 +369,7 @@ export default function AccountCombobox({ value, accounts, onChange, onCommit, o
           }}
         >
           <PlusIcon className="h-3.5 w-3.5 shrink-0" />
-          <span className="line-clamp-1 [overflow-wrap:anywhere]">Skapa konto &quot;{search.trim()}&quot;</span>
+          <span className="[overflow-wrap:anywhere]">Skapa konto &quot;{search.trim()}&quot;</span>
         </button>
       )}
     </>

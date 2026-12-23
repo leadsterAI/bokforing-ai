@@ -25,7 +25,7 @@ import { BrandHomeLink } from '@/components/branding/BrandHomeLink'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import { resolveIcon } from '@/lib/extensions/icon-resolver'
 import { SupportLink } from '@/components/ui/support-link'
-import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
+import { TAP_AREA_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import CompanySwitcher, { CompanyTile } from '@/components/dashboard/CompanySwitcher'
 import UserMenu from '@/components/dashboard/UserMenu'
 import SubscriptionTouchpoint from '@/components/billing/SubscriptionTouchpoint'
@@ -612,9 +612,10 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
               // settings are above the companies: there the row names the byrå.
               companyRow={
                 cockpitMode ? (
-                  <div className="flex h-7.5 items-center gap-2 px-2">
+                  // min-h, not h: a long byrå name wraps whole, as the company row's does.
+                  <div className="flex min-h-7.5 items-center gap-2 px-2 py-1">
                     <CompanyTile name={byraTeam?.name ?? ''} />
-                    <span data-ph-mask className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-[13px] font-medium text-strong">
+                    <span data-ph-mask lang="sv" className={cn('min-w-0 flex-1 text-[13px] leading-4 font-medium text-strong', WRAP_WHOLE_CLASS)}>
                       {byraTeam?.name ?? ''}
                     </span>
                   </div>

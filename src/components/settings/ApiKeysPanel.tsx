@@ -107,7 +107,7 @@ export function ScopeCard({
         </span>
       </div>
       {description && (
-        <p id={`${id}-desc`} className="ml-6 line-clamp-2 text-xs leading-snug text-muted-foreground">
+        <p id={`${id}-desc`} className="ml-6 text-xs leading-snug text-muted-foreground">
           {description}
         </p>
       )}

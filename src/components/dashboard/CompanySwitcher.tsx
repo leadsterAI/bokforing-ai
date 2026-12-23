@@ -231,7 +231,7 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
         >
           <div className="flex-1 min-w-0">
             <p className="text-xs text-muted-foreground leading-none mb-1">{t('company_label')}</p>
-            <p className="text-[13px] font-semibold text-foreground line-clamp-1 whitespace-normal [overflow-wrap:anywhere] tracking-[-0.01em]">
+            <p className="text-[13px] font-semibold text-foreground whitespace-normal [overflow-wrap:anywhere] tracking-[-0.01em]">
               {company?.name || t('default_company_name')}
             </p>
           </div>
@@ -290,8 +290,8 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
                       aria-disabled="true"
                     >
                       <span className="flex-1 min-w-0">
-                        <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>
-                        <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-xs">
+                        <span className="block whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>
+                        <span className="block whitespace-normal [overflow-wrap:anywhere] text-xs">
                           {createdLine ? `${createdLine} · ${t('locked_note')}` : t('locked_note')}
                         </span>
                       </span>
@@ -315,8 +315,8 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
                     {createdLine ? (
                       // Another listed company has this name: when it was created tells them apart.
                       <span className="flex-1 min-w-0">
-                        <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>
-                        <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">{createdLine}</span>
+                        <span className="block whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>
+                        <span className="block whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">{createdLine}</span>
                       </span>
                     ) : (
                       <span className="flex-1 min-w-0">{c.name}</span>
@@ -354,8 +354,8 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
                   className="group flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs leading-snug text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{entry.name}</span>
-                    <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-xs">
+                    <span className="block whitespace-normal [overflow-wrap:anywhere]">{entry.name}</span>
+                    <span className="block whitespace-normal [overflow-wrap:anywhere] text-xs">
                       {t('managed_via', { domain: entry.domain })}
                     </span>
                   </span>
@@ -384,8 +384,8 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
                     className="group flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs leading-snug text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-[13px] text-foreground">{role.legalName}</span>
-                      {position && <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-xs">{position}</span>}
+                      <span className="block whitespace-normal [overflow-wrap:anywhere] text-[13px] text-foreground">{role.legalName}</span>
+                      {position && <span className="block whitespace-normal [overflow-wrap:anywhere] text-xs">{position}</span>}
                     </span>
                     <PlusIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </Link>

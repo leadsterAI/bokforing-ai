@@ -5006,7 +5006,7 @@ export default function TransactionsPage() {
         )}
         <ToolbarSearch
           containerClassName={TOOLBAR_SEARCH_END_CLASS}
-          placeholder="Sök transaktioner…"
+          placeholder={t('search_placeholder')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />

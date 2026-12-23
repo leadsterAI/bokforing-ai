@@ -8307,6 +8307,7 @@
     "cancel": "Avbryt"
   },
   "inbox_workspace": {
+    "search_placeholder": "Sök i inkorgen…",
     "book_direct_consequence": "Skapar ett verifikat med underlaget bifogat.",
     "book_direct_consequence_bank": "Skapar ett verifikat med underlaget bifogat och bokför bankraden.",
     "book_direct_no_bank_row": "Ingen bankrad kopplad",
@@ -13728,6 +13729,7 @@
     "group_signup": "Registrering"
   },
   "transactions": {
+    "search_placeholder": "Sök transaktioner…",
     "bank_file_decimal_mark_placeholder": "Väljs ur filen",
     "bank_file_decimal_mark_undecided": "Beloppet {cell} kan betyda {dot} eller {comma}, och inget annat belopp i filen avgör vilket. Välj decimalavgränsare så läser vi filen rätt.",
     "th_category": "Kategori",

@@ -8307,6 +8307,7 @@
     "cancel": "Cancel"
   },
   "inbox_workspace": {
+    "search_placeholder": "Search the inbox…",
     "book_direct_consequence": "Creates a verifikat with the document attached.",
     "book_direct_consequence_bank": "Creates a verifikat with the document attached and books the bank transaction.",
     "book_direct_no_bank_row": "No bank transaction linked",
@@ -13728,6 +13729,7 @@
     "group_signup": "Signup access"
   },
   "transactions": {
+    "search_placeholder": "Search transactions…",
     "bank_file_decimal_mark_placeholder": "Read from the file",
     "bank_file_decimal_mark_undecided": "The amount {cell} can mean {dot} or {comma}, and no other amount in the file settles which. Choose the decimal separator so the file is read correctly.",
     "th_category": "Category",

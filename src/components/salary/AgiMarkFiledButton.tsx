@@ -30,8 +30,8 @@ interface AgiMarkFiledButtonProps {
    * The month is marked already, before this run's pay went out (a
    * correction, a second run): the mark is made again, as a new one. A tick
    * the deadline already has writes nothing (the complete route), so the old
-   * mark is taken off first. Ångra then leaves the month open: the AGI with
-   * this pay is not filed.
+   * mark is taken off first. No Ångra is offered then: it would leave the
+   * month with no mark at all.
    */
   remark?: boolean
   /** After the mark is set or undone. */
@@ -92,7 +92,10 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, remark = false, on
       onDone()
       toast({
         title: t('mark_filed_done', { period: periodLabel }),
-        action: (
+        // No Ångra after a new mark: taking it off would also take away the mark it
+        // replaced, so the month's first filing would read as not filed (Frister can
+        // still untick it).
+        action: remark ? undefined : (
           <ToastAction
             altText={tCommon('undo')}
             onClick={() => {

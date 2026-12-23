@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findAgiPeriodDeadline } from '../use-agi-filed-outside'
-import { markStandsForPay } from '@/lib/deadlines/agi-period-filed'
+import { markStandsForCorrection, markStandsForPay } from '@/lib/deadlines/agi-period-filed'
 
 const rows = [
   { id: 'f-1', tax_deadline_type: 'f_skatt', tax_period: '2027-01', is_completed: false, completed_at: null },
@@ -46,5 +46,20 @@ describe('markStandsForPay', () => {
   })
   it('pay not paid out yet is in no declaration', () => {
     expect(markStandsForPay(mark, null)).toBe(false)
+  })
+})
+
+describe('markStandsForCorrection', () => {
+  const paid = '2026-12-19T09:18:00.000Z'
+  it('a mark made after the correction, dated that day or later, stands for it', () => {
+    expect(markStandsForCorrection({ completed_at: '2026-12-19T12:00:00.000Z', status_changed_at: '2026-12-19T15:00:00.000Z' }, paid)).toBe(true)
+    expect(markStandsForCorrection({ completed_at: '2026-12-23T12:00:00.000Z', status_changed_at: '2026-12-23T15:56:00.000Z' }, paid)).toBe(true)
+  })
+  it('the first filing ticked late with its own earlier day does not', () => {
+    expect(markStandsForCorrection({ completed_at: '2026-12-18T12:00:00.000Z', status_changed_at: '2026-12-22T08:00:00.000Z' }, paid)).toBe(false)
+  })
+  it('a mark made before the correction does not, nor any for a correction not paid out', () => {
+    expect(markStandsForCorrection({ completed_at: '2026-12-19T09:10:00.000Z', status_changed_at: '2026-12-19T09:10:00.000Z' }, paid)).toBe(false)
+    expect(markStandsForCorrection({ completed_at: '2026-12-23T12:00:00.000Z', status_changed_at: '2026-12-23T15:56:00.000Z' }, null)).toBe(false)
   })
 })

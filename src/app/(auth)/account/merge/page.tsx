@@ -16,6 +16,8 @@ import {
   StandaloneStack,
 } from '@/components/standalone/StandalonePage'
 import { fetchSessionUser } from '@/lib/auth/session-client'
+// bokföring.ai: addresses read in Unicode (test@bokföring.ai); the stored form stays for comparisons and requests.
+import { displayEmail } from '@/lib/email/display'
 import { needsSecondStep, secondStepUrl } from '@/lib/auth/second-step'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import {
@@ -238,7 +240,7 @@ export default function AccountMergePage() {
       <StandalonePage width="link">
         <StandaloneHeading
           title={t('email_requested_title')}
-          sub={t('email_requested_sub', { current: currentEmail ?? '', email: view.email })}
+          sub={t('email_requested_sub', { current: displayEmail(currentEmail ?? ''), email: displayEmail(view.email) })}
         />
         {toSettings}
       </StandalonePage>
@@ -251,16 +253,16 @@ export default function AccountMergePage() {
       <StandalonePage width="link">
         <StandaloneHeading
           title={t('done_title')}
-          sub={view.fromEmail ? t('done_sub', { from: view.fromEmail }) : t('done_sub_plain')}
+          sub={view.fromEmail ? t('done_sub', { from: displayEmail(view.fromEmail) }) : t('done_sub_plain')}
         />
         {offer ? (
           <>
             <StandaloneStack>
               <Button loading={busy} onClick={() => void handleChangeEmail(offer)}>
-                {t('change_email', { email: offer })}
+                {t('change_email', { email: displayEmail(offer) })}
               </Button>
               <Button variant="ghost" onClick={handleKeepEmail} disabled={busy}>
-                {t('keep_email', { email: currentEmail ?? '' })}
+                {t('keep_email', { email: displayEmail(currentEmail ?? '') })}
               </Button>
               <RowFailure>{failure}</RowFailure>
             </StandaloneStack>
@@ -284,7 +286,7 @@ export default function AccountMergePage() {
     <StandalonePage width="link">
       <StandaloneHeading
         title={t('title')}
-        sub={t('sub', { from: preview.from_email, into: currentEmail ?? '' })}
+        sub={t('sub', { from: displayEmail(preview.from_email), into: displayEmail(currentEmail ?? '') })}
       />
       <StandaloneStack>
         {nothingNew ? (
@@ -314,7 +316,7 @@ export default function AccountMergePage() {
         <RowFailure>{failure}</RowFailure>
       </StandaloneStack>
       <StandaloneSmall>
-        {t('after', { from: preview.from_email })}{' '}
+        {t('after', { from: displayEmail(preview.from_email) })}{' '}
         <Link href={SETTINGS_ACCOUNT} className={STANDALONE_LINK_CLASS}>
           {t('cancel')}
         </Link>

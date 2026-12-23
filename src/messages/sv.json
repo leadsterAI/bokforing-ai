@@ -16842,7 +16842,7 @@
   },
   "salary_agi": {
     "filed_outside": "Markerad som inlämnad {date}.",
-    "filed_outside_before_pay": "Månaden markerades som inlämnad {date}, innan den här lönekörningen betalades ut.",
+    "filed_outside_before_pay": "Månaden markerades som inlämnad {date}, innan den här lönekörningen markerades som betald.",
     "mark_filed_button": "Markera som inlämnad",
     "mark_filed_title": "Markera AGI {period} som inlämnad",
     "mark_filed_body": "Gör det när du har lämnat in deklarationen på Skatteverkets webbplats. Det registrerar bara att den är inlämnad, ingenting skickas till Skatteverket.",

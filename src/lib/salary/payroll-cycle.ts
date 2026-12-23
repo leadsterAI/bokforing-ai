@@ -330,10 +330,10 @@ export async function loadPayrollCycle(
       // stand for it where Skatteverket files here. bokföring.ai: without that
       // connection (lib/launch) the corrected AGI is filed on Skatteverket's
       // website too, and a mark made after the correction's pay is the only
-      // record of it; the first declaration's mark, made before, still does not
-      // count (agiPeriodMarkedFiled's own rule). The run page re-marks it.
+      // record of it; the first declaration's mark, made before or dated before,
+      // still does not count (markStandsForCorrection). The run page re-marks it.
       if (!agiFiled && (!row.is_correction || !skatteverketFiles)) {
-        const marked = await agiPeriodMarkedFiled(supabase, companyId, agiPeriod, row.paid_at)
+        const marked = await agiPeriodMarkedFiled(supabase, companyId, agiPeriod, row.paid_at, { correction: row.is_correction === true })
         if (!marked.ok) throw marked.error
         agiFiled = marked.marked
       }

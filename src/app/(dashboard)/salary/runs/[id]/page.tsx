@@ -27,7 +27,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useAgiSubmission } from '@/lib/hooks/use-agi-submission'
 import { useAgiFiledOutside } from '@/lib/hooks/use-agi-filed-outside'
-import { markStandsForPay } from '@/lib/deadlines/agi-period-filed'
+import { markStandsForCorrection, markStandsForPay } from '@/lib/deadlines/agi-period-filed'
 import { usePaymentFileAccount } from '@/lib/hooks/use-payment-file-account'
 import { deriveAgiFilingState } from '@/lib/salary/agi-submission-state'
 import {
@@ -1071,8 +1071,11 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // done on the rail, and no Lämna in AGI left to press. Only a mark made
   // once this run's pay was out stands for it (markStandsForPay, the payroll
   // checklist's rule): a correction, or a second run of the month, paid out
-  // after the month was marked asks for its AGI again.
-  const agiMarkCovers = Boolean(agiDeadline?.is_completed && markStandsForPay(agiDeadline, run.paid_at))
+  // after the month was marked asks for its AGI again; a correction also
+  // needs a filing day on or after its own (markStandsForCorrection).
+  const agiMarkCovers = Boolean(
+    agiDeadline?.is_completed && (run.is_correction ? markStandsForCorrection : markStandsForPay)(agiDeadline, run.paid_at),
+  )
   const agiState = agiMarkCovers ? 'signed' : deriveAgiFilingState(run, agiSubmission)
 
   // Advancing a draft to review. For a nollkörning confirm first: an empty

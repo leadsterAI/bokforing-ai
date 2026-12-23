@@ -28,4 +28,14 @@ describe('account merge mail', () => {
     expect(html).toContain('kim&lt;script&gt;@ny.example')
     expect(html).toContain('href="https://app.example/account/merge/tok&quot;en"')
   })
+
+  // bokföring.ai: an internationalised domain is named as a person reads it.
+  it('names an xn-- address in Unicode', () => {
+    const idn = { ...data, intoEmail: 'test-4@xn--bokfring-q4a.ai', fromEmail: 'kim@xn--bokfring-q4a.ai' }
+    const text = generateAccountMergeEmailText(idn)
+    expect(text).toContain('test-4@bokföring.ai')
+    expect(text).toContain('kim@bokföring.ai')
+    expect(text).not.toContain('xn--')
+    expect(generateAccountMergeEmailHtml(idn)).toContain('test-4@bokföring.ai')
+  })
 })

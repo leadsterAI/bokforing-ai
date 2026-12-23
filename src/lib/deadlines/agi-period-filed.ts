@@ -23,7 +23,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { addMonthsIso, previousMonthEndIso } from '@/lib/dates/iso'
+import { addMonthsIso, previousMonthEndIso, todayIsoStockholm } from '@/lib/dates/iso'
 import { AGI_RECEIPT_STATUSES } from './agi-filed'
 import { agiReportingPeriod, formatAgiPeriodDashed, type AgiReportingPeriod } from './agi-reporting-period'
 
@@ -87,6 +87,9 @@ export async function agiPeriodMarkedFiled(
   companyId: string,
   period: AgiReportingPeriod,
   paidAt: string | null,
+  // bokföring.ai: a correction run's caller (no Skatteverket connection here)
+  // asks with markStandsForCorrection's stricter reading.
+  options: { correction?: boolean } = {},
 ): Promise<{ ok: true; marked: boolean } | { ok: false; error: unknown }> {
   if (!paidAt) return { ok: true, marked: false }
   const { data, error } = await supabase
@@ -98,7 +101,8 @@ export async function agiPeriodMarkedFiled(
     .eq('is_completed', true)
     .is('dismissed_at', null)
   if (error) return { ok: false, error }
-  const marked = ((data ?? []) as AgiDeadlineMark[]).some((row) => markStandsForPay(row, paidAt))
+  const stands = options.correction ? markStandsForCorrection : markStandsForPay
+  const marked = ((data ?? []) as AgiDeadlineMark[]).some((row) => stands(row, paidAt))
   return { ok: true, marked }
 }
 
@@ -120,4 +124,18 @@ export function markStandsForPay(mark: AgiDeadlineMark, paidAt: string | null): 
   if (!paidAt) return false
   const paid = Date.parse(paidAt)
   return [mark.completed_at, mark.status_changed_at].some((at) => at !== null && Date.parse(at) >= paid)
+}
+
+/**
+ * Whether a mark of the month stands for a correction run's AGI (bokföring.ai,
+ * where no Skatteverket connection files the rättelse): made once the
+ * correction was paid, as any mark (markStandsForPay), and with a filing day
+ * on or after the day it was. A tick that records the month's first filing
+ * late, with that filing's earlier day, stands for the first declaration
+ * only; the correction is still asked for.
+ */
+export function markStandsForCorrection(mark: AgiDeadlineMark, paidAt: string | null): boolean {
+  if (!paidAt || !markStandsForPay(mark, paidAt)) return false
+  if (!mark.completed_at) return true
+  return todayIsoStockholm(new Date(mark.completed_at)) >= todayIsoStockholm(new Date(paidAt))
 }

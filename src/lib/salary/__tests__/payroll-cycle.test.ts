@@ -255,6 +255,11 @@ describe('loadPayrollCycle: an AGI filed outside Bokföring.ai', () => {
     // Marked again after the correction's pay: the corrected AGI is on record.
     const remarked = await load(company([{ ...MARKED, completed_at: '2026-11-13T12:00:00+00:00', status_changed_at: '2026-11-13T08:00:00+00:00' }], [after, RUNS[2]]))
     expect(remarked.run?.salary_run_id).toBe('r-nov')
+    // The first filing ticked late, with its own earlier filing day: it stands for
+    // the first declaration only, so the correction is still asked for.
+    const lateFirst = await load(company([{ ...MARKED, completed_at: '2026-11-10T12:00:00+00:00', status_changed_at: '2026-11-16T08:00:00+00:00' }], [after, RUNS[2]]))
+    expect(lateFirst.run?.salary_run_id).toBe('r-fix')
+    expect(lateFirst.steps.find((s) => s.key === 'agi')!.state).toBe('attention')
   })
 
   it('pay paid out after the mark was not in that declaration: its AGI is still asked for', async () => {

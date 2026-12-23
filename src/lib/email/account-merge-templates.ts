@@ -1,5 +1,6 @@
 import { getBranding } from '@/lib/branding/service'
 import { ACCOUNT_MERGE_LINK_TTL_HOURS } from '@/lib/auth/account-merge'
+import { displayEmail } from '@/lib/email/display'
 
 /**
  * The mail sent to the address of a login someone asked to merge into theirs
@@ -27,16 +28,19 @@ export function generateAccountMergeEmailSubject(data: AccountMergeEmailData): s
   return `Slå ihop ditt konto i ${data.appName ?? getBranding().appName}`
 }
 
+// bokföring.ai: the mail names both addresses as a person reads them (test@bokföring.ai).
 function bodyLines(data: AccountMergeEmailData, appName: string): string[] {
+  const into = displayEmail(data.intoEmail)
+  const from = displayEmail(data.fromEmail)
   return [
-    `Någon som är inloggad som ${data.intoEmail} vill slå ihop kontot ${data.fromEmail} med sitt konto i ${appName}.`,
-    `Är det du? Öppna länken i webbläsaren där du är inloggad som ${data.intoEmail}. Du ser vad som flyttas innan något händer.`,
-    `Efteråt loggar du in med ${data.intoEmail}, och allt som ${data.fromEmail} når finns där.`,
+    `Någon som är inloggad som ${into} vill slå ihop kontot ${from} med sitt konto i ${appName}.`,
+    `Är det du? Öppna länken i webbläsaren där du är inloggad som ${into}. Du ser vad som flyttas innan något händer.`,
+    `Efteråt loggar du in med ${into}, och allt som ${from} når finns där.`,
   ]
 }
 
 function validity(data: AccountMergeEmailData): string {
-  return `Länken är personlig och giltig i ${ACCOUNT_MERGE_LINK_TTL_HOURS} timmar. Var det inte du kan du bortse från mejlet: inget händer om inte länken öppnas av ${data.intoEmail}.`
+  return `Länken är personlig och giltig i ${ACCOUNT_MERGE_LINK_TTL_HOURS} timmar. Var det inte du kan du bortse från mejlet: inget händer om inte länken öppnas av ${displayEmail(data.intoEmail)}.`
 }
 
 export function generateAccountMergeEmailHtml(data: AccountMergeEmailData): string {

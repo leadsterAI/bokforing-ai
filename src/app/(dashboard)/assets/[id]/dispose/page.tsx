@@ -18,6 +18,7 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/components/ui/use-toast'
+import { useHeaderFailure } from '@/components/ui/row-failure'
 import {
   SettingsInput,
   SettingsRow,
@@ -208,6 +209,10 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
     vatTreatment,
   ])
 
+  // Avyttra is the top bar's primary: a refusal is said under the bar.
+  const headerFailure = useHeaderFailure()
+  const { fail: failHeader, clear: clearHeader } = headerFailure
+
   // The disposal as the API takes it: the press books it, and the preview
   // below shows what it will book before the press.
   const disposalBody = useMemo((): Record<string, unknown> | null => {
@@ -278,6 +283,7 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
   const handleSubmit = useCallback(async () => {
     if (!asset || !periodId || !disposalBody) return
     setSubmitting(true)
+    clearHeader()
     const body = disposalBody
 
     try {
@@ -288,25 +294,17 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
       })
       const json = await response.json()
       if (!response.ok) {
-        toast({
-          title: t('submit_failed_title'),
-          description: getErrorMessage(json?.error ?? json) || t('try_again'),
-          variant: 'destructive',
-        })
+        failHeader(`${t('submit_failed_title')}: ${getErrorMessage(json?.error ?? json) || t('try_again')}`)
         return
       }
       toast({ title: t('success_title'), description: t('success_description') })
       router.push('/assets')
     } catch (error) {
-      toast({
-        title: t('submit_failed_title'),
-        description: getErrorMessage(error),
-        variant: 'destructive',
-      })
+      failHeader(`${t('submit_failed_title')}: ${getErrorMessage(error)}`)
     } finally {
       setSubmitting(false)
     }
-  }, [asset, disposalBody, id, periodId, router, t, toast])
+  }, [asset, clearHeader, disposalBody, failHeader, id, periodId, router, t, toast])
 
   if (loading) {
     return (
@@ -403,6 +401,7 @@ export default function DisposeAssetPage({ params }: { params: Promise<{ id: str
             </Button>
           </div>
         }
+        failure={headerFailure.failure}
       />
 
       {/* The form column: capped like every settings and form column (760px). */}

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { LockClosedIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { PageHeaderBelow, PageHeaderParent } from '@/components/ui/page-header'
+import { PageHeaderBelow, PageHeaderFailure, PageHeaderParent } from '@/components/ui/page-header'
 import { PageHeaderActions } from '@/components/ui/page-header-actions'
 import { KeepCodes } from '@/components/ui/keep-dates'
 
@@ -20,6 +20,8 @@ interface RecordHeaderProps {
   facts?: React.ReactNode
   /** The bar's actions; a page with none for this user passes nothing. */
   actions?: React.ReactNode
+  /** Why the last of those actions failed: the red line under the bar (PageHeaderFailure). */
+  failure?: React.ReactNode
 }
 
 /**
@@ -30,7 +32,7 @@ interface RecordHeaderProps {
  * Beside both menus the bar's measure may take them out of the bar too
  * (page-header-actions.tsx): then they are the line under it there as well.
  */
-export function RecordHeader({ parent, title, mask, help, status, facts, actions }: RecordHeaderProps) {
+export function RecordHeader({ parent, title, mask, help, status, facts, actions, failure }: RecordHeaderProps) {
   const masked = mask ? '' : undefined
   return (
     <>
@@ -57,6 +59,7 @@ export function RecordHeader({ parent, title, mask, help, status, facts, actions
         {status ? <span data-below-status="" className="contents">{status}</span> : null}
         {facts ? <p data-below-facts="" data-ph-mask={masked}>{facts}</p> : null}
       </PageHeaderBelow>
+      <PageHeaderFailure>{failure}</PageHeaderFailure>
     </>
   )
 }

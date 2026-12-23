@@ -24,29 +24,51 @@ describe('Konton table scroller', () => {
   })
 })
 
-// Session replays showed Saldo cut off at a phone's right edge. Below a 36rem
-// list (a phone, or an iPad beside both menus, where the window's sm had
-// squeezed every column in) the row is the account and its balance; the
-// account's reconciliation, which the row opens, has the rest.
-describe('Konton on a phone', () => {
-  it('hides Avstämt t.o.m., Att granska and Oförklarat below a 36rem list, and Senast läst below 44rem', () => {
+// Session replays showed Saldo cut off at a phone's right edge. In a narrow
+// list the row is the account and its balance; the account's reconciliation,
+// which the row opens, has the rest. Narrow is the list's own width, not the
+// window's: with both side menus open the window is wide and the list is not,
+// and Senast läst was printed over the account number.
+describe('Konton in a narrow list', () => {
+  it('shows Senast läst, Avstämt t.o.m., Att granska and Oförklarat by the list width', () => {
+    expect(overview).toMatch(/const DETAIL_COLUMN_CLASS = 'hidden @min-\[\d+px\]:table-cell'/)
+    expect(overview).not.toContain('sm:table-cell')
     const head = overview.slice(overview.indexOf('<thead>'), overview.indexOf('</thead>'))
-    for (const key of ["t('th_signed_off')", "t('th_review')", "tRec('v2_th_unexplained')"]) {
+    for (const key of ["t('th_synced')", "t('th_signed_off')", "t('th_review')", "tRec('v2_th_unexplained')"]) {
       const th = head.slice(head.lastIndexOf('<th', head.indexOf(key)), head.indexOf(key))
-      expect(th).toContain('hidden')
-      expect(th).toContain('@[36rem]:table-cell')
+      expect(th).toContain('DETAIL_COLUMN_CLASS')
     }
-    // Beside both menus (985-1024 px, a 36-39rem list) its 89 px left the
-    // account name "Företag…": it waits for 44rem.
+    // bokföring.ai: Avstämt t.o.m., Att granska and Oförklarat show from a
+    // 36rem list (985 px beside both menus). Senast läst waits for 44rem:
+    // beside both menus (a 36-39rem list) its 89 px left the account name
+    // "Företag…".
+    expect(overview).toContain("const DETAIL_COLUMN_CLASS = 'hidden @min-[576px]:table-cell'")
+    expect(overview).toContain("const WIDE_DETAIL_COLUMN_CLASS = 'hidden @min-[704px]:table-cell'")
     const synced = head.slice(head.lastIndexOf('<th', head.indexOf("t('th_synced')")), head.indexOf("t('th_synced')"))
-    expect(synced).toContain('hidden')
-    expect(synced).toContain('@[44rem]:table-cell')
+    expect(synced).toContain('WIDE_DETAIL_COLUMN_CLASS')
     const balance = head.slice(head.lastIndexOf('<th', head.indexOf("t('th_balance')")), head.indexOf("t('th_balance')"))
-    expect(balance).not.toContain('hidden')
+    expect(balance).not.toContain('DETAIL_COLUMN_CLASS')
   })
 
   it('lets the account name truncate instead of widening the table', () => {
     expect(overview).toContain("<td className={cn(TD_CLASS, 'max-w-0 !pl-0')}>")
+  })
+})
+
+// Hem's "Konton att stämma av" opens this list. The rule for which accounts
+// are due is the server's (listReconciliationDue, which the count reads), so
+// the list asks for its answer and never compares the dates itself.
+describe('the accounts Hem counts as due', () => {
+  it('come from the read that counts them', () => {
+    expect(overview).toContain('/api/reconciliation/accounts?with_due=true')
+    expect(overview).not.toContain('previousMonthEndIso')
+  })
+
+  it('are named above the table with the date, at every width, and marked in their row', () => {
+    const line = overview.slice(overview.indexOf('due.length > 0 ?'), overview.indexOf('<table'))
+    expect(line).toContain("t('due_line', { date: dueThrough })")
+    expect(line).not.toContain('hidden')
+    expect(overview).toContain('dueKeys.has(a.account_key) ? (')
   })
 })
 
@@ -57,5 +79,17 @@ describe('reconciliation figures on a phone', () => {
 
   it('sets the tile values at 15px below 30rem of the page and 20px from there', () => {
     expect(account).toContain("'mt-1 text-base font-semibold leading-tight tabular-nums @[30rem]:text-xl'")
+  })
+})
+
+// The account's top bar carries a long title, a period menu and the sign-off
+// button. Above phone width the title does not shrink, so on one row the
+// buttons were drawn over it as soon as the panel was narrow.
+describe('a top bar without room for its title and actions', () => {
+  it('puts the actions on the row below, unless a facts line can give way', () => {
+    const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8')
+    expect(css).toMatch(
+      /@media \(min-width: 768px\) \{\s*\.page-header:not\(:has\(\.page-header-meta\)\) \{\s*flex-wrap: wrap;/,
+    )
   })
 })

@@ -238,19 +238,19 @@ export function agingCell(amount: number): string {
  * at 360 and pushed Totalt past the edge.
  */
 export function AgingLines({ notDue, overdue }: { notDue: number; overdue: number }) {
-  const t = useTranslations('reskontra')
+  const tRes = useTranslations('reskontra')
   if (Math.abs(notDue) < 0.005 && Math.abs(overdue) < 0.005) return null
   return (
     <span className="mt-0.5 block max-w-[16rem] text-xs font-normal tabular-nums @[30rem]:hidden">
       {Math.abs(notDue) >= 0.005 && (
         <span className="flex justify-between gap-3">
-          <span className="text-muted-foreground">{t('not_due')}</span>
+          <span className="text-muted-foreground">{tRes('not_due')}</span>
           <span className="whitespace-nowrap text-foreground">{formatAmount(notDue)}</span>
         </span>
       )}
       {Math.abs(overdue) >= 0.005 && (
         <span className="flex justify-between gap-3">
-          <span className="text-muted-foreground">{t('overdue')}</span>
+          <span className="text-muted-foreground">{tRes('overdue')}</span>
           <span className="whitespace-nowrap text-destructive">{formatAmount(overdue)}</span>
         </span>
       )}
@@ -281,14 +281,14 @@ export function AgingTotalsRow({
   totalOverdue: number
   totalOutstanding: number
 }) {
-  const t = useTranslations('reskontra')
+  const tRes = useTranslations('reskontra')
   const sum = (pick: (e: AgingEntry) => number) => entries.reduce((s, e) => s + pick(e), 0)
   const notDue = sum((e) => e.current)
   return (
     <tr>
       <td className={TOTAL_TD_CLASS}></td>
       <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
-        {t('sum')}
+        {tRes('sum')}
         <AgingLines notDue={notDue} overdue={totalOverdue} />
       </td>
       <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(notDue)}</td>

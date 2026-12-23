@@ -23370,7 +23370,7 @@
     "reconcile_against": "Reconciliation against",
     "difference": "Difference",
     "reconciled": "Reconciled",
-    "not_reconciled": "Not reconciled - check the bookkeeping",
+    "not_reconciled": "Not reconciled: check the bookkeeping",
     "ar_load_failed": "Could not fetch the customer ledger",
     "ar_empty_title": "No customer ledger",
     "ar_empty_description": "There are no customer invoices to show for the chosen period.",

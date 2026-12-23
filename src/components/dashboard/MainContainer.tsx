@@ -1,12 +1,13 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SIEImportHoldBanner } from '@/components/import/SIEImportHoldBanner'
 import { isFullBleedEditorPath } from '@/lib/invoices/editor/new-editor-params'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
 import { AGENT_FAB_CLEARANCE_CLASS } from '@/components/ui/fab-clearance'
+import { KeptPageCover, takeKeptReloadTop } from '@/components/dashboard/KeptPageCover'
 import {
   PANEL_PERSON_INPUT_EVENTS,
   PANEL_RESTORE_INTENT_EVENTS,
@@ -85,11 +86,15 @@ export function MainContainer({
   // On every page change the panel goes to the top, as before, except after
   // a back or forward, which returns to the entry's offset
   // (lib/navigation/panel-scroll.ts). Hash-anchor scrolling still works
-  // because pages call scrollIntoView themselves.
-  useEffect(() => {
+  // because pages call scrollIntoView themselves. Before the paint: the new
+  // page's kept cover (KeptPageCover) is as tall as the page was, so the old
+  // page's offset would show it scrolled for a frame.
+  useLayoutEffect(() => {
     const main = document.getElementById('main-content')
     if (!main) return
-    const top = scrollSession.pageChanged(pathname, window.location)
+    // A reload goes back to where the panel stood when the page was left,
+    // which the kept page carries (components/dashboard/KeptPageCover.tsx).
+    const top = scrollSession.pageChanged(pathname, window.location) || takeKeptReloadTop()
     if (top <= 0) {
       main.scrollTo(0, 0)
       return
@@ -106,22 +111,21 @@ export function MainContainer({
     pathname.startsWith('/chat') ||
     isFullBleedEditorPath(pathname)
 
-  if (isFullBleed) {
-    return (
-      <div key={companyId ?? ''} ref={contentRef} className="h-full">
+  // While the floating assistant button is on screen the bottom padding
+  // grows, so the last row of a page scrolls clear of the button (crm#1841).
+  const canvasClass = isFullBleed ? 'h-full' : cn(PADDED_CANVAS_CLASS, AGENT_FAB_CLEARANCE_CLASS)
+
+  // The page, and right after it the cover that shows it as it was left
+  // while it waits on its reads (bokföring.ai: the finished page at once).
+  // The full-screen tools are never covered.
+  return (
+    <>
+      <div key={companyId ?? ''} ref={contentRef} className={cn('kept-page', canvasClass)}>
         <SIEImportHoldBanner companyId={holdCompanyId} />
         {children}
       </div>
-    )
-  }
-
-  // While the floating assistant button is on screen the bottom padding
-  // grows, so the last row of a page scrolls clear of the button (crm#1841).
-  return (
-    <div key={companyId ?? ''} ref={contentRef} className={cn(PADDED_CANVAS_CLASS, AGENT_FAB_CLEARANCE_CLASS)}>
-      <SIEImportHoldBanner companyId={holdCompanyId} />
-      {children}
-    </div>
+      <KeptPageCover pageRef={contentRef} companyId={companyId} enabled={!isFullBleed} className={canvasClass} />
+    </>
   )
 }
 

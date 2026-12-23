@@ -1076,6 +1076,30 @@ summary,
   animation: late 200ms ease-out 300ms both;
 }
 
+/* bokföring.ai: the finished page at once (components/dashboard/KeptPageCover.tsx).
+   While a page waits on its reads, the cover after it in the panel shows the
+   page as it was left, and the page keeps its place under it, hidden. Nothing
+   in the cover moves, and until a moment after it goes the page's own
+   entrance animations are skipped: what changed changes in place, and nothing
+   arrives again. */
+.kept-cover {
+  display: none;
+}
+.kept-cover[data-covering] {
+  display: block;
+  position: absolute;
+  z-index: 1;
+}
+main:has(> .kept-cover[data-covering]) > .kept-page {
+  visibility: hidden;
+}
+.kept-cover[data-covering] *,
+main:has(> .kept-cover[data-in-place]) > .kept-page * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+}
+
 /* Rolling counter: each digit is a column of 0-9 that slides to its value
    (RollingCount). The column moves by whole em steps, so the digit lands on
    the baseline at any font size. */

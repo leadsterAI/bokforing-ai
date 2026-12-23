@@ -23370,7 +23370,7 @@
     "reconcile_against": "Avstämning mot",
     "difference": "Differens",
     "reconciled": "Avstämd",
-    "not_reconciled": "Ej avstämd - kontrollera bokföring",
+    "not_reconciled": "Ej avstämd: kontrollera bokföringen",
     "ar_load_failed": "Kunde inte hämta kundreskontra",
     "ar_empty_title": "Ingen kundreskontra",
     "ar_empty_description": "Det finns inga kundfakturor att visa för den valda perioden.",

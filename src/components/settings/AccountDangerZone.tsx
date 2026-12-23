@@ -229,7 +229,9 @@ export function AccountDangerZone() {
               </AttnLine>
             )}
           </div>
-          <SettingsRowEnd>
+          {/* The two actions wrap under each other where they do not fit beside
+              each other: at 360 they ran 12 px past the screen's edge. */}
+          <SettingsRowEnd className="max-w-full shrink flex-wrap justify-end gap-y-2">
             <Button variant="outline" asChild>
               <Link href="/reports?type=sie">
                 <ArrowTopRightOnSquareIcon className="mr-2 h-3.5 w-3.5" />

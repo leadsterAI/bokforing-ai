@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, TOTAL_TD_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, TOTAL_TD_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { RowFailure } from '@/components/ui/row-failure'
 import { PlusIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
@@ -106,9 +106,11 @@ export function TimeWeekGrid({ data, entries, sums, register, onRemove, onOpenLi
                 <Fragment key={row.key}>
                   <tr className="transition-colors duration-150 hover:bg-secondary/35">
                     <th scope="row" className={cn(TD_CLASS, 'py-0.5 text-left align-middle font-normal', refusal && 'border-b-0')} data-ph-mask="">
-                      <span className="block truncate" title={name}>
+                      {/* bokföring.ai: the line's name wraps in full (the table is fixed, so a word
+                          breaking as the last resort never squeezes the day columns). */}
+                      <span className={cn('block', WRAP_WORDS_CLASS)} title={name}>
                         <span className="font-medium text-foreground">{nameOf(row.line)}</span>
-                        {row.line.activity && <span className="text-muted-foreground"> · {row.line.activity}</span>}
+                        {row.line.activity && <span className="text-muted-foreground">{'\u00a0·'} {row.line.activity}</span>}
                       </span>
                     </th>
                     {row.cells.map((cell, i) => (

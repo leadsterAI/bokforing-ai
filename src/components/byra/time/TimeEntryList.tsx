@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { HOVER_REVEAL_CLASS } from '@/components/ui/dry-table'
+import { HOVER_REVEAL_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { PencilIcon, TrashIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { formatHours } from '@/lib/byra/time/hours'
@@ -35,11 +35,12 @@ export function TimeEntryList({ entries, locked, onEdit, onRemove }: TimeEntryLi
         return (
           <li key={entry.id} className="group flex min-h-11 items-center gap-3 border-b-hairline px-2 py-1.5 transition-colors duration-150 hover:bg-secondary/35">
             <span className="min-w-0 flex-1 text-sm" data-ph-mask="">
-              <span className="block sm:truncate">
+              {/* bokföring.ai: name and note wrap in full, never cut with "…". */}
+              <span className={cn('block', WRAP_WORDS_CLASS)}>
                 <span className="font-medium text-foreground">{nameOf(entry)}</span>
-                {entry.activity && <span className="text-muted-foreground"> · {entry.activity}</span>}
+                {entry.activity && <span className="text-muted-foreground">{'\u00a0·'} {entry.activity}</span>}
               </span>
-              {entry.note && <span className="block truncate text-xs text-muted-foreground">{entry.note}</span>}
+              {entry.note && <span className="block break-words text-xs text-muted-foreground">{entry.note}</span>}
               {billed && <span className="block text-xs text-muted-foreground sm:hidden">{billed}</span>}
             </span>
             {billed && <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{billed}</span>}

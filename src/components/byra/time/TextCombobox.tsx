@@ -7,6 +7,7 @@ import { POPOVER_ENTER_CLASS, POPOVER_ENTER_UP_CLASS, POPOVER_SURFACE_CLASS } fr
 import { useAnchoredDropdown } from '@/components/bookkeeping/use-anchored-dropdown'
 import { useComboboxNavigation } from '@/lib/hooks/use-combobox-navigation'
 import { cn } from '@/lib/utils'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 
 export interface TextOption {
   id: string
@@ -159,7 +160,8 @@ export function TextCombobox({ id, text, options, onPick, onFreeText, freeLabel,
                 }}
                 onMouseEnter={() => setHighlightedIndex(i)}
               >
-                <span className="min-w-0 truncate">{row.id === FREE_ROW ? freeLabel(row.label) : row.label}</span>
+                {/* bokföring.ai: a long client name wraps in full, never cut with "…". */}
+                <span className={cn('min-w-0', WRAP_WORDS_CLASS)}>{row.id === FREE_ROW ? freeLabel(row.label) : row.label}</span>
               </button>
             ))}
           </div>,

@@ -44,6 +44,17 @@ describe('markStandsForPay', () => {
   it('a filing day given before the pay still stands when the mark itself came after', () => {
     expect(markStandsForPay({ completed_at: '2026-12-01T12:00:00.000Z', status_changed_at: '2026-12-12T09:00:00.000Z' }, '2026-12-11T09:00:00.000Z')).toBe(true)
   })
+  it("a mark pressed in the morning with that day's date does not stand for pay booked later that morning", () => {
+    // Pressed 09:00 Stockholm (08:00Z) with the day's date, stored at midday UTC; the pay booked 11:30 (10:30Z).
+    expect(markStandsForPay(mark, '2026-12-10T10:30:00.000Z')).toBe(false)
+    expect(markStandsForPay({ completed_at: '2026-12-10T12:00:00+00:00', status_changed_at: '2026-12-10T08:00:00+00:00' }, '2026-12-10T10:30:00+00:00')).toBe(false)
+    expect(markStandsForPay(mark, '2026-12-10T07:30:00.000Z')).toBe(true)
+  })
+  it("a plain tick is made at its completed_at, whatever the row's older status_changed_at says", () => {
+    const tick = { completed_at: '2026-12-10T09:42:13.120Z', status_changed_at: '2026-12-01T00:00:00.000Z' }
+    expect(markStandsForPay(tick, '2026-12-10T09:00:00.000Z')).toBe(true)
+    expect(markStandsForPay(tick, '2026-12-10T10:00:00.000Z')).toBe(false)
+  })
   it('pay not paid out yet is in no declaration', () => {
     expect(markStandsForPay(mark, null)).toBe(false)
   })

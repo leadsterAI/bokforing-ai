@@ -244,6 +244,42 @@ describe('Länsförsäkringar detection leaves other banks alone', () => {
   })
 })
 
+// bokföring.ai: two dates, a text, an amount and a balance are not Länsförsäkringar's header-less
+// Datum;Bokföringsdag;Typ;Text;Belopp. Read by those positions the balance became the amount.
+describe('Länsförsäkringar steps aside for rows with an amount where its text goes', () => {
+  const OWN_HEADER = [
+    'Bokf.dag;Valutadag;Meddelande;Insatt/Uttaget;Behållning',
+    '2026-12-21;2026-12-21;KORTKÖP 261219 COOP KONSUM MÖLNDAL;-212,40;45 787,60',
+    '2026-12-19;2026-12-19;INSÄTTNING KUND 1007 BYGGFIRMAN ÖST;12 500,00;46 000,00',
+  ].join('\n')
+  const HANDELSBANKEN_ROWS = '2024-01-15;2024-01-15;SPOTIFY;-99,00;100,00\n2024-01-14;2024-01-14;Lön;25 000,00;199,00'
+
+  it.each([
+    ['a header no format knows', OWN_HEADER],
+    ["Handelsbanken's rows without their header", HANDELSBANKEN_ROWS],
+  ])('%s: not detected, nothing read, the columns named', (_name, content) => {
+    expect(detectFileFormat(content, 'k.csv')?.id).not.toBe('lansforsakringar')
+    const result = parseBankFile(content, 'k.csv')
+    expect(result.transactions).toEqual([])
+    expect(result.issues[0].severity).toBe('error')
+  })
+
+  it('reads nothing by those positions on an explicit Länsförsäkringar choice either', () => {
+    const result = parseBankFile(OWN_HEADER, 'k.csv', 'lansforsakringar')
+    expect(result.transactions).toEqual([])
+    expect(result.issues[0].message).toContain('Kolumner i filen: Bokf.dag, Valutadag, Meddelande, Insatt/Uttaget, Behållning.')
+  })
+
+  it('still reads its own rows when one text is a number', () => {
+    const csv = '2025-04-28;2025-04-28;Överföring;5566778899;-500,00\n2025-04-25;2025-04-25;Kortköp;SPOTIFY;-99,00'
+    expect(detectFileFormat(csv, 'k.csv')?.id).toBe('lansforsakringar')
+    expect(rowsOf(csv)).toEqual([
+      ['2025-04-28', '5566778899', -500],
+      ['2025-04-25', 'SPOTIFY', -99],
+    ])
+  })
+})
+
 describe('parseLansforsakringarAmount', () => {
   it.each([
     ['-1 234,56', -1234.56],

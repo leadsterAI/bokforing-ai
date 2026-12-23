@@ -16847,7 +16847,7 @@
   },
   "salary_agi": {
     "filed_outside": "Marked as filed {date}.",
-    "filed_outside_before_pay": "The month was marked as filed {date}, before this pay run was marked as paid.",
+    "filed_outside_before_pay": "The filing marked for the month was made on {date}, before this pay run was marked as paid.",
     "mark_filed_button": "Mark as filed",
     "mark_filed_title": "Mark the AGI for {period} as filed",
     "mark_filed_body": "Do this once you have filed the declaration on Skatteverket's website. It only records that it is filed; nothing is sent to Skatteverket.",

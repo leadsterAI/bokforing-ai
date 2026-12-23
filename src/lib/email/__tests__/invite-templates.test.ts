@@ -70,4 +70,10 @@ describe('invitation mails escape what people typed and name addresses in Unicod
     expect(html).toContain('sara@bokföring.ai')
     expect(generateTeamInviteEmailText(team)).toContain('sara@bokföring.ai')
   })
+
+  it("the byrå's name in capitals over the mail is escaped after it is upper-cased, never &AMP;", () => {
+    const html = generateTeamInviteEmailHtml({ inviterEmail: 'sara@example.se', inviteUrl: 'https://app.example.test/invite/tok-2', appName: 'Svensson & Partner' })
+    expect(html).toContain('SVENSSON &amp; PARTNER')
+    expect(html).not.toContain('&AMP;')
+  })
 })

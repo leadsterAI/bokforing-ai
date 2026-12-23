@@ -112,18 +112,37 @@ export interface AgiDeadlineMark {
   status_changed_at: string | null
 }
 
+/** Midday UTC: a filing day given with a mark is stored at this time of its day. */
+const DAY_STAMP_MS = 12 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The moment a mark was made (bokföring.ai). A mark that gives the filing day
+ * (agi-filings.mark, a tick with doneOn) stores that day at midday UTC in
+ * completed_at and the moment of the press in status_changed_at; a plain tick
+ * stores its own moment in completed_at and leaves status_changed_at as it
+ * was. The later of the two read a mark pressed at 09:00 with that day's date
+ * as made at 13:00, so it stood for pay booked in between.
+ */
+function markMadeAt(mark: AgiDeadlineMark): number | null {
+  const completed = mark.completed_at !== null ? Date.parse(mark.completed_at) : Number.NaN
+  const changed = mark.status_changed_at !== null ? Date.parse(mark.status_changed_at) : Number.NaN
+  const dayStamp = Number.isFinite(completed) && ((completed % DAY_MS) + DAY_MS) % DAY_MS === DAY_STAMP_MS
+  if (dayStamp && Number.isFinite(changed)) return changed
+  if (Number.isFinite(completed)) return completed
+  return Number.isFinite(changed) ? changed : null
+}
+
 /**
  * Whether one mark of a month's AGI deadline stands for pay paid out at
- * `paidAt`: it was made then or later. completed_at can be the filing date the
- * person gave, and status_changed_at is then the moment of the mark: the later
- * of the two is when it was made. Pay not paid out yet is in no declaration.
- * agiPeriodMarkedFiled reads the marks by this, and so does the run page
- * (bokföring.ai, useAgiFiledOutside).
+ * `paidAt`: it was made then or later (markMadeAt). Pay not paid out yet is in
+ * no declaration. agiPeriodMarkedFiled reads the marks by this, and so does
+ * the run page (bokföring.ai, useAgiFiledOutside).
  */
 export function markStandsForPay(mark: AgiDeadlineMark, paidAt: string | null): boolean {
   if (!paidAt) return false
-  const paid = Date.parse(paidAt)
-  return [mark.completed_at, mark.status_changed_at].some((at) => at !== null && Date.parse(at) >= paid)
+  const made = markMadeAt(mark)
+  return made !== null && made >= Date.parse(paidAt)
 }
 
 /**

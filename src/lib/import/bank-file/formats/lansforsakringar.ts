@@ -208,6 +208,20 @@ function isHeaderlessRow(cells: string[]): boolean {
 }
 
 /**
+ * bokföring.ai: a header-less row whose Text column (the fourth) holds an
+ * amount. Länsförsäkringar writes Datum;Bokföringsdag;Typ;Text;Belopp;Saldo,
+ * so on every row of its own the fourth column is words. Rows that are two
+ * dates, a text, an amount and a balance (Handelsbanken's export without its
+ * header row, a bank this app does not know) have an amount there and the
+ * balance fifth: read by these positions the balance became the amount and
+ * the amount the text, with no warning.
+ */
+function textHoldsAmount(cells: string[]): boolean {
+  const text = cells[3] ?? ''
+  return AMOUNT_SHAPE_RE.test(text) && parseLansforsakringarAmount(text) !== null
+}
+
+/**
  * Which of a header-less file's two leading date columns is the booking
  * date: the one whose dates are later where the two differ. Column 1 when
  * they never differ (then the dates are the same anyway).
@@ -295,9 +309,13 @@ export const lansforsakringarFormat: BankFileFormat = {
       if (columns.bookingDate && columns.dateColumns >= 2 && !columns.otherBank) return true
     }
 
+    // bokföring.ai: rows of another layout (an amount where the text goes) are not claimed.
     return lines
       .slice(0, HEADERLESS_DETECT_ROWS)
-      .some((line) => isHeaderlessRow(splitCells(line, sniffDelimiter(line))))
+      .some((line) => {
+        const cells = splitCells(line, sniffDelimiter(line))
+        return isHeaderlessRow(cells) && !textHoldsAmount(cells)
+      })
   },
 
   parse(content: string): BankFileParseResult {
@@ -340,6 +358,16 @@ export const lansforsakringarFormat: BankFileFormat = {
       delimiter = sniffDelimiter(lines[firstRow])
       startIdx = firstRow
       const rows = lines.slice(firstRow).map((line) => splitCells(line, delimiter))
+      // bokföring.ai: every row with an amount where the text goes is another layout, never read by
+      // these positions (an explicit Länsförsäkringar choice too): the columns are named instead.
+      const shaped = rows.filter(isHeaderlessRow)
+      if (shaped.length > 0 && shaped.every(textHoldsAmount)) {
+        const columns = { found: headerLikeCells(prepared), expected: LANSFORSAKRINGAR_EXPECTED_COLUMNS }
+        return emptyResult(
+          { row: 0, message: unrecognizedColumnsMessages(FORMAT_NAME, columns).sv, severity: 'error' },
+          columns,
+        )
+      }
       layout = {
         date: headerlessBookingIndex(rows.filter(isHeaderlessRow)),
         text: 3,

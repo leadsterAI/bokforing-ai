@@ -35,6 +35,8 @@ export function generateInviteEmailHtml(data: InviteEmailData): string {
   const inviterEmail = escapeHtml(displayEmail(data.inviterEmail))
   const inviteUrl = escapeHtml(data.inviteUrl)
   const appName = escapeHtml(data.appName ?? getBranding().appName)
+  // Upper case before escaping: "&amp;" upper-cased is "&AMP;", which some mail clients print as it stands.
+  const appHead = escapeHtml((data.appName ?? getBranding().appName).toUpperCase())
 
   return `
 <!DOCTYPE html>
@@ -49,7 +51,7 @@ export function generateInviteEmailHtml(data: InviteEmailData): string {
     <div style="background: #ffffff; border-radius: 12px; padding: 40px 32px; border: 1px solid #e5e5e5;">
       <!-- Header -->
       <div style="margin-bottom: 28px;">
-        <p style="margin: 0 0 4px 0; font-size: 13px; color: #888; letter-spacing: 0.05em;">${appName.toUpperCase()}</p>
+        <p style="margin: 0 0 4px 0; font-size: 13px; color: #888; letter-spacing: 0.05em;">${appHead}</p>
         <h1 style="margin: 0 0 8px 0; font-size: 22px; font-weight: 600; color: #111;">
           Du har blivit inbjuden
         </h1>
@@ -115,6 +117,7 @@ export function generateTeamInviteEmailHtml(data: TeamInviteEmailData): string {
   const inviteUrl = escapeHtml(data.inviteUrl)
   const brandName = data.appName ? escapeHtml(data.appName) : null
   const appName = brandName ?? escapeHtml(getBranding().appName)
+  const appHead = escapeHtml((data.appName ?? getBranding().appName).toUpperCase())
   // Branded byrå: headline and body name the byrå itself; brandless teams
   // keep the generic team wording.
   const headline = brandName
@@ -137,7 +140,7 @@ export function generateTeamInviteEmailHtml(data: TeamInviteEmailData): string {
     <div style="background: #ffffff; border-radius: 12px; padding: 40px 32px; border: 1px solid #e5e5e5;">
       <!-- Header -->
       <div style="margin-bottom: 28px;">
-        <p style="margin: 0 0 4px 0; font-size: 13px; color: #888; letter-spacing: 0.05em;">${appName.toUpperCase()}</p>
+        <p style="margin: 0 0 4px 0; font-size: 13px; color: #888; letter-spacing: 0.05em;">${appHead}</p>
         <h1 style="margin: 0 0 8px 0; font-size: 22px; font-weight: 600; color: #111;">
           ${headline}
         </h1>

@@ -14,9 +14,11 @@
  *              missed sick day or travel compensation on the payslip can say
  *              so while the run can still be unapproved and calculated again
  *   pay        the net pay is paid out (paid_at)
- *   agi        the arbetsgivardeklaration for the payout month is filed
- *              (agiPeriodFiled; without a Skatteverket connection here, its
- *              deadline ticked off), the tax and avgifter paid by its day
+ *   agi        the arbetsgivardeklaration for the payout month is filed, with
+ *              a kvittens (agiPeriodFiled) or marked as filed outside the
+ *              app after the pay went out (agiPeriodMarkedFiled; where
+ *              Skatteverket is not connected, the only way), the tax and
+ *              avgifter paid by its day
  *   book       the run is booked
  *
  * The cycle is the oldest live run of the last months whose payroll is not
@@ -25,14 +27,13 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDaysIso, todayIsoStockholm } from '@/lib/dates/iso'
-import { agiReportingPeriod, formatAgiPeriodDashed } from '@/lib/deadlines/agi-reporting-period'
-import { agiPeriodFiled } from '@/lib/deadlines/agi-period-filed'
+import { agiReportingPeriod } from '@/lib/deadlines/agi-reporting-period'
+import { agiPeriodFiled, agiPeriodMarkedFiled } from '@/lib/deadlines/agi-period-filed'
 import { previousBankDayIso } from '@/lib/payments/bank-days'
 import { getAgiPaymentDueDate } from '@/lib/tax/deadline-config'
 import { runCalculationState, type RunCalculationState } from './calculation-state'
 import { defaultRunPaymentDate, nextRunPeriod, type RunPeriod } from './next-run-period'
 import { isPayslipSentStatus } from './payslips/delivery-status'
-import { skatteverketHere } from '@/lib/launch/skatteverket-here'
 
 export const CYCLE_STEP_KEYS = ['inputs', 'calculate', 'approve', 'payslips', 'pay', 'agi', 'book'] as const
 export type CycleStepKey = (typeof CYCLE_STEP_KEYS)[number]
@@ -200,6 +201,8 @@ type RunRow = {
   period_month: number
   payment_date: string
   calculation_params: unknown
+  is_correction: boolean | null
+  paid_at: string | null
 }
 
 async function count(query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> {
@@ -231,7 +234,7 @@ export async function loadPayrollCycle(
       .maybeSingle(),
     supabase
       .from('salary_runs')
-      .select('id, status, period_year, period_month, payment_date, calculation_params')
+      .select('id, status, period_year, period_month, payment_date, calculation_params, is_correction, paid_at')
       .eq('company_id', companyId)
       .neq('status', 'corrected')
       .gte('payment_date', since)
@@ -279,16 +282,6 @@ export async function loadPayrollCycle(
   } | null
   const rows = (runsResult.data ?? []) as RunRow[]
 
-  // Without a Skatteverket connection here (lib/launch) no kvittens ever
-  // comes back: the AGI is filed on Skatteverket's website and recorded by
-  // ticking the month's AGI deadline off (the run page's Markera som
-  // inlämnad, or Frister's). That tick finishes the month here, as the run
-  // page reads it (useAgiFiledOutside); with the connection only a kvittens
-  // does (agiPeriodFiled).
-  const tickedPeriods = skatteverketHere()
-    ? new Set<string>()
-    : await readTickedAgiPeriods(supabase, companyId, rows.map((row) => formatAgiPeriodDashed(agiReportingPeriod(row))))
-
   const runs: CycleRun[] = await Promise.all(
     rows.map(async (row) => {
       const agiPeriod = agiReportingPeriod(row)
@@ -330,11 +323,17 @@ export async function loadPayrollCycle(
       }
       const filed = await agiPeriodFiled(supabase, companyId, agiPeriod, declaration.data as { status: string } | null)
       if (!filed.ok) throw filed.error
+      let agiFiled = filed.filed
+      if (!agiFiled && !row.is_correction) {
+        const marked = await agiPeriodMarkedFiled(supabase, companyId, agiPeriod, row.paid_at)
+        if (!marked.ok) throw marked.error
+        agiFiled = marked.marked
+      }
       return {
         ...row,
         uncalculated_rows: uncalculated,
         payslips: { sent, failed },
-        agi_filed: filed.filed || tickedPeriods.has(formatAgiPeriodDashed(agiPeriod)),
+        agi_filed: agiFiled,
       }
     }),
   )
@@ -355,22 +354,4 @@ export async function loadPayrollCycle(
     },
     autoRunDaysBefore: settings?.salary_auto_run_days_before ?? null,
   })
-}
-
-/** The AGI periods (YYYY-MM) among `periods` whose deadline is ticked off. A failed read throws. */
-async function readTickedAgiPeriods(
-  supabase: SupabaseClient,
-  companyId: string,
-  periods: string[],
-): Promise<Set<string>> {
-  if (periods.length === 0) return new Set()
-  const { data, error } = await supabase
-    .from('deadlines')
-    .select('tax_period')
-    .eq('company_id', companyId)
-    .eq('tax_deadline_type', 'arbetsgivardeklaration')
-    .eq('is_completed', true)
-    .in('tax_period', [...new Set(periods)])
-  if (error) throw error
-  return new Set(((data ?? []) as Array<{ tax_period: string | null }>).flatMap((row) => (row.tax_period ? [row.tax_period] : [])))
 }

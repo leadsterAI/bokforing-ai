@@ -53,6 +53,7 @@ const LINKS_SHOWN = 6
 export function ContextGraph({ text, className }: { text: string; className?: string }) {
   const t = useTranslations('wiki')
   const tNav = useTranslations('nav')
+  const tSettings = useTranslations('settings_nav')
   const knowledgeName = useKnowledgeName()
   const knowledgeDesc = useKnowledgeDesc()
   // Inactive accounts included: a pattern can name an account that has since left the active chart.
@@ -96,14 +97,20 @@ export function ContextGraph({ text, className }: { text: string; className?: st
     const drawn = width ? { sx: width / stage.width, sy: height / stage.height, controls: { w: 150, h: 62 } } : undefined
     const layout = layoutGraph(labelled, model.edges, stage, undefined, undefined, drawn)
     const texts = new Map<string, NodeText>()
-    const pages: NodePages = { home: tNav('home'), accounts: tNav('v3_accounts_balance'), deadlines: tNav('v3_deadlines') }
+    const pages: NodePages = {
+      home: tNav('home'),
+      accounts: tNav('v3_accounts_balance'),
+      deadlines: tNav('v3_deadlines'),
+      bank: tSettings('banking'),
+      skatteverket: tSettings('skatteverket'),
+    }
     for (const n of model.nodes) {
       const counterparties = (layout.neighbours[n.id] ?? []).filter((id) => byId.get(id)?.kind === 'counterparty').length
       texts.set(n.id, describeNode(n, t, (date) => formatDateLong(date, locale), counterparties, pages, lookups))
     }
     const nodes: StageNode[] = model.nodes.map((n, i) => ({ id: n.id, family: n.family, label: labelled[i].label, name: nodeName(n, texts.get(n.id)!, t) }))
     return { byId, layout, texts, nodes }
-  }, [model, narrow, width, height, t, tNav, lookups, locale])
+  }, [model, narrow, width, height, t, tNav, tSettings, lookups, locale])
 
   const lit = useMemo(() => {
     if (!model || !family) return null

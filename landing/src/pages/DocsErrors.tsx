@@ -993,7 +993,7 @@ const ERROR_DATA: string[] = [
   "FORMATION_ORG_NUMBER_TAKEN|409||Organisationsnumret finns redan som företag i bokföring.ai.",
   "FORMATION_SETUP_FAILED|500|r|Uppsättningen stannade på vägen. Försök igen, det som redan är gjort görs inte om.",
   "FX_CLOSING_RATE_UNAVAILABLE|502|r|Ingen valutakurs från Riksbanken finns för balansdagen. Valutaomvärderingen har inte bokförts: en uppskattad kurs får inte bokföras mot 3960/7960 (ÅRL 4 kap. 13 §). Försök igen när kursen är publicerad.",
-  "FX_MONTHLY_REVALUATION_CORRECTION_REFUSED|409||Valutaomvärderingen per månadsskifte och dess återföring rättas inte var för sig: de tar ut varandra över månadsskiftet. Makulera verifikatet på sitt eget datum och omvärdera per månadsskiftet igen under Inställningar, Bokföring och skatt, så bokförs ett nytt par.",
+  "FX_MONTHLY_REVALUATION_CORRECTION_REFUSED|409||Valutaomvärderingen per månadsskifte och dess återföring rättas inte var för sig: de tar ut varandra över månadsskiftet. Makulera verifikatet på sitt eget datum och omvärdera per månadsskiftet igen under Inställningar, Bokföring, så bokförs ett nytt par.",
   "FX_MONTHLY_REVALUATION_DATE_INVALID|422||Välj ett månadsskifte före räkenskapsårets sista dag. Balansdagen omvärderas i bokslutet.",
   "FX_MONTHLY_REVALUATION_DISABLED|503||Valutaomvärdering per månadsskifte är inte tillgänglig här ännu.",
   "FX_MONTHLY_REVALUATION_EXISTS|409||Valutaomvärdering per det här månadsskiftet är redan bokförd. Ska den bokföras om, makulera omvärderingen eller dess återföring först.",

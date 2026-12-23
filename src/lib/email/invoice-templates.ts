@@ -468,8 +468,10 @@ function signoffLogoHtml(data: InvoiceEmailData): string | null {
 // showVat is false on an order confirmation, whose PDF leaves the seller's VAT
 // number out too (pdf-template.tsx).
 function sellerIdentityHtml(company: CompanySettings, orgNumber: string, L: (typeof LABELS)[EmailLang], showVat = true): string {
-  return `${L.orgNo} ${orgNumber}${registeredOfficeHtml(company, L)}
-        ${company.vat_number && showVat ? ` | ${L.vat} ${company.vat_number}` : ''}
+  // bokföring.ai: escaped, as the payment confirmation does, so a row written
+  // around the settings' checks still arrives as text.
+  return `${L.orgNo} ${escapeHtml(orgNumber)}${registeredOfficeHtml(company, L)}
+        ${company.vat_number && showVat ? ` | ${L.vat} ${escapeHtml(company.vat_number)}` : ''}
         ${company.f_skatt ? ` | ${L.fSkatt}` : ''}`
 }
 
@@ -561,17 +563,17 @@ export function generateInvoiceEmailHtml(data: InvoiceEmailData): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${documentType} ${invoice.invoice_number}</title>
+  <title>${documentType} ${escapeHtml(invoice.invoice_number ?? '')}</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333;">
   <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
     <!-- Header -->
     <div style="margin-bottom: 30px; border-bottom: 2px solid ${primaryColor}; padding-bottom: 16px;">
       <h1 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 600; color: ${primaryColor};">
-        ${L.documentFrom(documentType, getCompanyDisplayName(company))}
+        ${escapeHtml(L.documentFrom(documentType, getCompanyDisplayName(company)))}
       </h1>
       <p style="margin: 0; color: #666; font-size: 14px;">
-        ${summary.numberLabel} ${invoice.invoice_number}
+        ${summary.numberLabel} ${escapeHtml(invoice.invoice_number ?? '')}
       </p>
     </div>
 
@@ -591,7 +593,7 @@ export function generateInvoiceEmailHtml(data: InvoiceEmailData): string {
       <table style="width: 100%; border-collapse: collapse;">
         <tr>
           <td style="padding: 8px 0; color: #666; font-size: 14px;">${summary.numberLabel}</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${invoice.invoice_number}</td>
+          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${escapeHtml(invoice.invoice_number ?? '')}</td>
         </tr>
         <tr>
           <td style="padding: 8px 0; color: #666; font-size: 14px;">${summary.dateLabel}</td>
@@ -780,7 +782,8 @@ export function generateInvoiceEmailSubject(data: InvoiceEmailData): string {
   if (custom.subject !== undefined) return sanitizeSubjectLine(`${prefix}${custom.subject}`)
 
   const documentType = getDocumentLabel(invoice, lang)
-  return `${prefix}${L.subjectFrom(documentType, invoice.invoice_number ?? '', getCompanyDisplayName(company))}`
+  // bokföring.ai: one line, as the custom subject above, whatever the names hold.
+  return sanitizeSubjectLine(`${prefix}${L.subjectFrom(documentType, invoice.invoice_number ?? '', getCompanyDisplayName(company))}`)
 }
 
 // ---------------------------------------------------------------------------

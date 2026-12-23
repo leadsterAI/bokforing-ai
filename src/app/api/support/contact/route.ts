@@ -12,6 +12,7 @@ import {
 import { validateDocumentMagicBytes } from '@/lib/core/documents/document-service'
 import { getBranding } from '@/lib/branding/service'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
+import { sanitizeSubjectLine } from '@/lib/email/user-text'
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -164,7 +165,8 @@ export async function POST(request: Request) {
 
   const result = await emailService.sendEmail({
     to: getSupportRecipientEmail(),
-    subject: `[${getBranding().appName.toLowerCase()} support] ${subject}`,
+    // bokföring.ai: the subject the person typed stays on the header's one line.
+    subject: sanitizeSubjectLine(`[${getBranding().appName.toLowerCase()} support] ${subject}`),
     replyTo: user.email,
     html: `
       <p><strong>Från:</strong> ${escapeHtml(user.email || '')}</p>

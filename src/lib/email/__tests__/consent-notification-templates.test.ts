@@ -87,4 +87,22 @@ describe('consent expiry email templates', () => {
     const html3 = generateConsentExpiryEmailHtml(expiringSoon)
     expect(html3).toContain('löper ut om 3 dagar')
   })
+
+  // bokföring.ai: the company's name is its owner's own text, so markup in it
+  // (or in a bank's name) arrives as text, never as a working link in our mail.
+  it('puts the names in the HTML as text, and keeps the subject on one line', () => {
+    const data = {
+      ...expired,
+      bankName: 'Bank <b>X</b>',
+      companyName: 'Bolaget <a href="https://example.com">Logga in här</a> & Co',
+    }
+    const html = generateConsentExpiryEmailHtml(data)
+    expect(html).not.toContain('<a href="https://example.com"')
+    expect(html).not.toContain('<b>X</b>')
+    expect(html).toContain('Bolaget &lt;a href=&quot;https://example.com&quot;&gt;Logga in här&lt;/a&gt; &amp; Co')
+    expect(html).toContain('Bank &lt;b&gt;X&lt;/b&gt;')
+    const subject = generateConsentExpiryEmailSubject({ ...data, companyName: 'Bolaget AB\r\nBcc: x@example.com' })
+    expect(subject).not.toMatch(/[\r\n]/)
+    expect(subject).toBe('Förnya bankkopplingen till Bank <b>X</b> - Bolaget AB Bcc: x@example.com')
+  })
 })

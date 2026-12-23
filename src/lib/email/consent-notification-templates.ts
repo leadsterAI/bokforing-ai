@@ -1,5 +1,6 @@
 import { getBranding } from '@/lib/branding/service'
 import { asciiEmailAddress } from '@/lib/email/domain-name'
+import { escapeHtml, sanitizeSubjectLine } from '@/lib/email/user-text'
 
 export interface ConsentExpiryEmailData {
   bankName: string
@@ -32,8 +33,16 @@ function dagar(n: number): string {
  * Generate HTML email for consent expiry notification
  */
 export function generateConsentExpiryEmailHtml(data: ConsentExpiryEmailData): string {
-  const { bankName, daysUntilExpiry, renewalUrl, companyName, isExpired } = data
-  const { appName, supportEmail } = getBranding()
+  // bokföring.ai: the company's name is its owner's own text and the bank's name
+  // comes from the bank; everything put in the HTML is escaped, so a name holding
+  // markup (a link, say) arrives as the text it is (as the invite mails).
+  const { daysUntilExpiry, isExpired } = data
+  const bankName = escapeHtml(data.bankName)
+  const companyName = escapeHtml(data.companyName)
+  const renewalUrl = escapeHtml(data.renewalUrl)
+  const branding = getBranding()
+  const appName = escapeHtml(branding.appName)
+  const supportEmail = escapeHtml(branding.supportEmail)
 
   const title = isExpired
     ? 'Bankkopplingen behöver förnyas'
@@ -105,7 +114,7 @@ export function generateConsentExpiryEmailHtml(data: ConsentExpiryEmailData): st
         </p>
         <p style="margin: 0; font-size: 12.5px; color: #9ca3af;">
           Du får det här mejlet eftersom det finns en bankkoppling i ${appName}${companyName ? ` för ${companyName}` : ''}.
-          Undrar du något? Mejla <a href="mailto:${asciiEmailAddress(supportEmail)}" style="color: #6b7280;">${supportEmail}</a>.
+          Undrar du något? Mejla <a href="mailto:${escapeHtml(asciiEmailAddress(branding.supportEmail))}" style="color: #6b7280;">${supportEmail}</a>.
         </p>
       </div>
     </div>
@@ -155,9 +164,10 @@ export function generateConsentExpiryEmailText(data: ConsentExpiryEmailData): st
  * Generate email subject for consent expiry notification
  */
 export function generateConsentExpiryEmailSubject(data: ConsentExpiryEmailData): string {
+  // bokföring.ai: a subject is one line, whatever the names hold.
   const suffix = data.companyName ? ` - ${data.companyName}` : ''
   if (data.isExpired) {
-    return `Förnya bankkopplingen till ${data.bankName}${suffix}`
+    return sanitizeSubjectLine(`Förnya bankkopplingen till ${data.bankName}${suffix}`)
   }
-  return `Bankkopplingen till ${data.bankName} löper ut om ${dagar(data.daysUntilExpiry)}${suffix}`
+  return sanitizeSubjectLine(`Bankkopplingen till ${data.bankName} löper ut om ${dagar(data.daysUntilExpiry)}${suffix}`)
 }

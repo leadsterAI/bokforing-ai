@@ -66,6 +66,30 @@ describe('invoice email templates', () => {
       expect(text).toContain('Förfallodatum:')
       expect(text).not.toContain('kr')
     })
+
+    // bokföring.ai: the company's name and the number's prefix are the sender's
+    // own text, and the mail goes from our sender to the address they type, so
+    // markup in them arrives as text, never as a working link.
+    it('puts the company name, the number and the VAT number in the HTML as text', () => {
+      const hostile = {
+        invoice: { ...invoice, invoice_number: 'F<b>1042</b>' },
+        customer,
+        company: {
+          ...company,
+          company_name: 'Acme <a href="https://example.com">Logga in här</a> & Co',
+          vat_number: 'SE55<i>66</i>',
+        },
+      }
+      const html = generateInvoiceEmailHtml(hostile)
+      expect(html).not.toContain('<a href="https://example.com"')
+      expect(html).not.toContain('<b>1042</b>')
+      expect(html).not.toContain('<i>66</i>')
+      expect(html).toContain('Faktura från Acme &lt;a href=&quot;https://example.com&quot;&gt;Logga in här&lt;/a&gt; &amp; Co')
+      expect(html).toContain('F&lt;b&gt;1042&lt;/b&gt;')
+      expect(html).toContain('SE55&lt;i&gt;66&lt;/i&gt;')
+      const subject = generateInvoiceEmailSubject({ ...hostile, company: { ...hostile.company, company_name: 'Acme AB\r\nBcc: x@example.com' } })
+      expect(subject).not.toMatch(/[\r\n]/)
+    })
   })
 
   describe('English customer', () => {

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { PlusIcon } from '@/components/icons'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useComboboxNavigation } from '@/lib/hooks/use-combobox-navigation'
 import {
@@ -224,14 +225,31 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
 
   const trimmedQuery = queryActive ? typed.trim() : ''
   const hasNoCustomers = index.length === 0
+  // The register is on its way and nothing of it is here yet: the panel
+  // holds rows of bars where the names come, never a "Hämtar kunder…" line
+  // (our rule: no box stands behind a loading text).
+  const awaitingRows = loading && hasNoCustomers
   const noMatch = !hasNoCustomers && queryActive && items.length === 0
   const showList = isOpen && !disabled && rowCount > 0
   const showEmpty = isOpen && !disabled && rowCount === 0 && (hasNoCustomers || noMatch)
 
+  // Opened before the register arrived: its rows then take the bars' place in
+  // the same panel, which does not enter a second time.
+  const [openedAwaiting, setOpenedAwaiting] = useState(false)
+  if (isOpen && awaitingRows && !openedAwaiting) setOpenedAwaiting(true)
+  if (!isOpen && openedAwaiting) setOpenedAwaiting(false)
+
   const panelClass = cn(
     'fixed z-50 overflow-y-auto overscroll-contain pointer-events-auto',
     POPOVER_SURFACE_CLASS,
-    dropdownPos?.top === undefined && dropdownPos ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
+    // Bars only after 300 ms: an answer in time opens straight on its rows.
+    awaitingRows
+      ? 'animate-late'
+      : openedAwaiting
+        ? undefined
+        : dropdownPos?.top === undefined && dropdownPos
+          ? POPOVER_ENTER_UP_CLASS
+          : POPOVER_ENTER_CLASS,
   )
 
   // min-h-10: a 40px touch target per row, the picker's main use is a phone.
@@ -259,6 +277,29 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
       </span>
     </button>
   ) : null
+
+  // Four rows the size of a customer's, a name over its details: about the
+  // height of a register's list, which the panel cuts at five.
+  const awaitingBars = (
+    <div aria-busy="true" aria-label={loadingLabel ?? t('loading')}>
+      {/* As long as names and details run: a share of a phone's field, never wider than a long name. */}
+      {[
+        ['w-[52%] max-w-40', 'w-[36%] max-w-28'],
+        ['w-[70%] max-w-60', 'w-[48%] max-w-44'],
+        ['w-[40%] max-w-32', 'w-[30%] max-w-24'],
+        ['w-[60%] max-w-48', 'w-[40%] max-w-36'],
+      ].map(([name, details]) => (
+        <div key={name} className="flex min-h-10 flex-col justify-center px-3 py-2">
+          <span className="flex h-5 items-center">
+            <Skeleton className={cn('h-3', name)} />
+          </span>
+          <span className="flex h-4 items-center">
+            <Skeleton className={cn('h-2.5', details)} />
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 
   // data-dialog-companion: DialogContent treats a pointerdown inside a node
   // carrying this attribute as an inside interaction, so clicking the
@@ -323,6 +364,7 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
           </button>
         )
       })}
+      {awaitingRows && awaitingBars}
       {capped && (
         <div className={cn('sticky bottom-0 border-t-hairline px-3 py-2 text-xs text-muted-foreground', POPOVER_STICKY_FILL_CLASS)}>
           {t('capped', { shown: items.length, total: result.total })}
@@ -331,20 +373,24 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
     </div>
   )
 
-  const emptyPanel = (
+  const emptyPanel = awaitingRows ? (
+    <div
+      ref={attachPortalPanel}
+      data-dialog-companion=""
+      className={panelClass}
+      style={portalPanelStyle}
+    >
+      {awaitingBars}
+    </div>
+  ) : (
     <div
       ref={attachPortalPanel}
       data-dialog-companion=""
       className={cn(panelClass, 'p-3')}
       style={portalPanelStyle}
     >
-      <p className="text-sm text-muted-foreground">
-        {hasNoCustomers
-          ? loading
-            ? (loadingLabel ?? t('loading'))
-            : (emptyLabel ?? t('empty'))
-          : t('no_match')}
-      </p>
+      <p className="text-sm text-muted-foreground">{hasNoCustomers ? (emptyLabel ?? t('empty')) : t('no_match')}</p>
+      {/* A kept row alone while the register loads: a match may still come. */}
       {!loading && createRow}
     </div>
   )

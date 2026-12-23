@@ -176,6 +176,14 @@ describe('customerPickerSecondary', () => {
     ).toBe('********-1234')
   })
 
+  it('shows an address whose domain is stored in punycode in Unicode, and finds it by either form', () => {
+    const eva = { id: 'e', name: 'Eva Lindqvist', email: 'eva@xn--rksmrgs-5wao1o.se' }
+    expect(customerPickerSecondary(eva)).toBe('eva@räksmörgås.se')
+    const index = buildCustomerIndex([eva])
+    expect(searchCustomers(index, 'räksmörgås').items.map((c) => c.id)).toEqual(['e'])
+    expect(searchCustomers(index, 'xn--rksmrgs').items.map((c) => c.id)).toEqual(['e'])
+  })
+
   it('never renders ciphertext and copes with the minimal id + name shape', () => {
     expect(
       customerPickerSecondary({ id: 'r', name: 'R', customer_type: 'individual', personal_number: 'v1:9f3a7c2e:ZmFrZQ==' }),

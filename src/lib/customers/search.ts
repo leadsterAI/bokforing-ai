@@ -33,6 +33,7 @@
  */
 
 import { foldText } from '@/lib/bookkeeping/account-search'
+import { displayEmail } from '@/lib/email/display'
 import {
   PERSONAL_NUMBER_INPUT_RE,
   customerListIdentifier,
@@ -101,11 +102,16 @@ export function buildCustomerIndex<T extends SearchableCustomer>(
     const org = c.org_number?.trim() ?? ''
     const personal = safePersonalNumber(c.personal_number)
     const email = c.email?.trim() ?? ''
+    // An address whose domain is stored in punycode is also found as it is
+    // shown ("räksmörgås.se" for "xn--rksmrgs-5wao1o.se").
+    const shownEmail = displayEmail(email)
     const nameFolded = foldText(c.name)
 
     entries.push({
       item: c,
-      haystack: foldText([c.name, number, org, personal ?? '', email].join(' ')),
+      haystack: foldText(
+        [c.name, number, org, personal ?? '', email, shownEmail === email ? '' : shownEmail].join(' '),
+      ),
       nameFolded,
       nameWords: nameFolded.split(/[\s,.-]+/).filter(Boolean),
       numberFolded: foldText(number),
@@ -195,7 +201,8 @@ export function customerPickerSecondary(c: SearchableCustomer): string {
     org_number: c.org_number,
     personal_number: maskCustomerPersonalNumber(safePersonalNumber(c.personal_number)),
   })
-  return [c.customer_number?.trim(), identifier, c.email?.trim()]
+  // The address as a person reads it: its domain in Unicode, never "xn--".
+  return [c.customer_number?.trim(), identifier, displayEmail(c.email?.trim())]
     .filter((part): part is string => Boolean(part))
     .join(' · ')
 }

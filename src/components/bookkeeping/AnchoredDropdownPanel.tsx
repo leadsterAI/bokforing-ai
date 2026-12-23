@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   POPOVER_ENTER_CLASS,
@@ -16,6 +16,13 @@ interface AnchoredDropdownPanelProps {
   id?: string
   role?: 'listbox'
   className?: string
+  /**
+   * Its rows are still on their way and it holds bars where they come: the
+   * panel shows only past 300 ms (LateReveal's timing), so an answer in time
+   * opens straight on its rows, and the rows then take the bars' place
+   * without the panel entering again.
+   */
+  late?: boolean
   children: ReactNode
 }
 
@@ -26,9 +33,12 @@ interface AnchoredDropdownPanelProps {
  * while the list is open, and count `dropdown.panelRef` as inside the field in
  * outside-press and blur checks: the panel is not its DOM descendant.
  */
-export function AnchoredDropdownPanel({ dropdown, id, role, className, children }: AnchoredDropdownPanelProps) {
+export function AnchoredDropdownPanel({ dropdown, id, role, className, late = false, children }: AnchoredDropdownPanelProps) {
   const { pos, style, panelRef, attachPanel } = dropdown
   const placed = pos !== null
+  // Mounted only while open, so this is "opened before its rows came".
+  const [openedLate, setOpenedLate] = useState(late)
+  if (late && !openedLate) setOpenedLate(true)
 
   // The first time a list opens it is measured before it is rendered, after
   // useComboboxNavigation looked for the highlighted option to scroll to.
@@ -49,7 +59,7 @@ export function AnchoredDropdownPanel({ dropdown, id, role, className, children 
       className={cn(
         'fixed z-50 overflow-y-auto overscroll-contain pointer-events-auto',
         POPOVER_SURFACE_CLASS,
-        pos.top === undefined ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
+        late ? 'animate-late' : openedLate ? undefined : pos.top === undefined ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
         className,
       )}
       style={style}

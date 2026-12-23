@@ -25,7 +25,6 @@ import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { changeCorrectionLineAccount, getSelectableCorrectionCatalog } from '@/lib/bookkeeping/correction-line-account'
 import { splitCreateAccountPrefill } from '@/lib/bookkeeping/create-account-prefill'
 import { loadBasCatalog, type CatalogAccount } from '@/lib/bookkeeping/bas-catalog-client'
-import { SpinnerIcon } from '@/components/icons'
 import { formatAmount, formatDate } from '@/lib/utils'
 import type { JournalEntry, JournalEntryLine } from '@/types'
 
@@ -320,17 +319,15 @@ export default function StrikeLinesDialog({ entry, open, onOpenChange, onCorrect
             </p>
           </div>
 
-          {accountsStatus !== 'ready' && (
+          {/* While the chart is on its way the account fields wait, disabled,
+              in their places: no box with a spinner and "Laddar kontoplan…"
+              comes and goes over them (our rule). Only a failed read says so. */}
+          {accountsStatus === 'error' && (
             <div className="flex items-center justify-between gap-3 rounded-lg p-3 text-sm text-muted-foreground bg-control shadow-raised">
-              <span className="flex items-center gap-2">
-                {accountsStatus === 'loading' && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-                {accountsStatus === 'loading' ? t('accounts_loading') : t('accounts_load_failed')}
-              </span>
-              {accountsStatus === 'error' && (
-                <Button variant="outline" onClick={() => void refreshAccounts()}>
-                  {t('accounts_retry')}
-                </Button>
-              )}
+              <span>{t('accounts_load_failed')}</span>
+              <Button variant="outline" onClick={() => void refreshAccounts()}>
+                {t('accounts_retry')}
+              </Button>
             </div>
           )}
 

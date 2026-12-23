@@ -292,7 +292,18 @@ export default function CorrectOpeningBalanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="wide">
+      <DialogContent
+        size="wide"
+        className="outline-none"
+        // Focus starts on the dialog itself, not in the first account field:
+        // that field opened its list of accounts over the rows, and on a
+        // phone raised the keyboard, before anyone had read them. Tab
+        // reaches the rows from the top.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Korrigera ingående balanser</DialogTitle>
           <DialogDescription>

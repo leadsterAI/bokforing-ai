@@ -944,7 +944,7 @@ export default function SendInvoiceDialog({
     ? null
     : mode === 'email'
       ? customerEmail
-        ? t(shouldBookOnIssue ? 'consequence_email_book' : 'consequence_email', { email: customerEmail })
+        ? t(shouldBookOnIssue ? 'consequence_email_book' : 'consequence_email', { email: displayEmail(customerEmail) })
         : null
       : t(shouldBookOnIssue ? 'consequence_manual_book' : 'consequence_manual')
   // createsInvoice: the number it gets, as the Nummer row states it.
@@ -1101,7 +1101,7 @@ export default function SendInvoiceDialog({
                   <div className={recipientRowClass}>
                     <dt className="text-muted-foreground">{t('recipient_to_label')}</dt>
                     {/* break-all, not truncate: the whole address shows before the send. */}
-                    <dd className="min-w-0 break-all">{customerEmail}</dd>
+                    <dd className="min-w-0 break-all">{displayEmail(customerEmail)}</dd>
                     <dd>
                       <HelpPopover>
                         <p>{t('recipient_help_fixed')}</p>

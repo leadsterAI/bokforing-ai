@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { PlusIcon, SpinnerIcon } from '@/components/icons'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { AnchoredDropdownPanel } from '@/components/bookkeeping/AnchoredDropdownPanel'
 import { useAnchoredDropdown } from '@/components/bookkeeping/use-anchored-dropdown'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -300,11 +302,17 @@ export default function DimensionCombobox({
 
       {/* Dropdown */}
       {isOpen && !disabled && (
-        <AnchoredDropdownPanel dropdown={dropdown}>
+        <AnchoredDropdownPanel dropdown={dropdown} late={loadState === 'loading'}>
+          {/* The values are on their way: rows of bars where a code and its
+              name come, never a spinner and "Laddar…" (our rule). */}
           {loadState === 'loading' && (
-            <div className="flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground">
-              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
-              {t('combobox_loading')}
+            <div aria-busy="true" aria-label={t('combobox_loading')}>
+              {['w-[45%]', 'w-[60%]', 'w-[35%]'].map((name) => (
+                <div key={name} className="flex h-8 items-center gap-2 px-2">
+                  <Skeleton className="h-3 w-10 shrink-0" />
+                  <Skeleton className={cn('h-3', name)} />
+                </div>
+              ))}
             </div>
           )}
           {loadState === 'error' && (
@@ -366,7 +374,8 @@ export default function DimensionCombobox({
               ) : (
                 <PlusIcon className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span className="truncate">{t('combobox_create', { code: createCandidate })}</span>
+              {/* Wrapped, never cut with "…" (our rule): the code typed reads in full. */}
+              <span className="min-w-0 break-words">{t('combobox_create', { code: createCandidate })}</span>
             </button>
           )}
           {createError && (

@@ -132,6 +132,7 @@ import { parseAmountInput } from '@/lib/money'
 import { lineBalance } from '@/lib/bookkeeping/line-balance'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { creditSetoffHref } from '@/lib/invoices/supplier-credit-setoff/href'
+import { displayEmailsIn } from '@/lib/email/display'
 
 /**
  * A failure whose message is already the sentence to show the user, resolved
@@ -3475,7 +3476,7 @@ function FieldsRail({
               {item.email_from && (
                 <div className="flex gap-2">
                   <span className="text-muted-foreground w-14 shrink-0">Från</span>
-                  <span className="[overflow-wrap:anywhere]">{item.email_from}</span>
+                  <span className="[overflow-wrap:anywhere]">{displayEmailsIn(item.email_from)}</span>
                 </div>
               )}
               {item.email_subject && (

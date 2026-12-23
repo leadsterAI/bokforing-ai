@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { HashtagIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { DialogFailure } from '@/components/ui/dialog'
 import { RowFailure } from '@/components/ui/row-failure'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -111,6 +112,12 @@ interface SalesOrderFormProps {
   formId?: string
   /** Tells the host while a submit is running, for its button's loading state. */
   onSubmittingChange?: (submitting: boolean) => void
+  /**
+   * Tells the host why the last submit was refused (null when the next one
+   * starts), so a top bar that carries the primary says it under itself.
+   * Without formId the form says it beside its own primary.
+   */
+  onFailureChange?: (failure: string | null) => void
 }
 
 let keyCounter = 0
@@ -180,7 +187,7 @@ function blankTextLine(): LineState {
  * periodisering, payment links). POST on create, PATCH on edit; existing
  * line ids ride along on edit so delivered/invoiced history survives.
  */
-export default function SalesOrderForm({ mode, initial, formId, onSubmittingChange }: SalesOrderFormProps) {
+export default function SalesOrderForm({ mode, initial, formId, onSubmittingChange, onFailureChange }: SalesOrderFormProps) {
   const t = useTranslations('sales_order_form')
   const tCommon = useTranslations('common')
   const errorLocale = useLocale() as ErrorLocale
@@ -214,6 +221,12 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
   // An order for goods sold abroad: where they go for the customer picked now.
   const [goodsDestination, setGoodsDestination] = useState<GoodsDestinationChoice | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // A refused save is said where its primary is: the host's top bar (formId), or beside this form's own.
+  const [failure, setFailure] = useState<string | null>(null)
+  const sayFailure = (next: string | null) => {
+    setFailure(next)
+    onFailureChange?.(next)
+  }
   useEffect(() => {
     onSubmittingChange?.(isSubmitting)
   }, [isSubmitting, onSubmittingChange])
@@ -437,6 +450,8 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
     }
 
     setIsSubmitting(true)
+    sayFailure(null)
+    const failedTitle = mode === 'edit' ? t('update_failed_title') : t('create_failed_title')
     try {
       const url = mode === 'edit' && initial ? `/api/sales-orders/${initial.id}` : '/api/sales-orders'
       const response = await fetch(url, {
@@ -446,11 +461,7 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
       })
       const json = await response.json().catch(() => null)
       if (!response.ok) {
-        toast({
-          title: mode === 'edit' ? t('update_failed_title') : t('create_failed_title'),
-          description: getErrorMessage(json, { locale: errorLocale, statusCode: response.status }),
-          variant: 'destructive',
-        })
+        sayFailure(`${failedTitle}: ${getErrorMessage(json, { locale: errorLocale, statusCode: response.status })}`)
         return
       }
       const order = json?.data as SalesOrder
@@ -462,11 +473,7 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
       })
       router.push(`/sales-orders/${order.id}`)
     } catch (err) {
-      toast({
-        title: mode === 'edit' ? t('update_failed_title') : t('create_failed_title'),
-        description: getErrorMessage(err, { locale: errorLocale }),
-        variant: 'destructive',
-      })
+      sayFailure(`${failedTitle}: ${getErrorMessage(err, { locale: errorLocale })}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -841,6 +848,7 @@ export default function SalesOrderForm({ mode, initial, formId, onSubmittingChan
       {/* The page's top bar carries the buttons when the form has an id. */}
       {!formId && (
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {failure && <DialogFailure>{failure}</DialogFailure>}
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
             {tCommon('cancel')}
           </Button>

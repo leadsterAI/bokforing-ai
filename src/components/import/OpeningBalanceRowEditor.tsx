@@ -20,6 +20,21 @@ import type { BASReferenceAccount } from '@/lib/bookkeeping/bas-reference'
 import { roundOre } from '@/lib/money'
 import { ACCOUNT_NUMBER_RE } from '@/lib/invariants/account-number'
 
+// Below 30rem of the editor's own width a row reads on two lines: the
+// account and its name ("1510 Kundfordringar"), then Debet and Kredit, half
+// each, and its delete button.
+const NARROW_ROW_CLASS =
+  '@max-[30rem]:flex @max-[30rem]:flex-wrap @max-[30rem]:items-center @max-[30rem]:gap-x-3 @max-[30rem]:gap-y-1.5 @max-[30rem]:py-2.5'
+const NARROW_CELL_CLASS = '@max-[30rem]:block @max-[30rem]:h-auto @max-[30rem]:border-0 @max-[30rem]:p-0'
+// The account field is 5rem: its name takes the rest of the first line.
+const NARROW_NAME_CLASS = '@max-[30rem]:min-w-0 @max-[30rem]:basis-[calc(100%-5.75rem)]'
+const NARROW_AMOUNT_CLASS = '@max-[30rem]:min-w-0 @max-[30rem]:flex-1'
+// As wide as the delete button over it, so each sum stands under its field.
+const NARROW_BUTTON_COLUMN_CLASS = '@max-[30rem]:shrink-0 @max-[30rem]:w-7 @max-[30rem]:pointer-coarse:w-10'
+const NARROW_FIELD_CLASS = '@max-[30rem]:w-full'
+// The column's name over its field, only where the heads are hidden.
+const NARROW_LABEL_CLASS = 'hidden pb-1 text-xs text-muted-foreground @max-[30rem]:block'
+
 export interface EditableRow {
   id: string
   account_number: string
@@ -342,17 +357,19 @@ export default function OpeningBalanceRowEditor({
         onDoubleClick={() => fillDifference(row, field)}
         onBlur={() => setAmountDraft(null)}
         placeholder="0,00"
-        className="h-8 text-right tabular-nums w-28"
+        className={cn('h-8 text-right tabular-nums w-28', NARROW_FIELD_CLASS)}
       />
     )
   }
 
   return (
     <div className="space-y-4">
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
+      {/* Table. In a narrow box (a phone, or beside both menus) each row reads
+          on two lines, the account and its name over Debet and Kredit, so no
+          column hides past the edge and nothing scrolls sideways (our rule). */}
+      <div className="@container overflow-x-auto">
+        <table className="w-full text-sm @max-[30rem]:block">
+          <thead className="@max-[30rem]:hidden">
             <tr>
               <th className={cn(VTH_CLASS, 'w-28')}>Konto</th>
               <th className={VTH_CLASS}>Kontonamn</th>
@@ -361,16 +378,17 @@ export default function OpeningBalanceRowEditor({
               <th className={cn(VTH_CLASS, 'w-10 pr-0')} />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="@max-[30rem]:block">
             {rows.map((row) => (
               <tr
                 key={row.id}
                 className={cn(
                   'border-b-hairline last:border-0',
+                  NARROW_ROW_CLASS,
                   row.validation_errors.length > 0 && 'bg-destructive/5',
                 )}
               >
-                <td className={VTD_CLASS}>
+                <td className={cn(VTD_CLASS, NARROW_CELL_CLASS, '@max-[30rem]:shrink-0')}>
                   <AccountNumberField
                     value={row.account_number}
                     suggestions={activeAutocomplete === row.id ? autocompleteResults : NO_SUGGESTIONS}
@@ -389,7 +407,7 @@ export default function OpeningBalanceRowEditor({
                     onSelect={(account) => selectAutocompleteItem(row.id, account)}
                   />
                 </td>
-                <td className={VTD_CLASS}>
+                <td className={cn(VTD_CLASS, NARROW_CELL_CLASS, NARROW_NAME_CLASS)}>
                   <div className="flex items-center gap-2">
                     <span className="text-sm [overflow-wrap:anywhere] max-w-xs">{row.account_name}</span>
                     {row.validation_errors.length > 0 && (
@@ -402,9 +420,15 @@ export default function OpeningBalanceRowEditor({
                     )}
                   </div>
                 </td>
-                <td className={VTD_CLASS}>{amountInput(row, 'debit_amount', 'Debet')}</td>
-                <td className={VTD_CLASS}>{amountInput(row, 'credit_amount', 'Kredit')}</td>
-                <td className={cn(VTD_CLASS, 'pr-0')}>
+                <td className={cn(VTD_CLASS, NARROW_CELL_CLASS, NARROW_AMOUNT_CLASS)}>
+                  <span className={NARROW_LABEL_CLASS}>Debet</span>
+                  {amountInput(row, 'debit_amount', 'Debet')}
+                </td>
+                <td className={cn(VTD_CLASS, NARROW_CELL_CLASS, NARROW_AMOUNT_CLASS)}>
+                  <span className={NARROW_LABEL_CLASS}>Kredit</span>
+                  {amountInput(row, 'credit_amount', 'Kredit')}
+                </td>
+                <td className={cn(VTD_CLASS, 'pr-0', NARROW_CELL_CLASS, NARROW_BUTTON_COLUMN_CLASS, '@max-[30rem]:self-end')}>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -417,28 +441,29 @@ export default function OpeningBalanceRowEditor({
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <td className={TOTAL_TD_CLASS} colSpan={2}>
+          <tfoot className="@max-[30rem]:block">
+            {/* Narrow: the rule over Summa, then each sum under its own column. */}
+            <tr className={cn(NARROW_ROW_CLASS, '@max-[30rem]:border-t-total @max-[30rem]:py-2')}>
+              <td className={cn(TOTAL_TD_CLASS, NARROW_CELL_CLASS, '@max-[30rem]:basis-full')} colSpan={2}>
                 Summa
               </td>
-              <td className={cn(TOTAL_TD_CLASS, 'text-right tabular-nums')}>
+              <td className={cn(TOTAL_TD_CLASS, NARROW_CELL_CLASS, NARROW_AMOUNT_CLASS, 'text-right tabular-nums')}>
                 {formatAmount(totals.debit)}
               </td>
-              <td className={cn(TOTAL_TD_CLASS, 'text-right tabular-nums')}>
+              <td className={cn(TOTAL_TD_CLASS, NARROW_CELL_CLASS, NARROW_AMOUNT_CLASS, 'text-right tabular-nums')}>
                 {formatAmount(totals.credit)}
               </td>
-              <td className={cn(TOTAL_TD_CLASS, 'pr-0')} />
+              <td className={cn(TOTAL_TD_CLASS, 'pr-0', NARROW_CELL_CLASS, NARROW_BUTTON_COLUMN_CLASS)} />
             </tr>
             {!totals.isBalanced && (
-              <tr className="text-destructive">
-                <td className="py-1 pr-4 text-sm" colSpan={2}>
+              <tr className={cn('text-destructive', NARROW_ROW_CLASS, '@max-[30rem]:py-1')}>
+                <td className="py-1 pr-4 text-sm @max-[30rem]:p-0" colSpan={2}>
                   Differens
                 </td>
-                <td className="py-1 pr-4 text-right tabular-nums text-sm" colSpan={2}>
+                <td className="py-1 pr-4 text-right tabular-nums text-sm @max-[30rem]:ml-auto @max-[30rem]:p-0" colSpan={2}>
                   {formatCurrency(totals.diff)}
                 </td>
-                <td />
+                <td className={NARROW_BUTTON_COLUMN_CLASS} />
               </tr>
             )}
           </tfoot>

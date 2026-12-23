@@ -101,7 +101,7 @@ export interface KallorFacts {
    * Kassasystem, that opens the page which says why.
    */
   pos: { offered: readonly string[]; connected: readonly string[] }
-  /** A spend platform is offered or connected. */
+  /** A spend platform is offered or connected (bokföring.ai: or closed here, shown with its launch note). */
   spend: boolean
   /** The person's AI connection; null until read. */
   ai: { connected: boolean; clients: readonly AiClient[] } | null

@@ -29257,6 +29257,7 @@
   "launch": {
     "bank": "Bank sync isn't available here yet. Until then, import bank statements as a file.",
     "bank_action": "Import a bank file",
+    "spend_action": "Read the card statement",
     "bank_payments": "Payments through the bank are not here yet. Until then, create a payment file under Supplier invoices and upload it to your internet bank.",
     "bank_payments_action": "Open payment files",
     "cloud_backup": "Backup to Google Drive and Dropbox is not here yet. Until then, download a copy above.",

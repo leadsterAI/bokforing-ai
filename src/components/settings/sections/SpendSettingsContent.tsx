@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { SentenceLines } from '@/components/ui/sentence-lines'
+import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { RowFailure } from '@/components/ui/row-failure'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -45,6 +48,8 @@ export function SpendSettingsContent() {
   const t = useTranslations('spend')
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
+  const tLaunch = useTranslations('launch')
+  const spendClosed = useLaunchAvailability()?.spend === false
   const errorLocale = useLocale() as ErrorLocale
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -190,11 +195,22 @@ export function SpendSettingsContent() {
       ) : connectionsFailed || !available ? (
         <SettingsGroup>
           <SettingsRow label={t('unavailable_label')}>
-            <SettingsRowNote>{connectionsFailed ? t('load_failed') : t('unavailable')}</SettingsRowNote>
+            {/* bokföring.ai: where this installation has no connector for card purchases (lib/launch),
+                the row says how card buys are booked meanwhile and opens the card's own file in the
+                bank file import (Mynt and Pleo exports are read there), as the app's other launch notes do. */}
+            <SettingsRowNote>
+              {connectionsFailed ? t('load_failed') : spendClosed ? <SentenceLines text={tLaunch('spend')} /> : t('unavailable')}
+            </SettingsRowNote>
             {connectionsFailed ? (
               <SettingsRowEnd>
                 <Button variant="outline" onClick={() => void load()}>
                   {t('retry')}
+                </Button>
+              </SettingsRowEnd>
+            ) : spendClosed ? (
+              <SettingsRowEnd>
+                <Button variant="outline" asChild>
+                  <Link href="/import?mode=bank">{tLaunch('spend_action')}</Link>
                 </Button>
               </SettingsRowEnd>
             ) : null}

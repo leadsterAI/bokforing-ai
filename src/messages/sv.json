@@ -29257,6 +29257,7 @@
   "launch": {
     "bank": "Bankkopplingen finns inte här än. Till dess läser du in kontoutdrag som fil.",
     "bank_action": "Läs in en bankfil",
+    "spend_action": "Läs in kortets utdrag",
     "bank_payments": "Betalningar via banken finns inte här än. Till dess skapar du en betalfil under Leverantörsfakturor och laddar upp den i internetbanken.",
     "bank_payments_action": "Öppna betalfiler",
     "cloud_backup": "Säkerhetskopian till Google Drive och Dropbox finns inte här än. Till dess laddar du ner en kopia här ovan.",

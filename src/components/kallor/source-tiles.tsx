@@ -298,7 +298,15 @@ function PlatformTile({ kind, compact }: { kind: 'pos' | 'spend'; compact: boole
       attention={attention}
       connected={on && !attention}
       compact={compact}
-      actions={<LinkAction href={kind === 'pos' ? '/settings/pos' : '/settings/spend'} label={on ? t('manage') : closed ? t('open') : t('connect')} />}
+      actions={
+        // bokföring.ai: a closed Kortköp goes straight to reading the card's statement, as Banken's
+        // closed tile goes to its bank file (the card exports Mynt and Pleo make are read there).
+        closed && kind === 'spend' ? (
+          <LinkAction href="/import?mode=bank" label={tLaunch('spend_action')} />
+        ) : (
+          <LinkAction href={kind === 'pos' ? '/settings/pos' : '/settings/spend'} label={on ? t('manage') : closed ? t('open') : t('connect')} />
+        )
+      }
     />
   )
 }

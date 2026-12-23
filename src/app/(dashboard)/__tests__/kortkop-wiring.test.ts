@@ -108,7 +108,10 @@ describe('the spend settings', () => {
     // One group answers both: a failed read says so and offers Retry, an
     // installation without the capability says that, without Retry.
     expect(settings).toContain(') : connectionsFailed || !available ? (')
-    expect(settings).toContain("<SettingsRowNote>{connectionsFailed ? t('load_failed') : t('unavailable')}</SettingsRowNote>")
+    // bokföring.ai: where the installation has no connector (lib/launch) the note is the launch
+    // text, how card buys are booked meanwhile, with a link to read the card's own file.
+    expect(settings).toContain("{connectionsFailed ? t('load_failed') : spendClosed ? <SentenceLines text={tLaunch('spend')} /> : t('unavailable')}")
+    expect(settings).toContain('<Link href="/import?mode=bank">{tLaunch(\'spend_action\')}</Link>')
     expect(settings).toContain('{connectionsFailed ? (\n              <SettingsRowEnd>')
   })
 

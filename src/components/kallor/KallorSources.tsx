@@ -285,7 +285,9 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     nyehandel: nyehandel.configured,
     paymentFeeds: { offered: feedsOffered ?? [], connected: (paymentFeeds ?? []).map((p) => p.provider) },
     pos: { offered: posOfferState?.providers ?? [], connected: (pos ?? []).map((p) => p.provider) },
-    spend: Boolean(spendOfferedState) || (spend?.length ?? 0) > 0,
+    // bokföring.ai: where this installation has no connector for card purchases (lib/launch), the
+    // tile still shows, closed, as Kassasystem does: its page says how card buys are booked meanwhile.
+    spend: Boolean(spendOfferedState) || (spend?.length ?? 0) > 0 || spendClosed,
     ai,
   }
   const groups = kallorGroups(facts)

@@ -728,7 +728,7 @@ export default function AgentSheet({
           )}
           <AgentAvatar avatarId={identity.avatarId} size="sm" alt={agentName ?? 'Assistent'} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg leading-tight truncate">
+            <h2 className="text-lg leading-tight [overflow-wrap:anywhere]">
               {displayTitle}
             </h2>
             {/* What this conversation is anchored to. context_ref has been

@@ -773,14 +773,14 @@ function OrderRow({
         )}
       </td>
       {multiStore && (
-        <td className={cn(TD_CLASS, 'max-w-[160px] truncate text-muted-foreground')}>
+        <td className={cn(TD_CLASS, 'max-w-[160px] break-words text-muted-foreground')}>
           {order.store_label || order.store_scope}
         </td>
       )}
-      {/* One-line rows (design convention 4): the full beställningsuppgifter
-          (kontaktperson, orgnr, momsnummer, e-post) live in the native tooltip. */}
+      {/* The customer's name whole, wrapped between words (our rule: no "…"); the full
+          beställningsuppgifter (kontaktperson, orgnr, momsnummer, e-post) live in the native tooltip. */}
       <td
-        className={cn(TD_CLASS, 'max-w-[220px] truncate')}
+        className={cn(TD_CLASS, 'max-w-[220px] break-words')}
         title={
           [
             order.customer_company ? order.customer_name : null,

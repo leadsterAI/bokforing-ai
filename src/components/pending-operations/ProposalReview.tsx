@@ -1108,7 +1108,7 @@ export function ReviewWalk({
         {groups.map((group, groupIndex) => (
           <div key={group.key}>
             <p
-              className={cn('truncate pb-1 text-xs font-medium text-muted-foreground', groupIndex === 0 ? 'pt-1.5' : 'pt-4')}
+              className={cn('pb-1 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]', groupIndex === 0 ? 'pt-1.5' : 'pt-4')}
               title={group.label}
               data-ph-mask=""
             >
@@ -1132,7 +1132,7 @@ export function ReviewWalk({
                   )}
                 >
                   <ProposalNumber op={item} className="text-xs" />
-                  <span className="min-w-0 flex-1 truncate" data-ph-mask="">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
                     {queueName(proposalTitle(item))}
                   </span>
                   {mark ? (
@@ -1165,7 +1165,7 @@ export function ReviewWalk({
               >
                 {proposalTitle(op)}
               </h2>
-              <p className="mt-0.5 break-words text-[13px] text-muted-foreground md:truncate" title={kicker} data-ph-mask="">
+              <p className="mt-0.5 break-words text-[13px] text-muted-foreground" title={kicker} data-ph-mask="">
                 {kicker}
               </p>
             </div>
@@ -1186,7 +1186,7 @@ export function ReviewWalk({
               )}
             >
               {streak && (
-                <p className="min-w-0 flex-1 truncate" data-ph-mask="">
+                <p className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
                   {t('review_streak', { name: streak.name, count: streak.count })}
                   {streak.ruleHref && (
                     <>

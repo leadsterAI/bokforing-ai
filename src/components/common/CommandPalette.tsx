@@ -45,6 +45,7 @@ import { menuAddress } from '@/lib/navigation/hem-address'
 import { PALETTE_WORD_ALIASES } from '@/lib/navigation/palette-aliases'
 import { ADD_COMPANY_HREF } from '@/components/settings/company-deletion'
 import { isInvoicerRole } from '@/lib/auth/invoicer-role'
+import { KeepCodes } from '@/components/ui/keep-dates'
 import {
   RECORD_SEARCH_GROUPS,
   RECORD_SEARCH_MAX_LENGTH,
@@ -561,14 +562,18 @@ function Row({
       )}
     >
       <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-      {/* Clamped, not cut with text-overflow (Safari pops its own box over a cut text); break-all
-          fills the line to its end, as the cut did. */}
-      <span className="line-clamp-1 min-w-0 flex-1 break-all">{entry.label}</span>
-      {entry.hint && (
-        <span className={cn('text-xs text-muted-foreground', entry.record && 'flex-shrink-0 whitespace-nowrap tabular-nums')}>
-          {entry.hint}
-        </span>
-      )}
+      {/* Whole, wrapped between words: never cut with "…" (our rule, clamps too); the row grows.
+          On a phone the hint (date and amount) goes under the name: beside it the name had
+          about 120 px and ran to eight lines. */}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+        {/* A code in the name (R94-WALK-1, F-2026-1203) moves to the next line whole. */}
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><KeepCodes text={entry.label} fit /></span>
+        {entry.hint && (
+          <span className={cn('text-xs text-muted-foreground', entry.record && 'whitespace-nowrap tabular-nums sm:flex-shrink-0')}>
+            {entry.hint}
+          </span>
+        )}
+      </span>
       {active && <ArrowRightIcon className="h-3.5 w-3.5 text-muted-foreground" />}
     </button>
   )

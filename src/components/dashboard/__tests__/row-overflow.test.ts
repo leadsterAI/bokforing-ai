@@ -15,8 +15,8 @@ describe('truncating labels in flex rows', () => {
     ['src/components/dashboard/UserMenu.tsx', "<span className=\"min-w-0 flex-1 truncate\">{tSwitcher('choose_company')}</span>"],
     ['src/components/dashboard/AreaSidebar.tsx', '<span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>'],
     ['src/components/settings/SettingsRail.tsx', '<span className="min-w-0 flex-1 truncate">{i.label}</span>'],
-    // Clamped instead of cut (Safari pops a box over a text-overflow cut), still min-w-0.
-    ['src/components/common/CommandPalette.tsx', '<span className="line-clamp-1 min-w-0 flex-1 break-all">{entry.label}</span>'],
+    // Whole and wrapped (our rule: no "…", clamps too), still min-w-0.
+    ['src/components/common/CommandPalette.tsx', '<span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><KeepCodes text={entry.label} fit /></span>'],
     ['src/components/inbox/PurchaseCategoryChip.tsx', '<span className="min-w-0 truncate">{isPurchaseCategoryCode(current.code)'],
     ['src/components/pending-operations/OperationPreview.tsx', '<span className="min-w-0 truncate mr-4">'],
   ])('%s', (file, snippet) => {

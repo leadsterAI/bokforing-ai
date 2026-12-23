@@ -8408,7 +8408,7 @@
     "purchase_drop_hint": "Släpp kvittot här, eller vidarebefordra det till inkorgsadressen.",
     "purchase_rail_none": "Vi hittade ingen bilaga och känner inte till någon portal för den här leverantören. Ladda upp kvittot här, eller vidarebefordra det till inkorgsadressen.",
     "purchase_rail_none_no_mail": "Vi hittade ingen bilaga och känner inte till någon portal för den här leverantören. Ladda upp kvittot här.",
-    "drop_anywhere_hint": "… eller släpp filer var som helst på sidan",
+    "drop_anywhere_hint": "Eller släpp filer var som helst på sidan.",
     "purchase_kind": "Köp utan underlag",
     "purchase_bank_text": "Kontotext",
     "purchase_unknown": "Okänt köp",

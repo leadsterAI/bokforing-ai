@@ -25,6 +25,8 @@ export const KEPT_PAGE_PREFIX = 'bokforing:kept-page:v1:'
 export const KEPT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000
 /** One entry's markup at most; a longer page keeps fewer rows per list (KEPT_CHILD_LIMITS). */
 export const KEPT_MAX_CHARS = 300_000
+/** How far, in px, the page may be wider or narrower than when it was kept. */
+export const KEPT_WIDTH_SLACK = 2
 /** Every entry's markup together. */
 export const KEPT_TOTAL_CHARS = 1_500_000
 export const KEPT_MAX_ENTRIES = 20
@@ -56,6 +58,55 @@ export interface KeptPageEntry {
   html: string
   /** How far the page panel was scrolled, for a reload. */
   top: number
+  /**
+   * How wide the page was (px), or 0 when not known. A page is shown kept
+   * only at the width it was kept at: its lines and columns fall as they did.
+   */
+  w: number
+}
+
+/** As an entry is stored: its markup packed (packKeptHtml), with the class lists it points at. */
+interface StoredEntry extends KeptPageEntry {
+  k?: string[]
+}
+
+/**
+ * In packed markup, a class attribute that points at the entry's list of
+ * class lists: § and its index (§ is never in a class list, and JSON keeps it
+ * as one character, where a control character would take six).
+ */
+const PACKED_CLASS = / class="\u00a7(\d+)"/g
+
+/**
+ * Packs a page's markup for keeping: each class list once, and every class
+ * attribute pointing at it. A table's rows repeat long Tailwind class lists,
+ * which are most of a page's markup. The markup is as innerHTML writes it, so
+ * a class attribute is always ` class="..."` with any quote in it escaped.
+ */
+export function packKeptHtml(html: string): { html: string; k: string[]; size: number } {
+  const index = new Map<string, number>()
+  const k: string[] = []
+  let size = 0
+  const packed = html.replace(/ class="([^"]*)"/g, (_match, value: string) => {
+    let i = index.get(value)
+    if (i === undefined) {
+      i = k.length
+      index.set(value, i)
+      k.push(value)
+      size += value.length + 3
+    }
+    return ` class="\u00a7${i}"`
+  })
+  return { html: packed, k, size: size + packed.length }
+}
+
+/** The markup packKeptHtml packed, as it was. */
+export function unpackKeptHtml(html: string, k: readonly string[] | undefined): string {
+  if (!k || k.length === 0) return html
+  return html.replace(PACKED_CLASS, (match, i: string) => {
+    const value = k[Number(i)]
+    return typeof value === 'string' ? ` class="${value}"` : match
+  })
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
@@ -75,12 +126,19 @@ function ownerOf(key: string): string | null {
   }
 }
 
-function parseEntry(raw: string | null): KeptPageEntry | null {
+function parseEntry(raw: string | null): StoredEntry | null {
   if (!raw) return null
   try {
-    const entry = JSON.parse(raw) as Partial<KeptPageEntry> | null
+    const entry = JSON.parse(raw) as Partial<StoredEntry> | null
     if (!entry || typeof entry.t !== 'number' || typeof entry.html !== 'string' || entry.html === '') return null
-    return { t: entry.t, html: entry.html, top: typeof entry.top === 'number' && entry.top > 0 ? entry.top : 0 }
+    const k = Array.isArray(entry.k) && entry.k.every((value) => typeof value === 'string') ? entry.k : undefined
+    return {
+      t: entry.t,
+      html: entry.html,
+      k,
+      top: typeof entry.top === 'number' && entry.top > 0 ? entry.top : 0,
+      w: typeof entry.w === 'number' && entry.w > 0 ? entry.w : 0,
+    }
   } catch {
     // An entry that does not parse is not shown: the page shows its skeleton, as before.
     return null
@@ -97,7 +155,8 @@ export function readKeptPage(storage: StorageLike | null, key: string, now = Dat
   if (!storage) return null
   try {
     const entry = parseEntry(storage.getItem(key))
-    return entry && isFresh(entry, now) ? entry : null
+    if (!entry || !isFresh(entry, now)) return null
+    return { t: entry.t, html: unpackKeptHtml(entry.html, entry.k), top: entry.top, w: entry.w }
   } catch {
     // Storage switched off (private mode, a blocked frame): nothing kept, the page reads as before.
     return null
@@ -129,15 +188,28 @@ function keptRecords(storage: StorageLike): KeptRecord[] {
  * KEPT_MAX_ENTRIES and KEPT_TOTAL_CHARS (and under the browser's own limit).
  * The app's other keys are never touched. Returns whether it was kept.
  */
+/** Whether a page kept `kept` px wide (0: not known) is shown on a page `now` px wide. */
+export function fitsKeptWidth(kept: number, now: number): boolean {
+  return kept === 0 || Math.abs(kept - now) <= KEPT_WIDTH_SLACK
+}
+
 export function writeKeptPage(
   storage: StorageLike | null,
   key: string,
-  page: { html: string; top: number },
+  page: { html: string; top: number; width?: number },
   owner: string,
   now = Date.now(),
 ): boolean {
-  if (!storage || page.html === '' || page.html.length > KEPT_MAX_CHARS) return false
-  const value = JSON.stringify({ t: now, html: page.html, top: Math.max(0, Math.round(page.top)) } satisfies KeptPageEntry)
+  if (!storage || page.html === '') return false
+  const packed = packKeptHtml(page.html)
+  if (packed.size > KEPT_MAX_CHARS) return false
+  const value = JSON.stringify({
+    t: now,
+    html: packed.html,
+    k: packed.k,
+    top: Math.max(0, Math.round(page.top)),
+    w: Math.max(0, Math.round(page.width ?? 0)),
+  } satisfies StoredEntry)
   try {
     const kept: KeptRecord[] = []
     for (const record of keptRecords(storage)) {
@@ -209,31 +281,36 @@ export function keptPageBootScript(config: KeptBootConfig): string {
     g: KEPT_MAX_COVER_MS,
     s: KEPT_SETTLE_MS,
     i: KEPT_IN_PLACE_MS,
+    wd: KEPT_WIDTH_SLACK,
   }).replace(/</g, '\\u003c')
   return (
     '(function(n,s){try{' +
     'var w=window,L=w.localStorage,p=w.location.pathname;if(new RegExp(s.x).test(p))return;' +
-    'var y=L.getItem(s.y)||"";' +
-    'var e=JSON.parse(L.getItem(s.p+JSON.stringify([s.o,s.c,y,p+w.location.search]))||"null");' +
+    'var y=L.getItem(s.y)||"",a=p+w.location.search;' +
+    'var e=JSON.parse(L.getItem(s.p+JSON.stringify([s.o,s.c,y,a]))||"null");' +
     'if(!e||typeof e.t!=="number"||typeof e.html!=="string"||!e.html)return;' +
+    // The markup as packKeptHtml packed it: its class attributes from e.k.
+    'var h=e.html,k=e.k;if(k&&k.length)h=h.replace(/ class="\\xa7(\\d+)"/g,function(w,i){var c=k[+i];return typeof c==="string"?" class=\\""+c+"\\"":w});' +
     'var d=Date.now()-e.t;if(d<-6e4||d>s.a)return;' +
     'var v=n.previousElementSibling,top=typeof e.top==="number"&&e.top>0?e.top:0;' +
-    'if(v&&v.querySelector(".skeleton-shimmer")){' +
+    'var ew=typeof e.w==="number"?e.w:0;' +
+    'if(v&&v.querySelector(".skeleton-shimmer")&&(!ew||Math.abs(ew-v.offsetWidth)<=s.wd)){' +
     'n.style.top=v.offsetTop+"px";n.style.left=v.offsetLeft+"px";n.style.width=v.offsetWidth+"px";' +
-    'n.innerHTML=e.html;n.setAttribute("data-covering","");n.setAttribute("data-in-place","");' +
+    'n.innerHTML=h;n.setAttribute("data-for",a);n.setAttribute("data-covering","");n.setAttribute("data-in-place","");' +
     // Until the app takes the cover over (data-claimed), the script lifts it
     // itself as the app would (KeptPageCover): once no skeleton where the
     // person looks has shown for s.s ms, or after s.g ms whatever happens.
-    'var t0=Date.now(),ok=0,lift=function(){n.removeAttribute("data-covering");n.innerHTML="";' +
+    // Not while the page is still arriving: what has come may be only its top.
+    'var t0=Date.now(),ok=0,D=document,lift=function(){n.removeAttribute("data-covering");n.innerHTML="";' +
     'w.setTimeout(function(){if(!n.hasAttribute("data-covering"))n.removeAttribute("data-in-place")},s.i)};' +
     '(function f(){if(n.hasAttribute("data-claimed")||!n.hasAttribute("data-covering"))return;' +
-    'var b=v.getElementsByClassName("skeleton-shimmer"),h=w.innerHeight,q=false,i,r,now=Date.now();' +
+    'var b=v.getElementsByClassName("skeleton-shimmer"),h=w.innerHeight,q=D.readyState==="loading",i,r,now=Date.now();' +
     'for(i=0;i<b.length&&!q;i++){r=b[i].getBoundingClientRect();q=r.width>0&&r.height>0&&r.bottom>0&&r.top<h}' +
     'if(now-t0>s.g)return lift();if(q)ok=0;else if(!ok)ok=now;else if(now-ok>=s.s)return lift();' +
     'w.requestAnimationFrame(f)})()}' +
     'var r=w.performance&&w.performance.getEntriesByType&&w.performance.getEntriesByType("navigation")[0];' +
     'if(r&&r.type==="reload"&&top>0){var m=document.getElementById("main-content");' +
-    'if(m){m.scrollTop=top;n.setAttribute("data-top",String(top))}}' +
+    'if(m){m.scrollTop=top;n.setAttribute("data-for",a);n.setAttribute("data-top",String(top))}}' +
     '}catch(_){}})(document.currentScript.previousElementSibling,' +
     settings +
     ')'

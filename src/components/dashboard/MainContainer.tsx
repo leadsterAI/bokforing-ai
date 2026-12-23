@@ -7,7 +7,7 @@ import { SIEImportHoldBanner } from '@/components/import/SIEImportHoldBanner'
 import { isFullBleedEditorPath } from '@/lib/invoices/editor/new-editor-params'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
 import { AGENT_FAB_CLEARANCE_CLASS } from '@/components/ui/fab-clearance'
-import { KeptPageCover, takeKeptReloadTop } from '@/components/dashboard/KeptPageCover'
+import { KeptPageCover, keptReloadTop } from '@/components/dashboard/KeptPageCover'
 import {
   PANEL_PERSON_INPUT_EVENTS,
   PANEL_RESTORE_INTENT_EVENTS,
@@ -94,7 +94,7 @@ export function MainContainer({
     if (!main) return
     // A reload goes back to where the panel stood when the page was left,
     // which the kept page carries (components/dashboard/KeptPageCover.tsx).
-    const top = scrollSession.pageChanged(pathname, window.location) || takeKeptReloadTop()
+    const top = scrollSession.pageChanged(pathname, window.location) || keptReloadTop()
     if (top <= 0) {
       main.scrollTo(0, 0)
       return

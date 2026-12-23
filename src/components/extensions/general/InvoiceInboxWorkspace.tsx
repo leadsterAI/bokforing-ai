@@ -2133,7 +2133,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   onDismiss={handleDismissOnboarding}
                   dismissLabel={tStart('inbox_dismiss')}
                 />
-                <p className="mt-4 text-center text-xs text-muted-foreground">
+                {/* A touch screen has nothing to drop: the hint is for a mouse. */}
+                <p className="mt-4 text-center text-xs text-muted-foreground pointer-coarse:hidden">
                   {t('drop_anywhere_hint')}
                 </p>
               </div>

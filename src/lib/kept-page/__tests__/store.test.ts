@@ -11,8 +11,11 @@ import {
   isKeptPath,
   keptPageBootScript,
   keptPageKey,
+  fitsKeptWidth,
   maskPersonalNumbers,
+  packKeptHtml,
   readKeptPage,
+  unpackKeptHtml,
   writeKeptPage,
 } from '../store'
 
@@ -59,12 +62,51 @@ describe('keptPageKey', () => {
   })
 })
 
+describe('packKeptHtml', () => {
+  const row =
+    '<tr class="group transition-colors hover:bg-secondary/35"><td class="h-11 px-2 py-3 [&amp;&gt;svg]:size-4">1</td>' +
+    '<td class="h-11 px-2 py-3 [&amp;&gt;svg]:size-4">Bank</td></tr>'
+  const html = `<table class="w-full"><tbody>${row.repeat(40)}</tbody></table><p title="a &quot;b&quot;">Text with class="x" in it</p>`
+
+  it('keeps each class list once, and unpacks to the markup as it was', () => {
+    const packed = packKeptHtml(html)
+    expect(new Set(packed.k).size).toBe(packed.k.length)
+    expect(packed.k).toContain('h-11 px-2 py-3 [&amp;&gt;svg]:size-4')
+    expect(packed.size).toBeLessThan(html.length / 2)
+    expect(unpackKeptHtml(packed.html, packed.k)).toBe(html)
+  })
+
+  it('leaves markup without class lists, or pointing past them, as it is', () => {
+    expect(unpackKeptHtml('<p class="a">x</p>', undefined)).toBe('<p class="a">x</p>')
+    expect(unpackKeptHtml('<p class="\u00a79">x</p>', ['a'])).toBe('<p class="\u00a79">x</p>')
+  })
+
+  it('keeps the width the page had, and shows it only at that width', () => {
+    const storage = memoryStorage()
+    const key = keptPageKey('a1', 'c1', '', '/purchases')
+    writeKeptPage(storage, key, { html: '<p>x</p>', top: 0, width: 759.6 }, 'a1', NOW)
+    expect(readKeptPage(storage, key, NOW)?.w).toBe(760)
+    expect(fitsKeptWidth(760, 761.5)).toBe(true)
+    expect(fitsKeptWidth(760, 900)).toBe(false)
+    // Kept before widths were: shown at any width.
+    expect(fitsKeptWidth(0, 900)).toBe(true)
+  })
+
+  it('is what writeKeptPage stores and readKeptPage unpacks', () => {
+    const storage = memoryStorage()
+    const key = keptPageKey('a1', 'c1', '', '/transactions')
+    expect(writeKeptPage(storage, key, { html, top: 0 }, 'a1', NOW)).toBe(true)
+    expect((storage.getItem(key) ?? '').length).toBeLessThan(html.length / 2)
+    expect(readKeptPage(storage, key, NOW)?.html).toBe(html)
+  })
+})
+
 describe('readKeptPage', () => {
   const key = keptPageKey('a1', 'c1', '', '/')
 
   it('reads what was kept, with its offset', () => {
     const storage = memoryStorage({ [key]: entry(NOW - 1000, '<p>x</p>', 340) })
-    expect(readKeptPage(storage, key, NOW)).toEqual({ t: NOW - 1000, html: '<p>x</p>', top: 340 })
+    expect(readKeptPage(storage, key, NOW)).toEqual({ t: NOW - 1000, html: '<p>x</p>', top: 340, w: 0 })
   })
 
   it('shows nothing that is missing, too old, from the future, empty or broken', () => {
@@ -90,7 +132,7 @@ describe('writeKeptPage', () => {
     })
     expect(writeKeptPage(storage, mine, { html: '<p>mine</p>', top: 12.6 }, 'a1', NOW)).toBe(true)
     expect([...storage.map.keys()].sort()).toEqual(['Accounted:fiscal-year-choice:c1', mine, 'theme'].sort())
-    expect(readKeptPage(storage, mine, NOW)).toEqual({ t: NOW, html: '<p>mine</p>', top: 13 })
+    expect(readKeptPage(storage, mine, NOW)).toEqual({ t: NOW, html: '<p>mine</p>', top: 13, w: 0 })
   })
 
   it('keeps at most KEPT_MAX_ENTRIES pages, the oldest going first', () => {
@@ -171,6 +213,7 @@ function boot(options: {
   search?: string
   skeleton?: boolean
   navigation?: string
+  readyState?: string
 }) {
   const attributes = new Map<string, string>()
   const timers: Array<() => void> = []
@@ -203,6 +246,7 @@ function boot(options: {
     requestAnimationFrame: (fn: () => void) => frames.push(fn),
   }
   const document = {
+    readyState: options.readyState ?? 'interactive',
     currentScript: { previousElementSibling: cover },
     getElementById: (id: string) => (id === 'main-content' ? main : null),
   }
@@ -218,7 +262,7 @@ function boot(options: {
     frames = []
     for (const frame of due) frame()
   }
-  return { cover, attributes, main, timers, bars, step, framesAsked: () => frames.length }
+  return { cover, attributes, main, timers, bars, step, document, framesAsked: () => frames.length }
 }
 
 describe('keptPageBootScript', () => {
@@ -228,6 +272,7 @@ describe('keptPageBootScript', () => {
   it('covers a page that waits on its reads with what it showed last, before the first paint', () => {
     const { cover, attributes, main } = boot({ stored: { [invoices]: entry(now - 5000, '<table>rows</table>', 400) } })
     expect(cover.innerHTML).toBe('<table>rows</table>')
+    expect(attributes.get('data-for')).toBe('/invoices')
     expect(attributes.has('data-covering')).toBe(true)
     expect(attributes.has('data-in-place')).toBe(true)
     expect(cover.style).toEqual({ top: '0px', left: '0px', width: '760px' })
@@ -240,15 +285,31 @@ describe('keptPageBootScript', () => {
     const { main, attributes } = boot({ stored: { [invoices]: entry(now, '<p>x</p>', 400) }, navigation: 'reload' })
     expect(main.scrollTop).toBe(400)
     expect(attributes.get('data-top')).toBe('400')
+    expect(attributes.get('data-for')).toBe('/invoices')
+  })
+
+  it('shows an entry writeKeptPage packed as it was kept', () => {
+    const stored = memoryStorage()
+    const html = '<ul>' + '<li class="flex items-center gap-2">rad</li>'.repeat(30) + '</ul>'
+    writeKeptPage(stored, invoices, { html, top: 0 }, 'a1', now)
+    const { cover } = boot({ stored: Object.fromEntries(stored.map) })
+    expect(cover.innerHTML).toBe(html)
+  })
+
+  it('covers only a page as wide as the one it kept', () => {
+    const at = (w: number) => JSON.stringify({ t: now, html: '<p>x</p>', top: 0, w })
+    expect(boot({ stored: { [invoices]: at(761) } }).attributes.has('data-covering')).toBe(true)
+    expect(boot({ stored: { [invoices]: at(985) } }).attributes.has('data-covering')).toBe(false)
   })
 
   it('reads the key the app writes: the year chosen and the query', () => {
     const year = keptPageKey('a1', 'c1', 'p-2025', '/invoices?status=unpaid')
-    const { cover } = boot({
+    const { cover, attributes } = boot({
       stored: { 'Accounted:fiscal-year-choice:c1': 'p-2025', [year]: entry(now, '<p>2025</p>') },
       search: '?status=unpaid',
     })
     expect(cover.innerHTML).toBe('<p>2025</p>')
+    expect(attributes.get('data-for')).toBe('/invoices?status=unpaid')
   })
 
   it('leaves the page as the server drew it when nothing waits, nothing fits or it is never kept', () => {
@@ -261,7 +322,7 @@ describe('keptPageBootScript', () => {
   })
 
   it('lifts the cover once the rows have streamed in, before the app runs', () => {
-    const run = boot({ stored: { [invoices]: entry(now, '<p>x</p>') } })
+    const run = boot({ stored: { [invoices]: entry(now, '<p>x</p>', 400) }, navigation: 'reload' })
     run.step(16)
     expect(run.attributes.has('data-covering')).toBe(true)
     run.bars.length = 0
@@ -271,11 +332,26 @@ describe('keptPageBootScript', () => {
     run.step(20)
     expect(run.attributes.has('data-covering')).toBe(false)
     expect(run.cover.innerHTML).toBe('')
+    // Where the reload left the panel stays for the app's scroll effect to read.
+    expect(run.attributes.get('data-for')).toBe('/invoices')
+    expect(run.attributes.get('data-top')).toBe('400')
     // The entrance animations stay skipped for a moment more.
     expect(run.attributes.has('data-in-place')).toBe(true)
     run.timers.forEach((fn) => fn())
     expect(run.attributes.has('data-in-place')).toBe(false)
     expect(KEPT_IN_PLACE_MS).toBeGreaterThan(0)
+  })
+
+  it('keeps the cover while the page is still arriving, though no skeleton shows yet', () => {
+    const run = boot({ stored: { [invoices]: entry(now, '<p>x</p>') }, readyState: 'loading' })
+    run.bars.length = 0
+    run.step(16)
+    run.step(KEPT_SETTLE_MS + 50)
+    expect(run.attributes.has('data-covering')).toBe(true)
+    run.document.readyState = 'interactive'
+    run.step(16)
+    run.step(KEPT_SETTLE_MS + 1)
+    expect(run.attributes.has('data-covering')).toBe(false)
   })
 
   it('lifts a cover over a page that never settles after KEPT_MAX_COVER_MS', () => {

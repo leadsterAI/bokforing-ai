@@ -501,7 +501,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Skicka och bokför** överst på sidan mejlar fakturan till kundens adress och bokför den; med kontantmetoden heter knappen **Skicka**. Saknar kunden e-postadress, eller vill ni skicka den själva, blir knappen **Markera som skickad, bokför och ladda ner**, som ger er pdf:en. E-faktura via Peppol, Kivra och Billo finns inte här än.',
+          '**Skicka och bokför** överst på sidan mejlar fakturan till kundens adress och bokför den; med kontantmetoden heter knappen **Skicka**. Saknar kunden e-postadress, eller vill ni skicka den själva, blir knappen **Markera som skickad, bokför och ladda ner**, som ger er pdf:en. Med kontantmetoden heter den **Markera som skickad och ladda ner**. E-faktura via Peppol, Kivra och Billo finns inte här än.',
           '**Bilagor** finns i rutan som kommer upp innan något skickas. Där följer en tidrapport eller specifikation med via **Bifoga filer** eller **Välj från arkivet**.',
         ],
         start: 3,

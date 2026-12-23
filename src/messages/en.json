@@ -25371,6 +25371,7 @@
     "ev_not_read": "Read it, and the supplier, amount and VAT are filled in.",
     "ev_not_read_scheduled": "We read the document again automatically within 15 minutes. You can also read it now.",
     "ev_not_read_scheduled_later": "We read the document again automatically within two hours. You can also read it now.",
+    "ev_not_read_scheduled_tomorrow": "We read the document again automatically tomorrow. You can also read it now.",
     "ev_not_read_exhausted": "We tried several times without an answer. Read it again whenever you like, or fill it in yourself.",
     "ev_booked": "The document is on the voucher.",
     "ev_booked_with": "The {doc, select, receipt {receipt} other {invoice}} from the same purchase is booked on voucher {voucher}. Add this document there, so the purchase is booked once.",

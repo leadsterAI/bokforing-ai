@@ -79,6 +79,16 @@ const NARROW_GAP_CLASS = '@max-[30rem]:pr-3'
 /** A line's own row when the table is stacked (useStackedWhenCramped): its cells sit just under the account. */
 const STACKED_CELL_CLASS = 'group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1'
 
+/** Stacks the table if a line does not fit on one row (see useStackedWhenCramped); returns the width it measured at. */
+function stackIfCramped(box: HTMLDivElement): number {
+  const width = box.clientWidth
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  // Unstacked to measure: the lines on one row are what has to fit.
+  if (box.hasAttribute('data-stacked')) box.removeAttribute('data-stacked')
+  if (width > 0 && width < 30 * rem && box.scrollWidth > width + 1) box.setAttribute('data-stacked', '')
+  return width
+}
+
 /**
  * Below a 30rem table, when a line does not fit on one row (a long account
  * name beside two large amounts: "5410 Förbrukningsinventarier" with
@@ -89,36 +99,35 @@ const STACKED_CELL_CLASS = 'group-data-[stacked]/vt:h-auto group-data-[stacked]/
  * table's width changes; the scroller carries data-stacked while it holds.
  */
 function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
+  // After every render, before the paint: the lines may have changed.
+  useLayoutEffect(() => {
+    if (boxRef.current) stackIfCramped(boxRef.current)
+  })
+  // A new width (a phone turned, a panel opened), and the font once it has loaded.
   useLayoutEffect(() => {
     const box = boxRef.current
     if (!box) return
-    let width = -1
+    let width = box.clientWidth
     let frame = 0
     let live = true
-    const check = () => {
-      box.removeAttribute('data-stacked')
-      width = box.clientWidth
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      if (width > 0 && width < 30 * rem && box.scrollWidth > width + 1) box.setAttribute('data-stacked', '')
-    }
-    check()
     // Only a new width can change the answer; stacking itself changes the height.
     const observer = new ResizeObserver(() => {
       if (box.clientWidth === width) return
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(check)
+      frame = requestAnimationFrame(() => {
+        width = stackIfCramped(box)
+      })
     })
     observer.observe(box)
-    // The names come in a font that may still be loading.
     void document.fonts?.ready.then(() => {
-      if (live) check()
+      if (live) width = stackIfCramped(box)
     })
     return () => {
       live = false
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
-  })
+  }, [boxRef])
 }
 
 /** The Summa row's figures: every line that is not struck, rounded to the öre. */

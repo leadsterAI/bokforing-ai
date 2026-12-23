@@ -135,8 +135,8 @@ describe('retryProviderUnavailableReadings: selection', () => {
     await retryProviderUnavailableReadings(supabase, NOW)
 
     // One select per attempt that may still be retried: none for the last.
-    expect(PROVIDER_RETRY_MAX_ATTEMPTS).toBe(3)
-    expect(selects.map(stampAsked)).toEqual(['failed:provider_unavailable', 'failed:provider_unavailable:2'])
+    expect(PROVIDER_RETRY_MAX_ATTEMPTS).toBe(4)
+    expect(selects.map(stampAsked)).toEqual(['failed:provider_unavailable', 'failed:provider_unavailable:2', 'failed:provider_unavailable:3'])
     selects.forEach((calls, i) => {
       const filter = (method: string, column: string) => calls.find((c) => c.method === method && c.args[0] === column)?.args[1]
       expect(filter('eq', 'status')).toBe('received')
@@ -147,11 +147,14 @@ describe('retryProviderUnavailableReadings: selection', () => {
       expect(calls.some((c) => c.method === 'is' && c.args[0] === 'extracted_data->personFields' && c.args[1] === null)).toBe(true)
       expect(calls.some((c) => c.method === 'is' && c.args[0] === 'document_attachments.extracted_data' && c.args[1] === null)).toBe(true)
       expect(filter('gt', 'created_at')).toBe(new Date(NOW - PROVIDER_RETRY_WINDOW_MS).toISOString())
-      // The gap: 15 minutes after the upload's reading, two hours after the first retry.
+      // The gap: 15 minutes after the upload's reading, two hours after the first retry, 22 hours after the second.
       expect(filter('lt', 'document_attachments.extracted_at')).toBe(new Date(NOW - PROVIDER_RETRY_GAPS_MS[i]).toISOString())
       expect(calls.find((c) => c.method === 'limit')?.args[0]).toBe(PROVIDER_RETRY_BATCH)
     })
-    expect(PROVIDER_RETRY_GAPS_MS).toEqual([15 * 60 * 1000, 120 * 60 * 1000])
+    expect(PROVIDER_RETRY_GAPS_MS).toEqual([15 * 60 * 1000, 120 * 60 * 1000, 22 * 60 * 60 * 1000])
+    // The last reading comes on a later UTC day than the upload whenever it was filed, so a call the daily AI
+    // spend ceiling refused is read again once the ceiling has lifted.
+    expect(PROVIDER_RETRY_GAPS_MS.reduce((a, b) => a + b, 0)).toBeGreaterThan(24 * 60 * 60 * 1000)
     // Two weeks: wide enough for an operator to re-queue an outage's backlog by restamping it.
     expect(PROVIDER_RETRY_WINDOW_MS).toBe(14 * 24 * 60 * 60 * 1000)
   })
@@ -360,7 +363,7 @@ describe('retryProviderUnavailableReadings: never retries anything else', () => 
   it.each([
     ['failed:no_raw_text'],
     ['failed:exception'],
-    ['failed:provider_unavailable:3'],
+    ['failed:provider_unavailable:4'],
     ['claude-sonnet-4-5'],
   ])('leaves a document stamped %s alone even if a select returned it', async (stamp) => {
     const { supabase, calls } = setup({ due: { 'failed:provider_unavailable': [candidate('1', stamp)] } })
@@ -429,13 +432,14 @@ describe('retryProviderUnavailableReadings: the upload path gates', () => {
 describe('readingRetryOf: what the Inkorg promises', () => {
   const filed = new Date(NOW - 60 * 60 * 1000).toISOString()
 
-  it('promises a reading within a quarter of an hour after the upload failed, within two hours after one retry', () => {
+  it('promises a reading within a quarter of an hour after the upload failed, within two hours after one retry, the next day after two', () => {
     expect(readingRetryOf('failed:provider_unavailable', filed, NOW)).toBe('scheduled')
     expect(readingRetryOf('failed:provider_unavailable:2', filed, NOW)).toBe('scheduled_later')
+    expect(readingRetryOf('failed:provider_unavailable:3', filed, NOW)).toBe('scheduled_tomorrow')
   })
 
   it('promises nothing more at the cap, or for an item older than the window the sweep looks in', () => {
-    expect(readingRetryOf('failed:provider_unavailable:3', filed, NOW)).toBe('exhausted')
+    expect(readingRetryOf('failed:provider_unavailable:4', filed, NOW)).toBe('exhausted')
     const old = new Date(NOW - PROVIDER_RETRY_WINDOW_MS - 1000).toISOString()
     expect(readingRetryOf('failed:provider_unavailable', old, NOW)).toBe('exhausted')
     expect(readingRetryOf('failed:provider_unavailable', null, NOW)).toBe('exhausted')

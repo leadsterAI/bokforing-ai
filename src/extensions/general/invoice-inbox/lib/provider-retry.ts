@@ -9,7 +9,7 @@
  *
  * Attempts are counted in the document's own stamp, so no column is needed:
  * failed:provider_unavailable is the upload's reading (attempt 1),
- * failed:provider_unavailable:2 and :3 the retries. extracted_at is when the
+ * failed:provider_unavailable:2, :3 and :4 the retries. extracted_at is when the
  * latest attempt started; the gap before the next one is measured from it.
  *
  * One retry:
@@ -64,11 +64,17 @@ const MINUTE = 60 * 1000
 /**
  * The least time before each retry, measured from the start of the attempt
  * before it: 15 minutes before the second reading, two hours before the
- * third. A short blip (a throttle, a few minutes of 503s) is caught by the
- * first retry; the second still lands after an outage the length of
- * 2026-10-26's (08:35-11:29 UTC) for most documents filed in it.
+ * third, 22 hours before the fourth. A short blip (a throttle, a few minutes
+ * of 503s) is caught by the first retry; the second still lands after an
+ * outage the length of 2026-10-26's (08:35-11:29 UTC) for most documents
+ * filed in it. The third is for a call the daily AI spend ceiling refused
+ * (AI_DAILY_BUDGET_USD and AI_COMPANY_DAILY_BUDGET_USD, lib/ai/daily-budget.ts,
+ * stamped like an outage): the ceiling lifts only when the UTC day turns,
+ * which the first two retries never reach for a document filed before 21:45
+ * UTC, and the fourth reading comes at least 24 h 15 min after the upload,
+ * always on a later UTC day.
  */
-export const PROVIDER_RETRY_GAPS_MS = [15 * MINUTE, 120 * MINUTE] as const
+export const PROVIDER_RETRY_GAPS_MS = [15 * MINUTE, 120 * MINUTE, 22 * 60 * MINUTE] as const
 
 /** Readings of one document in all, the upload's included. */
 export const PROVIDER_RETRY_MAX_ATTEMPTS = PROVIDER_RETRY_GAPS_MS.length + 1
@@ -81,7 +87,7 @@ export const PROVIDER_RETRY_BATCH = 3
 
 /**
  * Only items filed this recently are retried. The retries themselves end
- * within about two hours of the upload, by the cap; the window is wider so an
+ * within about a day of the upload, by the cap; the window is wider so an
  * operator can re-queue an outage's backlog by restamping its documents to
  * failed:provider_unavailable (on 2026-10-27, 130 untouched items from the
  * 10-19 and 10-26 outages). The bound keeps the selection on the inbox's
@@ -107,7 +113,7 @@ export function readingRetryOf(
   if (attempt == null) return null
   const filedAt = itemCreatedAt ? Date.parse(itemCreatedAt) : Number.NaN
   if (attempt >= PROVIDER_RETRY_MAX_ATTEMPTS || !(filedAt > now - PROVIDER_RETRY_WINDOW_MS)) return 'exhausted'
-  return attempt === 1 ? 'scheduled' : 'scheduled_later'
+  return attempt === 1 ? 'scheduled' : attempt === 2 ? 'scheduled_later' : 'scheduled_tomorrow'
 }
 
 export interface ProviderRetrySummary {

@@ -30,12 +30,13 @@ export type UnderlagStatus = 'anchored' | 'unlinked' | 'unlinked_locked' | 'anch
 /**
  * Where an empty reading stands when the AI provider could not take the
  * call (its document is stamped failed:provider_unavailable): the inbox sweep
- * reads it again within a quarter of an hour (scheduled) or within two hours
- * (scheduled_later, after one retry), or no automatic reading is coming
- * (exhausted: the attempts are used up, or the item is older than the retry
- * window). The list route derives it; null for any other reading.
+ * reads it again within a quarter of an hour (scheduled), within two hours
+ * (scheduled_later, after one retry) or the next day (scheduled_tomorrow,
+ * after two), or no automatic reading is coming (exhausted: the attempts are
+ * used up, or the item is older than the retry window). The list route
+ * derives it; null for any other reading.
  */
-export type ReadingRetry = 'scheduled' | 'scheduled_later' | 'exhausted'
+export type ReadingRetry = 'scheduled' | 'scheduled_later' | 'scheduled_tomorrow' | 'exhausted'
 
 /**
  * One row of GET /items, as far as the page reads it. The inflow sorter's

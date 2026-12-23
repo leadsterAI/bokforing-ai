@@ -12,14 +12,18 @@
  */
 
 /**
- * Default series for the IB voucher. 'M' matches the series the import
- * engine already uses for its other system voucher (the migration
- * adjustment / omföringsverifikation in sie-import.ts) and is not part of
- * the common Swedish source-system conventions (A huvudserie, B automat,
+ * Default series for the import's own vouchers: the IB voucher here and the
+ * migration adjustment (omföringsverifikation) in sie-import.ts. 'O' is the
+ * first letter with no meaning in the series presets (A-M, Fortnox's layout,
+ * VOUCHER_SERIES_PRESETS in voucher-series-resolver.ts) nor in the other
+ * common Swedish source-system conventions (A huvudserie, B automat,
  * F kundfakturor, I inbetalningar, J bokslut, L leverantörsfakturor,
- * N löner, U utbetalningar).
+ * N löner, U utbetalningar). It used to be 'M', which the presets name
+ * Momsrapport and where every VAT settlement posts (vat_settlement in
+ * STANDARD_VOUCHER_SERIES_MAP), so an imported company's first VAT
+ * settlement came out as M2 after the "Ingående balanser" voucher M1.
  */
-export const DEFAULT_OPENING_BALANCE_SERIES = 'M'
+export const DEFAULT_OPENING_BALANCE_SERIES = 'O'
 
 /**
  * Candidate series tried in order when the file's own vouchers already use
@@ -28,11 +32,11 @@ export const DEFAULT_OPENING_BALANCE_SERIES = 'M'
  * voucher never lands in a series a migrated company recognizes as
  * something else.
  */
-const SERIES_CANDIDATES = ['M', 'O', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'X', 'Y', 'Z'] as const
+const SERIES_CANDIDATES = ['O', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'X', 'Y', 'Z'] as const
 
 /**
  * Pick the default IB-voucher series: the first candidate not used by the
- * file's own vouchers. Falls back to 'M' in the (practically impossible)
+ * file's own vouchers. Falls back to 'O' in the (practically impossible)
  * case where a file uses every candidate; the user can still override in
  * the wizard.
  */

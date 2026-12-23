@@ -25371,6 +25371,7 @@
     "ev_not_read": "Läs det, så fylls leverantör, belopp och moms i.",
     "ev_not_read_scheduled": "Vi läser dokumentet igen automatiskt inom en kvart. Du kan också läsa det nu.",
     "ev_not_read_scheduled_later": "Vi läser dokumentet igen automatiskt inom två timmar. Du kan också läsa det nu.",
+    "ev_not_read_scheduled_tomorrow": "Vi läser dokumentet igen automatiskt i morgon. Du kan också läsa det nu.",
     "ev_not_read_exhausted": "Vi försökte flera gånger utan svar. Läs det igen när du vill, eller fyll i själv.",
     "ev_booked": "Underlaget ligger på verifikatet.",
     "ev_booked_with": "{doc, select, receipt {Kvittot från samma köp är bokfört} other {Fakturan från samma köp är bokförd}} på verifikat {voucher}. Lägg till det här underlaget där, så är köpet bokfört en gång.",

@@ -160,7 +160,7 @@ describe('GET /items', () => {
       data: [
         { id: 'doc-o', extracted_data: null, extraction_model: 'failed:provider_unavailable' },
         { id: 'doc-r2', extracted_data: null, extraction_model: 'failed:provider_unavailable:2' },
-        { id: 'doc-g', extracted_data: null, extraction_model: 'failed:provider_unavailable:3' },
+        { id: 'doc-g', extracted_data: null, extraction_model: 'failed:provider_unavailable:4' },
         { id: 'doc-u', extracted_data: null, extraction_model: 'failed:no_raw_text' },
       ],
     })

@@ -14,20 +14,21 @@ import {
 } from '../opening-balance-defaults'
 
 describe('opening-balance defaults helpers', () => {
-  it('defaults to M and never A', () => {
-    expect(DEFAULT_OPENING_BALANCE_SERIES).toBe('M')
-    expect(defaultOpeningBalanceSeries([])).toBe('M')
-    expect(defaultOpeningBalanceSeries(['A', 'B', 'F'])).toBe('M')
+  it('defaults to O, never A, and never M, the Momsrapport series VAT settlements post in', () => {
+    expect(DEFAULT_OPENING_BALANCE_SERIES).toBe('O')
+    expect(defaultOpeningBalanceSeries([])).toBe('O')
+    expect(defaultOpeningBalanceSeries(['A', 'B', 'F'])).toBe('O')
+    expect(defaultOpeningBalanceSeries(['A', 'B', 'C', 'D', 'E'])).toBe('O')
   })
 
   it('avoids series the file already uses', () => {
-    expect(defaultOpeningBalanceSeries(['A', 'M'])).toBe('O')
-    expect(defaultOpeningBalanceSeries(['m', ' o '])).toBe('P')
+    expect(defaultOpeningBalanceSeries(['A', 'O'])).toBe('P')
+    expect(defaultOpeningBalanceSeries(['o', ' p '])).toBe('Q')
   })
 
-  it('falls back to M when every candidate is taken', () => {
+  it('falls back to O when every candidate is taken', () => {
     const all = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
-    expect(defaultOpeningBalanceSeries(all)).toBe('M')
+    expect(defaultOpeningBalanceSeries(all)).toBe('O')
   })
 
   it('IB toggle defaults on only for a first import with IB in the file', () => {

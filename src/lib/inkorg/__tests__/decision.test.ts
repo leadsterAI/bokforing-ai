@@ -767,7 +767,7 @@ describe('focusDecision: a document nobody read', () => {
 // 2026-10-26: a Bedrock outage left readings empty, and the Inkorg said "Dokumentet är inte läst" with no hint
 // that the AI service was down or that the sweep reads it again.
 describe('focusDecision: a reading the AI provider could not take', () => {
-  it.each(['scheduled', 'scheduled_later', 'exhausted'] as const)('carries the retry (%s) on the not-read evidence, reading first', (retry) => {
+  it.each(['scheduled', 'scheduled_later', 'scheduled_tomorrow', 'exhausted'] as const)('carries the retry (%s) on the not-read evidence, reading first', (retry) => {
     const d = focusDecision(makeItem({ extracted_data: reading(), reading_retry: retry }), { canRead: true })
     expect(d.question).toBe('not_read')
     expect(d.evidence).toEqual({ kind: 'not_read', retry })

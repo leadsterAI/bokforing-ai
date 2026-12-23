@@ -58,6 +58,7 @@ import { resolvePreviousFiscalPeriod } from '@/lib/core/bookkeeping/period-servi
 import { userFacing } from '@/lib/errors/user-facing'
 import { dbError } from '@/lib/errors/db-error'
 import { createLogger } from '@/lib/logger'
+import { DEFAULT_OPENING_BALANCE_SERIES } from './opening-balance-defaults'
 
 const log = createLogger('sie-import')
 
@@ -1549,7 +1550,7 @@ export function buildSIEMigrationAdjustmentEntry(
     entry_date: entryDate,
     description: `Omföringsverifikation: justering för ${skippedCount} exkluderade verifikationer (${firstId}-${lastId}, ${firstDate}-${lastDate}) vid SIE-import`,
     source_type: 'import',
-    voucher_series: 'M',
+    voucher_series: DEFAULT_OPENING_BALANCE_SERIES,
     lines,
   }
 

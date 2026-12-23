@@ -145,7 +145,7 @@ export default function BankGuide() {
           En skarp nyckel med <C>transactions:write</C>, <C>transactions:read</C> och <C>operations:read</C>. En testnyckel kan bara förhandsgranska: varje skrivning som har dry-run körs som dry-run, och en skrivning utan dry-run svarar <C>403 TEST_KEY_WRITE_BLOCKED</C>. Hela flödet går alltså inte att köra med en testnyckel. Det finns ingen behörighet som heter <C>imports:write</C>: bankimporten kräver <C>transactions:write</C>, och att följa körningen kräver <C>operations:read</C>.
         </li>
         <li>
-          En bankfil som går att läsa. Det kan vara en CSV från SEB, Swedbank, Handelsbanken, Nordea (även Nordea Business), Länsförsäkringar, ICA Banken, Skandia, Lunar, Northmill eller Avanza, Wise (transaktionshistorik eller saldobesked), en export från Mynt, PayPal eller Pleo, en Excel-fil (.xls eller .xlsx), camt.053 i XML eller en vanlig CSV med minst datum, belopp och text. Högst 10 MB.
+          En bankfil som går att läsa. Det kan vara en CSV från SEB, Swedbank, Handelsbanken, Nordea (även Nordea Business), Länsförsäkringar, ICA Banken, Skandia, Lunar, Northmill, Avanza eller Danske Bank, Wise (transaktionshistorik eller saldobesked), en export från Mynt, PayPal, Pleo eller Revolut, en Excel-fil (.xls eller .xlsx), camt.053 i XML eller en vanlig CSV med minst datum, belopp och text. Högst 10 MB.
         </li>
         <li>
           Bankens likvidkonto, oftast 1930 för ett företagskonto i kronor. Kontoplanen läser ni med <C>GET /accounts</C>, som kräver <C>reports:read</C>. Importen väljer kontot själv. Vill ni ange det uttryckligen skickar ni raderna med <C>POST /transactions/ingest</C> och <C>settlement_account</C>, för filuppladdningen tar ingen sådan parameter.

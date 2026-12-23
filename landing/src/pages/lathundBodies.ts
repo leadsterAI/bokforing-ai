@@ -239,7 +239,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
     ],
     tips: [
-      'Filer från bland andra SEB, Swedbank och sparbankerna, Handelsbanken, Nordea, Länsförsäkringar, ICA Banken, Skandia, Avanza, Lunar, Northmill och Wise känns igen, liksom standardformatet camt.053. Andra CSV-filer läser ni in genom att välja kolumnerna själva.',
+      'Filer från bland andra SEB, Swedbank och sparbankerna, Handelsbanken, Nordea, Länsförsäkringar, ICA Banken, Skandia, Avanza, Lunar, Northmill, Danske Bank, Revolut och Wise känns igen, liksom standardformatet camt.053. Andra CSV-filer läser ni in genom att välja kolumnerna själva.',
       'PayPal, Pleo och Mynt läses in som filer på samma sätt.',
       'Blev det fel fil? Under **Importhistorik** tar **Ångra** bort importens obokade rader, och sedan går filen att läsa in igen.',
     ],

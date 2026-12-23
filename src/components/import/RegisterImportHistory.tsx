@@ -259,7 +259,7 @@ export default function RegisterImportHistory() {
           <ul className="max-h-80 divide-y-hairline overflow-y-auto text-[13px]">
             {(keptView ?? []).map((row) => (
               <li key={row.id} className="flex items-baseline justify-between gap-4 py-2">
-                <span className="truncate">{row.name}</span>
+                <span className="[overflow-wrap:anywhere]">{row.name}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{keptReason(row)}</span>
               </li>
             ))}

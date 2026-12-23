@@ -172,7 +172,7 @@ export function SalaryBankPaymentSection({ payments, canPay, payButton = false, 
       <ul className="mt-2 divide-y-hairline text-[13px]">
         {live.map((order) => (
           <li key={order.id} className="flex items-baseline justify-between gap-4 py-2">
-            <span className="min-w-0 truncate">{order.payee_name}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{order.payee_name}</span>
             <span className="flex items-baseline gap-4">
               <span className="text-muted-foreground">{tb(`status_${order.status}`)}</span>
               <span className="tabular-nums">{formatCurrency(Number(order.amount), order.currency)}</span>

@@ -279,13 +279,13 @@ export function InvoiceArchivePicker({
                       )}
                       <div className="min-w-0 flex-1">
                         {/* data-ph-mask: titles, counterparties and file names are user data */}
-                        <span data-ph-mask="" className="block truncate text-sm font-medium">
+                        <span data-ph-mask="" className="block [overflow-wrap:anywhere] text-sm font-medium">
                           {row.title}
                         </span>
                         <div className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
                           {row.document_date && <span className="shrink-0">{formatDate(row.document_date)}</span>}
                           {row.counterparty && (
-                            <span data-ph-mask="" className="truncate">
+                            <span data-ph-mask="" className="[overflow-wrap:anywhere]">
                               {row.counterparty}
                             </span>
                           )}
@@ -340,10 +340,10 @@ export function InvoiceArchivePicker({
       <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent size="wide">
           <DialogHeader>
-            <DialogTitle data-ph-mask="" className="truncate pr-6">
+            <DialogTitle data-ph-mask="" className="[overflow-wrap:anywhere] pr-6">
               {preview?.title}
             </DialogTitle>
-            <DialogDescription data-ph-mask="" className="truncate">
+            <DialogDescription data-ph-mask="" className="[overflow-wrap:anywhere]">
               {preview?.file_name}
             </DialogDescription>
           </DialogHeader>

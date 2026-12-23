@@ -225,7 +225,7 @@ export function SkattekontoLinkProposalsDialog({
                   <span className="shrink-0 font-medium tabular-nums">
                     {p.voucher_number != null ? formatVoucher(p) : formatDate(p.entry_date)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" data-ph-mask>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask>
                     {p.description}
                   </span>
                   <span className="shrink-0 text-muted-foreground">

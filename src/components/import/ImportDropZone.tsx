@@ -184,7 +184,7 @@ function FileLine({ name, sentence }: { name: string; sentence: string }) {
     <div className="flex items-start gap-3">
       <DocumentTextIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="truncate text-[15px] font-medium leading-[22px] text-strong" data-ph-mask="">
+        <p className="[overflow-wrap:anywhere] text-[15px] font-medium leading-[22px] text-strong" data-ph-mask="">
           {name}
         </p>
         <p className="text-sm text-muted-foreground">{sentence}</p>

@@ -252,7 +252,7 @@ export default function AttachmentPreviewSheet({
                         <DocumentTextIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
+                        <p className="text-sm font-medium [overflow-wrap:anywhere]">
                           {doc.file_name}
                         </p>
                         <p className="text-xs text-muted-foreground">

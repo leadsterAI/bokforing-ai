@@ -222,7 +222,7 @@ export default function SettlementsPage() {
                               {payment.invoiceNumber ?? '-'}
                             </Link>
                           </td>
-                          <td className={cn(TD_CLASS, 'max-w-[220px] truncate')} data-ph-mask>
+                          <td className={cn(TD_CLASS, 'max-w-[220px] break-words')} data-ph-mask>
                             {payment.customerName ?? ''}
                           </td>
                           <td className={cn(TD_CLASS, 'text-right tabular-nums')}>{formatSettlementAmount(payment.capitalPaid)}</td>

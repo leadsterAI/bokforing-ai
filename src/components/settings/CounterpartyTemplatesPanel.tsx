@@ -270,7 +270,7 @@ export function CounterpartyTemplatesPanel() {
                     {tt.counterparty_aliases && tt.counterparty_aliases.length > 1 && (
                       <div className="col-span-2 flex justify-between">
                         <span className="text-muted-foreground">{t('aliases_label')}</span>
-                        <span className="ml-4 truncate text-right">{tt.counterparty_aliases.slice(0, 3).join(', ')}{tt.counterparty_aliases.length > 3 ? ` +${tt.counterparty_aliases.length - 3}` : ''}</span>
+                        <span className="ml-4 [overflow-wrap:anywhere] text-right">{tt.counterparty_aliases.slice(0, 3).join(', ')}{tt.counterparty_aliases.length > 3 ? ` +${tt.counterparty_aliases.length - 3}` : ''}</span>
                       </div>
                     )}
                   </div>

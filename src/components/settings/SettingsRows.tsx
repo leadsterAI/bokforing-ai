@@ -310,7 +310,7 @@ export function SettingsTextarea({ className, ...rest }: React.TextareaHTMLAttri
  */
 export const SETTINGS_SELECT_TRIGGER_CLASS = cn(
   SETTINGS_FIELD_CLASS,
-  'h-auto min-h-8 w-full cursor-pointer justify-between gap-2 py-1.5 leading-5 pointer-coarse:h-auto pointer-coarse:min-h-10 [&>span]:line-clamp-none [&>span]:break-words',
+  'h-auto min-h-8 w-full cursor-pointer justify-between gap-2 py-1.5 leading-5 pointer-coarse:h-auto pointer-coarse:min-h-10 [&>span]:line-clamp-none [&>span]:min-w-0 [&>span]:break-words',
 )
 
 // Radix Select refuses empty-string item values; settings selects use '' for

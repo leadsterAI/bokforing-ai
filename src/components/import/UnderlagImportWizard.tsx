@@ -652,7 +652,7 @@ export default function UnderlagImportWizard({ onBack }: { onBack?: () => void }
                         }
                       />
                     </td>
-                    <td className={cn(TD_CLASS, 'max-w-[22rem] truncate')} title={row.file_name}>
+                    <td className={cn(TD_CLASS, 'max-w-[22rem] [overflow-wrap:anywhere]')} title={row.file_name}>
                       {row.file_name}
                     </td>
                     <td className={cn(TD_CLASS, 'tabular-nums')}>

@@ -80,7 +80,7 @@ export function UnderlagHoverPreview({
         className="w-64 space-y-2 p-2"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="truncate px-1 text-xs text-muted-foreground">{label}</p>
+        <p className="[overflow-wrap:anywhere] px-1 text-xs text-muted-foreground">{label}</p>
         <UnderlagFirstPage documentId={documentId} label={label} />
       </TooltipContent>
     </Tooltip>

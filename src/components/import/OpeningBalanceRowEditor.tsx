@@ -391,7 +391,7 @@ export default function OpeningBalanceRowEditor({
                 </td>
                 <td className={VTD_CLASS}>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm truncate max-w-xs">{row.account_name}</span>
+                    <span className="text-sm [overflow-wrap:anywhere] max-w-xs">{row.account_name}</span>
                     {row.validation_errors.length > 0 && (
                       <span
                         className="text-destructive shrink-0"

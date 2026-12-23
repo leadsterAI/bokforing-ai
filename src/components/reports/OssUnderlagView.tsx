@@ -64,7 +64,7 @@ function VoucherTable({ vouchers }: { vouchers: OssUnaccountedVoucher[] }) {
               </Link>
             </TableCell>
             <TableCell className="date-figures">{formatDate(voucher.entry_date)}</TableCell>
-            <TableCell className="max-w-64 truncate">{voucher.description}</TableCell>
+            <TableCell className="max-w-64 [overflow-wrap:anywhere]">{voucher.description}</TableCell>
             <TableCell className="text-right tabular-nums">{formatRowAmount(voucher.vat_sek)}</TableCell>
           </TableRow>
         ))}

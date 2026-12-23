@@ -86,7 +86,7 @@ export function MatcherPreview({ matches, currency, busy, onApply, onClose }: Ma
                   {formatDate(m.transaction_date)}
                 </td>
                 <td className={cn(TD_CLASS, 'max-w-0')}>
-                  <span className="block truncate" data-ph-mask title={m.transaction_description}>
+                  <span className="block [overflow-wrap:anywhere]" data-ph-mask title={m.transaction_description}>
                     {m.transaction_description}
                   </span>
                 </td>
@@ -112,7 +112,7 @@ export function MatcherPreview({ matches, currency, busy, onApply, onClose }: Ma
                         : t('confidence', { percent: Math.round(m.confidence * 100) })}
                     </span>
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground" data-ph-mask>
+                  <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask>
                     {m.entry_description}
                   </span>
                 </td>

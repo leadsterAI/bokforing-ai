@@ -166,7 +166,7 @@ export function PayTypesPanel() {
           {displayOrder(payTypes).map((payType) => (
             <li key={payType.id} className="flex min-h-10 items-center gap-3 border-b-hairline py-2">
               <span
-                className={cn('min-w-0 flex-1 truncate tabular-nums', !payType.is_active && 'text-muted-foreground')}
+                className={cn('min-w-0 flex-1 [overflow-wrap:anywhere] tabular-nums', !payType.is_active && 'text-muted-foreground')}
                 title={sentence(payType)}
               >
                 {sentence(payType)}

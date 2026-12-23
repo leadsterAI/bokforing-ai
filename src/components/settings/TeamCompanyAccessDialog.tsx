@@ -142,7 +142,7 @@ function AccessForm({
                   disabled={isLocked}
                   onCheckedChange={(next) => toggle(company.id, next === true)}
                 />
-                <span className="min-w-0 flex-1 truncate text-sm" data-ph-mask="">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm" data-ph-mask="">
                   {company.name}
                 </span>
                 {isLocked && (

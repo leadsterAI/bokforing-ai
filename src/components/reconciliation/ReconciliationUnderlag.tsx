@@ -148,7 +148,7 @@ export function ReconciliationUnderlag({ accountKey, throughDate, canWrite = tru
                 href={`${base}/${a.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(QUIET_LINK_CLASS, 'min-w-0 flex-1 truncate')}
+                className={cn(QUIET_LINK_CLASS, 'min-w-0 flex-1 [overflow-wrap:anywhere]')}
                 data-ph-mask
               >
                 {a.file_name}

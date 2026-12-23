@@ -185,7 +185,7 @@ export function UploadDrop({ onLanded, className }: { onLanded?: (view: Pipeline
                   r.leaving && 'motion-safe:translate-x-6 motion-safe:opacity-0',
                 )}
               >
-                <span className="min-w-0 flex-1 truncate font-medium" title={r.fileName}>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere] font-medium" title={r.fileName}>
                   {r.view?.title && r.view.title !== r.fileName ? r.view.title : r.fileName}
                 </span>
                 {type ? <Badge variant="secondary">{type}</Badge> : null}

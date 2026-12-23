@@ -23,7 +23,7 @@ import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { performCompanySwitch } from '@/lib/company/switch-client'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { GroupMap as GroupMapData, GroupMapEdge, GroupMapNode, GroupMapSource } from '@/lib/commitments/group-map'
-import { CARD_H, CARD_W, layoutGroupMap } from '@/lib/commitments/group-map-layout'
+import { CARD_W, cardHeightFor, layoutGroupMap } from '@/lib/commitments/group-map-layout'
 import { companiesToAdd, groupSmallOwners, mapShareDigits, type OwnersGroup } from '@/lib/commitments/group-map-view'
 import { GroupLinkDialog } from './CommitmentDialogs'
 
@@ -400,6 +400,8 @@ export function GroupMap() {
         ...mapView.edges.map((e) => ({ key: e.key, owner: e.owner, owned: e.owned, weight: e.capital_pct, shares: e.shares, majority: (e.capital_pct ?? 0) > 50 && nodeByKey.get(e.owner)?.kind === 'company', labelWidth: labelWidth(e.key) })),
         ...mapView.groups.map((g) => ({ key: groupEdgeKey(g), owner: g.key, owned: g.owned, weight: g.capital_pct, majority: false, labelWidth: labelWidth(groupEdgeKey(g)) })),
       ],
+      // Every card as tall as the longest name needs: a name wraps whole inside its card.
+      cardHeightFor(mapView.nodes.map((n) => n.name)),
     )
   }, [mapView, nodeByKey, mapLabels, t])
 
@@ -431,7 +433,7 @@ export function GroupMap() {
     if (ps.length === 0) return null
     const x = Math.min(...ps.map((p) => p.x))
     const y = Math.min(...ps.map((p) => p.y))
-    return { x, y, w: Math.max(...ps.map((p) => p.x + CARD_W)) - x, h: Math.max(...ps.map((p) => p.y + CARD_H)) - y }
+    return { x, y, w: Math.max(...ps.map((p) => p.x + CARD_W)) - x, h: Math.max(...ps.map((p) => p.y + layout.cardH)) - y }
   }, [layout, lit])
 
   /** The list reads by owner: each owner's holdings together, the largest share first. */
@@ -735,14 +737,14 @@ export function GroupMap() {
                           isSelected && 'ring-2 ring-strong/70',
                           lit && !lit.nodes.has(group.key) && 'opacity-40',
                         )}
-                        style={{ left: p.x, top: p.y, width: CARD_W, height: CARD_H }}
+                        style={{ left: p.x, top: p.y, width: CARD_W, height: layout.cardH }}
                       >
                         <span aria-hidden="true" className="flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-secondary px-1 text-[11px] font-semibold leading-none text-strong">
                           +{group.owners.length}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-strong">{t('owners_group_name')}</span>
-                          <span className="date-figures block truncate text-xs text-muted-foreground">{groupSub(group)}</span>
+                          <span className="block text-sm font-medium text-strong">{t('owners_group_name')}</span>
+                          <span className="date-figures block text-xs text-muted-foreground">{groupSub(group)}</span>
                         </span>
                       </button>
                     )
@@ -763,7 +765,7 @@ export function GroupMap() {
                         isSelected && 'ring-2 ring-strong/70',
                         lit && !lit.nodes.has(n.key) && 'opacity-40',
                       )}
-                      style={{ left: p.x, top: p.y, width: CARD_W, height: CARD_H }}
+                      style={{ left: p.x, top: p.y, width: CARD_W, height: layout.cardH }}
                     >
                       <NodeTile node={n} />
                       {/* A name too long for the card wraps whole: never cut with "…" (our rule, clamps too). */}

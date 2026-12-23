@@ -143,7 +143,7 @@ export function OssAccountsSection({ accounts, onSaved }: { accounts: OssAccount
             {rows.map(({ account, draft, country, rateMissing }) => (
               <TableRow key={account.account_number}>
                 <TableCell className="font-mono tabular-nums">{account.account_number}</TableCell>
-                <TableCell className="max-w-64 truncate">{account.account_name}</TableCell>
+                <TableCell className="max-w-64 [overflow-wrap:anywhere]">{account.account_name}</TableCell>
                 <TableCell>
                   <Select value={draft.country} onValueChange={(value) => setDraft(account.account_number, { country: value })}>
                     <SelectTrigger className="w-48" aria-label={t('country_label', { account: account.account_number })}>

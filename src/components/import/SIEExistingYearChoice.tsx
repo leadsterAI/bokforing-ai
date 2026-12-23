@@ -194,7 +194,7 @@ export function SIEExistingYearChoice({
                     <TableRow key={row.sourceOrdinal}>
                       <TableCell className="date-figures">{formatDate(row.date)}</TableCell>
                       <TableCell className="tabular-nums">{row.sourceId}</TableCell>
-                      <TableCell className="max-w-64 truncate">{row.description}</TableCell>
+                      <TableCell className="max-w-64 [overflow-wrap:anywhere]">{row.description}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatRowAmount(row.amount)}</TableCell>
                       <TableCell>
                         {badge ? (

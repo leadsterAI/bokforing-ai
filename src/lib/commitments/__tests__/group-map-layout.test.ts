@@ -1,6 +1,6 @@
 /** Where the Koncern page draws the map (lib/commitments/group-map-layout.ts). */
 import { describe, expect, it } from 'vitest'
-import { CARD_H, CARD_W, layoutGroupMap } from '../group-map-layout'
+import { CARD_H, CARD_W, cardHeightFor, layoutGroupMap } from '../group-map-layout'
 
 const nodes = [
   { key: 'person:erik', name: 'Erik' },
@@ -35,6 +35,25 @@ describe('layoutGroupMap', () => {
         expect(overlap, `${a.key} and ${b.key}`).toBe(false)
       }
     }
+  })
+
+  // bokföring.ai: a long name wraps inside its card, so the cards grow and still never overlap.
+  it('gives every card the height the longest name needs, and taller cards never overlap', () => {
+    expect(cardHeightFor(['Erik', 'Bolaget AB'])).toBe(CARD_H)
+    const long = 'Strecket Produktion och Fastighetsservice i Västra Götaland Aktiebolag'
+    const cardH = cardHeightFor(['Erik', long])
+    expect(cardH).toBeGreaterThan(CARD_H)
+    expect(cardHeightFor(['x'.repeat(500)])).toBe(cardHeightFor(['x'.repeat(95)]))
+    const tall = layoutGroupMap(nodes, edges, cardH)
+    expect(tall.cardH).toBe(cardH)
+    for (const a of tall.nodes) {
+      for (const b of tall.nodes) {
+        if (a.key === b.key) continue
+        const overlap = a.x < b.x + CARD_W && a.x + CARD_W > b.x && a.y < b.y + cardH && a.y + cardH > b.y
+        expect(overlap, `${a.key} and ${b.key}`).toBe(false)
+      }
+    }
+    expect(tall.height).toBeGreaterThan(layout.height)
   })
 
   it('centres an owner over what it owns', () => {

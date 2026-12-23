@@ -590,7 +590,7 @@ export function SupportLink({
           <span className="min-w-0 flex-1">
             <span
               className={cn(
-                'block truncate text-[13px]',
+                'block text-[13px] [overflow-wrap:anywhere]',
                 isResolved(x.status) ? 'text-muted-foreground' : 'text-foreground',
                 fresh && 'font-medium text-foreground'
               )}
@@ -683,7 +683,7 @@ export function SupportLink({
               className="ph-no-capture flex min-w-0 items-center gap-2 rounded-lg px-3 py-1 bg-control shadow-raised"
             >
               <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-xs">
+              <span className="min-w-0 flex-1 text-xs [overflow-wrap:anywhere]">
                 {file.name}
               </span>
               <Button

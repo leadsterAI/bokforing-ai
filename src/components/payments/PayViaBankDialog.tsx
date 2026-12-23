@@ -427,8 +427,8 @@ export default function PayViaBankDialog({ open, onOpenChange, invoiceIds, invoi
                             <td className={cn(VTD_CLASS, 'w-1/3 max-w-0')}>
                               <div className="flex items-center gap-1">
                                 <div className="min-w-0 flex-1">
-                                  <span className="block truncate">{line.supplier_name}</span>
-                                  <span className="block truncate text-xs text-muted-foreground">{label}</span>
+                                  <span className="block [overflow-wrap:anywhere]">{line.supplier_name}</span>
+                                  <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">{label}</span>
                                 </div>
                                 {payment && <InvoiceDocumentButton payment={payment} onOpen={setDocumentKey} />}
                               </div>

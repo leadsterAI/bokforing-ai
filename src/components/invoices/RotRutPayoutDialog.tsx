@@ -639,7 +639,7 @@ export default function RotRutPayoutDialog({
                           }
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
+                          <span className="block [overflow-wrap:anywhere] text-sm font-medium">
                             {candidate.invoice_number ?? '-'} · {candidate.customer_name ?? '-'}
                           </span>
                           <span className="block text-xs text-muted-foreground">
@@ -829,7 +829,7 @@ export default function RotRutPayoutDialog({
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-medium">{request.name}</span>
+                              <span className="[overflow-wrap:anywhere] text-sm font-medium">{request.name}</span>
                               {(() => {
                                 const variant = STATUS_VARIANT[request.status]
                                 const label = t(`rot_rut_status_${request.status}`)

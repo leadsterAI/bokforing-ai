@@ -5553,7 +5553,7 @@ export default function TransactionsPage() {
           </DialogHeader>
           {templatePickerTransaction && (
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="truncate text-muted-foreground">{templatePickerTransaction.description}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground">{templatePickerTransaction.description}</span>
               <span className="font-medium tabular-nums flex-shrink-0">
                 {templatePickerTransaction.amount > 0 ? '+' : ''}{formatCurrency(templatePickerTransaction.amount, templatePickerTransaction.currency)}
               </span>

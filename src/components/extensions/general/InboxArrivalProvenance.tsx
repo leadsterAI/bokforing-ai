@@ -228,7 +228,7 @@ export function InboxArrivalProvenance({
     <div className="border-b-hairline px-4 py-3 text-xs space-y-1">
       <p className="break-words">{t(display.line.key, display.line.values)}</p>
       {display.subject && (
-        <p className="truncate text-muted-foreground" title={display.subject}>
+        <p className="[overflow-wrap:anywhere] text-muted-foreground" title={display.subject}>
           {t('subject', { subject: display.subject })}
         </p>
       )}

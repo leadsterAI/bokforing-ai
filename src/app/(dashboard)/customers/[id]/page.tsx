@@ -556,7 +556,7 @@ export default function CustomerDetailPage({
                 >
                   <span
                     className={cn(
-                      'min-w-0 truncate',
+                      'min-w-0 [overflow-wrap:anywhere]',
                       !invoice.invoice_number && !invoice.external_invoice_number && 'italic text-muted-foreground',
                     )}
                   >

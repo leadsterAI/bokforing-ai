@@ -405,10 +405,10 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
                       className="flex items-center gap-3 rounded-lg p-3 bg-control shadow-raised"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">
+                        <p className="text-sm font-medium [overflow-wrap:anywhere]">
                           {rule.dimension_name}
                         </p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                           {RULE_TYPE_LABELS[rule.rule_type]}
                           {rule.value_code && (
                             <>

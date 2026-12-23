@@ -76,14 +76,14 @@ export function EditorEmailPreview({
       <div className="border-b-hairline px-6 py-4 text-[13px]" data-ph-mask="">
         <div className={ROW_CLASS}>
           <span className={LABEL_CLASS}>{t('email_from')}</span>
-          <span className="truncate">
+          <span className="[overflow-wrap:anywhere]">
             {preview.from.address ? `${preview.from.name} <${preview.from.address}>` : preview.from.name}
           </span>
         </div>
         {preview.reply_to && (
           <div className={ROW_CLASS}>
             <span className={LABEL_CLASS}>{t('email_reply_to')}</span>
-            <span className="truncate">{preview.reply_to}</span>
+            <span className="[overflow-wrap:anywhere]">{preview.reply_to}</span>
           </div>
         )}
         <div className={ROW_CLASS}>

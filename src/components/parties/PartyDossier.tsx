@@ -367,7 +367,7 @@ export function PartyDossier({
                       {dossier.vouchers.map((v) => (
                         <tr key={v.id}>
                           <td className={`${VTD_CLASS} w-24 whitespace-nowrap text-muted-foreground tabular-nums`}>{formatDate(v.entryDate)}</td>
-                          <td className={`${VTD_CLASS} truncate`}>
+                          <td className={`${VTD_CLASS} [overflow-wrap:anywhere]`}>
                             {v.voucher ? <span className="text-muted-foreground">{v.voucher} · </span> : null}
                             {v.description}
                           </td>

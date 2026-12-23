@@ -518,7 +518,7 @@ function BankHistoryRow({
           {categoryLabel && <span className={ROW_NOTE_CLASS}>{categoryLabel}</span>}
           {hasInvoiceMatch && (
             // ph-no-capture: the title names the invoice, and a replay records attributes unmasked.
-            <Badge data-ph-mask="" variant="secondary" className={cn(ROW_BADGE_CLASS, 'ph-no-capture gap-1 font-normal')} title={matchText ?? undefined}>
+            <Badge data-ph-mask="" variant="secondary" className={cn(ROW_BADGE_CLASS, 'ph-no-capture min-h-5.5 gap-1 font-normal')} title={matchText ?? undefined}>
               <DocumentTextIcon className="h-3 w-3 shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">{matchText}</span>
             </Badge>
@@ -734,7 +734,7 @@ function SkattekontoHistoryRow({
       </td>
       {/* overflow-hidden: see the bank row above. */}
       <td className={DESCRIPTION_CELL_CLASS}>
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={ROW_TEXT_CLASS}>
           <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{row.transaktionstext}</span>
           {/* Source marker, not an exception: muted text instead of a chip
               that would repeat on every Skatteverket row. */}

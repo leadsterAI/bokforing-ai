@@ -506,7 +506,7 @@ export default function SkattekontoBookDialog({
                   <span className="shrink-0 tabular-nums font-medium">
                     {entry.voucher_number ? formatVoucher(entry) : t('twin_draft')}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" data-ph-mask>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask>
                     {entry.description}
                   </span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -577,7 +577,7 @@ export default function SkattekontoBookDialog({
                   <span className="shrink-0 tabular-nums font-medium">
                     {entry.voucher_number ? formatVoucher(entry) : t('twin_draft')}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" data-ph-mask>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask>
                     {entry.description}
                   </span>
                   <span className="shrink-0 tabular-nums text-muted-foreground" data-ph-mask>
@@ -658,7 +658,7 @@ export default function SkattekontoBookDialog({
                   <span className="shrink-0 tabular-nums font-medium">
                     {twin.voucher_number ? formatVoucher(twin) : t('twin_draft')}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" data-ph-mask>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-muted-foreground" data-ph-mask>
                     {twin.description}
                   </span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">

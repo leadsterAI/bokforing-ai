@@ -167,8 +167,8 @@ export function OAuthClientsPanel({ className }: { className?: string } = {}) {
               className="flex items-center gap-3 border-b-hairline px-1 py-3"
             >
               <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="truncate text-sm">{c.client_name}</span>
-                <code className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+                <span className="[overflow-wrap:anywhere] text-sm">{c.client_name}</span>
+                <code className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">
                   {c.redirect_uri}
                 </code>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

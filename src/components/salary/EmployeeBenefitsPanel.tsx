@@ -189,7 +189,7 @@ export function EmployeeBenefitsPanel({ employeeId, canWrite }: { employeeId: st
               b.description !== BENEFIT_LABELS[b.benefit_type]
             return (
               <li key={b.id} className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   {typeLabel}
                   {showDescription && (
                     <span className="text-muted-foreground">{' · '}{b.description}</span>

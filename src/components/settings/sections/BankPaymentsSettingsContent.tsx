@@ -348,7 +348,7 @@ export function BankPaymentsSettingsContent() {
                     <span className="flex min-w-0 items-center gap-2">
                       <BankMark bankName={account.bank_name} size={18} />
                       <span className="shrink-0 tabular-nums text-muted-foreground">{account.ledger_account}</span>
-                      <span className="truncate">{account.name ?? account.iban ?? account.ledger_account}</span>
+                      <span className="[overflow-wrap:anywhere]">{account.name ?? account.iban ?? account.ledger_account}</span>
                     </span>
                   }
                 >

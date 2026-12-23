@@ -1175,7 +1175,7 @@ export default function BookDirectlyDialog({ open, onOpenChange, item, docUrl = 
                           title={tJournal('vat_code_generated_title', { account: line.account_number })}
                           className="text-[12px] text-muted-foreground"
                         >
-                          <td className={cn(LINE_TD_CLASS, 'h-7 max-w-0 truncate pl-3 pr-3')}>
+                          <td className={cn(LINE_TD_CLASS, 'h-7 max-w-0 [overflow-wrap:anywhere] pl-3 pr-3')}>
                             <span className="tabular-nums">{g.account_number}</span> {g.line_description}
                           </td>
                           <td translate="no" className={cn(LINE_TD_CLASS, 'h-7 text-right tabular-nums')}>

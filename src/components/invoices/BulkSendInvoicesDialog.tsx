@@ -269,7 +269,7 @@ export function BulkSendInvoicesDialog({ open, onOpenChange, invoices, booksAtIs
                       <td className={cn(VTD_CLASS, 'whitespace-nowrap tabular-nums')}>
                         {invoice.invoiceNumber ?? t('bulk_send_draft_label')}
                       </td>
-                      <td className={cn(VTD_CLASS, 'min-w-0 max-w-48 truncate')} data-ph-mask="">
+                      <td className={cn(VTD_CLASS, 'min-w-0 max-w-48 [overflow-wrap:anywhere]')} data-ph-mask="">
                         {invoice.customerName ?? ''}
                       </td>
                       <td className={cn(VTD_CLASS, 'whitespace-nowrap text-right tabular-nums')}>

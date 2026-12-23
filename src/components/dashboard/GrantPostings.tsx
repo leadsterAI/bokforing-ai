@@ -161,7 +161,8 @@ export function GrantPostings({ review, onChanged }: { review: GrantReview; onCh
                 <BoltIcon className="h-[15px] w-[15px]" />
               </span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{formatDate(p.entry_date)}</span>
-              <span className="min-w-0 flex-1 truncate">
+              {/* A basis of its own: with basis 0 a phone left the name 30-45 px beside the amount and Ångra. */}
+              <span className="min-w-0 flex-[1_1_14rem] [overflow-wrap:anywhere]">
                 {p.counterparty_label}
                 {p.journal_entry_id && p.voucher && (
                   <>

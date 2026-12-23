@@ -139,7 +139,7 @@ export function HemQuestionFirst({ questions, companyId }: HemQuestionFirstProps
     <div className="mt-6 flex max-w-full flex-wrap items-center justify-center gap-x-2 text-[13px] text-muted-foreground" aria-live="polite">
       <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
         <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="truncate" data-ph-mask="">
+        <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask="">
           {t('question_first_saved', { fact: state.last.fact })}
         </span>
       </span>

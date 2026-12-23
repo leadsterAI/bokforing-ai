@@ -54,7 +54,7 @@ import { ensureBasLoaded } from '@/lib/bookkeeping/bas-lazy'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
 import { useViewerLock } from '@/components/ui/viewer-lock'
-import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { WRAP_WHOLE_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1052,7 +1052,7 @@ export default function ChartOfAccountsManager() {
                                   className={cn(TD_CLASS, 'max-w-0 w-full')}
                                   title={account.description || undefined}
                                 >
-                                  <span className="block truncate">{account.account_name}</span>
+                                  <span className={cn('block', WRAP_WORDS_CLASS)}>{account.account_name}</span>
                                 </td>
                                 <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell')}>
                                   {account.sru_code || ''}

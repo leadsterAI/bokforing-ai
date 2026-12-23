@@ -2881,7 +2881,7 @@ function PurchaseRow({
         )}
       >
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] truncate">
+          <span className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
             {purchase.merchant_name || purchase.description || t('purchase_unknown')}
           </span>
           <span className="text-xs tabular-nums shrink-0">
@@ -3372,13 +3372,13 @@ function FieldsRail({
               {item.email_from && (
                 <div className="flex gap-2">
                   <span className="text-muted-foreground w-14 shrink-0">Från</span>
-                  <span className="truncate">{item.email_from}</span>
+                  <span className="[overflow-wrap:anywhere]">{item.email_from}</span>
                 </div>
               )}
               {item.email_subject && (
                 <div className="flex gap-2">
                   <span className="text-muted-foreground w-14 shrink-0">Ämne</span>
-                  <span className="truncate">{item.email_subject}</span>
+                  <span className="[overflow-wrap:anywhere]">{item.email_subject}</span>
                 </div>
               )}
               {item.email_received_at && (

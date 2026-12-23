@@ -237,7 +237,7 @@ export function EmployeeRecurringLinesPanel({
                 (l.description !== typeLabel && l.description !== RECURRING_LINE_LABELS[l.item_type]))
             return (
               <li key={l.id} className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   {typeLabel}
                   {l.benefit_type && <>{' · '}{t(`benefits_type_${l.benefit_type}`)}</>}
                   {showDescription && (

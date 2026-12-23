@@ -128,7 +128,7 @@ export function ApprovePaymentOrdersDialog({ orders, onOpenChange, onApproved, o
               return (
                 <li key={o.id} className="space-y-1 border-b-hairline py-2.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate">{orderInvoiceLabel(o)}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{orderInvoiceLabel(o)}</span>
                     <span className="flex shrink-0 items-center gap-2 tabular-nums">
                       <InvoiceDocumentButton payment={payments[index]} onOpen={setDocumentKey} />
                       {formatCurrency(Number(o.amount), o.currency)}

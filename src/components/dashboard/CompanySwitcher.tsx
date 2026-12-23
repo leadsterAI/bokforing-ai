@@ -53,6 +53,13 @@ interface CompanySwitcherProps {
 /** The list shows five companies without scrolling; from the sixth it carries a search field. */
 const SEARCH_FROM = 5
 
+/**
+ * Row variant: a name longer than this gets the row to itself, the fiscal
+ * year and the chevron on a line under it. Beside the year a 71-character
+ * name ran to seven lines in the 220 px sidebar at 985; under it, three.
+ */
+const LONG_ROW_NAME = 32
+
 export default function CompanySwitcher({ variant = 'field', trailing }: CompanySwitcherProps = {}) {
   const { company, companies, isSandbox, byraTeam, foreignCompanies = [], lockedCompanyIds = [], offeredCompanies = [], addCompanyHref = ADD_COMPANY_HREF } = useCompany()
   const t = useTranslations('company_switcher')
@@ -180,6 +187,8 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
     )
   }
 
+  const nameOwnsRow = !!trailing && (company?.name || t('default_company_name')).length > LONG_ROW_NAME
+
   return (
     <div>
       {variant === 'row' ? (
@@ -188,6 +197,7 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
             // min-h, not h: a long name wraps to a second line instead of "..."
             // (Safari pops its own box for a cut name).
             'flex min-h-7.5 items-center gap-1 rounded-md pl-2 pr-1 transition-colors duration-150 hover:bg-secondary/60 focus-within:bg-secondary/60',
+            nameOwnsRow && 'flex-wrap',
             open && 'bg-secondary/60',
           )}
         >
@@ -198,7 +208,10 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
             aria-expanded={open}
             aria-haspopup="listbox"
             aria-label={t('switch_company_aria', { company: company?.name || t('default_company_name') })}
-            className="flex min-h-7.5 min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            className={cn(
+              'flex min-h-7.5 min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/70',
+              nameOwnsRow && 'basis-full',
+            )}
           >
             <CompanyTile name={company?.name || t('default_company_name')} />
             {/* data-ph-mask: a company name in the shell chrome. A long word
@@ -208,18 +221,22 @@ export default function CompanySwitcher({ variant = 'field', trailing }: Company
               {company?.name || t('default_company_name')}
             </span>
           </button>
-          {trailing}
-          {/* The chevron belongs to the switcher; the name button is its keyboard stop. */}
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setOpen(!open)}
-            className="flex w-4 flex-shrink-0 self-stretch items-center justify-center text-muted-foreground"
-          >
-            <ChevronUpDownIcon className="h-3 w-3" />
-          </button>
+          {/* Under a long name, the year's digits start where the name does (the
+              chip's own 6 px inset taken off the 28 px of tile and gap). */}
+          <span className={nameOwnsRow ? 'flex min-h-6 items-center gap-1 pl-[22px]' : 'contents'}>
+            {trailing}
+            {/* The chevron belongs to the switcher; the name button is its keyboard stop. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setOpen(!open)}
+              className="flex w-4 flex-shrink-0 self-stretch items-center justify-center text-muted-foreground"
+            >
+              <ChevronUpDownIcon className="h-3 w-3" />
+            </button>
+          </span>
         </div>
       ) : (
         <button

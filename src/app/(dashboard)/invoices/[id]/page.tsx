@@ -192,7 +192,7 @@ import {
   type InvoiceMailboxView,
   type MailboxSendBlock,
 } from '@/lib/invoices/digital-mailbox-view'
-import { displayEmail } from '@/lib/email/display'
+import { displayEmail, displayEmailsIn } from '@/lib/email/display'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 import { roundOre } from '@/lib/money'
 import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
@@ -3992,7 +3992,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                     <li key={reminder.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                       <span className="tabular-nums text-muted-foreground">{formatDate(reminder.sent_at)}</span>
                       <span>{reminderLevelLabel(reminder.reminder_level as 1 | 2 | 3)}</span>
-                      <span className="min-w-0 truncate text-muted-foreground">{reminder.email_to}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground">{displayEmailsIn(reminder.email_to)}</span>
                       {/* Chips mark exceptions: an objection is the deviation;
                           "kunden markerat som betald" reads as muted text. */}
                       {reminder.response_type === 'disputed' ? (

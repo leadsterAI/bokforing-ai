@@ -97,7 +97,7 @@ export function ScopeCard({
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span id={`${id}-verb`} className="text-xs font-medium text-foreground">{verb}</span>
           {locked && (
-            <span id={`${id}-note`} className="truncate text-xs text-muted-foreground">
+            <span id={`${id}-note`} className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
               {lockedNote}
             </span>
           )}

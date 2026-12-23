@@ -130,7 +130,7 @@ export function ArkivAgreements() {
               <tr key={a.id} className="cursor-pointer hover:bg-secondary/35" onClick={() => router.push(`/arkiv/avtal/${a.id}`)}>
                 <td className={`${TD_CLASS} pl-0`}>
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate" title={a.title}>
+                    <span className="[overflow-wrap:anywhere]" title={a.title}>
                       {a.title.length > 64 ? `${a.title.slice(0, 63)}…` : a.title}
                     </span>
                     {a.duplicate ? <Badge variant="warning">{t('agreement_duplicate_chip')}</Badge> : null}

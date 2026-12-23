@@ -139,7 +139,7 @@ export function CreateLateInterestInvoicesDialog({
                 }
               />
               <label htmlFor={id} className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate" data-ph-mask>
+                <span className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask>
                   {group.customerName ?? ''}
                   <span className="ml-2 text-muted-foreground">{t('create_group_invoices', { count: group.invoiceIds.length })}</span>
                 </span>

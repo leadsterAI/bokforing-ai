@@ -79,7 +79,7 @@ export function PayCodeMapsPanel() {
       <ul className="stagger-enter text-[13px]">
         {maps.map((map) => (
           <li key={map.id} className="flex min-h-10 items-center gap-3 border-b-hairline py-2">
-            <span className="min-w-0 flex-1 truncate">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {senderName(map.source)} <span className="font-mono text-xs text-muted-foreground">{map.external_code}</span>
             </span>
             <Select

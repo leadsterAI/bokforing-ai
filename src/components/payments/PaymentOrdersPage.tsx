@@ -616,7 +616,7 @@ export function PaymentOrdersPage() {
                             <span className="text-muted-foreground">{statusLabel(shownStatus)}</span>
                           )}
                           {order.approval_note && (
-                            <span className="ml-2 inline-block max-w-[16rem] truncate align-bottom text-xs text-muted-foreground" title={order.approval_note} data-ph-mask="">
+                            <span className="ml-2 inline-block max-w-[16rem] [overflow-wrap:anywhere] align-bottom text-xs text-muted-foreground" title={order.approval_note} data-ph-mask="">
                               {t('approval_note', { note: order.approval_note })}
                             </span>
                           )}
@@ -701,9 +701,9 @@ export function PaymentOrdersPage() {
                               suffix that gives way to the invoice label. */}
                           <td className={cn(TD_CLASS, 'max-w-0')}>
                             <span className="flex min-w-0 items-baseline gap-2">
-                              <span className="truncate">{orderInvoiceLabel(order)}</span>
+                              <span className="[overflow-wrap:anywhere]">{orderInvoiceLabel(order)}</span>
                               {order.reference ? (
-                                <span className="min-w-0 flex-1 basis-0 truncate text-xs text-muted-foreground">{order.reference}</span>
+                                <span className="min-w-0 flex-1 basis-0 [overflow-wrap:anywhere] text-xs text-muted-foreground">{order.reference}</span>
                               ) : null}
                             </span>
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:hidden [&>*]:ml-0">

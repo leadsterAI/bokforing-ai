@@ -214,7 +214,7 @@ export function PayImportDialog({ open, onOpenChange, run = null, onDone }: PayI
             <div className="flex items-center gap-3 rounded-lg bg-control p-3 shadow-raised">
               <DocumentTextIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p data-ph-mask="" className="truncate font-medium text-strong">
+                <p data-ph-mask="" className="[overflow-wrap:anywhere] font-medium text-strong">
                   {file.name}
                 </p>
                 {preview && plan && (

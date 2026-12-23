@@ -345,7 +345,7 @@ function OpenFolder({
                   <tr key={row.document_id} className="cursor-pointer hover:bg-secondary/35" onClick={() => router.push(row.href)}>
                     <td className={`${TD_CLASS} whitespace-nowrap tabular-nums text-muted-foreground`}>{row.document_date ?? formatDate(row.created_at)}</td>
                     <td className={`${TD_CLASS} w-full max-w-0`} title={fileMeta(row)}>
-                      <span className="block truncate">
+                      <span className="block [overflow-wrap:anywhere]">
                         <Link href={row.href} className={`${QUIET_LINK_CLASS} text-[13px] text-foreground`}>
                           {row.title}
                         </Link>
@@ -353,7 +353,7 @@ function OpenFolder({
                       </span>
                     </td>
                     <td className={`${TD_CLASS} text-muted-foreground`} title={row.counterparty ?? undefined}>
-                      {row.counterparty ? <span className="block max-w-[200px] truncate">{row.counterparty}</span> : null}
+                      {row.counterparty ? <span className="block max-w-[200px] [overflow-wrap:anywhere]">{row.counterparty}</span> : null}
                     </td>
                     <td className={`${TD_CLASS} whitespace-nowrap text-right tabular-nums`}>{amountLabel(row)}</td>
                     <td className={`${TD_CLASS} whitespace-nowrap text-muted-foreground`}>{linked(row)}</td>

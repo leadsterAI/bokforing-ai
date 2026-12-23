@@ -394,7 +394,7 @@ export function ManualMatchMode({ account, window, onChanged }: ManualMatchModeP
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap date-figures text-muted-foreground')}>{formatDate(item.date)}</td>
                       <td className={cn(TD_CLASS, 'max-w-0')}>
-                        <span className="block truncate" data-ph-mask title={item.description}>{item.description}</span>
+                        <span className="block [overflow-wrap:anywhere]" data-ph-mask title={item.description}>{item.description}</span>
                       </td>
                       <td className={cn(TD_CLASS, 'whitespace-nowrap text-right tabular-nums')} data-ph-mask>
                         {formatRowAmount(item.amount, currency)}
@@ -471,9 +471,9 @@ export function ManualMatchMode({ account, window, onChanged }: ManualMatchModeP
                           : item.item_id.slice(0, 8)}
                       </td>
                       <td className={cn(TD_CLASS, 'max-w-0')}>
-                        <span className="block truncate" data-ph-mask title={item.description}>{item.description}</span>
+                        <span className="block [overflow-wrap:anywhere]" data-ph-mask title={item.description}>{item.description}</span>
                         {item.partially_linked && (
-                          <span className="block truncate text-xs text-muted-foreground" data-ph-mask>
+                          <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask>
                             {t('chip_remainder', {
                               total: formatRowAmount(item.partially_linked.entry_amount, currency),
                               count: item.partially_linked.linked_count,

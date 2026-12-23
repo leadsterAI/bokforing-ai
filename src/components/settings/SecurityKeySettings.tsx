@@ -140,7 +140,7 @@ function SecurityKeyRow() {
         <ul className="basis-full space-y-1">
           {keys.map((key) => (
             <li key={key.id} className="flex items-center justify-between gap-3">
-              <span className="truncate">{key.friendly_name ?? t('security_keys_title')}</span>
+              <span className="[overflow-wrap:anywhere]">{key.friendly_name ?? t('security_keys_title')}</span>
               {canRemove && (
                 <Button
                   variant="ghost"

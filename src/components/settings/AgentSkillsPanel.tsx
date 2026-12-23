@@ -256,7 +256,7 @@ export function AgentSkillsPanel() {
                       aria-expanded={isOpen}
                       className="group flex w-full items-baseline gap-3 py-3 text-left"
                     >
-                      <span className={cn('min-w-0 flex-1 truncate text-[13px] font-medium', dormant ? 'text-muted-foreground' : 'text-foreground')}>
+                      <span className={cn('min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] font-medium', dormant ? 'text-muted-foreground' : 'text-foreground')}>
                         {atomLabel(atom)}
                       </span>
                       {tier !== 'horizontal' && (

@@ -789,7 +789,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm">{tNav('back_to_clients')}</span>
                         {/* Visible cross-host hint: touch has no title tooltip. */}
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
                           {cockpitHint}
                         </span>
                       </span>

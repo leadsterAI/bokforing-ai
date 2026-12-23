@@ -158,7 +158,7 @@ export default function RotRutLinkVoucherDialog({
                       {candidate.voucher_series}
                       {candidate.voucher_number} · {formatDate(candidate.entry_date)}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">
                       {candidate.description ?? '-'}
                     </span>
                   </span>

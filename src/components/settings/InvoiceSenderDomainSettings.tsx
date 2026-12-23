@@ -270,7 +270,7 @@ export function InvoiceSenderDomainSettings({ companyName }: { companyName: stri
       ) : (
         <>
           <SettingsRow label={t('domain_label')}>
-            <code className="truncate font-mono text-sm">{domain.domain}</code>
+            <code className="[overflow-wrap:anywhere] font-mono text-sm">{domain.domain}</code>
             {domain.status === 'verified' ? (
               <span className="text-xs text-muted-foreground">{statusLabels[domain.status]}</span>
             ) : (

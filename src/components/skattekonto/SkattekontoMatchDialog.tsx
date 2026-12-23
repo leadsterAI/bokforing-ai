@@ -251,7 +251,7 @@ export function SkattekontoMatchDialog({
               {group.map((r) => (
                 <li key={r.id} className="flex gap-3 tabular-nums">
                   <span>{formatDate(r.transaktionsdatum)}</span>
-                  <span className="min-w-0 flex-1 truncate">{r.transaktionstext}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{r.transaktionstext}</span>
                   <span>{formatCurrency(Number(r.belopp_skatteverket))}</span>
                 </li>
               ))}
@@ -321,7 +321,7 @@ export function SkattekontoMatchDialog({
                         leaves the dialog. "Arbetsgivaravgifter" is wider than
                         that on a small phone: break-words. */}
                     <TableCell className="w-full max-w-0 break-words">
-                      <span className="block truncate">{c.description}</span>
+                      <span className="block [overflow-wrap:anywhere]">{c.description}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:hidden">
                         <span className="date-figures">{formatDate(c.entry_date)}</span>
                         {c.voucher_number !== null && <span className="tabular-nums">{formatVoucher(c)}</span>}

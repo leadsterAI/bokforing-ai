@@ -68,7 +68,7 @@ export function BankAccountLedgerRows({ connectionId }: BankAccountLedgerRowsPro
             label={
               // Indented under the bank's name, past its 28px tile.
               <span className="flex min-w-0 items-center gap-2 pl-10">
-                <span data-ph-mask="" className="truncate">{account.name ?? t('account_generic')}</span>
+                <span data-ph-mask="" className="[overflow-wrap:anywhere]">{account.name ?? t('account_generic')}</span>
                 {account.ibanLast4 && <span data-ph-mask="" className="shrink-0 tabular-nums text-muted-foreground">••{account.ibanLast4}</span>}
               </span>
             }

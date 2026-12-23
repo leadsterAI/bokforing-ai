@@ -171,7 +171,7 @@ export function ShiftPremiumRulesList({
           return (
             <li key={rule.id} className="flex min-h-10 items-center gap-3 border-b-hairline py-2">
               <span
-                className={cn('min-w-0 flex-1 truncate tabular-nums', muted && 'text-muted-foreground')}
+                className={cn('min-w-0 flex-1 [overflow-wrap:anywhere] tabular-nums', muted && 'text-muted-foreground')}
                 title={premiumRuleSentence(rule, t, { today, lowerRest })}
               >
                 {premiumRuleSentence(rule, t, { today, lowerRest })}

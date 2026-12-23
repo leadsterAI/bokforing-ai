@@ -444,7 +444,7 @@ export default function SupplierDetailPage() {
                     href={`/supplier-invoices/${inv.id}`}
                     className="flex items-center gap-3 py-3 text-sm transition-colors duration-150 hover:bg-secondary/35"
                   >
-                    <span className="min-w-0 truncate">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       {inv.supplier_invoice_number ?? (
                         <span className="text-muted-foreground">{tInvoices('number_missing')}</span>
                       )}

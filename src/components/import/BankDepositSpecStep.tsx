@@ -128,7 +128,7 @@ export default function BankDepositSpecStep({ file, onNewImport }: BankDepositSp
               {unmatched.map((o, index) => (
                 <li key={`${o.date}-${o.amount}-${index}`} className="flex items-center justify-between gap-3 px-3 py-1.5">
                   <span className="tabular-nums">{formatDate(o.date)}</span>
-                  <span className="flex-1 truncate text-muted-foreground">
+                  <span className="flex-1 [overflow-wrap:anywhere] text-muted-foreground">
                     {o.status === 'ambiguous' ? t('bgmax_ambiguous') : t('bgmax_no_row')}
                   </span>
                   <span className="tabular-nums">{formatCurrency(o.amount)}</span>

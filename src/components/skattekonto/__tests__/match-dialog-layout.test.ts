@@ -28,7 +28,8 @@ describe('the candidates in Matcha mot befintligt verifikat', () => {
 
   it('give the description what the other columns leave, so Koppla stays inside the dialog', () => {
     expect(description.attributes).toBe(' className="w-full max-w-0 break-words"')
-    expect(description.body).toContain('<span className="block truncate">{c.description}</span>')
+    // bokföring.ai: the description wraps whole, never cut with "…" (our rule).
+    expect(description.body).toContain('<span className="block [overflow-wrap:anywhere]">{c.description}</span>')
   })
 
   it('say the date, the verifikat and an unusual status under the description on a phone', () => {
@@ -42,6 +43,6 @@ describe('the candidates in Matcha mot befintligt verifikat', () => {
   it('wrap the events a candidate links with it, so each amount is read before they are linked', () => {
     const events = description.body.slice(description.body.indexOf('c.combined_with.map'))
     expect(events).toContain('{formatRowAmount(o.belopp_skatteverket)}')
-    expect(description.body.match(/truncate/g)).toHaveLength(1)
+    expect(description.body).not.toMatch(/truncate|line-clamp/)
   })
 })

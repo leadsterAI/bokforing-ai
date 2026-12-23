@@ -12,6 +12,8 @@ import {
   holdEscapeWhileUnsaved,
 } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
+import { breakableFileName } from '@/components/ui/breakable-address'
 import { Skeleton } from '@/components/ui/skeleton'
 import JournalEntryForm, { type FormLine } from '@/components/bookkeeping/JournalEntryForm'
 import { useVoucherRun, type CreatedVoucher } from '@/components/bookkeeping/use-voucher-run'
@@ -186,9 +188,12 @@ export default function NewJournalEntryDialog({
                     onChange={setPickedUnderlagId}
                     options={underlag.map((u) => ({
                       value: u.id,
+                      // bokföring.ai: the whole file name, never cut with "…": a long one
+                      // wraps inside its segment (up to 20rem wide, after a space, hyphen or
+                      // underscore) and the segments wrap onto more rows (SegmentedControl).
                       label: (
-                        <span className="max-w-36 truncate" title={u.fileName} data-ph-mask="">
-                          {u.fileName}
+                        <span className={cn('max-w-80 py-1 text-left', WRAP_WORDS_CLASS)} data-ph-mask="">
+                          {breakableFileName(u.fileName)}
                         </span>
                       ),
                     }))}

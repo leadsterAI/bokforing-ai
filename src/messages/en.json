@@ -29553,6 +29553,7 @@
     "moms_yearly_short": "Year",
     "moms_basis_revenue": "From the revenue in the register.",
     "moms_basis_default": "It is in the Swedish Tax Agency's VAT decision.",
+    "year_basis_default": "Not in the register. See the registration certificate.",
     "year_calendar": "Calendar year, January to December",
     "year_broken": "Non-calendar, {from} to {to}",
     "year_start_label": "The financial year starts in",

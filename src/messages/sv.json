@@ -29553,6 +29553,7 @@
     "moms_yearly_short": "År",
     "moms_basis_revenue": "Efter omsättningen i registret.",
     "moms_basis_default": "Står i Skatteverkets beslut om moms.",
+    "year_basis_default": "Inte i registret. Se registreringsbeviset.",
     "year_calendar": "Kalenderår, januari till december",
     "year_broken": "Brutet, {from} till {to}",
     "year_start_label": "Räkenskapsåret börjar i",

@@ -17,6 +17,7 @@ import {
 import { postDocumentForm } from '@/lib/documents/direct-upload'
 import { prepareDocumentUpload } from '@/lib/documents/shrink-image'
 import { DOCUMENT_UPLOAD_ACCEPT, isAllowedDocumentFile } from '@/lib/documents/upload-types'
+import { breakableFileName } from '@/components/ui/breakable-address'
 import { addUploads, finishUpload, removeUpload, type UploadedFilesUpdate } from './upload-list'
 
 export interface UploadedFile {
@@ -79,7 +80,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
  * start and kept the last 16 characters.
  */
 function WholeFileName({ fileName }: { fileName: string }) {
-  return <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{fileName}</span>
+  return <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{breakableFileName(fileName)}</span>
 }
 
 function isImageType(type: string): boolean {

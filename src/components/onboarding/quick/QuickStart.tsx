@@ -1517,6 +1517,12 @@ export default function QuickStart({
                   )}
                 </>
               }
+              // bokföring.ai: where the register gave no year (no annual report filed yet, or none
+              // in its data), the calendar year is only our default: say where the real one stands,
+              // as the Moms row does, so the review never passes it off as the register's. Not while
+              // the register's answer is on its way, so no line comes and goes, nor once the person
+              // has picked another month than our January.
+              note={!pending && !calendarOnly && !known('fiscal_year') && !isOpen('fiscal_year') && startMonth === 1 ? <SentenceLines text={t('year_basis_default')} /> : undefined}
             >
               <div className="flex flex-col gap-2.5">
                 {!calendarOnly && (

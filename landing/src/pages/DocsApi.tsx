@@ -335,6 +335,12 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/budgets/{id}/lines bookkeeping:write ds",
     "POST /companies/{companyId}/budgets/{id}/spread bookkeeping:write ds",
   ],
+  "byra-invoicing": [
+    "GET /companies/{companyId}/byra-agreements time:read -",
+    "PUT /companies/{companyId}/byra-agreements time:write d",
+    "POST /companies/{companyId}/byra-invoicing/invoices invoices:write ds",
+    "GET /companies/{companyId}/byra-invoicing/to-invoice time:read -",
+  ],
   "byra-tasks": [
     "GET /byra/tasks companies:read -",
     "POST /companies/{companyId}/byra-tasks tasks:write d",

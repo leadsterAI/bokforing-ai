@@ -417,7 +417,19 @@ const KNOWN_STALE_ON_CONFLICT: Record<string, string> = {}
 // register (lib/byra/time/load.ts listTimeEntries): their own, or client
 // hours for who runs the team. The .or() holds the user's id; its two columns
 // (user_id, kind) are literals in the select every read of the table shares.
-const UNRESOLVED_CEILING = 481
+//
+// 2026-12-23 +1: the invoice drafts of a byrå's hours (lib/byra/time/invoicing/
+// create.ts) insert what buildInvoiceWriteData() returns, header and rows, as
+// every other door that makes an invoice does. The rows it writes reach the
+// real tables in tests/tool-pg/byra-invoicing.tool.test.ts.
+//
+// bokföring.ai +5, our own code (upstream's own count is the first number):
+// cash-accounts/file-account.ts sets and reads a learned account column by
+// its name (update(columns), [column]: null, eq(column)), company/
+// address-from-sie.ts fills only the empty address fields (update(fill)),
+// and documents/inbox-item-actions.ts spreads the matched supplier into its
+// update. A new unresolvable expression on either side still fails.
+const UNRESOLVED_CEILING = 482 + 5
 
 /**
  * Floor on statically resolved column references. Guards the guard: if a change

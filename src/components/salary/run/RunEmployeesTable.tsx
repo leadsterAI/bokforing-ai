@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DetailSection } from '@/components/ui/detail-section'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
-import { TH_CLASS, TD_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import {
   Select,
   SelectContent,
@@ -386,58 +386,68 @@ export function RunEmployeesTable({
                     className="group cursor-pointer transition-colors duration-150 hover:bg-secondary/35"
                     onClick={() => router.push(`/salary/runs/${runId}/employees/${sre.employee_id}`)}
                   >
-                    {/* Under a 30rem table a long name may wrap: on a 360 phone the
-                        payslip link sat past the box. */}
-                    <td className={cn(TD_CLASS, 'pl-0 whitespace-nowrap @max-[30rem]:whitespace-normal')}>
-                      {rowReview && (
-                        // The Kontroll mark and what to look at, before the name.
-                        <span className="mr-2 inline-flex items-center gap-2 align-middle" onClick={e => e.stopPropagation()}>
-                          {canWrite && (
-                            <Checkbox
-                              checked={rowReview.checked != null}
-                              disabled={checking !== null}
-                              onCheckedChange={v => void toggleChecked(sre.employee_id, v === true)}
-                              aria-label={t('review_check_aria', { name })}
-                            />
-                          )}
-                          {rowReview.warnings.length > 0 && (
-                            <InfoTooltip
-                              // data-ph-mask: the warnings are the employee's (an end date, a net pay).
-                              content={<span data-ph-mask="">{rowReview.warnings.map(warningText).join(' · ')}</span>}
-                              iconClassName="hidden"
-                            >
-                              <StatusGlyph tone={rowReview.warnings.some(w => w.blocking) ? 'error' : 'warning'} />
-                            </InfoTooltip>
-                          )}
-                        </span>
-                      )}
-                      <Link
-                        href={`/salary/runs/${runId}/employees/${sre.employee_id}`}
-                        className="font-medium hover:underline"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        {name}
-                      </Link>
-                      {dimensionsEnabled && dimLabel && (
-                        <span data-ph-mask="" className="ml-2 text-xs text-muted-foreground">
-                          {dimLabel}
-                        </span>
-                      )}
-                      {showDiff && previous && diffNode(sre) && (
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1 whitespace-normal text-xs text-muted-foreground @[40rem]:hidden">
-                          {t('th_diff', { period: periodLabelOf(previous) })}:{diffNode(sre)}
-                        </span>
-                      )}
-                      {/* The one warning that asks for something to be paid (the final pay's
-                          semesterersättning, which no row here adds): said under the name, not
-                          only behind the glyph every row with missing bank details shares. */}
-                      {rowReview?.warnings
-                        .filter((w) => w.code === 'employment_ends')
-                        .map((w) => (
-                          <span key={w.code} data-ph-mask="" className="mt-0.5 block whitespace-normal text-xs text-attn">
-                            {warningText(w)}
+                    {/* A long name wraps so the amounts stay in view: on one line it
+                        pushed Netto and Kostnad behind a sideways scroll at 985. From
+                        a 30rem table it wraps in its own block beside the Kontroll
+                        mark; on a phone, where the mark beside it would leave the
+                        name a few letters, it runs on under the mark. The column
+                        takes what the amounts leave, so a word breaks inside only
+                        when it is wider than that, and then at a Swedish hyphen
+                        point ("Gunnars- / dotter", not "Gunnarsdotte / r" at 360). */}
+                    <td className={cn(TD_CLASS, 'pl-0')}>
+                      <span className="@[30rem]:flex @[30rem]:items-start @[30rem]:gap-2">
+                        {rowReview && (
+                          // The Kontroll mark and what to look at, before the name.
+                          <span className="mr-2 inline-flex items-center gap-2 align-middle @[30rem]:mr-0 @[30rem]:shrink-0" onClick={e => e.stopPropagation()}>
+                            {canWrite && (
+                              <Checkbox
+                                checked={rowReview.checked != null}
+                                disabled={checking !== null}
+                                onCheckedChange={v => void toggleChecked(sre.employee_id, v === true)}
+                                aria-label={t('review_check_aria', { name })}
+                              />
+                            )}
+                            {rowReview.warnings.length > 0 && (
+                              <InfoTooltip
+                                // data-ph-mask: the warnings are the employee's (an end date, a net pay).
+                                content={<span data-ph-mask="">{rowReview.warnings.map(warningText).join(' · ')}</span>}
+                                iconClassName="hidden"
+                              >
+                                <StatusGlyph tone={rowReview.warnings.some(w => w.blocking) ? 'error' : 'warning'} />
+                              </InfoTooltip>
+                            )}
                           </span>
-                        ))}
+                        )}
+                        <span className="@[30rem]:min-w-0">
+                          <Link
+                            href={`/salary/runs/${runId}/employees/${sre.employee_id}`}
+                            className={cn('font-medium hover:underline', WRAP_WHOLE_CLASS)}
+                            onClick={e => e.stopPropagation()}
+                          >
+                            {name}
+                          </Link>
+                          {dimensionsEnabled && dimLabel && (
+                            <span data-ph-mask="" className="ml-2 text-xs text-muted-foreground">
+                              {dimLabel}
+                            </span>
+                          )}
+                          {showDiff && previous && diffNode(sre) && (
+                            <span className="mt-0.5 flex flex-wrap items-center gap-x-1 whitespace-normal text-xs text-muted-foreground @[40rem]:hidden">
+                              {t('th_diff', { period: periodLabelOf(previous) })}:{diffNode(sre)}
+                            </span>
+                          )}
+                          {/* The one warning that asks for something to be paid (the final pay's
+                              semesterersättning, which no row here adds): said under the name, not
+                              only behind the glyph every row with missing bank details shares. */}
+                          {rowReview?.warnings
+                            .filter((w) => w.code === 'employment_ends')
+                            .map((w) => (
+                              <span key={w.code} data-ph-mask="" className="mt-0.5 block whitespace-normal text-xs text-attn">
+                                {warningText(w)}
+                              </span>
+                            ))}
+                        </span>
+                      </span>
                     </td>
                     {showDiff && <td className={cn(TD_CLASS, 'hidden @[40rem]:table-cell')}>{diffNode(sre)}</td>}
                     <td className={numericTd}>

@@ -303,8 +303,15 @@ export function SettingsTextarea({ className, ...rest }: React.TextareaHTMLAttri
  * styled and clashes with the panel (same call as TeamPanel's role
  * dropdowns). The trigger is the same box as SettingsInput.
  */
-/** The SettingsSelect trigger's look, for a field-shaped picker of another kind (the attest settings' people picker). */
-export const SETTINGS_SELECT_TRIGGER_CLASS = cn(SETTINGS_FIELD_CLASS, 'h-8 w-full cursor-pointer justify-between gap-2 pointer-coarse:h-10')
+/**
+ * The SettingsSelect trigger's look, for a field-shaped picker of another kind (the attest settings' people picker).
+ * bokföring.ai: a value too long for the field wraps and the field grows, never cut with "…" (our rule:
+ * "ISO 20022 pain.001 (XML)" read "ISO 20022 pain.001…" on a 360 phone). One line keeps 32 px, 40 on touch.
+ */
+export const SETTINGS_SELECT_TRIGGER_CLASS = cn(
+  SETTINGS_FIELD_CLASS,
+  'h-auto min-h-8 w-full cursor-pointer justify-between gap-2 py-1.5 leading-5 pointer-coarse:h-auto pointer-coarse:min-h-10 [&>span]:line-clamp-none [&>span]:break-words',
+)
 
 // Radix Select refuses empty-string item values; settings selects use '' for
 // placeholder-shaped options ("Ingen", "Lägg till valuta"), so '' maps onto a

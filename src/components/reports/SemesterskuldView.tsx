@@ -7,6 +7,7 @@ import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
+import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import {
   Table,
   TableBody,
@@ -178,16 +179,21 @@ export function SemesterskuldReport({
                   <TableHead>{t('ss_col_employee')}</TableHead>
                   <TableHead className="hidden w-20 text-right @[28rem]:table-cell">{t('ss_col_days')}</TableHead>
                   <TableHead className="hidden w-20 text-right @[40rem]:table-cell">{t('ss_col_taken')}</TableHead>
-                  <TableHead className="w-20 text-right">{t('ss_col_remaining')}</TableHead>
+                  {/* Below 28rem the two figures take only what they need, so a
+                      name has room for its words (Kvar is a day count). */}
+                  <TableHead className="w-14 text-right @[28rem]:w-20">{t('ss_col_remaining')}</TableHead>
                   <TableHead className="hidden w-20 text-right @[40rem]:table-cell">{t('ss_col_saved')}</TableHead>
-                  <TableHead className="w-36 text-right">{t('ss_col_liability')}</TableHead>
+                  <TableHead className="w-28 text-right @[28rem]:w-36">{t('ss_col_liability')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.rows.map((row) => (
                   <TableRow key={row.employeeId}>
                     <TableCell className="max-w-0">
-                      <span className="line-clamp-1 [overflow-wrap:anywhere]">{row.employeeName}</span>
+                      {/* The whole name, wrapped between words: our rule is no "…" (a long
+                          name was clamped to one line at 985). The column keeps what the
+                          figures leave, so a word breaks inside only when wider than that. */}
+                      <span className={WRAP_WORDS_CLASS}>{row.employeeName}</span>
                     </TableCell>
                     <TableCell className={`${NUM} hidden @[28rem]:table-cell`}>{DAYS.format(row.vacationDaysEntitled)}</TableCell>
                     <TableCell className={`${NUM} hidden @[40rem]:table-cell`}>{DAYS.format(row.vacationDaysTaken)}</TableCell>

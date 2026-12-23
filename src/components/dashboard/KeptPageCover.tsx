@@ -43,6 +43,7 @@ import {
   readKeptPage,
   writeKeptPage,
 } from '@/lib/kept-page/store'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 import { cn } from '@/lib/utils'
 
 const KEEP_EVERY_MS = 2000
@@ -251,6 +252,7 @@ export function KeptPageCover({
 }) {
   const owner = useLookAccount()?.owner ?? null
   const nonce = useNonce()
+  const serverMarkup = useServerMarkup()
   const pathname = usePathname()
   const coverRef = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
@@ -412,12 +414,16 @@ export function KeptPageCover({
         dangerouslySetInnerHTML={EMPTY_HTML}
       />
       {/* Server render only, as the palette's no-flash script (PaletteProvider):
-          it runs while the HTML is read, with the request's nonce. */}
-      <script
-        suppressHydrationWarning
-        nonce={typeof window === 'undefined' ? nonce : ''}
-        dangerouslySetInnerHTML={{ __html: typeof window === 'undefined' ? boot : '' }}
-      />
+          it runs while the HTML is read, with the request's nonce. Not in a
+          render made in the browser (the panel reached by signing in or from
+          the way in): such a script never runs, and React warns about it. */}
+      {serverMarkup ? (
+        <script
+          suppressHydrationWarning
+          nonce={typeof window === 'undefined' ? nonce : ''}
+          dangerouslySetInnerHTML={{ __html: typeof window === 'undefined' ? boot : '' }}
+        />
+      ) : null}
     </>
   )
 }

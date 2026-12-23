@@ -178,7 +178,7 @@ function PeoplePicker({
         aria-label={label}
         className={cn(SETTINGS_SELECT_TRIGGER_CLASS, 'flex items-center text-left')}
       >
-        <span className={cn('min-w-0 flex-1 truncate', picked.length === 0 && 'text-muted-foreground')} data-ph-mask="">
+        <span className={cn('min-w-0 flex-1 break-words', picked.length === 0 && 'text-muted-foreground')} data-ph-mask="">
           {picked.length === 0 ? placeholder : picked.map(nameOf).join(', ')}
         </span>
         <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" />

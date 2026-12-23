@@ -40,6 +40,7 @@ import ByraClientQuestion from '@/components/onboarding/journey/ByraClientQuesti
 import { readDraft, writeDraft, writeViewCookie, type QuickDraft, type QuickLayout } from './quickstart-draft'
 import { formFromNumber, formsForNumber, looksLikeNumber, mayGrowLonger, numberText } from './quick-input'
 import { SentenceLines } from '@/components/ui/sentence-lines'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 
 /**
  * The way in (20 Dec 2026): one question, then one screen, then Hem.
@@ -477,6 +478,9 @@ export default function QuickStart({
   // A reload finds the review as it was. The server already drew its rows
   // (the cookie said it was open); the values come from this tab's copy.
   const [hydrated, setHydrated] = useState(false)
+  // The reload's scroll script renders only on the server and while hydrating: a page
+  // reached by a move in the app never runs it, and React warns about such a script.
+  const serverMarkup = useServerMarkup()
   const restoreRan = useRef(false)
   useEffect(() => {
     if (restoreRan.current) return
@@ -1665,7 +1669,7 @@ export default function QuickStart({
         The panel streams in hidden and is moved into place by React's own
         script: this waits for it a frame at a time (a frame's callbacks run
         before it is painted), up to ten seconds. */}
-    {!hydrated && resume && resume.scroll > 0 ? (
+    {serverMarkup && resume && resume.scroll > 0 ? (
       <script
         nonce={nonce}
         suppressHydrationWarning

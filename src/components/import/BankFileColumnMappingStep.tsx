@@ -27,6 +27,15 @@ import { genericDecimalMark, getCSVPreview, suggestColumnMapping } from '@/lib/i
 import { parseSwedishAmount } from '@/lib/money'
 import type { GenericCSVColumnMapping } from '@/lib/import/bank-file/types'
 import { ISO_DATE_RE } from '@/lib/invariants/iso-date'
+import { KeepDates } from '@/components/ui/keep-dates'
+
+/**
+ * bokföring.ai: a field whose value is longer than its column (a file's own
+ * column name, "5: Bokfört saldo (SEK)") wraps and grows, never ends in "…",
+ * as the settings' selects do (SettingsSelect).
+ */
+const WRAP_TRIGGER_CLASS =
+  'h-auto min-h-8 py-1.5 leading-5 pointer-coarse:h-auto pointer-coarse:min-h-10 [&>span]:line-clamp-none [&>span]:min-w-0 [&>span]:break-words'
 
 const HEADER_KEYWORDS = [
   'datum',
@@ -207,7 +216,9 @@ export default function BankFileColumnMappingStep({
             {t('bank_file_map_intro')}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        {/* bokföring.ai: a container, so the three-column grids below follow the card's width (beside both
+            menus on a tablet it is a phone's), not the window's. */}
+        <CardContent className="@container space-y-6">
           {/* Header row toggle */}
           <div className="flex items-center justify-between rounded-lg p-4 bg-control shadow-raised">
             <div className="space-y-0.5">
@@ -232,11 +243,11 @@ export default function BankFileColumnMappingStep({
           )}
 
           {/* Delimiter, decimal, and date format settings */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor={`${fieldIds}-1`}>{t('bank_file_map_delimiter')}</Label>
               <Select value={delimiter} onValueChange={(v) => { if (v) setDelimiter(v) }}>
-                <SelectTrigger id={`${fieldIds}-1`}>
+                <SelectTrigger id={`${fieldIds}-1`} className={WRAP_TRIGGER_CLASS}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -249,7 +260,7 @@ export default function BankFileColumnMappingStep({
             <div className="space-y-2">
               <Label htmlFor={`${fieldIds}-2`}>{t('bank_file_map_decimal')}</Label>
               <Select value={decimalSep ?? amountReading.mark ?? ''} onValueChange={(v) => { if (v) setDecimalSep(v as ',' | '.') }}>
-                <SelectTrigger id={`${fieldIds}-2`}>
+                <SelectTrigger id={`${fieldIds}-2`} className={WRAP_TRIGGER_CLASS}>
                   <SelectValue placeholder={t('bank_file_decimal_mark_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -261,7 +272,7 @@ export default function BankFileColumnMappingStep({
             <div className="space-y-2">
               <Label htmlFor={`${fieldIds}-3`}>{t('bank_file_map_date_format')}</Label>
               <Select value={dateFormat} onValueChange={(v) => { if (v) setDateFormat(v) }}>
-                <SelectTrigger id={`${fieldIds}-3`}>
+                <SelectTrigger id={`${fieldIds}-3`} className={WRAP_TRIGGER_CLASS}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -277,14 +288,14 @@ export default function BankFileColumnMappingStep({
           {/* Required column mappings */}
           <div>
             <h3 className="text-sm mb-3">{t('bank_file_map_required')}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor={`${fieldIds}-4`}>{t('bank_file_map_date')} *</Label>
                 <Select
                   value={dateCol >= 0 ? dateCol.toString() : ''}
                   onValueChange={(v) => setDateCol(parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-4`}>
+                  <SelectTrigger id={`${fieldIds}-4`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -303,7 +314,7 @@ export default function BankFileColumnMappingStep({
                   value={descCol >= 0 ? descCol.toString() : ''}
                   onValueChange={(v) => setDescCol(parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-5`}>
+                  <SelectTrigger id={`${fieldIds}-5`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -322,7 +333,7 @@ export default function BankFileColumnMappingStep({
                   value={amountCol >= 0 ? amountCol.toString() : ''}
                   onValueChange={(v) => setAmountCol(parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-6`}>
+                  <SelectTrigger id={`${fieldIds}-6`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_choose_column')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -340,14 +351,14 @@ export default function BankFileColumnMappingStep({
           {/* Optional column mappings */}
           <div>
             <h3 className="text-sm mb-3">{t('bank_file_map_optional')}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor={`${fieldIds}-7`}>{t('bank_file_map_reference')}</Label>
                 <Select
                   value={referenceCol >= 0 ? referenceCol.toString() : 'none'}
                   onValueChange={(v) => setReferenceCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-7`}>
+                  <SelectTrigger id={`${fieldIds}-7`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -367,7 +378,7 @@ export default function BankFileColumnMappingStep({
                   value={counterpartyCol >= 0 ? counterpartyCol.toString() : 'none'}
                   onValueChange={(v) => setCounterpartyCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-8`}>
+                  <SelectTrigger id={`${fieldIds}-8`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -387,7 +398,7 @@ export default function BankFileColumnMappingStep({
                   value={balanceCol >= 0 ? balanceCol.toString() : 'none'}
                   onValueChange={(v) => setBalanceCol(v === 'none' ? -1 : parseInt(v))}
                 >
-                  <SelectTrigger id={`${fieldIds}-9`}>
+                  <SelectTrigger id={`${fieldIds}-9`} className={WRAP_TRIGGER_CLASS}>
                     <SelectValue placeholder={t('bank_file_map_none')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -415,11 +426,12 @@ export default function BankFileColumnMappingStep({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="max-h-64 overflow-x-auto overflow-y-auto">
+            {/* bokföring.ai: below 34rem the date reads over the text, as the next step's preview has it. */}
+            <div className="@container max-h-64 overflow-x-auto overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('bank_file_map_date')}</TableHead>
+                    <TableHead className="hidden @[34rem]:table-cell">{t('bank_file_map_date')}</TableHead>
                     <TableHead>{t('bank_file_map_description')}</TableHead>
                     <TableHead className="text-right">{t('bank_file_map_amount')}</TableHead>
                   </TableRow>
@@ -433,8 +445,14 @@ export default function BankFileColumnMappingStep({
 
                     return (
                       <TableRow key={i}>
-                        <TableCell className="font-mono text-sm">{row[dateCol] || '-'}</TableCell>
-                        <TableCell className="text-sm">{row[descCol] || '-'}</TableCell>
+                        {/* bokföring.ai: an ISO date never splits at its hyphen on a phone ("2026-" / "12-21"). */}
+                        <TableCell className="hidden font-mono text-sm @[34rem]:table-cell"><KeepDates text={row[dateCol] || '-'} /></TableCell>
+                        <TableCell className="text-sm">
+                          <span className="block font-mono text-xs text-muted-foreground @[34rem]:hidden">
+                            <KeepDates text={row[dateCol] || '-'} />
+                          </span>
+                          {row[descCol] || '-'}
+                        </TableCell>
                         <TableCell
                           className={`text-right font-mono text-sm ${
                             amount !== null && amount >= 0 ? 'text-success' : 'text-destructive'

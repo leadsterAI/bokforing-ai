@@ -24,6 +24,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogFailure,
+  useDialogFailure,
 } from '@/components/ui/dialog'
 import { submitOnEnter } from '@/components/ui/dialog-keyboard'
 import { useToast } from '@/components/ui/use-toast'
@@ -122,6 +124,8 @@ export function AddPayslipLineDialog({
   const t = useTranslations('salary_run_employee')
   const { toast } = useToast()
   const [submitting, setSubmitting] = useState(false)
+  // A failed action says so in the footer (DialogFailure), never in a toast.
+  const [dialogFailure, setDialogFailure] = useDialogFailure(open)
   const [type, setType] = useState<ManualPayslipLineType>(DEFAULT_TYPE)
   const [description, setDescription] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -257,6 +261,7 @@ export function AddPayslipLineDialog({
   }
 
   async function handleAdd() {
+    setDialogFailure(null)
     if (!preview || badOneOff) {
       setInvalid(true)
       return
@@ -287,14 +292,10 @@ export function AddPayslipLineDialog({
         await onAdded()
       } else {
         const result = await res.json().catch(() => null)
-        toast({
-          title: t('line_add_failed'),
-          description: getErrorMessage(result, { statusCode: res.status }),
-          variant: 'destructive',
-        })
+        setDialogFailure(`${t('line_add_failed')}: ${getErrorMessage(result, { statusCode: res.status })}`)
       }
     } catch {
-      toast({ title: t('line_add_failed'), variant: 'destructive' })
+      setDialogFailure(t('line_add_failed'))
     } finally {
       setSubmitting(false)
     }
@@ -641,6 +642,7 @@ export function AddPayslipLineDialog({
         </div>
 
         <DialogFooter>
+          {dialogFailure && <DialogFailure>{dialogFailure}</DialogFailure>}
           <Button type="button" variant="ghost" onClick={reset} disabled={submitting}>
             {t('add_line_cancel')}
           </Button>

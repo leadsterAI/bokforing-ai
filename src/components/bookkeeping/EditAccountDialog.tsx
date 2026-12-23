@@ -7,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogFailure,
+  useDialogFailure,
 } from '@/components/ui/dialog'
 import {
   Select,
@@ -85,6 +87,8 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
   const [sruCode, setSruCode] = useState(account.sru_code || '')
   const [isActive, setIsActive] = useState(account.is_active)
   const [isSaving, setIsSaving] = useState(false)
+  // A failed rule change or save says so in the footer (DialogFailure), never in a toast.
+  const [failure, setFailure] = useDialogFailure(open)
 
   // Dimension rules ("Dimensionsregler") - visible only when the company has
   // dimensions enabled (same /api/settings gate as JournalEntryForm). Rule
@@ -135,6 +139,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
 
   async function handleAddRule() {
     if (!newRuleDim) return
+    setFailure(null)
     setIsAddingRule(true)
     try {
       // Resolve the picked code to a value id. The combobox can create values
@@ -150,7 +155,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
             ?.values.find((v) => v.code === code)?.id ?? null
         valueId = findValueId(dims)
         if (!valueId) {
-          const refreshed = await fetchDimensions().catch(() => null) // null: the value is not found, and the toast below says so
+          const refreshed = await fetchDimensions().catch(() => null) // null: the value is not found, and the footer line below says so
           if (refreshed) {
             // Hand the fresh registry to the shared cache as well.
             void invalidateReferenceData('ref:dimensions')
@@ -158,11 +163,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
           }
         }
         if (!valueId) {
-          toast({
-            title: 'Kunde inte lägga till regeln',
-            description: `Värdet ${code} hittades inte i registret.`,
-            variant: 'destructive',
-          })
+          setFailure(`Kunde inte lägga till regeln: värdet ${code} hittades inte i registret.`)
           return
         }
       }
@@ -180,11 +181,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
       })
       const json = await res.json().catch(() => null)
       if (!res.ok) {
-        toast({
-          title: 'Kunde inte lägga till regeln',
-          description: getErrorMessage(json, { locale: 'sv' }),
-          variant: 'destructive',
-        })
+        setFailure(`Kunde inte lägga till regeln: ${getErrorMessage(json, { locale: 'sv' })}`)
         return
       }
       const created = json?.data?.rule as AccountDimensionRuleDto | undefined
@@ -197,6 +194,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
   }
 
   async function handleToggleRule(rule: AccountDimensionRuleDto, checked: boolean) {
+    setFailure(null)
     const ruleId = rule.account_dimension_rule_id
     // Optimistic - the switch flips immediately and reverts on failure.
     setRules((prev) =>
@@ -208,7 +206,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ is_active: checked }),
-    }).catch(() => null) // null: the switch reverts and the toast below says so
+    }).catch(() => null) // null: the switch reverts and the footer line below says so
     const json = await res?.json().catch(() => null)
     if (!res?.ok) {
       setRules((prev) =>
@@ -216,11 +214,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
           r.account_dimension_rule_id === ruleId ? { ...r, is_active: rule.is_active } : r,
         ),
       )
-      toast({
-        title: 'Kunde inte uppdatera regeln',
-        description: getErrorMessage(json, { locale: 'sv' }),
-        variant: 'destructive',
-      })
+      setFailure(`Kunde inte uppdatera regeln: ${getErrorMessage(json, { locale: 'sv' })}`)
       return
     }
     const updated = json?.data?.rule as AccountDimensionRuleDto | undefined
@@ -232,17 +226,14 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
   }
 
   async function handleDeleteRule(rule: AccountDimensionRuleDto) {
+    setFailure(null)
     const ruleId = rule.account_dimension_rule_id
     const res = await fetch(`/api/dimensions/rules/${ruleId}`, {
       method: 'DELETE',
-    }).catch(() => null) // null: the toast below says the delete failed
+    }).catch(() => null) // null: the footer line below says the delete failed
     if (!res?.ok) {
       const json = await res?.json().catch(() => null)
-      toast({
-        title: 'Kunde inte ta bort regeln',
-        description: getErrorMessage(json, { locale: 'sv' }),
-        variant: 'destructive',
-      })
+      setFailure(`Kunde inte ta bort regeln: ${getErrorMessage(json, { locale: 'sv' })}`)
       return
     }
     setRules((prev) => prev.filter((r) => r.account_dimension_rule_id !== ruleId))
@@ -250,6 +241,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
   }
 
   async function handleSave() {
+    setFailure(null)
     setIsSaving(true)
     try {
       const response = await fetch(`/api/bookkeeping/accounts/${account.account_number}`, {
@@ -272,11 +264,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
         const data = await response.json().catch(() => null)
         // Keep the dialog open so the user can correct and retry; map the
         // server error to Swedish like the dimension-rule handlers above.
-        toast({
-          title: 'Kunde inte uppdatera kontot',
-          description: getErrorMessage(data, { locale: 'sv' }),
-          variant: 'destructive',
-        })
+        setFailure(`Kunde inte uppdatera kontot: ${getErrorMessage(data, { locale: 'sv' })}`)
         return
       }
 
@@ -290,10 +278,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
       onSaved()
       onOpenChange(false)
     } catch {
-      toast({
-        title: 'Kunde inte uppdatera kontot',
-        variant: 'destructive',
-      })
+      setFailure('Kunde inte uppdatera kontot')
     } finally {
       setIsSaving(false)
     }
@@ -554,6 +539,7 @@ export function EditAccountDialog({ open, onOpenChange, account, onSaved }: Edit
         </div>
 
         <DialogFooter>
+          {failure && <DialogFailure>{failure}</DialogFailure>}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Avbryt
           </Button>

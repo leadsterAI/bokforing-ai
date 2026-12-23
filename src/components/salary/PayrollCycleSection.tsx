@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
 import { StatusGlyph } from '@/components/ui/status-glyph'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatDate, intlDateLocale } from '@/lib/utils'
 import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { KeepDates } from '@/components/ui/keep-dates'
 import type { CycleStep, CycleStepKey, PayrollCycle } from '@/lib/salary/payroll-cycle'
@@ -65,7 +65,7 @@ export function PayrollCycleSection({
 
   if (!cycle) return null
 
-  const monthLabel = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sv-SE', { month: 'long', year: 'numeric' }).format(
+  const monthLabel = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', year: 'numeric' }).format(
     new Date(Date.UTC(cycle.period.period_year, cycle.period.period_month - 1, 15)),
   )
   const doneCount = cycle.steps.filter((s) => s.state === 'done').length

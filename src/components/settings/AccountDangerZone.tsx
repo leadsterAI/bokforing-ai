@@ -13,6 +13,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogFailure,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -299,9 +300,9 @@ export function AccountDangerZone() {
               // replay masking covers values, not attributes.
               className="ph-no-capture"
             />
-            {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
           <DialogFooter>
+            {error && <DialogFailure>{error}</DialogFailure>}
             <Button
               variant="ghost"
               onClick={() => {

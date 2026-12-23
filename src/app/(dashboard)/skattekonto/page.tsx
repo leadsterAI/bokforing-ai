@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { BulkSelectionBar } from '@/components/ui/bulk-selection-bar'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
@@ -211,6 +212,8 @@ export default function SkattekontoPage() {
   const [showIgnored, setShowIgnored] = useState(false)
   // Skatteverket's informationstext: folded until asked for.
   const [showSkvMessages, setShowSkvMessages] = useState(false)
+  // A row action that failed says so under its row (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const { dialogProps: ignoreConfirmProps, confirm: confirmIgnore } =
     useDestructiveConfirm()
   // Bulk ignore (hover-checkbox pattern from /transactions and /orders): a
@@ -477,6 +480,7 @@ export default function SkattekontoPage() {
   }
 
   async function unignoreRow(id: string) {
+    clearRowFailure()
     try {
       const res = await fetch(
         `/api/extensions/ext/skatteverket/skattekonto/transaktioner/${id}/ignore`,
@@ -488,20 +492,12 @@ export default function SkattekontoPage() {
       )
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))
-        toast({
-          title: t('unignore_failed'),
-          description: getUserErrorMessage(json, { statusCode: res.status }),
-          variant: 'destructive',
-        })
+        failRow(id, `${t('unignore_failed')}: ${getUserErrorMessage(json, { statusCode: res.status })}`)
         return
       }
       await reload()
     } catch (err) {
-      toast({
-        title: t('unignore_failed'),
-        description: err instanceof Error ? getUserErrorMessage(err) : undefined,
-        variant: 'destructive',
-      })
+      failRow(id, err instanceof Error ? `${t('unignore_failed')}: ${getUserErrorMessage(err)}` : t('unignore_failed'))
     }
   }
 
@@ -533,12 +529,8 @@ export default function SkattekontoPage() {
         )
         if (!res.ok) {
           const json = await res.json().catch(() => ({}))
-          toast({
-            title: t('ignore_failed'),
-            description: getUserErrorMessage(json, { statusCode: res.status }),
-            variant: 'destructive',
-          })
-          throw new Error('ignore failed')
+          // The confirm stays open and says why (DialogFailure); Avbryt still leaves.
+          return `${t('ignore_failed')}: ${getUserErrorMessage(json, { statusCode: res.status })}`
         }
       },
     )
@@ -1089,6 +1081,7 @@ export default function SkattekontoPage() {
         onMatch={openMatch}
         onIgnore={ignoreRow}
         onUnignore={(row) => void unignoreRow(row.id)}
+        failureFor={failureFor}
       />
 
       {/* Ignored rows never disappear silently: a standing count line with a
@@ -1298,6 +1291,7 @@ function SkattekontoTable({
   onMatch,
   onIgnore,
   onUnignore,
+  failureFor,
 }: {
   tx: TransaktionerEnvelope['data'] | null
   showIgnored: boolean
@@ -1309,6 +1303,7 @@ function SkattekontoTable({
   onMatch: (row: StoredSkattekontoTransaction) => void
   onIgnore: (row: StoredSkattekontoTransaction) => void
   onUnignore: (row: StoredSkattekontoTransaction) => void
+  failureFor?: (id: string) => string | null
 }) {
   const t = useTranslations('skattekonto')
   const { refusalReason } = useSkattekontoBulkOutcome()
@@ -1412,6 +1407,7 @@ function SkattekontoTable({
                   inOpeningBalance={section.key === 'booked' && isSkattekontoRowBeforeHistory(row, openingDate)}
                   refusal={section.key === 'booked' ? refusalOf(row) : null}
                   inBooks={inBooks}
+                  failure={failureFor?.(row.id) ?? null}
                 />
               ))}
             </Fragment>
@@ -1436,6 +1432,7 @@ function SkattekontoRow({
   inOpeningBalance,
   refusal,
   inBooks,
+  failure,
 }: {
   row: SkattekontoTransactionWithSuggestion
   section: TableSection['key']
@@ -1452,6 +1449,8 @@ function SkattekontoRow({
   refusal: RowRefusal | null
   /** false: the skattekonto is kept outside the books; the row is shown, never worked. */
   inBooks: boolean
+  /** Why this row's last action failed, said in a line under it (RowFailure). */
+  failure: string | null
 }) {
   const t = useTranslations('skattekonto')
   // Whether shift was held on the checkbox click, for range selection.
@@ -1525,6 +1524,7 @@ function SkattekontoRow({
   const textActions = renderActions('')
 
   return (
+    <>
     <tr
       className={cn(
         'group transition-colors duration-150 hover:bg-secondary/35',
@@ -1622,5 +1622,13 @@ function SkattekontoRow({
         {columnActions}
       </td>
     </tr>
+    {failure && (
+      <tr>
+        <td colSpan={5} className="px-4 pb-2">
+          <RowFailure>{failure}</RowFailure>
+        </td>
+      </tr>
+    )}
+    </>
   )
 }

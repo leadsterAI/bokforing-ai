@@ -8,6 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogFailure,
+  useDialogFailure,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,8 +43,10 @@ export type DeadlineFormValues = Pick<
 interface DeadlineFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (data: DeadlineFormValues) => Promise<void>
-  onDelete?: (deadline: Partial<Deadline>) => void
+  /** Answers why it failed, or null: a reason keeps the form open and says it in the footer. */
+  onSubmit: (data: DeadlineFormValues) => Promise<string | null>
+  /** Same contract as onSubmit: a reason keeps the form open with it. */
+  onDelete?: (deadline: Partial<Deadline>) => Promise<string | null>
   initialData?: Partial<Deadline>
   initialDate?: Date | null
   customers: { id: string; name: string }[]
@@ -60,6 +64,7 @@ export function DeadlineForm({
   // Each field tied to its label (a click on the label focuses it).
   const fieldIds = useId()
   const t = useTranslations('deadlines')
+  const [failure, setFailure] = useDialogFailure(open)
   const { canWrite } = useCanWrite()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -113,10 +118,11 @@ export function DeadlineForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFailure(null)
     setIsLoading(true)
 
     try {
-      await onSubmit({
+      const reason = await onSubmit({
         title: formData.title,
         due_date: formData.due_date,
         due_time: formData.due_time || null,
@@ -125,6 +131,7 @@ export function DeadlineForm({
         customer_id: formData.customer_id || null,
         notes: formData.notes || null,
       })
+      if (reason) setFailure(reason)
     } finally {
       setIsLoading(false)
     }
@@ -251,6 +258,7 @@ export function DeadlineForm({
           </div>
 
           <DialogFooter className="flex-row flex-wrap justify-between sm:justify-between gap-2">
+            {failure && <DialogFailure className="basis-full">{failure}</DialogFailure>}
             {/* Delete (only when editing an existing deadline) */}
             {initialData?.id && onDelete ? (
               <div className="flex items-center gap-2">
@@ -267,9 +275,11 @@ export function DeadlineForm({
                     <Button
                       type="button"
                       variant="destructive"
-                      onClick={() => {
-                        onDelete(initialData)
-                        onOpenChange(false)
+                      onClick={async () => {
+                        setFailure(null)
+                        const reason = await onDelete(initialData)
+                        if (reason) setFailure(reason)
+                        else onOpenChange(false)
                       }}
                     >
                       {t('form_delete')}

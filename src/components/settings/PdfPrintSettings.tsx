@@ -4,7 +4,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { useState, useCallback, useEffect, useRef, type ChangeEvent } from 'react'
 import { ArrowUpTrayIcon, SpinnerIcon, TrashIcon } from '@/components/icons'
 import { Switch } from '@/components/ui/switch'
-import { useToast } from '@/components/ui/use-toast'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { useSaveSettings } from '@/components/settings/use-save-settings'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { HelpPopover } from '@/components/ui/help-popover'
@@ -56,6 +56,9 @@ type PdfToggleField =
   | 'invoice_show_project'
   | 'invoice_show_org_number'
 
+/** RowFailure key of the font row (choice, upload and removal). */
+const FONT_ROW = 'invoice_font'
+
 /** Compact switch row for the show/hide grid: small label, "?", Switch. */
 function PdfToggleRow({
   id,
@@ -63,16 +66,19 @@ function PdfToggleRow({
   help,
   checked,
   onCheckedChange,
+  failure = null,
 }: {
   id: string
   label: string
   help?: React.ReactNode
   checked: boolean
   onCheckedChange: (value: boolean) => void
+  /** Why the last save failed, said under the switch (RowFailure). */
+  failure?: string | null
 }) {
   const { canWrite, lockedTitle } = useViewerLock()
   return (
-    <div className="flex items-center justify-between gap-3 border-b-hairline px-1 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b-hairline px-1 py-3">
       <span className="flex min-w-0 items-center gap-2">
         <label htmlFor={id} className="truncate text-sm">
           {label}
@@ -80,6 +86,7 @@ function PdfToggleRow({
         {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
       </span>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={!canWrite} title={lockedTitle} />
+      <RowFailure className="basis-full">{failure}</RowFailure>
     </div>
   )
 }
@@ -102,6 +109,7 @@ function InvoiceColorRow({
   value,
   defaultColor,
   onSave,
+  failure = null,
 }: {
   id: string
   label: string
@@ -110,6 +118,8 @@ function InvoiceColorRow({
   defaultColor: string
   /** Resolves true once the server holds the colour. */
   onSave: (color: string) => Promise<boolean>
+  /** Why the last save failed, said under the row (RowFailure). */
+  failure?: string | null
 }) {
   const t = useTranslations('settings_pdf_print')
   const [draft, setDraft] = useState(value)
@@ -202,6 +212,7 @@ function InvoiceColorRow({
       ) : getContrastRatio(normalized, '#ffffff') < INVOICE_TEXT_MIN_CONTRAST ? (
         <SettingsRowNote className="basis-full">{t('color_low_contrast')}</SettingsRowNote>
       ) : null}
+      <RowFailure className="basis-full">{failure}</RowFailure>
     </SettingsRow>
   )
 }
@@ -264,7 +275,6 @@ export function QrModeRadioGroup<T extends string = InvoiceQrMode>({
 export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) {
   const t = useTranslations('settings_pdf_print')
   const errorLocale = useLocale() as ErrorLocale
-  const { toast } = useToast()
   const saveSettings = useSaveSettings()
   const [lateFeeText, setLateFeeText] = useState(settings.invoice_late_fee_text || '')
   const [creditTermsText, setCreditTermsText] = useState(settings.invoice_credit_terms_text || '')
@@ -280,24 +290,34 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
   // Every save shows the server's reason on a refusal (useSaveSettings);
   // these used to show a bare "could not save", and the font save rendered
   // the error envelope as "[object Object]".
+  // A failed save says so under the row it was made in (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const failedTitle = t('toast_save_failed')
   const saveToggle = useCallback(async (field: string, value: boolean) => {
+    clearRowFailure()
     const update = { [field]: value } as Partial<CompanySettings>
-    if (await saveSettings(update, { failedTitle })) onUpdate(update)
-  }, [onUpdate, saveSettings, failedTitle])
+    if (await saveSettings(update, { failedTitle, onFailure: (line) => failRow(field, line) })) onUpdate(update)
+  }, [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow])
 
   const saveQrMode = useCallback(async (mode: InvoiceQrMode) => {
-    if (await saveSettings({ invoice_qr_mode: mode }, { failedTitle })) onUpdate({ invoice_qr_mode: mode })
-  }, [onUpdate, saveSettings, failedTitle])
+    clearRowFailure()
+    if (await saveSettings({ invoice_qr_mode: mode }, { failedTitle, onFailure: (line) => failRow('invoice_qr_mode', line) })) {
+      onUpdate({ invoice_qr_mode: mode })
+    }
+  }, [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow])
 
   const saveLayout = useCallback(async (layout: InvoiceLayout) => {
-    if (await saveSettings({ invoice_layout: layout }, { failedTitle })) onUpdate({ invoice_layout: layout })
-  }, [onUpdate, saveSettings, failedTitle])
+    clearRowFailure()
+    if (await saveSettings({ invoice_layout: layout }, { failedTitle, onFailure: (line) => failRow('invoice_layout', line) })) {
+      onUpdate({ invoice_layout: layout })
+    }
+  }, [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow])
 
   const saveText = useCallback(async (field: string, value: string) => {
+    clearRowFailure()
     const update = { [field]: value || null } as Partial<CompanySettings>
-    if (await saveSettings(update, { failedTitle })) onUpdate(update)
-  }, [onUpdate, saveSettings, failedTitle])
+    if (await saveSettings(update, { failedTitle, onFailure: (line) => failRow(field, line) })) onUpdate(update)
+  }, [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow])
 
   // The English fine print saves only a change, so tabbing through an
   // empty field writes nothing (crm#1735).
@@ -318,23 +338,26 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
 
   const saveColor = useCallback(
     async (field: 'invoice_primary_color' | 'invoice_accent_color', color: string) => {
+      clearRowFailure()
       const update = { [field]: color } as Partial<CompanySettings>
-      if (!(await saveSettings(update, { failedTitle }))) return false
+      if (!(await saveSettings(update, { failedTitle, onFailure: (line) => failRow(field, line) }))) return false
       onUpdate(update)
       return true
     },
-    [onUpdate, saveSettings, failedTitle],
+    [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow],
   )
 
   const saveFont = useCallback(async (fontFamily: InvoiceFontFamily) => {
+    clearRowFailure()
     setIsSavingFont(true)
-    if (await saveSettings({ invoice_font_family: fontFamily }, { failedTitle })) {
+    if (await saveSettings({ invoice_font_family: fontFamily }, { failedTitle, onFailure: (line) => failRow(FONT_ROW, line) })) {
       onUpdate({ invoice_font_family: fontFamily })
     }
     setIsSavingFont(false)
-  }, [onUpdate, saveSettings, failedTitle])
+  }, [onUpdate, saveSettings, failedTitle, clearRowFailure, failRow])
 
   async function uploadFont(file: File) {
+    clearRowFailure()
     setIsUploadingFont(true)
     try {
       const formData = new FormData()
@@ -347,11 +370,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
       if (!response.ok) throw new Error(getUserErrorMessage(result, { locale: errorLocale, fallback: t('font_upload_failed') }))
       onUpdate(result.data as Partial<CompanySettings>)
     } catch (error) {
-      toast({
-        title: t('font_upload_failed'),
-        description: error instanceof Error ? getUserErrorMessage(error) : undefined,
-        variant: 'destructive',
-      })
+      failRow(FONT_ROW, error instanceof Error ? `${t('font_upload_failed')}: ${getUserErrorMessage(error)}` : t('font_upload_failed'))
     } finally {
       setIsUploadingFont(false)
       if (fontInputRef.current) fontInputRef.current.value = ''
@@ -359,6 +378,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
   }
 
   async function deleteFont() {
+    clearRowFailure()
     setIsDeletingFont(true)
     try {
       const response = await fetch('/api/settings/invoice-font', { method: 'DELETE' })
@@ -366,11 +386,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
       if (!response.ok) throw new Error(getUserErrorMessage(result, { locale: errorLocale, fallback: t('font_delete_failed') }))
       onUpdate(result.data as Partial<CompanySettings>)
     } catch (error) {
-      toast({
-        title: t('font_delete_failed'),
-        description: error instanceof Error ? getUserErrorMessage(error) : undefined,
-        variant: 'destructive',
-      })
+      failRow(FONT_ROW, error instanceof Error ? `${t('font_delete_failed')}: ${getUserErrorMessage(error)}` : t('font_delete_failed'))
     } finally {
       setIsDeletingFont(false)
     }
@@ -442,6 +458,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           options={layoutOptions}
           label={t('layout_label')}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_layout')}</RowFailure>
       </SettingsRow>
 
       <SettingsRow
@@ -512,6 +529,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           className="hidden"
           onChange={handleFontChange}
         />
+        <RowFailure className="basis-full">{failureFor(FONT_ROW)}</RowFailure>
       </SettingsRow>
 
       <InvoiceColorRow
@@ -521,6 +539,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
         value={settings.invoice_primary_color ?? DEFAULT_INVOICE_PRIMARY_COLOR}
         defaultColor={DEFAULT_INVOICE_PRIMARY_COLOR}
         onSave={(color) => saveColor('invoice_primary_color', color)}
+        failure={failureFor('invoice_primary_color')}
       />
       <InvoiceColorRow
         id="invoice_accent_color"
@@ -529,6 +548,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
         value={settings.invoice_accent_color ?? DEFAULT_INVOICE_ACCENT_COLOR}
         defaultColor={DEFAULT_INVOICE_ACCENT_COLOR}
         onSave={(color) => saveColor('invoice_accent_color', color)}
+        failure={failureFor('invoice_accent_color')}
       />
 
       <SettingsRow label={t('header_text_label')} htmlFor="invoice_header_text" help={t('header_text_help')}>
@@ -540,6 +560,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setHeaderText(e.target.value)}
           onBlur={() => saveBrandingText('invoice_header_text', headerText)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_header_text')}</RowFailure>
       </SettingsRow>
       <SettingsRow label={t('footer_text_label')} htmlFor="invoice_footer_text" help={t('footer_text_help')}>
         <SettingsInput
@@ -550,6 +571,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setFooterText(e.target.value)}
           onBlur={() => saveBrandingText('invoice_footer_text', footerText)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_footer_text')}</RowFailure>
       </SettingsRow>
 
       {/* Show/hide switches: compact two-column grid of small switch rows, two abreast from 32rem of
@@ -564,6 +586,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
             help={help}
             checked={settings[field] ?? defaultOn}
             onCheckedChange={(v) => void saveToggle(field, v)}
+            failure={failureFor(field)}
           />
         ))}
       </div>
@@ -576,6 +599,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           options={qrModeOptions}
           label={t('qr_mode_label')}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_qr_mode')}</RowFailure>
       </SettingsRow>
 
       <SettingsRow label={t('late_fee_label')} htmlFor="invoice_late_fee_text" align="baseline">
@@ -587,6 +611,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setLateFeeText(e.target.value)}
           onBlur={() => saveText('invoice_late_fee_text', lateFeeText)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_late_fee_text')}</RowFailure>
       </SettingsRow>
       <SettingsRow
         label={t('late_fee_en_label')}
@@ -602,6 +627,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setLateFeeTextEn(e.target.value)}
           onBlur={() => saveEnglishText('invoice_late_fee_text_en', lateFeeTextEn)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_late_fee_text_en')}</RowFailure>
       </SettingsRow>
       <SettingsRow
         label={t('credit_terms_label')}
@@ -616,6 +642,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setCreditTermsText(e.target.value)}
           onBlur={() => saveText('invoice_credit_terms_text', creditTermsText)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_credit_terms_text')}</RowFailure>
       </SettingsRow>
       <SettingsRow
         label={t('credit_terms_en_label')}
@@ -631,6 +658,7 @@ export function PdfPrintSettings({ settings, onUpdate }: PdfPrintSettingsProps) 
           onChange={(e) => setCreditTermsTextEn(e.target.value)}
           onBlur={() => saveEnglishText('invoice_credit_terms_text_en', creditTermsTextEn)}
         />
+        <RowFailure className="basis-full">{failureFor('invoice_credit_terms_text_en')}</RowFailure>
       </SettingsRow>
     </SettingsGroup>
   )

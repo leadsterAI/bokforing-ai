@@ -8,6 +8,7 @@ import { DestructiveConfirmDialog, useDestructiveConfirm } from '@/components/ui
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { useEmployees } from '@/lib/reference-data/hooks'
 import { EMPLOYEE_REPORTS_SOURCE_KEY, payInputSourceName } from '@/lib/salary/pay-input-source-name'
+import { intlDateLocale } from '@/lib/utils'
 import { formatDate } from '@/lib/utils'
 import { PayInputsTable } from './PayInputsTable'
 import type { PayInputListRow } from './types'
@@ -70,7 +71,7 @@ export function RunPayInputsFold({
   // pay and carried here: say which month it belongs to (the date beside it
   // gives the year, so a narrow list keeps the note short).
   const monthOf = (date: string) =>
-    new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sv-SE', { month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+    new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
   const carriedNote = (row: PayInputListRow) => (row.date < from || row.date > to ? t('carried_from', { month: monthOf(row.date) }) : null)
 
   async function remove(source: string) {

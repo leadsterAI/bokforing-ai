@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { RowFailure } from '@/components/ui/row-failure'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { Badge } from '@/components/ui/badge'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -220,30 +221,29 @@ function useOmbudDisconnect(reload: (keepShown?: boolean) => Promise<void>) {
   const { appName } = useBranding()
   const { toast } = useToast()
   const [disconnecting, setDisconnecting] = useState(false)
+  // Said under the ombud row, where Koppla från was pressed (RowFailure), never in a toast.
+  const [failure, setFailure] = useState<string | null>(null)
 
   async function disconnect() {
+    setFailure(null)
     setDisconnecting(true)
     try {
       const res = await fetch('/api/extensions/ext/skatteverket/system-connection', { method: 'DELETE' })
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: unknown }
-        toast({
-          title: t('ombud_disconnect_failed'),
-          description: body.error ? getUserErrorMessage(body) : undefined,
-          variant: 'destructive',
-        })
+        setFailure(body.error ? `${t('ombud_disconnect_failed')}: ${getUserErrorMessage(body)}` : t('ombud_disconnect_failed'))
         return
       }
       toast({ title: t('ombud_disconnected'), description: t('ombud_disconnected_hint', { appName }) })
       await reload(false)
     } catch {
-      toast({ title: t('ombud_disconnect_failed'), variant: 'destructive' })
+      setFailure(t('ombud_disconnect_failed'))
     } finally {
       setDisconnecting(false)
     }
   }
 
-  return { disconnect, disconnecting }
+  return { disconnect, disconnecting, failure }
 }
 
 /**
@@ -254,7 +254,7 @@ function useOmbudDisconnect(reload: (keepShown?: boolean) => Promise<void>) {
 function LeftoverOmbudStep({ reload }: { reload: (keepShown?: boolean) => Promise<void> }) {
   const { canWrite, lockedTitle } = useViewerLock()
   const t = useTranslations('settings_skatteverket_connect')
-  const { disconnect, disconnecting } = useOmbudDisconnect(reload)
+  const { disconnect, disconnecting, failure } = useOmbudDisconnect(reload)
   return (
     <SettingsGroup label={t('system_title')}>
       <SettingsRow label={t('system_status_label')}>
@@ -270,6 +270,7 @@ function LeftoverOmbudStep({ reload }: { reload: (keepShown?: boolean) => Promis
             {t('disconnect')}
           </Button>
         </SettingsRowEnd>
+        <RowFailure className="basis-full">{failure}</RowFailure>
       </SettingsRow>
     </SettingsGroup>
   )
@@ -295,7 +296,7 @@ function OmbudStep({ state, reload }: { state: SystemConnectionState; reload: (k
   const { appoint, linking, checking } = useOmbudAppointWithToasts(() => {
     void reload()
   })
-  const { disconnect, disconnecting } = useOmbudDisconnect(reload)
+  const { disconnect, disconnecting, failure } = useOmbudDisconnect(reload)
   const canDisconnect = hasLiveConnection(state)
   // The person here is often not the firmatecknare (an accounting firm, a
   // colleague): the same link, to copy and send to the one who signs.
@@ -429,6 +430,7 @@ function OmbudStep({ state, reload }: { state: SystemConnectionState; reload: (k
             )}
           </SettingsRowEnd>
         )}
+        <RowFailure className="basis-full">{failure}</RowFailure>
       </SettingsRow>
 
       <OmbudSignatoryLinkDialog
@@ -478,6 +480,8 @@ function SkatteverketPersonalConnectionCard({
   const [status, setStatus] = useState<Status | null>(null)
   const [loading, setLoading] = useState(true)
   const [disconnecting, setDisconnecting] = useState(false)
+  // A failed disconnect says so under the connection row (RowFailure), never in a toast.
+  const [disconnectFailure, setDisconnectFailure] = useState<string | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const detailsId = useId()
   // True while an OAuth tab opened from this panel is still alive. Disables
@@ -641,6 +645,7 @@ function SkatteverketPersonalConnectionCard({
     // No disconnect while an OAuth tab is in flight: the callback completing
     // right after the disconnect would silently recreate the tokens.
     if (connecting) return
+    setDisconnectFailure(null)
     setDisconnecting(true)
     try {
       const res = await fetch('/api/extensions/ext/skatteverket/disconnect', {
@@ -653,11 +658,7 @@ function SkatteverketPersonalConnectionCard({
       // internal event as a verified OAuth success.
       window.dispatchEvent(new CustomEvent('skatteverket-connection-updated'))
     } catch (err) {
-      toast({
-        title: t('toast_disconnect_failed'),
-        description: err instanceof Error ? getUserErrorMessage(err) : undefined,
-        variant: 'destructive',
-      })
+      setDisconnectFailure(err instanceof Error ? `${t('toast_disconnect_failed')}: ${getUserErrorMessage(err)}` : t('toast_disconnect_failed'))
     } finally {
       setDisconnecting(false)
     }
@@ -824,6 +825,7 @@ function SkatteverketPersonalConnectionCard({
             </Button>
           )}
         </SettingsRowEnd>
+        <RowFailure className="basis-full">{disconnectFailure}</RowFailure>
       </SettingsRow>
 
       {/* `ska` is the scope the interactive skattekonto API enforces;

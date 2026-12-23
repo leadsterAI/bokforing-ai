@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { RowFailure } from '@/components/ui/row-failure'
 import { DetailSection, DefRow } from '@/components/ui/detail-section'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useToast } from '@/components/ui/use-toast'
@@ -51,8 +52,12 @@ export function PartyFactsSection({
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(false)
+  // A failed fetch says so where it was pressed: in the picker while it is
+  // open, under the section otherwise (never a toast).
+  const [failure, setFailure] = useState<string | null>(null)
 
   async function fetchRegistry(orgNumber?: string) {
+    setFailure(null)
     setBusy(true)
     try {
       const res = await fetch(`/api/parties/${partyId}/enrich`, {
@@ -69,7 +74,7 @@ export function PartyFactsSection({
           toast({ title: t('picker_taken_title', { name: json.error.details.displayName ?? '' }), description: t('picker_taken_description') })
           return
         }
-        toast({ title: t('registry_unavailable_title'), variant: 'destructive' })
+        setFailure(t('registry_unavailable_title'))
         return
       }
       setPicker(false)
@@ -88,7 +93,7 @@ export function PartyFactsSection({
       })
       await onChanged()
     } catch {
-      toast({ title: t('registry_unavailable_title'), variant: 'destructive' })
+      setFailure(t('registry_unavailable_title'))
     } finally {
       setBusy(false)
     }
@@ -120,6 +125,7 @@ export function PartyFactsSection({
 
   const body = empty ? (
     canFetch || canFind ? (
+      <>
       <p className="text-xs text-muted-foreground">
         <button
           type="button"
@@ -130,6 +136,8 @@ export function PartyFactsSection({
           {busy ? t('fetching_registry') : canFetch ? t('facts_empty_fetch') : t('facts_empty_find')}
         </button>
       </p>
+      {!picker && <RowFailure className="mt-1">{failure}</RowFailure>}
+      </>
     ) : null
   ) : (
         <DetailSection
@@ -193,6 +201,7 @@ export function PartyFactsSection({
           ) : foreign ? (
             <p className="pt-2 text-xs text-muted-foreground">{t('facts_foreign', { country: regionName(country as string, locale) })}</p>
           ) : null}
+          {!picker && <RowFailure className="pt-2">{failure}</RowFailure>}
         </DetailSection>
   )
 
@@ -207,6 +216,7 @@ export function PartyFactsSection({
           partyId={partyId}
           partyName={p.legalName ?? p.displayName}
           busy={busy}
+          failure={failure}
           onPick={async (c: ScbCandidate) => {
             await fetchRegistry(c.orgNumber)
           }}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { ArrowTopRightOnSquareIcon } from '@/components/icons'
 import { createClient } from '@/lib/supabase/client'
 import { needsSecondStep, secondStepUrl } from '@/lib/auth/second-step'
@@ -32,6 +33,11 @@ import { useAssistantChatEnabled, useCompanyOptional } from '@/contexts/CompanyC
 import { asciiEmail, displayEmail } from '@/lib/email/display'
 import { useSupportClosed } from '@/lib/launch/use-support-closed'
 
+/** RowFailure keys of the rows that save. */
+const NAME_ROW = 'name'
+const EMAIL_ROW = 'email'
+const LANGUAGE_ROW = 'language'
+
 export function AccountSettingsContent() {
   const router = useRouter()
   const supabase = createClient()
@@ -54,6 +60,8 @@ export function AccountSettingsContent() {
   const [initialName, setInitialName] = useState('')
   const [nameLoading, setNameLoading] = useState(true)
   const [savingName, setSavingName] = useState(false)
+  // A failed save says so under its row (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const [email, setEmail] = useState('')
   const [currentEmail, setCurrentEmail] = useState('')
   const [savingEmail, setSavingEmail] = useState(false)
@@ -90,6 +98,7 @@ export function AccountSettingsContent() {
   async function handleSaveName() {
     const trimmed = fullName.trim()
     if (!trimmed || trimmed === initialName || savingName) return
+    clearRowFailure()
     setSavingName(true)
     try {
       const res = await fetch('/api/user/profile', {
@@ -103,7 +112,7 @@ export function AccountSettingsContent() {
       toast({ title: tSettings('name_saved') })
       router.refresh()
     } catch {
-      toast({ title: tSettings('name_save_failed'), variant: 'destructive' })
+      failRow(NAME_ROW, tSettings('name_save_failed'))
     } finally {
       setSavingName(false)
     }
@@ -112,6 +121,7 @@ export function AccountSettingsContent() {
   async function handleSaveEmail() {
     const trimmed = asciiEmail(email.trim().toLowerCase())
     if (!trimmed || trimmed === currentEmail.toLowerCase() || savingEmail) return
+    clearRowFailure()
     setSavingEmail(true)
     try {
       const res = await fetch('/api/account/email', {
@@ -129,14 +139,10 @@ export function AccountSettingsContent() {
           router.push(secondStepUrl())
           return
         }
-        toast({
-          title: tSettings('email_change_failed'),
-          description: getErrorMessage(json, {
-            statusCode: res.status,
-            locale: activeLocale,
-          }),
-          variant: 'destructive',
-        })
+        failRow(
+          EMAIL_ROW,
+          `${tSettings('email_change_failed')}: ${getErrorMessage(json, { statusCode: res.status, locale: activeLocale })}`,
+        )
         return
       }
       setPendingEmail(trimmed)
@@ -149,11 +155,7 @@ export function AccountSettingsContent() {
         description: tSettings('email_change_requested_help'),
       })
     } catch (err) {
-      toast({
-        title: tSettings('email_change_failed'),
-        description: getErrorMessage(err, { locale: activeLocale }),
-        variant: 'destructive',
-      })
+      failRow(EMAIL_ROW, `${tSettings('email_change_failed')}: ${getErrorMessage(err, { locale: activeLocale })}`)
     } finally {
       setSavingEmail(false)
     }
@@ -161,6 +163,7 @@ export function AccountSettingsContent() {
 
   async function handleLocaleChange(next: Locale) {
     if (next === activeLocale || savingLocale) return
+    clearRowFailure()
     setSavingLocale(true)
     try {
       const res = await fetch('/api/user/locale', {
@@ -172,10 +175,7 @@ export function AccountSettingsContent() {
       toast({ title: tSettings('language_saved') })
       router.refresh()
     } catch {
-      toast({
-        title: tSettings('language_save_failed'),
-        variant: 'destructive',
-      })
+      failRow(LANGUAGE_ROW, tSettings('language_save_failed'))
     } finally {
       setSavingLocale(false)
     }
@@ -210,6 +210,7 @@ export function AccountSettingsContent() {
           />
           <SettingsRowEnd>
             <Button
+              loading={savingName}
               variant="outline"
               onClick={handleSaveName}
               disabled={nameLoading || savingName || nameUnchanged}
@@ -217,6 +218,7 @@ export function AccountSettingsContent() {
               {savingName ? tCommon('saving') : tCommon('save')}
             </Button>
           </SettingsRowEnd>
+          <RowFailure className="basis-full">{failureFor(NAME_ROW)}</RowFailure>
         </SettingsRow>
 
         <SettingsRow
@@ -239,6 +241,7 @@ export function AccountSettingsContent() {
           />
           <SettingsRowEnd>
             <Button
+              loading={savingEmail}
               variant="outline"
               onClick={handleSaveEmail}
               disabled={
@@ -255,6 +258,7 @@ export function AccountSettingsContent() {
                   : tCommon('save')}
             </Button>
           </SettingsRowEnd>
+          <RowFailure className="basis-full">{failureFor(EMAIL_ROW)}</RowFailure>
         </SettingsRow>
 
         <SettingsRow label={tSettings('section_appearance')}>
@@ -283,6 +287,7 @@ export function AccountSettingsContent() {
               label: localeLabels[value],
             }))}
           />
+          <RowFailure className="basis-full">{failureFor(LANGUAGE_ROW)}</RowFailure>
         </SettingsRow>
 
         {/* Where sign-in and a company switch land in the active company:

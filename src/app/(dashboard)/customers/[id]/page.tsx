@@ -6,6 +6,7 @@ import { use } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { RowFailure } from '@/components/ui/row-failure'
 import { Badge } from '@/components/ui/badge'
 import { DetailSection, DefRow, DefEmpty } from '@/components/ui/detail-section'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
@@ -140,6 +141,8 @@ export default function CustomerDetailPage({
   // belongs to.
   const [revealedPersonalNumber, setRevealedPersonalNumber] = useState<string | null>(null)
   const [isRevealing, setIsRevealing] = useState(false)
+  // A reveal that failed says so under the personal number (RowFailure), never in a toast.
+  const [revealFailure, setRevealFailure] = useState<string | null>(null)
   const { dialogProps: confirmDialogProps, confirm: confirmAction } = useDestructiveConfirm()
 
   const isUnreadablePersonalNumber =
@@ -150,25 +153,18 @@ export default function CustomerDetailPage({
       setRevealedPersonalNumber(null)
       return
     }
+    setRevealFailure(null)
     setIsRevealing(true)
     try {
       const response = await fetch(`/api/customers/${id}/personal-number`)
       const result = await response.json()
       if (!response.ok) {
-        toast({
-          title: t('personal_number_reveal_failed_title'),
-          description: getErrorMessage(result, { context: 'customer', locale: errorLocale }),
-          variant: 'destructive',
-        })
+        setRevealFailure(`${t('personal_number_reveal_failed_title')}: ${getErrorMessage(result, { context: 'customer', locale: errorLocale })}`)
         return
       }
       setRevealedPersonalNumber(result.data.personal_number)
     } catch {
-      toast({
-        title: t('personal_number_reveal_failed_title'),
-        description: t('retry'),
-        variant: 'destructive',
-      })
+      setRevealFailure(`${t('personal_number_reveal_failed_title')}: ${t('retry')}`)
     } finally {
       setIsRevealing(false)
     }
@@ -460,6 +456,7 @@ export default function CustomerDetailPage({
                 )}
               </Button>
             )}
+            <RowFailure className="mt-1">{revealFailure}</RowFailure>
             {isUnreadablePersonalNumber && !loadFailed && (
               <AttnLine
                 className="mt-1"

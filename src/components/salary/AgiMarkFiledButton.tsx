@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFailure,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -133,9 +134,9 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkF
                 className="tabular-nums"
               />
             </div>
-            {error && <p className="text-[13px] text-destructive">{error}</p>}
           </div>
           <DialogFooter>
+            {error && <DialogFailure>{error}</DialogFailure>}
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
               {tCommon('cancel')}
             </Button>

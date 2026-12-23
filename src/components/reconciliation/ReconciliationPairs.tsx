@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { EllipsisHorizontalIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { RowFailure } from '@/components/ui/row-failure'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +50,8 @@ export interface PairRowProps {
   /** Other bank accounts a stray transaction can be moved to. */
   moveTargets: ReconciliationAccount[]
   onMove: (target: ReconciliationAccount) => void
+  /** Why this row's last action failed, said in a line under it (RowFailure). */
+  failure?: string | null
 }
 
 const NUM = 'whitespace-nowrap text-right tabular-nums'
@@ -111,6 +114,7 @@ export function PairRow({
   onMarkIb,
   moveTargets,
   onMove,
+  failure = null,
 }: PairRowProps) {
   const t = useTranslations('reconciliation')
   const bookingScreen = useBookingScreenEnabled()
@@ -329,6 +333,7 @@ export function PairRow({
     ) : null
 
   return (
+    <>
     <tr className="group transition-colors duration-150 hover:bg-secondary/35">
       <td className={cn(TD_CLASS, DESKTOP_ONLY, '!pl-0 date-figures', DATE)}>{external ? formatDate(item.date) : ''}</td>
       <td className={cn(TD_CLASS, 'max-w-0 @max-[60rem]:pl-0')}>
@@ -357,5 +362,13 @@ export function PairRow({
         <span className="inline-flex items-center justify-end gap-2">{actions}</span>
       </td>
     </tr>
+    {failure && (
+      <tr>
+        <td colSpan={7} className="!pl-0 pb-2">
+          <RowFailure>{failure}</RowFailure>
+        </td>
+      </tr>
+    )}
+    </>
   )
 }

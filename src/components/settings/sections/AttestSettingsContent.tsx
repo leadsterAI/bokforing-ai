@@ -5,9 +5,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { CheckIcon, ChevronDownIcon, XMarkIcon } from '@/components/icons'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
-import { useToast } from '@/components/ui/use-toast'
 import {
   SettingsGroup,
   SettingsInput,
@@ -149,6 +149,10 @@ function sameDraft(a: Draft, b: Draft): boolean {
   )
 }
 
+/** RowFailure keys of the rows that save at once (a substitute row's key is its id). */
+const MAIL_ROW = 'mail'
+const SUBSTITUTE_ADD_ROW = 'substitute-add'
+
 /**
  * Pick people from the company's attest candidates: a field-shaped trigger
  * naming who is picked, a menu that ticks them on and off.
@@ -239,12 +243,13 @@ export function AttestSettingsContent() {
   const tLaunch = useTranslations('launch')
   const mailClosed = useLaunchAvailability()?.mail === false
   const locale = useLocale() as ErrorLocale
-  const { toast } = useToast()
 
   const [data, setData] = useState<AttestSettingsData | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
+  // A failed save says so in the save bar, where Spara was pressed (never a toast).
+  const [saveFailure, setSaveFailure] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [mailSaving, setMailSaving] = useState(false)
   const [substitute, setSubstitute] = useState<{ user_id: string; substitute_user_id: string; starts_on: string; ends_on: string }>({
@@ -254,6 +259,8 @@ export function AttestSettingsContent() {
     ends_on: '',
   })
   const [substituteBusy, setSubstituteBusy] = useState<string | null>(null)
+  // The mail switch and the substitute rows save at once: a failure says so under its row (RowFailure).
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
 
   const load = useCallback(async () => {
     setLoadFailed(false)
@@ -313,6 +320,7 @@ export function AttestSettingsContent() {
 
   async function save() {
     if (!draft || thresholdInvalid || twoStepInvalid || limitsInvalid || projectsIncomplete) return
+    setSaveFailure(null)
     setSaving(true)
     setSaved(false)
     try {
@@ -335,7 +343,7 @@ export function AttestSettingsContent() {
       })
       const body = await res.json().catch(() => null)
       if (!res.ok || !body?.data) {
-        toast({ title: t('save_failed_title'), description: getErrorMessage(body, { statusCode: res.status, locale }), variant: 'destructive' })
+        setSaveFailure(`${t('save_failed_title')}: ${getErrorMessage(body, { statusCode: res.status, locale })}`)
         return
       }
       setData(body.data as AttestSettingsData)
@@ -343,13 +351,14 @@ export function AttestSettingsContent() {
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch (error) {
-      toast({ title: t('save_failed_title'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      setSaveFailure(`${t('save_failed_title')}: ${getErrorMessage(error, { locale })}`)
     } finally {
       setSaving(false)
     }
   }
 
   async function toggleMail(enabled: boolean) {
+    clearRowFailure()
     setMailSaving(true)
     try {
       const res = await fetch('/api/supplier-invoices/attest-policy/mail', {
@@ -359,12 +368,12 @@ export function AttestSettingsContent() {
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        toast({ title: t('save_failed_title'), description: getErrorMessage(body, { statusCode: res.status, locale }), variant: 'destructive' })
+        failRow(MAIL_ROW, `${t('save_failed_title')}: ${getErrorMessage(body, { statusCode: res.status, locale })}`)
         return
       }
       setData((current) => (current ? { ...current, mail_enabled: enabled } : current))
     } catch (error) {
-      toast({ title: t('save_failed_title'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      failRow(MAIL_ROW, `${t('save_failed_title')}: ${getErrorMessage(error, { locale })}`)
     } finally {
       setMailSaving(false)
     }
@@ -372,6 +381,9 @@ export function AttestSettingsContent() {
 
   /** Add or remove a substitute: saved at once, like the mail switch, and answered with the section as it now reads. */
   async function changeSubstitute(action: { add: typeof substitute } | { remove: string }) {
+    // A failed add says so under the add button, a failed removal under its row.
+    const row = 'add' in action ? SUBSTITUTE_ADD_ROW : action.remove
+    clearRowFailure()
     setSubstituteBusy('add' in action ? 'add' : action.remove)
     try {
       const res =
@@ -384,13 +396,13 @@ export function AttestSettingsContent() {
           : await fetch(`/api/supplier-invoices/attest-policy/substitutes/${encodeURIComponent(action.remove)}`, { method: 'DELETE' })
       const body = await res.json().catch(() => null)
       if (!res.ok || !body?.data) {
-        toast({ title: t('substitute_failed_title'), description: getErrorMessage(body, { statusCode: res.status, locale }), variant: 'destructive' })
+        failRow(row, `${t('substitute_failed_title')}: ${getErrorMessage(body, { statusCode: res.status, locale })}`)
         return
       }
       setData(body.data as AttestSettingsData)
       if ('add' in action) setSubstitute((current) => ({ ...current, substitute_user_id: '', starts_on: '', ends_on: '' }))
     } catch (error) {
-      toast({ title: t('substitute_failed_title'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      failRow(row, `${t('substitute_failed_title')}: ${getErrorMessage(error, { locale })}`)
     } finally {
       setSubstituteBusy(null)
     }
@@ -703,7 +715,7 @@ export function AttestSettingsContent() {
                 {mayRemoveSubstitute(row) ? (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     onClick={() => void changeSubstitute({ remove: row.id })}
                     loading={substituteBusy === row.id}
                     disabled={substituteBusy !== null}
@@ -712,6 +724,7 @@ export function AttestSettingsContent() {
                     {t('substitute_remove')}
                   </Button>
                 ) : null}
+                <RowFailure className="basis-full">{failureFor(row.id)}</RowFailure>
               </SettingsRow>
             ))
           )}
@@ -779,6 +792,7 @@ export function AttestSettingsContent() {
             >
               {t('substitute_add')}
             </Button>
+            <RowFailure className="basis-full text-right">{failureFor(SUBSTITUTE_ADD_ROW)}</RowFailure>
           </SettingsRow>
         </SettingsGroup>
       )}
@@ -797,6 +811,7 @@ export function AttestSettingsContent() {
                 disabled={mailSaving}
                 aria-label={t('mail_label')}
               />
+              <RowFailure className="basis-full">{failureFor(MAIL_ROW)}</RowFailure>
             </SettingsRow>
           )}
         </SettingsGroup>
@@ -809,6 +824,7 @@ export function AttestSettingsContent() {
         visible={barVisible}
         saving={saving}
         saved={saved}
+        failure={saveFailure}
         onSave={() => void save()}
         disabled={
           !editable ||

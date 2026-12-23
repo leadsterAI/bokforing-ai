@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, Fragment } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ClientLinkDialog } from '@/components/client-link/ClientLinkDialog'
 import { Cog6ToothIcon, PaperAirplaneIcon, SpinnerIcon } from '@/components/icons'
 import { useEnterClient } from '@/components/byra/use-enter-client'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { cn, formatDate } from '@/lib/utils'
 import { shortDate } from '@/lib/byra/tasks/format'
 import { todayIsoStockholm } from '@/lib/dates/iso'
@@ -152,6 +153,8 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
   const [savedKyc, setSavedKyc] = useState<Record<string, KycSummary>>({})
   // Numbers saved on this page, over the server-rendered rows.
   const [savedNumbers, setSavedNumbers] = useState<Record<string, string | null>>({})
+  // A client number that could not be saved says so under the client's row (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const [sort, setSort] = useState<ClientSort>(initialSort)
   // One save at a time, in choice order (lib/ui-state/ordered-save.ts): two
   // in flight could land in either order and leave the older choice stored.
@@ -205,7 +208,8 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
     void saveSort(next, () => {})
   }
 
-  async function sendNudge(target: NudgeTarget) {
+  /** Sends the reminder; answers why it failed (the confirm says it in its footer), null when sent. */
+  async function sendNudge(target: NudgeTarget): Promise<string | null> {
     const res = await fetch('/api/clients/bank-switch/remind', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -213,17 +217,18 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
     })
     const body = (await res.json().catch(() => ({}))) as { data?: { sent?: number; recently_sent?: number; recipients?: number }; error?: unknown }
     if (!res.ok || body.error) {
-      toast({ title: t('bank_switch_nudge_failed'), description: getErrorMessage(body, { locale, statusCode: res.status }), variant: 'destructive' })
-      throw new Error('nudge failed')
+      return `${t('bank_switch_nudge_failed')}: ${getErrorMessage(body, { locale, statusCode: res.status })}`
     }
     if (target.kind === 'one') {
       toast({ title: t('bank_switch_nudge_sent', { client: target.row.name }) })
     } else {
       toast({ title: t('bank_switch_bulk_sent', { sent: body.data?.sent ?? 0, recent: body.data?.recently_sent ?? 0 }) })
     }
+    return null
   }
 
   async function saveClientNumber(row: ClientOverviewRow, value: string | null): Promise<boolean> {
+    clearRowFailure()
     try {
       const res = await fetch(`/api/clients/${row.companyId}/client-number`, {
         method: 'PUT',
@@ -232,13 +237,13 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
       })
       const body = (await res.json().catch(() => ({}))) as { data?: { client_number: string | null }; error?: unknown }
       if (!res.ok || body.error) {
-        toast({ title: t('client_number_save_failed'), description: getErrorMessage(body, { locale, statusCode: res.status }), variant: 'destructive' })
+        failRow(row.companyId, `${t('client_number_save_failed')}: ${getErrorMessage(body, { locale, statusCode: res.status })}`)
         return false
       }
       setSavedNumbers((prev) => ({ ...prev, [row.companyId]: body.data?.client_number ?? null }))
       return true
     } catch (error) {
-      toast({ title: t('client_number_save_failed'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      failRow(row.companyId, `${t('client_number_save_failed')}: ${getErrorMessage(error, { locale })}`)
       return false
     }
   }
@@ -323,8 +328,8 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
               </tr>
             )}
             {rows.map((row) => (
+              <Fragment key={row.companyId}>
               <tr
-                key={row.companyId}
                 onClick={() => void enter(row.companyId)}
                 className={cn(
                   'group cursor-pointer transition-colors duration-150 hover:bg-secondary/35',
@@ -502,6 +507,14 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
                   </Button>
                 </td>
               </tr>
+              {failureFor(row.companyId) && (
+                <tr>
+                  <td colSpan={columnCount} className="px-2 pb-2">
+                    <RowFailure>{failureFor(row.companyId)}</RowFailure>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -545,9 +558,7 @@ export default function ClientsTable({ clients, bankSwitchCampaign = null, canEd
         title={nudge?.kind === 'one' ? t('bank_switch_nudge_title', { client: nudge.row.name }) : t('bank_switch_bulk_title', { count: nudge?.count ?? 0 })}
         description={nudge?.kind === 'one' ? t('bank_switch_nudge_description') : t('bank_switch_bulk_description')}
         confirmLabel={nudge?.kind === 'one' ? t('bank_switch_nudge_confirm') : t('bank_switch_bulk_confirm')}
-        onConfirm={async () => {
-          if (nudge) await sendNudge(nudge)
-        }}
+        onConfirm={async () => (nudge ? sendNudge(nudge) : null)}
       />
     </div>
   )

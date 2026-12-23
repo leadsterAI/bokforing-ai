@@ -30,6 +30,7 @@ import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
 import { LaunchNote } from '@/components/launch/LaunchNote'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { Switch } from '@/components/ui/switch'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { useToast } from '@/components/ui/use-toast'
@@ -84,6 +85,12 @@ interface MintedCode {
   waLink: string | null
 }
 
+/** RowFailure keys of the rows with an action. */
+const CONNECT_ROW = 'connect'
+const MUTED_ROW = 'muted'
+const DEFAULT_COMPANY_ROW = 'default-company'
+const QUESTIONS_ROW = 'questions'
+
 export function WhatsAppLinkPanel() {
   const t = useTranslations('settings_whatsapp')
   const tLaunch = useTranslations('launch')
@@ -94,6 +101,8 @@ export function WhatsAppLinkPanel() {
   const { companies } = useCompany()
   const { formatDateLong } = useFormat()
   const { dialogProps: confirmDialogProps, confirm } = useDestructiveConfirm()
+  // A failed action says so under its row (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
 
   const [isLoading, setIsLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -138,6 +147,7 @@ export function WhatsAppLinkPanel() {
   }, [minted])
 
   const startLinking = async () => {
+    clearRowFailure()
     setIsMinting(true)
     try {
       const response = await fetch(`${BASE}/link/start`, { method: 'POST' })
@@ -145,13 +155,14 @@ export function WhatsAppLinkPanel() {
       const { data } = (await response.json()) as { data: MintedCode }
       setMinted(data)
     } catch {
-      toast({ title: t('mint_failed'), variant: 'destructive' })
+      failRow(CONNECT_ROW, t('mint_failed'))
     } finally {
       setIsMinting(false)
     }
   }
 
   const saveDefaultCompany = async (companyId: string) => {
+    clearRowFailure()
     setIsSaving(true)
     try {
       const response = await fetch(`${BASE}/link/default-company`, {
@@ -163,7 +174,7 @@ export function WhatsAppLinkPanel() {
       setStatus((prev) => (prev ? { ...prev, defaultCompanyId: companyId || null } : prev))
       toast({ title: t('default_company_saved') })
     } catch {
-      toast({ title: t('default_company_save_failed'), variant: 'destructive' })
+      failRow(DEFAULT_COMPANY_ROW, t('default_company_save_failed'))
     } finally {
       setIsSaving(false)
     }
@@ -196,6 +207,7 @@ export function WhatsAppLinkPanel() {
   }
 
   const saveQuestions = async (questionsOff: boolean) => {
+    clearRowFailure()
     setIsSaving(true)
     try {
       const response = await fetch(`${BASE}/link/questions`, {
@@ -206,13 +218,14 @@ export function WhatsAppLinkPanel() {
       if (!response.ok) throw new Error('save failed')
       setStatus((prev) => (prev ? { ...prev, questionsOff } : prev))
     } catch {
-      toast({ title: t('questions_save_failed'), variant: 'destructive' })
+      failRow(QUESTIONS_ROW, t('questions_save_failed'))
     } finally {
       setIsSaving(false)
     }
   }
 
   const unmute = async () => {
+    clearRowFailure()
     setIsSaving(true)
     try {
       const response = await fetch(`${BASE}/link/unmute`, { method: 'POST' })
@@ -220,7 +233,7 @@ export function WhatsAppLinkPanel() {
       toast({ title: t('unmuted_toast') })
       await fetchStatus()
     } catch {
-      toast({ title: t('unmute_failed'), variant: 'destructive' })
+      failRow(MUTED_ROW, t('unmute_failed'))
     } finally {
       setIsSaving(false)
     }
@@ -271,6 +284,7 @@ export function WhatsAppLinkPanel() {
               {t('unmute_button')}
             </Button>
             <SettingsRowNote>{t('muted_hint')}</SettingsRowNote>
+            <RowFailure className="basis-full">{failureFor(MUTED_ROW)}</RowFailure>
           </SettingsRow>
         ) : null}
 
@@ -305,6 +319,7 @@ export function WhatsAppLinkPanel() {
               </option>
             ))}
           </SettingsSelect>
+          <RowFailure className="basis-full">{failureFor(DEFAULT_COMPANY_ROW)}</RowFailure>
         </SettingsRow>
 
         {status.questionListOn || status.questionsOff ? (
@@ -316,6 +331,7 @@ export function WhatsAppLinkPanel() {
               aria-label={t('questions_label')}
               onCheckedChange={(on) => void saveQuestions(!on)}
             />
+            <RowFailure className="basis-full">{failureFor(QUESTIONS_ROW)}</RowFailure>
           </SettingsRow>
         ) : null}
 
@@ -374,9 +390,12 @@ export function WhatsAppLinkPanel() {
           // could never be sent anywhere, so the note says what to do instead.
           <LaunchNote>{tLaunch('whatsapp')}</LaunchNote>
         ) : (
-          <Button type="button" loading={isMinting} disabled={!canWrite} title={lockedTitle} onClick={() => void startLinking()}>
-            {t('connect_button')}
-          </Button>
+          <div className="space-y-1">
+            <Button type="button" loading={isMinting} disabled={!canWrite} title={lockedTitle} onClick={() => void startLinking()}>
+              {t('connect_button')}
+            </Button>
+            <RowFailure>{failureFor(CONNECT_ROW)}</RowFailure>
+          </div>
         )}
       </div>
     </SettingsGroup>

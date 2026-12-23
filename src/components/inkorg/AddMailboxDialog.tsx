@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckIcon, EllipsisHorizontalIcon, Square2StackIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
+import { RowFailure } from '@/components/ui/row-failure'
 import { Button } from '@/components/ui/button'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Input } from '@/components/ui/input'
@@ -235,6 +236,8 @@ export function IntakeAddressRow({
   // No inbound mail domain on this installation yet (lib/launch): no address
   // to read or make; the row says when mailing in opens.
   const closed = useLaunchAvailability()?.inboxMail === false
+  // A create or rename of the address that failed says so under the address (RowFailure), never in a toast.
+  const [addressFailure, setAddressFailure] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (closed) return
@@ -274,13 +277,14 @@ export function IntakeAddressRow({
   }
 
   async function onCreate() {
+    setAddressFailure(null)
     setCreating(true)
     try {
       // The same call the workspace makes to activate an address. Only offered on a 404,
       // where there is no live address for it to retire.
       const res = await fetch('/api/extensions/ext/invoice-inbox/inbox/rotate', { method: 'POST' })
       if (!res.ok) {
-        toast({ title: t('address_create_failed'), description: await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv'), variant: 'destructive' })
+        setAddressFailure(`${t('address_create_failed')}: ${await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv')}`)
         return
       }
       await load()
@@ -291,6 +295,7 @@ export function IntakeAddressRow({
 
   async function onRename() {
     if (renaming) return
+    setAddressFailure(null)
     setRenaming(true)
     try {
       // A new address with the company's current name; the old one keeps
@@ -301,7 +306,7 @@ export function IntakeAddressRow({
         body: JSON.stringify({ keep_previous: true }),
       })
       if (!res.ok) {
-        toast({ title: t('address_rename_failed'), description: await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv'), variant: 'destructive' })
+        setAddressFailure(`${t('address_rename_failed')}: ${await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv')}`)
         return
       }
       setCopy('idle')
@@ -328,11 +333,9 @@ export function IntakeAddressRow({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ address }),
         })
+        // Refused: the confirm stays open and says why in its footer.
         if (!res.ok) {
-          const message = await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv')
-          toast({ title: t('address_previous_stop_failed'), description: message, variant: 'destructive' })
-          // Keeps the confirm from resolving as done.
-          throw new Error(message)
+          return `${t('address_previous_stop_failed')}: ${await getResponseErrorMessage(res, undefined, locale === 'en' ? 'en' : 'sv')}`
         }
       },
     )
@@ -357,7 +360,7 @@ export function IntakeAddressRow({
   }
   if (state.status === 'none') {
     return (
-      <Row door="intake_email">
+      <Row door="intake_email" notes={<RowFailure>{addressFailure}</RowFailure>}>
         <Button variant={actionVariant} onClick={() => void onCreate()} loading={creating}>
           {t('address_create')}
         </Button>
@@ -401,6 +404,7 @@ export function IntakeAddressRow({
               {t('address_old_name')}
             </AttnLine>
           )}
+          <RowFailure className="mt-0.5">{addressFailure}</RowFailure>
         </>
       }
     >
@@ -721,11 +725,8 @@ function useDigitalMailboxActions(provider: DigitalMailboxProviderId, { onConnec
       },
       async () => {
         const answer = await mailboxRequest<{ connection: ConnectionSummary | null }>(`${provider}/receive`, 'DELETE', locale)
-        if (!answer.ok) {
-          toast({ title: t('digital_disconnect_failed', { provider: name }), description: answer.message, variant: 'destructive' })
-          // Keeps the confirm from resolving as done.
-          throw new Error(answer.message)
-        }
+        // Refused: the confirm stays open and says why in its footer.
+        if (!answer.ok) return `${t('digital_disconnect_failed', { provider: name })}: ${answer.message}`
         onConnection(answer.data.connection)
         toast({ title: t('digital_disconnected', { provider: name }) })
       },

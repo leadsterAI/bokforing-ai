@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/ui/use-toast'
+import { useDialogFailure } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useCompany, useEmailClosedForLaunch, useEmailSending } from '@/contexts/CompanyContext'
@@ -155,6 +156,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const [extraCcText, setExtraCcText] = useState('')
   const [pane, setPane] = useState<EditorPane>('form')
   const [confirmIntent, setConfirmIntent] = useState<CreditIntent | null>(null)
+  // A create or send that failed with nothing saved says so in the confirm's footer (DialogFailure).
+  const [confirmFailure, setConfirmFailure] = useDialogFailure(confirmIntent !== null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Bilagor picked in the confirm (#79): linked once the send has created the credit note.
   const [stagedAttachments, setStagedAttachments] = useState<InvoiceAttachmentFile[]>([])
@@ -447,6 +450,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
 
   async function createWithoutSending() {
     if (!invoice) return
+    setConfirmFailure(null)
     setIsSubmitting(true)
     try {
       const response = await fetch('/api/invoices', {
@@ -458,11 +462,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
       // canonical { error: { code, message } } envelope.
       const body = await response.json().catch(() => null)
       if (!response.ok) {
-        toast({
-          title: t('create_failed_title'),
-          description: getErrorMessage(body, { locale, statusCode: response.status }),
-          variant: 'destructive',
-        })
+        // Nothing was saved: the confirm stays open and says why.
+        setConfirmFailure(`${t('create_failed_title')}: ${getErrorMessage(body, { locale, statusCode: response.status })}`)
         setIsSubmitting(false)
         return
       }
@@ -476,13 +477,14 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
       setConfirmIntent(null)
       router.replace(`/invoices/${creditNote.id}`)
     } catch (error) {
-      toast({ title: t('create_failed_title'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      setConfirmFailure(`${t('create_failed_title')}: ${getErrorMessage(error, { locale })}`)
       setIsSubmitting(false)
     }
   }
 
   async function send(channel: EditorChannel) {
     if (!invoice) return
+    setConfirmFailure(null)
     setIsSubmitting(true)
     try {
       const result = await persistAndSend({
@@ -520,7 +522,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
           router.replace(`/invoices/${result.invoiceId}`)
           return
         }
-        toast({ title: t('create_failed_title'), description, variant: 'destructive' })
+        // Nothing was saved: the confirm stays open and says why.
+        setConfirmFailure(`${t('create_failed_title')}: ${description}`)
         setIsSubmitting(false)
         return
       }
@@ -550,7 +553,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
     } catch (error) {
       // persistAndSend reports every failed request in its result; anything
       // else must not leave the confirm busy with Avbryt disabled.
-      toast({ title: t('create_failed_title'), description: getErrorMessage(error, { locale }), variant: 'destructive' })
+      setConfirmFailure(`${t('create_failed_title')}: ${getErrorMessage(error, { locale })}`)
       setIsSubmitting(false)
     }
   }
@@ -981,6 +984,7 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
         confirmLabel={confirmLabel}
         confirmDisabled={!canWrite || !creditReady || (confirmChannel === 'email' && isCompanyAdmin && extraCcError !== null)}
         busy={isSubmitting}
+        failure={confirmFailure}
         onConfirm={() => {
           if (confirmIntent?.kind === 'create') void createWithoutSending()
           else if (confirmIntent?.kind === 'send') void send(confirmIntent.channel)

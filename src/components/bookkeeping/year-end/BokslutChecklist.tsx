@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
 import { FiscalYearLink } from '@/components/common/FiscalYearLink'
 import { Checkbox } from '@/components/ui/checkbox'
+import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/empty-state'
 import { QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
@@ -31,10 +32,11 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   const t = useTranslations('bokslut_checklist')
   const { canWrite, lockedTitle } = useViewerLock()
   const locale = useLocale()
-  const { toast } = useToast()
   const [checklist, setChecklist] = useState<Checklist | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  // A tick that could not be saved says so under its item (RowFailure), never in a toast.
+  const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const base = `/api/bookkeeping/fiscal-periods/${periodId}/bokslut-checklist`
 
   const load = useCallback(async () => {
@@ -57,6 +59,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   }, [load])
 
   async function set(item: ChecklistItem, state: ChecklistState) {
+    clearRowFailure()
     setBusy(item.key)
     try {
       const res = await fetch(base, {
@@ -66,7 +69,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        toast({ title: t('save_failed'), description: getUserErrorMessage(json, { statusCode: res.status }), variant: 'destructive' })
+        failRow(item.key, `${t('save_failed')}: ${getUserErrorMessage(json, { statusCode: res.status })}`)
         return
       }
       setChecklist(json.data as Checklist)
@@ -114,7 +117,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                 return (
                   <li
                     key={item.key}
-                    className="group flex items-start gap-3 border-b-hairline py-2.5 text-[13px] leading-5 last:border-b-0"
+                    className="group flex flex-wrap items-start gap-x-3 gap-y-1 border-b-hairline py-2.5 text-[13px] leading-5 last:border-b-0"
                   >
                     <Checkbox
                       checked={done}
@@ -173,6 +176,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
                         </button>
                       )}
                     </span>
+                    <RowFailure className="basis-full pl-7">{failureFor(item.key)}</RowFailure>
                   </li>
                 )
               })}

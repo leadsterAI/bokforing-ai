@@ -54,6 +54,9 @@ export default function BankFilePreviewStep({
   const warnings = issues.filter((i) => i.severity === 'warning')
   // Wise/camt.053 files can mix currencies per row: the parser-level totals
   // sum across currencies, so income/expenses are grouped per currency here.
+  // Whether the preview table has a Saldo and a Referens column at all.
+  const hasBalance = transactions.some((tx) => tx.balance != null)
+  const hasReference = transactions.some((tx) => Boolean(tx.reference))
   const currencyTotals = summarizeByCurrency(transactions)
   const totalsRows = currencyTotals.length
     ? currencyTotals
@@ -171,45 +174,60 @@ export default function BankFilePreviewStep({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="max-h-96 overflow-x-auto overflow-y-auto">
+          {/* bokföring.ai: the table fits a phone with no sideways scroll. Below 34rem the date reads
+              over the text and the balance under the amount; below 42rem the reference under the
+              text. Wider, each has its own column, as before. */}
+          <div className="@container max-h-96 overflow-x-auto overflow-y-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-28">{card ? t('import_card_purchase_date') : t('bank_file_map_date')}</TableHead>
+                  <TableHead className="hidden w-28 @[34rem]:table-cell">{card ? t('import_card_purchase_date') : t('bank_file_map_date')}</TableHead>
                   <TableHead>{t('bank_file_map_description')}</TableHead>
                   <TableHead className="text-right w-32">{t('bank_file_map_amount')}</TableHead>
-                  {transactions.some((t) => t.balance != null) && (
-                    <TableHead className="text-right w-32">{t('bank_file_map_balance')}</TableHead>
+                  {hasBalance && (
+                    <TableHead className="hidden text-right w-32 @[34rem]:table-cell">{t('bank_file_map_balance')}</TableHead>
                   )}
-                  {transactions.some((t) => t.reference) && (
-                    <TableHead className="w-32">{t('bank_file_preview_reference')}</TableHead>
+                  {hasReference && (
+                    <TableHead className="hidden w-32 @[42rem]:table-cell">{t('bank_file_preview_reference')}</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {transactions.slice(0, 50).map((tx, i) => (
                   <TableRow key={i}>
-                    <TableCell className="whitespace-nowrap font-mono text-sm">{tx.date}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap font-mono text-sm @[34rem]:table-cell">{tx.date}</TableCell>
                     <TableCell className="text-sm">
+                      <span className="block whitespace-nowrap font-mono text-xs text-muted-foreground @[34rem]:hidden">{tx.date}</span>
                       {tx.description}
                       {duplicateRowSet.has(i) && (
                         <Badge variant="secondary" className="ml-2">
                           {t('import_duplicate_row_badge')}
                         </Badge>
                       )}
+                      {/* Said once: a bank that puts the reference in the text too (Revolut) needs no second line. */}
+                      {tx.reference && !tx.description.includes(tx.reference) && (
+                        <span className="block text-xs text-muted-foreground @[42rem]:hidden">
+                          {t('bank_file_preview_reference')} <span className="font-mono">{tx.reference}</span>
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell
                       className={cn('text-right font-mono text-sm', tx.amount > 0 && 'text-success')}
                     >
                       {formatRowAmount(tx.amount, tx.currency || 'SEK')}
+                      {tx.balance != null && (
+                        <span className="block whitespace-nowrap text-xs text-muted-foreground @[34rem]:hidden">
+                          <span className="font-sans">{t('bank_file_map_balance')}</span> {formatRowAmount(tx.balance, tx.currency || 'SEK')}
+                        </span>
+                      )}
                     </TableCell>
-                    {transactions.some((t) => t.balance != null) && (
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground">
+                    {hasBalance && (
+                      <TableCell className="hidden text-right font-mono text-sm text-muted-foreground @[34rem]:table-cell">
                         {tx.balance != null ? formatRowAmount(tx.balance, tx.currency || 'SEK') : '-'}
                       </TableCell>
                     )}
-                    {transactions.some((t) => t.reference) && (
-                      <TableCell className="font-mono text-sm text-muted-foreground">
+                    {hasReference && (
+                      <TableCell className="hidden font-mono text-sm text-muted-foreground @[42rem]:table-cell">
                         {tx.reference ? tx.reference : '-'}
                       </TableCell>
                     )}

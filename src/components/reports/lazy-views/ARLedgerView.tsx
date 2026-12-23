@@ -14,15 +14,18 @@ import {
   ReskontraToolbar,
   KeepRange,
   AgingLines,
+  AgingTotalsRow,
   agingCell,
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
 import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
-import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { KeepDates } from '@/components/ui/keep-dates'
 
 // --- AR Ledger (Kundreskontra) ---
 
@@ -148,7 +151,7 @@ function ARCustomerInvoiceRows({
         const narrowOutstanding = (
           <>
             {formatAmount(inv.outstanding)}
-            {inv.currency && inv.currency !== 'SEK' && (
+            {inv.currency && !isLedgerCurrency(inv.currency) && (
               <span className="block font-normal text-muted-foreground">{inv.currency}</span>
             )}
           </>
@@ -159,7 +162,9 @@ function ARCustomerInvoiceRows({
             {invoiceLink}
             {entry && <span className="ml-2 text-muted-foreground font-mono">{formatVoucher(entry)}</span>}
             <span className="block text-muted-foreground tabular-nums">
-              {formatDate(inv.invoice_date)}, {t('due_on', { date: formatDate(inv.due_date) })}
+              {/* Breaks at the comma: "förfaller" stays with its date. */}
+              <KeepDates text={`${formatDate(inv.invoice_date)},`} />{' '}
+              <span className="whitespace-nowrap">{t('due_on', { date: formatDate(inv.due_date) })}</span>
             </span>
             <span className="block text-muted-foreground">
               {inv.days_overdue > 0 ? t('days_overdue', { days: inv.days_overdue }) : t('invoice_not_due')}
@@ -175,7 +180,8 @@ function ARCustomerInvoiceRows({
               outstanding amount stays under Totalt. */}
           <tr className="bg-muted/30 @[30rem]:hidden">
             <td className={VTD_CLASS} />
-            <td className={cn(VTD_CLASS, 'text-xs date-figures')}>{facts}</td>
+            {/* The facts may wrap here (date-figures holds a line whole), each date whole. */}
+            <td className={cn(VTD_CLASS, 'text-xs [font-variant-numeric:proportional-nums]')}>{facts}</td>
             <td className={cn(VTD_CLASS, 'pr-0 text-right text-xs font-medium tabular-nums whitespace-nowrap')}>{narrowOutstanding}</td>
           </tr>
           <tr className="bg-muted/30 hidden @[30rem]:table-row @[44rem]:hidden">
@@ -378,20 +384,7 @@ export default function ARLedgerView({ periodId }: { periodId: string }) {
                 })}
               </tbody>
               <tfoot>
-                <tr>
-                  <td className={TOTAL_TD_CLASS}></td>
-                  <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
-                    {t('sum')}
-                    <AgingLines notDue={ledger.entries.reduce((s, e) => s + e.current, 0)} overdue={ledger.total_overdue} />
-                  </td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_1_30, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_31_60, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_61_90, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell', ledger.entries.some((e) => e.days_90_plus > 0) && 'text-destructive')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_90_plus, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right align-top')}>{formatAmount(ledger.total_outstanding)}</td>
-                </tr>
+                <AgingTotalsRow entries={ledger.entries} totalOverdue={ledger.total_overdue} totalOutstanding={ledger.total_outstanding} />
               </tfoot>
             </table></div>
           </CardContent>

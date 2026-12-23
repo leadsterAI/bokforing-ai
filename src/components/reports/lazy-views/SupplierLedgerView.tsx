@@ -13,11 +13,12 @@ import {
   ReskontraToolbar,
   KeepRange,
   AgingLines,
+  AgingTotalsRow,
   agingCell,
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
 import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
-import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
+import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
 import type { ReportSourceLine, ReportSourceFetcher } from '@/lib/reports/source-lines'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { todayIsoStockholm } from '@/lib/dates/iso'
@@ -158,20 +159,7 @@ export default function SupplierLedgerView({ periodId }: { periodId: string }) {
                 ))}
               </tbody>
               <tfoot>
-                <tr>
-                  <td className={TOTAL_TD_CLASS}></td>
-                  <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
-                    {t('sum')}
-                    <AgingLines notDue={ledger.entries.reduce((s, e) => s + e.current, 0)} overdue={ledger.total_overdue} />
-                  </td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_1_30, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_31_60, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_61_90, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell', ledger.entries.some((e) => e.days_90_plus > 0) && 'text-destructive')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_90_plus, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right align-top')}>{formatAmount(ledger.total_outstanding)}</td>
-                </tr>
+                <AgingTotalsRow entries={ledger.entries} totalOverdue={ledger.total_overdue} totalOutstanding={ledger.total_outstanding} />
               </tfoot>
             </table></div>
           </CardContent>

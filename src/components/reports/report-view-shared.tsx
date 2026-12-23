@@ -21,7 +21,7 @@ import {
 } from '@/components/reports/ReportExportMenu'
 import { accountDrilldownClick, type AccountDrilldown } from '@/components/reports/drilldown-click'
 import { cn, formatAmount } from '@/lib/utils'
-import { LIST_BLEED_CLASS } from '@/components/ui/dry-table'
+import { LIST_BLEED_CLASS, TOTAL_TD_CLASS } from '@/components/ui/dry-table'
 import type { DateRangeValue } from '@/components/common/ReportDateRange'
 import type { DimensionFilterValue } from '@/components/reports/DimensionFilter'
 
@@ -255,6 +255,50 @@ export function AgingLines({ notDue, overdue }: { notDue: number; overdue: numbe
         </span>
       )}
     </span>
+  )
+}
+
+/** What a reskontra row carries for its aging buckets (kund- and leverantörsreskontra alike). */
+interface AgingEntry {
+  current: number
+  days_1_30: number
+  days_31_60: number
+  days_61_90: number
+  days_90_plus: number
+}
+
+/**
+ * The Summa row of a reskontra's aging table, one for both ledgers: below
+ * 30rem Ej förfallet and Förfallet are lines under "Summa" (AgingLines),
+ * below 44rem the four overdue buckets are one Förfallet column.
+ */
+export function AgingTotalsRow({
+  entries,
+  totalOverdue,
+  totalOutstanding,
+}: {
+  entries: readonly AgingEntry[]
+  totalOverdue: number
+  totalOutstanding: number
+}) {
+  const t = useTranslations('reskontra')
+  const sum = (pick: (e: AgingEntry) => number) => entries.reduce((s, e) => s + pick(e), 0)
+  const notDue = sum((e) => e.current)
+  return (
+    <tr>
+      <td className={TOTAL_TD_CLASS}></td>
+      <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
+        {t('sum')}
+        <AgingLines notDue={notDue} overdue={totalOverdue} />
+      </td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(notDue)}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden', totalOverdue > 0 && 'text-destructive')}>{formatAmount(totalOverdue)}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(sum((e) => e.days_1_30))}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(sum((e) => e.days_31_60))}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(sum((e) => e.days_61_90))}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell', entries.some((e) => e.days_90_plus > 0) && 'text-destructive')}>{formatAmount(sum((e) => e.days_90_plus))}</td>
+      <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right align-top')}>{formatAmount(totalOutstanding)}</td>
+    </tr>
   )
 }
 

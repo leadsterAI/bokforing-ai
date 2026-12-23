@@ -79,14 +79,13 @@ const NARROW_GAP_CLASS = '@max-[30rem]:pr-3'
 /** A line's own row when the table is stacked (useStackedWhenCramped): its cells sit just under the account. */
 const STACKED_CELL_CLASS = 'group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1'
 
-/** Stacks the table if a line does not fit on one row (see useStackedWhenCramped); returns the width it measured at. */
-function stackIfCramped(box: HTMLDivElement): number {
+/** Stacks the table if a line does not fit on one row (see useStackedWhenCramped). */
+function stackIfCramped(box: HTMLDivElement): void {
   const width = box.clientWidth
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   // Unstacked to measure: the lines on one row are what has to fit.
   if (box.hasAttribute('data-stacked')) box.removeAttribute('data-stacked')
   if (width > 0 && width < 30 * rem && box.scrollWidth > width + 1) box.setAttribute('data-stacked', '')
-  return width
 }
 
 /**
@@ -103,24 +102,34 @@ function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
     if (boxRef.current) stackIfCramped(boxRef.current)
   })
-  // A new width (a phone turned, a panel opened), and the font once it has loaded.
+  // A new width (a phone turned, a panel opened), a table grown past it (an
+  // account's name arrives after the table rendered: AccountNumber reads the
+  // chart itself and re-renders alone), and the font once it has loaded.
+  // Checked in the next frame: changing the layout inside the observer's own
+  // callback is what makes it report a loop.
   useLayoutEffect(() => {
     const box = boxRef.current
-    if (!box) return
-    let width = box.clientWidth
+    const table = box?.querySelector('table')
+    if (!box || !table) return
+    let widths = ''
+    const measured = () => `${box.clientWidth}:${table.offsetWidth}`
     let frame = 0
     let live = true
-    // Only a new width can change the answer; stacking itself changes the height.
+    const check = () => {
+      stackIfCramped(box)
+      widths = measured()
+    }
+    widths = measured()
+    // Only widths can change the answer; stacking itself changes the heights.
     const observer = new ResizeObserver(() => {
-      if (box.clientWidth === width) return
+      if (measured() === widths) return
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        width = stackIfCramped(box)
-      })
+      frame = requestAnimationFrame(check)
     })
     observer.observe(box)
+    observer.observe(table)
     void document.fonts?.ready.then(() => {
-      if (live) width = stackIfCramped(box)
+      if (live) check()
     })
     return () => {
       live = false
@@ -269,20 +278,29 @@ export function VoucherLinesTable({
             // translate="no": a translated page would keep a figure's old value once React updates it.
             return (
               <Fragment key={line.key ?? i}>
-                {/* The account and its text across the table, shown only when stacked. */}
-                <tr className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
+                {/* The account and its text across the table, shown only when
+                    stacked. Only for the eye: a screen reader reads them in the
+                    line's own row (sr-only there), beside its amounts. A row
+                    action (extra) is used here, so it stays readable. */}
+                <tr role="presentation" className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
                   <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
-                    {account}
-                    {lineText && <span className="mt-0.5 block text-muted-foreground">{lineText}</span>}
+                    <span aria-hidden="true">{account}</span>
+                    {lineText && (
+                      <span className="mt-0.5 block text-muted-foreground">
+                        {showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}
+                        {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
+                      </span>
+                    )}
                   </td>
                 </tr>
                 <tr className={rowTone}>
                   <td className={cn(VTD_CLASS, NARROW_GAP_CLASS, STACKED_CELL_CLASS, strike)}>
-                    <div className="group-data-[stacked]/vt:hidden">
+                    <div className="group-data-[stacked]/vt:sr-only">
                       {account}
                       {lineText && (
                         <span data-narrow-text="" className="mt-0.5 block text-muted-foreground @min-[30rem]:hidden">
-                          {lineText}
+                          {showText && <span className={strike}><KeepCodes text={text} /></span>}
+                          {line.extra && <span className={cn(showText && 'ml-2', 'group-data-[stacked]/vt:hidden')}>{line.extra}</span>}
                         </span>
                       )}
                     </div>

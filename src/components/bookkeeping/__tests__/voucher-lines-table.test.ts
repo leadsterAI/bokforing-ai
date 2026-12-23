@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { lineTextAddsSomething, voucherLinesTotals } from '../VoucherLinesTable'
+import { createElement } from 'react'
+import { renderInLocale } from '@/tests/i18n-render'
+import { TooltipProvider } from '@/components/ui/info-tooltip'
+import { lineTextAddsSomething, voucherLinesTotals, VoucherLinesTable } from '../VoucherLinesTable'
 
 describe('voucherLinesTotals', () => {
   it('sums every line that is not struck, to the öre, whatever the amount type', () => {
@@ -118,5 +121,56 @@ describe('the text column shows only when a line has a text', () => {
     expect(src).toContain("<td colSpan={4} className={cn(VTD_CLASS, 'hidden pr-0 text-center text-muted-foreground @min-[30rem]:table-cell')}>")
     expect(src).toContain("<td className={cn(TOTAL_TD_CLASS, NARROW_GAP_CLASS, showTextColumn && '@min-[30rem]:hidden')}>")
     expect(src).toContain("<td colSpan={2} className={cn(TOTAL_TD_CLASS, 'hidden @min-[30rem]:table-cell')}>")
+  })
+})
+
+/*
+ * A phone too narrow for a line on one row ("5410 Förbrukningsinventarier"
+ * beside 100 000,00 and 125 000,00 at 360 px): the table stacks
+ * (useStackedWhenCramped sets data-stacked), and each line's account and text
+ * show across the table in a row of their own above its amounts. That row is
+ * for the eye: a screen reader reads the account in the line's own row, beside
+ * its amounts, and a row action stays usable where it shows.
+ */
+describe('a stacked line on a phone', () => {
+  // An account with a BAS description gets its tooltip, as in the app.
+  const html = renderInLocale(
+    createElement(TooltipProvider, null, createElement(VoucherLinesTable, {
+      lines: [
+        { key: 'a', account_number: '5410', account_name: 'Förbrukningsinventarier', description: 'Leverantörsfaktura R94-BIG-2, Bygg AB', debit_amount: 100000, credit_amount: 0, extra: createElement('button', { type: 'button' }, 'Tagga') },
+        { key: 'b', account_number: '2440', account_name: 'Leverantörsskulder', description: null, debit_amount: 0, credit_amount: 100000 },
+      ],
+      showTotals: true,
+    })),
+    'sv',
+  )
+  const rows = [...html.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g)].map((m) => ({ attrs: m[1], body: m[2] }))
+  const stacked = rows.filter((r) => r.attrs.includes('group-data-[stacked]/vt:table-row'))
+
+  it('gives every line a row across the three phone columns, hidden until stacked, wrapping', () => {
+    expect(stacked).toHaveLength(2)
+    for (const row of stacked) {
+      expect(row.attrs).toContain('role="presentation"')
+      expect(row.attrs).toMatch(/class="hidden /)
+      const cell = row.body.match(/<td colSpan="3" class="([^"]*)"/)?.[1]
+      expect(cell).toContain('break-words')
+      expect(cell).not.toContain('whitespace-nowrap')
+    }
+  })
+
+  it('shows the account and the text there only to the eye, the row action to everyone', () => {
+    const [first] = stacked
+    expect(first.body).toMatch(/<span aria-hidden="true">[\s\S]*5410[\s\S]*Förbrukningsinventarier/)
+    // The invoice number whole (KeepCodes), the text hidden from a reader, the button not.
+    expect(first.body).toMatch(/<span aria-hidden="true">Leverantörsfaktura <span class="whitespace-nowrap">R94-BIG-2<\/span>/)
+    expect(first.body).toMatch(/<span class="ml-2"><button type="button">Tagga<\/button><\/span>/)
+  })
+
+  it('keeps the account readable in the line\'s own row, with its amounts, and its row action out of reach there', () => {
+    const own = rows.find((r) => !r.attrs.includes('vt:table-row') && r.body.includes('5410'))
+    expect(own).toBeDefined()
+    expect(own!.body).toContain('<div class="group-data-[stacked]/vt:sr-only">')
+    expect(own!.body).toMatch(/100\s000,00/u)
+    expect(own!.body).toMatch(/group-data-\[stacked\]\/vt:hidden"><button type="button">Tagga/)
   })
 })

@@ -12,7 +12,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { useToast } from '@/components/ui/use-toast'
-import { ShieldCheckIcon, ShieldExclamationIcon, SpinnerIcon } from '@/components/icons'
+import { ShieldCheckIcon, ShieldExclamationIcon } from '@/components/icons'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { isMfaRequired } from '@/lib/auth/mfa'
 import { isBankIdEnabled } from '@/lib/auth/bankid-flags'
 import { isSelfHosted as readSelfHostedFlag } from '@/lib/env/public-flags'
@@ -258,11 +259,13 @@ export function SecuritySettings() {
           }
         >
           {isLoadingMfa ? (
-            // As tall as the button that replaces it, so the rows below stay put.
-            <span className="inline-flex min-h-7 items-center gap-2 text-xs text-muted-foreground pointer-coarse:min-h-10">
-              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
-              {t('loading')}
-            </span>
+            // bokföring.ai: no spinner and no "Laddar…" while the status is asked for (our rule): bars
+            // where the state and its button come, shown only when the answer takes over 300 ms. As
+            // tall as the button that replaces them, so the rows below stay put.
+            <LateReveal className="flex min-h-7 flex-1 items-center gap-3 pointer-coarse:min-h-10">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="ml-auto h-7 w-[7.5rem] max-w-full pointer-coarse:h-10" />
+            </LateReveal>
           ) : hasMfa ? (
             <>
               <span className="text-xs text-muted-foreground">{t('mfa_active_title')}</span>

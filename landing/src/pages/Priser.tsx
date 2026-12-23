@@ -207,9 +207,9 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Fakturering',
-        desc: 'E-postutskick finns inte här än. Till dess laddar ni ner pdf:en, skickar den själva och väljer Markera som skickad.',
-        notHere: 'E-postutskick finns inte här än',
-        cells: [{ v: '25 mejl i månaden', note: 'Fakturor, påminnelser och lönebesked delar på mejlen. Efter det laddar ni ner PDF:en och skickar den själva. Auto har ingen gräns.' }, true, true],
+        // Mail runs on the app visitors sign up in (production) since 22 Dec. Reminders by mail are
+        // still switched off there (launch.reminder), so they are not counted here.
+        cells: [{ v: '25 mejl i månaden', note: 'Fakturor och lönebesked delar på mejlen. Efter det laddar ni ner PDF:en och skickar den själva. Auto har ingen gräns.' }, true, true],
       },
       { name: 'Offerter', desc: 'Blir en faktura när kunden säger ja.', cells: all(3) },
       { name: 'Proformafaktura och följesedel', desc: 'Proforman blir en riktig faktura när kunden godkänner den.', cells: all(3) },
@@ -249,8 +249,8 @@ const COMPANY_GROUPS: Group[] = [
     rows: [
       {
         name: 'Vi läser av underlagen',
-        desc: 'Automatisk avläsning av underlag finns inte här än. Till dess fyller ni i fälten själva, eller låter er egen agent läsa underlaget.',
-        notHere: NOT_HERE,
+        // Reading runs on the app visitors sign up in (production, Claude) since 22 Dec.
+        desc: 'Leverantör, datum, belopp och moms läses av, och underlaget matchas mot rätt transaktion.',
         cells: [false, 'Obegränsat', 'Obegränsat'],
       },
       { name: 'Egen inkorgsadress', desc: 'Bolagets inkorgsadress finns inte här än. Till dess laddar ni upp kvitton och fakturor här.', notHere: NOT_HERE, cells: [false, true, true] },
@@ -316,7 +316,7 @@ const COMPANY_GROUPS: Group[] = [
       { name: 'AGI till Skatteverket', desc: 'Räknas fram här. Att skicka AGI direkt härifrån går inte än, så till dess laddar ni ner AGI-filen och lämnar in den på Skatteverkets webbplats.', notHere: FILING_NOT_HERE, cells: ['underlag, ni lämnar in', true, true] },
       { name: 'Ersättningar och förmåner', desc: 'Milersättning, traktamente och friskvård.', cells: all(3) },
       { name: 'Semesterskuld', desc: 'Räknas löpande och stängs när semesteråret är slut.', cells: all(3) },
-      { name: 'Lönebesked med e-post', desc: 'E-postutskick finns inte här än. Till dess laddar ni ner lönebeskeden som pdf.', notHere: NOT_HERE, cells: ['Ingår i de 25 mejlen', true, true] },
+      { name: 'Lönebesked med e-post', cells: ['Ingår i de 25 mejlen', true, true] },
       {
         name: 'Lönebesked till Kivra eller Billo',
         desc: 'Kivra och Billo finns inte här än. Till dess laddar ni ner lönebeskeden som pdf.',
@@ -418,7 +418,7 @@ const COMPANY_GROUPS: Group[] = [
 ]
 
 const EXTRAS: [string, string, string?][] = [
-  ['Underlag som vi läser av, hur många som helst', '0 kr', NOT_HERE],
+  ['Underlag som vi läser av, hur många som helst', '0 kr'],
   ['Underlag som er egen agent läser av', '0 kr'],
   ['Peppol-tillägget, med 10 skickade e-fakturor i månaden', '49 kr i månaden', NOT_HERE],
   ['Varje skickad e-faktura utöver 10', '2 kr st', NOT_HERE],
@@ -587,7 +587,7 @@ const CLIENT_GROUPS: Group[] = [
     rows: [
       { name: 'Bankkoppling', desc: BANK_NOTE, notHere: NOT_HERE, cells: ['2 konton', false, 'Offert'] },
       { name: 'AI-kontering och kvittojakt', cells: all(3) },
-      { name: 'Underlag som vi läser av', notHere: NOT_HERE, cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
+      { name: 'Underlag som vi läser av', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Underlag som er egen agent läser', cells: ['Obegränsat', 'Obegränsat', 'Obegränsat'] },
       { name: 'Skicka e-faktura via Peppol', desc: PEPPOL_OUT_NOTE, notHere: NOT_HERE, cells: ['Tillägg, 10 i månaden', false, 'Offert'] },
       { name: 'Ta emot e-faktura via Peppol', desc: PEPPOL_IN_NOTE, notHere: NOT_HERE, cells: ['Tillägg', false, true] },
@@ -1221,7 +1221,7 @@ type Tab = 'foretag' | 'byraer'
 
 const COMPANY_POINTS: [string, string][] = [
   ['Ett pris för bolaget', 'I Auto ingår användare, revisor och agenter, oavsett hur många ni är.'],
-  ['Er data kostar inget', 'API och MCP ingår i alla planer, även den som är gratis.'],
+  ['Er data kostar inget', 'API och MCP finns i varje plan, också i gratisplanen.'],
 ]
 
 export default function Priser() {

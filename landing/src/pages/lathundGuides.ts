@@ -98,7 +98,7 @@ export const GUIDES: Guide[] = [
     category: 'lopande',
     title: 'Skicka en faktura',
     time: '3 minuter',
-    text: 'Välj kund och lägg till rader. Fakturan laddar ni ner som pdf och skickar själva, eftersom e-postutskick inte finns här än.',
+    text: 'Välj kund och lägg till rader. Fakturan mejlas till kunden härifrån, eller laddas ner som pdf.',
   },
   {
     id: 'momsdeklaration',

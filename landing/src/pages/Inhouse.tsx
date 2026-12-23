@@ -376,7 +376,7 @@ const REMOVE: [string, string][] = [
   ['Saknade underlag', 'Varje natt letas kvitton till kortköpen upp, även i mejlen, och läggs fram.'],
   ['Moms, AGI och skattekonto', 'Räknas fram och kontrolleras före inlämning. Skattekontot läses in som fil tills kopplingen till Skatteverket finns här.'],
   ['Periodiseringar och återkommande verifikat', 'Scheman som går av sig själva, med samma kontering varje gång.'],
-  ['Påminnelser och uppföljning', 'Förfallna fakturor bevakas, och påminnelsen laddar ni ner som pdf. E-postutskick finns inte här än.'],
+  ['Påminnelser och uppföljning', 'Förfallna fakturor bevakas, och påminnelsen laddar ni ner som pdf. Påminnelser per e-post finns inte här än.'],
   ['Lönekörningen', 'Underlag, lönebesked och AGI i samma ordning varje månad.'],
   ['Rapportpaketet', 'Era dimensioner och nyckeltal, uppställda likadant varje månad.'],
 ]

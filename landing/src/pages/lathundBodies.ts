@@ -360,7 +360,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Bjud in** skapar inbjudan. E-postutskick finns inte här än, så länken delar ni själva: **Kopiera inbjudningslänk** visas direkt under listan. Där skapar personen ett konto, eller loggar in med sitt befintliga.',
+          '**Bjud in** mejlar inbjudan till adressen. Vill ni dela länken själva finns **Kopiera inbjudningslänk** direkt under listan. Där skapar personen ett konto, eller loggar in med sitt befintliga.',
         ],
         start: 4,
       },
@@ -426,7 +426,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
       { h: 'Mejl, WhatsApp och Kivra' },
       {
-        p: 'Bolagets inkorgsadress, WhatsApp och Kivra finns inte här än, och inte heller automatisk avläsning. Till dess laddar ni upp kvitton och fakturor här och fyller i beloppet och kontot själva, eller låter er egen agent läsa dem.',
+        p: 'Bolagets inkorgsadress, WhatsApp och Kivra finns inte här än, så till dess laddar ni upp kvitton och fakturor här. Leverantör, datum, belopp och moms läses av, och underlaget matchas mot rätt transaktion.',
       },
     ],
     tips: [
@@ -501,7 +501,7 @@ export const BODIES: Record<string, GuideBody> = {
       },
       {
         ol: [
-          '**Markera som skickad, bokför och ladda ner** överst på sidan ger er pdf:en att skicka själva och bokför fakturan; med kontantmetoden heter knappen **Markera som skickad och ladda ner**. E-postutskick, e-faktura via Peppol, Kivra och Billo finns inte här än.',
+          '**Skicka och bokför** överst på sidan mejlar fakturan till kundens adress och bokför den; med kontantmetoden heter knappen **Skicka**. Saknar kunden e-postadress, eller vill ni skicka den själva, blir knappen **Markera som skickad, bokför och ladda ner**, som ger er pdf:en. E-faktura via Peppol, Kivra och Billo finns inte här än.',
           '**Bilagor** finns i rutan som kommer upp innan något skickas. Där följer en tidrapport eller specifikation med via **Bifoga filer** eller **Välj från arkivet**.',
         ],
         start: 3,

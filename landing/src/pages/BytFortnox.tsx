@@ -41,7 +41,7 @@ const PEPPOL_HERE = false
 export const FORTNOX: System = {
   name: 'Fortnox',
   asides: [
-    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här kostar underlagen inget, hur många de än är. Den automatiska avläsningen finns inte här än.',
+    'Hos Fortnox kostar varje tolkat kvitto 4,90 kr. Här kostar underlagen inget, hur många de än är, och de läses av automatiskt.',
     undefined,
     'Hos Fortnox är API:t en egen modul, Integration, för 209 kr i månaden. Här ingår API, webhooks och MCP.',
     undefined,

@@ -230,14 +230,14 @@ function Knowledge() {
 
 const TODAY: [string, string][] = [
   ['Timpris på fakturan', 'Antal, enhet och pris per timme.'],
-  ['Retainern fakturerar sig själv', 'Återkommande fakturor skapas av sig själva. E-postutskick finns inte här än, så pdf:en skickar ni.'],
+  ['Retainern fakturerar sig själv', 'Återkommande fakturor skapas av sig själva och mejlas till kunden, om ni vill.'],
   ['EU-kunder utan moms', 'Omvänd skattskyldighet, ruta 39, koll i VIES och periodisk sammanställning.'],
   ['Fakturor i EUR och USD', 'Riksbankens kurs för fakturadagen.'],
   ['Omvänd moms på utländska verktyg', 'AWS och OpenAI. 2614, 2645 och rätt rutor.'],
   ['Lön till dig själv', 'Lönekörning, semesterskuld och AGI-filen till Skatteverket.'],
   ['Milersättning, traktamente och friskvård', 'Rätt belopp, på rätt konto.'],
   ['Underlag till K10', '3:12 fylls i från aktieboken och huvudboken.'],
-  ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelsen laddar ni ner som pdf. E-postutskick finns inte här än.'],
+  ['Betalningspåminnelser', 'Förfallna fakturor bevakas. Påminnelsen laddar ni ner som pdf. Påminnelser per e-post finns inte här än.'],
 ]
 
 function Specifics() {

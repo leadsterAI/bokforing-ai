@@ -24,7 +24,7 @@ const GROUPS: Group[] = [
     id: 'leverantorsfakturor',
     title: 'Leverantörsfakturor',
     items: [
-      ['Tolkas fakturan automatiskt?', 'Inte än. Automatisk avläsning finns inte här än, så till dess fyller ni i fälten själva, eller låter er egen agent läsa fakturan.'],
+      ['Tolkas fakturan automatiskt?', 'Ja. Ladda upp den under Dokument › Inkorg, så läses leverantör, belopp och moms av.'],
       ['Föreslår systemet konto och moms?', 'Ja, utifrån hur ni har bokfört samma leverantör tidigare.'],
       ['Hanteras periodiseringar?', 'Ja. De föreslås utifrån fakturan och bokförs när det är dags.'],
       ['Fungerar utländska leverantörer och omvänd moms?', 'Ja. Momsnumret kontrolleras mot VIES, och rätt rutor fylls i.'],
@@ -38,7 +38,7 @@ const GROUPS: Group[] = [
     title: 'Kundfakturor',
     items: [
       ['Kan jag ha återkommande fakturor?', 'Ja. Varje kund kan få ett schema som sköter sig självt.'],
-      ['Går fakturorna iväg av sig själva?', 'Inte än. E-postutskick finns inte här än, så till dess laddar ni ner pdf:en, skickar den själva och väljer Markera som skickad.'],
+      ['Går fakturorna iväg av sig själva?', 'Ja, som pdf med e-post. Återkommande fakturor kan gå iväg av sig själva på sitt datum.'],
       ['Kan fakturan skrivas på engelska?', 'Ja. Välj engelska på kunden, så blir både fakturan och mejlet på engelska.'],
       ['Går det att fakturera i euro?', 'Ja. Nio valutor, bland dem EUR, USD och GBP, med Riksbankens kurser.'],
       ['Bokförs betalningen när pengarna kommer in?', 'Ja. Bankraden prickas av mot fakturan.'],

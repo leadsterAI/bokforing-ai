@@ -30,7 +30,7 @@ const BUILT_IN: Row[] = [
   },
   {
     title: 'Underlag',
-    text: 'Kvitton och fakturor laddar ni upp under Dokument › Inkorg. Inkorgsadressen, WhatsApp, Peppol, Gmail, Kivra och Billo finns inte här än.',
+    text: 'Kvitton och fakturor laddar ni upp under Dokument › Inkorg, där de läses av. Inkorgsadressen, WhatsApp, Peppol, Gmail, Kivra och Billo finns inte här än.',
     items: ['E-post', 'WhatsApp', 'Peppol', 'Gmail', 'Kivra', 'Billo'],
   },
   {

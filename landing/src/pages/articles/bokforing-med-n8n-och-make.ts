@@ -80,7 +80,7 @@ Content-Type: application/json
   },
   { p: '`Idempotency-Key` skickas som ett huvud. Skickar Stripe samma webhook två gånger får du samma svar tillbaka i stället för ett verifikat till. Säljer du till många länder får flödet en gren per momssats.' },
   { h: 'Recept 2: Hur förbereds leverantörsfakturor från inkorgen?' },
-  { p: 'En faktura som laddas upp under Dokument › Inkorg väntar där. Flödet gör i ordning den, och du tittar en gång. Receptet bygger på att fakturan läses av automatiskt, och den avläsningen finns inte här än, inte heller bolagets inkorgsadress.' },
+  { p: 'En faktura som laddas upp under Dokument › Inkorg väntar där. Flödet gör i ordning den, och du tittar en gång. Receptet bygger på att fakturan läses av automatiskt när den laddas upp. Bolagets inkorgsadress finns inte här än.' },
   {
     ol: [
       '**Start.** Webhooken `document.uploaded`, eller `GET /inbox-items?unprocessed_only=true` på schema.',

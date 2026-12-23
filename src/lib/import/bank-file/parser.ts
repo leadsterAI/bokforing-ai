@@ -165,6 +165,12 @@ export function generateExternalId(
     return `pleo_${tx.raw_line}`
   }
 
+  // Revolut: the transaction id with the row's currency, and -fee on a fee
+  // row (formats/revolut.ts).
+  if (formatId === 'revolut' && tx.raw_line) {
+    return `revolut_${tx.raw_line}`
+  }
+
   // For CSV formats, create a composite hash
   const composite = `${formatId}|${tx.date}|${tx.description}|${tx.amount}|${rowIndex}`
   const hash = crypto.createHash('sha256').update(composite).digest('hex').substring(0, 16)

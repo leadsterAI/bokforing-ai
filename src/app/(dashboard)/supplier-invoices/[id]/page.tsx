@@ -453,6 +453,22 @@ export default function SupplierInvoiceDetailPage() {
     fetchInvoice()
   }, [params.id])
 
+  // The stage strip reads the flow on its own (lifecycle): read it again when
+  // the invoice on screen changed in place (attested, paid, edited, here or by
+  // an action that only re-reads the invoice), or it kept "Attesterad, Steg 3
+  // av 6" beside a "Betald" chip until a reload. Not on the first read, which
+  // the strip's own request covers, nor on a step to another invoice.
+  const invoiceState = invoice
+    ? [invoice.id, invoice.status, invoice.updated_at, invoice.paid_amount, invoice.bank_entered_at ?? ''].join('|')
+    : null
+  const lastInvoiceStateRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!invoiceState) return
+    const last = lastInvoiceStateRef.current
+    lastInvoiceStateRef.current = invoiceState
+    if (last && last !== invoiceState && last.split('|')[0] === invoiceState.split('|')[0]) void mutateLifecycle()
+  }, [invoiceState, mutateLifecycle])
+
   async function handleApprove() {
     setProcessingAction('approve')
     // try/catch/finally like handleDelete: a rejected fetch()/res.json()

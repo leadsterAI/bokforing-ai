@@ -6,7 +6,10 @@
 
 import { parseCSVLine } from './formats/nordea'
 import type { BankFileFormatId, BankFileParseIssue, BankFileParseResult, ParsedBankTransaction } from './types'
+import { prepareContent } from '../shared/encoding'
+import { splitCsvRecords } from '@/lib/csv-records'
 import { sumOre } from '@/lib/money'
+import { toSingleLine } from '@/lib/utils'
 
 const DELIMITERS = [';', '\t', ','] as const
 
@@ -178,4 +181,30 @@ export function parsedFileResult(
       total_expenses: sumOre(transactions.filter((t) => t.amount < 0).map((t) => t.amount)),
     },
   }
+}
+
+/** A file's lines that hold something, its encoding and line endings evened out. */
+export function nonEmptyLines(content: string): string[] {
+  return prepareContent(content).split('\n').filter((line) => line.trim() !== '')
+}
+
+/**
+ * The data rows under the header on line `lineIndex`, each cell on one line (a
+ * cell may hold a line break; a bank row's text is one line). Null when the
+ * file stops inside a quoted field: the download was cut, and the rows after
+ * the cut are not in it. cutFileResult refuses such a file.
+ */
+export function rowsUnderHeader(lines: string[], lineIndex: number, delimiter: string): string[][] | null {
+  const { records, unterminated } = splitCsvRecords(lines.slice(lineIndex).join('\n'), delimiter)
+  if (unterminated) return null
+  return records.slice(1).map((record) => record.map(toSingleLine))
+}
+
+/** The refusal of a file that stops inside a quoted field: importing the rest would leave a hole nobody sees. */
+export function cutFileResult(format: BankFileFormatId, formatName: string): BankFileParseResult {
+  return emptyParseResult(format, formatName, {
+    row: 0,
+    message: `Filen slutar mitt i ett fält, så exporten från ${formatName} blev avbruten. Inget importerades. Exportera filen igen.`,
+    severity: 'error',
+  })
 }

@@ -31,6 +31,7 @@ const FORMAT_NAMES: Record<string, string> = {
   seb: 'SEB',
   swedbank: 'Swedbank',
   handelsbanken: 'Handelsbanken',
+  danske_bank: 'Danske Bank',
   lansforsakringar: 'Länsförsäkringar',
   ica_banken: 'ICA Banken',
   skandia: 'Skandia',
@@ -38,6 +39,7 @@ const FORMAT_NAMES: Record<string, string> = {
   northmill: 'Northmill',
   avanza: 'Avanza',
   wise: 'Wise',
+  revolut: 'Revolut',
   mynt: 'Mynt',
   paypal: 'PayPal',
   pleo: 'Pleo',
@@ -63,6 +65,7 @@ const EXPORT_PATH_KEYS: Partial<Record<BankFileFormatId, string>> = {
   mynt: 'bank_export_mynt',
   paypal: 'bank_export_paypal',
   pleo: 'bank_export_pleo',
+  revolut: 'bank_export_revolut',
 }
 
 interface BankFileUploadStepProps {
@@ -164,6 +167,7 @@ export default function BankFileUploadStep({
                   {formatItem('seb', 'SEB')}
                   {formatItem('swedbank', 'Swedbank')}
                   {formatItem('handelsbanken', 'Handelsbanken')}
+                  {formatItem('danske_bank', 'Danske Bank')}
                   {formatItem('lansforsakringar', 'Länsförsäkringar')}
                   {formatItem('ica_banken', 'ICA Banken')}
                   {formatItem('skandia', 'Skandia')}
@@ -172,6 +176,7 @@ export default function BankFileUploadStep({
                   {formatItem('avanza', 'Avanza')}
                   {formatItem('wise', 'Wise')}
                   {formatItem('wise_statement', t('bank_format_wise_statement'), 'Wise')}
+                  {formatItem('revolut', 'Revolut')}
                   {formatItem('mynt', 'Mynt')}
                   {formatItem('paypal', 'PayPal')}
                   {formatItem('pleo', 'Pleo')}

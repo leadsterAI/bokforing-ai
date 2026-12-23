@@ -334,7 +334,7 @@ export function SupplierPaymentDialog({
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {t('remaining_to_pay', { amount: formatAmount(invoice.remaining_amount), currency: invoice.currency })}
+                    {t('remaining_to_pay', { amount: formatCurrency(invoice.remaining_amount, invoice.currency) })}
                   </p>
                 </div>
                 {isForeignInvoice && (

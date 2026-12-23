@@ -22,6 +22,8 @@ import { wiseStatementFormat } from './formats/wise-statement'
 import { myntFormat } from './formats/mynt'
 import { paypalFormat } from './formats/paypal'
 import { pleoFormat } from './formats/pleo'
+import { danskeBankFormat } from './formats/danske-bank'
+import { revolutFormat } from './formats/revolut'
 import { camt053Format } from './formats/camt053'
 import { genericCSVFormat } from './formats/generic-csv'
 
@@ -35,12 +37,16 @@ import { genericCSVFormat } from './formats/generic-csv'
  * fifth column, which a Mynt row with a purchase in another currency does.
  * PayPal and Pleo go there too, for the same reason: their headers name
  * columns no bank file has.
+ * Danske Bank goes ahead of Nordea Företag: under its Swedish column names
+ * (Datum, Text, Belopp) its header is one Nordea Företag's check claims,
+ * while its Afstemt (Avstämt) column is in no other bank's file.
  * Avanza: see the note at its entry.
  * Generic CSV is last: it never auto-detects (manual fallback only).
  */
 const FORMATS: BankFileFormat[] = [
   camt053Format,
   nordeaFormat,
+  danskeBankFormat,
   nordeaBusinessFormat,
   sebFormat,
   swedbankFormat,
@@ -58,6 +64,7 @@ const FORMATS: BankFileFormat[] = [
   northmillFormat,
   wiseFormat,
   wiseStatementFormat,
+  revolutFormat,
   genericCSVFormat,
 ]
 

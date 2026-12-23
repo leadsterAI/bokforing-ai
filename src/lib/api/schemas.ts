@@ -7339,6 +7339,8 @@ export const BANK_FILE_FORMAT_IDS = [
   'mynt',
   'paypal',
   'pleo',
+  'danske_bank',
+  'revolut',
   'generic_csv',
   'camt053',
 ] as const satisfies readonly BankFileFormatId[]

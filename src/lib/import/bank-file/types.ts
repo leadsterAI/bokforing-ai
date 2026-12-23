@@ -119,6 +119,8 @@ export type BankFileFormatId =
   | 'mynt'
   | 'paypal'
   | 'pleo'
+  | 'danske_bank'
+  | 'revolut'
   | 'generic_csv'
   | 'camt053'
 

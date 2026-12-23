@@ -441,6 +441,7 @@ const ERROR_DATA: string[] = [
   "CLIENT_LINK_IDENTIFY_FIRST|401||Legitimera dig med BankID först. Öppna länken igen och börja om.",
   "CLIENT_LINK_NOTHING_TO_ASK|409||Allt är redan kopplat för det här företaget. Det finns inget att skicka.",
   "CLIENT_LINK_NOT_SIGNATORY|403||Det här steget görs av någon som tecknar firman. Skicka länken vidare till den personen.",
+  "CLIENT_LINK_ORG_NUMBER_SHARED|409||Organisationsnumret används av fler än ett företag här, så steget går inte att göra från länken. Den som skickade länken kan hjälpa till.",
   "CLIENT_LINK_STEP_UNAVAILABLE|409||Det här steget går inte att göra från länken just nu. Den som skickade länken kan hjälpa till.",
   "COLLECTED_PAYMENT_BUSY|409||Inbetalningen bokförs just nu. Vänta en stund och ladda om sidan.",
   "COLLECTED_PAYMENT_CHANGED|409||Inbetalningen har ändrats sedan bokföringen förbereddes. Förbered den igen.",

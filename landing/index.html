@@ -24,7 +24,9 @@
             var f = '%BASE_URL%konst/' + crop, l = document.createElement('link')
             l.rel = 'preload'
             l.as = 'image'
-            l.setAttribute('imagesrcset', f + '-1000.webp 1000w, ' + f + '-1920.webp 1920w')
+            // AVIF, as the picture's first source; a browser without AVIF skips this and the picture takes the WebP.
+            l.type = 'image/avif'
+            l.setAttribute('imagesrcset', f + '-1000.avif 1000w, ' + f + '-1920.avif 1920w')
             l.setAttribute('imagesizes', '(max-width: 1440px) 100vw, 1440px')
             document.head.appendChild(l)
           })

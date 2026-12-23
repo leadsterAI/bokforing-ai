@@ -446,30 +446,36 @@ export function DarkCta({ title, text, children }: { title: string; text?: strin
 /**
  * The painting (Prins Eugen, Molnet, 1895) behind a box with the class "sky", drawn as theirs is: a
  * picture in two widths, so the browser takes the 1000 px file where that is enough (a phone at 2x)
- * and the 1920 px one on a wide or sharper screen. crop "sky" is the start page's hero, the sky above
+ * and the 1920 px one on a wide or sharper screen, as AVIF (a third to two thirds smaller) with the
+ * WebP files for a browser without it. crop "sky" is the start page's hero, the sky above
  * the cloud; "band" is the cloud with the tree tops. At the top of a page (top) it loads at once, and
  * index.html asks for it before the page's script has run; further down it waits until the visitor
  * nears it. Until it has loaded, the box shows the painting's colour.
  */
 export function Painting({ crop = 'band', top = false, position }: { crop?: 'sky' | 'band'; top?: boolean; position?: string }) {
   const file = `${import.meta.env.BASE_URL}konst/${crop === 'sky' ? 'molnet-himmel' : 'molnet'}`
+  // The same sizes as the preload in index.html, so the two pick the same file.
+  const sizes = top ? '(max-width: 1440px) 100vw, 1440px' : '100vw'
   return (
-    <img
-      alt=""
-      aria-hidden
-      src={`${file}-1920.webp`}
-      srcSet={`${file}-1000.webp 1000w, ${file}-1920.webp 1920w`}
-      // The same sizes as the preload in index.html, so the two pick the same file.
-      sizes={top ? '(max-width: 1440px) 100vw, 1440px' : '100vw'}
-      loading={top ? undefined : 'lazy'}
-      fetchPriority={top ? 'high' : undefined}
-      // At the top of the page the picture is drawn together with the page when it is already in (a
-      // reload), not a moment after it, so the frame does not stand empty first.
-      decoding={top ? 'sync' : 'async'}
-      draggable={false}
-      className="painting"
-      style={position ? { objectPosition: position } : undefined}
-    />
+    // display: contents, so the picture adds no box: the image still covers the "sky" box.
+    <picture style={{ display: 'contents' }}>
+      <source type="image/avif" srcSet={`${file}-1000.avif 1000w, ${file}-1920.avif 1920w`} sizes={sizes} />
+      <img
+        alt=""
+        aria-hidden
+        src={`${file}-1920.webp`}
+        srcSet={`${file}-1000.webp 1000w, ${file}-1920.webp 1920w`}
+        sizes={sizes}
+        loading={top ? undefined : 'lazy'}
+        fetchPriority={top ? 'high' : undefined}
+        // At the top of the page the picture is drawn together with the page when it is already in (a
+        // reload), not a moment after it, so the frame does not stand empty first.
+        decoding={top ? 'sync' : 'async'}
+        draggable={false}
+        className="painting"
+        style={position ? { objectPosition: position } : undefined}
+      />
+    </picture>
   )
 }
 

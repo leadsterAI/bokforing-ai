@@ -335,6 +335,18 @@ const SPECS = {
       </g>
     ),
   },
+  // A company's cards: one with its chip in front of another.
+  mynt: {
+    bg: '#1c1c1e',
+    fill: 0.68,
+    draw: (c) => (
+      <g {...stroke(c, 1.8)}>
+        <path d="M7.2 4.2h11.8a2.2 2.2 0 0 1 2.2 2.2v8.4" />
+        <rect x="2.8" y="8" width="15.4" height="11.2" rx="2.2" />
+        <rect x="5.6" y="11.2" width="4" height="3.2" rx="0.8" />
+      </g>
+    ),
+  },
   // A shopping bag.
   shopify: {
     bg: '#95bf47',
@@ -664,6 +676,7 @@ export const GLYPH_BY_NAME = {
   WooCommerce: 'woocommerce',
   Zettle: 'zettle',
   PayPal: 'paypal',
+  Mynt: 'mynt',
   'E-post': 'email',
   Gmail: 'gmail',
   WhatsApp: 'whatsapp',

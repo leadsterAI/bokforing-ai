@@ -17,6 +17,13 @@ const BUILT_IN: Row[] = [
     items: ['SEB', 'Lunar', 'Swedbank', 'Handelsbanken', 'Nordea', 'Länsförsäkringar', 'Svea Bank', 'Danske Bank', 'Revolut', 'Northmill', 'Sparbankerna'],
   },
   {
+    title: 'Företagskort',
+    // Mynt's card export is read as a bank file here; the card connection that brings the receipt
+    // along runs through a service that is not here, said in the app's words (launch.spend).
+    text: 'Kortköpen läses in från kortets exportfil. Kopplingen för kortköp finns inte här än.',
+    items: ['Mynt'],
+  },
+  {
     title: 'Butik och kassa',
     text: 'Ordrar, utbetalningar och avgifter från Shopify och WooCommerce kommer in i bokföringen. Stripe och Zettle finns inte här än.',
     items: ['Stripe', 'Shopify', 'WooCommerce', 'Zettle'],
@@ -219,7 +226,8 @@ export default function Kopplingar() {
           <div className="pointer-events-none sticky top-[78px] z-30 flex justify-center py-5">
             <div className="pointer-events-auto max-w-[calc(100vw-48px)] rounded-lg bg-[rgb(236_234_231/0.82)] p-0.5 shadow-[0_0_0_0.5px_rgb(28_24_18/0.06)] backdrop-blur-[20px] backdrop-saturate-[1.8]">
               {/* The strip scrolls sideways, which clips its chips' 40 px touch area (.tap) to their 32 px: on a
-                  touch screen it reaches 4 px past them on both sides and takes the room back with margins. */}
+                  touch screen it reaches 4 px past them on both sides and takes the room back with margins.
+                  Below 390 px the tabs' sides narrow, so all four fit down to 320 px and none is cut at the edge. */}
               <nav aria-label="Hoppa till en grupp av kopplingar" className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] pointer-coarse:-my-1 pointer-coarse:py-1">
                 {GROUPS.map(([g, label]) => (
                   <button
@@ -227,7 +235,7 @@ export default function Kopplingar() {
                     type="button"
                     aria-current={active === g ? 'true' : undefined}
                     onClick={() => jump(g)}
-                    className={`tap press ring-ui h-8 flex-none whitespace-nowrap rounded-md px-3.5 text-[13.5px] font-medium transition-[color,background-color,box-shadow] duration-150 ${
+                    className={`tap press ring-ui h-8 flex-none whitespace-nowrap rounded-md px-3.5 max-[389px]:px-2.5 max-[339px]:px-1.5 text-[13.5px] font-medium transition-[color,background-color,box-shadow] duration-150 ${
                       active === g
                         ? 'bg-white text-[#17140f] shadow-[0_0_0_0.5px_rgb(28_24_18/0.08),0_1px_1px_-1px_rgb(28_24_18/0.1),0_1px_2px_0_rgb(28_24_18/0.05)]'
                         : 'text-muted hover:text-[#17140f]'

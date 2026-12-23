@@ -31,7 +31,7 @@ const SOURCES: Source[] = [
   { name: 'Bankfil', what: 'Transaktioner', icon: <Tile bg="#0f3d2e"><BankGlyph /></Tile> },
   {
     name: 'PDF',
-    what: 'Fakturor',
+    what: 'Kvitton och fakturor',
     icon: (
       <Tile bg="#c8402f">
         <svg {...svg} stroke="#fff"><path d="M4 1.8h5.2L12 4.6v9.6H4zM9 1.8v3h3M5.9 8.2h4.2M5.9 10.6h4.2" /></svg>
@@ -39,11 +39,12 @@ const SOURCES: Source[] = [
     ),
   },
   {
-    name: 'Mobilen',
-    what: 'Kvitton',
+    // A card's own export (Mynt) is read as a bank file; the card connection is not here yet.
+    name: 'Kortfil',
+    what: 'Kortköp',
     icon: (
-      <Tile ring>
-        <svg {...svg}><rect x="4.4" y="1.8" width="7.2" height="12.4" rx="1.6" /><path d="M7 11.8h2" /></svg>
+      <Tile bg="#1c1c1e">
+        <svg {...svg} stroke="#fff"><path d="M4.6 2.6h8.2a1.5 1.5 0 0 1 1.5 1.5v6" /><rect x="1.8" y="5.2" width="10.6" height="7.8" rx="1.5" /><rect x="3.7" y="7.4" width="2.8" height="2.2" rx=".55" /></svg>
       </Tile>
     ),
   },
@@ -67,9 +68,9 @@ const SOURCES: Source[] = [
   },
 ]
 
-/** The marks on "Alla kopplingar": more that comes in by file or by its own keys. */
+/** The marks on "Alla kopplingar": more that comes in by file or by its own keys (more banks first, as theirs). */
 const MORE = [
-  { bg: '#7f54b3', glyph: <svg {...svg} stroke="#fff" strokeWidth={1.6}><path d="M1.8 2.8h1.8l1.6 7.4h6.8l1.4-5.2H4.4" /></svg> },
+  { bg: '#ee7023', glyph: <svg {...svg} stroke="#fff" strokeWidth={1.6}><path d="M2.5 6.2 8 3l5.5 3.2M4 7v4.6M8 7v4.6M12 7v4.6M2.4 13.2h11.2" /></svg> },
   { bg: '#1d6f42', glyph: <svg {...svg} stroke="#fff" strokeWidth={1.6}><rect x="3" y="2.6" width="10" height="10.8" rx="1.2" /><path d="M3 6.4h10M3 10h10M7.6 2.6v10.8" /></svg> },
   { bg: '#1a1410', glyph: <svg {...svg} stroke="#fff" strokeWidth={1.6}><path d="M6 4.6 2.6 8 6 11.4M10 4.6 13.4 8 10 11.4" /></svg> },
 ]
@@ -131,7 +132,7 @@ const JOBS: Job[] = [
     icon: <Tile><AuthorityGlyph /></Tile>,
     way: 'Momsen för Skatteverket',
     there: 'Momsen klar att lämna in',
-    from: [0, 4],
+    from: [0, 2, 4],
     agent: 0,
     title: 'Moms',
     amount: `${num(48210)} kr`,
@@ -182,7 +183,7 @@ const JOBS: Job[] = [
     icon: <Tile><PersonGlyph /></Tile>,
     way: 'Kvittot till bokföringen',
     there: 'Kvittot bokfört',
-    from: [2],
+    from: [0, 1],
     agent: 2,
     title: 'Kvitto',
     amount: `${num(486)} kr`,

@@ -298,7 +298,7 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             headClassName: 'hidden @[56rem]:table-cell',
             cellClassName: 'hidden text-muted-foreground max-w-xs @[56rem]:table-cell',
             // Clamped, not cut with "…": Safari pops its own box over a cut text.
-            cell: (row) => <span className="line-clamp-1 break-all">{row.email || '-'}</span>,
+            cell: (row) => <span className="[overflow-wrap:anywhere]">{row.email || '-'}</span>,
           },
         ],
       }
@@ -341,7 +341,7 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             header: t('col_bank'),
             headClassName: cn('w-32', WIDE_ONLY),
             cellClassName: cn(MUTED_CELL, 'max-w-[10rem]', WIDE_ONLY),
-            cell: (row) => <span className="line-clamp-1 break-all">{row.bankgiro || row.plusgiro || row.iban || '-'}</span>,
+            cell: (row) => <span className="[overflow-wrap:anywhere]">{row.bankgiro || row.plusgiro || row.iban || '-'}</span>,
           },
         ],
       }

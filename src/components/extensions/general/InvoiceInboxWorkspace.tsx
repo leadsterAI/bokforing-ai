@@ -2421,11 +2421,11 @@ function InboundMailRow({
     <li className="space-y-0.5">
       <div className="flex flex-wrap items-baseline gap-x-2">
         {door ? (
-          <span className="line-clamp-1 whitespace-normal text-foreground [overflow-wrap:anywhere]">{door}</span>
+          <span className="whitespace-normal text-foreground [overflow-wrap:anywhere]">{door}</span>
         ) : (
           <>
             <span className="tabular-nums shrink-0">{receivedAt}</span>
-            <span className="line-clamp-1 whitespace-normal break-all text-foreground">{address}</span>
+            <span className="whitespace-normal text-foreground [overflow-wrap:anywhere]">{address}</span>
           </>
         )}
         {(mail.unknown_tag_count ?? 0) > 0 && (

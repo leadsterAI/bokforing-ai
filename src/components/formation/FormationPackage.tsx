@@ -280,7 +280,7 @@ export function FormationPackage({
         <ul className="mt-3 border-t-hairline">
           {docs.map((d) => (
             <li key={d.slug} className="flex min-h-11 items-center justify-between gap-3 border-b-hairline py-1">
-              <span className="min-w-0 truncate text-sm text-foreground">{docsT(d.slug)}</span>
+              <span className="min-w-0 break-words text-sm text-foreground">{docsT(d.slug)}</span>
               <span className="flex shrink-0 gap-1">
                 {d.formats.map((f) => (
                   <DocLink key={f} href={href(d.slug, f)} label={f === 'pdf' ? 'PDF' : 'Word'} />
@@ -290,8 +290,8 @@ export function FormationPackage({
           ))}
           <li className="flex min-h-11 items-center justify-between gap-3 border-b-hairline py-1">
             <span className="min-w-0">
-              <span className="block truncate text-sm text-foreground">{docsT('skill')}</span>
-              <span className="block truncate text-xs text-muted-foreground">{docsT('skill_hint')}</span>
+              <span className="block break-words text-sm text-foreground">{docsT('skill')}</span>
+              <span className="block break-words text-xs text-muted-foreground">{docsT('skill_hint')}</span>
             </span>
             <DocLink href={`${base}/skill`} label="ZIP" />
           </li>

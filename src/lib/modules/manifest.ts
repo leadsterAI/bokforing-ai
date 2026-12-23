@@ -804,6 +804,9 @@ export const INFRA_LIB_FOLDERS: readonly string[] = Object.freeze([
   // Källor: which ways in the gallery shows (bank, mail, Kivra, shops,
   // Skatteverket, the AI), read across the blocks like the onboarding.
   'kallor',
+  // Kept pages: the last picture of each page the browser keeps, shown at
+  // once while the page is read again (app shell, every page uses it).
+  'kept-page',
   // The published legal documents: versions, provider identity and the
   // recipient list, read by the public pages, the middleware and the
   // acceptance flow.

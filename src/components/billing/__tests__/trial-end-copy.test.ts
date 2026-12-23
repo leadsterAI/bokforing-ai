@@ -59,14 +59,17 @@ describe('trial end copy', () => {
   })
 
   // Where no subscription can be started (no checkout here), nothing after the
-  // trial asks for one: the dialog stays away, and the chip names the free plan
-  // and says why in Abonnemang's own words.
+  // trial asks for one: the line over the page (TrialEndedLine, before #5804 a
+  // dialog) stays away, and the chip names the free plan and says why in
+  // Abonnemang's own words.
   it('after the trial, an installation that sells no subscription asks for none', () => {
     const chip = readFileSync(join(__dirname, '../SubscriptionTouchpoint.tsx'), 'utf8')
     expect(chip).toContain('const freeOnly = lapsed && !subscriptionsOpen')
     expect(chip).toContain("const secondLine = freeOnly ? tNav('subscriptions_not_here') : sublabel")
-    const dialog = readFileSync(join(__dirname, '../TrialExpiredDialog.tsx'), 'utf8')
-    expect(dialog).toContain('!subscriptionsOpen ||')
+    const line = readFileSync(join(__dirname, '../TrialEndedLine.tsx'), 'utf8')
+    expect(line).toContain('!subscriptionsOpen ||')
+    const layout = readFileSync(join(__dirname, '../../../app/(dashboard)/layout.tsx'), 'utf8')
+    expect(layout).toContain('subscriptionsOpen={isStripeConfigured()}')
     expect(navSv('trial_expired_free')).toBe(billSv('free_title'))
     expect(navSv('subscriptions_not_here')).toBe(billSv('cta_coming_soon'))
     expect(navEn('trial_expired_free')).toBe(billEn('free_title'))

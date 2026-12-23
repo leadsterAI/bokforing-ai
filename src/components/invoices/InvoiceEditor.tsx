@@ -25,6 +25,7 @@ import { Badge, badgeVariants } from '@/components/ui/badge'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/components/ui/use-toast'
+import { useHeaderFailure } from '@/components/ui/row-failure'
 import { Button } from '@/components/ui/button'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
@@ -830,6 +831,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   const { periods: fiscalPeriods } = useFiscalPeriods()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSavingDraft, setIsSavingDraft] = useState(false)
+  // A top-bar action that is refused (Spara utkast, Skapa, Markera som betald,
+  // Registrera) says why in a red line under the editor's top bar.
+  const headerFailure = useHeaderFailure()
   // A draft is read with its customer, so the customer's lines stand there from
   // the first paint and the form under them does not move when the list comes.
   const initialCustomer = initial?.customer ?? null
@@ -2975,11 +2979,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       }
       router.replace(invoiceHref)
     } catch (error) {
-      toast({
-        title: ts('create_failed_title'),
-        description: getErrorMessage(error, { context: 'invoice' }),
-        variant: 'destructive',
-      })
+      headerFailure.fail(`${ts('create_failed_title')}: ${getErrorMessage(error, { context: 'invoice' })}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -3011,6 +3011,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // to the first missing field (onInvalidSubmit) instead of reading as dead.
   function requestIntent(intent: EditorIntent) {
     if (inFlight || !canWrite) return
+    headerFailure.clear()
     // Nothing is saved, a draft neither, before the goods' destination is
     // answered: the customer's card alone would book them as services.
     if (goodsDestinationOpen) {
@@ -3025,11 +3026,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     // leaves the statement to the stored row is the server's to judge.
     if (carriedVatRules?.ok === false && !(intent.kind === 'save_changes' && vatStatementToSave === undefined)) {
       const saving = intent.kind === 'save_draft' || intent.kind === 'save_changes'
-      toast({
-        title: saving ? t('save_draft_failed_title') : tShell('toast_cannot_send_title'),
-        description: getErrorMessage({ error: { code: carriedVatRules.code } }, { locale, context: 'invoice' }),
-        variant: 'destructive',
-      })
+      headerFailure.fail(
+        `${saving ? t('save_draft_failed_title') : tShell('toast_cannot_send_title')}: ${getErrorMessage({ error: { code: carriedVatRules.code } }, { locale, context: 'invoice' })}`,
+      )
       return
     }
     switch (intent.kind) {
@@ -3053,11 +3052,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       case 'issue_paid': {
         // A periodiserad line cannot ride a cash verifikat (lib/invoices/paid-at-issue.ts).
         if (paidAtIssueBlockReason({ items: watchItems }) === 'periodisering') {
-          toast({
-            title: tShell('issue_paid_blocked_title'),
-            description: tShell('issue_paid_block_periodisering'),
-            variant: 'destructive',
-          })
+          headerFailure.fail(`${tShell('issue_paid_blocked_title')}: ${tShell('issue_paid_block_periodisering')}`)
           return
         }
         setPaidAccountChoice('')
@@ -3087,24 +3082,14 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
         })
       : null
     if (refusal?.kind === 'date_lock') {
-      if (!dateLock) {
-        toast({
-          title: tShell('issue_paid_blocked_title'),
-          description: tForm(`date_lock_${refusal.lock}`),
-          variant: 'destructive',
-        })
-      }
+      if (!dateLock) headerFailure.fail(`${tShell('issue_paid_blocked_title')}: ${tForm(`date_lock_${refusal.lock}`)}`)
       focusSettingsField('invoice_date')
       return
     }
     // The company's settings decide the checks below: until they have
     // loaded, nothing is issued (the create would number it first).
     if (refusal?.kind === 'settings_unknown') {
-      toast({
-        title: t('review_company_missing_title'),
-        description: t('review_company_missing_description'),
-        variant: 'destructive',
-      })
+      headerFailure.fail(`${t('review_company_missing_title')}: ${t('review_company_missing_description')}`)
       return
     }
     // The send refuses a faktura without the seller's VAT number, or with a
@@ -3134,11 +3119,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     // The confirm names the customer: a click while the customers list is
     // still loading (or failed to load) must say so rather than do nothing.
     if (!selectedCustomer) {
-      toast({
-        title: t('review_customer_missing_title'),
-        description: t('review_customer_missing_description'),
-        variant: 'destructive',
-      })
+      headerFailure.fail(`${t('review_customer_missing_title')}: ${t('review_customer_missing_description')}`)
       return
     }
     setPendingData(data)
@@ -3635,8 +3616,8 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
     else if (errs.valid_until) focusSettingsField('valid_until')
     else if (errs.due_date) focusSettingsField('due_date')
     // A field none of the cases above points at: say so rather than leave a
-    // click that does nothing.
-    else toast({ title: tShell('toast_cannot_send_title'), description: tShell('toast_invalid_other'), variant: 'destructive' })
+    // click that does nothing, under the bar where the press was (#5823).
+    else headerFailure.fail(`${tShell('toast_cannot_send_title')}: ${tShell('toast_invalid_other')}`)
   }
 
   // "Spara som utkast": save an unnumbered draft (save_as_draft) without the
@@ -3672,11 +3653,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       // editor instead of returning to the list (issue #1053).
       router.replace(`/invoices/${result.data.id}`)
     } catch (error) {
-      toast({
-        title: t('save_draft_failed_title'),
-        description: getErrorMessage(error, { context: 'invoice' }),
-        variant: 'destructive',
-      })
+      headerFailure.fail(`${t('save_draft_failed_title')}: ${getErrorMessage(error, { context: 'invoice' })}`)
     } finally {
       setIsSavingDraft(false)
     }
@@ -3712,11 +3689,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       })
       router.replace(`/invoices/${initial.id}`)
     } catch (error) {
-      toast({
-        title: t('update_failed_title'),
-        description: getErrorMessage(error, { context: 'invoice' }),
-        variant: 'destructive',
-      })
+      headerFailure.fail(`${t('update_failed_title')}: ${getErrorMessage(error, { context: 'invoice' })}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -4649,6 +4622,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
             locked: !canWrite,
           }}
           menu={menuEntries}
+          failure={headerFailure.failure}
         />
       )}
       preview={

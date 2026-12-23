@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { findAgiPeriodDeadline } from '../use-agi-filed-outside'
+import { markStandsForPay } from '@/lib/deadlines/agi-period-filed'
 
 const rows = [
   { id: 'f-1', tax_deadline_type: 'f_skatt', tax_period: '2027-01', is_completed: false, completed_at: null },
-  { id: 'agi-11', tax_deadline_type: 'arbetsgivardeklaration', tax_period: '2026-11', is_completed: true, completed_at: '2026-12-10T12:00:00.000Z' },
+  { id: 'agi-11', tax_deadline_type: 'arbetsgivardeklaration', tax_period: '2026-11', is_completed: true, completed_at: '2026-12-10T12:00:00.000Z', status_changed_at: '2026-12-10T08:00:00.000Z' },
   { id: 'agi-12', tax_deadline_type: 'arbetsgivardeklaration', tax_period: '2026-12', is_completed: false, completed_at: null },
   { id: 'vat', tax_deadline_type: 'moms_quarterly', tax_period: '2026-Q4', is_completed: false, completed_at: null },
 ]
 
 describe('findAgiPeriodDeadline', () => {
   it("finds the month's AGI deadline by its period, not another month's or another tax's", () => {
-    expect(findAgiPeriodDeadline(rows, '2026-12')).toEqual({ id: 'agi-12', is_completed: false, completed_at: null })
+    expect(findAgiPeriodDeadline(rows, '2026-12')).toEqual({ id: 'agi-12', is_completed: false, completed_at: null, status_changed_at: null })
     expect(findAgiPeriodDeadline(rows, '2026-11')).toEqual({
       id: 'agi-11',
       is_completed: true,
       completed_at: '2026-12-10T12:00:00.000Z',
+      status_changed_at: '2026-12-10T08:00:00.000Z',
     })
   })
 
@@ -26,6 +28,23 @@ describe('findAgiPeriodDeadline', () => {
 
   it('reads a tick only when it is a real true', () => {
     const ticked = [{ id: 'x', tax_deadline_type: 'arbetsgivardeklaration', tax_period: '2026-12', is_completed: 'true', completed_at: 5 }]
-    expect(findAgiPeriodDeadline(ticked, '2026-12')).toEqual({ id: 'x', is_completed: false, completed_at: null })
+    expect(findAgiPeriodDeadline(ticked, '2026-12')).toEqual({ id: 'x', is_completed: false, completed_at: null, status_changed_at: null })
+  })
+})
+
+// bokföring.ai: the run page asks again for an AGI whose month was marked before
+// the run's pay went out (a correction, or a second run of the month), by the
+// payroll checklist's own rule.
+describe('markStandsForPay', () => {
+  const mark = { completed_at: '2026-12-10T12:00:00.000Z', status_changed_at: '2026-12-10T08:00:00.000Z' }
+  it('a mark made after the pay stands for it, one made before does not', () => {
+    expect(markStandsForPay(mark, '2026-12-09T15:00:00.000Z')).toBe(true)
+    expect(markStandsForPay(mark, '2026-12-11T09:00:00.000Z')).toBe(false)
+  })
+  it('a filing day given before the pay still stands when the mark itself came after', () => {
+    expect(markStandsForPay({ completed_at: '2026-12-01T12:00:00.000Z', status_changed_at: '2026-12-12T09:00:00.000Z' }, '2026-12-11T09:00:00.000Z')).toBe(true)
+  })
+  it('pay not paid out yet is in no declaration', () => {
+    expect(markStandsForPay(mark, null)).toBe(false)
   })
 })

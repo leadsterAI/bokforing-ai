@@ -3,6 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createQueuedMockSupabase, createTableMockSupabase } from '@/tests/helpers'
 import { setDeadlineCompletion } from '@/lib/deadlines/completion'
 import { buildPayrollCycle, loadPayrollCycle, type CycleFacts, type CycleRun } from '../payroll-cycle'
+import { skatteverketHere } from '@/lib/launch/skatteverket-here'
+
+// bokföring.ai: whether Skatteverket files here decides whether a mark can stand
+// for a correction run; this installation has no connection, the original has.
+vi.mock('@/lib/launch/skatteverket-here', () => ({ skatteverketHere: vi.fn(() => false) }))
 
 const SMALL = { vat_registered: true, vat_taxable_base_over_40m: false }
 
@@ -229,10 +234,27 @@ describe('loadPayrollCycle: an AGI filed outside Bokföring.ai', () => {
   })
 
   it('the mark covers the first declaration only: a correction of the month is still to be filed', async () => {
-    const correction = { id: 'r-fix', period_year: 2026, period_month: 10, payment_date: '2026-11-25', paid_at: '2026-11-09T09:20:00+00:00', ...booked, is_correction: true }
-    const cycle = await load(company([MARKED], [correction]))
-    expect(cycle.run?.salary_run_id).toBe('r-fix')
-    expect(cycle.steps.find((s) => s.key === 'agi')!.state).toBe('attention')
+    // Where Skatteverket files here (bokföring.ai: the original's installation).
+    vi.mocked(skatteverketHere).mockReturnValue(true)
+    try {
+      const correction = { id: 'r-fix', period_year: 2026, period_month: 10, payment_date: '2026-11-25', paid_at: '2026-11-09T09:20:00+00:00', ...booked, is_correction: true }
+      const cycle = await load(company([MARKED], [correction]))
+      expect(cycle.run?.salary_run_id).toBe('r-fix')
+      expect(cycle.steps.find((s) => s.key === 'agi')!.state).toBe('attention')
+    } finally {
+      vi.mocked(skatteverketHere).mockReturnValue(false)
+    }
+  })
+
+  it('without the Skatteverket connection, a correction is filed by a mark made after its pay, never by the first declaration\'s (bokföring.ai)', async () => {
+    // Paid out after the month was marked: the mark stood for the first declaration.
+    const after = { id: 'r-fix', period_year: 2026, period_month: 10, payment_date: '2026-11-25', paid_at: '2026-11-12T09:20:00+00:00', ...booked, is_correction: true }
+    const open = await load(company([MARKED], [after]))
+    expect(open.run?.salary_run_id).toBe('r-fix')
+    expect(open.steps.find((s) => s.key === 'agi')!.state).toBe('attention')
+    // Marked again after the correction's pay: the corrected AGI is on record.
+    const remarked = await load(company([{ ...MARKED, completed_at: '2026-11-13T12:00:00+00:00', status_changed_at: '2026-11-13T08:00:00+00:00' }], [after, RUNS[2]]))
+    expect(remarked.run?.salary_run_id).toBe('r-nov')
   })
 
   it('pay paid out after the mark was not in that declaration: its AGI is still asked for', async () => {

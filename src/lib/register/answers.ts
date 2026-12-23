@@ -108,6 +108,21 @@ export function momsPeriodFromRevenue(revenueSek: number | null | undefined, ban
 }
 
 /**
+ * Whether the register shows a business over 40 miljoner kr a year: the limit
+ * above which the momsdeklaration and the arbetsgivardeklaration are due the
+ * 26th of the next month (SFL 26 kap. 3 and 33 §§, getVatDeadlineForPeriod).
+ * Only when it is sure: the exact revenue, or a band that starts at the limit.
+ * A band that straddles it ("20 000 - 49 999 tkr") gets the monthly period,
+ * which is allowed at any size, but never this: under the limit the AGI is due
+ * the 12th, and the 26th would be late (bokföring.ai).
+ */
+export function revenueOver40m(revenueSek: number | null | undefined, band?: string | null): boolean {
+  if (typeof revenueSek === 'number' && Number.isFinite(revenueSek)) return revenueSek > 40 * MSEK
+  const range = revenueRange(band)
+  return range !== null && range.min >= 40 * MSEK
+}
+
+/**
  * Kontantmetoden for an enskild firma, as the journey explained it, while the
  * business stays under 3 miljoner kr (BFL 5 kap. 2 §); faktureringsmetoden for
  * every other form and above that. A band is read by its upper end:
@@ -241,10 +256,13 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
   // period that fits the business. The screen sends none while the answer is Nej.
   const registerPeriod = momsPeriodFromRevenue(company.revenueSek, company.revenueBand)
   settings.moms_period = registerPeriod ?? 'quarterly'
-  // bokföring.ai: monthly from the revenue means over 40 miljoner, and above that the
-  // momsdeklaration is due the 26th of the next month, not the 12th of the second
-  // (SFL 26 kap. 33 §, getVatDeadlineForPeriod): the deadlines follow this flag.
-  if (registerPeriod === 'monthly') settings.vat_taxable_base_over_40m = true
+  // bokföring.ai: over 40 miljoner the momsdeklaration is due the 26th of the next
+  // month, not the 12th of the second, and the AGI the 26th, not the 12th: the
+  // deadlines follow this flag. Set only when the register is sure (revenueOver40m);
+  // a band that reaches past the limit gives monthly alone.
+  if (registerPeriod === 'monthly' && revenueOver40m(company.revenueSek, company.revenueBand)) {
+    settings.vat_taxable_base_over_40m = true
+  }
   if (settings.vat_registered) settings.vat_number = deriveSwedishVatNumber(company.orgNumber) ?? undefined
   settings.accounting_method = defaultAccountingMethod(entityType, company.revenueSek, company.revenueBand)
 

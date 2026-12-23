@@ -297,7 +297,7 @@ export function useRegisterImportConfig(entity: RegisterImportEntity): RegisterI
             // From 56rem: at 1280 (54rem) it had 53 px beside the name.
             headClassName: 'hidden @[56rem]:table-cell',
             cellClassName: 'hidden text-muted-foreground max-w-xs @[56rem]:table-cell',
-            // Clamped, not cut with "…": Safari pops its own box over a cut text.
+            // Wraps in full, never cut with "…" (Safari pops its own box over a cut text).
             cell: (row) => <span className="[overflow-wrap:anywhere]">{row.email || '-'}</span>,
           },
         ],

@@ -153,7 +153,10 @@ export function LonejournalView() {
                 were 953 px, past 985 px beside both menus (571) and 1280
                 (866). Cells pad 8 px a side; below a 52rem table Kategori and
                 Period go under the name and Semesterlöneskuld gives way (the
-                total kostnad keeps it); 768 px and phones scroll inside. */}
+                total kostnad keeps it); 768 px and phones scroll inside.
+                Arbetsgivaravgifter carries a soft hyphen (sv.json): in a tight
+                list its head takes two lines, so the names keep their room and
+                Total kostnad never stands past the edge (565 px in 546 at 960). */}
             <div className="@container">
             <Table className="[&_td]:px-2 [&_th]:px-2">
               <TableHeader>
@@ -238,16 +241,21 @@ export function LonejournalView() {
       {report && (report.groupTotals ?? []).length > 1 && (
         <Card>
           <CardContent>
-            {/* Its own query container: the phone form below 34rem reads this width. */}
+            {/* Its own query container: the phone form below 34rem reads this width.
+                As the table above: cells pad 8 px a side, and below a 52rem
+                table Semesterlöneskuld gives way (the total kostnad keeps
+                it). With 16 px padding and all six columns it took 680 px
+                in the 571 of 985 beside both menus, and Total kostnad stood
+                behind a sideways scroll. */}
             <div className="@container">
-            <Table>
+            <Table className="[&_td]:px-2 [&_th]:px-2">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('col_group')}</TableHead>
                   <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_employees')}</TableHead>
                   <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_gross')}</TableHead>
                   <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_avgifter')}</TableHead>
-                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_vacation')}</TableHead>
+                  <TableHead className="hidden text-right @[52rem]:table-cell">{t('col_vacation')}</TableHead>
                   <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_total')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -269,7 +277,7 @@ export function LonejournalView() {
                     <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{group.employeeCount}</TableCell>
                     <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.grossSalary)}</TableCell>
                     <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.avgifterAmount)}</TableCell>
-                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.vacationAccrual)}</TableCell>
+                    <TableCell className="hidden text-right tabular-nums @[52rem]:table-cell">{formatRowAmount(group.vacationAccrual)}</TableCell>
                     <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.totalEmployerCost)}</TableCell>
                   </TableRow>
                 ))}

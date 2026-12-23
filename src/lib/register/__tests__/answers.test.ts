@@ -10,6 +10,7 @@ import {
   registerSnapshot,
   revenueRange,
   startMonthFromYearEnd,
+  revenueOver40m,
 } from '../answers'
 import type { RegisterCompany } from '../types'
 
@@ -198,6 +199,34 @@ describe('answersFromRegister', () => {
     const banded = answersFromRegister(company({ revenueSek: null, revenueBand: '5 000 000 - 9 999 999 tkr' }), '2026-12-20')
     expect(banded.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
     expect(answersFromRegister(company(), '2026-12-20').settings).not.toHaveProperty('vat_taxable_base_over_40m')
+  })
+
+  it('gives a band that straddles 40 miljoner the monthly period but not the over-40-million rule, whose AGI date would be late under it (bokföring.ai)', () => {
+    // SCB's 20 000 - 49 999 tkr holds a 22 miljoner company: monthly moms is allowed
+    // at any size, but its AGI is due the 12th, not the 26th.
+    const straddling = answersFromRegister(company({ revenueSek: null, revenueBand: '20 000 - 49 999 tkr' }), '2026-12-20')
+    expect(straddling.settings.moms_period).toBe('monthly')
+    expect(straddling.settings).not.toHaveProperty('vat_taxable_base_over_40m')
+    // The exact revenue decides when the register has it, whatever the band says.
+    const exactUnder = answersFromRegister(company({ revenueSek: 39_000_000, revenueBand: '20 000 - 49 999 tkr' }), '2026-12-20')
+    expect(exactUnder.settings).toMatchObject({ moms_period: 'quarterly' })
+    expect(exactUnder.settings).not.toHaveProperty('vat_taxable_base_over_40m')
+    const exactOver = answersFromRegister(company({ revenueSek: 41_000_000, revenueBand: '20 000 - 49 999 tkr' }), '2026-12-20')
+    expect(exactOver.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
+    // A band that starts at the limit, closed or open upward, is sure.
+    const fromLimit = answersFromRegister(company({ revenueSek: null, revenueBand: '50 000 - 99 999 tkr' }), '2026-12-20')
+    expect(fromLimit.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
+    const openUp = answersFromRegister(company({ revenueSek: null, revenueBand: 'Över 40 000 tkr' }), '2026-12-20')
+    expect(openUp.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
+  })
+
+  it('reads the over-40-million rule from the exact revenue, else from where the band starts', () => {
+    expect(revenueOver40m(40_000_001, null)).toBe(true)
+    expect(revenueOver40m(40_000_000, null)).toBe(false)
+    expect(revenueOver40m(null, '20 000 - 49 999 tkr')).toBe(false)
+    expect(revenueOver40m(null, '50 000 - 99 999 tkr')).toBe(true)
+    expect(revenueOver40m(null, null)).toBe(false)
+    expect(revenueOver40m(null, 'okänt')).toBe(false)
   })
 
   it('keeps the revenue period when the company is not momsregistrerad (the screen sends none while the answer is Nej)', () => {

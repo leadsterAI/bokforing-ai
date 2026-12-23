@@ -27,6 +27,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
 import { useAgiSubmission } from '@/lib/hooks/use-agi-submission'
 import { useAgiFiledOutside } from '@/lib/hooks/use-agi-filed-outside'
+import { markStandsForPay } from '@/lib/deadlines/agi-period-filed'
 import { usePaymentFileAccount } from '@/lib/hooks/use-payment-file-account'
 import { deriveAgiFilingState } from '@/lib/salary/agi-submission-state'
 import {
@@ -1067,8 +1068,12 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // Real AGI filing state: run-row timestamps + the extension's submission
   // record. Falls back gracefully when the extension is unavailable.
   // Filed on Skatteverket's website and recorded here (useAgiFiledOutside):
-  // done on the rail, and no Lämna in AGI left to press.
-  const agiState = agiDeadline?.is_completed ? 'signed' : deriveAgiFilingState(run, agiSubmission)
+  // done on the rail, and no Lämna in AGI left to press. Only a mark made
+  // once this run's pay was out stands for it (markStandsForPay, the payroll
+  // checklist's rule): a correction, or a second run of the month, paid out
+  // after the month was marked asks for its AGI again.
+  const agiMarkCovers = Boolean(agiDeadline?.is_completed && markStandsForPay(agiDeadline, run.paid_at))
+  const agiState = agiMarkCovers ? 'signed' : deriveAgiFilingState(run, agiSubmission)
 
   // Advancing a draft to review. For a nollkörning confirm first: an empty
   // declaration is filed to Skatteverket, which should be deliberate.
@@ -1399,6 +1404,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
           submission={agiSubmission}
           onRefreshSubmission={refreshAgiSubmission}
           filedOutside={agiDeadline}
+          filedOutsideCovers={agiMarkCovers}
           onFiledOutsideChange={refreshAgiDeadline}
           readOnly={!canWrite}
           onChange={loadRun}

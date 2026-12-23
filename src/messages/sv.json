@@ -16726,6 +16726,7 @@
   },
   "salary_agi": {
     "filed_outside": "Markerad som inlämnad {date}.",
+    "filed_outside_before_pay": "Månaden markerades som inlämnad {date}, innan den här lönekörningen betalades ut.",
     "mark_filed_button": "Markera som inlämnad",
     "mark_filed_title": "Markera AGI {period} som inlämnad",
     "mark_filed_body": "Gör det när du har lämnat in deklarationen på Skatteverkets webbplats. Det registrerar bara att den är inlämnad, ingenting skickas till Skatteverket.",
@@ -20400,7 +20401,7 @@
     "col_gross": "Bruttolön",
     "col_tax": "Skatt",
     "col_net": "Nettolön",
-    "col_avgifter": "Arbetsgivaravgifter",
+    "col_avgifter": "Arbetsgivar­avgifter",
     "col_vacation": "Semesterlöneskuld",
     "col_total": "Total kostnad",
     "total": "Summa",

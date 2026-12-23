@@ -11,6 +11,8 @@ export interface AgiPeriodDeadline {
   is_completed: boolean
   /** When it was ticked off: the filing day at midday UTC when one was given. */
   completed_at: string | null
+  /** The moment of the tick (markStandsForPay reads the later of the two). */
+  status_changed_at: string | null
 }
 
 /**
@@ -29,6 +31,7 @@ export function findAgiPeriodDeadline(rows: unknown, period: string): AgiPeriodD
       id: r.id,
       is_completed: r.is_completed === true,
       completed_at: typeof r.completed_at === 'string' ? r.completed_at : null,
+      status_changed_at: typeof r.status_changed_at === 'string' ? r.status_changed_at : null,
     }
   }
   return null

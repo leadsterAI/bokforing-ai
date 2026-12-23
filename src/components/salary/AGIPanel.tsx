@@ -73,6 +73,12 @@ interface AGIPanelProps {
    * is none: the panel then offers no mark.
    */
   filedOutside?: AgiPeriodDeadline | null
+  /**
+   * Whether filedOutside's mark stands for this run's pay (markStandsForPay).
+   * A month marked before the pay went out (a correction, a second run) is
+   * filed and marked again. Unset: any mark stands.
+   */
+  filedOutsideCovers?: boolean
   /** Re-read filedOutside after the mark is set or undone. */
   onFiledOutsideChange?: () => void
 }
@@ -169,6 +175,7 @@ export function AGIPanel(props: AGIPanelProps) {
     readOnly,
     onChange,
     filedOutside,
+    filedOutsideCovers,
     onFiledOutsideChange,
   } = props
 
@@ -966,13 +973,19 @@ export function AGIPanel(props: AGIPanelProps) {
 
   if (extensionDisabled || launchClosed) {
     // Filed on Skatteverket's website and recorded here: the day it was filed
-    // instead of the way to file it.
-    const filedOutsideOn = filedOutside?.is_completed ? filedOutside.completed_at : null
+    // instead of the way to file it. A mark made before this run's pay went
+    // out is said as such, and the month is filed and marked again.
+    const marked = filedOutside?.is_completed ? filedOutside.completed_at : null
+    const filedOutsideOn = marked && filedOutsideCovers !== false ? marked : null
+    const markedBeforePay = marked && !filedOutsideOn ? marked : null
     return (
       <DetailSection kicker={t('title')}>
         <p className="text-sm text-muted-foreground">
           {filedOutsideOn ? t('filed_outside', { date: formatDate(filedOutsideOn) }) : tLaunch('agi')}
         </p>
+        {markedBeforePay && (
+          <p className="mt-1 text-pretty text-sm text-muted-foreground">{t('filed_outside_before_pay', { date: formatDate(markedBeforePay) })}</p>
+        )}
         {downloadError}
         {companyDataFix}
         {!readOnly && (
@@ -982,6 +995,7 @@ export function AGIPanel(props: AGIPanelProps) {
               <AgiMarkFiledButton
                 deadlineId={filedOutside.id}
                 periodLabel={prettyPeriod}
+                remark={Boolean(markedBeforePay)}
                 onDone={() => onFiledOutsideChange?.()}
               />
             )}

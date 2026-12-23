@@ -98,11 +98,26 @@ export async function agiPeriodMarkedFiled(
     .eq('is_completed', true)
     .is('dismissed_at', null)
   if (error) return { ok: false, error }
-  // completed_at can be the filing date the person gave, and status_changed_at
-  // is then the moment of the mark: the later of the two is when it was made.
-  const paid = Date.parse(paidAt)
-  const marked = ((data ?? []) as Array<{ completed_at: string | null; status_changed_at: string | null }>).some((row) =>
-    [row.completed_at, row.status_changed_at].some((at) => at !== null && Date.parse(at) >= paid),
-  )
+  const marked = ((data ?? []) as AgiDeadlineMark[]).some((row) => markStandsForPay(row, paidAt))
   return { ok: true, marked }
+}
+
+/** The two stamps of a marked AGI deadline that say when the mark was made. */
+export interface AgiDeadlineMark {
+  completed_at: string | null
+  status_changed_at: string | null
+}
+
+/**
+ * Whether one mark of a month's AGI deadline stands for pay paid out at
+ * `paidAt`: it was made then or later. completed_at can be the filing date the
+ * person gave, and status_changed_at is then the moment of the mark: the later
+ * of the two is when it was made. Pay not paid out yet is in no declaration.
+ * agiPeriodMarkedFiled reads the marks by this, and so does the run page
+ * (bokföring.ai, useAgiFiledOutside).
+ */
+export function markStandsForPay(mark: AgiDeadlineMark, paidAt: string | null): boolean {
+  if (!paidAt) return false
+  const paid = Date.parse(paidAt)
+  return [mark.completed_at, mark.status_changed_at].some((at) => at !== null && Date.parse(at) >= paid)
 }

@@ -34,6 +34,7 @@ import { getAgiPaymentDueDate } from '@/lib/tax/deadline-config'
 import { runCalculationState, type RunCalculationState } from './calculation-state'
 import { defaultRunPaymentDate, nextRunPeriod, type RunPeriod } from './next-run-period'
 import { isPayslipSentStatus } from './payslips/delivery-status'
+import { skatteverketHere } from '@/lib/launch/skatteverket-here'
 
 export const CYCLE_STEP_KEYS = ['inputs', 'calculate', 'approve', 'payslips', 'pay', 'agi', 'book'] as const
 export type CycleStepKey = (typeof CYCLE_STEP_KEYS)[number]
@@ -281,6 +282,7 @@ export async function loadPayrollCycle(
     salary_auto_run_days_before?: number | null
   } | null
   const rows = (runsResult.data ?? []) as RunRow[]
+  const skatteverketFiles = skatteverketHere()
 
   const runs: CycleRun[] = await Promise.all(
     rows.map(async (row) => {
@@ -324,7 +326,13 @@ export async function loadPayrollCycle(
       const filed = await agiPeriodFiled(supabase, companyId, agiPeriod, declaration.data as { status: string } | null)
       if (!filed.ok) throw filed.error
       let agiFiled = filed.filed
-      if (!agiFiled && !row.is_correction) {
+      // A correction run declares the month anew, so the month's mark does not
+      // stand for it where Skatteverket files here. bokföring.ai: without that
+      // connection (lib/launch) the corrected AGI is filed on Skatteverket's
+      // website too, and a mark made after the correction's pay is the only
+      // record of it; the first declaration's mark, made before, still does not
+      // count (agiPeriodMarkedFiled's own rule). The run page re-marks it.
+      if (!agiFiled && (!row.is_correction || !skatteverketFiles)) {
         const marked = await agiPeriodMarkedFiled(supabase, companyId, agiPeriod, row.paid_at)
         if (!marked.ok) throw marked.error
         agiFiled = marked.marked

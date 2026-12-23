@@ -26,6 +26,14 @@ interface AgiMarkFiledButtonProps {
   deadlineId: string
   /** The redovisningsperiod as the panel names it, YYYY-MM. */
   periodLabel: string
+  /**
+   * The month is marked already, before this run's pay went out (a
+   * correction, a second run): the mark is made again, as a new one. A tick
+   * the deadline already has writes nothing (the complete route), so the old
+   * mark is taken off first. Ångra then leaves the month open: the AGI with
+   * this pay is not filed.
+   */
+  remark?: boolean
   /** After the mark is set or undone. */
   onDone: () => void
 }
@@ -38,7 +46,7 @@ interface AgiMarkFiledButtonProps {
  * does; nothing is sent to Skatteverket, and the run's figures stay as they
  * are. The toast's Ångra puts the deadline back.
  */
-export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkFiledButtonProps) {
+export function AgiMarkFiledButton({ deadlineId, periodLabel, remark = false, onDone }: AgiMarkFiledButtonProps) {
   const t = useTranslations('salary_agi')
   const tCommon = useTranslations('common')
   const locale = useLocale() as ErrorLocale
@@ -68,9 +76,16 @@ export function AgiMarkFiledButton({ deadlineId, periodLabel, onDone }: AgiMarkF
     setBusy(true)
     setError(null)
     try {
+      const unmarked = remark ? await post({ is_completed: false }) : null
+      if (unmarked) {
+        setError(unmarked)
+        return
+      }
       const refused = await post({ is_completed: true, done_on: filedOn })
       if (refused) {
         setError(refused)
+        // The old mark is off already: the panel reads the month as open.
+        if (remark) onDone()
         return
       }
       setOpen(false)

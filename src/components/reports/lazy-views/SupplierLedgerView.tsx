@@ -12,6 +12,7 @@ import {
   ReskontraErrorCard,
   ReskontraToolbar,
   KeepRange,
+  AgingLines,
   agingCell,
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
@@ -236,27 +237,6 @@ function makeSupplierFetcher(supplierId: string, loadFailed: string): ReportSour
  * columns are gone: their figures stand as lines under the supplier's name
  * (or under Summa), each only when it is not 0, Förfallet in red as in its column.
  */
-function AgingLines({ notDue, overdue }: { notDue: number; overdue: number }) {
-  const t = useTranslations('reskontra')
-  if (Math.abs(notDue) < 0.005 && Math.abs(overdue) < 0.005) return null
-  return (
-    <span className="mt-0.5 block max-w-[16rem] text-xs font-normal tabular-nums @[30rem]:hidden">
-      {Math.abs(notDue) >= 0.005 && (
-        <span className="flex justify-between gap-3">
-          <span className="text-muted-foreground">{t('not_due')}</span>
-          <span className="whitespace-nowrap text-foreground">{formatAmount(notDue)}</span>
-        </span>
-      )}
-      {Math.abs(overdue) >= 0.005 && (
-        <span className="flex justify-between gap-3">
-          <span className="text-muted-foreground">{t('overdue')}</span>
-          <span className="whitespace-nowrap text-destructive">{formatAmount(overdue)}</span>
-        </span>
-      )}
-    </span>
-  )
-}
-
 function SupplierLedgerRow({
   entry,
 }: {

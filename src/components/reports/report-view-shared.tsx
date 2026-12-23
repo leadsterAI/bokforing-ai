@@ -232,6 +232,33 @@ export function agingCell(amount: number): string {
 }
 
 /**
+ * A reskontra row's Ej förfallet and Förfallet as lines under the name, each
+ * only when it is not 0, for a table below 30rem (a phone, 768 beside both
+ * menus) where those columns hide: three amount columns left the name 30 px
+ * at 360 and pushed Totalt past the edge.
+ */
+export function AgingLines({ notDue, overdue }: { notDue: number; overdue: number }) {
+  const t = useTranslations('reskontra')
+  if (Math.abs(notDue) < 0.005 && Math.abs(overdue) < 0.005) return null
+  return (
+    <span className="mt-0.5 block max-w-[16rem] text-xs font-normal tabular-nums @[30rem]:hidden">
+      {Math.abs(notDue) >= 0.005 && (
+        <span className="flex justify-between gap-3">
+          <span className="text-muted-foreground">{t('not_due')}</span>
+          <span className="whitespace-nowrap text-foreground">{formatAmount(notDue)}</span>
+        </span>
+      )}
+      {Math.abs(overdue) >= 0.005 && (
+        <span className="flex justify-between gap-3">
+          <span className="text-muted-foreground">{t('overdue')}</span>
+          <span className="whitespace-nowrap text-destructive">{formatAmount(overdue)}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
  * An aging bucket's heading ("31-60 dagar"): the range never splits at its
  * hyphen ("31-" / "60 dagar" at 985 beside both menus); the word after it may
  * go to the next line.

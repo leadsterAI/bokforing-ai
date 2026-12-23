@@ -13,6 +13,7 @@ import {
   ReskontraErrorCard,
   ReskontraToolbar,
   KeepRange,
+  AgingLines,
   agingCell,
 } from '@/components/reports/report-view-shared'
 import { useReportData } from '@/lib/hooks/use-report-data'
@@ -141,27 +142,46 @@ function ARCustomerInvoiceRows({
             {inv.invoice_number || t('draft')}
           </Link>
         )
+        // In the narrow tables the amount stands under Totalt, whose figures are
+        // kronor: "93 750,00 SEK" widened that column past a phone's edge. A
+        // foreign invoice names its currency on a line of its own.
+        const narrowOutstanding = (
+          <>
+            {formatAmount(inv.outstanding)}
+            {inv.currency && inv.currency !== 'SEK' && (
+              <span className="block font-normal text-muted-foreground">{inv.currency}</span>
+            )}
+          </>
+        )
+        // The invoice's facts stacked in one cell, as the narrower tables show them.
+        const facts = (
+          <>
+            {invoiceLink}
+            {entry && <span className="ml-2 text-muted-foreground font-mono">{formatVoucher(entry)}</span>}
+            <span className="block text-muted-foreground tabular-nums">
+              {formatDate(inv.invoice_date)}, {t('due_on', { date: formatDate(inv.due_date) })}
+            </span>
+            <span className="block text-muted-foreground">
+              {inv.days_overdue > 0 ? t('days_overdue', { days: inv.days_overdue }) : t('invoice_not_due')}
+              {inv.paid_amount > 0 ? ` · ${t('paid', { amount: formatAmount(inv.paid_amount), currency: inv.currency })}` : ''}
+            </span>
+          </>
+        )
         return (
           <React.Fragment key={inv.invoice_id}>
           {/* Below 44rem the table has five columns (the overdue buckets fold
-              into Förfallet): the invoice's facts stack in one cell and its
+              into Förfallet), below 30rem three (Ej förfallet and Förfallet are
+              lines under the name): the invoice's facts stack in one cell and its
               outstanding amount stays under Totalt. */}
-          <tr className="bg-muted/30 @[44rem]:hidden">
+          <tr className="bg-muted/30 @[30rem]:hidden">
             <td className={VTD_CLASS} />
-            <td className={cn(VTD_CLASS, 'text-xs date-figures')} colSpan={3}>
-              {invoiceLink}
-              {entry && <span className="ml-2 text-muted-foreground font-mono">{formatVoucher(entry)}</span>}
-              <span className="block text-muted-foreground tabular-nums">
-                {formatDate(inv.invoice_date)}, {t('due_on', { date: formatDate(inv.due_date) })}
-              </span>
-              <span className="block text-muted-foreground">
-                {inv.days_overdue > 0 ? t('days_overdue', { days: inv.days_overdue }) : t('invoice_not_due')}
-                {inv.paid_amount > 0 ? ` · ${t('paid', { amount: formatAmount(inv.paid_amount), currency: inv.currency })}` : ''}
-              </span>
-            </td>
-            <td className={cn(VTD_CLASS, 'pr-0 text-right text-xs font-medium tabular-nums whitespace-nowrap')}>
-              {formatAmount(inv.outstanding)} {inv.currency}
-            </td>
+            <td className={cn(VTD_CLASS, 'text-xs date-figures')}>{facts}</td>
+            <td className={cn(VTD_CLASS, 'pr-0 text-right text-xs font-medium tabular-nums whitespace-nowrap')}>{narrowOutstanding}</td>
+          </tr>
+          <tr className="bg-muted/30 hidden @[30rem]:table-row @[44rem]:hidden">
+            <td className={VTD_CLASS} />
+            <td className={cn(VTD_CLASS, 'text-xs date-figures')} colSpan={3}>{facts}</td>
+            <td className={cn(VTD_CLASS, 'pr-0 text-right text-xs font-medium tabular-nums whitespace-nowrap')}>{narrowOutstanding}</td>
           </tr>
           <tr className="bg-muted/30 hidden @[44rem]:table-row">
             <td className={VTD_CLASS} />
@@ -300,14 +320,17 @@ export default function ARLedgerView({ periodId }: { periodId: string }) {
           <CardContent>
             {/* @container: below 44rem (a phone, or 768 and 985 beside both menus) the four
                 overdue buckets fold into one Förfallet column, so the table fits
-                without scrolling sideways. */}
+                without scrolling sideways. Below 30rem Ej förfallet and Förfallet stand as
+                lines under the customer's name, as in Leverantörsreskontra: three amount
+                columns left the name 62 px at 360 ("Fastig-hets-aktie-bolage-t") and
+                pushed Totalt past the edge. */}
             <div className="@container overflow-x-auto -mx-2 px-2"><table className="w-full text-sm tabular-nums @[44rem]:min-w-[500px] [&_td.text-right]:pl-2 [&_th.text-right]:pl-2">
               <thead>
                 <tr>
                   <th className={cn(VTH_CLASS, 'w-8')}></th>
                   <th className={VTH_CLASS}>{t('col_customer')}</th>
-                  <th className={cn(VTH_CLASS, 'text-right')}>{t('not_due')}</th>
-                  <th className={cn(VTH_CLASS, 'text-right @[44rem]:hidden')}>{t('overdue')}</th>
+                  <th className={cn(VTH_CLASS, 'text-right hidden @[30rem]:table-cell')}>{t('not_due')}</th>
+                  <th className={cn(VTH_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden')}>{t('overdue')}</th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_1_30')} /></th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_31_60')} /></th>
                   <th className={cn(VTH_CLASS, 'text-right hidden @[44rem]:table-cell')}><KeepRange text={t('col_61_90')} /></th>
@@ -334,9 +357,10 @@ export default function ARLedgerView({ periodId }: { periodId: string }) {
                         <td className={VTD_CLASS}>
                           {/* A long name may split (Swedish hyphenation) so the table fits a phone. */}
                           <span lang="sv" className={WRAP_WHOLE_CLASS}>{entry.customer_name}</span>
+                          <AgingLines notDue={entry.current} overdue={entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus} />
                         </td>
-                        <td className={cn(VTD_CLASS, 'text-right')}>{agingCell(entry.current)}</td>
-                        <td className={cn(VTD_CLASS, 'text-right text-destructive @[44rem]:hidden')}>{agingCell(entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus)}</td>
+                        <td className={cn(VTD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{agingCell(entry.current)}</td>
+                        <td className={cn(VTD_CLASS, 'text-right text-destructive hidden @[30rem]:table-cell @[44rem]:hidden')}>{agingCell(entry.days_1_30 + entry.days_31_60 + entry.days_61_90 + entry.days_90_plus)}</td>
                         <td className={cn(VTD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{agingCell(entry.days_1_30)}</td>
                         <td className={cn(VTD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{agingCell(entry.days_31_60)}</td>
                         <td className={cn(VTD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{agingCell(entry.days_61_90)}</td>
@@ -356,14 +380,17 @@ export default function ARLedgerView({ periodId }: { periodId: string }) {
               <tfoot>
                 <tr>
                   <td className={TOTAL_TD_CLASS}></td>
-                  <td className={TOTAL_TD_CLASS}>{t('sum')}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'text-right @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'align-top')}>
+                    {t('sum')}
+                    <AgingLines notDue={ledger.entries.reduce((s, e) => s + e.current, 0)} overdue={ledger.total_overdue} />
+                  </td>
+                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.current, 0))}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[30rem]:table-cell @[44rem]:hidden', ledger.total_overdue > 0 && 'text-destructive')}>{formatAmount(ledger.total_overdue)}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_1_30, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_31_60, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_61_90, 0))}</td>
                   <td className={cn(TOTAL_TD_CLASS, 'text-right hidden @[44rem]:table-cell', ledger.entries.some((e) => e.days_90_plus > 0) && 'text-destructive')}>{formatAmount(ledger.entries.reduce((s, e) => s + e.days_90_plus, 0))}</td>
-                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right')}>{formatAmount(ledger.total_outstanding)}</td>
+                  <td className={cn(TOTAL_TD_CLASS, 'pr-0 text-right align-top')}>{formatAmount(ledger.total_outstanding)}</td>
                 </tr>
               </tfoot>
             </table></div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { AccountNumber } from '@/components/ui/account-number'
 import { TOTAL_TD_CLASS, VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
@@ -79,13 +79,19 @@ const NARROW_GAP_CLASS = '@max-[30rem]:pr-3'
 /** A line's own row when the table is stacked (useStackedWhenCramped): its cells sit just under the account. */
 const STACKED_CELL_CLASS = 'group-data-[stacked]/vt:h-auto group-data-[stacked]/vt:pt-1'
 
-/** Stacks the table if a line does not fit on one row (see useStackedWhenCramped). */
-function stackIfCramped(box: HTMLDivElement): void {
+/**
+ * Stacks the table if a line does not fit on one row (see
+ * useStackedWhenCramped), once its stacked rows are there. Whether the lines
+ * do not fit on one row.
+ */
+function stackIfCramped(box: HTMLDivElement): boolean {
   const width = box.clientWidth
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   // Unstacked to measure: the lines on one row are what has to fit.
   if (box.hasAttribute('data-stacked')) box.removeAttribute('data-stacked')
-  if (width > 0 && width < 30 * rem && box.scrollWidth > width + 1) box.setAttribute('data-stacked', '')
+  const cramped = width > 0 && width < 30 * rem && box.scrollWidth > width + 1
+  if (cramped && box.querySelector('tr[data-stack-row]')) box.setAttribute('data-stacked', '')
+  return cramped
 }
 
 /**
@@ -97,10 +103,12 @@ function stackIfCramped(box: HTMLDivElement): void {
  * Measured with the lines on one row, before each paint and whenever the
  * table's width changes; the scroller carries data-stacked while it holds.
  */
-function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
-  // After every render, before the paint: the lines may have changed.
+function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>, setCramped: (cramped: true) => void) {
+  // After every render, before the paint: the lines may have changed. The
+  // stacked rows are rendered only once the table was found cramped, so a
+  // table that fits holds no second copy of its lines.
   useLayoutEffect(() => {
-    if (boxRef.current) stackIfCramped(boxRef.current)
+    if (boxRef.current && stackIfCramped(boxRef.current)) setCramped(true)
   })
   // A new width (a phone turned, a panel opened), a table grown past it (an
   // account's name arrives after the table rendered: AccountNumber reads the
@@ -116,7 +124,7 @@ function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
     let frame = 0
     let live = true
     const check = () => {
-      stackIfCramped(box)
+      if (stackIfCramped(box)) setCramped(true)
       widths = measured()
     }
     widths = measured()
@@ -136,7 +144,7 @@ function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>) {
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [boxRef])
+  }, [boxRef, setCramped])
 }
 
 /** The Summa row's figures: every line that is not struck, rounded to the öre. */
@@ -209,7 +217,8 @@ export function VoucherLinesTable({
   // a head over an empty column says nothing.
   const showTextColumn = rows.some(({ line, showText }) => showText || Boolean(line.extra))
   const boxRef = useRef<HTMLDivElement>(null)
-  useStackedWhenCramped(boxRef)
+  const [stackable, setStackable] = useState(false)
+  useStackedWhenCramped(boxRef, setStackable)
 
   return (
     // Its own scroller: four columns can outgrow a phone, and the page must
@@ -282,17 +291,19 @@ export function VoucherLinesTable({
                     stacked. Only for the eye: a screen reader reads them in the
                     line's own row (sr-only there), beside its amounts. A row
                     action (extra) is used here, so it stays readable. */}
-                <tr role="presentation" className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
-                  <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
-                    <span aria-hidden="true">{account}</span>
-                    {lineText && (
-                      <span className="mt-0.5 block text-muted-foreground">
-                        {showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}
-                        {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
-                      </span>
-                    )}
-                  </td>
-                </tr>
+                {stackable && (
+                  <tr data-stack-row="" role="presentation" className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
+                    <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
+                      <span aria-hidden="true">{account}</span>
+                      {lineText && (
+                        <span className="mt-0.5 block text-muted-foreground">
+                          {showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}
+                          {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                )}
                 <tr className={rowTone}>
                   <td className={cn(VTD_CLASS, NARROW_GAP_CLASS, STACKED_CELL_CLASS, strike)}>
                     <div className="group-data-[stacked]/vt:sr-only">

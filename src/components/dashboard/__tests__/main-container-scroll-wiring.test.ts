@@ -42,7 +42,10 @@ describe('MainContainer panel scroll wiring', () => {
     expect(source).toContain('window.removeEventListener(type, onIntent, true)')
   })
 
-  it('watches the page itself, in both containers', () => {
-    expect(source.match(/ref=\{contentRef\}/g)?.length).toBe(2)
+  // bokföring.ai: since the kept pages (23 Dec) MainContainer has one page
+  // container for every page, full-bleed or not, and the cover reads the same ref.
+  it('watches the page itself, in its one container', () => {
+    expect(source.match(/ref=\{contentRef\}/g)?.length).toBe(1)
+    expect(source).toContain('pageRef={contentRef}')
   })
 })

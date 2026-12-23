@@ -54,7 +54,8 @@ describe('the bank accounts have one home', () => {
   })
 
   it('sends Löner, the salary payment file and Betalningar via banken there to change the account', () => {
-    expect(salary).toContain('<Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>\n              {t(\'paying_account_change\')}')
+    // bokföring.ai: the link takes a 40 px tap on a phone (TAP_AREA_CLASS, f64e387eb8).
+    expect(salary).toContain('<Link href={BANK_ACCOUNTS_HOME_HREF} className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}>\n              {t(\'paying_account_change\')}')
     expect(salaryPanel).toContain('<Link href={BANK_ACCOUNTS_HOME_HREF} className={QUIET_LINK_CLASS}>\n                  {t(\'pays_from_change\')}')
     expect(bankPayments).toContain('href={BANK_ACCOUNTS_HOME_HREF}')
   })

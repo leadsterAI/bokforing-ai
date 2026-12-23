@@ -128,8 +128,10 @@ describe('the text column shows only when a line has a text', () => {
  * A phone too narrow for a line on one row ("5410 Förbrukningsinventarier"
  * beside 100 000,00 and 125 000,00 at 360 px): the table stacks
  * (useStackedWhenCramped sets data-stacked), and each line's account and text
- * show across the table in a row of their own above its amounts. That row is
- * for the eye: a screen reader reads the account in the line's own row, beside
+ * show across the table in a row of their own above its amounts. Those rows
+ * are rendered only once the table was found cramped, so a table that fits
+ * (and the server's markup) holds no second copy of its lines; they are for
+ * the eye: a screen reader reads the account in the line's own row, beside
  * its amounts, and a row action stays usable where it shows.
  */
 describe('a stacked line on a phone', () => {
@@ -144,33 +146,31 @@ describe('a stacked line on a phone', () => {
     })),
     'sv',
   )
-  const rows = [...html.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g)].map((m) => ({ attrs: m[1], body: m[2] }))
-  const stacked = rows.filter((r) => r.attrs.includes('group-data-[stacked]/vt:table-row'))
+  const src = fs.readFileSync(path.resolve(__dirname, '../VoucherLinesTable.tsx'), 'utf8')
 
-  it('gives every line a row across the three phone columns, hidden until stacked, wrapping', () => {
-    expect(stacked).toHaveLength(2)
-    for (const row of stacked) {
-      expect(row.attrs).toContain('role="presentation"')
-      expect(row.attrs).toMatch(/class="hidden /)
-      const cell = row.body.match(/<td colSpan="3" class="([^"]*)"/)?.[1]
-      expect(cell).toContain('break-words')
-      expect(cell).not.toContain('whitespace-nowrap')
-    }
+  it('renders no stacked rows before the table is found cramped: each line once', () => {
+    expect(html).not.toContain('data-stack-row')
+    expect(html.match(/Förbrukningsinventarier/g)).toHaveLength(1)
+  })
+
+  it('gives every line, once cramped, a row across the three phone columns, hidden until stacked, wrapping', () => {
+    expect(src).toContain("const [stackable, setStackable] = useState(false)")
+    expect(src).toMatch(/\{stackable && \(\s*<tr data-stack-row="" role="presentation" className=\{cn\('hidden group-data-\[stacked\]\/vt:table-row', rowTone\)\}>/)
+    const cell = src.match(/<td colSpan=\{3\} className=\{cn\(VTD_CLASS, '(h-auto[^']*)'/)?.[1]
+    expect(cell).toContain('break-words')
+    expect(cell).not.toContain('whitespace-nowrap')
   })
 
   it('shows the account and the text there only to the eye, the row action to everyone', () => {
-    const [first] = stacked
-    expect(first.body).toMatch(/<span aria-hidden="true">[\s\S]*5410[\s\S]*Förbrukningsinventarier/)
-    // The invoice number whole (KeepCodes), the text hidden from a reader, the button not.
-    expect(first.body).toMatch(/<span aria-hidden="true">Leverantörsfaktura <span class="whitespace-nowrap">R94-BIG-2<\/span>/)
-    expect(first.body).toMatch(/<span class="ml-2"><button type="button">Tagga<\/button><\/span>/)
+    expect(src).toContain('<span aria-hidden="true">{account}</span>')
+    expect(src).toContain('{showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}')
   })
 
   it('keeps the account readable in the line\'s own row, with its amounts, and its row action out of reach there', () => {
-    const own = rows.find((r) => !r.attrs.includes('vt:table-row') && r.body.includes('5410'))
+    const own = [...html.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g)].map((m) => m[2]).find((body) => body.includes('5410'))
     expect(own).toBeDefined()
-    expect(own!.body).toContain('<div class="group-data-[stacked]/vt:sr-only">')
-    expect(own!.body).toMatch(/100\s000,00/u)
-    expect(own!.body).toMatch(/group-data-\[stacked\]\/vt:hidden"><button type="button">Tagga/)
+    expect(own!).toContain('<div class="group-data-[stacked]/vt:sr-only">')
+    expect(own!).toMatch(/100\s000,00/u)
+    expect(own!).toMatch(/group-data-\[stacked\]\/vt:hidden"><button type="button">Tagga/)
   })
 })

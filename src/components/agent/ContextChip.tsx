@@ -38,7 +38,7 @@ export default function ContextChip({
   if (!target.href) {
     return (
       <span className={cn(shape, className)}>
-        <span className="truncate">{target.label}</span>
+        <span className="min-w-0 break-words text-left">{target.label}</span>
       </span>
     )
   }
@@ -52,7 +52,7 @@ export default function ContextChip({
         className,
       )}
     >
-      <span className="truncate">{target.label}</span>
+      <span className="min-w-0 break-words text-left">{target.label}</span>
       <ArrowUpRightIcon className="h-3 w-3 shrink-0" />
     </Link>
   )

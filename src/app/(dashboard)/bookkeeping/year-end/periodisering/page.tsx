@@ -841,7 +841,7 @@ function ReviewLine({ label, amount, note }: { label: string; amount: number; no
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg px-3 py-2 bg-control shadow-raised">
       <div className="min-w-0">
-        <p className="text-sm font-medium truncate">{label}</p>
+        <p className="text-sm font-medium break-words">{label}</p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       <p className="font-display text-base tabular-nums shrink-0">{formatCurrency(amount)}</p>

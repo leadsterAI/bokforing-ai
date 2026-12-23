@@ -116,7 +116,7 @@ export function CustomerMergeDialog({
             <ul className="divide-y-hairline">
               {cards.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-3 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate font-medium">{label(c)}</span>
+                  <span className="min-w-0 flex-1 font-medium hyphens-manual [overflow-wrap:anywhere]">{label(c)}</span>
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <input
                       type="radio"

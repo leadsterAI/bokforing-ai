@@ -32,9 +32,10 @@ describe('sales and purchasing layout', () => {
     expect(src).toContain('<div className="hidden overflow-x-auto @[34rem]:block">')
   })
 
-  it('counterparty open items truncate instead of widening the slide-over', () => {
+  // bokföring.ai: the cells wrap in full (no "…"); max-w-0 still keeps them from widening it.
+  it('counterparty open items wrap instead of widening the slide-over', () => {
     const src = read('components/parties/CounterpartyOpenItems.tsx')
     expect(src).not.toContain('${VTD_CLASS} truncate`')
-    expect(src.match(/w-full max-w-0 truncate/g)?.length).toBe(3)
+    expect(src.match(/w-full max-w-0 break-words/g)?.length).toBe(3)
   })
 })

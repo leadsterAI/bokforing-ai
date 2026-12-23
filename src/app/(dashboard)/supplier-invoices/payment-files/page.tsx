@@ -10,7 +10,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { EmptyState, LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { AttnLine } from '@/components/ui/attn-line'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import {
   Dialog,
   DialogConsequence,
@@ -500,7 +500,7 @@ export default function PaymentFilesPage() {
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/supplier-invoices/${item.supplier_invoice_id}`}
-                            className="block truncate hover:underline"
+                            className={cn('block hover:underline', WRAP_WORDS_CLASS)}
                           >
                             {item.payee_name}
                           </Link>

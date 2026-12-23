@@ -274,7 +274,7 @@ function InvoiceLineRows({ items, currency }: { items: PreviewInvoiceLine[]; cur
       {items.map((item, i) => (
         <Fragment key={i}>
           <div className="flex justify-between text-xs">
-            <span className="min-w-0 truncate mr-4">
+            <span className="min-w-0 mr-4 break-words">
               {item.description}
               {item.line_type === 'text' ? null : ` (${item.quantity} ${item.unit})`}
               {typeof item.vat_rate === 'number' && item.line_type !== 'text' && (

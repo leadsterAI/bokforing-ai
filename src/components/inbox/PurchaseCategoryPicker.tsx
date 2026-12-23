@@ -144,8 +144,8 @@ export function PurchaseCategoryPicker({
           i === activeIndex && 'bg-secondary',
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{tc(purchaseCategoryNameKey(option.code))}</span>
-        {option.hint && <span className="max-w-[50%] shrink-0 truncate text-xs text-muted-foreground">{option.hint}</span>}
+        <span className="min-w-0 flex-1 break-words">{tc(purchaseCategoryNameKey(option.code))}</span>
+        {option.hint && <span className="max-w-[50%] shrink-0 break-words text-right text-xs text-muted-foreground">{option.hint}</span>}
         <CheckIcon aria-hidden className={cn('h-4 w-4 shrink-0', picked ? 'opacity-100' : 'opacity-0')} />
       </div>
     )

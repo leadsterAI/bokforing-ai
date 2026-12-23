@@ -114,7 +114,7 @@ export function MergeDialog({
                     aria-label={c.displayName}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{c.displayName}</div>
+                    <div className="font-medium hyphens-manual [overflow-wrap:anywhere]">{c.displayName}</div>
                     <div className="text-xs text-muted-foreground tabular-nums">
                       {c.orgNumber ? formatOrgNumberDisplay(c.orgNumber) : ''}
                       {c.status === 'suggested' ? (c.orgNumber ? ' · ' : '') + t('view_suggested') : ''}

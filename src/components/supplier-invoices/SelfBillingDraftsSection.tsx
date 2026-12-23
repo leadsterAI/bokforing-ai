@@ -108,7 +108,7 @@ export function SelfBillingDraftsSection({ onIssued }: { onIssued: () => void })
           return (
             <li key={draft.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium" data-ph-mask="">
+                <p className="text-[13px] font-medium hyphens-manual [overflow-wrap:anywhere]" data-ph-mask="">
                   {draft.supplier_name ?? t('self_billing_draft_unknown_supplier')}
                 </p>
                 <p className="text-[13px] tabular-nums text-muted-foreground">

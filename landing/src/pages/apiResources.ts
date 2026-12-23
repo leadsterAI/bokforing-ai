@@ -16,6 +16,7 @@ export const RESOURCES: Resource[] = [
   { slug: 'cash-forecast', label: 'Likviditetsprognos', group: 'Bank', desc: 'Vart banksaldot är på väg: 30 dagar och 13 veckor framåt, med lägsta punkten markerad. Egna prognosrader skrivs direkt.' },
   { slug: 'portfolio', label: 'Portfölj', group: 'Bolaget', desc: 'Läget i alla bolag nyckeln når, i ett anrop i stället för ett per bolag.' },
   { slug: 'byra-tasks', label: 'Byråuppgifter', group: 'Bolaget', desc: 'En byrås återkommande uppgifter per klient. Veckan över alla klienter, och att skapa, ändra och bocka av en uppgift.' },
+  { slug: 'byra-time', label: 'Tidsregister', group: 'Bolaget', desc: 'Byråteamets timmar per klient, internt och frånvaro. Skriv in tid från en planerare eller ett annat tidssystem, och lås en persons vecka.' },
   { slug: 'client-links', label: 'Klientlänkar', group: 'Bolaget', desc: 'En byrås länk till en klients företrädare, som kopplar företaget utan konto här: legitimering med BankID, byråns fråga, banken, Skatteverket och Kivra.' },
   { slug: 'customers', label: 'Kunder', group: 'Försäljning', desc: 'Vem ni fakturerar. Företag och privatpersoner, med kontroll av momsnummer i VIES.' },
   { slug: 'invoices', label: 'Kundfakturor', group: 'Försäljning', desc: 'Utkast, skicka, markera betald, kreditera och hämta PDF. Flera momssatser på samma faktura.' },

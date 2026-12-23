@@ -81,7 +81,7 @@ export function TaskRow({
           className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-sm"
         >
           {/* Three lines at most, cut by a clamp, never a CSS "…". */}
-          <span className={cn('min-w-0 whitespace-normal line-clamp-3 [overflow-wrap:anywhere]', done && 'text-muted-foreground line-through')}>
+          <span className={cn('min-w-0 whitespace-normal [overflow-wrap:anywhere]', done && 'text-muted-foreground line-through')}>
             <span className={cn('font-medium', !done && 'text-foreground')}>{task.title}</span>
             <span className="text-muted-foreground" data-ph-mask="">
               {' · '}
@@ -92,7 +92,7 @@ export function TaskRow({
         </button>
         {showDate && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{shortDate(task.dueDate, locale, today)}</span>}
         <span className="hidden max-w-56 shrink-0 text-xs text-muted-foreground sm:block" data-ph-mask="">
-          <span className="line-clamp-1 [overflow-wrap:anywhere]">{doneMeta ?? ownerName}</span>
+          <span className="[overflow-wrap:anywhere]">{doneMeta ?? ownerName}</span>
         </span>
         {!done && task.late && <Badge variant="warning">{t('late_chip')}</Badge>}
         {/* On a phone the title keeps the room; the fold-out names the missing owner. */}

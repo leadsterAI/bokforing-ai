@@ -111,4 +111,25 @@ describe('layoutGraph', () => {
     expect(one.neighbours.a).toEqual([])
     expect(one.labelShown.a).toBe(true)
   })
+
+  // bokföring.ai: names are 12 px whatever the stage's scale. Drawn at 0.62 px a unit (985 px
+  // beside both menus) a name at rest stays inside the stage and out of the zoom buttons' corner.
+  it('judges a name at rest at the size it is drawn at', () => {
+    const nodes: LayoutNode[] = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, label: i === 0 ? 'Agenten' : `Lokalhyra 01/2026 nr ${i}` }))
+    const edges: GraphEdge[] = nodes.slice(1).map((n) => ['n0', n.id])
+    const drawn = { sx: 0.62, sy: 0.7, controls: { w: 150, h: 62 } }
+    const atScale = layoutGraph(nodes, edges, STAGE_WIDE, 11, 420, drawn)
+    const plain = layoutGraph(nodes, edges, STAGE_WIDE, 11, 420)
+    expect(atScale.pos).toEqual(plain.pos)
+    const shown = nodes.filter((n, i) => i > 0 && atScale.labelShown[n.id])
+    expect(shown.length).toBeLessThanOrEqual(nodes.filter((n, i) => i > 0 && plain.labelShown[n.id]).length)
+    for (const n of shown) {
+      const half = ((6.1 * n.label.length + 6) / drawn.sx) / 2
+      const x = atScale.pos[n.id].x
+      expect(x - half, n.id).toBeGreaterThanOrEqual(0)
+      expect(x + half, n.id).toBeLessThanOrEqual(STAGE_WIDE.width)
+      const inCorner = x + half > STAGE_WIDE.width - drawn.controls.w / drawn.sx && atScale.pos[n.id].y > STAGE_WIDE.height - drawn.controls.h / drawn.sy - 40
+      expect(inCorner, n.id).toBe(false)
+    }
+  })
 })

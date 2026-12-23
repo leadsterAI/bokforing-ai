@@ -47,7 +47,7 @@ export function ScopeStack({ levels }: { levels: ScopeLevel[] }) {
           style={i > 0 ? { marginLeft: `${(i - 1) * 12 + 4}px` } : undefined}
         >
           <dt className="w-16 shrink-0 text-xs text-muted-foreground">{t(`scope_${l.level}`)}</dt>
-          <dd className="min-w-0 truncate" data-ph-mask="">
+          <dd className="min-w-0 [overflow-wrap:anywhere]" data-ph-mask="">
             <span className="text-strong">{l.name}</span>
             {l.detail ? <span className="text-muted-foreground"> · {l.detail}</span> : null}
           </dd>

@@ -212,7 +212,7 @@ function UnderlagPaper({ doc }: { doc: ActivityDocument }) {
         <NoFile>{t('underlag_no_preview')}</NoFile>
       )}
       <figcaption className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span className="truncate">{doc.fileName}</span>
+        <span className="[overflow-wrap:anywhere]">{doc.fileName}</span>
         {doc.url && (
           <a href={doc.url} target="_blank" rel="noreferrer" className={cn(QUIET_LINK_CLASS, 'shrink-0')}>
             {t('open_file')}

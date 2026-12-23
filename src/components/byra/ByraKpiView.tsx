@@ -209,14 +209,16 @@ export default function ByraKpiView({
       <div className="flex flex-wrap items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="toolbar" variant="outline" aria-label={t('kpi_filter_label')} className="max-w-64">
+            {/* As wide as the name needs (the toolbar wraps), so a picked company reads whole; one
+                wider than a phone is clamped as the last resort: a button keeps its one height. */}
+            <Button size="toolbar" variant="outline" aria-label={t('kpi_filter_label')} className="max-w-full">
               <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{filterLabel}</span>
               <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-h-80 min-w-60 overflow-y-auto">
             <DropdownMenuItem onSelect={handleAllCompanies} role="menuitemcheckbox" aria-checked={!hasExplicitFilter}>
-              <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{t('kpi_filter_all')}</span>
+              <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{t('kpi_filter_all')}</span>
               {!hasExplicitFilter && <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -233,7 +235,7 @@ export default function ByraKpiView({
                     handleToggleCompany(client.companyId)
                   }}
                 >
-                  <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{client.name}</span>
+                  <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{client.name}</span>
                   {active && <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 </DropdownMenuItem>
               )

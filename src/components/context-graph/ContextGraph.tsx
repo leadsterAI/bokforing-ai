@@ -85,11 +85,16 @@ export function ContextGraph({ text, className }: { text: string; className?: st
   }, [drawable])
 
   const narrow = width !== null && width < NARROW_BELOW
+  const height = width === null ? 0 : narrow ? Math.round((width * STAGE_NARROW.height) / STAGE_NARROW.width) : Math.max(320, Math.min(560, Math.round(width * 0.46)))
   const view = useMemo(() => {
     if (!model || model.empty) return null
     const byId = new Map(model.nodes.map((n) => [n.id, n]))
     const labelled = model.nodes.map((n) => ({ id: n.id, label: nodeLabel(n, t, lookups), quiet: SENTENCE_KINDS.has(n.kind) }))
-    const layout = layoutGraph(labelled, model.edges, narrow ? STAGE_NARROW : STAGE_WIDE)
+    const stage = narrow ? STAGE_NARROW : STAGE_WIDE
+    // The names at rest are judged at the size they are drawn at, clear of the zoom buttons' corner
+    // (three icon buttons, 40 px each on touch, 16-24 px from the edges).
+    const drawn = width ? { sx: width / stage.width, sy: height / stage.height, controls: { w: 150, h: 62 } } : undefined
+    const layout = layoutGraph(labelled, model.edges, stage, undefined, undefined, drawn)
     const texts = new Map<string, NodeText>()
     const pages: NodePages = { home: tNav('home'), accounts: tNav('v3_accounts_balance'), deadlines: tNav('v3_deadlines') }
     for (const n of model.nodes) {
@@ -98,7 +103,7 @@ export function ContextGraph({ text, className }: { text: string; className?: st
     }
     const nodes: StageNode[] = model.nodes.map((n, i) => ({ id: n.id, family: n.family, label: labelled[i].label, name: nodeName(n, texts.get(n.id)!, t) }))
     return { byId, layout, texts, nodes }
-  }, [model, narrow, t, tNav, lookups, locale])
+  }, [model, narrow, width, height, t, tNav, lookups, locale])
 
   const lit = useMemo(() => {
     if (!model || !family) return null
@@ -110,7 +115,6 @@ export function ContextGraph({ text, className }: { text: string; className?: st
   if (model.empty || !view) return <EmptyState title={t('graph.empty')} />
 
   const picked = selected ? view.byId.get(selected) : undefined
-  const height = width === null ? 0 : narrow ? Math.round((width * STAGE_NARROW.height) / STAGE_NARROW.width) : Math.max(320, Math.min(560, Math.round(width * 0.46)))
   const panel = picked ? (
     <NodePanel
       node={picked}

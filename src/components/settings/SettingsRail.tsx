@@ -180,9 +180,11 @@ export function SettingsRail({ display }: SettingsRailProps) {
               const SectionIcon = SECTION_ICON[i.id]
               return (
                 <li key={i.id}>
-                  <NavLink href={withCtx(i.href)} aria-current={isActive ? 'page' : undefined} className={navRowClass(isActive)}>
+                  {/* A label too long for the rail (the byrå cockpit's beside both menus at 985)
+                      takes a second line: the row's 30 px is a minimum here, never "…". */}
+                  <NavLink href={withCtx(i.href)} aria-current={isActive ? 'page' : undefined} className={cn(navRowClass(isActive), 'h-auto min-h-7.5 py-1')}>
                     {SectionIcon && <SectionIcon className={NAV_ROW_ICON_CLASS} />}
-                    <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{i.label}</span>
                   </NavLink>
                 </li>
               )

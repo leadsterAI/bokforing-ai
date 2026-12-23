@@ -206,7 +206,7 @@ describe('the name of a knowledge dot', () => {
 
   it('cuts a long name under the dot at a word and keeps it whole in the panel', () => {
     const node = skill('horizontal/swedish-ef-skatteplanering')
-    expect(nodeLabel(node, wiki('sv'), folders('sv'))).toBe('Skatteplanering enskild…')
+    expect(nodeLabel(node, wiki('sv'), folders('sv'))).toBe('Skatteplanering enskild') // bokföring.ai: no "…"
     expect(text(node, 'sv').title).toBe('Skatteplanering enskild firma')
   })
 
@@ -328,7 +328,7 @@ describe('an account dot', () => {
   })
 
   it('cuts a long name at a word under the dot and keeps it whole in the panel', () => {
-    expect(nodeLabel(account('6212'), wiki('sv'), chart)).toBe('6212 Mobiltelefon och…')
+    expect(nodeLabel(account('6212'), wiki('sv'), chart)).toBe('6212 Mobiltelefon') // never ending on "och"
     expect(panel(account('6212'), 'sv').title).toBe('Konto 6212 Mobiltelefon och bredband för kontoret')
   })
 

@@ -250,7 +250,7 @@ function AccessLine({ name, role, may, mayMuted, reach, onOpen }: { name: ReactN
 function PersonLine({ person, reach, onOpen }: { person: AccessPerson; reach: string; onOpen: () => void }) {
   const t = useTranslations('byra_access')
   const { role, may } = usePersonWords()(person)
-  return <AccessLine name={<span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{person.name || t('unnamed')}</span>} role={role} may={may} mayMuted reach={reach} onOpen={onOpen} />
+  return <AccessLine name={<span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{person.name || t('unnamed')}</span>} role={role} may={may} mayMuted reach={reach} onOpen={onOpen} />
 }
 
 function ConnectionLine({ connection, name, reach, onOpen }: { connection: AccessConnection; name: string; reach: string; onOpen: () => void }) {
@@ -261,7 +261,7 @@ function ConnectionLine({ connection, name, reach, onOpen }: { connection: Acces
         <>
           <ConnectionIcon connection={connection} />
           {/* At least 7rem of the name stays beside its icon: a chip that does not fit beside it goes under. */}
-          <span className="min-w-[min(100%,7rem)] line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
+          <span className="min-w-[min(100%,7rem)] whitespace-normal [overflow-wrap:anywhere]">{name}</span>
           <ConnectionChip connection={connection} />
         </>
       }
@@ -312,7 +312,7 @@ function AlikeConnectionLines({
           >
             <ConnectionIcon connection={first} />
             {/* Clamped, never cut with a CSS "…" (Safari pops its own box over a cut text): our rule. */}
-            <span className="min-w-[min(100%,7rem)] line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
+            <span className="min-w-[min(100%,7rem)] whitespace-normal [overflow-wrap:anywhere]">{name}</span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{t('alike_count', { count: connections.length })}</span>
             <ChevronRightIcon
               className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150', unfolded && 'rotate-90')}
@@ -434,7 +434,7 @@ function PersonBody({
                     className="flex h-9 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-sm text-foreground hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                   >
                     <ConnectionIcon connection={connection} />
-                    <span className="min-w-0 flex-1 line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{connectionName(connection)}</span>
+                    <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{connectionName(connection)}</span>
                     <span className="shrink-0 text-muted-foreground">{t(`may_${connection.reach}`)}</span>
                   </button>
                 </li>
@@ -501,7 +501,7 @@ function ConnectionBody({ connection, clientName }: { connection: AccessConnecti
             <ul className="text-sm">
               {limits.exceptions.map((exception) => (
                 <li key={exception.companyId} className="flex min-h-9 items-center justify-between gap-3 border-b-hairline">
-                  <span className="min-w-0 line-clamp-1 whitespace-normal [overflow-wrap:anywhere] text-foreground">{clientName.get(exception.companyId) ?? t('exception_elsewhere')}</span>
+                  <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground">{clientName.get(exception.companyId) ?? t('exception_elsewhere')}</span>
                   <span className="shrink-0 text-muted-foreground">
                     {exception.paused ? t('chip_paused') : t(`may_${connectionReach(limitedStates(connection.granted, exception))}`)}
                   </span>
@@ -551,7 +551,7 @@ function ClientsSection({ companyIds, clientName }: { companyIds: string[]; clie
         <ul className="text-sm text-foreground">
           {names.map(({ id, name }) => (
             <li key={id} className="flex h-9 items-center border-b-hairline">
-              <span className="line-clamp-1 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
+              <span className="whitespace-normal [overflow-wrap:anywhere]">{name}</span>
             </li>
           ))}
         </ul>

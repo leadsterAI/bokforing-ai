@@ -94,7 +94,7 @@ describe('buildContextGraph', () => {
 
   it('carries what the panel needs, as the briefing sent it', () => {
     expect(node(model, 'fact:f1')).toMatchObject({ family: 'taught', factKind: 'fact', client: 'claude-connector', savedBy: 'Demo', date: '2026-11-03T09:12:00Z' })
-    expect(node(model, 'fact:f1').label).toBe('Hyran till Kontorshyran…')
+    expect(node(model, 'fact:f1').label).toBe('Hyran till Kontorshyran') // bokföring.ai: no "…"
     const moln = model.nodes.find((n) => n.text === 'Molntjänst Inc')!
     expect(moln).toMatchObject({ label: 'Molntjänst', account: '5420', evidence: { agree: 12, seen: 12 }, vatTreatment: 'reverse_charge_services' })
     expect(node(model, 'check:0')).toMatchObject({ family: 'wait', account: '1930', result: { difference: 1249, unit: 'SEK' } })
@@ -213,9 +213,13 @@ describe('buildContextGraph', () => {
 describe('labels', () => {
   it('cuts a sentence at a word and keeps a short one whole', () => {
     expect(shortLabel('Svara kort')).toBe('Svara kort')
-    expect(shortLabel('Lagerhyran betalas kvartalsvis i förskott')).toBe('Lagerhyran betalas…')
+    // bokföring.ai: cut at a word without "…", never ending on a small word or a separator.
+    expect(shortLabel('Lagerhyran betalas kvartalsvis i förskott')).toBe('Lagerhyran betalas')
+    expect(shortLabel('1930 Företagskonto / affärskonto')).toBe('1930 Företagskonto')
+    expect(shortLabel('4010 Inköp material och varor i Sverige')).toBe('4010 Inköp material')
+    expect(shortLabel('Lagerhyran betalas kvartalsvis i förskott').includes('…')).toBe(false)
     expect(shortLabel('Lagerhyran betalas kvartalsvis i förskott').length).toBeLessThanOrEqual(25)
-    expect(shortLabel('Enormtlångtordutanmellanslagsomaldrigtarslut')).toBe('Enormtlångtordutanmellan…')
+    expect(shortLabel('Enormtlångtordutanmellanslagsomaldrigtarslut')).toBe('Enormtlångtordutanmellan')
   })
 
   it('drops the company form from a name', () => {

@@ -315,7 +315,7 @@ function ContextItemRow({ item }: { item: ContextItem }) {
     case 'key':
       return (
         <li className={ROW_CLASS}>
-          <span className="min-w-0 truncate font-mono text-xs">{t('key_item', { key: item.key })}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs">{t('key_item', { key: item.key })}</span>
           <span className="text-xs tabular-nums text-muted-foreground">{t('section_size', { chars: item.chars.toLocaleString('sv-SE') })}</span>
         </li>
       )

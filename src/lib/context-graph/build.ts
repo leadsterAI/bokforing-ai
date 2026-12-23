@@ -52,13 +52,22 @@ export type GraphCaps = { readonly [K in keyof typeof GRAPH_CAPS]: number }
 /** The longest name drawn under a dot; a longer one is cut at a word. */
 const LABEL_MAX = 24
 
-/** A short name for a sentence: its first words, cut at a word boundary. */
+/** Small words a short name never ends on: "4010 Inköp material och" reads as cut. */
+const TRAILING_SMALL_WORD = /\s+(?:och|eller|samt|i|på|av|för|till|med|om|från|vid|en|ett|att|&|\/|-|–)$/i
+
+/**
+ * A short name for a sentence: its first words, cut at a word boundary.
+ * bokföring.ai, our rule: never with "…"; the whole text is the dot's name
+ * (read aloud, and in its panel when picked).
+ */
 export function shortLabel(text: string, max: number = LABEL_MAX): string {
   const clean = text.replace(/\s+/g, ' ').trim()
   if (clean.length <= max) return clean
   const cut = clean.slice(0, max + 1)
   const at = cut.lastIndexOf(' ')
-  return `${(at > 8 ? cut.slice(0, at) : clean.slice(0, max)).replace(/[.,:;!?]+$/, '')}…`
+  let short = at > 8 ? cut.slice(0, at) : clean.slice(0, max)
+  for (let i = 0; i < 3 && TRAILING_SMALL_WORD.test(short); i++) short = short.replace(TRAILING_SMALL_WORD, '')
+  return short.replace(/[\s.,:;!?/–-]+$/, '')
 }
 
 const COMPANY_SUFFIX = /\s+(sverige\s+ab|sweden\s+ab|aktiebolag|ab|hb|kb|inc\.?|ltd\.?|gmbh|oy|as|aps)$/i

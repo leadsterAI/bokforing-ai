@@ -249,7 +249,7 @@ function ActivityLine({ row, what, who, onOpen }: { row: ActivityRow; what: stri
   return (
     <tr className="group cursor-pointer hover:bg-secondary/35" onClick={onOpen}>
       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-muted-foreground date-figures md:table-cell')}>{timeOfDayStockholm(new Date(row.at))}</td>
-      <td className={cn(TD_CLASS, 'truncate text-foreground')}>{row.companyName}</td>
+      <td className={cn(TD_CLASS, 'break-words text-foreground')}>{row.companyName}</td>
       <td className={TD_CLASS}>
         <button
           type="button"
@@ -259,16 +259,16 @@ function ActivityLine({ row, what, who, onOpen }: { row: ActivityRow; what: stri
             onOpen()
           }}
         >
-          <span className="truncate text-foreground">{what}</span>
+          <span className="min-w-0 break-words text-foreground">{what}</span>
           {row.state === 'stopped' && (row.count ?? 1) > 1 && <span className="shrink-0 text-muted-foreground tabular-nums">{t('repeated_short', { count: row.count ?? 1 })}</span>}
           {/* Why it stopped, where the column has room for it: the list then answers before the drawer does. */}
-          {row.state === 'stopped' && row.message && <span className="hidden min-w-0 flex-1 truncate text-muted-foreground min-[1440px]:inline">{row.message}</span>}
+          {row.state === 'stopped' && row.message && <span className="hidden min-w-0 flex-1 break-words text-muted-foreground min-[1440px]:inline">{row.message}</span>}
         </button>
       </td>
       <td className={cn(TD_CLASS, 'hidden md:table-cell')}>
         <span className="flex min-w-0 items-center gap-1.5">
           {isMachineActor(row.actorType) && <CpuChipIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-          <span className="truncate">{who}</span>
+          <span className="min-w-0 break-words">{who}</span>
         </span>
       </td>
       <td className={cn(TD_CLASS, 'hidden whitespace-nowrap text-right tabular-nums md:table-cell')}>

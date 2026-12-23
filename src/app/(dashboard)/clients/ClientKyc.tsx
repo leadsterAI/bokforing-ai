@@ -376,7 +376,7 @@ export function ClientKycDrawer({ target, onOpenChange, onSaved, readOnlyNote, a
                       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md py-1.5 text-[13px] transition-colors duration-150 hover:bg-secondary/60 [&::-webkit-details-marker]:hidden">
                         <span className="date-figures text-foreground">{formatDate(record.made_on)}</span>
                         <span className="text-muted-foreground">{t(`kyc_risk_${record.risk_level}`)}</span>
-                        <span className="truncate text-muted-foreground" data-ph-mask="">
+                        <span className="[overflow-wrap:anywhere] text-muted-foreground" data-ph-mask="">
                           {record.created_by_name ?? t('kyc_unknown_author')}
                         </span>
                       </summary>
@@ -429,7 +429,7 @@ export function ClientKycDrawer({ target, onOpenChange, onSaved, readOnlyNote, a
                     {tCommon('close')}
                   </Button>
                   <Button className="min-w-0" onClick={() => onNext(next.companyId)}>
-                    <span className="truncate" data-ph-mask="">
+                    <span className="[overflow-wrap:anywhere]" data-ph-mask="">
                       {t('kyc_next', { client: next.name })}
                     </span>
                   </Button>

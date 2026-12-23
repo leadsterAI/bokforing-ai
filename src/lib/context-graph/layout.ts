@@ -37,6 +37,21 @@ export interface LayoutNode {
   quiet?: boolean
 }
 
+/**
+ * How the stage is drawn (bokföring.ai): pixels per stage unit across and
+ * down, and the corner the zoom buttons cover, in pixels from the drawn
+ * stage's right and bottom edges. A name is drawn at its real 12 px whatever
+ * the stage's scale, so its room is judged at that size: measured in stage
+ * units only, a name at 985 px (0.62 px a unit) passed and then ran past the
+ * stage's edge or under the zoom buttons.
+ */
+export interface DrawnStage {
+  sx: number
+  sy: number
+  /** Width and height of the zoom buttons' corner, its distance from the right and bottom edges included. */
+  controls?: { w: number; h: number }
+}
+
 export interface GraphLayout {
   stage: Stage
   /** Centre of each dot, in stage units, one decimal. */
@@ -73,7 +88,10 @@ export const DOT_GAP = 5
 const CHAR_W = 6.1
 const LABEL_H = 14
 
-export function layoutGraph(nodes: readonly LayoutNode[], edges: readonly GraphEdge[], stage: Stage = STAGE_WIDE, seed = 11, iterations = 420): GraphLayout {
+/** How far, in stage units, a dot sways at rest (GraphStage): a name keeps clear of the stage's edge by that much more. */
+const SWAY = 6
+
+export function layoutGraph(nodes: readonly LayoutNode[], edges: readonly GraphEdge[], stage: Stage = STAGE_WIDE, seed = 11, iterations = 420, drawn?: DrawnStage): GraphLayout {
   const { width: W, height: H, marginX, marginY } = stage
   const ids = nodes.map((n) => n.id)
   const n = ids.length
@@ -207,15 +225,22 @@ export function layoutGraph(nodes: readonly LayoutNode[], edges: readonly GraphE
   type Box = [number, number, number, number]
   const boxes: Box[] = ids.map((id, i) => [pos[id].x - size[i] / 2 - 2, pos[id].y - size[i] / 2 - 2, pos[id].x + size[i] / 2 + 2, pos[id].y + size[i] / 2 + 2])
   const labelShown: GraphLayout['labelShown'] = {}
+  // A name's size in stage units at the scale it is drawn at (12 px text on a scaled stage).
+  const ux = drawn && drawn.sx > 0 ? 1 / drawn.sx : 1
+  const uy = drawn && drawn.sy > 0 ? 1 / drawn.sy : 1
+  const edge = drawn ? 4 + SWAY : 4
+  // The zoom buttons' corner holds no name.
+  if (drawn?.controls) boxes.push([W - drawn.controls.w * ux, H - drawn.controls.h * uy, W, H])
   const order = ids.map((_, i) => i).sort((a, b) => (a === 0 ? -1 : b === 0 ? 1 : degree[b] - degree[a] || a - b))
   for (const i of order) {
     const id = ids[i]
     const label = nodes[i].label
     labelShown[id] = false
     if (!label || nodes[i].quiet) continue
-    const w = CHAR_W * label.length + 6
-    const box: Box = [pos[id].x - w / 2, pos[id].y + size[i] / 2 + 3, pos[id].x + w / 2, pos[id].y + size[i] / 2 + 3 + LABEL_H]
-    if (i !== 0 && (box[0] < 4 || box[2] > W - 4)) continue
+    const w = (CHAR_W * label.length + 6) * ux
+    const top = pos[id].y + size[i] / 2 + 3 * uy
+    const box: Box = [pos[id].x - w / 2, top, pos[id].x + w / 2, top + LABEL_H * uy]
+    if (i !== 0 && (box[0] < edge || box[2] > W - edge || box[3] > H)) continue
     // The first node (the agent) always carries its name.
     if (i === 0 || boxes.every((o) => box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3])) {
       labelShown[id] = true

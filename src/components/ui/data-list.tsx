@@ -117,7 +117,7 @@ const DataListPrimary = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("truncate text-[13px] font-medium leading-5 text-strong", className)}
+    className={cn("[overflow-wrap:anywhere] text-[13px] font-medium leading-5 text-strong", className)}
     {...props}
   />
 ))

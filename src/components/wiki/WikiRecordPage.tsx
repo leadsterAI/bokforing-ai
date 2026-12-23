@@ -232,7 +232,7 @@ function LinkRow({ link }: { link: RecordLink }) {
   const basis = link.basis ? (isLinkBasis(link.basis) ? t(`record.bases.${link.basis}`) : link.basis) : t('record.bases.none')
   return (
     <li className="group grid min-h-11 grid-cols-1 items-center gap-x-4 gap-y-0.5 border-b-hairline px-2 py-2.5 text-[13px] transition-colors duration-150 last:border-b-0 hover:bg-secondary/35 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         {link.href ? (
           <Link href={link.href} className="text-foreground underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground/60" data-ph-mask="">
             {name}

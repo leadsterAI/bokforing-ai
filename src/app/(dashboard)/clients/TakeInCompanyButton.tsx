@@ -144,7 +144,7 @@ export default function TakeInCompanyButton(
               {companies.map((c) => (
                 <li key={c.companyId} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline py-2.5 last:border-b-0">
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-1 text-sm font-medium text-foreground">{c.name}</p>
+                    <p className="[overflow-wrap:anywhere] text-sm font-medium text-foreground">{c.name}</p>
                     {confirmingId === c.companyId ? (
                       <p className="text-xs text-muted-foreground">{t('take_in_move_confirm')}</p>
                     ) : (

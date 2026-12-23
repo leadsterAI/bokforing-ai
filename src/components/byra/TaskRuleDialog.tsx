@@ -334,7 +334,7 @@ function TaskRuleForm({
                       disabled={!reached}
                       onCheckedChange={(value) => toggleClient(client.id, value === true)}
                     />
-                    <span className="min-w-0 flex-1 whitespace-normal line-clamp-1 [overflow-wrap:anywhere]">{client.name}</span>
+                    <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{client.name}</span>
                     {!reached && <span className="shrink-0 text-xs">{t('client_out_of_reach')}</span>}
                   </label>
                 </li>

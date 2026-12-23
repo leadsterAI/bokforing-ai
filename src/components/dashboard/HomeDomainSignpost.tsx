@@ -57,7 +57,7 @@ export default function HomeDomainSignpost({
                   href={`https://${entry.domain}`}
                   className="group flex items-center gap-3 px-1 py-3 transition-colors duration-150 hover:bg-secondary/35"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] text-foreground">
                     {t('managed_via', { company: entry.name, domain: entry.domain })}
                   </span>
                   <ArrowUpRightIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground group-hover:text-foreground" />
@@ -83,7 +83,7 @@ export default function HomeDomainSignpost({
                   disabled={pendingId !== null}
                   className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors duration-150 hover:bg-secondary/35 disabled:opacity-50"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] text-foreground">
                     {entry.name}
                   </span>
                   {pendingId === entry.id ? (

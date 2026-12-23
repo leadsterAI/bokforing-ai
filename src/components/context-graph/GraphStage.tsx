@@ -138,10 +138,26 @@ function newEngine(): Engine {
   }
 }
 
+
+/**
+ * How far a name under a dot moves so it stays inside the stage: the dot's
+ * centre `x` and the name's width `w`, in px, on a stage `width` px wide.
+ * None while it fits; a name wider than the stage is centred on it.
+ */
+export function labelShift(x: number, w: number, width: number, pad = 4): number {
+  if (w + 2 * pad >= width) return width / 2 - x
+  const left = x - w / 2
+  const right = x + w / 2
+  if (left < pad) return pad - left
+  if (right > width - pad) return width - pad - right
+  return 0
+}
 export function GraphStage({ nodes, edges, layout, width, height, selected, onSelect, lit, labels, children }: GraphStageProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const fadeRef = useRef<HTMLDivElement>(null)
   const dotRefs = useRef(new Map<string, HTMLButtonElement>())
+  /** Each name's drawn width, measured once: what it needs to stay inside the stage (labelShift). */
+  const labelWidths = useRef(new Map<string, number>())
   const lineRefs = useRef<(SVGLineElement | null)[]>([])
   const engine = useRef<Engine | null>(null)
   if (engine.current === null) engine.current = newEngine()
@@ -216,6 +232,18 @@ export function GraphStage({ nodes, edges, layout, width, height, selected, onSe
         const x = ((gx - cx) * g.z + cx + g.px) * sx
         const y = ((gy - cy) * g.z + cy + g.py) * sy
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%)`
+        // bokföring.ai: a name under a dot near the stage's edge moves inward, never past the edge.
+        if (node.label) {
+          let w = labelWidths.current.get(node.id)
+          if (w === undefined) {
+            const label = el.querySelector<HTMLElement>('[data-dot-label]')
+            w = label ? label.offsetWidth : 0
+            if (w > 0) labelWidths.current.set(node.id, w)
+          }
+          const shift = w ? labelShift(x, w, width) : 0
+          const next = `${shift.toFixed(1)}px`
+          if (el.style.getPropertyValue('--label-shift') !== next) el.style.setProperty('--label-shift', next)
+        }
         if (resize) {
           const d = Math.round((layout.size[node.id] ?? 8) * zs)
           el.style.width = `${d}px`
@@ -591,8 +619,9 @@ export function GraphStage({ nodes, edges, layout, width, height, selected, onSe
             >
               {node.label ? (
                 <span
+                  data-dot-label=""
                   className={cn(
-                    'pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs transition-opacity duration-150',
+                    'pointer-events-none absolute left-1/2 top-full mt-1 translate-x-[calc(-50%_+_var(--label-shift,0px))] whitespace-nowrap text-xs transition-opacity duration-150',
                     node.family === 'agent' || isSelected ? 'font-medium text-strong' : 'text-muted-foreground group-hover/dot:text-strong group-focus-visible/dot:text-strong',
                     // A named group: the app's touch rule that reveals every plain group-hover control must not show all names at once.
                     named ? 'opacity-100' : 'opacity-0 group-hover/dot:opacity-100 group-focus-visible/dot:opacity-100',

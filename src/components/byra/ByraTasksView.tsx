@@ -329,7 +329,7 @@ export default function ByraTasksView({ data }: { data: ByraTasksPageData }) {
                 <li key={rule.id} className="group flex min-h-11 items-center gap-3 border-b-hairline px-2 transition-colors duration-150 hover:bg-secondary/35">
                   <span className="my-1.5 flex min-w-0 flex-1 flex-col text-sm">
                     {/* Three lines at most, cut by a clamp, never a CSS "…" (Safari pops its own box over one). */}
-                    <span className="whitespace-normal line-clamp-3 [overflow-wrap:anywhere]">
+                    <span className="whitespace-normal [overflow-wrap:anywhere]">
                       <span className="font-medium text-foreground">{rule.title}</span>
                       <span className="text-muted-foreground" data-ph-mask="">
                         {' · '}
@@ -340,10 +340,10 @@ export default function ByraTasksView({ data }: { data: ByraTasksPageData }) {
                     <span className="text-muted-foreground sm:hidden">{scheduleOf(rule)}</span>
                   </span>
                   <span className="hidden w-44 shrink-0 text-xs text-muted-foreground sm:block">
-                    <span className="line-clamp-1 [overflow-wrap:anywhere]">{scheduleOf(rule)}</span>
+                    <span className="[overflow-wrap:anywhere]">{scheduleOf(rule)}</span>
                   </span>
                   <span className="hidden w-40 shrink-0 text-xs text-muted-foreground md:block" data-ph-mask="">
-                    <span className="line-clamp-1 [overflow-wrap:anywhere]">{nameOf(rule.ownerId)}</span>
+                    <span className="[overflow-wrap:anywhere]">{nameOf(rule.ownerId)}</span>
                   </span>
                   {!rule.ownerId && <Badge variant="outline">{t('no_owner_chip')}</Badge>}
                   <span className={cn('flex shrink-0 items-center gap-1', HOVER_REVEAL_CLASS, !writable.has(rule.company_id) && 'invisible')}>

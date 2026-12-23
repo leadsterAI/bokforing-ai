@@ -4,7 +4,7 @@ import path from 'node:path'
 import { createElement } from 'react'
 import { renderInLocale } from '@/tests/i18n-render'
 import { TooltipProvider } from '@/components/ui/info-tooltip'
-import { lineTextAddsSomething, voucherLinesTotals, VoucherLinesTable } from '../VoucherLinesTable'
+import { lineTextAddsSomething, StackedLineRow, voucherLinesTotals, VoucherLinesTable } from '../VoucherLinesTable'
 
 describe('voucherLinesTotals', () => {
   it('sums every line that is not struck, to the öre, whatever the amount type', () => {
@@ -153,17 +153,32 @@ describe('a stacked line on a phone', () => {
     expect(html.match(/Förbrukningsinventarier/g)).toHaveLength(1)
   })
 
-  it('gives every line, once cramped, a row across the three phone columns, hidden until stacked, wrapping', () => {
-    expect(src).toContain("const [stackable, setStackable] = useState(false)")
-    expect(src).toMatch(/\{stackable && \(\s*<tr data-stack-row="" role="presentation" className=\{cn\('hidden group-data-\[stacked\]\/vt:table-row', rowTone\)\}>/)
-    const cell = src.match(/<td colSpan=\{3\} className=\{cn\(VTD_CLASS, '(h-auto[^']*)'/)?.[1]
+  // The row a cramped table adds per line, rendered as the table renders it.
+  const stackedRow = renderInLocale(
+    createElement('table', null, createElement('tbody', null, createElement(StackedLineRow, {
+      account: createElement('span', null, '5410 Förbrukningsinventarier'),
+      text: 'Leverantörsfaktura R94-BIG-2, Bygg AB',
+      extra: createElement('button', { type: 'button' }, 'Tagga'),
+    }))),
+    'sv',
+  )
+
+  it('renders that row only once the table is found cramped', () => {
+    expect(src).toContain('const [stackable, setStackable] = useState(false)')
+    expect(src).toMatch(/\{stackable && \(\s*<StackedLineRow account=\{account\}/)
+  })
+
+  it('gives a cramped line a row across the three phone columns, hidden until stacked, wrapping', () => {
+    expect(stackedRow).toMatch(/<tr data-stack-row="" role="presentation" class="hidden group-data-\[stacked\]\/vt:table-row">/)
+    const cell = stackedRow.match(/<td colSpan="3" class="([^"]*)"/)?.[1]
     expect(cell).toContain('break-words')
     expect(cell).not.toContain('whitespace-nowrap')
   })
 
-  it('shows the account and the text there only to the eye, the row action to everyone', () => {
-    expect(src).toContain('<span aria-hidden="true">{account}</span>')
-    expect(src).toContain('{showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}')
+  it('shows the account and the text there only to the eye, the invoice number whole, the row action to everyone', () => {
+    expect(stackedRow).toContain('<span aria-hidden="true"><span>5410 Förbrukningsinventarier</span></span>')
+    expect(stackedRow).toContain('<span aria-hidden="true">Leverantörsfaktura <span class="whitespace-nowrap">R94-BIG-2</span>, Bygg AB</span>')
+    expect(stackedRow).toContain('<span class="ml-2"><button type="button">Tagga</button></span>')
   })
 
   it('keeps the account readable in the line\'s own row, with its amounts, and its row action out of reach there', () => {

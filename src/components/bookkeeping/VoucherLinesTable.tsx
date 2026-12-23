@@ -147,6 +147,41 @@ function useStackedWhenCramped(boxRef: RefObject<HTMLDivElement | null>, setCram
   }, [boxRef, setCramped])
 }
 
+/**
+ * A line's own row across the table when the table is stacked
+ * (useStackedWhenCramped): its account and text above its amounts. For the
+ * eye: a screen reader reads them in the line's own row, beside its amounts
+ * (sr-only there); a row action (extra) is used here, so it stays readable.
+ */
+export function StackedLineRow({
+  account,
+  text,
+  extra,
+  tone,
+  strike,
+}: {
+  account: ReactNode
+  /** The line's text when it shows one. */
+  text: string | null
+  extra?: ReactNode
+  tone?: string
+  strike?: string
+}) {
+  return (
+    <tr data-stack-row="" role="presentation" className={cn('hidden group-data-[stacked]/vt:table-row', tone)}>
+      <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
+        <span aria-hidden="true">{account}</span>
+        {(text || extra) && (
+          <span className="mt-0.5 block text-muted-foreground">
+            {text && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}
+            {extra && <span className={cn(text && 'ml-2')}>{extra}</span>}
+          </span>
+        )}
+      </td>
+    </tr>
+  )
+}
+
 /** The Summa row's figures: every line that is not struck, rounded to the öre. */
 export function voucherLinesTotals(lines: readonly VoucherTableLine[]): { debit: number; credit: number } {
   const live = lines.filter((l) => !l.struck)
@@ -292,17 +327,7 @@ export function VoucherLinesTable({
                     line's own row (sr-only there), beside its amounts. A row
                     action (extra) is used here, so it stays readable. */}
                 {stackable && (
-                  <tr data-stack-row="" role="presentation" className={cn('hidden group-data-[stacked]/vt:table-row', rowTone)}>
-                    <td colSpan={3} className={cn(VTD_CLASS, 'h-auto border-b-0 pr-0 pb-0 break-words', strike)}>
-                      <span aria-hidden="true">{account}</span>
-                      {lineText && (
-                        <span className="mt-0.5 block text-muted-foreground">
-                          {showText && <span aria-hidden="true" className={strike}><KeepCodes text={text} /></span>}
-                          {line.extra && <span className={cn(showText && 'ml-2')}>{line.extra}</span>}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                  <StackedLineRow account={account} text={showText ? text : null} extra={line.extra} tone={rowTone} strike={strike} />
                 )}
                 <tr className={rowTone}>
                   <td className={cn(VTD_CLASS, NARROW_GAP_CLASS, STACKED_CELL_CLASS, strike)}>

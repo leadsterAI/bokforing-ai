@@ -161,12 +161,12 @@ export function LonejournalView() {
                   <TableHead>{t('col_employee')}</TableHead>
                   <TableHead className="hidden @[52rem]:table-cell">{t('col_category')}</TableHead>
                   <TableHead className="hidden @[52rem]:table-cell">{t('col_period')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_gross')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_tax')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_net')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_avgifter')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_gross')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_tax')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_net')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_avgifter')}</TableHead>
                   <TableHead className="hidden text-right @[52rem]:table-cell">{t('col_vacation')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_total')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_total')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="stagger-enter">
@@ -192,12 +192,12 @@ export function LonejournalView() {
                     <TableCell className="hidden whitespace-nowrap tabular-nums @[52rem]:table-cell">
                       {row.periodYear}-{String(row.periodMonth).padStart(2, '0')}
                     </TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.grossSalary)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.taxWithheld)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.netSalary)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.avgifterAmount)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.grossSalary)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.taxWithheld)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.netSalary)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.avgifterAmount)}</TableCell>
                     <TableCell className="hidden whitespace-nowrap text-right tabular-nums @[52rem]:table-cell">{formatRowAmount(row.vacationAccrual)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.totalEmployerCost)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums">{formatRowAmount(row.totalEmployerCost)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -218,12 +218,12 @@ export function LonejournalView() {
                   </TableCell>
                   <TableCell className="hidden @[52rem]:table-cell" />
                   <TableCell className="hidden @[52rem]:table-cell" />
-                  <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.grossSalary)}</TableCell>
-                  <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.taxWithheld)}</TableCell>
-                  <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.netSalary)}</TableCell>
-                  <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.avgifterAmount)}</TableCell>
+                  <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.grossSalary)}</TableCell>
+                  <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.taxWithheld)}</TableCell>
+                  <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.netSalary)}</TableCell>
+                  <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.avgifterAmount)}</TableCell>
                   <TableCell className="hidden whitespace-nowrap text-right tabular-nums font-medium @[52rem]:table-cell">{formatCurrency(report.totals.vacationAccrual)}</TableCell>
-                  <TableCell className="hidden @[35rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.totalEmployerCost)}</TableCell>
+                  <TableCell className="hidden @[34rem]:table-cell whitespace-nowrap text-right tabular-nums font-medium">{formatCurrency(report.totals.totalEmployerCost)}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>
@@ -238,15 +238,17 @@ export function LonejournalView() {
       {report && (report.groupTotals ?? []).length > 1 && (
         <Card>
           <CardContent>
+            {/* Its own query container: the phone form below 34rem reads this width. */}
+            <div className="@container">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('col_group')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_employees')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_gross')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_avgifter')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_vacation')}</TableHead>
-                  <TableHead className="hidden @[35rem]:table-cell text-right">{t('col_total')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_employees')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_gross')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_avgifter')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_vacation')}</TableHead>
+                  <TableHead className="hidden @[34rem]:table-cell text-right">{t('col_total')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="stagger-enter">
@@ -264,15 +266,16 @@ export function LonejournalView() {
                         ]}
                       />
                     </TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell text-right tabular-nums">{group.employeeCount}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell text-right tabular-nums">{formatRowAmount(group.grossSalary)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell text-right tabular-nums">{formatRowAmount(group.avgifterAmount)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell text-right tabular-nums">{formatRowAmount(group.vacationAccrual)}</TableCell>
-                    <TableCell className="hidden @[35rem]:table-cell text-right tabular-nums">{formatRowAmount(group.totalEmployerCost)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{group.employeeCount}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.grossSalary)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.avgifterAmount)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.vacationAccrual)}</TableCell>
+                    <TableCell className="hidden @[34rem]:table-cell text-right tabular-nums">{formatRowAmount(group.totalEmployerCost)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -283,15 +286,16 @@ export function LonejournalView() {
 }
 
 /**
- * A row's figures as label and amount lines under its name, below a 35rem
+ * A row's figures as label and amount lines under its name, below a 34rem
  * report (a phone, 768 beside both menus): six amount columns ran 213 px
  * past the edge at 360, and Arbetsgivaravgifter and Total kostnad were
- * behind a sideways scroll. The columns need about 541 px, so from 35rem (985
- * beside both menus is 571) they are the table's columns again.
+ * behind a sideways scroll. The columns need about 541 px, so from 34rem (544
+ * px) they are the table's columns again: 985 beside both menus is 571, or
+ * about 556 with a scrollbar that takes room (Windows).
  */
 function PhoneFigures({ figures }: { figures: ReadonlyArray<readonly [string, string]> }) {
   return (
-    <dl className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-[13px] font-normal tabular-nums @[35rem]:hidden">
+    <dl className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-[13px] font-normal tabular-nums @[34rem]:hidden">
       {figures.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>

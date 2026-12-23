@@ -192,6 +192,14 @@ describe('answersFromRegister', () => {
     expect(broken.settings.fiscal_year_start_month).toBe(7)
   })
 
+  it('marks a company over 40 miljoner, whose monthly momsdeklaration is due the 26th of the next month (bokföring.ai)', () => {
+    const big = answersFromRegister(company({ revenueSek: 8_891_000_000 }), '2026-12-20')
+    expect(big.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
+    const banded = answersFromRegister(company({ revenueSek: null, revenueBand: '5 000 000 - 9 999 999 tkr' }), '2026-12-20')
+    expect(banded.settings).toMatchObject({ moms_period: 'monthly', vat_taxable_base_over_40m: true })
+    expect(answersFromRegister(company(), '2026-12-20').settings).not.toHaveProperty('vat_taxable_base_over_40m')
+  })
+
   it('keeps the revenue period when the company is not momsregistrerad (the screen sends none while the answer is Nej)', () => {
     const a = answersFromRegister(company({ registrations: { vat: false, fTax: true, employer: null } }), '2026-12-20')
     expect(a.settings.vat_registered).toBe(false)

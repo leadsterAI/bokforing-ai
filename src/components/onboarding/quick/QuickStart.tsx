@@ -891,6 +891,9 @@ export default function QuickStart({
       company_name: settings.company_name?.trim(),
       vat_number: settings.vat_registered ? (deriveSwedishVatNumber(settings.org_number) ?? undefined) : undefined,
       moms_period: settings.vat_registered ? (settings.moms_period ?? 'quarterly') : null,
+      // Over 40 miljoner (from the register's revenue) only while the period stays monthly
+      // and the company is momsregistrerad, as the settings require (SETTINGS_VAT_40M_REQUIRES_MONTHLY).
+      vat_taxable_base_over_40m: Boolean(settings.vat_registered && settings.moms_period === 'monthly' && settings.vat_taxable_base_over_40m),
       accounting_method: settings.accounting_method ?? defaultAccountingMethod(form),
       fiscal_year_start_month: calendarOnly ? 1 : (settings.fiscal_year_start_month ?? 1),
     }

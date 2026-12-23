@@ -27,6 +27,7 @@ export type QuickSettings = Partial<
     | 'vat_registered'
     | 'vat_number'
     | 'moms_period'
+    | 'vat_taxable_base_over_40m'
     | 'accounting_method'
     | 'fiscal_year_start_month'
     | 'is_first_fiscal_year'
@@ -240,6 +241,10 @@ export function answersFromRegister(company: RegisterCompany, today: string): Qu
   // period that fits the business. The screen sends none while the answer is Nej.
   const registerPeriod = momsPeriodFromRevenue(company.revenueSek, company.revenueBand)
   settings.moms_period = registerPeriod ?? 'quarterly'
+  // bokföring.ai: monthly from the revenue means over 40 miljoner, and above that the
+  // momsdeklaration is due the 26th of the next month, not the 12th of the second
+  // (SFL 26 kap. 33 §, getVatDeadlineForPeriod): the deadlines follow this flag.
+  if (registerPeriod === 'monthly') settings.vat_taxable_base_over_40m = true
   if (settings.vat_registered) settings.vat_number = deriveSwedishVatNumber(company.orgNumber) ?? undefined
   settings.accounting_method = defaultAccountingMethod(entityType, company.revenueSek, company.revenueBand)
 

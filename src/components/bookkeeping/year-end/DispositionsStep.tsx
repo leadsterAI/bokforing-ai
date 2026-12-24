@@ -58,19 +58,6 @@ interface UiState {
   selections: Record<string, { accept: boolean; overrideAmount?: number; lockedSkip: boolean }>
 }
 
-// Why "Bokför valda dispositioner" is off while a booked bolagsskatt does not
-// match: shown under the button whenever it holds, not only after a click.
-const TAX_CORRECTION_REQUIRED = 'Rätta den bokförda bolagsskatten och ladda om sidan innan du fortsätter.'
-
-/** What must be corrected first: the tax when it is among them, else the avsättning to periodiseringsfond. */
-function correctionRequired(proposal: DispositionsProposal | null): 'tax' | 'avsattning' | null {
-  const needing = (proposal?.completedDispositions ?? []).filter((item) => item.status === 'needs_correction')
-  if (needing.length === 0) return null
-  return needing.some((item) => item.kind === 'bolagsskatt') || !needing.some((item) => item.kind === 'periodiseringsfond_avsattning')
-    ? 'tax'
-    : 'avsattning'
-}
-
 /**
  * Phase 2 bokslutsdispositioner step. Fetches proposals from the dispositions
  * API, lets the user adjust amounts (or skip) per proposal, then POSTs the
@@ -91,11 +78,6 @@ export function DispositionsStep({
   const { toast } = useToast()
   const { canWrite, lockedTitle } = useViewerLock()
   const t = useTranslations('dispositions_tax_basis')
-  // The sentence for what must be corrected first.
-  const correctionText = useCallback(
-    (kind: 'tax' | 'avsattning') => (kind === 'tax' ? TAX_CORRECTION_REQUIRED : t('avsattning_correction_required')),
-    [t],
-  )
   // The planenliga avskrivningar are booked first: they change the result the
   // dispositions and the tax are worked out from, and a year closed without
   // them overstates both the assets and the tax (ÅRL 4 kap. 4 §).
@@ -254,11 +236,7 @@ export function DispositionsStep({
       setPostError('Spara eller återställ ändringarna i skattemässig avskrivning innan du fortsätter.')
       return
     }
-    const correction = correctionRequired(proposal)
-    if (correction) {
-      setPostError(correctionText(correction))
-      return
-    }
+    if (proposal.completedDispositions?.some((item) => item.status === 'needs_correction')) return
     setPosting(true)
     setPostError(null)
     try {
@@ -289,20 +267,24 @@ export function DispositionsStep({
     } finally {
       setPosting(false)
     }
-  }, [proposal, ui, periodId, onContinue, toast, taxDepreciationDirty, previewStale, correctionText])
+  }, [proposal, ui, periodId, onContinue, toast, taxDepreciationDirty, previewStale])
 
-  // ---- Storno of the step's own tax voucher; the tax is then proposed again ----
-  const reverseBookedTax = useCallback(async (): Promise<string | null> => {
+  // ---- Storno of the step's own voucher (the tax, the avsättning); it is then proposed again ----
+  const reverseBooked = useCallback(async (): Promise<string | null> => {
     const voucher = reverseTarget?.reversibleVoucher
     if (!voucher) return null
+    const kind = reverseTarget.kind
     try {
       const res = await fetch(`/api/bookkeeping/journal-entries/${voucher.id}/reverse`, { method: 'POST' })
       const body = await res.json().catch(() => null)
-      if (!res.ok) return getUserErrorMessage(body?.error) ?? t('reverse_tax_failed')
+      if (!res.ok) return getUserErrorMessage(body?.error) ?? t('reverse_booked_failed', { kind })
     } catch (err) {
-      return getUserErrorMessage(err, { fallback: t('reverse_tax_failed') })
+      return getUserErrorMessage(err, { fallback: t('reverse_booked_failed', { kind }) })
     }
-    toast({ title: t('reverse_tax_done', { voucher: voucher.voucher }), description: t('reverse_tax_done_next') })
+    toast({
+      title: t('reverse_booked_done', { kind, voucher: voucher.voucher }),
+      description: t('reverse_booked_done_next', { kind }),
+    })
     setPostError(null)
     // Not awaited: the dialog closes now, the step shows its own loading.
     void loadProposals()
@@ -326,15 +308,15 @@ export function DispositionsStep({
 
   if (!proposal) return null
 
-  const correctionKind = correctionRequired(proposal)
-  const hasCorrectionRequired = correctionKind !== null
-  // A booked bolagsskatt this step can reverse itself says so (its card holds
-  // the button); otherwise what to correct by hand, the tax or the fond.
-  const reversibleTax = proposal.completedDispositions?.some(
-    (item) => item.status === 'needs_correction' && item.kind === 'bolagsskatt' && item.reversibleVoucher,
+  const correctionRequired = proposal.completedDispositions?.find(
+    (item) => item.status === 'needs_correction',
   )
-  const correctionSentence =
-    correctionKind === 'tax' && reversibleTax ? t('reverse_tax_first') : correctionText(correctionKind ?? 'tax')
+  const hasCorrectionRequired = correctionRequired !== undefined
+  // Why "Bokför valda dispositioner" is off while something booked has to be
+  // corrected: shown under the button whenever it holds.
+  const correctionHint = correctionRequired
+    ? t(correctionRequired.reversibleVoucher ? 'reverse_booked_first' : 'correct_booked_first', { kind: correctionRequired.kind })
+    : undefined
 
   // By capability, never by form name. Depreciation applies to every form
   // (skattemässig hanteras separat). A form that files an NE return replaces
@@ -516,7 +498,7 @@ export function DispositionsStep({
                 <p key={warning} className="text-sm text-attn">{warning}</p>
               ))}
               {/* The way to the verifikat to correct by hand: the account's huvudbok
-                  for the year lists it. A tax this step booked itself is reversed
+                  for the year lists it. One this step booked itself is reversed
                   with the button instead. */}
               {completed.status === 'needs_correction' && completed.account && !completed.reversibleVoucher && (
                 <Link
@@ -535,7 +517,7 @@ export function DispositionsStep({
                   disabled={!canWrite}
                   title={lockedTitle}
                 >
-                  {t('reverse_tax')}
+                  {t('reverse_booked', { kind: completed.kind })}
                 </Button>
               )}
             </CardContent>
@@ -548,18 +530,19 @@ export function DispositionsStep({
         onOpenChange={(open) => {
           if (!open) setReverseTarget(null)
         }}
-        title={t('reverse_tax_confirm_title')}
+        title={t('reverse_booked_confirm_title', { kind: reverseTarget?.kind ?? 'bolagsskatt' })}
         description={
           reverseTarget?.reversibleVoucher
-            ? t('reverse_tax_confirm', {
+            ? t('reverse_booked_confirm', {
+                kind: reverseTarget.kind,
                 voucher: reverseTarget.reversibleVoucher.voucher,
                 amount: formatCurrency(reverseTarget.amount),
                 date: formatDate(reverseTarget.reversibleVoucher.date),
               })
             : undefined
         }
-        confirmLabel={t('reverse_tax')}
-        onConfirm={reverseBookedTax}
+        confirmLabel={t('reverse_booked', { kind: reverseTarget?.kind ?? 'bolagsskatt' })}
+        onConfirm={reverseBooked}
       />
 
       {proposal.proposals.length === 0
@@ -616,9 +599,9 @@ export function DispositionsStep({
         </p>
       )}
 
-      {hasCorrectionRequired && postError !== correctionSentence && (
+      {hasCorrectionRequired && (
         <p className="text-sm text-attn" role="status">
-          {correctionSentence}
+          {correctionHint}
         </p>
       )}
 
@@ -639,7 +622,7 @@ export function DispositionsStep({
             (taxDepreciationDirty
               ? 'Spara ändringarna i skattemässig avskrivning innan du fortsätter.'
               : hasCorrectionRequired
-                ? correctionSentence
+                ? correctionHint
                 : depreciationPending
                   ? depreciationFirst(pendingDepreciation)
                   : undefined)

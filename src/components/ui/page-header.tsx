@@ -24,6 +24,13 @@ interface PageHeaderProps {
    * the read turns out to have nothing to say, so the page never moves for it.
    */
   reserveMeta?: boolean
+  /**
+   * bokföring.ai: the facts line is still on its way. The bar then holds a
+   * mark the kept-page cover waits for (MetaPendingMark), so a revisit or a
+   * reload shows the page once the line has its place, never first without
+   * it. Pass false once the read came or failed.
+   */
+  metaPending?: boolean
   action?: React.ReactNode
   /**
    * The page this one sits under, as a quiet link before the title
@@ -105,7 +112,22 @@ export function PageHeaderFailure({ children, className }: { children?: React.Re
   )
 }
 
-export function PageHeader({ title, description, meta, reserveMeta, action, help, parent, failure }: PageHeaderProps) {
+/**
+ * bokföring.ai, our rule (a reload changes nothing on the screen): the mark a
+ * top bar holds while its facts line is on its way. The kept-page cover waits
+ * for a .skeleton-shimmer in view (KeptPageCover's waitsOnRead), so it keeps
+ * the last picture, line and all, until the line is here: without it the page
+ * showed 52 px higher first, and the line then pushed it down (Fakturor and
+ * Leverantörsfakturor, reload film at 985). Never seen, never pressed, out of
+ * the bar's layout (absolute to the sticky bar), and the last child of the
+ * bar's lead, since the bar's rules read the order of its own children; its
+ * read's end removes it.
+ */
+export function MetaPendingMark() {
+  return <span aria-hidden="true" data-meta-pending="" className="skeleton-shimmer pointer-events-none invisible absolute left-0 top-0 h-px w-px" />
+}
+
+export function PageHeader({ title, description, meta, reserveMeta, metaPending, action, help, parent, failure }: PageHeaderProps) {
   // The page-header* class hooks carry no styling of their own: the
   // .page-header rules in globals.css turn this header into the panel's top
   // bar, and pages that hand-roll a header reuse the same hooks.
@@ -129,6 +151,8 @@ export function PageHeader({ title, description, meta, reserveMeta, action, help
         {description && (
           <p data-ph-unmask="" className="page-header-desc text-muted-foreground mt-1 text-balance">{description}</p>
         )}
+        {/* Last in the lead: the bar's rules read its children's order. */}
+        {metaPending && !meta ? <MetaPendingMark /> : null}
       </div>
       {/* ml-auto: at the bar's end edge on a phone too, where the row is not spread. */}
       {action && (

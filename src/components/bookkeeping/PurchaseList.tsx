@@ -14,7 +14,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
 import { PaymentStateChips } from '@/components/supplier-invoices/PaymentStateLabel'
-import { useSupplierInvoicePaymentFacts } from '@/components/supplier-invoices/use-payment-facts'
+import { useSupplierInvoicePaymentFactsRead } from '@/components/supplier-invoices/use-payment-facts'
 import { supplierInvoicePaymentState } from '@/lib/supplier-invoices/payment-state'
 import { VoucherPeekLink } from '@/components/bookkeeping/VoucherPeekLink'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
@@ -67,7 +67,7 @@ export function PurchaseList() {
 
   // Whether each leverantörsfaktura on screen is paid, asked once the rows are
   // there: the list itself reads the ledger and waits for nothing more.
-  const paymentFacts = useSupplierInvoicePaymentFacts(
+  const { facts: paymentFacts, reading: paymentReading } = useSupplierInvoicePaymentFactsRead(
     rows.filter((row) => row.kind === 'supplier_invoice').map((row) => ({ id: row.id })),
     { by: 'verifikat' },
   )
@@ -248,14 +248,21 @@ export function PurchaseList() {
                         <span className="block text-xs text-muted-foreground @min-[54rem]:hidden">{t('underlag_missing_line')}</span>
                       ) : null}
                       {/* Where the kind column is hidden, the payment state sits under the description. */}
-                      {paymentFacts[row.id] && (
+                      {paymentFacts[row.id] ? (
                         <span className="relative mt-1 block @min-[64rem]:hidden">
                           <PaymentStateChips
                             invoice={paymentFacts[row.id]}
                             state={supplierInvoicePaymentState(paymentFacts[row.id], { proof: paymentFacts[row.id].proof })}
                           />
                         </span>
-                      )}
+                      ) : paymentReading.has(row.id) ? (
+                        // bokföring.ai, our rule: the state's place while it is read, its
+                        // chip's height, so the row does not grow and push the rows under
+                        // it down when it comes; the kept-page cover waits for it.
+                        <span aria-hidden="true" className="mt-1 flex h-5 items-center @min-[64rem]:hidden">
+                          <span className="skeleton-shimmer block h-3 w-24 rounded-sm" />
+                        </span>
+                      ) : null}
                     </td>
                     <td className={cn(TD_CLASS, 'hidden whitespace-nowrap @min-[64rem]:table-cell')}>
                       <span className="inline-flex items-center gap-1.5">

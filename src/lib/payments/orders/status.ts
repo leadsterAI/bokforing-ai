@@ -64,7 +64,7 @@ export const SIGNED_PAYMENT_ORDER_STATUSES: ReadonlySet<PaymentOrderStatus> = ne
 export const BANK_HELD_PAYMENT_ORDER_STATUSES: readonly PaymentOrderStatus[] = ['submitted', ...SIGNED_PAYMENT_ORDER_STATUSES]
 
 /** Ended without the bank paying it. */
-const ENDED_UNPAID_PAYMENT_ORDER_STATUSES: ReadonlySet<string> = new Set(['rejected', 'cancelled', 'failed'])
+export const ENDED_UNPAID_PAYMENT_ORDER_STATUSES: ReadonlySet<string> = new Set(['rejected', 'cancelled', 'failed'])
 
 /**
  * Whether an order that reached the provider counts as a bank payment the
@@ -164,6 +164,15 @@ export const SIGNING_FINISHED_BATCH_STATUSES: ReadonlySet<string> = new Set(['si
  * two.
  */
 export const BANK_ENDED_PROVIDER_STATUSES = ['CANC', 'RJCT'] as const
+
+/**
+ * The payment was cancelled here while the bank has not said that it ended it
+ * (one it held unsigned and would not cancel, lifecycle.ts): it may have gone
+ * out all the same.
+ */
+export function isCancelledWithoutTheBank(order: { status: PaymentOrderStatus | string; provider_payment_id: string | null; provider_status: string | null }): boolean {
+  return order.status === 'cancelled' && Boolean(order.provider_payment_id) && !(BANK_ENDED_PROVIDER_STATUSES as readonly (string | null)[]).includes(order.provider_status)
+}
 
 /**
  * How long the status sync keeps asking about a BankID the bank still reports
@@ -273,20 +282,13 @@ export function isKeptInStoppedSigning(
 
 /**
  * The order ended at the bank with what it was to pay still to pay: refused
- * there, or cancelled there by the bank, or by a person before anyone had
- * signed it (one in a stopped signing is cancelled before it can be made
- * again). A person who cancels a signed payment has decided, and one cancelled
- * before the bank had it was never on its way. A person's cancel that the bank
- * confirms only later names nobody on the order, and reads as the bank's own.
+ * there, or cancelled there, by the bank or by a person. A cancel settles
+ * nothing: a person cancels a payment to make it again or to pay another way,
+ * and each reader sees for itself what has been paid since. One that is in no
+ * signing was cancelled before the bank had it.
  */
-export function endedAtBank(order: {
-  status: PaymentOrderStatus | string
-  provider_payment_id: string | null
-  cancelled_by: string | null
-  signed_at: string | null
-}): boolean {
-  if (order.status !== 'cancelled') return order.status === 'rejected' || order.status === 'failed'
-  return order.provider_payment_id !== null && (!order.cancelled_by || !order.signed_at)
+export function endedAtBank(order: { status: PaymentOrderStatus | string; batch_id: string | null }): boolean {
+  return order.status === 'rejected' || order.status === 'failed' || (order.status === 'cancelled' && order.batch_id !== null)
 }
 
 /**

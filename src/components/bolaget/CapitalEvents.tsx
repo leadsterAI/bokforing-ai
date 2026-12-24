@@ -130,6 +130,13 @@ export function dividendBody(form: FormState): Record<string, unknown> {
  * aktiekapital and the aktieägartillskott. Every booking is previewed
  * before it posts (design convention 10).
  */
+/**
+ * bokföring.ai: a line of KU31's block while the year is read: its words drawn
+ * transparent on the shimmer the kept-page cover waits for, so the bars wrap
+ * as the answer will (WaitText's way, with the cover's bar).
+ */
+const KU31_WAIT_TEXT_CLASS = 'skeleton-shimmer rounded-sm text-transparent [-webkit-box-decoration-break:clone] [box-decoration-break:clone]'
+
 export function CapitalEvents() {
   const t = useTranslations('bolaget_capital')
   const tCommon = useTranslations('common')
@@ -807,7 +814,7 @@ export function CapitalEvents() {
         </div>
         {ku31Failed ? (
           <LoadError onRetry={loadKu31} />
-        ) : ku31 && (
+        ) : ku31 ? (
           <div className="space-y-4">
             {/* Nothing to report and nothing filed to take back (the KU31_NO_RECIPIENTS rule): no deadline, gaps or file, one line.
                 The fåmansföretag answer and the contact person stay: KU20 reads them from here too. */}
@@ -963,6 +970,43 @@ export function CapitalEvents() {
               {!data?.can_download_ku31 && !ku31NothingToFile(ku31) && <span className="text-xs text-muted-foreground">{t('ku31_admin_only')}</span>}
             </div>
             {!ku31NothingToFile(ku31) && <p className="max-w-[760px] text-xs text-muted-foreground">{t('ku31_how_to_file')}</p>}
+          </div>
+        ) : (
+          // bokföring.ai, our rule (the finished layout on the first paint): while
+          // the year's KU31 is read the block stands in its usual shape, a year
+          // with nothing to file (its line, the questions and Spara), so nothing
+          // below it moves when the answer comes. The kept-page cover waits for
+          // its bars (skeleton-shimmer).
+          <div className="space-y-4" aria-busy="true">
+            <span className="sr-only">{tCommon('loading')}</span>
+            {/* The lines as bars in the shape of their usual words, so they wrap as the answer does (two lines on a phone). */}
+            <p aria-hidden="true" className="text-[13px] text-muted-foreground">
+              <span className={KU31_WAIT_TEXT_CLASS}>{t('ku31_nothing', { year: ku31Year })}</span>
+            </p>
+            <div aria-hidden="true" className="grid max-w-[760px] gap-4 sm:grid-cols-2">
+              <div className="space-y-1 sm:col-span-2">
+                <Label>{t('ku31_famans_question')}</Label>
+                <p className="text-xs text-muted-foreground">
+                  <span className={KU31_WAIT_TEXT_CLASS}>{t('ku31_famans_suggest_empty')}</span>
+                </p>
+                <SettingsSelect value="unanswered" onChange={() => undefined} wrapperClassName="max-w-sm" disabled>
+                  <option value="unanswered">{t('ku31_famans_unanswered')}</option>
+                </SettingsSelect>
+              </div>
+              {(['ku31_contact_name', 'ku31_contact_phone', 'ku31_contact_email'] as const).map((key) => (
+                <div key={key} className="space-y-1">
+                  <Label>{t(key)}</Label>
+                  <Input disabled aria-busy="true" tabIndex={-1} />
+                </div>
+              ))}
+            </div>
+            <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
+              {canWrite && (
+                <Button variant="outline" disabled tabIndex={-1}>
+                  {t('ku31_save')}
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </section>

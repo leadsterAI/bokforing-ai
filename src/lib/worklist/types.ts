@@ -422,6 +422,17 @@ export const WORKLIST_CATEGORIES = [
    *           passed since payday, the payment's own day and the day it ended.
    *           The run being marked paid is not enough: booking it marks it.
    *
+   * Salaries of a corrected run ("Har {anställd} fått lönen?", "Lön kvar att
+   * betala till {anställd}"), one item of each, opening the run's last
+   * correction, which asks and pays (lib/salary/payment/earlier-pay.ts).
+   * Pending:  a bank payment to the employee before the correction ended
+   *           without paying, and nobody has said there how much they have
+   *           got; or somebody has, and it leaves something to pay that no
+   *           bank payment or payment file of the correction pays:
+   *           correctedSalariesToSettle.
+   * Done:     the answer, and the rest paid by the correction, or by hand and
+   *           the answer changed.
+   *
    * Payments nobody signed ("Betalningen till {mottagare} signerades aldrig"),
    * one item for those that stopped for the same reason, opening Betalningar.
    * Pending:  the bank holds the payment unsigned in a signing that stopped
@@ -430,6 +441,18 @@ export const WORKLIST_CATEGORIES = [
    *           listPaymentsInStoppedSignings.
    * Done:     cancelled on Betalningar, or its invoice or its salary paid
    *           another way.
+   *
+   * Payments the bank has gone quiet about ("Banken har inte bekräftat
+   * betalningen till {mottagare}"), of whatever purpose, one item for those of
+   * which the same is known, opening the item's own step, which says what to
+   * check and leads to Betalningar.
+   * Pending:  a signed payment whose day has passed without the bank
+   *           confirming it, one the bank has not answered about for days, one
+   *           that waits for a second signatory, or one whose making the bank
+   *           never answered: lib/payments/orders/unheard-payments.ts
+   *           listUnheardPayments.
+   * Done:     the bank answers, its debit is matched to it or booked as what
+   *           it pays, or a person settles or cancels it on Betalningar.
    *
    * The people behind a payment the bank refused are also mailed once
    * (lib/payments/orders/outcome-notify.ts).
@@ -525,11 +548,32 @@ export interface SalaryPaymentsFailedDue extends PaymentNotMade {
   /** cancelled: at the bank, by the bank or by a person before anyone had signed. */
   status: 'rejected' | 'failed' | 'cancelled'
   salary_run_id: string
-  /** A later run has corrected this one, which can no longer be paid from Accounted; the correction pays only the difference. */
+  /** The run is corrected, so it can no longer be paid from Accounted, and has no correction that can ask (CorrectedSalariesDue): that was deleted. */
   run_corrected: boolean
   /** Who the payments were to (payment_orders.payee_name), by name; never empty. */
   payee_names: string[]
   /** The run's payday. */
+  due_date: string
+}
+
+/**
+ * The salaries of runs that have been corrected, whose bank payment ended
+ * without paying them: the Att göra row "Har {anställd} fått lönen?", or, once
+ * somebody has said, "Lön kvar att betala till {anställd}", opening the last
+ * correction.
+ */
+export interface CorrectedSalariesDue {
+  kind: 'corrected_salary'
+  /** That correction. */
+  salary_run_id: string
+  /** Somebody has said how much they have got. */
+  answered: boolean
+  /** What is left to pay them; the most it can be until somebody has said. */
+  amount: number
+  currency: string
+  /** The employees, by name; never empty. */
+  payee_names: string[]
+  /** The correction's payday. */
   due_date: string
 }
 
@@ -547,8 +591,37 @@ export interface PaymentsInStoppedSigningDue extends PaymentNotMade {
   due_date: string
 }
 
+/**
+ * The payments at the bank that nobody hears the end of and of which the same
+ * is known: the Att göra rows "Banken har inte bekräftat betalningen till
+ * {mottagare}", "Inget svar från banken om ...", or how many they are.
+ */
+export interface PaymentsUnheardDue extends Pick<PaymentNotMade, 'amount' | 'currency'> {
+  kind: 'unheard'
+  /**
+   * day_passed: signed, and its day has passed without the bank confirming it.
+   * no_answer: signed, and the bank has not answered about it for days. Both
+   * hold one whose BankID the bank has said nothing of for days: it may be signed.
+   * second_signature, second_signature_in_bank: the bank waits for another
+   * signatory, who signs through Betalningar or in the online bank.
+   * answer_lost: the bank never answered when it was made. Nobody has signed it.
+   */
+  state: 'day_passed' | 'no_answer' | 'second_signature' | 'second_signature_in_bank' | 'answer_lost'
+  /** Who the payments are to (payment_orders.payee_name), by name; never empty. */
+  payee_names: string[]
+  /** The earliest day the bank was asked to pay one of them. */
+  due_date: string
+  /** When the bank last answered about the one it has been quiet about the longest (ISO), or when that one was made. */
+  answered_at: string
+}
+
 /** One row of the payment_failed category. */
-export type PaymentFailedDue = InvoicePaymentFailedDue | SalaryPaymentsFailedDue | PaymentsInStoppedSigningDue
+export type PaymentFailedDue =
+  | InvoicePaymentFailedDue
+  | SalaryPaymentsFailedDue
+  | CorrectedSalariesDue
+  | PaymentsInStoppedSigningDue
+  | PaymentsUnheardDue
 
 /**
  * One bank row that seems to be a payment leaving the account a second time:

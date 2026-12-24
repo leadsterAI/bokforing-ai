@@ -13,7 +13,7 @@ import { fetchPayeeAlertMarkers, type PayeeAlertMarker } from '@/components/paym
 import { Button } from '@/components/ui/button'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { PageHeaderActions } from '@/components/ui/page-header-actions'
-import { PageHeaderBelow } from '@/components/ui/page-header'
+import { MetaPendingMark, PageHeaderBelow } from '@/components/ui/page-header'
 import { BulkSelectionBar } from '@/components/ui/bulk-selection-bar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { IntentLink } from '@/components/ui/intent-link'
@@ -329,7 +329,7 @@ export default function SupplierInvoicesPage() {
   const attests = companyAttestsSupplierInvoices(companySettings?.accounting_method, attestPolicyOn)
   // The register against 2440, in the top bar: read once the list is on
   // screen, and nothing shows until it has arrived (lib/reports/reskontra-tie.ts).
-  const { tie: reskontraTie, expected: reskontraExpected } = useReskontraTie('supplier', {
+  const { tie: reskontraTie, expected: reskontraExpected, pending: reskontraPending } = useReskontraTie('supplier', {
     enabled: !isLoading,
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
@@ -912,6 +912,7 @@ export default function SupplierInvoicesPage() {
               {reskontraLine}
             </p>
           )}
+          {reskontraPending && !reskontraLine ? <MetaPendingMark /> : null}
         </div>
         {/* The two ways an invoice gets here: mailed in by the supplier,
             or registered by hand. */}

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { cookies, headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import DashboardNav from '@/components/dashboard/DashboardNav'
+import { NAV_KEPT_COOKIE, parseNavKept } from '@/components/dashboard/nav-kept'
 import DashboardLoading from './loading'
 import { passesNavGates } from '@/lib/navigation/nav-gates'
 import { navRollouts } from '@/lib/navigation/nav-rollouts'
@@ -683,6 +684,10 @@ export default async function DashboardLayout({
   // acknowledgement), read here so the first paint matches what the client
   // persists via /api/user/ui-state.
   const uiState = (userPrefs?.ui_state ?? {}) as import('@/types').UserUiState
+  // bokföring.ai: what the menu's own rows last showed for this company (Hem's
+  // count, Inkorg's count and its groups), kept by the browser in a cookie, so
+  // the sidebar draws them in its first picture (nav-kept.ts).
+  const navKept = parseNavKept((await cookies()).get(NAV_KEPT_COOKIE)?.value, companyId)
 
   // One-time Discord invite above the sidebar's user menu. Who sees it
   // (hosted app only, once per user) is decided here so a dismissed card
@@ -873,6 +878,7 @@ export default async function DashboardLayout({
             showDiscordInvite={showDiscordInvite}
             navFavorites={navFavorites}
             navSideHidden={navSideHidden}
+            navKept={navKept}
           >
           <main id="main-content" className={MAIN_PANEL_CLASS} role="main">
             <MainContainer companyId={companyId}>

@@ -46,11 +46,12 @@ import { readLastSettingsPath } from '@/lib/navigation/last-settings'
 import NewClientCompanyDialog from './NewClientCompanyDialog'
 import { AREA_SIDEBAR_ID, AreaSidebar, type AreaRow, type AreaRowGroup, type AreaSubRow } from './AreaSidebar'
 import { ShellRail, type RailEntry } from './ShellRail'
-import { useInboxCount, useNeedCount } from './need-count'
+import { useInboxCount, useInboxCountHere, useNeedCount } from './need-count'
 import { useInboxPlaces } from './inbox-places'
+import type { NavKept } from './nav-kept'
 // The background read of the Inkorg's list loads after the page, never with the menu every page draws first.
 const InboxListWarmup = dynamic(() => import('./InboxListWarmup').then((mod) => mod.InboxListWarmup), { ssr: false })
-import { DECISION_INBOX_PLACE_PARAM } from '@/lib/worklist/decision-inbox-address'
+import { DECISION_INBOX_ITEM_PARAM, DECISION_INBOX_PLACE_PARAM, DECISION_INBOX_ROW_PARAM, parsePlace } from '@/lib/worklist/decision-inbox-address'
 import { useInboxUpload } from '@/components/inkorg/UploadButton'
 import { ShellUploadContext, type ShellUpload } from './HemPhoneUpload'
 import { NAV_LINK_BUSY_CLASS, NAV_ROW_ICON_CLASS } from './nav-row-class'
@@ -101,6 +102,13 @@ interface DashboardNavProps {
    * read by the layout so a hidden sidebar is never drawn on first paint.
    */
   navSideHidden?: boolean
+  /**
+   * bokföring.ai: what the menu's own rows last showed for this company (Hem's
+   * count, Inkorg's count and its groups), kept in a cookie and read by the
+   * layout (nav-kept.ts), so they stand in the first picture and a reload
+   * moves nothing.
+   */
+  navKept?: NavKept | null
   /**
    * The page panel's content (the layout's <main>). The shell draws the rail
    * on the frame and the area sidebar and the page inside one panel, so the
@@ -173,7 +181,7 @@ function SheetRowEnd({ tag, badge }: { tag: string | undefined; badge: number | 
   )
 }
 
-export default function DashboardNav({ navGate, isSandbox = false, extensionNavItems = [], userName = null, userEmail = null, showDiscordInvite = false, navFavorites, navSideHidden = false, children }: DashboardNavProps) {
+export default function DashboardNav({ navGate, isSandbox = false, extensionNavItems = [], userName = null, userEmail = null, showDiscordInvite = false, navFavorites, navSideHidden = false, navKept = null, children }: DashboardNavProps) {
   const pathname = usePathname()
   const navRowClaim = useNavRowClaim(pathname)
   const favorites = useNavFavorites(navFavorites)
@@ -208,11 +216,15 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   const hasCompany = !!company
   // Behöver dig's count: the number Hem's "Visa alla N som lista" shows,
   // published by the page that builds the rows (need-count.ts).
-  const needCount = useNeedCount(company?.id)
+  const needCount = useNeedCount(company?.id, navKept?.need ?? null)
   // Inkorg's count: the decisions its list says wait, published by the inbox (need-count.ts).
-  const inboxDecisions = useInboxCount(company?.id)
+  const inboxDecisions = useInboxCount(company?.id, navKept?.inbox ?? null)
+  // bokföring.ai: whether this tab has read the Inkorg itself. The kept cookie's
+  // count draws the row on the first paint, but only a read of the tab's own
+  // brings it up to date, so the warm-up runs until there is one.
+  const inboxDecisionsHere = useInboxCountHere(company?.id)
   // Inkorg's groups, as the inbox lists them (inbox-places.ts): its rows while it is open.
-  const inboxPlaces = useInboxPlaces(company?.id)
+  const inboxPlaces = useInboxPlaces(company?.id, navKept?.places ?? null)
   const tPlaces = useTranslations('att_gora_list')
   const router = useRouter()
   // "Ladda upp underlag": files land in the inbox; the page showing re-reads so its counts follow.
@@ -450,11 +462,20 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   const inboxGroupRows = (item: NavV3Item): AreaSubRow[] | undefined => {
     if (!item.requiresDecisionInbox || cockpitMode || !inboxPlaces) return undefined
     const onInbox = isActive(item.href)
+    // bokföring.ai: on the Inkorg the open group from the first paint, decided as the page
+    // decides it (shownPlace): the one the address names when the list holds it, else the
+    // first. The page's own word only where an open row decides it (?rad, ?dokument); the
+    // kept places of another page say no group, so the group lit only once the page ran.
+    const namesRow = searchParams.get(DECISION_INBOX_ROW_PARAM) !== null || searchParams.get(DECISION_INBOX_ITEM_PARAM) !== null
+    const wanted = parsePlace(searchParams.get(DECISION_INBOX_PLACE_PARAM))
+    const shownHere = namesRow
+      ? inboxPlaces.shown
+      : (inboxPlaces.places.find((entry) => entry.place === wanted)?.place ?? inboxPlaces.places[0]?.place ?? null)
     return inboxPlaces.places.map(({ place, count }) => ({
       href: `${item.href}?${new URLSearchParams({ [DECISION_INBOX_PLACE_PARAM]: place })}`,
       label: tPlaces(`group_${place}` as never),
       count,
-      active: onInbox && place === inboxPlaces.shown,
+      active: onInbox && place === shownHere,
       quiet: place === 'pa_vag',
     }))
   }
@@ -570,18 +591,76 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   // Inkorg's count and groups before the Inkorg has been opened this session: read in the
   // background, as the inbox reads them (InboxListWarmup), so the row says what waits.
   const warmInbox =
-    hasCompany && !cockpitMode && !isInvoicerRole(role) && navGate.decisionInboxEnabled === true && inboxDecisions === null && company?.id
+    hasCompany && !cockpitMode && !isInvoicerRole(role) && navGate.decisionInboxEnabled === true && inboxDecisionsHere === null && company?.id
       ? company.id
       : null
 
   return (
     <>
       {warmInbox && <InboxListWarmup companyId={warmInbox} questionsEnabled={navGate.companyQuestionsEnabled === true} />}
+      {/* bokföring.ai: the phone's tab bar comes before the page in the markup (it is
+          fixed, so its place in the markup moves nothing on the screen). After the
+          page it was read after the kept-page cover's early script, and a phone
+          painted the page once without the bar on a reload (reload film at 390,
+          Inkorg and Rapporter); our rule: a reload changes nothing on the screen. */}
+      {/* Mobile bottom navigation. data-mobile-nav is the brand-style hook:
+          on branded hosts the brand style block re-tints the bar's tokens
+          (--card/--border/--primary...) to the deep chrome, mirroring the
+          sidebar; on default hosts the attribute matches nothing.
+          Height is --bottom-nav-h (globals.css): the tab row plus the safe
+          area inset, the same token every bottom-pinned bar offsets by, so
+          the nav and the bars cannot drift apart (#2738). The side insets
+          keep the tabs clear of a notch on a phone held sideways. */}
+      <nav data-mobile-nav="" data-ph-unmask className="safe-area-x-padding md:hidden fixed bottom-0 left-0 right-0 z-50 h-[var(--bottom-nav-h)] border-t-hairline bg-[var(--material)] backdrop-blur-xl backdrop-saturate-[1.8] reduced-transparency:bg-background reduced-transparency:backdrop-blur-none" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label={tNav('mobile_navigation')}>
+        <div className="flex items-center justify-around h-full px-2">
+          {mobileNavItems.map((item) => {
+            const enabled = isItemEnabled(item.href)
+            return (
+              <PhoneNavRow
+                key={item.href}
+                enabled={enabled}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                onClick={(e) => {
+                  // A tap on the tab of the page already showing, scrolled
+                  // down: back to the top (the phone tab-bar convention)
+                  // instead of a refresh that changes nothing visible. At the
+                  // top, NavLink refreshes and the tab dims while it runs, as
+                  // any tab does while the page it leads to loads.
+                  if (window.scrollY < 8) return
+                  if (!isCurrentPageHref(menuAddress(item.href), window.location.pathname, window.location.search)) return
+                  e.preventDefault()
+                  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+                }}
+                className={cn(
+                  'relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-xs',
+                  enabled
+                    ? cn(NAV_LINK_BUSY_CLASS, item.active ? 'text-strong' : 'text-muted-foreground')
+                    : 'text-muted-foreground',
+                )}
+              >
+                {renderNavIcon(item, cn('h-5 w-5 mb-1', item.active && 'text-strong'))}
+                <span className={cn('truncate', item.active && 'font-medium')}>{item.label}</span>
+              </PhoneNavRow>
+            )
+          })}
+          {/* Menu button */}
+          <button
+            onClick={openMobileMenu}
+            aria-label={tNav('open_menu')}
+            className="flex flex-col items-center justify-center flex-1 h-full text-xs text-muted-foreground transition-colors duration-150"
+          >
+            <Bars3Icon className="h-5 w-5 mb-1" />
+            <span>{tNav('v3_more')}</span>
+          </button>
+        </div>
+      </nav>
       {/* Desktop shell: the icon rail on the frame, and one panel holding the
           active area's sidebar and the page. In the byrå cockpit the rail
           holds the pages and the person's menu, and the panel is the page
           alone. Under md the rail and the sidebar are hidden and the mobile
-          nav below takes over. */}
+          nav at the bottom (drawn above, fixed) takes over. */}
       <div className="md:flex md:min-h-0 md:flex-1">
         <ShellRail
           ariaLabel={tNav('main_navigation')}
@@ -679,59 +758,6 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
       {inboxUpload.input}
       {canCreateClient && <NewClientCompanyDialog open={clientDialogOpen} onOpenChange={setClientDialogOpen} />}
 
-      {/* Mobile bottom navigation. data-mobile-nav is the brand-style hook:
-          on branded hosts the brand style block re-tints the bar's tokens
-          (--card/--border/--primary...) to the deep chrome, mirroring the
-          sidebar; on default hosts the attribute matches nothing.
-          Height is --bottom-nav-h (globals.css): the tab row plus the safe
-          area inset, the same token every bottom-pinned bar offsets by, so
-          the nav and the bars cannot drift apart (#2738). The side insets
-          keep the tabs clear of a notch on a phone held sideways. */}
-      <nav data-mobile-nav="" data-ph-unmask className="safe-area-x-padding md:hidden fixed bottom-0 left-0 right-0 z-50 h-[var(--bottom-nav-h)] border-t-hairline bg-[var(--material)] backdrop-blur-xl backdrop-saturate-[1.8] reduced-transparency:bg-background reduced-transparency:backdrop-blur-none" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label={tNav('mobile_navigation')}>
-        <div className="flex items-center justify-around h-full px-2">
-          {mobileNavItems.map((item) => {
-            const enabled = isItemEnabled(item.href)
-            return (
-              <PhoneNavRow
-                key={item.href}
-                enabled={enabled}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                onClick={(e) => {
-                  // A tap on the tab of the page already showing, scrolled
-                  // down: back to the top (the phone tab-bar convention)
-                  // instead of a refresh that changes nothing visible. At the
-                  // top, NavLink refreshes and the tab dims while it runs, as
-                  // any tab does while the page it leads to loads.
-                  if (window.scrollY < 8) return
-                  if (!isCurrentPageHref(menuAddress(item.href), window.location.pathname, window.location.search)) return
-                  e.preventDefault()
-                  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
-                }}
-                className={cn(
-                  'relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-xs',
-                  enabled
-                    ? cn(NAV_LINK_BUSY_CLASS, item.active ? 'text-strong' : 'text-muted-foreground')
-                    : 'text-muted-foreground',
-                )}
-              >
-                {renderNavIcon(item, cn('h-5 w-5 mb-1', item.active && 'text-strong'))}
-                <span className={cn('truncate', item.active && 'font-medium')}>{item.label}</span>
-              </PhoneNavRow>
-            )
-          })}
-          {/* Menu button */}
-          <button
-            onClick={openMobileMenu}
-            aria-label={tNav('open_menu')}
-            className="flex flex-col items-center justify-center flex-1 h-full text-xs text-muted-foreground transition-colors duration-150"
-          >
-            <Bars3Icon className="h-5 w-5 mb-1" />
-            <span>{tNav('v3_more')}</span>
-          </button>
-        </div>
-      </nav>
 
       {/* Mobile menu: bottom sheet */}
       {isMobileMenuOpen && (

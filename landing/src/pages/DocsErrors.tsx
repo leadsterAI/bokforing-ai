@@ -1848,6 +1848,7 @@ const ERROR_DATA: string[] = [
   "SALARY_RUN_DEVIATION_PERIOD_INVALID|400||Ogiltig avvikelseperiod: ange både start- och slutdatum (ÅÅÅÅ-MM-DD), start före slut, högst två månader.",
   "SALARY_RUN_DEVIATION_PERIOD_OVERLAP|409||Avvikelseperioden överlappar en annan lönekörning: samma frånvarodagar skulle dras två gånger. Ange en avvikelseperiod som inte överlappar.",
   "SALARY_RUN_DUPLICATE_PERIOD|409||En lönekörning för perioden finns redan.",
+  "SALARY_RUN_EARLIER_PAY_UNKNOWN|409||En bankbetalning på den tidigare körningen nekades eller avbröts. Öppna rättelsen i bokföring.ai och svara hur mycket av lönen som är betalt, så betalas rätt belopp.",
   "SALARY_RUN_EMPLOYEES_NOT_DRAFT|400||Lönekörningen måste vara ett utkast för att ändra anställda eller månadens lön.",
   "SALARY_RUN_EMPLOYEE_DUPLICATE|409||Den anställda finns redan i lönekörningen.",
   "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS|409||Den anställde har sent kända dagar från en tidigare, redan utbetald eller deklarerad period som ska dras i den här lönekörningen. Ta bort de dagarna först, eller låt den anställde vara kvar på körningen.",
@@ -2528,7 +2529,7 @@ const ERROR_DATA: string[] = [
   "YEAR_END_NO_ACTIVITY|409||Räkenskapsperioden saknar bokförd aktivitet och kan därför inte skapa en bokslutsverifikation. Bokför eller importera periodens affärshändelser innan du kör bokslutet.",
   "YEAR_END_PREVIEW_FAILED|400||Bokslutsförhandsgranskningen misslyckades.",
   "YEAR_END_PRIOR_PERIOD_OPEN|400||En tidigare period är fortfarande öppen. Stäng den först.",
-  "YEAR_END_RESULT_ZERO|409||Årets resultat är 0 kr, så bokslutet har inget resultat att föra över till eget kapital. Har resultatet redan bokförts mot 8999 för hand: återför (storno) det verifikatet och kör bokslutet igen, så bokförs årets resultat i bokslutsverifikationen.",
+  "YEAR_END_RESULT_ZERO|409||Årets resultat är redan 0 kr, så bokslutet har inget resultat att föra över till eget kapital. Är bokslutet gjort i ett tidigare program: klarmarkera året på sidan Bokslut i stället. Har resultatet bokförts mot 8999 för hand här: återför (storno) det verifikatet och kör bokslutet igen, så bokförs årets resultat i bokslutsverifikationen.",
   "YEAR_END_UNBALANCED_TRIAL|400||Resultaträkningens debet och kredit balanserar inte. Granska verifikationerna innan bokslut.",
 ]
 

@@ -74,8 +74,10 @@ describe('Att bokföra chips on a phone', () => {
  */
 describe('Reconciliation pairs on a phone', () => {
   const head = PAIRS.slice(PAIRS.indexOf('export function PairsHead'), PAIRS.indexOf('function Chip'))
-  const row = PAIRS.slice(PAIRS.indexOf('const ledgerMoney ='), PAIRS.lastIndexOf('return (\n    <tr'))
-  const cells = PAIRS.slice(PAIRS.lastIndexOf('return (\n    <tr'))
+  // The row's markup since #5725 (a red line under a failed row): a fragment around the <tr>.
+  const rowStart = PAIRS.lastIndexOf('return (\n    <>\n    <tr')
+  const row = PAIRS.slice(PAIRS.indexOf('const ledgerMoney ='), rowStart)
+  const cells = PAIRS.slice(rowStart)
 
   // By the table's own width (an @container), so 985 beside both menus gets
   // the narrow rows too, not the window's sm.

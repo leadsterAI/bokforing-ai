@@ -301,14 +301,17 @@ describe("the inbox's groups in the menu", () => {
 
   it('draws them under Inkorg on every page, from what the inbox published, the shown one lit on the Inkorg', () => {
     expect(NAV).toContain('if (!item.requiresDecisionInbox || cockpitMode || !inboxPlaces) return undefined')
-    expect(NAV).toContain('active: onInbox && place === inboxPlaces.shown,')
+    // bokföring.ai: the open group decided from the address as the page decides it, so it is lit on the first paint.
+    expect(NAV).toContain('active: onInbox && place === shownHere,')
+    expect(NAV).toContain('(inboxPlaces.places.find((entry) => entry.place === wanted)?.place ?? inboxPlaces.places[0]?.place ?? null)')
     expect(NAV).toContain('const active = isActive(item.href) && !children?.some((child) => child.active)')
   })
 
   it('reads the list in the background until a count is known, as the inbox reads it', () => {
     const WARMUP = read('../../dashboard/InboxListWarmup.tsx')
     expect(NAV).toContain("dynamic(() => import('./InboxListWarmup').then((mod) => mod.InboxListWarmup), { ssr: false })")
-    expect(NAV).toContain('navGate.decisionInboxEnabled === true && inboxDecisions === null')
+    // bokföring.ai: until this tab has read the list itself (the kept cookie's count only draws the row).
+    expect(NAV).toContain('navGate.decisionInboxEnabled === true && inboxDecisionsHere === null')
     expect(NAV).toContain('{warmInbox && <InboxListWarmup companyId={warmInbox} questionsEnabled={navGate.companyQuestionsEnabled === true} />}')
     expect(WARMUP).toContain('const read = useNextStepRows({ questionsEnabled })')
     expect(WARMUP).toContain('usePublishInboxCount(companyId, ready ? decisionCount(read.list, read.proposalCount) : null)')

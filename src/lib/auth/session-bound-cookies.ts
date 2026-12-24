@@ -37,6 +37,9 @@ const SESSION_BOUND_COOKIES: readonly string[] = [
   SESSION_TIMEOUT_COOKIE,
   SESSION_AUTH_METHOD_HINT_COOKIE,
   AUTH_COOKIE_FLAGS_MARKER,
+  // bokföring.ai: the menu's kept counts and Inkorg groups for the company last
+  // looked at (components/dashboard/nav-kept.ts NAV_KEPT_COOKIE).
+  'bf_nav_kept',
 ]
 
 /**

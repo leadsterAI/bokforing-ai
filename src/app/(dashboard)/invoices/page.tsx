@@ -470,7 +470,7 @@ export default function InvoicesPage() {
   // The kundreskontra against 1510, in the top bar: read once the list is on
   // screen, nothing until it has arrived (lib/reports/reskontra-tie.ts). The
   // invoicing-only role reaches no reports, and a quote is no receivable.
-  const { tie: reskontraTie, expected: reskontraExpected } = useReskontraTie('customer', {
+  const { tie: reskontraTie, expected: reskontraExpected, pending: reskontraPending } = useReskontraTie('customer', {
     enabled: !isQuotesList && !isInvoicer && !isLoading,
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
@@ -1357,6 +1357,7 @@ export default function InvoicesPage() {
         title={t(isQuotesList ? 'title_quotes' : 'title')}
         meta={reskontraTie ? <ReskontraTieSentence tie={reskontraTie} ledger="customer" /> : undefined}
         reserveMeta={reskontraExpected && !isQuotesList && !isInvoicer}
+        metaPending={reskontraPending}
         action={<>
           {isQuotesList ? (
             // One way to make a quote, so a plain button: no modes to remember.

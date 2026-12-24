@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useEffect, useSyncExternalStore } from 'react'
+import { keepNavValues } from './nav-kept'
 
 /**
  * A count a page publishes for its own sidebar row: the page builds its rows
@@ -9,7 +10,7 @@ import { createContext, useEffect, useSyncExternalStore } from 'react'
  * row keeps its count on the area's other pages and across a reload; before
  * the page has been seen in a session the row shows none.
  */
-function countStore(storagePrefix: string) {
+function countStore(storagePrefix: string, keptAs: 'need' | 'inbox') {
   const counts = new Map<string, number>()
   const listeners = new Set<() => void>()
 
@@ -38,6 +39,9 @@ function countStore(storagePrefix: string) {
 
   function publish(companyId: string, count: number): void {
     const value = Math.max(0, Math.floor(count))
+    // bokföring.ai: also for the server's first picture of the menu (nav-kept.ts),
+    // written even when the count is the one this tab already had.
+    keepNavValues(companyId, { [keptAs]: value })
     if (counts.get(companyId) === value) return
     counts.set(companyId, value)
     try {
@@ -55,8 +59,25 @@ function countStore(storagePrefix: string) {
     }, [companyId, count])
   }
 
-  /** The last count published for the company; null when none is known yet. */
-  function useCount(companyId: string | null | undefined): number | null {
+  /**
+   * The last count published for the company; null when none is known yet.
+   * `served`: the count the server drew from the kept cookie (nav-kept.ts),
+   * the first render's value, so the row stands in the server's picture.
+   */
+  function useCount(companyId: string | null | undefined, served: number | null = null): number | null {
+    return useSyncExternalStore(
+      subscribe,
+      () => (companyId ? (read(companyId) ?? served) : null),
+      () => (companyId ? served : null),
+    )
+  }
+
+  /**
+   * bokföring.ai: the count this tab has itself (published here or kept for the
+   * session), never the server's kept one: what decides whether the list is
+   * still to be read in the background (DashboardNav's warm-up).
+   */
+  function useCountHere(companyId: string | null | undefined): number | null {
     return useSyncExternalStore(
       subscribe,
       () => (companyId ? read(companyId) : null),
@@ -64,7 +85,7 @@ function countStore(storagePrefix: string) {
     )
   }
 
-  return { publish, usePublish, useCount }
+  return { publish, usePublish, useCount, useCountHere }
 }
 
 /**
@@ -73,7 +94,7 @@ function countStore(storagePrefix: string) {
  * not a second count of its own, published by the Att göra page that builds
  * the rows.
  */
-const needCounts = countStore('accounted:need-count:')
+const needCounts = countStore('accounted:need-count:', 'need')
 
 /** Publish the count the Att göra page shows for this company. */
 export const publishNeedCount = needCounts.publish
@@ -88,7 +109,7 @@ export const useNeedCount = needCounts.useCount
  * decisionCount), published by the inbox as its list stands, so the row
  * follows every decision made there.
  */
-const inboxCounts = countStore('accounted:inbox-count:')
+const inboxCounts = countStore('accounted:inbox-count:', 'inbox')
 
 /** Publish the count the decision inbox shows for this company. */
 export const publishInboxCount = inboxCounts.publish
@@ -96,6 +117,8 @@ export const publishInboxCount = inboxCounts.publish
 export const usePublishInboxCount = inboxCounts.usePublish
 /** The last count the decision inbox published for the company; null when none is known yet. */
 export const useInboxCount = inboxCounts.useCount
+/** The count this tab has read itself; null until the Inkorg or its warm-up has run here. */
+export const useInboxCountHere = inboxCounts.useCountHere
 
 /**
  * True while Hem's top bar holds the page's one filled button (Börja): a

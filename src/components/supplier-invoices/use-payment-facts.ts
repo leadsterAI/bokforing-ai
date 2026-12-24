@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
 import { chunk } from '@/lib/utils'
 import type { SupplierInvoicePaymentFacts } from '@/lib/supplier-invoices/payment-facts'
@@ -47,8 +47,21 @@ export function paymentFactsToRead(
  */
 export function useSupplierInvoicePaymentFacts(
   wanted: ReadonlyArray<{ id: string; version?: string | null }>,
-  { by = 'invoice' }: { by?: 'invoice' | 'verifikat' } = {},
+  options: { by?: 'invoice' | 'verifikat' } = {},
 ): Facts {
+  return useSupplierInvoicePaymentFactsRead(wanted, options).facts
+}
+
+/**
+ * bokföring.ai: the facts, and which of the wanted are still being read
+ * (`reading`), so a list can hold the place the state will take and nothing
+ * moves when it comes (our rule: the finished layout on the first paint). An
+ * id whose read failed is no longer reading: every wait on it ends.
+ */
+export function useSupplierInvoicePaymentFactsRead(
+  wanted: ReadonlyArray<{ id: string; version?: string | null }>,
+  { by = 'invoice' }: { by?: 'invoice' | 'verifikat' } = {},
+): { facts: Facts; reading: ReadonlySet<string> } {
   const companyId = useCompanyOptional()?.company?.id ?? null
   // The facts, and the version each was read at.
   const [read, setRead] = useState<{ facts: Facts; held: ReadonlyMap<string, string> }>(() => ({ facts: {}, held: new Map() }))
@@ -57,17 +70,32 @@ export function useSupplierInvoicePaymentFacts(
   // Changes when an invoice's version does, or when the coverage of a claim it holds runs out.
   const toRead = paymentFactsToRead(wanted, read.held, facts, today)
   const key = toRead.map((w) => `${w.id}@${w.version}`).join(',')
+  // The reads that failed (id@version): they show the state their own row gives.
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
+  // Without a company nothing is asked for, so nothing is on its way.
+  const reading = useMemo(
+    () => new Set(companyId && key ? key.split(',').filter((part) => !failed.has(part)).map((part) => part.split('@')[0]) : []),
+    [companyId, key, failed],
+  )
 
   useEffect(() => {
     if (!companyId || !key) return
     const missing = key.split(',').map((part) => part.split('@') as [string, string])
     let stopped = false
     void (async () => {
-      for (const part of chunk(missing, IDS_PER_REQUEST)) {
+      const parts = chunk(missing, IDS_PER_REQUEST)
+      // This part and the ones after it, which are then never asked for.
+      const giveUp = (from: number) => {
+        if (stopped) return
+        const ended = parts.slice(from).flat().map(([id, version]) => `${id}@${version}`)
+        setFailed((prev) => new Set([...prev, ...ended]))
+      }
+      for (const [index, part] of parts.entries()) {
         try {
           const param = by === 'verifikat' ? 'verifikat_ids' : 'ids'
           const res = await fetch(`/api/supplier-invoices/payment-facts?${param}=${part.map(([id]) => id).join(',')}`)
-          if (!res.ok || stopped) return
+          if (stopped) return
+          if (!res.ok) return giveUp(index)
           const { data } = (await res.json()) as { data: Facts }
           if (stopped) return
           setRead((prev) => {
@@ -77,7 +105,7 @@ export function useSupplierInvoicePaymentFacts(
           })
         } catch {
           // Unread: each row keeps the state its own facts give, with less beside it.
-          return
+          return giveUp(index)
         }
       }
     })()
@@ -86,5 +114,5 @@ export function useSupplierInvoicePaymentFacts(
     }
   }, [companyId, key, by])
 
-  return facts
+  return { facts, reading }
 }

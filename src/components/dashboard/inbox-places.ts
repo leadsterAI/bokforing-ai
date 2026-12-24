@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { keepNavValues } from './nav-kept'
 
 /**
  * The decision inbox's places as its menu rows show them (Svara 6, Betala 3,
@@ -59,6 +60,9 @@ function sameAs(a: InboxPlaces | undefined, b: InboxPlaces): boolean {
 
 /** Publish the places the decision inbox shows for this company. */
 export function publishInboxPlaces(companyId: string, value: InboxPlaces): void {
+  // bokföring.ai: also for the server's first picture of the menu (nav-kept.ts),
+  // written even when the places are the ones this tab already had.
+  keepNavValues(companyId, { places: value })
   if (sameAs(known.get(companyId), value)) return
   known.set(companyId, value)
   try {
@@ -77,11 +81,15 @@ export function usePublishInboxPlaces(companyId: string | null | undefined, valu
   }, [companyId, key])
 }
 
-/** The last places the decision inbox published for the company; null when none are known yet. */
-export function useInboxPlaces(companyId: string | null | undefined): InboxPlaces | null {
+/**
+ * The last places the decision inbox published for the company; null when none are known yet.
+ * `served`: the places the server drew from the kept cookie (nav-kept.ts), the first
+ * render's value, so the groups stand in the server's picture.
+ */
+export function useInboxPlaces(companyId: string | null | undefined, served: InboxPlaces | null = null): InboxPlaces | null {
   return useSyncExternalStore(
     subscribe,
-    () => (companyId ? read(companyId) : null),
-    () => null,
+    () => (companyId ? (read(companyId) ?? served) : null),
+    () => (companyId ? served : null),
   )
 }

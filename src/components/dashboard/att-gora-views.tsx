@@ -124,7 +124,13 @@ const noSubscription = () => () => {}
 function TopBarAction({ children }: { children: ReactNode }) {
   // False on the server and while hydrating, true after: the slot is in the document by then.
   const mounted = useSyncExternalStore(noSubscription, () => true, () => false)
-  const slot = mounted ? document.getElementById(HEM_ACTION_SLOT_ID) : null
+  // bokföring.ai, our rule (a reload changes nothing on the screen): until the
+  // primary is in the bar, a mark the kept-page cover waits for (never seen),
+  // so the last picture stays up until the button stands where it stood. The
+  // cover had lifted first and the bar showed without "Börja med 7 saker" for
+  // a moment on every reload (reload film, Hem at 985).
+  if (!mounted) return <span aria-hidden="true" className="skeleton-shimmer pointer-events-none invisible absolute h-px w-px" />
+  const slot = document.getElementById(HEM_ACTION_SLOT_ID)
   return slot ? createPortal(children, slot) : null
 }
 

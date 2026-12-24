@@ -163,10 +163,27 @@ interface DecisionInboxProps {
  */
 export function DecisionInbox(props: DecisionInboxProps) {
   // useSearchParams needs a Suspense boundary on a server-rendered page.
+  // bokföring.ai: its fallback is the inbox's own wait (the bar and six rows),
+  // not nothing. The server streams the inbox behind this boundary, so with no
+  // fallback the page's place was empty on the first paint, and the kept-page
+  // cover's early script, which covers only a page that shows a skeleton,
+  // never put the last picture up on a reload (our rule: a reload changes
+  // nothing on the screen).
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DecisionInboxWait />}>
       <DecisionInboxInner {...props} />
     </Suspense>
+  )
+}
+
+/** The inbox while it reads: the bar with its title and help, and the list's rows, as DecisionInboxInner draws its own wait. */
+function DecisionInboxWait() {
+  const t = useTranslations('decision_inbox')
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t('title')} help={<HelpPopover>{t('help')}</HelpPopover>} />
+      <TableSkeleton rows={6} />
+    </div>
   )
 }
 

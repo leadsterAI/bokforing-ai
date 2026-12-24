@@ -52,7 +52,7 @@ async function readLedger(ledger: ReskontraLedger, periodId: string): Promise<Su
 export function useReskontraTie(
   ledger: ReskontraLedger,
   { enabled, accountingMethod }: { enabled: boolean; accountingMethod: string | null | undefined },
-): { tie: ReskontraTie | null; expected: boolean } {
+): { tie: ReskontraTie | null; expected: boolean; pending: boolean } {
   const companyId = useCompanyOptional()?.company?.id ?? null
   const { period, ready } = useFiscalScope({ allowAll: false, hideFuture: true })
   const periodId = period && !hasEnded(period.period_end, todayIsoStockholm()) ? period.id : null
@@ -60,18 +60,23 @@ export function useReskontraTie(
     enabled && ready && periodId && companyId && accountingMethod !== undefined
       ? ['reskontra_tie', ledger, companyId, periodId]
       : null
-  const { data } = useSWR(key, async ([, , , id]: [string, string, string, string]) => readLedger(ledger, id), {
+  const { data, error } = useSWR(key, async ([, , , id]: [string, string, string, string]) => readLedger(ledger, id), {
     // A reconciliation is a few reads: not again on every return to the tab.
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   })
   const expected = !ready || periodId !== null
-  if (!data || accountingMethod === undefined) return { tie: null, expected }
+  // bokföring.ai: the line is still on its way: asked for and not yet answered,
+  // or waiting for the year it is asked for. False once it came or failed, and
+  // while it cannot be asked at all (no settings row gives no method), so a
+  // wait that leans on it always ends (PageHeader's metaPending).
+  const pending = key !== null ? !data && !error : enabled && !ready
+  if (!data || accountingMethod === undefined) return { tie: null, expected, pending }
   const figures =
     ledger === 'supplier'
       ? supplierReskontraFigures(data as SupplierLedgerRouteAnswer)
       : customerReskontraFigures(data as CustomerLedgerRouteAnswer)
-  return { tie: reskontraTie(figures, reskontraAccount(ledger), accountingMethod), expected }
+  return { tie: reskontraTie(figures, reskontraAccount(ledger), accountingMethod), expected, pending }
 }
 
 /** The line itself: muted, with the account's figure linking to the reskontra when the two disagree. */

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,32 @@ export interface PaymentAnswers {
 export function paymentOnFile(body: unknown): PaymentOnFile | null {
   const error = (body as { error?: { code?: string; details?: PaymentOnFile } } | null)?.error
   return error?.code === 'PAYMENT_ALREADY_RECORDED' ? (error.details ?? null) : null
+}
+
+// bokföring.ai: a date and a time in the sentence never split over two lines
+// at a hyphen or a space (our rule, as KeepDates): they go in as slots and
+// come back whole, each in a span that keeps its line.
+const DATE_SLOT = '\u0001'
+const TIME_SLOT = '\u0002'
+function keepWhole(sentence: ReactNode, values: Record<string, string>): ReactNode {
+  const parts = Array.isArray(sentence) ? sentence : [sentence]
+  return parts.map((part, i) =>
+    typeof part !== 'string' ? (
+      <Fragment key={i}>{part}</Fragment>
+    ) : (
+      <Fragment key={i}>
+        {part.split(/(\u0001|\u0002)/).map((piece, j) =>
+          Object.hasOwn(values, piece) ? (
+            <span key={j} className="whitespace-nowrap">
+              {values[piece]}
+            </span>
+          ) : (
+            piece
+          ),
+        )}
+      </Fragment>
+    ),
+  )
 }
 
 /**
@@ -79,20 +105,23 @@ export function RecordedPaymentDialog({
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {shown &&
-              t.rich('body', {
-                amount: formatCurrency(shown.amount, shown.currency),
-                date: formatDate(shown.payment_date),
-                time: formatDateTime(shown.recorded_at),
-                voucher: shown.voucher,
-                link: (chunks) => (
-                  <Link
-                    href={`/bookkeeping/${shown.journal_entry_id}`}
-                    className="underline underline-offset-[3px] hover:text-foreground"
-                  >
-                    {chunks}
-                  </Link>
-                ),
-              })}{' '}
+              keepWhole(
+                t.rich('body', {
+                  amount: formatCurrency(shown.amount, shown.currency),
+                  date: DATE_SLOT,
+                  time: TIME_SLOT,
+                  voucher: shown.voucher,
+                  link: (chunks) => (
+                    <Link
+                      href={`/bookkeeping/${shown.journal_entry_id}`}
+                      className="underline underline-offset-[3px] hover:text-foreground"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                }),
+                { [DATE_SLOT]: formatDate(shown.payment_date), [TIME_SLOT]: formatDateTime(shown.recorded_at) },
+              )}{' '}
             {t('another_hint')}
           </DialogDescription>
         </DialogHeader>

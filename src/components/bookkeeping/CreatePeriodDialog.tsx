@@ -165,7 +165,6 @@ export default function CreatePeriodDialog({ open, onOpenChange, entryDate, peri
             <AttnLine>{created.advisory}</AttnLine>
 
             <DialogFooter>
-              {failure && <DialogFailure>{failure}</DialogFailure>}
               <Button onClick={handleClose}>{tCommon('close')}</Button>
             </DialogFooter>
           </>
@@ -202,6 +201,7 @@ export default function CreatePeriodDialog({ open, onOpenChange, entryDate, peri
             </div>
 
             <DialogFooter>
+              {failure && <DialogFailure>{failure}</DialogFailure>}
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
                 {tCommon('cancel')}
               </Button>

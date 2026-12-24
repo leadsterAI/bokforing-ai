@@ -1106,6 +1106,7 @@ const ERROR_DATA: string[] = [
   "INVOICE_BOOK_NO_FISCAL_PERIOD|400||Inget öppet räkenskapsår täcker fakturadatumet. Skapa räkenskapsåret under Inställningar → Bokföring och skatt → Räkenskapsår. Är företagets första räkenskapsår kortare än tolv månader kan du i stället förlänga det där, till högst 18 månader.",
   "INVOICE_CANCEL_NOT_QUOTE_OR_PROFORMA|400||Bara offerter och proformafakturor kan makuleras. Ta bort ett utkast eller kreditera en skickad faktura.",
   "INVOICE_CANCEL_RACE|409||Fakturan ändrades samtidigt och kunde inte makuleras. Ladda om och försök igen.",
+  "INVOICE_CHANGED_DURING_ISSUE|409||Fakturan ändrades medan den ställdes ut. Inget har skickats eller bokförts. Ladda om, kontrollera fakturan och försök igen.",
   "INVOICE_CONSUMER_CREDIT_FEE|400||En faktura till en privatperson kan inte ha en fakturaavgift (konsumentkreditlagen). Ta bort raden eller lägg kostnaden i priset.",
   "INVOICE_CONSUMER_CREDIT_TERMS_TOO_LONG|400||En faktura till en privatperson ska förfalla inom 50 dagar från leveransen (konsumentkreditlagen). Välj ett tidigare förfallodatum.",
   "INVOICE_CONVERT_NOT_CONVERTIBLE|400||Endast proformafakturor och offerter kan omvandlas till faktura.",

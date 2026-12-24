@@ -800,7 +800,8 @@ export default function InvoiceMatchDialog({
                           expected_journal_entry_id: candidate.journal_entry_id,
                         })
                       }
-                      disabled={isConfirming || isDismissing}
+                      // Edited rows that do not balance are not sent: the server would book its own.
+                      disabled={isConfirming || isDismissing || !editor.validation.isValid}
                     >
                       {t('create_new_anyway')}
                     </Button>

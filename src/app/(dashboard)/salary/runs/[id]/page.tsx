@@ -63,7 +63,7 @@ import { runDeviationWindow } from '@/lib/salary/deviation-period'
 import { ApprovePaydayDialog } from '@/components/salary/run/ApprovePaydayDialog'
 import { UsageLimitDialog } from '@/components/settings/UsageLimitDialog'
 import { formatRunAmount, periodLabelOf, type RunDetail } from '@/components/salary/run/types'
-import { useRunSeed } from './run-seed'
+import { useRunPreviewSeed, useRunSeed } from '@/components/salary/run/run-seed'
 import {
   isPaymentDateAhead,
   needsFuturePayoutConfirm,
@@ -140,7 +140,9 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // Registered utlägg (#2331): fetched only while the run is a draft, the
   // one status in which they can be put on a payslip.
   const [openClaims, setOpenClaims] = useState<OpenClaimRow[]>([])
-  const [preview, setPreview] = useState<PreviewData | null>(null)
+  // bokföring.ai: the verifikat preview as the layout read it on the server.
+  const seededPreview = useRunPreviewSeed(id)
+  const [preview, setPreview] = useState<PreviewData | null>(seededPreview)
   const [loading, setLoading] = useState(seededRun === null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [foraOpen, setForaOpen] = useState(false)

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { createLogger } from '@/lib/logger'
 import { GET as readSalaryRunRoute } from '@/app/api/salary/runs/[id]/route'
+import { GET as readRunReviewRoute } from '@/app/api/salary/runs/[id]/kontroll/route'
+import { GET as readRunPreviewRoute } from '@/app/api/salary/runs/[id]/preview/route'
+import { RunSeedProvider } from '@/components/salary/run/run-seed'
 import { getDashboardAuthContext, redirectInvoicerOffPage } from '../../../request-context'
-import { RunSeedProvider } from './run-seed'
 
 const log = createLogger('salary-run')
 
@@ -18,9 +20,13 @@ const log = createLogger('salary-run')
  * not have, a refusal or a failure is not seeded: the page reads the run
  * itself and says so, as before.
  *
+ * The run's Kontroll and its verifikat preview are read beside it the same
+ * way, so "N av M kontrollerade", the rows' check boxes and "Beräkning och N
+ * verifikat" are in the first picture too.
+ *
  * A layout beside upstream's client page, so the page merges from theirs as
  * it is. It also stands over the run's payslip pages (employees/[employeeId]),
- * which read the same run; the read happens there too.
+ * which read the same run; the reads happen there too.
  */
 export default async function SalaryRunLayout({
   children,
@@ -33,20 +39,29 @@ export default async function SalaryRunLayout({
   await redirectInvoicerOffPage()
   const [{ id }, { user }] = await Promise.all([params, getDashboardAuthContext()])
   if (!user) return children
-  const run = await readRun(id)
-  return <RunSeedProvider seed={run ? { id, run } : null}>{children}</RunSeedProvider>
+  // Side by side: the run, its Kontroll and its verifikat preview (the last
+  // two answer a refusal for a run that cannot have them: not seeded then).
+  const [run, review, preview] = await Promise.all([
+    readRunPart(readSalaryRunRoute, id, ''),
+    readRunPart(readRunReviewRoute, id, '/kontroll'),
+    readRunPart(readRunPreviewRoute, id, '/preview'),
+  ])
+  return <RunSeedProvider seed={run ? { id, run, review, preview } : null}>{children}</RunSeedProvider>
 }
 
-async function readRun(id: string): Promise<unknown | null> {
+type RunRoute = (request: Request, context: { params: Promise<{ id: string }> }) => Promise<Response>
+
+/** One of the run's GET routes, its handler called in this request; its data, or null. */
+async function readRunPart(route: RunRoute, id: string, path: string): Promise<unknown | null> {
   try {
-    const res = await readSalaryRunRoute(new Request(`http://localhost/api/salary/runs/${encodeURIComponent(id)}`), {
+    const res = await route(new Request(`http://localhost/api/salary/runs/${encodeURIComponent(id)}${path}`), {
       params: Promise.resolve({ id }),
     })
     if (!res.ok) return null
     const body = (await res.json()) as { data?: unknown }
     return body.data ?? null
   } catch (err) {
-    log.warn('salary run read for the page failed', err as Error)
+    log.warn('salary run read for the page failed', { path, err: err instanceof Error ? err.message : String(err) })
     return null
   }
 }

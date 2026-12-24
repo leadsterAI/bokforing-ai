@@ -7,7 +7,7 @@ import { ApiKeysPanel } from '@/components/settings/ApiKeysPanel'
 import { McpConnectionsPanel } from '@/components/settings/McpConnectionsPanel'
 import { OAuthClientsPanel } from '@/components/settings/OAuthClientsPanel'
 import { SettingsGroup, SettingsReveal, SettingsSectionHeader } from '@/components/settings/SettingsRows'
-import { useApiKeys } from '@/components/settings/useApiKeys'
+import { useApiKeys, type ApiKeysSeed } from '@/components/settings/useApiKeys'
 import { useByraSettingsScope } from '@/components/settings/useSettingsNavItems'
 import { cn } from '@/lib/utils'
 
@@ -18,12 +18,12 @@ import { cn } from '@/lib/utils'
  * them. Opened from the byrå cockpit (?ctx=byra) the list is the person's own
  * connections across every client, not the open company's.
  */
-export function ApiSettingsContent() {
+export function ApiSettingsContent({ initial = null }: { initial?: ApiKeysSeed | null } = {}) {
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
   const t = useTranslations('settings_api_keys')
   const byraScope = useByraSettingsScope()
-  const { keys, companies, isLoading, loadFailed, refetch, revoke } = useApiKeys({ mine: byraScope })
+  const { keys, companies, isLoading, loadFailed, refetch, revoke } = useApiKeys({ mine: byraScope, initial })
   const [showOAuthClients, setShowOAuthClients] = useState(false)
 
   return (

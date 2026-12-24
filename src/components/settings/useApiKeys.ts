@@ -45,6 +45,12 @@ export interface ApiKeyRow {
  */
 let kept: { key: string; keys: ApiKeyRow[]; companies: PickerCompany[] } | null = null
 
+/** bokföring.ai: the connections as the settings page read them on the server (the route's live keys). */
+export interface ApiKeysSeed {
+  keys: ApiKeyRow[]
+  companies: PickerCompany[]
+}
+
 function keptFor(key: string | null) {
   return typeof window !== 'undefined' && key !== null && kept?.key === key ? kept : null
 }
@@ -58,14 +64,17 @@ function keptFor(key: string | null) {
  * `companies` is the caller's company list for the company pickers (the
  * route's `meta.companies`); a picker only appears when it holds two or more.
  */
-export function useApiKeys({ mine = false }: { mine?: boolean } = {}) {
+export function useApiKeys({ mine = false, initial = null }: { mine?: boolean; initial?: ApiKeysSeed | null } = {}) {
   const t = useTranslations('settings_api_keys')
   const { toast } = useToast()
   const companyId = useCompanyOptional()?.company?.id ?? null
   const keptKey = companyId ? JSON.stringify([companyId, mine ? 'mine' : 'company']) : null
-  const [keys, setKeys] = useState<ApiKeyRow[]>(() => keptFor(keptKey)?.keys ?? [])
-  const [companies, setCompanies] = useState<PickerCompany[]>(() => keptFor(keptKey)?.companies ?? [])
-  const [isLoading, setIsLoading] = useState(() => keptFor(keptKey) === null)
+  // bokföring.ai: the page's server read (settings/api/page.tsx) is the first
+  // answer on a full load, as the module's last read is after a move in the app.
+  const seed = mine ? null : initial
+  const [keys, setKeys] = useState<ApiKeyRow[]>(() => keptFor(keptKey)?.keys ?? seed?.keys ?? [])
+  const [companies, setCompanies] = useState<PickerCompany[]>(() => keptFor(keptKey)?.companies ?? seed?.companies ?? [])
+  const [isLoading, setIsLoading] = useState(() => keptFor(keptKey) === null && seed === null)
   // The last read failed: what is connected is unknown, so the panel says so
   // instead of showing an empty list (and the connect-Claude hero) to a user
   // who may already be connected.

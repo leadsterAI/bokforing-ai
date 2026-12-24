@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { RunReview } from '@/lib/salary/run-review'
+import { useRunReviewSeed } from './run-seed'
 
 async function readReview(runId: string): Promise<RunReview | null> {
   try {
@@ -22,7 +23,10 @@ async function readReview(runId: string): Promise<RunReview | null> {
  * unmarked. `toggle` answers false when the mark was refused.
  */
 export function useRunReview(runId: string, enabled: boolean, refreshKey: string) {
-  const [review, setReview] = useState<RunReview | null>(null)
+  // bokföring.ai: the Kontroll as the run's layout read it on the server, so
+  // the checks and the rows' boxes are in the first picture; read again behind it.
+  const seeded = useRunReviewSeed(runId)
+  const [review, setReview] = useState<RunReview | null>(seeded)
   const [nonce, setNonce] = useState(0)
 
   useEffect(() => {

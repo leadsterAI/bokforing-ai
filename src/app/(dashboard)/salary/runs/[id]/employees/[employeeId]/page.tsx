@@ -8,7 +8,7 @@ import { ArrowLeftIcon, CalculatorIcon, SpinnerIcon, XMarkIcon } from '@/compone
 import { useToast } from '@/components/ui/use-toast'
 import { Badge } from '@/components/ui/badge'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
-import { useRunSeed } from '../../run-seed'
+import { useRunSeed } from '@/components/salary/run/run-seed'
 import { usePayslipSeed } from './payslip-seed'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'

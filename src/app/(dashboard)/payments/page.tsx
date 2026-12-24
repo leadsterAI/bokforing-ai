@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { ListPageSkeleton } from '@/components/common/ListPageSkeleton'
 import { PaymentOrdersPage } from '@/components/payments/PaymentOrdersPage'
 
 /**
@@ -10,8 +11,12 @@ import { PaymentOrdersPage } from '@/components/payments/PaymentOrdersPage'
  * the route server-rendered.
  */
 export default function PaymentsPage() {
+  // bokföring.ai: the boundary falls back to the page's own list silhouette, as its
+  // loading.tsx does, never to nothing: the kept-page cover's early script covers only
+  // a page that shows a skeleton, so a reload showed the bars instead of the last
+  // picture (our rule: a reload changes nothing on the screen).
   return (
-    <Suspense>
+    <Suspense fallback={<ListPageSkeleton route="/payments" />}>
       <PaymentOrdersPage />
     </Suspense>
   )

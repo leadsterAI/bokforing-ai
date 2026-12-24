@@ -598,69 +598,11 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   return (
     <>
       {warmInbox && <InboxListWarmup companyId={warmInbox} questionsEnabled={navGate.companyQuestionsEnabled === true} />}
-      {/* bokföring.ai: the phone's tab bar comes before the page in the markup (it is
-          fixed, so its place in the markup moves nothing on the screen). After the
-          page it was read after the kept-page cover's early script, and a phone
-          painted the page once without the bar on a reload (reload film at 390,
-          Inkorg and Rapporter); our rule: a reload changes nothing on the screen. */}
-      {/* Mobile bottom navigation. data-mobile-nav is the brand-style hook:
-          on branded hosts the brand style block re-tints the bar's tokens
-          (--card/--border/--primary...) to the deep chrome, mirroring the
-          sidebar; on default hosts the attribute matches nothing.
-          Height is --bottom-nav-h (globals.css): the tab row plus the safe
-          area inset, the same token every bottom-pinned bar offsets by, so
-          the nav and the bars cannot drift apart (#2738). The side insets
-          keep the tabs clear of a notch on a phone held sideways. */}
-      <nav data-mobile-nav="" data-ph-unmask className="safe-area-x-padding md:hidden fixed bottom-0 left-0 right-0 z-50 h-[var(--bottom-nav-h)] border-t-hairline bg-[var(--material)] backdrop-blur-xl backdrop-saturate-[1.8] reduced-transparency:bg-background reduced-transparency:backdrop-blur-none" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label={tNav('mobile_navigation')}>
-        <div className="flex items-center justify-around h-full px-2">
-          {mobileNavItems.map((item) => {
-            const enabled = isItemEnabled(item.href)
-            return (
-              <PhoneNavRow
-                key={item.href}
-                enabled={enabled}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                onClick={(e) => {
-                  // A tap on the tab of the page already showing, scrolled
-                  // down: back to the top (the phone tab-bar convention)
-                  // instead of a refresh that changes nothing visible. At the
-                  // top, NavLink refreshes and the tab dims while it runs, as
-                  // any tab does while the page it leads to loads.
-                  if (window.scrollY < 8) return
-                  if (!isCurrentPageHref(menuAddress(item.href), window.location.pathname, window.location.search)) return
-                  e.preventDefault()
-                  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
-                }}
-                className={cn(
-                  'relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-xs',
-                  enabled
-                    ? cn(NAV_LINK_BUSY_CLASS, item.active ? 'text-strong' : 'text-muted-foreground')
-                    : 'text-muted-foreground',
-                )}
-              >
-                {renderNavIcon(item, cn('h-5 w-5 mb-1', item.active && 'text-strong'))}
-                <span className={cn('truncate', item.active && 'font-medium')}>{item.label}</span>
-              </PhoneNavRow>
-            )
-          })}
-          {/* Menu button */}
-          <button
-            onClick={openMobileMenu}
-            aria-label={tNav('open_menu')}
-            className="flex flex-col items-center justify-center flex-1 h-full text-xs text-muted-foreground transition-colors duration-150"
-          >
-            <Bars3Icon className="h-5 w-5 mb-1" />
-            <span>{tNav('v3_more')}</span>
-          </button>
-        </div>
-      </nav>
       {/* Desktop shell: the icon rail on the frame, and one panel holding the
           active area's sidebar and the page. In the byrå cockpit the rail
           holds the pages and the person's menu, and the panel is the page
           alone. Under md the rail and the sidebar are hidden and the mobile
-          nav at the bottom (drawn above, fixed) takes over. */}
+          nav below takes over. */}
       <div className="md:flex md:min-h-0 md:flex-1">
         <ShellRail
           ariaLabel={tNav('main_navigation')}
@@ -750,6 +692,65 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
               {shownArea?.id === 'settings' ? <SettingsRail display="rail" /> : undefined}
             </AreaSidebar>
           )}
+          {/* bokföring.ai: the phone's tab bar is read just before the page, after the rail
+              and the sidebar (it is fixed, so its place in the markup moves nothing). After
+              the shell it came behind the kept-page cover's early script, and a phone could
+              paint a reload's first frame without it (reload film at 390); first in the
+              markup the rail and the sidebar came between, and a frame showed the bar over
+              an empty page. Here no script stands between it and the page's own. */}
+        {/* Mobile bottom navigation. data-mobile-nav is the brand-style hook:
+            on branded hosts the brand style block re-tints the bar's tokens
+            (--card/--border/--primary...) to the deep chrome, mirroring the
+            sidebar; on default hosts the attribute matches nothing.
+            Height is --bottom-nav-h (globals.css): the tab row plus the safe
+            area inset, the same token every bottom-pinned bar offsets by, so
+            the nav and the bars cannot drift apart (#2738). The side insets
+            keep the tabs clear of a notch on a phone held sideways. */}
+        <nav data-mobile-nav="" data-ph-unmask className="safe-area-x-padding md:hidden fixed bottom-0 left-0 right-0 z-50 h-[var(--bottom-nav-h)] border-t-hairline bg-[var(--material)] backdrop-blur-xl backdrop-saturate-[1.8] reduced-transparency:bg-background reduced-transparency:backdrop-blur-none" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label={tNav('mobile_navigation')}>
+          <div className="flex items-center justify-around h-full px-2">
+            {mobileNavItems.map((item) => {
+              const enabled = isItemEnabled(item.href)
+              return (
+                <PhoneNavRow
+                  key={item.href}
+                  enabled={enabled}
+                  href={item.href}
+                  aria-current={item.active ? 'page' : undefined}
+                  onClick={(e) => {
+                    // A tap on the tab of the page already showing, scrolled
+                    // down: back to the top (the phone tab-bar convention)
+                    // instead of a refresh that changes nothing visible. At the
+                    // top, NavLink refreshes and the tab dims while it runs, as
+                    // any tab does while the page it leads to loads.
+                    if (window.scrollY < 8) return
+                    if (!isCurrentPageHref(menuAddress(item.href), window.location.pathname, window.location.search)) return
+                    e.preventDefault()
+                    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+                  }}
+                  className={cn(
+                    'relative flex flex-col items-center justify-center flex-1 min-w-0 h-full text-xs',
+                    enabled
+                      ? cn(NAV_LINK_BUSY_CLASS, item.active ? 'text-strong' : 'text-muted-foreground')
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  {renderNavIcon(item, cn('h-5 w-5 mb-1', item.active && 'text-strong'))}
+                  <span className={cn('truncate', item.active && 'font-medium')}>{item.label}</span>
+                </PhoneNavRow>
+              )
+            })}
+            {/* Menu button */}
+            <button
+              onClick={openMobileMenu}
+              aria-label={tNav('open_menu')}
+              className="flex flex-col items-center justify-center flex-1 h-full text-xs text-muted-foreground transition-colors duration-150"
+            >
+              <Bars3Icon className="h-5 w-5 mb-1" />
+              <span>{tNav('v3_more')}</span>
+            </button>
+          </div>
+        </nav>
           <ShellUploadContext value={shellUpload}>
             <NavSideHiddenContext value={sideMenu.hidden}>{children}</NavSideHiddenContext>
           </ShellUploadContext>
@@ -757,7 +758,6 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
       </div>
       {inboxUpload.input}
       {canCreateClient && <NewClientCompanyDialog open={clientDialogOpen} onOpenChange={setClientDialogOpen} />}
-
 
       {/* Mobile menu: bottom sheet */}
       {isMobileMenuOpen && (

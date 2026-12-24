@@ -14,6 +14,7 @@ import { HelpPopover } from '@/components/ui/help-popover'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
+import { ListPageSkeleton } from '@/components/common/ListPageSkeleton'
 import { ToastAction } from '@/components/ui/toast'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { useToast } from '@/components/ui/use-toast'
@@ -478,7 +479,10 @@ function CounterpartsPage() {
 
 export default function PartiesPage() {
   return (
-    <Suspense fallback={null}>
+    // bokföring.ai: the list's own silhouette, as its loading.tsx, never nothing: the
+    // kept-page cover's early script covers only a page that shows a skeleton (our
+    // rule: a reload changes nothing on the screen).
+    <Suspense fallback={<ListPageSkeleton route="/parties" toolbar="near" />}>
       <CounterpartsPage />
     </Suspense>
   )

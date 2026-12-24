@@ -489,8 +489,13 @@ export function FocusedReport({
   /** The INK2 and INK3 pages can send the return to Skatteverket (incomeTaxApiAvailable). */
   sendsReturn?: boolean
 }) {
+  // bokföring.ai: the fallback is the report's own silhouette (bar and rows), not an
+  // empty block. The server streams the report behind this boundary, so with an empty
+  // fallback the kept-page cover's early script, which covers a page showing a
+  // skeleton, never put the last picture up on a reload (our rule: a reload changes
+  // nothing on the screen); the report showed its bars instead.
   return (
-    <Suspense fallback={<div className="space-y-8" />}>
+    <Suspense fallback={<ReportPageLoading />}>
       <FocusedReportInner
         slug={slug}
         initialPeriods={initialPeriods}

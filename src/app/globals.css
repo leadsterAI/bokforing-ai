@@ -1137,9 +1137,10 @@ main:has(> .kept-cover[data-in-place]) > .kept-page * {
 }
 /* bokföring.ai: a full load (a reload, an address opened) draws what the
    server drew as it will look, on every page, kept or not: its entrance
-   motions are skipped until a moment after the load (keptPageBootScript sets
-   data-booting on the cover and takes it off). Only the entrance motions: a
-   skeleton still shimmers and a late line still waits its 300 ms. */
+   motions run in no time until the page has been still a moment after the
+   load (keptPageBootScript sets data-booting on the cover and takes it off,
+   BOOT_QUIET_MS). Only the entrance motions: a skeleton still shimmers and a
+   late line still waits its 300 ms. */
 main:has(> .kept-cover[data-booting]) > .kept-page .stagger-enter > *,
 main:has(> .kept-cover[data-booting]) > .kept-page .animate-rise,
 main:has(> .kept-cover[data-booting]) > .kept-page .animate-fade-in,

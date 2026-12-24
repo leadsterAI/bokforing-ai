@@ -18,11 +18,21 @@ export function ReferenceDataSeed({
   uiState,
   bookingTemplates,
   employees,
+  activeEmployees,
   children,
 }: ReferenceSeed & { companyId: string | null; children: ReactNode }) {
   const fallback = useMemo(
-    () => buildReferenceFallback(companyId, { fiscalPeriods, cashAccounts, settings, uiState, bookingTemplates, employees }),
-    [companyId, fiscalPeriods, cashAccounts, settings, uiState, bookingTemplates, employees],
+    () =>
+      buildReferenceFallback(companyId, {
+        fiscalPeriods,
+        cashAccounts,
+        settings,
+        uiState,
+        bookingTemplates,
+        employees,
+        activeEmployees,
+      }),
+    [companyId, fiscalPeriods, cashAccounts, settings, uiState, bookingTemplates, employees, activeEmployees],
   )
   return <SWRConfig value={{ fallback }}>{children}</SWRConfig>
 }

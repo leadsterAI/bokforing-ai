@@ -17,6 +17,9 @@ const log = createLogger('salary-employees')
  *
  * A layout in a route group, not the page: the page is upstream's client
  * component, and in this folder it merges from theirs as it is.
+ * Read through the person's own session after the invoicer redirect, as
+ * the route reads it; a salary permission the route may ask for one day
+ * (lib/permissions, in shadow today) must be asked here too.
  */
 export default async function EmployeeListLayout({ children }: { children: ReactNode }) {
   // Before any read: the invoicing-only role is sent to its own pages.

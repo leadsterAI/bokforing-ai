@@ -55,7 +55,7 @@ export default function SalaryPage() {
   // The run list could not be read: the page says so in place of the list
   // instead of drawing the first-run start card over runs it never saw.
   const [runsFailed, setRunsFailed] = useState(false)
-  // While the seed has not been read again, a failed read leaves it standing.
+  // Until a read behind the seed has come back, a failed one leaves it standing.
   const behindSeed = useRef(seededRuns !== null)
   // The list loads every run; past RUNS_SHOWN the rest wait behind one line.
   const [showAllRuns, setShowAllRuns] = useState(false)
@@ -92,15 +92,14 @@ export default function SalaryPage() {
 
   const load = useCallback(async () => {
     const runsRes = await fetch('/api/salary/runs').catch(() => null) // null: the else branch below shows the runs as failed
-    const wasBehindSeed = behindSeed.current
-    behindSeed.current = false
     if (runsRes?.ok) {
+      behindSeed.current = false
       const { data, extra_runs: extraRunsOn } = await runsRes.json()
       setRuns(data || [])
       setExtraRuns(extraRunsOn === true)
       setChoices(runPeriodChoices(data || [], new Date()))
       setRunsFailed(false)
-    } else if (!wasBehindSeed) {
+    } else if (!behindSeed.current) {
       setChoices(null)
       setRunsFailed(true)
     }
@@ -144,6 +143,9 @@ export default function SalaryPage() {
       })
       const json = await res.json().catch(() => null)
       if (res.status === 201 && json?.data?.id) {
+        // bokföring.ai: the list's server read (./layout.tsx) is read anew,
+        // so a return within the router's 30 s never shows the month unstarted.
+        router.refresh()
         router.push(`/salary/runs/${json.data.id}`)
         return
       }

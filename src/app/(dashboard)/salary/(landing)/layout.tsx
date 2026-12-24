@@ -15,7 +15,7 @@ const log = createLogger('salary-landing')
 /**
  * bokföring.ai: the Löner landing's reads, on the server, so the page's first
  * picture is the page: the run list (GET /api/salary/runs), the month's
- * checklist (GET /api/salary/cycle) and the employee register the start card
+ * checklist (GET /api/salary/cycle) and the active employees the start card
  * counts (GET /api/salary/employees). A salary page is never kept by the
  * browser (lib/kept-page), so before this every visit and every reload drew
  * an empty panel, then the list, then the checklist above it.
@@ -23,7 +23,10 @@ const log = createLogger('salary-landing')
  * Why a layout in a route group and not the page: the page is upstream's
  * client component, and in this folder it merges from theirs as it is (git
  * follows the move). A read that fails is not seeded: the page reads that
- * part itself, as before.
+ * part itself, as before. The reads go through the person's own session
+ * (row security), after the invoicer redirect, as the routes do; should the
+ * routes ever ask for a salary permission of their own (lib/permissions,
+ * in shadow today), these reads must ask for it too.
  */
 export default async function SalaryLandingLayout({ children }: { children: ReactNode }) {
   // Before any read: the invoicing-only role is sent to its own pages.
@@ -33,7 +36,7 @@ export default async function SalaryLandingLayout({ children }: { children: Reac
 
   const { seed, register } = await readSalaryLandingSeed(supabase, companyId)
   return (
-    <ReferenceDataSeed companyId={companyId} employees={register ?? undefined}>
+    <ReferenceDataSeed companyId={companyId} activeEmployees={register ?? undefined}>
       <SalaryLandingSeedProvider seed={seed}>{children}</SalaryLandingSeedProvider>
     </ReferenceDataSeed>
   )
@@ -55,7 +58,9 @@ async function readSalaryLandingSeed(
       log.warn('payroll cycle read for the page failed', err as Error)
       return null
     }),
-    readEmployeeRegister(supabase, companyId, { activeOnly: false }).catch((err) => {
+    // The active employees only: the start card counts them, and nothing of
+    // the former ones belongs in this page's markup.
+    readEmployeeRegister(supabase, companyId, { activeOnly: true }).catch((err) => {
       log.warn('employee register read for the page failed', err as Error)
       return null
     }),

@@ -66,9 +66,9 @@ export function PayrollCycleSection({
     let cancelled = false
     void readCycle().then((next) => {
       if (cancelled) return
-      const wasBehindSeed = behindSeed.current
-      behindSeed.current = false
-      if (next || !wasBehindSeed) setCycle(next)
+      // Until a read behind the seed has come back, a failed one leaves it standing.
+      if (next) behindSeed.current = false
+      if (next || !behindSeed.current) setCycle(next)
     })
     return () => {
       cancelled = true

@@ -1087,6 +1087,23 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   const initialRotLine =
     initial?.items?.find((i) => i.deduction_type === 'rot' || i.deduction_type === 'gron_teknik') ?? null
 
+  // bokföring.ai: a new document's dates are in the form from its first
+  // render, the server's picture too (Stockholm's day on both), the same
+  // values the client-only effect below sets: the details chips
+  // (Fakturadatum, Förfaller) stood missing in the first paint and came a
+  // moment later, pushing SEK and Svenska aside, on every open and reload.
+  const [newDocumentDates] = useState(() => {
+    if (isEditMode) return null
+    const today = todayIsoStockholm()
+    const read = inboxReadingRef.current
+    const invoiceDate = read?.invoice_date ?? today
+    return {
+      invoice_date: invoiceDate,
+      received_date: read?.received_date ?? today,
+      due_date: read?.due_date ?? invoiceDueDate(invoiceDate, DEFAULT_PAYMENT_TERM_DAYS),
+      valid_until: addDaysIso(today, 30),
+    }
+  })
   const {
     register,
     control,
@@ -1156,9 +1173,9 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       : copyInitial
         ? {
             customer_id: copyInitial.customer_id,
-            invoice_date: '',
-            due_date: '',
-            valid_until: '',
+            invoice_date: newDocumentDates?.invoice_date ?? '',
+            due_date: newDocumentDates?.due_date ?? '',
+            valid_until: newDocumentDates?.valid_until ?? '',
             delivery_date: '',
             currency: copyInitial.currency,
             payment_cash_account_id: copyInitial.payment_cash_account_id ?? '',
@@ -1173,16 +1190,16 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
             payment_link_auto: true,
             external_invoice_number: '',
             self_billing_agreement_ref: '',
-            received_date: '',
+            received_date: newDocumentDates?.received_date ?? '',
             deduction_personnummer: '',
             deduction_housing_designation: '',
             items: copyInitial.items,
           }
       : {
           customer_id: '',
-          invoice_date: '',
-          due_date: '',
-          valid_until: '',
+          invoice_date: newDocumentDates?.invoice_date ?? '',
+          due_date: newDocumentDates?.due_date ?? '',
+          valid_until: newDocumentDates?.valid_until ?? '',
           currency: fromInbox?.values.currency ?? 'SEK',
           payment_cash_account_id: '',
           qr_mode: null,
@@ -1192,7 +1209,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
           payment_link_auto: true,
           external_invoice_number: fromInbox?.values.external_invoice_number ?? '',
           self_billing_agreement_ref: '',
-          received_date: '',
+          received_date: newDocumentDates?.received_date ?? '',
           // The unified entry row (tfoot input) is how lines are born: a fresh
           // form starts with zero committed rows and the schema's min(1) plus
           // the next-step line ask for the first one. A självfaktura from the

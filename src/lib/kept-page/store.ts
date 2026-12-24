@@ -36,6 +36,13 @@ export const KEPT_SETTLE_MS = 150
 export const KEPT_MAX_COVER_MS = 8000
 /** How long after a cover goes the page's entrance animations stay skipped. */
 export const KEPT_IN_PLACE_MS = 1000
+/**
+ * bokföring.ai: how long nothing new may come into the page after a full
+ * load before its entrance motions run again (data-booting): longer than
+ * any entrance takes (--duration-base 300 ms after a stagger delay of at
+ * most 270 ms, globals.css).
+ */
+export const BOOT_QUIET_MS = 700
 /** The rows per list a page is first kept with, then fewer while it is too long. */
 export const KEPT_CHILD_LIMITS = [400, 150, 60, 25] as const
 
@@ -43,10 +50,16 @@ export const KEPT_CHILD_LIMITS = [400, 150, 60, 25] as const
  * Pages never kept: settings (keys, security), salaries (employees' personal
  * data), sign-up, booking and import flows, the byrå cockpit (many
  * companies), signing, the full-screen tools (chat, extensions) and every
- * form (new, edit, credit).
+ * form (new, edit, credit). bokföring.ai: of the full-screen tools, the
+ * inbox (Dokument › Inkorg, /e/general/invoice-inbox, the inbox every
+ * company has here) is kept like any list: it stood as waiting rows on
+ * every visit and reload (KEPT_FULL_BLEED_PATH).
  */
 export const KEPT_PATH_SKIP =
-  /^\/(?:settings|salary|onboarding|chat|e|byra|clients|signering|import|bokfor)(?:\/|$)|\/(?:new|edit|credit)(?:\/|$)/
+  /^\/(?:settings|salary|onboarding|chat|e(?!\/general\/invoice-inbox\/?$)|byra|clients|signering|import|bokfor)(?:\/|$)|\/(?:new|edit|credit)(?:\/|$)/
+
+/** The full-screen page the panel keeps all the same (MainContainer covers it). */
+export const KEPT_FULL_BLEED_PATH = '/e/general/invoice-inbox'
 
 export function isKeptPath(pathname: string): boolean {
   return !KEPT_PATH_SKIP.test(pathname)
@@ -281,6 +294,7 @@ export function keptPageBootScript(config: KeptBootConfig): string {
     g: KEPT_MAX_COVER_MS,
     s: KEPT_SETTLE_MS,
     i: KEPT_IN_PLACE_MS,
+    q: BOOT_QUIET_MS,
     wd: KEPT_WIDTH_SLACK,
   }).replace(/</g, '\\u003c')
   return (
@@ -288,14 +302,18 @@ export function keptPageBootScript(config: KeptBootConfig): string {
     'var w=window,L=w.localStorage,p=w.location.pathname;' +
     // bokföring.ai: a full load (a reload, an address opened) shows what the
     // server drew as it will look, on every page, kept or not: the page's
-    // entrance motions (rows rising, fading in) are skipped until s.i ms
-    // after the load (data-booting, globals.css), as under a kept cover. A
-    // motion of something drawn just before that is finished first, so it
-    // never starts again half-way when the skip ends.
-    'try{n.setAttribute("data-booting","");w.addEventListener("load",function(){w.setTimeout(function(){' +
-    'try{var v=n.previousElementSibling,E={rise:1,"rise-row":1,fadeIn:1,slideUp:1};' +
-    'if(v&&v.getAnimations)v.getAnimations({subtree:true}).forEach(function(m){if(E[m.animationName])m.currentTime=6e5})}catch(_){}' +
-    'n.removeAttribute("data-booting")},s.i)})}catch(_){}' +
+    // entrance motions (rows rising, fading in) run in no time while the
+    // cover holds data-booting (globals.css), as under a kept cover. The mark
+    // goes only once nothing new has come into the page for s.q ms after the
+    // load (longer than any entrance runs), or s.g ms after the start: a
+    // motion that ran in no time starts again from where its own clock
+    // stands once its time comes back, so what came just before the mark
+    // went would rise again half-way.
+    'try{n.setAttribute("data-booting","");' +
+    'var B=n.previousElementSibling,lm=Date.now(),b0=lm,mo=null;' +
+    'if(w.MutationObserver&&B){mo=new w.MutationObserver(function(){lm=Date.now()});mo.observe(B,{childList:true,subtree:true})}' +
+    'var bq=function(){var t=Date.now();if(t-lm>=s.q||t-b0>=s.g){if(mo)mo.disconnect();n.removeAttribute("data-booting")}else w.setTimeout(bq,s.q)};' +
+    'w.addEventListener("load",function(){w.setTimeout(bq,s.q)})}catch(_){}' +
     'if(new RegExp(s.x).test(p))return;' +
     'var y=L.getItem(s.y)||"",a=p+w.location.search;' +
     'var e=JSON.parse(L.getItem(s.p+JSON.stringify([s.o,s.c,y,a]))||"null");' +

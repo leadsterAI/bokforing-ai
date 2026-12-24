@@ -14,6 +14,9 @@ const log = createLogger('salary-employee')
  * is beside this; it reads the employee again behind the seed. A read that
  * fails, or an employee this company does not have, is not seeded: the page
  * reads it itself and says so, as before.
+ * Read through the person's own session after the invoicer redirect, as
+ * the route reads it; a salary permission the route may ask for one day
+ * (lib/permissions, in shadow today) must be asked here too.
  */
 export default async function EmployeeLayout({
   children,

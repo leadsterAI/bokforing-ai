@@ -5,11 +5,13 @@ import {
   KEPT_MAX_ENTRIES,
   KEPT_PAGE_PREFIX,
   KEPT_IN_PLACE_MS,
+  BOOT_QUIET_MS,
   KEPT_MAX_COVER_MS,
   KEPT_SETTLE_MS,
   KEPT_TOTAL_CHARS,
   isKeptPath,
   keptPageBootScript,
+  KEPT_FULL_BLEED_PATH,
   keptPageKey,
   fitsKeptWidth,
   maskPersonalNumbers,
@@ -186,6 +188,14 @@ describe('isKeptPath', () => {
       expect(isKeptPath(path)).toBe(false)
     }
   })
+
+  it('keeps the inbox, the one full-screen page kept as a list, and no other page under /e', () => {
+    expect(isKeptPath(KEPT_FULL_BLEED_PATH)).toBe(true)
+    expect(isKeptPath('/e/general/invoice-inbox/')).toBe(true)
+    for (const path of ['/e/general/arcim-migration', '/e/general/invoice-inbox/x', '/e/general/invoice-inboxes', '/e', '/e/']) {
+      expect(isKeptPath(path)).toBe(false)
+    }
+  })
 })
 
 describe('maskPersonalNumbers', () => {
@@ -218,7 +228,8 @@ function boot(options: {
   const attributes = new Map<string, string>()
   const timers: Array<() => void> = []
   const loads: Array<() => void> = []
-  const animations: Array<{ animationName: string; currentTime: number | null }> = []
+  // The page's mutation observer: what the script watches for new content.
+  const observed: { callback: (() => void) | null; disconnected: boolean } = { callback: null, disconnected: false }
   let frames: Array<() => void> = []
   let clock = 1_000_000
   const bar = { getBoundingClientRect: () => ({ width: 120, height: 12, top: 300, bottom: 312 }) }
@@ -229,7 +240,6 @@ function boot(options: {
     offsetWidth: 760,
     querySelector: (selector: string) => (selector === '.skeleton-shimmer' && bars.length > 0 ? bars[0] : null),
     getElementsByClassName: (name: string) => (name === 'skeleton-shimmer' ? bars : []),
-    getAnimations: () => animations,
   }
   const cover = {
     previousElementSibling: page,
@@ -250,6 +260,15 @@ function boot(options: {
     addEventListener: (type: string, fn: () => void) => {
       if (type === 'load') loads.push(fn)
     },
+    MutationObserver: class {
+      constructor(callback: () => void) {
+        observed.callback = callback
+      }
+      observe() {}
+      disconnect() {
+        observed.disconnected = true
+      }
+    },
   }
   const document = {
     readyState: options.readyState ?? 'interactive',
@@ -268,7 +287,11 @@ function boot(options: {
     frames = []
     for (const frame of due) frame()
   }
-  return { cover, attributes, main, timers, loads, animations, bars, step, document, framesAsked: () => frames.length }
+  // Moves the clock without running frames (the timers the script set wait on it).
+  const wait = (ms: number) => {
+    clock += ms
+  }
+  return { cover, attributes, main, timers, loads, observed, bars, step, wait, document, framesAsked: () => frames.length }
 }
 
 describe('keptPageBootScript', () => {
@@ -393,19 +416,43 @@ describe('keptPageBootScript', () => {
     expect(run.timers.length).toBe(before + 1)
   })
 
-  it('finishes an entrance motion drawn just before the skip ends, and leaves the others running', () => {
+  it('ends the skip once nothing new has come into the page for BOOT_QUIET_MS after the load', () => {
     const run = boot({ stored: {}, path: '/salary' })
-    run.animations.push(
-      { animationName: 'rise', currentTime: 0 },
-      { animationName: 'rise-row', currentTime: 120 },
-      { animationName: 'fadeIn', currentTime: 0 },
-      { animationName: 'slideUp', currentTime: 0 },
-      { animationName: 'shimmer', currentTime: 700 },
-    )
+    const due = () => {
+      const timers = run.timers.splice(0)
+      for (const timer of timers) timer()
+    }
     for (const load of run.loads) load()
-    for (const timer of run.timers) timer()
+    // Rows arrive from a read in the browser: the skip holds, so they never rise half-way later.
+    run.wait(BOOT_QUIET_MS - 100)
+    run.observed.callback?.()
+    run.wait(100)
+    due()
+    expect(run.attributes.has('data-booting')).toBe(true)
+    run.wait(BOOT_QUIET_MS)
+    due()
     expect(run.attributes.has('data-booting')).toBe(false)
-    expect(run.animations.map((a) => a.currentTime)).toEqual([6e5, 6e5, 6e5, 6e5, 700])
+    expect(run.observed.disconnected).toBe(true)
+  })
+
+  it('ends the skip KEPT_MAX_COVER_MS after the start on a page that never stops changing', () => {
+    const run = boot({ stored: {}, path: '/salary' })
+    for (const load of run.loads) load()
+    // Something new every half quiet period: never still for long enough.
+    const halfQuiet = BOOT_QUIET_MS / 2
+    const check = () => {
+      run.wait(halfQuiet)
+      run.observed.callback?.()
+      run.wait(halfQuiet)
+      const timers = run.timers.splice(0)
+      for (const timer of timers) timer()
+    }
+    let waited = 0
+    for (; waited + BOOT_QUIET_MS < KEPT_MAX_COVER_MS; waited += BOOT_QUIET_MS) check()
+    expect(run.attributes.has('data-booting')).toBe(true)
+    check()
+    check()
+    expect(run.attributes.has('data-booting')).toBe(false)
   })
 
   it('cannot close its own script element, whatever the ids hold', () => {

@@ -77,6 +77,16 @@ describe('buildReferenceFallback', () => {
     expect(unstable_serialize(refKeys.employees('c1', false)) in notRead).toBe(false)
   })
 
+  it('seeds only the active list from the active employees, and never over a whole register', () => {
+    const active = [{ id: 'e1', last_name: 'Andersson', is_active: true }] as unknown as EmployeeMasked[]
+    const fallback = buildReferenceFallback('c1', { activeEmployees: active })
+    expect(fallback[unstable_serialize(refKeys.employees('c1', false))]).toBe(active)
+    expect(unstable_serialize(refKeys.employees('c1', true)) in fallback).toBe(false)
+    const register = [...active, { id: 'e2', last_name: 'Berg', is_active: false }] as unknown as EmployeeMasked[]
+    const both = buildReferenceFallback('c1', { employees: register, activeEmployees: [] })
+    expect(both[unstable_serialize(refKeys.employees('c1', false))]).toEqual(active)
+  })
+
   it('seeds nothing without an active company', () => {
     expect(buildReferenceFallback(null, { fiscalPeriods: periods, cashAccounts: cash, settings })).toEqual({})
   })

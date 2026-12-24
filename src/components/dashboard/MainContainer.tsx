@@ -8,6 +8,7 @@ import { isFullBleedEditorPath } from '@/lib/invoices/editor/new-editor-params'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
 import { AGENT_FAB_CLEARANCE_CLASS } from '@/components/ui/fab-clearance'
 import { KeptPageCover, keptReloadTop } from '@/components/dashboard/KeptPageCover'
+import { KEPT_FULL_BLEED_PATH } from '@/lib/kept-page/store'
 import {
   PANEL_PERSON_INPUT_EVENTS,
   PANEL_RESTORE_INTENT_EVENTS,
@@ -117,14 +118,16 @@ export function MainContainer({
 
   // The page, and right after it the cover that shows it as it was left
   // while it waits on its reads (bokföring.ai: the finished page at once).
-  // The full-screen tools are never covered.
+  // The full-screen tools are never covered, but for the inbox
+  // (KEPT_FULL_BLEED_PATH), which is kept as any list is.
+  const covered = !isFullBleed || pathname === KEPT_FULL_BLEED_PATH
   return (
     <>
       <div key={companyId ?? ''} ref={contentRef} className={cn('kept-page', canvasClass)}>
         <SIEImportHoldBanner companyId={holdCompanyId} />
         {children}
       </div>
-      <KeptPageCover pageRef={contentRef} companyId={companyId} enabled={!isFullBleed} className={canvasClass} />
+      <KeptPageCover pageRef={contentRef} companyId={companyId} enabled={covered} className={canvasClass} />
     </>
   )
 }

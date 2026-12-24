@@ -20,6 +20,7 @@ import { createLogger } from '@/lib/logger'
 import { supersededTwins, type TwinCandidate } from '@/lib/cash-accounts/twins'
 import { dbError } from '@/lib/errors/db-error'
 import { toError } from '@/lib/errors/to-error'
+import { invoiceNumberOf } from '@/lib/bookkeeping/invoice-number'
 import { roundOre } from '@/lib/money'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { readInSlices } from '@/lib/supabase/read-in-slices'
@@ -1014,6 +1015,7 @@ type PayoutCandidateRow = {
 type CandidateRow = {
   id: string
   invoice_number?: string | null
+  external_invoice_number?: string | null
   supplier_invoice_number?: string | null
   total: number | null
   customer?: { name: string | null } | null
@@ -1102,7 +1104,7 @@ export async function listSuggestedMatches(
     fetchCandidatesChunked(invoiceIds, (chunk) =>
       supabase
         .from('invoices')
-        .select('id, invoice_number, total, customer:customers(name)')
+        .select('id, invoice_number, external_invoice_number, total, customer:customers(name)')
         .eq('company_id', companyId)
         .in('id', chunk)
         .in('status', [...MATCHABLE_INVOICE_STATUSES])
@@ -1168,7 +1170,7 @@ export async function listSuggestedMatches(
         ...base,
         kind: 'invoice',
         candidate_id: invoice.id,
-        candidate_number: invoice.invoice_number ?? null,
+        candidate_number: invoiceNumberOf(invoice),
         counterparty_name: invoice.customer?.name ?? null,
         candidate_total: invoice.total ?? null,
       })
@@ -1277,6 +1279,7 @@ export async function listInvoiceCombinationSuggestions(
     id: string
     customer_id: string | null
     invoice_number: string | null
+    external_invoice_number: string | null
     remaining_amount: number | string | null
     currency: string | null
     invoice_date: string | null
@@ -1313,7 +1316,7 @@ export async function listInvoiceCombinationSuggestions(
       filterOwedInvoices(
         supabase
           .from('invoices')
-          .select('id, customer_id, invoice_number, remaining_amount, currency, invoice_date, due_date, status, customer:customers(name)')
+          .select('id, customer_id, invoice_number, external_invoice_number, remaining_amount, currency, invoice_date, due_date, status, customer:customers(name)')
           .eq('company_id', companyId),
       ).limit(INVOICE_COMBINATION_POOL_LIMIT),
       supabase
@@ -1345,7 +1348,7 @@ export async function listInvoiceCombinationSuggestions(
               currency: r.currency,
               invoiceDate: r.invoice_date,
               dueDate: r.due_date,
-              number: r.invoice_number,
+              number: invoiceNumberOf(r),
               counterpartyName: r.customer?.name ?? null,
               status: r.status,
             }))

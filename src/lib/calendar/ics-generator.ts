@@ -6,6 +6,7 @@
 import { createEvents, type EventAttributes, type DateArray, type HeaderAttributes } from 'ics'
 import type { Deadline, Invoice } from '@/types'
 import { stockholmWallTimeToUtc } from '@/lib/dates/iso'
+import { invoiceDisplayNumber } from '@/lib/invoices/display'
 
 export interface FeedOptions {
   includeTaxDeadlines: boolean
@@ -144,7 +145,8 @@ function generateInvoiceEvents(invoices: Invoice[]): EventAttributes[] {
     const event: EventAttributes = {
       uid: getEventUID('invoice', invoice.id),
       // As the books write it ("Kundfaktura 011, Nordljus Media AB"): no "#", a comma before the customer.
-      title: `Faktura ${invoice.invoice_number}, ${customerName}`,
+      // A self-billed invoice is named by the customer's number (upstream #5962).
+      title: `Faktura ${invoiceDisplayNumber(invoice)}, ${customerName}`,
       start: dateToArray(invoice.due_date),
       duration: { days: 1 },
       description: formatInvoiceDescription(invoice),

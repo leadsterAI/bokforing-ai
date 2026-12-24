@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useRef } from 'react'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
 import { useCompany } from '@/contexts/CompanyContext'
 import { paysSportsCompensation } from '@/lib/company/entity-type'
@@ -116,6 +116,10 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const [deactivating, setDeactivating] = useState(false)
   const [reactivating, setReactivating] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
+  const editOpenRef = useRef(false)
+  useEffect(() => {
+    editOpenRef.current = isEditOpen
+  }, [isEditOpen])
   const { edited: editFormEdited, editProps: editFormProps } = useEditedSinceOpen()
   const [employmentType, setEmploymentType] = useState('employee')
   const [personnelCategory, setPersonnelCategory] = useState('tjansteman')
@@ -183,7 +187,9 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
       if (res?.ok) {
         const { data } = await res.json()
         setEmployee(data)
-        syncFormState(data)
+        // bokföring.ai: from the seed Redigera can be open when this read
+        // comes; it never sets the fields under what is being typed.
+        if (!editOpenRef.current) syncFormState(data)
       }
       setLoadFailed(!res || (!res.ok && res.status !== 404))
       setLoading(false)
@@ -369,6 +375,9 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
       setIsEditOpen(false)
       // A renamed or re-rated employee shows in every roster picker at once.
       void invalidateReferenceData('ref:employees')
+      // bokföring.ai: and the page's server read (./layout.tsx) is read anew,
+      // so a return within the router's 30 s never starts from the old row.
+      router.refresh()
       toast({ title: t('detail_updated') })
     } else {
       const result = await res.json()
@@ -407,6 +416,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           }
           void invalidateReferenceData('ref:employees')
           toast({ title: t('detail_deactivated') })
+          // bokföring.ai: the seeded pages are read anew (Löner, this employee).
+          router.refresh()
           router.push('/salary/employees')
         } catch (err) {
           // Not swallowed: the confirm stays open and says it in its footer.
@@ -435,6 +446,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         setEmployee(data)
         syncFormState(data)
         void invalidateReferenceData('ref:employees')
+        // bokföring.ai: the page's server read is read anew (see the save).
+        router.refresh()
         toast({ title: t('detail_reactivated'), description: t('detail_reactivated_description') })
       } else {
         const result = await res.json().catch(() => null)

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import { PayImportDialog } from '@/components/salary/pay-import/PayImportDialog'
 import { PayInputsTable } from '@/components/salary/pay-import/PayInputsTable'
 import type { PayInputListRow } from '@/components/salary/pay-import/types'
@@ -19,6 +20,7 @@ import { useEmployees } from '@/lib/reference-data/hooks'
 import { monthWindow } from '@/lib/salary/deviation-period'
 import { EMPLOYEE_REPORTS_SOURCE_KEY, payInputSourceName } from '@/lib/salary/pay-input-source-name'
 import { intlDateLocale } from '@/lib/utils'
+import { usePayInputsMonthSeed } from './month-seed'
 
 const ALL = '__all'
 
@@ -36,21 +38,29 @@ export default function PayInputsPage() {
   const { canWrite } = useCanWrite()
   const { employees } = useEmployees({ includeInactive: true })
   const { dialogProps, confirm } = useDestructiveConfirm()
+  const router = useRouter()
   const today = todayIsoStockholm()
   const [month, setMonth] = useState({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) })
-  const [rows, setRows] = useState<PayInputListRow[] | null>(null)
+  const span = monthWindow(month.year, month.month)
+  // bokföring.ai: the first month as the layout read it on the server, so the
+  // first picture is the month's list (./month-seed.tsx); read again behind it.
+  const seeded = usePayInputsMonthSeed(span.start, span.end)
+  const [rows, setRows] = useState<PayInputListRow[] | null>(seeded)
   const [failed, setFailed] = useState(false)
   const [source, setSource] = useState<string>(ALL)
   const [importOpen, setImportOpen] = useState(false)
   const [reload, setReload] = useState(0)
-  const span = monthWindow(month.year, month.month)
   const label = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(month.year, month.month - 1, 1)),
   )
 
   useEffect(() => {
     let live = true
-    setRows(null)
+    // The month the layout read stands while it is read again, and stands at
+    // once when the person steps back to it; a read behind it that fails
+    // leaves it standing. After a removal (reload) the month is read anew.
+    const keep = seeded !== null && reload === 0
+    setRows(keep ? seeded : null)
     setFailed(false)
     void fetch(`/api/salary/pay-inputs?from=${span.start}&to=${span.end}`)
       .then(async (res) => {
@@ -61,12 +71,12 @@ export default function PayInputsPage() {
         if (live) setRows(body.data)
       })
       .catch(() => {
-        if (live) setFailed(true)
+        if (live && !keep) setFailed(true)
       })
     return () => {
       live = false
     }
-  }, [span.start, span.end, reload])
+  }, [span.start, span.end, reload, seeded])
 
   const employeeName = useMemo(() => {
     const names = new Map(employees.map((e) => [e.id, `${e.first_name} ${e.last_name}`.trim()]))
@@ -104,6 +114,9 @@ export default function PayInputsPage() {
         }
         setSource(ALL)
         setReload((n) => n + 1)
+        // bokföring.ai: the layout's server read is read anew, so a return
+        // within the router's 30 s never starts from the removed rows.
+        router.refresh()
       },
     )
   }
@@ -175,7 +188,15 @@ export default function PayInputsPage() {
       )}
 
       {canWrite && (
-        <PayImportDialog open={importOpen} onOpenChange={setImportOpen} onDone={() => setReload((n) => n + 1)} />
+        <PayImportDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onDone={() => {
+            setReload((n) => n + 1)
+            // bokföring.ai: as after a removal.
+            router.refresh()
+          }}
+        />
       )}
       <DestructiveConfirmDialog {...dialogProps} />
     </div>

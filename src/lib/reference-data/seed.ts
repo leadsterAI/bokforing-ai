@@ -47,6 +47,12 @@ export interface ReferenceSeed {
    * inactive, the same order). `undefined` = not read.
    */
   employees?: EmployeeMasked[]
+  /**
+   * bokföring.ai: the active employees alone, seeded by Löner (its start card
+   * counts them): seeds only the list without the inactive. Ignored when
+   * `employees` is given. `undefined` = not read.
+   */
+  activeEmployees?: EmployeeMasked[]
 }
 
 export function buildReferenceFallback(
@@ -75,6 +81,8 @@ export function buildReferenceFallback(
   if (seed.employees !== undefined) {
     fallback[unstable_serialize(refKeys.employees(companyId, true))] = seed.employees
     fallback[unstable_serialize(refKeys.employees(companyId, false))] = seed.employees.filter((employee) => employee.is_active)
+  } else if (seed.activeEmployees !== undefined) {
+    fallback[unstable_serialize(refKeys.employees(companyId, false))] = seed.activeEmployees
   }
   return fallback
 }

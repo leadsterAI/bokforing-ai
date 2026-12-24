@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation'
 import { PageBarSkeleton } from '@/components/common/ListPageSkeleton'
 import { Skeleton } from '@/components/ui/skeleton'
+import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
+import { KEPT_FULL_BLEED_PATH } from '@/lib/kept-page/store'
 
 /**
  * Shared loading fallback for the dashboard segment. It is the Suspense
@@ -53,6 +55,15 @@ export default function DashboardLoading() {
         <div className="hidden min-w-0 flex-1 bg-background md:block" />
       </div>
     )
+  }
+
+  // bokföring.ai: the inbox (Dokument › Inkorg) is full-bleed too, and kept
+  // (KEPT_FULL_BLEED_PATH): the bar's negative margins lifted the page 16 px,
+  // so the kept cover a reload puts over this fallback stood 16 px too high,
+  // and a visit showed a bar out of place before the inbox's own shape. Its
+  // own waiting shape, as its route's loading.tsx draws it.
+  if (pathname === KEPT_FULL_BLEED_PATH || pathname === `${KEPT_FULL_BLEED_PATH}/`) {
+    return <InvoiceInboxSkeleton />
   }
 
   return <PageBarSkeleton />

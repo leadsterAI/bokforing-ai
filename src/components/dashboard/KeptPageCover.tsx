@@ -169,6 +169,12 @@ function keptCopy(node: Node, limit: number, cut: number, empty = false): Node |
   } else if (element.tagName === 'DIALOG') {
     // A dialog someone had open is not part of the page as it opens next time.
     copy.removeAttribute('open')
+  } else if (element.tagName === 'IMG') {
+    // bokföring.ai: a picture the page showed (a start card's painting) is in
+    // the browser's cache: drawn with the copy at once, never lazily after it
+    // (the Inkorg card stood as its plain ground under the cover).
+    copy.removeAttribute('loading')
+    copy.setAttribute('decoding', 'sync')
   }
   for (const name of TEXT_ATTRIBUTES) {
     const value = copy.getAttribute(name)

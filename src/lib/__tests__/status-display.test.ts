@@ -99,7 +99,7 @@ describe('no local status maps', () => {
     'app/(dashboard)/supplier-invoices/page.tsx',
     'app/(dashboard)/supplier-invoices/[id]/page.tsx',
     'app/(dashboard)/suppliers/[id]/page.tsx',
-    'app/(dashboard)/salary/page.tsx',
+    'app/(dashboard)/salary/(landing)/page.tsx',
     'app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx',
     'components/salary/run/RunHeader.tsx',
     'app/(dashboard)/sales-orders/[id]/page.tsx',

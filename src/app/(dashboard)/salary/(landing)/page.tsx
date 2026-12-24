@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -34,6 +34,7 @@ import { AbsenceRequestsPanel } from '@/components/salary/AbsenceRequestsPanel'
 import { WorkedHoursReportsPanel } from '@/components/salary/WorkedHoursReportsPanel'
 import { PayInputReportsPanel } from '@/components/salary/PayInputReportsPanel'
 import { PayrollCycleSection } from '@/components/salary/PayrollCycleSection'
+import { useSalaryLandingSeed } from './landing-seed'
 
 /** Runs the landing lists before the "Visa alla" line: a year of months. */
 const RUNS_SHOWN = 12
@@ -45,11 +46,17 @@ const RUNS_SHOWN = 12
  * employee register.
  */
 export default function SalaryPage() {
-  const [runs, setRuns] = useState<SalaryRun[]>([])
-  const [runsLoading, setRunsLoading] = useState(true)
+  // bokföring.ai: the run list as the layout read it on the server, so the
+  // first picture is the page (./landing-seed.tsx); read again behind it.
+  const seed = useSalaryLandingSeed()
+  const seededRuns = seed?.runs ?? null
+  const [runs, setRuns] = useState<SalaryRun[]>(() => seededRuns ?? [])
+  const [runsLoading, setRunsLoading] = useState(seededRuns === null)
   // The run list could not be read: the page says so in place of the list
   // instead of drawing the first-run start card over runs it never saw.
   const [runsFailed, setRunsFailed] = useState(false)
+  // While the seed has not been read again, a failed read leaves it standing.
+  const behindSeed = useRef(seededRuns !== null)
   // The list loads every run; past RUNS_SHOWN the rest wait behind one line.
   const [showAllRuns, setShowAllRuns] = useState(false)
   // The active roster from the session cache: the start card counts it.
@@ -65,10 +72,14 @@ export default function SalaryPage() {
   // the button face) and the recent months behind its caret. Known only once
   // the run list has loaded; null means "let the server decide" and the
   // button keeps its plain label rather than naming a month it cannot know.
-  const [choices, setChoices] = useState<RunPeriodChoice[] | null>(null)
+  // Counted from the clock the seed was read at, so the server's picture and
+  // the browser's first render name the same months.
+  const [choices, setChoices] = useState<RunPeriodChoice[] | null>(() =>
+    seed && seededRuns ? runPeriodChoices(seededRuns, new Date(seed.readAt)) : null,
+  )
   // Whether a month with a run may get an extra run (several runs in one
   // month, SALARY_EXTRA_RUNS_COMPANY_IDS): the run list says so.
-  const [extraRuns, setExtraRuns] = useState(false)
+  const [extraRuns, setExtraRuns] = useState(seededRuns !== null && seed?.extraRuns === true)
   const { canWrite } = useCanWrite()
   const { settings } = useCompanySettings()
   const { toast } = useToast()
@@ -81,13 +92,15 @@ export default function SalaryPage() {
 
   const load = useCallback(async () => {
     const runsRes = await fetch('/api/salary/runs').catch(() => null) // null: the else branch below shows the runs as failed
+    const wasBehindSeed = behindSeed.current
+    behindSeed.current = false
     if (runsRes?.ok) {
       const { data, extra_runs: extraRunsOn } = await runsRes.json()
       setRuns(data || [])
       setExtraRuns(extraRunsOn === true)
       setChoices(runPeriodChoices(data || [], new Date()))
       setRunsFailed(false)
-    } else {
+    } else if (!wasBehindSeed) {
       setChoices(null)
       setRunsFailed(true)
     }
@@ -303,6 +316,7 @@ export default function SalaryPage() {
               is done, the step to take now, who takes it and by when. */}
           <div>
             <PayrollCycleSection
+              initialCycle={seed?.cycle ?? undefined}
               refreshKey={`${runs.map((run) => `${run.id}:${run.status}`).join(',')}|${decisions}`}
               onStartRun={() => startRun(defaultChoice, false, 'cycle')}
               canWrite={canWrite}

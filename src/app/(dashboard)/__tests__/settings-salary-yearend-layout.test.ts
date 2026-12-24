@@ -40,7 +40,7 @@ describe('settings, salary and year-end layout', () => {
   })
 
   it.each([
-    'app/(dashboard)/salary/page.tsx',
+    'app/(dashboard)/salary/(landing)/page.tsx',
     // The run page's header (RunHeader) is the shared record header.
     'components/ui/record-header.tsx',
     'app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx',

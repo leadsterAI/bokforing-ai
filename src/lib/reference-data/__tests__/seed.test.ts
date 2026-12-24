@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { unstable_serialize } from 'swr'
 import { buildReferenceFallback } from '../seed'
 import { refKeys, USER_UI_STATE_KEY } from '../keys'
-import type { CompanySettings, FiscalPeriod, UserUiState } from '@/types'
+import type { CompanySettings, EmployeeMasked, FiscalPeriod, UserUiState } from '@/types'
 import type { CashAccountWithBank } from '@/lib/cash-accounts/labels'
 import type { BookingTemplateWithUsage } from '../fetchers'
 
@@ -59,6 +59,22 @@ describe('buildReferenceFallback', () => {
     expect(fallback[unstable_serialize(refKeys.bookingTemplates('c1'))]).toBe(templates)
     expect(buildReferenceFallback('c1', { bookingTemplates: [] })[unstable_serialize(refKeys.bookingTemplates('c1'))]).toEqual([])
     expect(unstable_serialize(refKeys.bookingTemplates('c1')) in buildReferenceFallback('c1', { settings })).toBe(false)
+  })
+
+  it('seeds both employee lists from the register, the inactive left out of the active one, only where a page read it', () => {
+    const register = [
+      { id: 'e1', last_name: 'Andersson', is_active: true },
+      { id: 'e2', last_name: 'Berg', is_active: false },
+      { id: 'e3', last_name: 'Ceder', is_active: true },
+    ] as unknown as EmployeeMasked[]
+    const fallback = buildReferenceFallback('c1', { employees: register })
+    expect(fallback[unstable_serialize(refKeys.employees('c1', true))]).toBe(register)
+    expect(fallback[unstable_serialize(refKeys.employees('c1', false))]).toEqual([register[0], register[2]])
+    const none = buildReferenceFallback('c1', { employees: [] })
+    expect(none[unstable_serialize(refKeys.employees('c1', false))]).toEqual([])
+    const notRead = buildReferenceFallback('c1', { settings })
+    expect(unstable_serialize(refKeys.employees('c1', true)) in notRead).toBe(false)
+    expect(unstable_serialize(refKeys.employees('c1', false)) in notRead).toBe(false)
   })
 
   it('seeds nothing without an active company', () => {

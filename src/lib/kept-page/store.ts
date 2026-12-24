@@ -285,7 +285,18 @@ export function keptPageBootScript(config: KeptBootConfig): string {
   }).replace(/</g, '\\u003c')
   return (
     '(function(n,s){try{' +
-    'var w=window,L=w.localStorage,p=w.location.pathname;if(new RegExp(s.x).test(p))return;' +
+    'var w=window,L=w.localStorage,p=w.location.pathname;' +
+    // bokföring.ai: a full load (a reload, an address opened) shows what the
+    // server drew as it will look, on every page, kept or not: the page's
+    // entrance motions (rows rising, fading in) are skipped until s.i ms
+    // after the load (data-booting, globals.css), as under a kept cover. A
+    // motion of something drawn just before that is finished first, so it
+    // never starts again half-way when the skip ends.
+    'try{n.setAttribute("data-booting","");w.addEventListener("load",function(){w.setTimeout(function(){' +
+    'try{var v=n.previousElementSibling,E={rise:1,"rise-row":1,fadeIn:1,slideUp:1};' +
+    'if(v&&v.getAnimations)v.getAnimations({subtree:true}).forEach(function(m){if(E[m.animationName])m.currentTime=6e5})}catch(_){}' +
+    'n.removeAttribute("data-booting")},s.i)})}catch(_){}' +
+    'if(new RegExp(s.x).test(p))return;' +
     'var y=L.getItem(s.y)||"",a=p+w.location.search;' +
     'var e=JSON.parse(L.getItem(s.p+JSON.stringify([s.o,s.c,y,a]))||"null");' +
     'if(!e||typeof e.t!=="number"||typeof e.html!=="string"||!e.html)return;' +

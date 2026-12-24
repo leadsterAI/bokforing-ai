@@ -14,7 +14,7 @@
  */
 
 import { unstable_serialize } from 'swr'
-import type { CompanySettings, FiscalPeriod, UserUiState } from '@/types'
+import type { CompanySettings, EmployeeMasked, FiscalPeriod, UserUiState } from '@/types'
 import type { CashAccountWithBank } from '@/lib/cash-accounts/labels'
 import type { BookingTemplateWithUsage } from './fetchers'
 import { refKeys, USER_UI_STATE_KEY } from './keys'
@@ -39,6 +39,14 @@ export interface ReferenceSeed {
    * draws its list with the first picture. `undefined` = not read.
    */
   bookingTemplates?: BookingTemplateWithUsage[]
+  /**
+   * bokföring.ai: the whole employee register, inactive rows included
+   * (lib/salary/employee-register.ts), seeded by Löner and Anställda alone:
+   * a salary page is never kept by the browser, so its first picture is the
+   * server's. Seeds both lists useEmployees reads (with and without the
+   * inactive, the same order). `undefined` = not read.
+   */
+  employees?: EmployeeMasked[]
 }
 
 export function buildReferenceFallback(
@@ -63,6 +71,10 @@ export function buildReferenceFallback(
   }
   if (seed.bookingTemplates !== undefined) {
     fallback[unstable_serialize(refKeys.bookingTemplates(companyId))] = seed.bookingTemplates
+  }
+  if (seed.employees !== undefined) {
+    fallback[unstable_serialize(refKeys.employees(companyId, true))] = seed.employees
+    fallback[unstable_serialize(refKeys.employees(companyId, false))] = seed.employees.filter((employee) => employee.is_active)
   }
   return fallback
 }

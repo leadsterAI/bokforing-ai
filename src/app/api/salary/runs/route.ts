@@ -10,6 +10,7 @@ import { isSalaryExtraRunsEnabled } from '@/lib/env/salary-extra-runs-switch'
 import { SalaryDeviationPeriodError } from '@/lib/salary/deviation-period'
 import { defaultRunPaymentDate, formatRunPeriod, nextRunPeriod } from '@/lib/salary/next-run-period'
 import { runSalaryCalculation } from '@/lib/salary/run-calculation'
+import { readLandingSalaryRuns } from '@/lib/salary/landing-runs'
 
 export const GET = withRouteContext(
   'salary_run.list',
@@ -19,20 +20,9 @@ export const GET = withRouteContext(
     const { searchParams } = new URL(request.url)
     const year = searchParams.get('year')
 
-    // employee_count feeds the Anställda column on the Löner landing; the
-    // embedded count avoids shipping the per-employee rows with the list.
-    let query = supabase
-      .from('salary_runs')
-      .select('*, employee_count:salary_run_employees(count)')
-      .eq('company_id', companyId)
-
-    if (year) {
-      query = query.eq('period_year', parseInt(year))
-    }
-
-    const { data, error } = await query
-      .order('period_year', { ascending: false })
-      .order('period_month', { ascending: false })
+    // bokföring.ai: the read is lib/salary/landing-runs.ts, which the Löner
+    // page also reads on the server for its first picture.
+    const { data, error } = await readLandingSalaryRuns(supabase, companyId, year ? parseInt(year) : undefined)
 
     if (error) {
       log.error('salary run list failed', error)

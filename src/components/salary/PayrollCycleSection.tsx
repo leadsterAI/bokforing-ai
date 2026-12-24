@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
@@ -39,10 +39,18 @@ function Glyph({ state }: { state: CycleStep['state'] }) {
 }
 
 export function PayrollCycleSection({
+  initialCycle,
   refreshKey,
   onStartRun,
   canWrite,
 }: {
+  /**
+   * bokföring.ai: the cycle as the Löner layout read it on the server, so the
+   * checklist stands in the page's first picture (it used to come after the
+   * run list and push it down). Read again behind it; a failed read behind
+   * it leaves it standing. Undefined = not read: the checklist reads it.
+   */
+  initialCycle?: PayrollCycle
   /** Changes when the page's runs change, so the checklist reads again. */
   refreshKey: string
   /** Starts the month's run when it has none (the page's start button). */
@@ -51,12 +59,16 @@ export function PayrollCycleSection({
 }) {
   const t = useTranslations('salary_cycle')
   const locale = useLocale()
-  const [cycle, setCycle] = useState<PayrollCycle | null>(null)
+  const [cycle, setCycle] = useState<PayrollCycle | null>(initialCycle ?? null)
+  const behindSeed = useRef(initialCycle !== undefined)
 
   useEffect(() => {
     let cancelled = false
     void readCycle().then((next) => {
-      if (!cancelled) setCycle(next)
+      if (cancelled) return
+      const wasBehindSeed = behindSeed.current
+      behindSeed.current = false
+      if (next || !wasBehindSeed) setCycle(next)
     })
     return () => {
       cancelled = true

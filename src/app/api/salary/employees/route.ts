@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { validateBody } from '@/lib/api/validate'
 import { CreateEmployeeSchema } from '@/lib/api/schemas'
-import { maskEmployeeForResponse } from '@/lib/salary/personnummer'
+import { readEmployeeRegister } from '@/lib/salary/employee-register'
 import { createEmployee, sealPersonnummer } from '@/lib/salary/employee-commands'
 import { employeeCommandErrorResponse } from '@/lib/salary/employee-command-response'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
@@ -11,25 +11,15 @@ export const GET = withRouteContext('salary.employees.list', async (request, { s
   const { searchParams } = new URL(request.url)
   const activeOnly = searchParams.get('active') !== 'false'
 
-  let query = supabase
-    .from('employees')
-    .select('*')
-    .eq('company_id', companyId)
-
-  if (activeOnly) {
-    query = query.eq('is_active', true)
-  }
-
-  const { data, error } = await query.order('last_name')
+  // bokföring.ai: the read is lib/salary/employee-register.ts, which Löner
+  // and Anställda also read on the server for their first picture. Every
+  // row masked there: birthdate shown, the 4-digit suffix and
+  // personnummer_last4 never (mask + last4 would reassemble the number).
+  const { data: masked, error } = await readEmployeeRegister(supabase, companyId, { activeOnly })
 
   if (error) {
     return NextResponse.json({ error: getUserErrorMessage(error) }, { status: 500 })
   }
-
-  // Mask personnummer: show birthdate, hide the 4-digit suffix. The shared
-  // helper also strips personnummer_last4: mask + last4 in the same payload
-  // would reassemble the full personnummer.
-  const masked = (data || []).map((emp) => maskEmployeeForResponse(emp))
 
   return NextResponse.json({ data: masked })
 })

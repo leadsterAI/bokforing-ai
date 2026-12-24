@@ -217,6 +217,8 @@ function boot(options: {
 }) {
   const attributes = new Map<string, string>()
   const timers: Array<() => void> = []
+  const loads: Array<() => void> = []
+  const animations: Array<{ animationName: string; currentTime: number | null }> = []
   let frames: Array<() => void> = []
   let clock = 1_000_000
   const bar = { getBoundingClientRect: () => ({ width: 120, height: 12, top: 300, bottom: 312 }) }
@@ -227,6 +229,7 @@ function boot(options: {
     offsetWidth: 760,
     querySelector: (selector: string) => (selector === '.skeleton-shimmer' && bars.length > 0 ? bars[0] : null),
     getElementsByClassName: (name: string) => (name === 'skeleton-shimmer' ? bars : []),
+    getAnimations: () => animations,
   }
   const cover = {
     previousElementSibling: page,
@@ -244,6 +247,9 @@ function boot(options: {
     innerHeight: 900,
     setTimeout: (fn: () => void) => timers.push(fn),
     requestAnimationFrame: (fn: () => void) => frames.push(fn),
+    addEventListener: (type: string, fn: () => void) => {
+      if (type === 'load') loads.push(fn)
+    },
   }
   const document = {
     readyState: options.readyState ?? 'interactive',
@@ -262,7 +268,7 @@ function boot(options: {
     frames = []
     for (const frame of due) frame()
   }
-  return { cover, attributes, main, timers, bars, step, document, framesAsked: () => frames.length }
+  return { cover, attributes, main, timers, loads, animations, bars, step, document, framesAsked: () => frames.length }
 }
 
 describe('keptPageBootScript', () => {
@@ -369,6 +375,37 @@ describe('keptPageBootScript', () => {
     run.step(KEPT_MAX_COVER_MS + 1)
     expect(run.cover.innerHTML).toBe('<p>x</p>')
     expect(run.framesAsked()).toBe(0)
+  })
+
+  it("skips the entrance motions of a full load on every page, kept or not, until a moment after the load", () => {
+    for (const path of ['/invoices', '/salary', '/settings/company']) {
+      const run = boot({ stored: {}, path })
+      expect(run.attributes.has('data-booting')).toBe(true)
+      expect(run.loads).toHaveLength(1)
+    }
+    const run = boot({ stored: { [invoices]: entry(now, '<p>x</p>', 400) } })
+    expect(run.attributes.has('data-booting')).toBe(true)
+    expect(run.attributes.has('data-covering')).toBe(true)
+    // The cover's own lift waits on frames, not on this.
+    const before = run.timers.length
+    for (const load of run.loads) load()
+    expect(run.attributes.has('data-booting')).toBe(true)
+    expect(run.timers.length).toBe(before + 1)
+  })
+
+  it('finishes an entrance motion drawn just before the skip ends, and leaves the others running', () => {
+    const run = boot({ stored: {}, path: '/salary' })
+    run.animations.push(
+      { animationName: 'rise', currentTime: 0 },
+      { animationName: 'rise-row', currentTime: 120 },
+      { animationName: 'fadeIn', currentTime: 0 },
+      { animationName: 'slideUp', currentTime: 0 },
+      { animationName: 'shimmer', currentTime: 700 },
+    )
+    for (const load of run.loads) load()
+    for (const timer of run.timers) timer()
+    expect(run.attributes.has('data-booting')).toBe(false)
+    expect(run.animations.map((a) => a.currentTime)).toEqual([6e5, 6e5, 6e5, 6e5, 700])
   })
 
   it('cannot close its own script element, whatever the ids hold', () => {

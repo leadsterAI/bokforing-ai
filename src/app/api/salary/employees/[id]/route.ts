@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { validateBody } from '@/lib/api/validate'
 import { UpdateEmployeeSchema } from '@/lib/api/schemas'
-import { maskEmployeeForResponse } from '@/lib/salary/personnummer'
+import { readEmployee } from '@/lib/salary/employee-register'
 import { sealPersonnummer, updateEmployee } from '@/lib/salary/employee-commands'
 import { softDeleteEmployee } from '@/lib/salary/employee-soft-delete'
 import { employeeCommandErrorResponse } from '@/lib/salary/employee-command-response'
@@ -19,18 +19,15 @@ export const GET = withRouteContext<{ params: Promise<{ id: string }> }>(
   async (request, { supabase, companyId }, { params }) => {
     const { id } = await params
 
-    const { data: employee, error } = await supabase
-      .from('employees')
-      .select('*')
-      .eq('id', id)
-      .eq('company_id', companyId)
-      .single()
+    // bokföring.ai: the read is lib/salary/employee-register.ts, which the
+    // employee page also reads on the server for its first picture.
+    const { data: employee } = await readEmployee(supabase, companyId, id)
 
-    if (error || !employee) {
+    if (!employee) {
       return NextResponse.json({ error: 'Anställd hittades inte' }, { status: 404 })
     }
 
-    return NextResponse.json({ data: maskEmployeeForResponse(employee) })
+    return NextResponse.json({ data: employee })
   },
   { uuidParams: { id: 'EMPLOYEE_NOT_FOUND' } },
 )

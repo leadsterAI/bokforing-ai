@@ -59,6 +59,7 @@ import { companyWorkplaceOf, workplaceEditPatch, workplaceModeOf, type Workplace
 import { SAMMALONEREGELN_KOLLEKTIVAVTAL_KEY, sammaloneregelnDegreeChange } from '@/lib/salary/employee-update-rules'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
 import { displayEmail } from '@/lib/email/display'
+import { useEmployeeSeed } from './employee-seed'
 
 const EMPLOYMENT_LABEL_KEYS: Record<string, string> = {
   employee: 'form_employment_type_employee',
@@ -102,8 +103,11 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const { toast } = useToast()
   const { canWrite } = useCanWrite()
   const { dialogProps, confirm: confirmAction } = useDestructiveConfirm()
-  const [employee, setEmployee] = useState<EmployeeMasked | null>(null)
-  const [loading, setLoading] = useState(true)
+  // bokföring.ai: the employee as the layout read it on the server, so the
+  // first picture is the employee (./employee-seed.tsx); read again behind it.
+  const seeded = useEmployeeSeed(id)
+  const [employee, setEmployee] = useState<EmployeeMasked | null>(seeded)
+  const [loading, setLoading] = useState(seeded === null)
   // The employee could not be read (not a 404): the page says so with
   // "Försök igen" instead of claiming the employee does not exist.
   const [loadFailed, setLoadFailed] = useState(false)

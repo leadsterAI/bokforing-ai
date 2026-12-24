@@ -1135,6 +1135,18 @@ main:has(> .kept-cover[data-in-place]) > .kept-page * {
   animation-delay: 0s !important;
   transition: none !important;
 }
+/* bokföring.ai: a full load (a reload, an address opened) draws what the
+   server drew as it will look, on every page, kept or not: its entrance
+   motions are skipped until a moment after the load (keptPageBootScript sets
+   data-booting on the cover and takes it off). Only the entrance motions: a
+   skeleton still shimmers and a late line still waits its 300 ms. */
+main:has(> .kept-cover[data-booting]) > .kept-page .stagger-enter > *,
+main:has(> .kept-cover[data-booting]) > .kept-page .animate-rise,
+main:has(> .kept-cover[data-booting]) > .kept-page .animate-fade-in,
+main:has(> .kept-cover[data-booting]) > .kept-page .animate-slide-up {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
 
 /* Rolling counter: each digit is a column of 0-9 that slides to its value
    (RollingCount). The column moves by whole em steps, so the digit lands on

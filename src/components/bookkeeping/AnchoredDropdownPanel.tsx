@@ -18,9 +18,9 @@ interface AnchoredDropdownPanelProps {
   className?: string
   /**
    * Its rows are still on their way and it holds bars where they come: the
-   * panel shows only past 300 ms (LateReveal's timing), so an answer in time
-   * opens straight on its rows, and the rows then take the bars' place
-   * without the panel entering again.
+   * panel is not there for its first 300 ms (LateReveal's timing), so an
+   * answer in time opens it straight on its rows and nothing unseen takes a
+   * press; once shown it stays, and the rows take the bars' place in it.
    */
   late?: boolean
   children: ReactNode
@@ -36,9 +36,13 @@ interface AnchoredDropdownPanelProps {
 export function AnchoredDropdownPanel({ dropdown, id, role, className, late = false, children }: AnchoredDropdownPanelProps) {
   const { pos, style, panelRef, attachPanel } = dropdown
   const placed = pos !== null
-  // Mounted only while open, so this is "opened before its rows came".
-  const [openedLate, setOpenedLate] = useState(late)
-  if (late && !openedLate) setOpenedLate(true)
+  // Mounted only while open: whether this opening has waited its 300 ms.
+  const [waited, setWaited] = useState(!late)
+  useEffect(() => {
+    if (waited || !late) return
+    const timer = setTimeout(() => setWaited(true), 300)
+    return () => clearTimeout(timer)
+  }, [late, waited])
 
   // The first time a list opens it is measured before it is rendered, after
   // useComboboxNavigation looked for the highlighted option to scroll to.
@@ -47,7 +51,7 @@ export function AnchoredDropdownPanel({ dropdown, id, role, className, late = fa
     panelRef.current?.querySelector('[data-highlighted="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [placed, panelRef])
 
-  if (!pos) return null
+  if (!pos || (late && !waited)) return null
   return createPortal(
     <div
       ref={attachPanel}
@@ -59,7 +63,7 @@ export function AnchoredDropdownPanel({ dropdown, id, role, className, late = fa
       className={cn(
         'fixed z-50 overflow-y-auto overscroll-contain pointer-events-auto',
         POPOVER_SURFACE_CLASS,
-        late ? 'animate-late' : openedLate ? undefined : pos.top === undefined ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
+        pos.top === undefined ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
         className,
       )}
       style={style}

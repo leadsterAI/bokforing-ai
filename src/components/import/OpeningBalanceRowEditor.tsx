@@ -167,6 +167,8 @@ function AccountNumberField({
         onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
         onFocus={onFocus}
         onBlur={onBlur}
+        // Named on every row: below 30rem the column heads are hidden.
+        aria-label="Konto"
         placeholder="1930"
         className="h-8 font-mono tabular-nums w-20"
         maxLength={4}

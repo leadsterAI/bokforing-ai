@@ -136,6 +136,12 @@ export interface CompletedDisposition {
   warnings: string[]
   /** The account whose huvudbok lists the booking, for a card that needs correcting (8910, the fond's 212x). */
   account?: string
+  /**
+   * needs_correction only: the verifikat this step booked the amount with,
+   * when it holds all of it. The step offers its storno, and proposes the
+   * disposition again.
+   */
+  reversibleVoucher?: { id: string; voucher: string; date: string }
 }
 
 /**

@@ -16,9 +16,10 @@ import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
 import { AttnLine } from '@/components/ui/attn-line'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DepreciationPanel } from './DepreciationPanel'
 import { EfDeclarationSection } from './EfDeclarationSection'
 import { DeferredTaxCard } from './DeferredTaxCard'
@@ -27,6 +28,7 @@ import { Ink2ShareSales } from '@/components/reports/Ink2ShareSales'
 import { LossCarryforwardRegister, LossRegisterDeficitHint } from './LossCarryforwardRegister'
 import type {
   BolagsskattBasis,
+  CompletedDisposition,
   DispositionsProposal,
   ProposedDisposition,
   DispositionKind,
@@ -126,6 +128,8 @@ export function DispositionsStep({
   // A failed recompute, with the choices it was for: shown only while they still are.
   const [previewError, setPreviewError] = useState<{ query: string; message: string } | null>(null)
   const [previewAttempt, setPreviewAttempt] = useState(0)
+  // The booked tax the user has asked to storno, while the confirm is open.
+  const [reverseTarget, setReverseTarget] = useState<CompletedDisposition | null>(null)
   const wantedQuery = proposal ? previewQuery(proposal, ui) : ''
   const previewStale = wantedQuery !== previewedQuery
 
@@ -290,6 +294,24 @@ export function DispositionsStep({
     }
   }, [proposal, ui, periodId, onContinue, toast, taxDepreciationDirty, previewStale, correctionText])
 
+  // ---- Storno of the step's own tax voucher; the tax is then proposed again ----
+  const reverseBookedTax = useCallback(async (): Promise<string | null> => {
+    const voucher = reverseTarget?.reversibleVoucher
+    if (!voucher) return null
+    try {
+      const res = await fetch(`/api/bookkeeping/journal-entries/${voucher.id}/reverse`, { method: 'POST' })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) return getUserErrorMessage(body?.error) ?? t('reverse_tax_failed')
+    } catch (err) {
+      return getUserErrorMessage(err, { fallback: t('reverse_tax_failed') })
+    }
+    toast({ title: t('reverse_tax_done', { voucher: voucher.voucher }), description: t('reverse_tax_done_next') })
+    setPostError(null)
+    // Not awaited: the dialog closes now, the step shows its own loading.
+    void loadProposals()
+    return null
+  }, [reverseTarget, loadProposals, t, toast])
+
   // ---- Render branches ----
   if (loading) {
     return (
@@ -307,10 +329,15 @@ export function DispositionsStep({
 
   if (!proposal) return null
 
-  const hasCorrectionRequired = proposal.completedDispositions?.some(
-    (item) => item.status === 'needs_correction',
-  ) ?? false
-  const correctionSentence = correctionText(correctionRequired(proposal) ?? 'tax')
+  const correctionKind = correctionRequired(proposal)
+  const hasCorrectionRequired = correctionKind !== null
+  // A booked bolagsskatt this step can reverse itself says so (its card holds
+  // the button); otherwise what to correct by hand, the tax or the fond.
+  const reversibleTax = proposal.completedDispositions?.some(
+    (item) => item.status === 'needs_correction' && item.kind === 'bolagsskatt' && item.reversibleVoucher,
+  )
+  const correctionSentence =
+    correctionKind === 'tax' && reversibleTax ? t('reverse_tax_first') : correctionText(correctionKind ?? 'tax')
 
   // By capability, never by form name. Depreciation applies to every form
   // (skattemässig hanteras separat). A form that files an NE return replaces
@@ -491,8 +518,10 @@ export function DispositionsStep({
               {completed.warnings.map((warning) => (
                 <p key={warning} className="text-sm text-attn">{warning}</p>
               ))}
-              {/* The way to the verifikat to correct: the account's huvudbok for the year lists it. */}
-              {completed.status === 'needs_correction' && completed.account && (
+              {/* The way to the verifikat to correct by hand: the account's huvudbok
+                  for the year lists it. A tax this step booked itself is reversed
+                  with the button instead. */}
+              {completed.status === 'needs_correction' && completed.account && !completed.reversibleVoucher && (
                 <Link
                   href={`/reports/huvudbok?account=${encodeURIComponent(completed.account)}&from_date=${proposal.fiscalPeriod.period_start}&to_date=${proposal.fiscalPeriod.period_end}`}
                   className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
@@ -500,10 +529,40 @@ export function DispositionsStep({
                   {t('show_booking_on_account', { account: completed.account })}
                 </Link>
               )}
+              {completed.reversibleVoucher && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReverseTarget(completed)}
+                  disabled={!canWrite}
+                  title={lockedTitle}
+                >
+                  {t('reverse_tax')}
+                </Button>
+              )}
             </CardContent>
           )}
         </Card>
       ))}
+
+      <ConfirmDialog
+        open={reverseTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReverseTarget(null)
+        }}
+        title={t('reverse_tax_confirm_title')}
+        description={
+          reverseTarget?.reversibleVoucher
+            ? t('reverse_tax_confirm', {
+                voucher: reverseTarget.reversibleVoucher.voucher,
+                amount: formatCurrency(reverseTarget.amount),
+                date: formatDate(reverseTarget.reversibleVoucher.date),
+              })
+            : undefined
+        }
+        confirmLabel={t('reverse_tax')}
+        onConfirm={reverseBookedTax}
+      />
 
       {proposal.proposals.length === 0
         && (proposal.completedDispositions ?? []).length === 0 && (

@@ -47,7 +47,7 @@
     {
       "slug": "year-end-close",
       "name": "Year-End Close (Årsbokslut)",
-      "summary": "AB årsbokslut: clear readiness blockers, book periodiseringar, avskrivningar and the owner's dispositioner, then bokforing_run_year_end on the OPEN period after an explicit yes. Irreversible.",
+      "summary": "AB årsbokslut: clear readiness blockers, book periodiseringar, avskrivningar and the owner's dispositioner, then bokforing_run_year_end on the OPEN period after an explicit yes.",
       "tags": [
         "yearly",
         "close",

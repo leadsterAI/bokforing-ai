@@ -174,6 +174,7 @@ export const SUMMARIES_3: Record<string, string> = {
   'PUT /companies/{companyId}/byra-agreements': 'Ange vad en klient betalar byrån för sin tid. Hela avtalet skrivs om, och nästa faktura följer det.',
   'GET /companies/{companyId}/byra-invoicing/to-invoice': 'Visa vad varje klient ska faktureras för timmarna fram till en dag: timmarna, avtalet och raderna på nästa faktura.',
   'POST /companies/{companyId}/byra-invoicing/invoices': 'Gör fakturautkast av byråns timmar, ett per klient, till klientens kundkort.',
+  'GET /companies/{companyId}/byra-invoicing/earnings': 'Visa vad varje klient och varje slags arbete ger per arbetad timme, för hela månader som är slut.',
   'POST /companies/{companyId}/setoffs': 'Kvitta en öppen kundfaktura mot en öppen leverantörsfaktura med samma motpart, i ett verifikat.',
   'GET /companies/{companyId}/setoffs/counterparty': 'Hämta en motpart som är både kund och leverantör, med öppna fakturor, netto per valuta och kvittningar.',
   'POST /companies/{companyId}/assets/{id}/value-adjustments': 'Skriv ned en tillgång till återvinningsvärdet, eller återför en tidigare nedskrivning, per en balansdag.',

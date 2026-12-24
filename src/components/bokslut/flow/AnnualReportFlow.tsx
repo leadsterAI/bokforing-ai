@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { EllipsisHorizontalIcon, ExclamationTriangleIcon } from '@/components/icons'
 import { useFiscalScope, useUrlFiscalPeriod } from '@/components/providers/FiscalScopeProvider'
 import { StepRail, type StepRailStep } from '@/components/bokslut/StepRail'
+import { useReopenClosedYear } from '@/components/bokslut/use-reopen-closed-year'
 import { ATTN_ACTION_CLASS, AttnLine } from '@/components/ui/attn-line'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -222,6 +223,8 @@ function AnnualReportFlowYear({ periodId, sendsReturn }: { periodId: string; sen
   const { canWrite, lockedTitle } = useViewerLock()
   const { toast } = useToast()
   const { company, role } = useCompany()
+  const tSettings = useTranslations('settings_bookkeeping')
+  const reopenYear = useReopenClosedYear(periodId)
 
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<LoadState | null>(null)
@@ -597,6 +600,11 @@ function AnnualReportFlowYear({ periodId, sendsReturn }: { periodId: string; sen
                   <DropdownMenuItem asChild>
                     <Link href={onePageHref(periodId)}>{t('menu.one_page')}</Link>
                   </DropdownMenuItem>
+                  {reopenYear.offered ? (
+                    <DropdownMenuItem onSelect={reopenYear.ask}>
+                      {tSettings('fy_reopen_closed_submit')}
+                    </DropdownMenuItem>
+                  ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -643,6 +651,7 @@ function AnnualReportFlowYear({ periodId, sendsReturn }: { periodId: string; sen
           <StepScreen step={step} />
         </div>
       </div>
+      {reopenYear.dialog}
       <PreviewDialog
         open={previewOpen}
         onOpenChange={setPreviewOpen}

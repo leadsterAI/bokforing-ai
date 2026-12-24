@@ -65,14 +65,25 @@ export function decodePunycodeLabel(input: string): string {
   return String.fromCodePoint(...output)
 }
 
-/** A domain with each "xn--" label in Unicode. */
+/**
+ * The letters a label may be shown in: ASCII, and the Latin letters with
+ * marks Swedish and its neighbours write (å, ä, ö, é, ü, ø, æ ...). Not the
+ * Latin letters that pass for others (dotless ı for i, kra ĸ, long ſ for f).
+ * A label decoded into anything else, a Cyrillic "а" for an "a", keeps its
+ * "xn--" form, so a lookalike of a supplier's domain never reads as the real
+ * one (the rule browsers follow for the address bar).
+ */
+const SHOWN_LABEL_RE = /^[a-z0-9\u00df-\u00f6\u00f8-\u00ff\u0100-\u0130\u0132-\u0137\u0139-\u017e-]+$/
+
+/** A domain with each "xn--" label in Unicode, where it is written in Latin letters. */
 export function domainToUnicode(domain: string): string {
   return domain
     .split('.')
     .map((label) => {
       if (!/^xn--/i.test(label)) return label
       try {
-        return decodePunycodeLabel(label.slice(4).toLowerCase())
+        const decoded = decodePunycodeLabel(label.slice(4).toLowerCase())
+        return SHOWN_LABEL_RE.test(decoded) ? decoded : label
       } catch {
         // Not valid punycode: shown as written, which is still the right address.
         return label

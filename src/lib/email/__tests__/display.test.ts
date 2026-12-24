@@ -18,11 +18,25 @@ describe('displayEmail', () => {
   })
 
   it('agrees with Node on every label it decodes, and keeps what is not punycode', () => {
-    for (const domain of ['xn--bokfring-q4a.ai', 'mail.xn--rksmrgs-5wao1o.se', 'xn--mnchen-3ya.de', 'xn--fiqs8s.cn']) {
+    for (const domain of ['xn--bokfring-q4a.ai', 'mail.xn--rksmrgs-5wao1o.se', 'xn--mnchen-3ya.de', 'xn--resund-9xa.dk']) {
       expect(domainToUnicode(domain)).toBe(nodeDomainToUnicode(domain))
     }
+    // The decoder itself reads any script as Node does.
+    expect(decodePunycodeLabel('fiqs8s')).toBe(nodeDomainToUnicode('xn--fiqs8s.cn').split('.')[0])
     expect(domainToUnicode('xn--!!!.se')).toBe('xn--!!!.se')
     expect(() => decodePunycodeLabel('ä')).toThrow()
+  })
+
+  it('keeps a label in another script, or a Latin letter that passes for another, in its xn-- form', () => {
+    // "аpple.com" with a Cyrillic а, a Chinese name, "paıpal" with a dotless ı:
+    // decoded, each would read as a name it is not (a supplier's lookalike).
+    for (const domain of ['xn--pple-43d.com', 'xn--fiqs8s.cn', 'xn--papal-o4a.se']) {
+      expect(domainToUnicode(domain)).toBe(domain)
+    }
+    expect(displayEmail('faktura@xn--pple-43d.com')).toBe('faktura@xn--pple-43d.com')
+    expect(displayEmailsIn('Från faktura@xn--pple-43d.com och anna@xn--rksmrgs-5wao1o.se')).toBe(
+      'Från faktura@xn--pple-43d.com och anna@räksmörgås.se',
+    )
   })
 })
 

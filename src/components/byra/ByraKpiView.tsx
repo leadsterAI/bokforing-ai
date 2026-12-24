@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -45,6 +45,8 @@ interface ByraKpiViewProps {
   selectedIds: string[]
   rows: ByraKpiClientRow[]
   months: MonthlyDataPoint[]
+  /** The switch to the firm's own figures, for who runs the team. */
+  viewSwitch: ReactNode
 }
 
 type SortKey = 'name' | 'revenue' | 'result' | 'margin' | 'cash' | 'vatLiability' | 'unbookedCount'
@@ -84,6 +86,7 @@ export default function ByraKpiView({
   selectedIds,
   rows,
   months,
+  viewSwitch,
 }: ByraKpiViewProps) {
   const t = useTranslations('byra')
   const tClients = useTranslations('clients')
@@ -207,6 +210,7 @@ export default function ByraKpiView({
   return (
     <div className={cn('space-y-8 transition-opacity duration-150', isPending && 'opacity-60')}>
       <div className="flex flex-wrap items-center gap-2">
+        {viewSwitch}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             {/* As wide as the name needs (the toolbar wraps), so a picked company reads whole; one

@@ -306,7 +306,8 @@ export default function DimensionCombobox({
           {/* The values are on their way: rows of bars where a code and its
               name come, never a spinner and "Laddar…" (our rule). */}
           {loadState === 'loading' && (
-            <div aria-busy="true" aria-label={t('combobox_loading')}>
+            <div aria-busy="true">
+              <span className="sr-only">{t('combobox_loading')}</span>
               {['w-[45%]', 'w-[60%]', 'w-[35%]'].map((name) => (
                 <div key={name} className="flex h-8 items-center gap-2 px-2">
                   <Skeleton className="h-3 w-10 shrink-0" />

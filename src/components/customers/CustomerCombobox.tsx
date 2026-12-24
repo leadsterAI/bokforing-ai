@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { PlusIcon } from '@/components/icons'
 import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useComboboxNavigation } from '@/lib/hooks/use-combobox-navigation'
 import {
@@ -230,26 +230,26 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
   // (our rule: no box stands behind a loading text).
   const awaitingRows = loading && hasNoCustomers
   const noMatch = !hasNoCustomers && queryActive && items.length === 0
-  const showList = isOpen && !disabled && rowCount > 0
-  const showEmpty = isOpen && !disabled && rowCount === 0 && (hasNoCustomers || noMatch)
 
-  // Opened before the register arrived: its rows then take the bars' place in
-  // the same panel, which does not enter a second time.
-  const [openedAwaiting, setOpenedAwaiting] = useState(false)
-  if (isOpen && awaitingRows && !openedAwaiting) setOpenedAwaiting(true)
-  if (!isOpen && openedAwaiting) setOpenedAwaiting(false)
+  // Opened while the register is on its way with no row to show: the panel
+  // is not there for its first 300 ms (an answer in time opens it straight on
+  // its rows, and nothing unseen takes a press), then holds the bars. Once
+  // shown it stays for this opening, and the rows take the bars' place in it.
+  const [waitedOpen, setWaitedOpen] = useState(false)
+  if (!isOpen && waitedOpen) setWaitedOpen(false)
+  useEffect(() => {
+    if (!isOpen || waitedOpen || !awaitingRows) return
+    const timer = setTimeout(() => setWaitedOpen(true), 300)
+    return () => clearTimeout(timer)
+  }, [isOpen, waitedOpen, awaitingRows])
+
+  const showList = isOpen && !disabled && (rowCount > 0 || (awaitingRows && waitedOpen))
+  const showEmpty = isOpen && !disabled && rowCount === 0 && !awaitingRows && (hasNoCustomers || noMatch)
 
   const panelClass = cn(
     'fixed z-50 overflow-y-auto overscroll-contain pointer-events-auto',
     POPOVER_SURFACE_CLASS,
-    // Bars only after 300 ms: an answer in time opens straight on its rows.
-    awaitingRows
-      ? 'animate-late'
-      : openedAwaiting
-        ? undefined
-        : dropdownPos?.top === undefined && dropdownPos
-          ? POPOVER_ENTER_UP_CLASS
-          : POPOVER_ENTER_CLASS,
+    dropdownPos?.top === undefined && dropdownPos ? POPOVER_ENTER_UP_CLASS : POPOVER_ENTER_CLASS,
   )
 
   // min-h-10: a 40px touch target per row, the picker's main use is a phone.
@@ -280,8 +280,10 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
 
   // Four rows the size of a customer's, a name over its details: about the
   // height of a register's list, which the panel cuts at five.
-  const awaitingBars = (
-    <div aria-busy="true" aria-label={loadingLabel ?? t('loading')}>
+  const awaitingBarRows = (
+    <>
+      {/* Read out where the bars stand: "Hämtar kunder…". */}
+      <span className="sr-only">{loadingLabel ?? t('loading')}</span>
       {/* As long as names and details run: a share of a phone's field, never wider than a long name. */}
       {[
         ['w-[52%] max-w-40', 'w-[36%] max-w-28'],
@@ -298,8 +300,11 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
           </span>
         </div>
       ))}
-    </div>
+    </>
   )
+  // Alone in the panel it shows at once, the panel having waited; under a
+  // "no customer" row, which shows at once, the bars wait their 300 ms.
+  const awaitingBars = rowCount > 0 ? <LateReveal>{awaitingBarRows}</LateReveal> : awaitingBarRows
 
   // data-dialog-companion: DialogContent treats a pointerdown inside a node
   // carrying this attribute as an inside interaction, so clicking the
@@ -310,6 +315,8 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
       ref={attachPortalPanel}
       id={listId}
       role="listbox"
+      // Its options are on their way (the bars stand in for them).
+      aria-busy={awaitingRows || undefined}
       data-dialog-companion=""
       data-ph-mask=""
       className={panelClass}
@@ -373,16 +380,7 @@ export default function CustomerCombobox<T extends SearchableCustomer>({
     </div>
   )
 
-  const emptyPanel = awaitingRows ? (
-    <div
-      ref={attachPortalPanel}
-      data-dialog-companion=""
-      className={panelClass}
-      style={portalPanelStyle}
-    >
-      {awaitingBars}
-    </div>
-  ) : (
+  const emptyPanel = (
     <div
       ref={attachPortalPanel}
       data-dialog-companion=""

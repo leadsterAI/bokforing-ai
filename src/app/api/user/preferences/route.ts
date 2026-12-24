@@ -4,8 +4,7 @@ import { requireAuth } from '@/lib/auth/require-auth'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { sessionTimeoutClearCookieOptions } from '@/lib/auth/session-timeout'
 import { SESSION_TIMEOUT_COOKIE } from '@/lib/auth/session-timeout-shared'
-import type { UserUiState } from '@/types'
-import { storedStartPages } from '@/lib/company/start-page'
+import { readStoredPreferenceRow, storedPreferencesOf } from '@/lib/user/stored-preferences'
 import { toError } from '@/lib/errors/to-error'
 import { createLogger } from '@/lib/logger'
 
@@ -29,24 +28,11 @@ export async function GET() {
   const { user, supabase, error } = await requireAuth()
   if (error) return error
 
-  const { data } = await supabase
-    .from('user_preferences')
-    .select('hide_assistant_fab, auto_logout, ui_state')
-    .eq('user_id', user.id)
-    .maybeSingle()
+  // bokföring.ai: the read and the answer's shape are in lib/user/stored-preferences.ts,
+  // shared with Ditt konto's page.
+  const { data } = await readStoredPreferenceRow(supabase, user.id)
 
-  return NextResponse.json({
-    data: {
-      hide_assistant_fab: data?.hide_assistant_fab ?? false,
-      auto_logout: data?.auto_logout ?? false,
-      // Read here so the settings row has one place to ask; written through
-      // /api/user/ui-state, where it is stored (lib/ui-state/fab-preference.ts).
-      support_fab_hidden: (data?.ui_state as UserUiState | null | undefined)?.support_fab_hidden === true,
-      // Startsida per company, for the settings row: written through
-      // /api/user/ui-state like support_fab_hidden (lib/company/start-page.ts).
-      start_page: storedStartPages((data?.ui_state as UserUiState | null | undefined)?.start_page),
-    },
-  })
+  return NextResponse.json({ data: storedPreferencesOf(data) })
 }
 
 export async function PATCH(request: Request) {

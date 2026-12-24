@@ -1,11 +1,18 @@
 'use client'
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale } from 'next-intl'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 
 /** The `data` of GET /api/user/preferences, as a row reads it. */
 export type StoredPreferences = Record<string, unknown> | undefined
+
+/**
+ * bokföring.ai: the `data` Ditt konto's page read on the server
+ * (lib/user/stored-preferences.ts), so its rows stand with their values from
+ * the first paint; each row still reads the preferences again behind it.
+ */
+export const StoredPreferencesSeedContext = createContext<StoredPreferences | null>(null)
 
 /**
  * One value a settings row of Ditt konto reads from GET /api/user/preferences
@@ -31,7 +38,8 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
 } {
   const errorLocale = useLocale() as ErrorLocale
   // null = the value is not known: still loading, or the read failed (loadError).
-  const [value, setValue] = useState<T | null>(null)
+  const seed = useContext(StoredPreferencesSeedContext)
+  const [value, setValue] = useState<T | null>(() => (seed ? pick(seed) : null))
   const [loadError, setLoadError] = useState<{ detail: string | null } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -48,6 +56,9 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
           const body = await res.json().catch(() => null)
           if (cancelled) return
           const sessionGone = res.status === 401 || res.status === 403
+          // bokföring.ai: a read behind the page's server read that fails
+          // keeps that value, unless the session is gone.
+          if (seed && !sessionGone) return
           setValue(null)
           setLoadError({
             detail: sessionGone
@@ -61,7 +72,7 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
         const body = await res.json()
         if (!cancelled) setValue(() => pick(body?.data))
       } catch {
-        if (!cancelled) {
+        if (!cancelled && !seed) {
           setValue(null)
           setLoadError({ detail: null })
         }
@@ -72,7 +83,7 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
     return () => {
       cancelled = true
     }
-  }, [reloadKey, errorLocale, pick])
+  }, [reloadKey, errorLocale, pick, seed])
 
   return { value, setValue, loadError, retry: () => setReloadKey((k) => k + 1) }
 }

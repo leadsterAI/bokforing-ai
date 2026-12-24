@@ -36,6 +36,7 @@ import { UPGRADE_REASONS, type UpgradeReason } from '@/lib/entitlements/upgrade-
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { LaunchAvailability } from '@/lib/launch/types'
 import type { BillingStatusBody } from '@/lib/billing/status'
+import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 
 // What the paid tier unlocks: the external connections. One item per PAID
 // capability in lib/entitlements/keys.ts (bank_sync, skatteverket,
@@ -292,7 +293,7 @@ function UpgradeReasonNote({ reason }: { reason: UpgradeReason }) {
  * of the read's effect, so the page's server read (settings/billing/page.tsx)
  * gives the first picture the same view.
  */
-function billingViewOf(
+export function billingViewOf(
   body: unknown,
   at: { now: number; paidJustNow: boolean },
 ): { view: BillingView; plan: BillingPlan | null } | null {
@@ -406,7 +407,10 @@ function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null;
   const t = useTranslations('settings_billing')
   const { appName } = useBranding()
   const errorLocale = useLocale() as ErrorLocale
-  const { formatDateLong } = useFormat()
+  const { formatDateLong: formatDateLongHere } = useFormat()
+  // bokföring.ai: each day in Swedish time: the server draws this page's
+  // first picture in UTC, and a time near midnight read a day apart there.
+  const formatDateLong = (value: string) => formatDateLongHere(stockholmDayOf(value))
   // null = the billing state is not known: still loading, or the read failed
   // (loadError). A failed GET must never render a fabricated non-paying,
   // unconfigured panel to a paying customer.

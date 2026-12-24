@@ -11,6 +11,7 @@ import {
   SettingsRowNote,
 } from '@/components/settings/SettingsRows'
 import { formatDate } from '@/lib/utils'
+import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 import { KeepDates } from '@/components/ui/keep-dates'
 import type { DeletedCompanyExport } from '@/lib/company/deleted-company-export'
 
@@ -90,7 +91,8 @@ export function DeletedCompaniesExport({ initial = null }: { initial?: DeletedCo
             {/* bokföring.ai: the two dates never split at a hyphen (KeepDates). */}
             <KeepDates
               text={t('row_note', {
-                deletedOn: formatDate(company.archivedAt),
+                // In Swedish time, as the server draws the page in UTC.
+                deletedOn: formatDate(stockholmDayOf(company.archivedAt)),
                 exportUntil: formatDate(company.exportUntil),
               })}
             />

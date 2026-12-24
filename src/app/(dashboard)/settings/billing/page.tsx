@@ -1,7 +1,10 @@
 import { BillingSettingsContent, type BillingSeed } from '@/components/settings/sections/BillingSettingsContent'
 import { readBillingStatus } from '@/lib/billing/status'
 import { UPGRADE_REASON_PARAM, parseUpgradeReason } from '@/lib/entitlements/upgrade-reason'
+import { createLogger } from '@/lib/logger'
 import { getDashboardAuthContext } from '../../request-context'
+
+const log = createLogger('settings/billing')
 
 export const metadata = { title: 'Abonnemang' }
 
@@ -26,13 +29,27 @@ export default async function BillingPage({
   return <BillingSettingsContent reason={reason} initial={initial} />
 }
 
+/**
+ * The longest the page waits for the status before it is drawn without it: a
+ * paying company's read asks Stripe, whose client waits up to 80 s. Past it the
+ * browser reads the status, as before.
+ */
+const SEED_WAIT_MS = 1200
+
 /** The status with the clock it was read at, so the server's picture and its hydration agree; null when not read. */
 async function readBillingSeed(paidJustNow: boolean): Promise<BillingSeed | null> {
   const { supabase, user } = await getDashboardAuthContext()
   if (!user) return null
-  const status = await readBillingStatus(user, supabase).catch(() => {
-    // Not seeded: the page reads the status itself and says so there if that fails too.
-    return null
-  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const status = await Promise.race([
+    readBillingStatus(user, supabase).catch((err) => {
+      // Not seeded: the page reads the status itself and says so there if that fails too.
+      log.warn('billing status read for the page failed', err as Error)
+      return null
+    }),
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), SEED_WAIT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
   return status ? { status, now: Date.now(), paidJustNow } : null
 }

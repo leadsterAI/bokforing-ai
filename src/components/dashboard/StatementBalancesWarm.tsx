@@ -1,13 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { unstable_serialize, useSWRConfig } from 'swr'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
 import { isBankCashAccount } from '@/lib/cash-accounts/invoice-payee-rules'
-import {
-  hasKeptStatementBalances,
-  useCashAccounts,
-  useCashAccountStatementBalances,
-} from '@/lib/reference-data/hooks'
+import type { CashAccountWithBank } from '@/lib/cash-accounts/labels'
+import { hasKeptStatementBalances, useCashAccountStatementBalances } from '@/lib/reference-data/hooks'
+import { refKeys } from '@/lib/reference-data/keys'
 import { whenIdle } from '@/components/system/PrefetchWhenIdle'
 
 /**
@@ -24,9 +23,18 @@ import { whenIdle } from '@/components/system/PrefetchWhenIdle'
  */
 export function StatementBalancesWarm() {
   const companyId = useCompanyOptional()?.company?.id ?? null
-  const { cashAccounts } = useCashAccounts({ enabledOnly: true })
-  const wanted = cashAccounts.some(
-    (account) => isBankCashAccount(account) && (account.balance == null || account.balance_updated_at == null),
+  // The accounts the layout read for its seed (ReferenceDataSeed), looked at
+  // where they lie: useCashAccounts would ask the server for them again on
+  // every page load. No seed (its read failed), no warm-up.
+  const { fallback } = useSWRConfig()
+  const seeded = companyId
+    ? (fallback?.[unstable_serialize(refKeys.cashAccounts(companyId))] as CashAccountWithBank[] | undefined)
+    : undefined
+  const wanted = (seeded ?? []).some(
+    (account) =>
+      account.enabled !== false &&
+      isBankCashAccount(account) &&
+      (account.balance == null || account.balance_updated_at == null),
   )
   const [read, setRead] = useState(false)
   useEffect(() => {

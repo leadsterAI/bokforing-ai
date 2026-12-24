@@ -16,6 +16,7 @@ import {
 } from '@/components/settings/SettingsRows'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { useFormat } from '@/lib/hooks/use-format'
+import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 import {
   registrationMissingFromSetting,
   registrationShownAsFact,
@@ -60,7 +61,8 @@ function RegistryFact({ readAt, onChange }: { readAt: string | null; onChange: (
     <>
       <span>{t('registry_fact_yes')}</span>
       <SettingsRowNote>
-        {readAt ? t('registry_fact_source_dated', { date: formatDateLong(readAt) }) : t('registry_fact_source')}
+        {/* bokföring.ai: the day in Swedish time, as the server draws the page in UTC. */}
+        {readAt ? t('registry_fact_source_dated', { date: formatDateLong(stockholmDayOf(readAt)) }) : t('registry_fact_source')}
       </SettingsRowNote>
       <SettingsRowEnd>
         <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={onChange}>
@@ -87,7 +89,7 @@ function RegistryDisagreement({
   const { formatDateLong } = useFormat()
   return (
     <SettingsRowNote className="basis-full text-attn">
-      {readAt ? t(`${messageKey}_dated`, { date: formatDateLong(readAt) }) : t(messageKey)}
+      {readAt ? t(`${messageKey}_dated`, { date: formatDateLong(stockholmDayOf(readAt)) }) : t(messageKey)}
     </SettingsRowNote>
   )
 }

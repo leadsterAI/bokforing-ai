@@ -39,7 +39,14 @@ const NAME_ROW = 'name'
 const EMAIL_ROW = 'email'
 const LANGUAGE_ROW = 'language'
 
-export function AccountSettingsContent() {
+/** bokföring.ai: the name and e-mail the page read on the server (settings/account/page.tsx). */
+export interface AccountSeed {
+  /** As stored (an IDN domain in xn-- form); shown through displayEmail. */
+  email: string | null
+  fullName: string
+}
+
+export function AccountSettingsContent({ initial = null }: { initial?: AccountSeed | null } = {}) {
   const router = useRouter()
   const supabase = createClient()
   const hasCalendarExtension = ENABLED_EXTENSION_IDS.has('calendar')
@@ -57,14 +64,16 @@ export function AccountSettingsContent() {
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
   const [savingLocale, setSavingLocale] = useState(false)
-  const [fullName, setFullName] = useState('')
-  const [initialName, setInitialName] = useState('')
-  const [nameLoading, setNameLoading] = useState(true)
+  // bokföring.ai: from the page's server read when there is one, so both
+  // fields stand filled from the first paint (a settings page is never kept).
+  const [fullName, setFullName] = useState(initial?.fullName ?? '')
+  const [initialName, setInitialName] = useState(initial?.fullName ?? '')
+  const [nameLoading, setNameLoading] = useState(initial === null)
   const [savingName, setSavingName] = useState(false)
   // A failed save says so under its row (RowFailure), never in a toast.
   const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
-  const [email, setEmail] = useState('')
-  const [currentEmail, setCurrentEmail] = useState('')
+  const [email, setEmail] = useState(initial?.email ? displayEmail(initial.email) : '')
+  const [currentEmail, setCurrentEmail] = useState(initial?.email ?? '')
   const [savingEmail, setSavingEmail] = useState(false)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
   // The address another login has: the row offers to merge that login in,
@@ -80,13 +89,16 @@ export function AccountSettingsContent() {
     ;(async () => {
       const user = await fetchSessionUser()
       if (!user) { if (active) setNameLoading(false); return }
+      // A change already awaiting confirmation survives a page reload.
+      if (active && user.new_email) setPendingEmail(user.new_email.toLowerCase())
+      // bokföring.ai: filled by the page's server read; never set again under
+      // what the person has started to type.
+      if (initial !== null) return
       if (active && user.email) {
         // Shown as typed (bokföring.ai), compared and sent as stored (xn--).
         setEmail(displayEmail(user.email))
         setCurrentEmail(user.email)
       }
-      // A change already awaiting confirmation survives a page reload.
-      if (active && user.new_email) setPendingEmail(user.new_email.toLowerCase())
       const { data } = await supabase
         .from('profiles')
         .select('full_name')

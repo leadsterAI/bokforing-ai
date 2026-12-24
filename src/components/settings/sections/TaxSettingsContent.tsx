@@ -132,8 +132,10 @@ export function TaxSettingsContent({ initialRegistry = null }: { initialRegistry
       .select('tic_snapshot, tic_snapshot_fetched_at')
       .eq('id', company.id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled) return
+      .then(({ data, error }) => {
+        // bokföring.ai: a failed read leaves what stands (the page's server
+        // read, or nothing), never "not said" over the register's facts.
+        if (cancelled || error) return
         setRegistryFormLabel(plannedLegalFormOfSnapshot(data?.tic_snapshot)?.label ?? null)
         setRegistryRegistrations(registryRegistrationsOf(data?.tic_snapshot, data?.tic_snapshot_fetched_at as string | null))
       })

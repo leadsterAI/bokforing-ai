@@ -6,7 +6,6 @@ import {
   eachDayOfInterval,
   endOfMonth,
   format,
-  isSameDay,
   parseISO,
   startOfMonth,
   startOfWeek,
@@ -40,6 +39,7 @@ import {
 } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 import { calendarOpeningMonth, countAbsenceDatesInWindow } from '@/lib/salary/payslip-calendar'
 import { defaultDayHours } from '@/lib/salary/work-schedule'
 import { isWorkday } from '@/lib/salary/workday'
@@ -254,6 +254,7 @@ export function SalaryCalendar({
   const cells = useMemo(() => {
     return Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
   }, [gridStart])
+  const todayIso = todayIsoStockholm()
 
   const periodTotalHours = useMemo(() => {
     return worked
@@ -414,7 +415,11 @@ export function SalaryCalendar({
           const key = format(date, 'yyyy-MM-dd')
           const inMonth = date.getMonth() === visibleMonth.getMonth()
           const inPeriod = date >= periodStartDate && date <= periodEndDate
-          const today = isSameDay(date, new Date())
+          // bokföring.ai: today on the Swedish calendar, the same on the
+          // server (UTC) that now draws the payslip page first and in the
+          // browser: between Stockholm's and UTC's midnight they marked
+          // different days, a hydration mismatch.
+          const today = key === todayIso
           const w = workedMap.get(key)
           const dayAbsences = absenceMap.get(key) ?? []
           const isSelected = selected.has(key)

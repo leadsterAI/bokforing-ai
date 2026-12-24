@@ -8,6 +8,8 @@ import { ArrowLeftIcon, CalculatorIcon, SpinnerIcon, XMarkIcon } from '@/compone
 import { useToast } from '@/components/ui/use-toast'
 import { Badge } from '@/components/ui/badge'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
+import { useRunSeed } from '../../run-seed'
+import { usePayslipSeed } from './payslip-seed'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
@@ -134,7 +136,16 @@ export default function SalaryRunEmployeeDetailPage({
   const { toast } = useToast()
   const { id: runId, employeeId } = use(params)
   const { canWrite, lockedTitle } = useViewerLock()
-  const [data, setData] = useState<DetailResponse | null>(null)
+  // bokföring.ai: the run and this payslip's row as the layouts read them on
+  // the server (../../run-seed.tsx, ./payslip-seed.tsx), so the first picture
+  // is the payslip; both are read again behind it.
+  const seededRun = useRunSeed(runId)
+  const seededRunEmployee = usePayslipSeed(runId, employeeId)
+  const [data, setData] = useState<DetailResponse | null>(() =>
+    seededRun && seededRunEmployee
+      ? { run: seededRun, runEmployee: seededRunEmployee as DetailResponse['runEmployee'] }
+      : null,
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // A 404 is not a failed read: the run, or this employee in it, is gone.

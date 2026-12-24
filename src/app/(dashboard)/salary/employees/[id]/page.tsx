@@ -60,6 +60,7 @@ import { SAMMALONEREGELN_KOLLEKTIVAVTAL_KEY, sammaloneregelnDegreeChange } from 
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
 import { displayEmail } from '@/lib/email/display'
 import { useEmployeeSeed } from './employee-seed'
+import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 
 const EMPLOYMENT_LABEL_KEYS: Record<string, string> = {
   employee: 'form_employment_type_employee',
@@ -520,7 +521,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         ? formatCurrency(employee.monthly_salary)
         : null
   const fSkattVerifiedLabel = employee.f_skatt_verified_at
-    ? t('detail_f_skatt_verified', { date: formatDateLong(employee.f_skatt_verified_at, locale) })
+    ? // bokföring.ai: the Swedish day of the stored instant: the server (UTC) draws this page first now.
+      t('detail_f_skatt_verified', { date: formatDateLong(stockholmDayOf(employee.f_skatt_verified_at), locale) })
     : null
 
   const employeeFacts = (

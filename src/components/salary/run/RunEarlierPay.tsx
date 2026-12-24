@@ -16,6 +16,7 @@ import type { AskedEmployee } from '@/lib/salary/payment/earlier-pay'
 import { formatDate } from '@/lib/utils'
 import { formatRunAmount } from './types'
 import type { EarlierPayState } from './use-earlier-pay'
+import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 
 /** The choice of an amount that is not among the likely ones: it is typed. */
 const OTHER = 'other'
@@ -107,7 +108,8 @@ export function RunEarlierPay({
       return [t(ended.length > 0 || own ? 'earlier_left' : 'earlier_pays', { amount: formatRunAmount(left) }), ...(byHand ? [t(byHand, { name })] : [])].join(' ')
     }
     if (left < 0) return t(own && !own.executed ? 'earlier_too_much_own' : 'earlier_too_much', { amount: formatRunAmount(-left) })
-    if (file_made_at && by_file > 0) return t('earlier_by_file', { date: formatDate(file_made_at), amount: formatRunAmount(by_file) })
+    // bokföring.ai: the Swedish day of the stored instant: the server (UTC) draws the run page first now.
+    if (file_made_at && by_file > 0) return t('earlier_by_file', { date: formatDate(stockholmDayOf(file_made_at)), amount: formatRunAmount(by_file) })
     return t('earlier_settled')
   }
 

@@ -63,6 +63,7 @@ import { runDeviationWindow } from '@/lib/salary/deviation-period'
 import { ApprovePaydayDialog } from '@/components/salary/run/ApprovePaydayDialog'
 import { UsageLimitDialog } from '@/components/settings/UsageLimitDialog'
 import { formatRunAmount, periodLabelOf, type RunDetail } from '@/components/salary/run/types'
+import { useRunSeed } from './run-seed'
 import {
   isPaymentDateAhead,
   needsFuturePayoutConfirm,
@@ -128,7 +129,10 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   const errorLocale = useLocale() as ErrorLocale
   const { dialogProps, confirm: confirmAction } = useDestructiveConfirm()
 
-  const [run, setRun] = useState<RunDetail | null>(null)
+  // bokföring.ai: the run as the layout read it on the server, so the first
+  // picture is the run (./run-seed.tsx); read again behind it.
+  const seededRun = useRunSeed(id)
+  const [run, setRun] = useState<RunDetail | null>(seededRun)
   const [runError, setRunError] = useState<string | null>(null)
   // The active roster from the session cache (lib/reference-data), for the
   // "add employee to the run" picker.
@@ -137,7 +141,7 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // one status in which they can be put on a payslip.
   const [openClaims, setOpenClaims] = useState<OpenClaimRow[]>([])
   const [preview, setPreview] = useState<PreviewData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(seededRun === null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [foraOpen, setForaOpen] = useState(false)
   // Non-null while the "Godkänn ändå?" dialog is open: holds the missing

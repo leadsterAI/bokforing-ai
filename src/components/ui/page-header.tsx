@@ -25,16 +25,12 @@ interface PageHeaderProps {
    */
   reserveMeta?: boolean
   /**
-   * bokföring.ai: what the reserved line under the bar draws while the facts
-   * line is on its way (a wait in the shape of its usual words), so the line
-   * is as tall as the answer will most likely be.
-   */
-  metaWait?: React.ReactNode
-  /**
    * bokföring.ai: the facts line is still on its way. The bar then holds a
    * mark the kept-page cover waits for (MetaPendingMark), so a revisit or a
    * reload shows the page once the line has its place, never first without
-   * it. Pass false once the read came or failed.
+   * it. Pass false once the read came or failed. `meta` may meanwhile be the
+   * line's wait in the shape of its usual words, so the bar measures it as
+   * it will the line (in the bar, or under it where it has no room).
    */
   metaPending?: boolean
   action?: React.ReactNode
@@ -133,7 +129,7 @@ export function MetaPendingMark() {
   return <span aria-hidden="true" data-meta-pending="" className="skeleton-shimmer pointer-events-none invisible absolute left-0 top-0 h-px w-px" />
 }
 
-export function PageHeader({ title, description, meta, reserveMeta, metaWait, metaPending, action, help, parent, failure }: PageHeaderProps) {
+export function PageHeader({ title, description, meta, reserveMeta, metaPending, action, help, parent, failure }: PageHeaderProps) {
   // The page-header* class hooks carry no styling of their own: the
   // .page-header rules in globals.css turn this header into the panel's top
   // bar, and pages that hand-roll a header reuse the same hooks.
@@ -157,8 +153,9 @@ export function PageHeader({ title, description, meta, reserveMeta, metaWait, me
         {description && (
           <p data-ph-unmask="" className="page-header-desc text-muted-foreground mt-1 text-balance">{description}</p>
         )}
-        {/* Last in the lead: the bar's rules read its children's order. */}
-        {metaPending && !meta ? <MetaPendingMark /> : null}
+        {/* Last in the lead: the bar's rules read its children's order. bokföring.ai: also beside a
+            meta that is the line's own wait (drawn as bars), which the cover does not wait for. */}
+        {metaPending ? <MetaPendingMark /> : null}
       </div>
       {/* ml-auto: at the bar's end edge on a phone too, where the row is not spread. */}
       {action && (
@@ -170,7 +167,7 @@ export function PageHeader({ title, description, meta, reserveMeta, metaWait, me
     {meta || reserveMeta ? (
       <PageHeaderBelow>
         <p data-ph-unmask="" data-below-facts="" className={reserveMeta ? 'min-h-5' : undefined}>
-          {meta ?? (reserveMeta ? metaWait : null)}
+          {meta}
           {/* An empty line is taken out of the page (.page-header-below > :empty); a reserved one is not. */}
           {reserveMeta && <span aria-hidden="true" />}
         </p>

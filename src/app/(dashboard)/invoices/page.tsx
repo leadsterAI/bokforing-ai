@@ -470,6 +470,9 @@ export default function InvoicesPage() {
     enabled: !isQuotesList && !isInvoicer && !isLoading,
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
+  const reskontraShown = reskontraExpected && !isQuotesList && !isInvoicer
+  // On its way: the list itself first, then the line's own read.
+  const reskontraWaiting = reskontraShown && !reskontraTie && (isLoading || reskontraPending)
 
   // "Ny faktura" (and offert, proforma, självfaktura, copy) is its own page,
   // the one-screen editor at /invoices/new. Old links that opened the list's
@@ -1332,10 +1335,16 @@ export default function InvoicesPage() {
       {/* Page header (concept scene 15): title + invoice actions */}
       <PageHeader
         title={t(isQuotesList ? 'title_quotes' : 'title')}
-        meta={reskontraTie ? <ReskontraTieSentence tie={reskontraTie} ledger="customer" /> : undefined}
-        reserveMeta={reskontraExpected && !isQuotesList && !isInvoicer}
-        // From the first paint: the line's read waits for the list, and the place is the line's all along.
-        metaWait={reskontraPending || isLoading ? <ReskontraTieWait ledger="customer" /> : undefined}
+        // bokföring.ai: from the first paint the line's place holds its wait in the shape of the usual
+        // sentence (its read waits for the list), so the bar measures it as it will the line.
+        meta={
+          reskontraTie ? (
+            <ReskontraTieSentence tie={reskontraTie} ledger="customer" />
+          ) : reskontraWaiting ? (
+            <ReskontraTieWait ledger="customer" />
+          ) : undefined
+        }
+        reserveMeta={reskontraShown}
         metaPending={reskontraPending}
         action={<>
           {isQuotesList ? (

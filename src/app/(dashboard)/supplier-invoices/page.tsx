@@ -334,6 +334,8 @@ export default function SupplierInvoicesPage() {
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
   const reskontraLine = reskontraTie ? <ReskontraTieSentence tie={reskontraTie} ledger="supplier" /> : null
+  // On its way: the list itself first (the line's read waits for it), then the line's own read.
+  const reskontraWaiting = reskontraExpected && !reskontraLine && (isLoading || reskontraPending)
   // The search and the sort open from the address as the tab does
   // (lib/navigation/list-view-query.ts), so Back from an invoice, its link
   // back here and a reload show the list as it was. Read once, on mount;
@@ -907,9 +909,11 @@ export default function SupplierInvoicesPage() {
           </span>
           {/* The facts line (design convention 2): in the bar from md up,
               the first line under it on a phone (PageHeaderBelow). */}
-          {reskontraLine && (
+          {/* bokföring.ai: from the first paint the line's place holds its wait in the shape of the
+              usual sentence, so the bar measures it as it will the line (in the bar, or under it). */}
+          {(reskontraLine || reskontraWaiting) && (
             <p data-below="" className="page-header-meta text-muted-foreground">
-              {reskontraLine}
+              {reskontraLine ?? <ReskontraTieWait ledger="supplier" />}
             </p>
           )}
           {reskontraPending && !reskontraLine ? <MetaPendingMark /> : null}
@@ -935,8 +939,7 @@ export default function SupplierInvoicesPage() {
       {(reskontraLine || reskontraExpected) && (
         <PageHeaderBelow>
           <p data-below-facts="" className="min-h-5">
-            {/* From the first paint: the line's read waits for the list, and the place is the line's all along. */}
-            {reskontraLine ?? (reskontraPending || isLoading ? <ReskontraTieWait ledger="supplier" /> : null)}
+            {reskontraLine ?? (reskontraWaiting ? <ReskontraTieWait ledger="supplier" /> : null)}
             <span aria-hidden="true" />
           </p>
         </PageHeaderBelow>

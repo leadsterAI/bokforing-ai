@@ -527,6 +527,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/fiscal-periods bookkeeping:write ds",
     "PATCH /companies/{companyId}/fiscal-periods/{id} bookkeeping:write ds",
     "DELETE /companies/{companyId}/fiscal-periods/{id} bookkeeping:write ds",
+    "GET /companies/{companyId}/fiscal-periods/{id}/accruals-proposal reports:read -",
     "PATCH /companies/{companyId}/fiscal-periods/{id}/arsredovisning/compliance bookkeeping:write ds",
     "GET /companies/{companyId}/fiscal-periods/{id}/arsredovisning/ixbrl reports:read -",
     "GET /companies/{companyId}/fiscal-periods/{id}/arsredovisning/ixbrl/validate reports:read -",
@@ -599,6 +600,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/inbox-items/{id}/restore documents:write d",
     "POST /companies/{companyId}/inbox-items/{id}/stamp documents:write -",
     "POST /companies/{companyId}/inbox-items/{id}/unmatch-transaction documents:write ds",
+    "GET /companies/{companyId}/purchase-categories transactions:read -",
   ],
   "invoices": [
     "GET /companies/{companyId}/invoices invoices:read -",
@@ -802,6 +804,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/salary-runs/{id}/mark-paid payroll:write d",
     "POST /companies/{companyId}/salary-runs/{id}/payment-file payroll:write d",
     "GET /companies/{companyId}/salary-runs/{id}/payment-files payroll:read -",
+    "POST /companies/{companyId}/salary-runs/{id}/payment-orders payroll:write ds",
     "GET /companies/{companyId}/salary-runs/{id}/payslips/{employeeId}/pdf payroll:read -",
     "POST /companies/{companyId}/salary-runs/{id}/revert payroll:write ds",
     "GET /companies/{companyId}/salary-runs/{id}/review payroll:read -",

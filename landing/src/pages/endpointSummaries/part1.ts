@@ -181,6 +181,7 @@ export const SUMMARIES_1: Record<string, string> = {
   'DELETE /companies/{companyId}/employees/{id}/worked-days': 'Ta bort en anställds arbetade dagar mellan två datum.',
   'POST /companies/{companyId}/salary-runs/{id}/payment-file': 'Ta fram betalfilen till banken för en lönekörning, i pain.001 eller Bankgirots LB-format.',
   'GET /companies/{companyId}/salary-runs/{id}/payment-files': 'Lista de arkiverade betalfilerna för en lönekörning.',
+  'POST /companies/{companyId}/salary-runs/{id}/payment-orders': 'Förbered lönekörningens nettolöner som utkast till bankbetalningar, en per anställd, som en person signerar med BankID.',
   'GET /companies/{companyId}/employees/{id}/benefits': 'Lista förmånerna som är registrerade på en anställd.',
   'POST /companies/{companyId}/employees/{id}/benefits': 'Registrera en förmån på en anställd.',
   'PATCH /companies/{companyId}/employees/{id}/benefits/{benefitId}': 'Ändra valda uppgifter för en förmån på en anställd.',

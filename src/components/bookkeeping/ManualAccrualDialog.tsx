@@ -7,6 +7,7 @@ import { RowFailure } from '@/components/ui/row-failure'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/components/ui/use-toast'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
@@ -286,7 +287,11 @@ export function ManualAccrualDialog({
         </div>
         <div className="space-y-1 text-xs text-muted-foreground">
           {roomLoading && !room ? (
-            <p>{t('manual_room_loading')}</p>
+            // bokföring.ai: a bar where the line comes (past 300 ms), never "Läser saldot på kontot…".
+            <LateReveal className="py-0.5">
+              <span className="sr-only">{t('manual_room_loading')}</span>
+              <Skeleton className="h-3 w-56 max-w-full" />
+            </LateReveal>
           ) : roomError ? (
             <p className="text-destructive">{roomError}</p>
           ) : room && room.deferral && room.available_sek !== null ? (

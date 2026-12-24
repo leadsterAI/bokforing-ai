@@ -252,6 +252,22 @@ const EXTRA_COLUMN_CHOOSER_CLASS = 'hidden @min-[1260px]:inline-flex'
 /** For what an extra column replaces where it shows. */
 const WHERE_EXTRA_COLUMNS_SHOW_HIDDEN_CLASS = '@min-[1260px]:hidden'
 
+/**
+ * The list's columns as its loading rows draw them (the first paint, and the
+ * paid ones still to come), each where the list has it and hidden where the
+ * list hides it: Leverantör, Fakturanr and Status from a 34rem list,
+ * Förfaller, Belopp. On a phone the bars were four columns where the list
+ * shows three, and the last ran past the edge.
+ */
+const LIST_SKELETON_COLUMNS = [
+  // A phone's name column is narrower than 192 px: a longer bar widened the table past its box.
+  { bar: 'w-28 @min-[34rem]:w-48', cell: 'w-full' },
+  { bar: 'w-16', cell: 'hidden @min-[34rem]:table-cell' },
+  { bar: 'w-20', right: true },
+  { bar: 'w-16', right: true },
+  { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell' },
+] as const
+
 export default function SupplierInvoicesPage() {
   const t = useTranslations('supplier_invoices')
   const tHandoff = useTranslations('provider_handoff')
@@ -1047,17 +1063,7 @@ export default function SupplierInvoicesPage() {
       )}
 
       {isLoading || (historyPending && activeTab === 'paid') ? (
-        <TableSkeleton
-          rows={6}
-          className="@container"
-          columns={[
-            { bar: 'w-48', cell: 'w-full' },
-            { bar: 'w-16', right: true },
-            { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell', right: true },
-            { bar: 'w-20', right: true },
-            { bar: 'w-16', right: true },
-          ]}
-        />
+        <TableSkeleton rows={6} className="@container" columns={LIST_SKELETON_COLUMNS} />
       ) : loadFailed && invoices.length === 0 ? (
         <LoadError title={t('load_failed_title')} onRetry={() => void fetchInvoices()} />
       ) : filteredInvoices.length === 0 && isSearching ? (
@@ -1567,7 +1573,10 @@ export default function SupplierInvoicesPage() {
         historyPending &&
         activeTab !== 'paid' &&
         (activeTab === 'all' || isSearching) && (
-          <p className="py-3 text-[13px] text-muted-foreground">{t('history_loading')}</p>
+          // bokföring.ai: rows of bars where the paid and credited rows come
+          // (past 300 ms), never "Hämtar betalda och krediterade fakturor…".
+          // -mt-8 takes back the page's space between sections: the rows join the list.
+          <TableSkeleton rows={2} head={false} label={t('history_loading')} className="@container -mt-8" columns={LIST_SKELETON_COLUMNS} />
         )}
 
       {!isLoading && (

@@ -30,6 +30,7 @@ export function TableSkeleton({
   columns = REGISTER_COLUMNS,
   lineClassName = 'h-5',
   band = false,
+  head = true,
   className,
   label,
 }: {
@@ -39,6 +40,8 @@ export function TableSkeleton({
   lineClassName?: string
   /** The list opens on a group's band row (a chart of accounts' "Klass 1"). */
   band?: boolean
+  /** bokföring.ai: false for rows still to come under a list that already shows its head. */
+  head?: boolean
   className?: string
   /** Names the wait for a screen reader ("Hämtar begäranden"). */
   label?: string
@@ -49,15 +52,17 @@ export function TableSkeleton({
       {...(label ? { role: 'status', 'aria-label': label } : {})}
     >
       <table className="w-full border-collapse text-[13px]" aria-hidden="true">
-        <thead>
-          <tr>
-            {columns.map((column, i) => (
-              <th key={i} className={cn(TH_CLASS, column.cell)}>
-                <Skeleton className={cn('h-3 w-12', column.right && 'ml-auto')} />
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {head && (
+          <thead>
+            <tr>
+              {columns.map((column, i) => (
+                <th key={i} className={cn(TH_CLASS, column.cell)}>
+                  <Skeleton className={cn('h-3 w-12', column.right && 'ml-auto')} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {band && (
             <tr>

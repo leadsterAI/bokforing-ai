@@ -142,6 +142,7 @@ function dedupeRows(initialRows: EditableRow[]): EditableRow[] {
  * would cut the list off, so the list floats over it from this field.
  */
 function AccountNumberField({
+  label,
   value,
   suggestions,
   onChange,
@@ -149,6 +150,8 @@ function AccountNumberField({
   onBlur,
   onSelect,
 }: {
+  /** The field's name on every row: below 30rem the column heads are hidden. */
+  label: string
   value: string
   /** Empty while another row is being typed in. */
   suggestions: BASReferenceAccount[]
@@ -167,8 +170,7 @@ function AccountNumberField({
         onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
         onFocus={onFocus}
         onBlur={onBlur}
-        // Named on every row: below 30rem the column heads are hidden.
-        aria-label="Konto"
+        aria-label={label}
         placeholder="1930"
         className="h-8 font-mono tabular-nums w-20"
         maxLength={4}
@@ -392,6 +394,7 @@ export default function OpeningBalanceRowEditor({
               >
                 <td className={cn(VTD_CLASS, NARROW_CELL_CLASS, '@max-[30rem]:shrink-0')}>
                   <AccountNumberField
+                    label={t('ob_mapping_account_number')}
                     value={row.account_number}
                     suggestions={activeAutocomplete === row.id ? autocompleteResults : NO_SUGGESTIONS}
                     onChange={(val) => {

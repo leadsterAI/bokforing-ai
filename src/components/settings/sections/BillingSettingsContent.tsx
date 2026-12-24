@@ -35,6 +35,7 @@ import { isSelfHosted } from '@/lib/env/public-flags'
 import { UPGRADE_REASONS, type UpgradeReason } from '@/lib/entitlements/upgrade-reason'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { LaunchAvailability } from '@/lib/launch/types'
+import type { BillingStatusBody } from '@/lib/billing/status'
 
 // What the paid tier unlocks: the external connections. One item per PAID
 // capability in lib/entitlements/keys.ts (bank_sync, skatteverket,
@@ -66,6 +67,17 @@ const FREE_KEYS = ['free_bookkeeping', 'free_invoices', 'free_payroll', 'free_re
 const DEFER_THRESHOLD_MS = 49 * 3600 * 1000
 
 type BillingTab = 'plan' | 'usage' | 'receipts'
+
+/**
+ * bokföring.ai: what Abonnemang's page read on the server (readBillingStatus)
+ * with the clock and the checkout return it was read at, so the server's
+ * picture and the hydration after it compute the same view.
+ */
+export interface BillingSeed {
+  status: BillingStatusBody
+  now: number
+  paidJustNow: boolean
+}
 
 interface BillingView {
   isPaying: boolean
@@ -147,10 +159,17 @@ interface BillingReceipt {
  * (the Stripe invoices). The money terms are stated once each, in the card
  * footer where the decision is made.
  */
-export function BillingSettingsContent({ reason = null }: { reason?: UpgradeReason | null }) {
+export function BillingSettingsContent({
+  reason = null,
+  initial = null,
+}: {
+  reason?: UpgradeReason | null
+  /** bokföring.ai: the status the page read on the server; null = not read there. */
+  initial?: BillingSeed | null
+}) {
   return (
     <>
-      <BillingCoreContent reason={reason} />
+      <BillingCoreContent reason={reason} initial={initial} />
       {/* Self-host only (renders null on hosted): connector status + manual
           entitlement sync. Sits below the billing states, which is why the
           core content is split out: it has an early return. */}
@@ -265,7 +284,123 @@ function UpgradeReasonNote({ reason }: { reason: UpgradeReason }) {
   return <p className="mt-3 text-[13px] text-muted-foreground">{t(entry.messageKey)}</p>
 }
 
-function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
+/**
+ * The page's view of a GET /api/billing/status answer (readBillingStatus),
+ * and the plan interval its card starts on; null for an answer without the
+ * expected booleans, which must never become a fabricated view. `at` is the
+ * clock and the checkout return the view is computed for. bokföring.ai: out
+ * of the read's effect, so the page's server read (settings/billing/page.tsx)
+ * gives the first picture the same view.
+ */
+function billingViewOf(
+  body: unknown,
+  at: { now: number; paidJustNow: boolean },
+): { view: BillingView; plan: BillingPlan | null } | null {
+  const d = body as {
+    isPaying?: unknown
+    configured?: unknown
+    trialEndsAt?: unknown
+    firstChargeAt?: unknown
+    renewsAt?: unknown
+    isDemo?: unknown
+    teamAgreement?: unknown
+    byraRequest?: unknown
+    byraClientPrice?: unknown
+    coverage?: unknown
+    subscriptionPlan?: unknown
+    subscriptionAmountExVat?: unknown
+  }
+  if (typeof d?.isPaying !== 'boolean' || typeof d?.configured !== 'boolean') return null
+  const trialEndsAt = typeof d.trialEndsAt === 'string' ? d.trialEndsAt : null
+  const rawRequest = d.byraRequest as { teamName?: unknown; testEndsAt?: unknown; chargeFrom?: unknown } | null | undefined
+  const byraRequest =
+    rawRequest && typeof rawRequest.teamName === 'string' && rawRequest.teamName.length > 0
+      ? {
+          teamName: rawRequest.teamName,
+          testEndsAt: typeof rawRequest.testEndsAt === 'string' ? rawRequest.testEndsAt : null,
+          chargeFrom: typeof rawRequest.chargeFrom === 'string' ? rawRequest.chargeFrom : null,
+        }
+      : null
+  // Time-derived state from the given clock, never the render's own: the
+  // server's first picture and the hydration that follows must agree.
+  // The trial notes are the trial's own: a company its byrå asked to pay
+  // itself is told about the byrå instead, so it counts no trial days.
+  const msLeft = trialEndsAt && !byraRequest ? new Date(trialEndsAt).getTime() - at.now : null
+  const daysLeft = msLeft !== null ? Math.max(0, Math.ceil(msLeft / 86_400_000)) : null
+  // The byrå's test defers the first charge as a trial does, and
+  // checkout waits for the later of the two (billing/checkout).
+  const chargeFrom =
+    byraRequest?.chargeFrom && trialEndsAt
+      ? new Date(byraRequest.chargeFrom).getTime() > new Date(trialEndsAt).getTime()
+        ? byraRequest.chargeFrom
+        : trialEndsAt
+      : (byraRequest?.chargeFrom ?? trialEndsAt)
+  const msToCharge = chargeFrom ? new Date(chargeFrom).getTime() - at.now : null
+  // The byrå's date is one checkout already waits for (Stripe's floor
+  // applied on the server): deferred, however near it reads here.
+  const chargeDeferred = Boolean(byraRequest?.chargeFrom) || (msToCharge !== null && msToCharge > DEFER_THRESHOLD_MS)
+  const firstChargeAt = typeof d.firstChargeAt === 'string' ? d.firstChargeAt : null
+  const renewsAt = typeof d.renewsAt === 'string' ? d.renewsAt : null
+  // Only a well-formed teamAgreement (non-empty team name) activates the
+  // read-only agreement state: anything else falls back to the normal view.
+  const rawAgreement = d.teamAgreement as { teamName?: unknown } | null | undefined
+  const teamAgreement =
+    !byraRequest && rawAgreement && typeof rawAgreement.teamName === 'string' && rawAgreement.teamName.length > 0
+      ? { teamName: rawAgreement.teamName }
+      : null
+  const rawCoverage = d.coverage as { kind?: unknown; coveredUntil?: unknown } | null | undefined
+  // Asked by its byrå to pay itself, the company's cover through the
+  // byrå's test is no reason to hide the plan.
+  const agreement =
+    rawCoverage && (rawCoverage.kind === 'agreement' || (rawCoverage.kind === 'team' && !byraRequest))
+      ? { until: typeof rawCoverage.coveredUntil === 'string' ? rawCoverage.coveredUntil : null }
+      : null
+  const rawByraPrice = d.byraClientPrice as { plan?: unknown; amountExVat?: unknown } | null | undefined
+  const byraPlan: BillingPlan | null =
+    rawByraPrice?.plan === 'monthly' || rawByraPrice?.plan === 'yearly' ? rawByraPrice.plan : null
+  const byraAmount = rawByraPrice?.amountExVat
+  const byraClientPrice =
+    d.byraClientPrice === 'unknown'
+      ? 'unknown'
+      : byraPlan && typeof byraAmount === 'number' && Number.isFinite(byraAmount) && byraAmount > 0
+        ? { plan: byraPlan, amountExVat: byraAmount }
+        : null
+  // A paying company's card shows the interval it actually pays; a
+  // byrå's client is sold the byrå price's.
+  const plan: BillingPlan | null =
+    d.subscriptionPlan === 'monthly' || d.subscriptionPlan === 'yearly'
+      ? d.subscriptionPlan
+      : byraClientPrice && byraClientPrice !== 'unknown'
+        ? byraClientPrice.plan
+        : null
+  return {
+    plan,
+    view: {
+      isPaying: d.isPaying,
+      configured: d.configured,
+      trialEndsAt,
+      daysLeft,
+      chargeDeferred,
+      firstChargeAt,
+      renewsAt,
+      paidJustNow: at.paidJustNow,
+      isDemo: d.isDemo === true,
+      teamAgreement,
+      agreement,
+      byraRequest: byraRequest ? { teamName: byraRequest.teamName, testEndsAt: byraRequest.testEndsAt } : null,
+      chargeFrom,
+      byraClientPrice,
+      subscriptionAmountExVat:
+        typeof d.subscriptionAmountExVat === 'number' &&
+        Number.isFinite(d.subscriptionAmountExVat) &&
+        d.subscriptionAmountExVat > 0
+          ? d.subscriptionAmountExVat
+          : null,
+    },
+  }
+}
+
+function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null; initial: BillingSeed | null }) {
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
   const t = useTranslations('settings_billing')
@@ -275,12 +410,15 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
   // null = the billing state is not known: still loading, or the read failed
   // (loadError). A failed GET must never render a fabricated non-paying,
   // unconfigured panel to a paying customer.
-  const [view, setView] = useState<BillingView | null>(null)
+  // bokföring.ai: the page's server read is the first picture (settings
+  // billing/page.tsx); without it the page waits for the read below.
+  const [seeded] = useState(() => (initial ? billingViewOf(initial.status, initial) : null))
+  const [view, setView] = useState<BillingView | null>(seeded?.view ?? null)
   // detail === null: transient, so the line carries a retry. A detail sentence
   // means the user has to act (an expired session) and a retry cannot help.
   const [loadError, setLoadError] = useState<{ detail: string | null } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const [plan, setPlan] = useState<BillingPlan>('yearly')
+  const [plan, setPlan] = useState<BillingPlan>(seeded?.plan ?? 'yearly')
   // ?tab=usage opens Användning: the mails about a charge link there.
   const openUsage = useSearchParams().get('tab') === 'usage'
   const [tab, setTab] = useState<BillingTab>(openUsage ? 'usage' : 'plan')
@@ -328,7 +466,10 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
           const body = await res.json().catch(() => null)
           if (!active) return
           const sessionGone = res.status === 401 || res.status === 403
-          setView(null)
+          // bokföring.ai: a read behind the page's own first picture that
+          // fails leaves that picture (the error line shows only without one),
+          // unless the session is gone.
+          setView((shown) => (sessionGone ? null : shown))
           setLoadError({
             detail: sessionGone
               ? getErrorMessage(body, { statusCode: res.status, locale: errorLocale })
@@ -339,114 +480,24 @@ function BillingCoreContent({ reason }: { reason: UpgradeReason | null }) {
         // A 200 whose body will not parse throws into the catch below; a 200
         // without the expected booleans is a failed read too. Neither may
         // become a fabricated view.
-        const d = (await res.json()) as {
-          isPaying?: unknown
-          configured?: unknown
-          trialEndsAt?: unknown
-          firstChargeAt?: unknown
-          renewsAt?: unknown
-          isDemo?: unknown
-          teamAgreement?: unknown
-          byraRequest?: unknown
-          byraClientPrice?: unknown
-          coverage?: unknown
-          subscriptionPlan?: unknown
-          subscriptionAmountExVat?: unknown
-        }
+        const d: unknown = await res.json()
         if (!active) return
-        if (typeof d?.isPaying !== 'boolean' || typeof d?.configured !== 'boolean') {
-          setView(null)
+        const parsed = billingViewOf(d, {
+          now: Date.now(),
+          // Set by the checkout success redirect. Provisioning happens via the
+          // Stripe webhook, so isPaying can lag the redirect by a few seconds.
+          paidJustNow: new URLSearchParams(window.location.search).get('success') === '1',
+        })
+        if (!parsed) {
+          setView((shown) => shown)
           setLoadError({ detail: null })
           return
         }
-        const trialEndsAt = typeof d.trialEndsAt === 'string' ? d.trialEndsAt : null
-        const rawRequest = d.byraRequest as { teamName?: unknown; testEndsAt?: unknown; chargeFrom?: unknown } | null | undefined
-        const byraRequest =
-          rawRequest && typeof rawRequest.teamName === 'string' && rawRequest.teamName.length > 0
-            ? {
-                teamName: rawRequest.teamName,
-                testEndsAt: typeof rawRequest.testEndsAt === 'string' ? rawRequest.testEndsAt : null,
-                chargeFrom: typeof rawRequest.chargeFrom === 'string' ? rawRequest.chargeFrom : null,
-              }
-            : null
-        // Compute time-derived state here (effect), not during render, to keep render pure.
-        // The trial notes are the trial's own: a company its byrå asked to pay
-        // itself is told about the byrå instead, so it counts no trial days.
-        const msLeft = trialEndsAt && !byraRequest ? new Date(trialEndsAt).getTime() - Date.now() : null
-        const daysLeft = msLeft !== null ? Math.max(0, Math.ceil(msLeft / 86_400_000)) : null
-        // The byrå's test defers the first charge as a trial does, and
-        // checkout waits for the later of the two (billing/checkout).
-        const chargeFrom =
-          byraRequest?.chargeFrom && trialEndsAt
-            ? new Date(byraRequest.chargeFrom).getTime() > new Date(trialEndsAt).getTime()
-              ? byraRequest.chargeFrom
-              : trialEndsAt
-            : (byraRequest?.chargeFrom ?? trialEndsAt)
-        const msToCharge = chargeFrom ? new Date(chargeFrom).getTime() - Date.now() : null
-        // The byrå's date is one checkout already waits for (Stripe's floor
-        // applied on the server): deferred, however near it reads here.
-        const chargeDeferred = Boolean(byraRequest?.chargeFrom) || (msToCharge !== null && msToCharge > DEFER_THRESHOLD_MS)
-        const firstChargeAt = typeof d.firstChargeAt === 'string' ? d.firstChargeAt : null
-        const renewsAt = typeof d.renewsAt === 'string' ? d.renewsAt : null
-        // Set by the checkout success redirect. Provisioning happens via the
-        // Stripe webhook, so isPaying can lag the redirect by a few seconds.
-        const paidJustNow = new URLSearchParams(window.location.search).get('success') === '1'
-        // Only a well-formed teamAgreement (non-empty team name) activates the
-        // read-only agreement state: anything else falls back to the normal view.
-        const rawAgreement = d.teamAgreement as { teamName?: unknown } | null | undefined
-        const teamAgreement =
-          !byraRequest && rawAgreement && typeof rawAgreement.teamName === 'string' && rawAgreement.teamName.length > 0
-            ? { teamName: rawAgreement.teamName }
-            : null
-        const rawCoverage = d.coverage as { kind?: unknown; coveredUntil?: unknown } | null | undefined
-        // Asked by its byrå to pay itself, the company's cover through the
-        // byrå's test is no reason to hide the plan.
-        const agreement =
-          rawCoverage && (rawCoverage.kind === 'agreement' || (rawCoverage.kind === 'team' && !byraRequest))
-            ? { until: typeof rawCoverage.coveredUntil === 'string' ? rawCoverage.coveredUntil : null }
-            : null
-        const rawByraPrice = d.byraClientPrice as { plan?: unknown; amountExVat?: unknown } | null | undefined
-        const byraPlan: BillingPlan | null =
-          rawByraPrice?.plan === 'monthly' || rawByraPrice?.plan === 'yearly' ? rawByraPrice.plan : null
-        const byraAmount = rawByraPrice?.amountExVat
-        const byraClientPrice =
-          d.byraClientPrice === 'unknown'
-            ? 'unknown'
-            : byraPlan && typeof byraAmount === 'number' && Number.isFinite(byraAmount) && byraAmount > 0
-              ? { plan: byraPlan, amountExVat: byraAmount }
-              : null
-        // A paying company's card shows the interval it actually pays; a
-        // byrå's client is sold the byrå price's.
-        if (d.subscriptionPlan === 'monthly' || d.subscriptionPlan === 'yearly') {
-          setPlan(d.subscriptionPlan)
-        } else if (byraClientPrice && byraClientPrice !== 'unknown') {
-          setPlan(byraClientPrice.plan)
-        }
-        setView({
-          isPaying: d.isPaying,
-          configured: d.configured,
-          trialEndsAt,
-          daysLeft,
-          chargeDeferred,
-          firstChargeAt,
-          renewsAt,
-          paidJustNow,
-          isDemo: d.isDemo === true,
-          teamAgreement,
-          agreement,
-          byraRequest: byraRequest ? { teamName: byraRequest.teamName, testEndsAt: byraRequest.testEndsAt } : null,
-          chargeFrom,
-          byraClientPrice,
-          subscriptionAmountExVat:
-            typeof d.subscriptionAmountExVat === 'number' &&
-            Number.isFinite(d.subscriptionAmountExVat) &&
-            d.subscriptionAmountExVat > 0
-              ? d.subscriptionAmountExVat
-              : null,
-        })
+        if (parsed.plan) setPlan(parsed.plan)
+        setView(parsed.view)
       } catch {
         if (active) {
-          setView(null)
+          setView((shown) => shown)
           setLoadError({ detail: null })
         }
       }

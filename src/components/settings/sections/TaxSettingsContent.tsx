@@ -39,7 +39,13 @@ function answerOf(formData: FormData, field: 'income_return_required' | 'vat_vmb
   return value === 'true' ? true : value === 'false' ? false : null
 }
 
-export function TaxSettingsContent() {
+/** bokföring.ai: what the page read of the registry snapshot on the server (app/(dashboard)/settings/tax/page.tsx). */
+export interface TaxRegistrySeed {
+  formLabel: string | null
+  registrations: RegistryRegistrations | null
+}
+
+export function TaxSettingsContent({ initialRegistry = null }: { initialRegistry?: TaxRegistrySeed | null } = {}) {
   const { settings, isLoading, updateSettings, refetch } = useSettings()
   const { company } = useCompany()
   const tNav = useTranslations('settings_nav')
@@ -106,8 +112,12 @@ export function TaxSettingsContent() {
   // books follow instead of contradicting the Företag page silently (PH 237).
   // The same snapshot names the F-skatt and moms registrations: a yes the
   // saved setting shares shows as a fact with its date, not as a switch.
-  const [registryFormLabel, setRegistryFormLabel] = useState<string | null>(null)
-  const [registryRegistrations, setRegistryRegistrations] = useState<RegistryRegistrations | null>(null)
+  // bokföring.ai: from the page's server read when there is one, so the facts
+  // stand from the first paint; the read below still runs behind it.
+  const [registryFormLabel, setRegistryFormLabel] = useState<string | null>(initialRegistry?.formLabel ?? null)
+  const [registryRegistrations, setRegistryRegistrations] = useState<RegistryRegistrations | null>(
+    initialRegistry?.registrations ?? null,
+  )
   // A VMB account in the kontoplan (an account with the vmb momskod) is what
   // makes the förenklad VMB question apply. Until the chart has loaded, or if
   // it fails to, the question shows only once the company has answered it.

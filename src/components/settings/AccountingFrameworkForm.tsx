@@ -211,20 +211,27 @@ export function AccountingFrameworkForm({ current, onSaved }: AccountingFramewor
 
   return (
     <>
-      {years.length > 0 && (
+      {/* bokföring.ai: the row is there from the first paint (every company has a
+          räkenskapsår), waiting disabled and empty until the years come, so nothing
+          below moves down when they do. */}
+      {(years.length > 0 || (list === null && !loadFailed)) && (
         <SettingsRow label={t('year_label')} htmlFor="accounting_framework_year" help={t('year_help')}>
           <SettingsSelect
             id="accounting_framework_year"
             value={yearId ?? ''}
             onChange={(e) => setYearId(e.target.value)}
             onInput={(e) => e.stopPropagation()}
-            disabled={saving}
+            disabled={saving || list === null}
           >
-            {[...years].reverse().map((y) => (
-              <option key={y.id} value={y.id}>
-                {t('year_option', { year: y.name, framework: frameworkLabel(y.framework) })}
-              </option>
-            ))}
+            {list === null ? (
+              <option value="">{'\u00a0'}</option>
+            ) : (
+              [...years].reverse().map((y) => (
+                <option key={y.id} value={y.id}>
+                  {t('year_option', { year: y.name, framework: frameworkLabel(y.framework) })}
+                </option>
+              ))
+            )}
           </SettingsSelect>
         </SettingsRow>
       )}
@@ -264,7 +271,10 @@ export function AccountingFrameworkForm({ current, onSaved }: AccountingFramewor
           <option value="k3">{t('option_k3')}</option>
         </SettingsSelect>
         {saving && <SettingsRowNote>{t('saving')}</SettingsRowNote>}
-        {!saving && list === null && !loadFailed && <SettingsRowNote>{t('loading')}</SettingsRowNote>}
+        {/* bokföring.ai: never "Hämtar räkenskapsår…" beside the choice, which squeezed it
+            to half the row on a phone and let it jump back: the choice waits disabled,
+            and a screen reader finds the words. */}
+        {!saving && list === null && !loadFailed && <span className="sr-only">{t('loading')}</span>}
         {!saving && loadFailed && <SettingsRowNote>{t('load_failed')}</SettingsRowNote>}
         {!saving && yearLocked && <SettingsRowNote>{t('year_locked_note')}</SettingsRowNote>}
       </SettingsRow>

@@ -10,7 +10,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { PlusIcon, SpinnerIcon } from '@/components/icons'
+import { PlusIcon } from '@/components/icons'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 
 export interface ActivateAccountsDialogProps {
   open: boolean
@@ -99,17 +100,29 @@ export function ActivateAccountsDialog({
         <DialogHeader>
           <DialogTitle>Aktivera konton</DialogTitle>
           <DialogDescription>
-            {knownRows.length > 0
+            {/* While the lookup runs it is about the accounts asked for, never "Inga giltiga". */}
+            {loading || knownRows.length > 0
               ? 'Följande konton behöver aktiveras i din kontoplan innan bokföringen kan slutföras.'
               : 'Inga giltiga BAS-konton att aktivera.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 text-sm">
+          {/* The numbers asked for at once, each with a bar where its name
+              comes: never a spinner and "Hämtar kontouppgifter…" (our rule). */}
           {loading && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <SpinnerIcon className="h-4 w-4 animate-spin" />
-              Hämtar kontouppgifter…
+            <div aria-busy="true">
+              <span className="sr-only">Hämtar kontouppgifter…</span>
+              <ul className="divide-y-hairline">
+                {accountNumbers.map((number, i) => (
+                  <li key={number} className="flex items-baseline gap-3 px-3 py-2">
+                    <span className="font-mono text-foreground w-14 shrink-0">{number}</span>
+                    <LateReveal className="min-w-0 flex-1 self-center">
+                      <Skeleton className={i % 2 ? 'h-3 w-[42%]' : 'h-3 w-[58%]'} />
+                    </LateReveal>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -118,7 +131,8 @@ export function ActivateAccountsDialog({
               {knownRows.map((r) => (
                 <li key={r.account_number} className="flex items-baseline gap-3 px-3 py-2">
                   <span className="font-mono text-foreground w-14 shrink-0">{r.account_number}</span>
-                  <span className="truncate">{r.account_name}</span>
+                  {/* Wrapped, never cut with "…" (our rule): the name reads in full. */}
+                  <span className="min-w-0 break-words">{r.account_name}</span>
                   {r.in_chart && !r.is_active && (
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                       Aktiveras igen

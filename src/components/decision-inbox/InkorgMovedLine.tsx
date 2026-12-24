@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 /**
  * Once, over the list, for someone who used the pages the Inkorg took in
@@ -13,7 +14,7 @@ export function InkorgMovedLine({ questions, onClose }: { questions: boolean; on
   return (
     <p className="text-[13px] text-muted-foreground">
       {t(questions ? 'moved_here' : 'moved_here_no_questions')}{' '}
-      <button type="button" className={QUIET_LINK_CLASS} onClick={onClose}>
+      <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={onClose}>
         {t('moved_here_close')}
       </button>
     </p>

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { LoadError } from '@/components/ui/empty-state'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/use-toast'
@@ -42,7 +43,7 @@ export function RemovedItemsLink({
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={cn(QUIET_LINK_CLASS, className)}>
+      <button type="button" onClick={() => setOpen(true)} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, className)}>
         {t('removed_open')}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

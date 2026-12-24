@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { LIST_BLEED_CLASS } from '@/components/ui/dry-table-classes'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowSelectCheckbox } from '@/components/ui/dry-table'
@@ -599,7 +600,7 @@ export function DecisionList({
         <ul className="stagger-enter @container border-t-hairline">{faces.map((entry) => renderRow(entry))}</ul>
         {shown === 'godkann' && proposalCount > proposalsRead && (
           <p className="px-2 py-3">
-            <Link href="/pending" className={QUIET_LINK_CLASS}>
+            <Link href="/pending" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
               {tGroups('proposals_more', { count: proposalCount - proposalsRead })}
             </Link>
           </p>
@@ -608,7 +609,7 @@ export function DecisionList({
         {next && (
           <p className="px-2 pt-4 text-[13px] text-muted-foreground">
             {tGroups('next_lead')}{' '}
-            <button type="button" onClick={() => onShow(next)} className={QUIET_LINK_CLASS}>
+            <button type="button" onClick={() => onShow(next)} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
               {`${groupLabel(next)} ${countOf(next)}`}
             </button>
           </p>

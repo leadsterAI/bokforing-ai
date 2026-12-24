@@ -12,13 +12,7 @@ import {
 } from '@/components/settings/SettingsRows'
 import { formatDate } from '@/lib/utils'
 import { KeepDates } from '@/components/ui/keep-dates'
-
-interface DeletedCompanyExport {
-  id: string
-  name: string
-  archivedAt: string
-  exportUntil: string
-}
+import type { DeletedCompanyExport } from '@/lib/company/deleted-company-export'
 
 /**
  * Du → Säkerhet: deleted companies whose full archive can still be
@@ -30,11 +24,16 @@ interface DeletedCompanyExport {
  * It sits on the delete-account page on purpose: a person who deleted their
  * last company is sent here, and this is the last place to fetch the
  * archives before deleting the account ends their access.
+ *
+ * bokföring.ai: `initial` is the list the page read on the server, drawn with
+ * the first picture (null: not read there, so nothing until the read here).
+ * The list is read again behind it all the same: the router can hand back an
+ * older page on Back.
  */
-export function DeletedCompaniesExport() {
+export function DeletedCompaniesExport({ initial = null }: { initial?: DeletedCompanyExport[] | null } = {}) {
   const t = useTranslations('settings_deleted_companies')
   const tCommon = useTranslations('common')
-  const [companies, setCompanies] = useState<DeletedCompanyExport[]>([])
+  const [companies, setCompanies] = useState<DeletedCompanyExport[]>(initial ?? [])
   const [failed, setFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 

@@ -22,6 +22,7 @@ import { SupportDialogHost } from '@/components/support/SupportDialogHost'
 import { SettingsHotkey } from '@/components/settings/SettingsHotkey'
 import { SessionTimeoutController } from '@/components/auth/SessionTimeoutController'
 import { BrowserSessionGuard } from '@/components/auth/BrowserSessionGuard'
+import { StatementBalancesWarm } from '@/components/dashboard/StatementBalancesWarm'
 import { SandboxBanner } from '@/components/dashboard/SandboxBanner'
 import { SystemNoticeBanner } from '@/components/dashboard/SystemNoticeBanner'
 import { parseSystemNoticeUntil } from '@/components/dashboard/system-notice'
@@ -817,6 +818,8 @@ export default async function DashboardLayout({
       >
       <SessionTimeoutController />
       <BrowserSessionGuard />
+      {/* bokföring.ai: Bankrader's statement balances, read once the page is idle and kept. */}
+      <StatementBalancesWarm />
       <FiscalScopeProvider>
       <DashboardRouteShell
         onboarding={

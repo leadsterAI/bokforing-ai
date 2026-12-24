@@ -141,6 +141,11 @@ function keptStatements(companyId: string | null): CashAccountStatementBalance[]
   }
 }
 
+/** bokföring.ai: whether this browser keeps the company's statement balances (StatementBalancesWarm reads them when not). */
+export function hasKeptStatementBalances(companyId: string | null): boolean {
+  return keptStatements(companyId) !== null
+}
+
 function keepStatements(companyId: string | null, rows: CashAccountStatementBalance[]) {
   if (!companyId) return
   try {

@@ -9,6 +9,7 @@ import { signOutAndNavigate, signOutEverywhereAndLeave } from '@/lib/auth/sessio
 import { SecuritySettings } from '@/components/settings/SecuritySettings'
 import { AccountDangerZone } from '@/components/settings/AccountDangerZone'
 import { DeletedCompaniesExport } from '@/components/settings/DeletedCompaniesExport'
+import type { DeletedCompanyExport } from '@/lib/company/deleted-company-export'
 import {
   SettingsGroup,
   SettingsRow,
@@ -26,7 +27,12 @@ import { useSettings } from '@/components/settings/useSettings'
  * sign-out button; "Logga ut från alla enheter" ends every session of the
  * user, this one included, after a confirm that says so.
  */
-export function SecuritySettingsContent() {
+export function SecuritySettingsContent({
+  deletedCompanies = null,
+}: {
+  /** bokföring.ai: the deleted companies the page read on the server; null = not read there. */
+  deletedCompanies?: DeletedCompanyExport[] | null
+} = {}) {
   const { settings } = useSettings()
   const tCommon = useTranslations('common')
   const tNav = useTranslations('settings_nav')
@@ -82,7 +88,7 @@ export function SecuritySettingsContent() {
 
       {/* Deleted companies still in their 18-month export window (terms
           9.3): here, above the account deletion that ends access to them. */}
-      <DeletedCompaniesExport />
+      <DeletedCompaniesExport initial={deletedCompanies} />
 
       {/* Delete account: only for non-sandbox */}
       {!settings?.is_sandbox && <AccountDangerZone />}

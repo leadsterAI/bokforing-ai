@@ -139,7 +139,9 @@ export function LinkBookedVoucherDialog({
                   <span className="block font-medium">
                     {candidate.label} · {formatDate(candidate.entry_date)}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">{candidate.description ?? '-'}</span>
+                  {/* bokföring.ai: a description reads in full, wrapping (never "…", which
+                      Safari answers with its own grey box), as in RotRutLinkVoucherDialog. */}
+                  <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">{candidate.description ?? '-'}</span>
                 </button>
               )
             })}

@@ -11,6 +11,7 @@ import {
   SettingsRowNote,
 } from '@/components/settings/SettingsRows'
 import { formatDate } from '@/lib/utils'
+import { KeepDates } from '@/components/ui/keep-dates'
 
 interface DeletedCompanyExport {
   id: string
@@ -87,10 +88,13 @@ export function DeletedCompaniesExport() {
       {companies.map((company) => (
         <SettingsRow key={company.id} label={<span data-ph-mask="">{company.name}</span>}>
           <SettingsRowNote className="min-w-0">
-            {t('row_note', {
-              deletedOn: formatDate(company.archivedAt),
-              exportUntil: formatDate(company.exportUntil),
-            })}
+            {/* bokföring.ai: the two dates never split at a hyphen (KeepDates). */}
+            <KeepDates
+              text={t('row_note', {
+                deletedOn: formatDate(company.archivedAt),
+                exportUntil: formatDate(company.exportUntil),
+              })}
+            />
           </SettingsRowNote>
           <SettingsRowEnd>
             <Button variant="outline" asChild>

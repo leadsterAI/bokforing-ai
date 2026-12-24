@@ -692,7 +692,7 @@ export default function RotRutOverviewPage() {
                           <span className="font-medium">{request.name}</span>
                           <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">
                             {/* A default name ("RUT 2026-12-17") already says the kind: each fact once. */}
-                            {!request.name.startsWith(kindLabel) && <>{kindLabel} · </>}
+                            {request.name !== kindLabel && !request.name.startsWith(`${kindLabel} `) && <>{kindLabel} · </>}
                             {t('cases', { count: request.items.length })}
                             {/* A default name ("ROT 2026-12-17") already says the day. */}
                             {!request.name.includes(formatDate(request.created_at)) && (

@@ -471,8 +471,9 @@ export default function InvoicesPage() {
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
   const reskontraShown = reskontraExpected && !isQuotesList && !isInvoicer
-  // On its way: the list itself first, then the line's own read.
-  const reskontraWaiting = reskontraShown && !reskontraTie && (isLoading || reskontraPending)
+  // On its way, once the list has landed (the line's read waits for it): its wait is drawn from the
+  // list's unpaid invoices (ReskontraTieWait).
+  const reskontraWaiting = reskontraShown && !reskontraTie && !isLoading && reskontraPending
 
   // "Ny faktura" (and offert, proforma, självfaktura, copy) is its own page,
   // the one-screen editor at /invoices/new. Old links that opened the list's
@@ -1004,6 +1005,13 @@ export default function InvoicesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- listTabs/matchesTab only vary with isQuotesList, the collection ids, today and booksLater
   }, [isQuotesList, scopedInvoices, inCollectionIds, collectionAttention, today, booksLater])
 
+  // bokföring.ai: what the facts line's wait is drawn from (ReskontraTieWait): the unpaid invoices' sum, near enough.
+  const unpaidTotal = useMemo(
+    () => scopedInvoices.reduce((sum, invoice) => (matchesTab(invoice, 'unpaid') ? sum + (Number(invoice.remaining_amount ?? invoice.total) || 0) : sum), 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- matchesTab varies with the same inputs as tabCounts
+    [scopedInvoices, tabCounts],
+  )
+
   const rotRutCounts = useMemo(() => {
     const counts = Object.fromEntries(ROT_RUT_LIST_FILTERS.map((f) => [f, 0])) as Record<
       RotRutListFilter,
@@ -1341,7 +1349,12 @@ export default function InvoicesPage() {
           reskontraTie ? (
             <ReskontraTieSentence tie={reskontraTie} ledger="customer" />
           ) : reskontraWaiting ? (
-            <ReskontraTieWait ledger="customer" />
+            <ReskontraTieWait
+              ledger="customer"
+              accountingMethod={companySettings?.accounting_method}
+              count={tabCounts.unpaid}
+              total={unpaidTotal}
+            />
           ) : undefined
         }
         reserveMeta={reskontraShown}

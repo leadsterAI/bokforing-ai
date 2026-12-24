@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { SettingsListSkeleton } from '@/components/settings/SettingsLoadingSkeleton'
@@ -26,8 +26,9 @@ function confidenceColor(c: number): string {
 
 /**
  * `initialTemplates`: bokföring.ai, the list as the settings page read it on
- * the server, drawn with the first picture and read again behind it; null or
- * left out, the panel waits for its own read.
+ * the server, drawn with the first picture and read again behind it (an
+ * answer older than a write here is dropped); null or left out, the panel
+ * waits for its own read.
  */
 export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initialTemplates?: CategorizationTemplate[] | null } = {}) {
   const t = useTranslations('settings_counterparty_templates')
@@ -65,7 +66,12 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
   const [editName, setEditName] = useState('')
   const [savingId, setSavingId] = useState<string | null>(null)
 
+  // bokföring.ai: the list the page read is drawn at once and read again behind it (the router
+  // can hand back an older answer, e.g. on Back); an answer whose read began before a delete or
+  // a rename here is dropped, so it never puts back what the person just changed.
+  const writes = useRef(0)
   const fetchTemplates = useCallback(async () => {
+    const writesAtStart = writes.current
     try {
       const res = await fetch('/api/settings/counterparty-templates')
       if (!res.ok) {
@@ -77,6 +83,7 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
         setLoadFailed(true)
         return
       }
+      if (writes.current !== writesAtStart) return
       setTemplates(json.data)
       setLoadFailed(false)
     } catch {
@@ -86,12 +93,9 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
     }
   }, [])
 
-  // A list the page read is this request's answer: no second read behind it, which could put back
-  // a row deleted or renamed before it answered.
-  const seeded = initialTemplates !== null
   useEffect(() => {
-    if (!seeded) fetchTemplates()
-  }, [fetchTemplates, seeded])
+    fetchTemplates()
+  }, [fetchTemplates])
 
   async function handleDelete(id: string) {
     clearRowFailure()
@@ -106,6 +110,7 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
         failRow(id, t('toast_delete_failed'))
         return
       }
+      writes.current += 1
       setTemplates((prev) => prev.filter((tt) => tt.id !== id))
       if (expandedId === id) setExpandedId(null)
       toast({ title: t('toast_deleted') })
@@ -149,6 +154,7 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
       const json = (await res.json()) as { data?: CategorizationTemplate }
       if (json.data) {
         const updated = json.data
+        writes.current += 1
         setTemplates((prev) => prev.map((tt) => (tt.id === id ? { ...tt, ...updated } : tt)))
       }
       cancelRename()

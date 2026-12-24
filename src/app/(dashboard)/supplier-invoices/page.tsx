@@ -334,8 +334,9 @@ export default function SupplierInvoicesPage() {
     accountingMethod: companySettings ? (companySettings.accounting_method ?? null) : undefined,
   })
   const reskontraLine = reskontraTie ? <ReskontraTieSentence tie={reskontraTie} ledger="supplier" /> : null
-  // On its way: the list itself first (the line's read waits for it), then the line's own read.
-  const reskontraWaiting = reskontraExpected && !reskontraLine && (isLoading || reskontraPending)
+  // On its way, once the list has landed (the line's read waits for it): its wait is drawn from the
+  // list's open invoices (ReskontraTieWait).
+  const reskontraWaiting = reskontraExpected && !reskontraLine && !isLoading && reskontraPending
   // The search and the sort open from the address as the tab does
   // (lib/navigation/list-view-query.ts), so Back from an invoice, its link
   // back here and a reload show the list as it was. Read once, on mount;
@@ -895,6 +896,16 @@ export default function SupplierInvoicesPage() {
     </div>
   )
 
+  const listOpen = invoices.filter(isOutstandingInList)
+  const reskontraWait = (
+    <ReskontraTieWait
+      ledger="supplier"
+      accountingMethod={companySettings?.accounting_method}
+      count={listOpen.length}
+      total={listOpen.reduce((sum, inv) => sum + (Number(inv.remaining_amount) || 0), 0)}
+    />
+  )
+
   return (
     <div className="space-y-8">
       {/* Page header (concept scene 21): title + help + primary action.
@@ -913,7 +924,7 @@ export default function SupplierInvoicesPage() {
               usual sentence, so the bar measures it as it will the line (in the bar, or under it). */}
           {(reskontraLine || reskontraWaiting) && (
             <p data-below="" className="page-header-meta text-muted-foreground">
-              {reskontraLine ?? <ReskontraTieWait ledger="supplier" />}
+              {reskontraLine ?? reskontraWait}
             </p>
           )}
           {reskontraPending && !reskontraLine ? <MetaPendingMark /> : null}
@@ -939,7 +950,7 @@ export default function SupplierInvoicesPage() {
       {(reskontraLine || reskontraExpected) && (
         <PageHeaderBelow>
           <p data-below-facts="" className="min-h-5">
-            {reskontraLine ?? (reskontraWaiting ? <ReskontraTieWait ledger="supplier" /> : null)}
+            {reskontraLine ?? (reskontraWaiting ? reskontraWait : null)}
             <span aria-hidden="true" />
           </p>
         </PageHeaderBelow>

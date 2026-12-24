@@ -30,8 +30,12 @@ const LEDGER_ROUTE: Record<ReskontraLedger, string> = {
   customer: '/api/reports/ar-ledger',
 }
 
+/** How long the facts line waits for its reconciliation before it gives up (no line then). */
+const LEDGER_READ_TIMEOUT_MS = 20_000
+
 async function readLedger(ledger: ReskontraLedger, periodId: string): Promise<SupplierLedgerRouteAnswer | CustomerLedgerRouteAnswer> {
-  const res = await fetch(`${LEDGER_ROUTE[ledger]}?period_id=${encodeURIComponent(periodId)}`)
+  // bokföring.ai: a read that hangs ends as a failure, so the line's wait and the cover's mark end too.
+  const res = await fetch(`${LEDGER_ROUTE[ledger]}?period_id=${encodeURIComponent(periodId)}`, { signal: AbortSignal.timeout(LEDGER_READ_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const body = (await res.json()) as { data: SupplierLedgerRouteAnswer | CustomerLedgerRouteAnswer }
   return body.data
@@ -81,16 +85,30 @@ export function useReskontraTie(
 }
 
 /**
- * bokföring.ai: the line's place while it is on its way, on a phone where it
- * is a line of its own under the bar: the usual answer ("3 obetalda,
- * 12 500 kr, stämmer med Leverantörsskulder 2440") drawn as bars, so the
- * place is as tall as the line most companies get. The supplier sentence
- * takes two lines at 390 px, the customer one one: a reserve of one line
- * moved Leverantörsfakturor 20 px when the line came.
+ * bokföring.ai: the line's place while its read is out, once the list has
+ * landed: the sentence it will most likely be, drawn as bars, from the
+ * list's own open invoices and the company's method ("3 obetalda,
+ * 12 500 kr, stämmer med Leverantörsskulder 2440" takes two lines at
+ * 390 px, kontantmetoden's "3 obetalda, 12 500 kr" one). None open, the
+ * line says nothing (lib/reports/reskontra-tie.ts), so the wait draws
+ * nothing either. While the list itself loads the line keeps its one
+ * reserved line: what it will say is not known yet.
  */
-export function ReskontraTieWait({ ledger }: { ledger: ReskontraLedger }) {
+export function ReskontraTieWait({
+  ledger,
+  accountingMethod,
+  count,
+  total,
+}: {
+  ledger: ReskontraLedger
+  accountingMethod: string | null | undefined
+  count: number
+  total: number
+}) {
   const t = useTranslations('reskontra_tie')
-  const open = t('open', { count: 3, amount: formatCurrency(12500, 'SEK') })
+  if (count <= 0) return null
+  const open = t('open', { count, amount: formatCurrency(total, 'SEK') })
+  if (accountingMethod === 'cash') return <WaitText>{open}</WaitText>
   const account = t(ledger === 'supplier' ? 'account_supplier' : 'account_customer', { account: reskontraAccount(ledger) })
   return <WaitText>{t('ties', { open, account })}</WaitText>
 }

@@ -134,7 +134,7 @@ function BudgetCell({ value, label, onCommit }: { value: number; label: string; 
     <input
       aria-label={label}
       inputMode="decimal"
-      className="w-24 bg-transparent px-2 py-1.5 text-right tabular-nums outline-none focus-visible:bg-secondary/60 focus-visible:ring-1 focus-visible:ring-primary/20"
+      className="w-24 bg-transparent px-2 py-1.5 pointer-coarse:min-h-10 text-right tabular-nums outline-none focus-visible:bg-secondary/60 focus-visible:ring-1 focus-visible:ring-primary/20"
       value={draft ?? (value !== 0 ? formatWholeKr(value) : '')}
       onFocus={() => setDraft(value !== 0 ? formatAmountInput(value) : '')}
       onChange={(e) => setDraft(e.target.value)}

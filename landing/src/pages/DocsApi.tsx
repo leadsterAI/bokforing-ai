@@ -779,6 +779,9 @@ const ENDPOINTS: Record<string, string[]> = {
     "POST /companies/{companyId}/reports/vat-declaration/filings bookkeeping:write d",
     "DELETE /companies/{companyId}/reports/vat-declaration/filings bookkeeping:write d",
     "GET /companies/{companyId}/reports/vat-declaration/settlement-proposal reports:read -",
+    "GET /companies/{companyId}/vat/registrations reports:read -",
+    "POST /companies/{companyId}/vat/registrations bookkeeping:write ds",
+    "PATCH /companies/{companyId}/vat/registrations/{id} bookkeeping:write ds",
     "POST /companies/{companyId}/vat/settlement bookkeeping:write ds",
   ],
   "salary-runs": [

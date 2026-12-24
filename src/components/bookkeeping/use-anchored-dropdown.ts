@@ -13,8 +13,9 @@ function stopScrollPropagation(e: Event) {
 
 /**
  * A dropdown panel portaled to document.body (so a scrollable dialog can
- * never clip it) and kept glued to its anchor: measured when it opens and
- * again while anything scrolls or the window resizes underneath it. The
+ * never clip it) and kept glued to its anchor: measured when it opens, again
+ * while anything scrolls or the window resizes underneath it, and once a frame
+ * while it is open, so a layout shift above the anchor moves it too. The
  * capture-phase scroll listener also catches scrolling ancestors such as a
  * dialog's body. `preferredWidth` is the panel's width when the anchor is
  * narrower (see computeDropdownPosition).
@@ -51,7 +52,17 @@ export function useAnchoredDropdown(anchorRef: RefObject<HTMLElement | null>, op
     }
     window.addEventListener('scroll', handleScroll, true)
     window.addEventListener('resize', update)
+    // bokföring.ai: content above the anchor can grow while the list is open
+    // (an inbox reading's suggested supplier lands over the field), which no
+    // scroll or resize event reports, and the list stayed where the field had
+    // been, over the field itself. So the anchor is also read once a frame
+    // while open; update() keeps the same position when nothing moved.
+    let frame = window.requestAnimationFrame(function follow() {
+      update()
+      frame = window.requestAnimationFrame(follow)
+    })
     return () => {
+      window.cancelAnimationFrame(frame)
       window.removeEventListener('scroll', handleScroll, true)
       window.removeEventListener('resize', update)
     }

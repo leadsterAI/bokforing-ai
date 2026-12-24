@@ -7,7 +7,6 @@ import { useForm, Controller, useFieldArray } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { AttnLine } from '@/components/ui/attn-line'
 import { RowFailure } from '@/components/ui/row-failure'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -654,6 +653,16 @@ export default function NewSupplierInvoiceForm({
     accounts,
     accrualThresholdFor: accrualLimitFor,
   })
+
+  // The fields shimmer only once the inbox item has been on its way for 300 ms
+  // (LateReveal's timing): an answer in time fills them with nothing before it.
+  const [prefillWaitLate, setPrefillWaitLate] = useState(false)
+  useEffect(() => {
+    if (!isLoadingInbox) return
+    const timer = window.setTimeout(() => setPrefillWaitLate(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [isLoadingInbox])
+  const prefillWaitShown = isLoadingInbox && prefillWaitLate
 
   // The fields a person wrote on the inbox item (personFields,
   // lib/documents/person-corrections.ts): theirs, never marked as AI's. On a
@@ -2400,16 +2409,21 @@ export default function NewSupplierInvoiceForm({
       )}
 
       {inboxLoadFailure && !isLoadingInbox && <AttnLine className="mb-6">{inboxLoadFailure}</AttnLine>}
-      {isLoadingInbox && (
-        <Card className="mb-6">
-          <CardContent className="flex items-center gap-3 text-sm text-muted-foreground">
-            <SpinnerIcon className="h-4 w-4 animate-spin" />
-            {t('loading_inbox')}
-          </CardContent>
-        </Card>
-      )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      {/* bokföring.ai: while the inbox item is on its way the form stands in its
+          places, not under a "Laddar…" line: nothing takes a press (what the
+          reading fills would overwrite it), and past 300 ms each text field
+          shimmers where its value comes (globals.css, data-prefill-waiting). */}
+      {/* An inert form is out of the accessibility tree: what waits is said here. */}
+      <p role="status" className="sr-only">
+        {isLoadingInbox ? t('loading_inbox') : ''}
+      </p>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        inert={isLoadingInbox || undefined}
+        aria-busy={isLoadingInbox || undefined}
+        data-prefill-waiting={prefillWaitShown || undefined}
+      >
         <div className="divide-y-hairline">
           {/* ── Underlag (first: dokument-först) ─────────────────── */}
           <section className="pb-6">

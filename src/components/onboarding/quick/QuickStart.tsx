@@ -348,6 +348,8 @@ export default function QuickStart({
   /** Companies the person already has with this number: opening one beats a second, empty copy. */
   const [dup, setDup] = useState<ExistingCompany[] | null>(null)
   const [dupAck, setDupAck] = useState(false)
+  /** The companies the person was shown and chose a separate copy beside: the server asks again about any other. */
+  const [dupBeside, setDupBeside] = useState<string[]>([])
   const [dupOpening, setDupOpening] = useState<string | null>(null)
   const [dupFailed, setDupFailed] = useState(false)
   /** The number the last duplicate check was for: an answer for an older one is dropped. */
@@ -407,6 +409,7 @@ export default function QuickStart({
       setPhase('review')
       setDup(null)
       setDupAck(false)
+      setDupBeside([])
       setDupFailed(false)
       setOrgAsked(false)
       pushReview()
@@ -458,6 +461,7 @@ export default function QuickStart({
       setCompany(draft.company)
       setOpenRows(new Set(draft.openRows))
       setDupAck(draft.dupAck)
+      setDupBeside(Array.isArray(draft.dupBeside) ? draft.dupBeside.filter((id) => typeof id === 'string') : [])
       setOrgAsked(!!draft.orgAsked)
       setOrgDraft(draft.orgDraft ?? '')
       setSource(draft.source === 'pending' ? 'manual' : draft.source)
@@ -543,6 +547,7 @@ export default function QuickStart({
         openRows: [...openRows],
         touched: [...touched.current],
         dupAck,
+        dupBeside,
         orgAsked,
         orgDraft,
       })
@@ -575,7 +580,7 @@ export default function QuickStart({
       writeDraft(mode, null)
       if (/(?:^|;\s*)qs_view=review/.test(document.cookie)) writeViewCookie(mode, false)
     }
-  }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, orgAsked, orgDraft])
+  }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, dupBeside, orgAsked, orgDraft])
 
   // Where the review's panel stands goes in the cookie (and this tab's copy)
   // as it moves, so a reload is set at the same place before its first paint
@@ -642,6 +647,7 @@ export default function QuickStart({
     dupFor.current = null
     setDup(null)
     setDupAck(false)
+    setDupBeside([])
     setDupFailed(false)
     setFromRegister([])
     setCompany(null)
@@ -685,6 +691,7 @@ export default function QuickStart({
     dupFor.current = null
     setDup(null)
     setDupAck(false)
+    setDupBeside([])
     setDupFailed(false)
     setFromRegister([])
     setCompany(null)
@@ -914,7 +921,22 @@ export default function QuickStart({
         fiscalPeriod: { startDate: period.startStr, endDate: period.endStr, name: period.periodName },
         ticLookup: company ? registerSnapshot(company) : null,
         skipBooksGate: true,
+        besideCompanyIds: dupAck ? dupBeside : [],
       })
+      // The person already has it, made since the number was checked (another
+      // tab, a first press whose answer was lost) or after a reload: the
+      // already-have-it stop takes over, nothing was created.
+      const existing = result.error === 'company_exists' && finalSettings.org_number
+        ? existingCompanyMatch(finalSettings.org_number, result.existingCompanies)
+        : null
+      if (existing) {
+        dupFor.current = finalSettings.org_number ?? null
+        setDup(existing.companies)
+        setDupAck(false)
+        setDupBeside([])
+        setSubmitting(false)
+        return
+      }
       if (result.error || !result.companyId) {
         if (result.error === 'Unauthorized') {
           // Signed out meanwhile: back to this page after signing in, the answers kept in the tab.
@@ -930,7 +952,7 @@ export default function QuickStart({
       // question is kept in the tab until it is answered, so a reload asks it again.
       if (result.byraQuestion) {
         const byra = { companyId: result.companyId, byraName: result.byraQuestion.byraName }
-        writeDraft(mode, { at: Date.now(), owner, text, source, settings: finalSettings, fromRegister, periodBasis, company, openRows: [], touched: [], dupAck, byra })
+        writeDraft(mode, { at: Date.now(), owner, text, source, settings: finalSettings, fromRegister, periodBasis, company, openRows: [], touched: [], dupAck, dupBeside, byra })
         writeViewCookie(mode, true, { orgRow: false, seat: false, salaries: false, formFixed: false, byra: true, open: [], heights: {}, scroll: 0 })
         setByraAsk(byra)
         return
@@ -1255,7 +1277,14 @@ export default function QuickStart({
                 </p>
               )}
               <p className="text-[13px] leading-5 text-muted-foreground">
-                <button type="button" className={LINK_CLASS} onClick={() => setDupAck(true)}>
+                <button
+                  type="button"
+                  className={LINK_CLASS}
+                  onClick={() => {
+                    setDupAck(true)
+                    setDupBeside(dup.map((c) => c.id))
+                  }}
+                >
                   {t('dup_copy')}
                 </button>
               </p>

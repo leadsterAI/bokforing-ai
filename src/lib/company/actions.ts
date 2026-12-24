@@ -17,6 +17,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { byraForNewCompany } from '@/lib/company/byra-client-question'
+import { ownCompaniesWithOrgNumber, type OwnCompany } from '@/lib/company/own-companies'
+import { normalizeOrgNumber } from '@/lib/invariants/org-number'
+import { hasUnansweredCopy } from '@/lib/onboarding-journey/duplicate-gate'
 
 export interface CreateCompanyFromOnboardingResult {
   companyId?: string
@@ -27,6 +30,11 @@ export interface CreateCompanyFromOnboardingResult {
    * owner or admin of one (byraForNewCompany); absent otherwise.
    */
   byraQuestion?: { byraName: string }
+  /**
+   * With error `company_exists`: every live company the user already has under
+   * the number, for the journey's duplicate stop. Nothing was created.
+   */
+  existingCompanies?: OwnCompany[]
   error?: string
 }
 
@@ -59,6 +67,9 @@ export async function createCompanyFromOnboarding(params: {
   // (QuickStart) never arms it: the old books, the bank and Skatteverket are
   // Hem's checklist there, not a gate before Hem.
   skipBooksGate?: boolean
+  // The companies the user already has under this org number, was shown and
+  // chose a separate copy beside. Any other one answers `company_exists`.
+  besideCompanyIds?: string[]
 }): Promise<CreateCompanyFromOnboardingResult> {
   try {
     return await createCompanyFromOnboardingImpl(params)
@@ -78,6 +89,7 @@ async function createCompanyFromOnboardingImpl(params: {
   fiscalPeriod: { startDate: string; endDate: string; name: string }
   ticLookup?: CompanyLookupResult | null
   skipBooksGate?: boolean
+  besideCompanyIds?: string[]
 }): Promise<CreateCompanyFromOnboardingResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -115,6 +127,19 @@ async function createCompanyFromOnboardingImpl(params: {
     const teamRole = (teamMemberRow as { role?: string } | null)?.role
     if (teamRole !== 'owner' && teamRole !== 'admin') {
       return { error: 'Endast byråns ägare och administratörer kan skapa klientbolag.' }
+    }
+  }
+
+  // The journey asked whether the user already has this company when the
+  // number was given, which can be minutes ago: another tab may have created
+  // it since, or a first attempt whose answer never reached the browser. So
+  // it is asked again before anything is written. A copy stays allowed
+  // (createCompanyCore), beside the companies the user has said yes to.
+  const orgNumber = normalizeOrgNumber(params.settings.org_number as string | undefined)
+  if (orgNumber) {
+    const existingCompanies = await ownCompaniesWithOrgNumber(supabase, user.id, orgNumber)
+    if (hasUnansweredCopy(existingCompanies, params.besideCompanyIds ?? [])) {
+      return { error: 'company_exists', existingCompanies }
     }
   }
 

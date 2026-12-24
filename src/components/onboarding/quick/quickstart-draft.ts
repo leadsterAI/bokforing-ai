@@ -27,6 +27,8 @@ export interface QuickDraft {
   openRows: string[]
   touched: string[]
   dupAck: boolean
+  /** The companies already under the number that the person chose a copy beside (dupAck). */
+  dupBeside?: string[]
   /** The review began without a number and asks for it in a row (what was typed there). */
   orgAsked?: boolean
   orgDraft?: string

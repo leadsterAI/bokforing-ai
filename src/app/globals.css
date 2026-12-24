@@ -1076,6 +1076,20 @@ summary,
   animation: late 200ms ease-out 300ms both;
 }
 
+/* bokföring.ai: Registrera leverantörsfaktura while its inbox item is on its
+   way (NewSupplierInvoiceForm sets data-prefill-waiting past 300 ms). Each
+   text field keeps its place and shimmers like a skeleton, what it holds now
+   (today's date, 0,00, a placeholder) hidden until the reading fills it. */
+[data-prefill-waiting] input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']) {
+  color: transparent;
+  background-image: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+[data-prefill-waiting] input::placeholder {
+  color: transparent;
+}
+
 /* bokföring.ai: the finished page at once (components/dashboard/KeptPageCover.tsx).
    While a page waits on its reads, the cover after it in the panel shows the
    page as it was left, and the page keeps its place under it, hidden. Nothing

@@ -1849,7 +1849,7 @@ const ERROR_DATA: string[] = [
   "SALARY_RUN_DEVIATION_PERIOD_INVALID|400||Ogiltig avvikelseperiod: ange både start- och slutdatum (ÅÅÅÅ-MM-DD), start före slut, högst två månader.",
   "SALARY_RUN_DEVIATION_PERIOD_OVERLAP|409||Avvikelseperioden överlappar en annan lönekörning: samma frånvarodagar skulle dras två gånger. Ange en avvikelseperiod som inte överlappar.",
   "SALARY_RUN_DUPLICATE_PERIOD|409||En lönekörning för perioden finns redan.",
-  "SALARY_RUN_EARLIER_PAY_UNKNOWN|409||En bankbetalning på den tidigare körningen nekades eller avbröts. Öppna rättelsen i bokföring.ai och svara hur mycket av lönen som är betalt, så betalas rätt belopp.",
+  "SALARY_RUN_EARLIER_PAY_UNKNOWN|409||Det går inte att se hur mycket av lönen på den tidigare körningen som är betalt. Öppna rättelsen i bokföring.ai och svara, så betalas rätt belopp.",
   "SALARY_RUN_EMPLOYEES_NOT_DRAFT|400||Lönekörningen måste vara ett utkast för att ändra anställda eller månadens lön.",
   "SALARY_RUN_EMPLOYEE_DUPLICATE|409||Den anställda finns redan i lönekörningen.",
   "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS|409||Den anställde har sent kända dagar från en tidigare, redan utbetald eller deklarerad period som ska dras i den här lönekörningen. Ta bort de dagarna först, eller låt den anställde vara kvar på körningen.",

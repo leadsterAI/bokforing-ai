@@ -356,6 +356,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "DELETE /byra/time-entries/{id} time:write d",
     "GET /byra/time-weeks time:read -",
     "PUT /byra/time-weeks/{week} time:write d",
+    "GET /byra/work-without-time time:read -",
   ],
   "capabilities": [
     "GET /companies/{companyId}/capabilities companies:read -",

@@ -170,6 +170,7 @@ export const SUMMARIES_3: Record<string, string> = {
   'PATCH /byra/time-entries/{id}': 'Ändra en tidspost.',
   'DELETE /byra/time-entries/{id}': 'Ta bort en tidspost.',
   'GET /byra/time-weeks': 'Visa timmarna per person och vecka i byrån, och vilka veckor som är låsta.',
+  'GET /byra/work-without-time': 'Lista dagarna nyckelns användare arbetade hos en klient utan att ha fört in några timmar.',
   'PUT /byra/time-weeks/{week}': 'Lås en persons vecka, eller öppna den igen.',
   'GET /companies/{companyId}/byra-agreements': 'Lista vad varje klient betalar byrån: per timme, ett fast pris eller ett fast pris upp till ett antal timmar.',
   'PUT /companies/{companyId}/byra-agreements': 'Ange vad en klient betalar byrån för sin tid. Hela avtalet skrivs om, och nästa faktura följer det.',

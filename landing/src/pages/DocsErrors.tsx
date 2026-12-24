@@ -2223,6 +2223,7 @@ const ERROR_DATA: string[] = [
   "SKATTEKONTO_ROWS_NOTHING_BOOKABLE|409||Inga av de valda raderna kan bokföras.",
   "SKATTEKONTO_ROW_NO_RULE|409||Ingen motkontoregel matchade raden. Bokför den manuellt.",
   "SKATTEKONTO_TRANSFER_NOTHING_TO_MOVE|409||Det finns inget saldo kvar på det tidigare skattekontokontot att föra över.",
+  "SKATTEKONTO_UNAVAILABLE|409||Skatteverket lämnar inte ut något skattekonto för företaget ännu. bokföring.ai frågar igen automatiskt.",
   "SKATTEVERKET_ACCESS_DENIED|403||Behörighet saknas hos Skatteverket för det här företaget. Kontrollera att du är firmatecknare eller deklarationsombud.",
   "SKATTEVERKET_API_ERROR|502||Skatteverkets tjänst svarade med ett fel. Se detaljerna och försök igen.",
   "SKATTEVERKET_CAPABILITY_BLOCKED|403||Den här funktionen kräver en betald prenumeration. Uppgradera för att fortsätta använda externa tjänster.",

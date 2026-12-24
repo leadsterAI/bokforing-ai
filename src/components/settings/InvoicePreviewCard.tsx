@@ -173,7 +173,8 @@ export function InvoicePreviewCard({ settings }: InvoicePreviewCardProps) {
         {isLoading && (
           <div className="space-y-2" aria-live="polite" aria-busy="true">
             <Skeleton className="h-[70vh] w-full rounded-lg" />
-            <p className="text-xs text-muted-foreground">{t('loading')}</p>
+            {/* bokföring.ai: the page's place is the bar above; its words are for a screen reader only. */}
+            <p className="sr-only">{t('loading')}</p>
           </div>
         )}
 

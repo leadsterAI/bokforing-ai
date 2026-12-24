@@ -7,7 +7,6 @@ import { Badge } from '@/components/ui/badge'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/components/ui/use-toast'
 import { SettingsLoadError } from '@/components/settings/SettingsLoadError'
@@ -21,6 +20,7 @@ import { useCompany } from '@/contexts/CompanyContext'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import type { AvailabilityStatus } from '@/lib/modules/capabilities'
 import { cn } from '@/lib/utils'
+import { WaitText } from '@/components/ui/wait-line'
 
 /** One package as the Anpassa page shows it, resolved on the server. */
 export interface AnpassaPackage {
@@ -222,19 +222,23 @@ export function AnpassaSettingsContent({ profileNameSv, profileName, packages, f
           offPreview.state === 'ready' && offPreview.obligations.length > 0
             ? t('off_dialog_winding', { name: offName })
             : offPreview.state === 'loading'
-              ? t('off_dialog_loading', { name: offName })
+              ? // bokföring.ai: the answer that most often comes, as bars in its shape,
+                // not "Kontrollerar vad som är öppet i …"; the words for a screen reader.
+                (
+                  <>
+                    <span className="sr-only">{t('off_dialog_loading', { name: offName })}</span>
+                    <WaitText>{t('off_dialog_clean', { name: offName })}</WaitText>
+                  </>
+                )
               : offPreview.state === 'failed'
                 ? // Not the clean text: what is still open is not known.
                   t('off_dialog_check_failed', { name: offName })
                 : t('off_dialog_clean', { name: offName })
         }
       >
-        {offPreview.state === 'loading' ? (
-          <div className="space-y-2" aria-hidden>
-            <Skeleton className="h-4 w-3/4 rounded-sm" />
-            <Skeleton className="h-4 w-1/2 rounded-sm" />
-          </div>
-        ) : offPreview.state === 'ready' && offPreview.obligations.length > 0 ? (
+        {/* bokföring.ai: while it checks, the description's bars stand for the
+            answer that most often comes (nothing open), which has no list. */}
+        {offPreview.state === 'loading' ? null : offPreview.state === 'ready' && offPreview.obligations.length > 0 ? (
           <div className="space-y-3 text-[13px]">
             <ul className="list-disc space-y-1 pl-4">
               {offPreview.obligations.map((code) => (

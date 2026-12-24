@@ -1245,6 +1245,7 @@ export function AccountOverview({ account, otherBankAccounts = [], window, onCha
         askExternalBalance={isManual && !specification}
         askStatementBalance={takesStatementBalance(status, account.source.type)}
         ledgerBalance={status.ledger_balance}
+        expectedCheck={balanceCheck}
         onPreview={previewSignoff}
         onSubmit={submitSignoff}
       />

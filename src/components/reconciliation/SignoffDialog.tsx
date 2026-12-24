@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,6 +19,7 @@ import {
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { roundOre, parseAmountInput } from '@/lib/money'
 import type { SignoffBankBalance, SignoffWarningCode } from '@/lib/reconciliation/signoff'
+import { WaitLine, WaitText } from '@/components/ui/wait-line'
 import { BalanceCheckLines, type BalanceLinesInput } from './BalanceCheckLines'
 import { AttnLine } from '@/components/ui/attn-line'
 
@@ -66,6 +67,13 @@ export type SignoffPreviewResult =
   /** Refused for a reason the override does not lift (already signed through a later date, date in the future, ...). */
   | { kind: 'blocked'; message: string }
 
+/** bokföring.ai: the bank block an answer drew: its lines (null for a note without figures), its height, and a key that tells two apart. */
+interface LastBankBlock {
+  key: string
+  lines: BalanceLinesInput | null
+  height: number
+}
+
 interface SignoffDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -85,6 +93,12 @@ interface SignoffDialogProps {
   askStatementBalance?: boolean
   /** The booked balance the stated one is compared with. */
   ledgerBalance?: number | null
+  /**
+   * bokföring.ai: the page's own balance check, which the dialog's check of
+   * its day most often repeats: while that check runs, its block's place is
+   * drawn as these lines' bars (BalanceCheckLines waiting), so nothing moves.
+   */
+  expectedCheck?: BalanceLinesInput | null
   /** Dry-run the sign-off for a date; the verdict decides whether the override is asked for. */
   onPreview?: (input: SignoffSubmitInput) => Promise<SignoffPreviewResult>
   /** Returns an error message to show inline, or null on success. */
@@ -103,6 +117,7 @@ export function SignoffDialog({
   askExternalBalance = false,
   askStatementBalance = false,
   ledgerBalance = null,
+  expectedCheck = null,
   onPreview,
   onSubmit,
 }: SignoffDialogProps) {
@@ -133,6 +148,7 @@ export function SignoffDialog({
       setExternal('')
       setError(null)
       setPreview(null)
+      setLastBlock(null)
     }
   }, [open, defaultDate])
 
@@ -167,6 +183,22 @@ export function SignoffDialog({
   const blocked = preview?.kind === 'blocked' ? preview.message : null
   const previewUnexplained = preview && preview.kind !== 'blocked' ? preview.unexplained : unexplained
   const previewBank = !previewing && preview && preview.kind !== 'blocked' ? (preview.bank ?? null) : null
+  // bokföring.ai: the bank block's place while the check runs (our rule:
+  // nothing moves when an answer comes). Before the first answer a bank
+  // account fed by files gets the block in the shape of the page's own check
+  // (expectedCheck); a later check (a new date, a typed balance) holds the
+  // block the last answer drew, or no place when it drew none.
+  const bankBoxRef = useRef<HTMLDivElement | null>(null)
+  const [lastBlock, setLastBlock] = useState<LastBankBlock | 'none' | null>(null)
+  const waitShape: { lines: BalanceLinesInput | null; height: number | null } | null =
+    lastBlock === null
+      ? askStatementBalance
+        ? { lines: expectedCheck, height: null }
+        : null
+      : lastBlock === 'none'
+        ? null
+        : { lines: lastBlock.lines, height: lastBlock.height }
+  const holdsBankPlace = previewing && waitShape !== null
   // A bank account's booked balance at the end of the date is the preview's
   // (its page figure is the period's movement); unknown until it answers.
   const bookedForStated = askStatementBalance ? (previewBank?.balance.booked_balance ?? null) : ledgerBalance
@@ -183,23 +215,42 @@ export function SignoffDialog({
       : previewBank
   // The bank's figure against the books on the day, as the account page's
   // rows read it (BalanceCheckLines), when every figure is known.
-  const bankLines: BalanceLinesInput | null =
-    bank &&
-    (bank.warning === null || bank.warning === 'BANK_BALANCE_DIFFERS') &&
-    bank.balance.bank_balance !== null &&
-    bank.balance.booked_balance !== null &&
-    bank.balance.difference !== null
-      ? {
-          as_of: bank.balance.as_of,
-          bank_balance: bank.balance.bank_balance,
-          booked_balance: bank.balance.booked_balance,
-          difference: bank.balance.difference,
-          unbooked: bank.balance.unbooked ?? { count: 0, total: 0 },
-          before_history: bank.balance.before_history,
-          rest: bank.balance.rest ?? 0,
-          bank_source: bank.balance.bank_source,
-        }
-      : null
+  const bankLines: BalanceLinesInput | null = useMemo(
+    () =>
+      bank &&
+      (bank.warning === null || bank.warning === 'BANK_BALANCE_DIFFERS') &&
+      bank.balance.bank_balance !== null &&
+      bank.balance.booked_balance !== null &&
+      bank.balance.difference !== null
+        ? {
+            as_of: bank.balance.as_of,
+            bank_balance: bank.balance.bank_balance,
+            booked_balance: bank.balance.booked_balance,
+            difference: bank.balance.difference,
+            unbooked: bank.balance.unbooked ?? { count: 0, total: 0 },
+            before_history: bank.balance.before_history,
+            rest: bank.balance.rest ?? 0,
+            bank_source: bank.balance.bank_source,
+          }
+        : null,
+    [bank],
+  )
+  // What the last answer drew (read after each render, never while a check runs).
+  useLayoutEffect(() => {
+    if (previewing || !preview) return
+    const el = bankBoxRef.current
+    if (!el) {
+      if (lastBlock !== 'none') setLastBlock('none')
+      return
+    }
+    const key = `${el.offsetHeight}|${bankLines ? JSON.stringify(bankLines) : ''}`
+    if (lastBlock === null || lastBlock === 'none' || lastBlock.key !== key) {
+      setLastBlock({ key, lines: bankLines, height: el.offsetHeight })
+    }
+    // The key keeps it from setting what it already holds.
+  }, [previewing, preview, bankLines, lastBlock])
+  // The lines the held place is drawn in, when it is drawn in lines.
+  const heldLines = holdsBankPlace ? (waitShape?.lines ?? null) : null
   const needsForce =
     preview?.kind === 'ok' && stated == null
       ? false
@@ -247,10 +298,63 @@ export function SignoffDialog({
               onChange={(e) => setDate(e.target.value)}
               className="tabular-nums"
             />
-            {previewing && <p className="text-xs text-muted-foreground">{t('signoff_preview_pending')}</p>}
+            {/* bokföring.ai: the check's line waits as a bar, not "Kontrollerar mot bokföringen…". */}
+            {previewing && !holdsBankPlace && <WaitLine label={t('signoff_preview_pending')} barClassName="w-44" />}
           </div>
+          {holdsBankPlace &&
+            waitShape &&
+            (waitShape.lines ? (
+              // The block as the page's check (or the last answer) reads, its
+              // lines as bars in their shape: the box and the hint when the two
+              // differ, one line when they agree. Neutral until the answer gives
+              // it its tone.
+              <div
+                aria-busy="true"
+                className={
+                  Math.abs(waitShape.lines.difference) >= 0.005
+                    ? 'space-y-1 rounded-lg bg-muted/40 px-3 py-2.5 text-[13px] text-foreground'
+                    : 'text-xs text-muted-foreground'
+                }
+              >
+                <span className="sr-only">{t('signoff_preview_pending')}</span>
+                <div className="animate-late">
+                  <BalanceCheckLines check={waitShape.lines} accountNumber={accountNumber} currency={currency} waiting />
+                </div>
+                {Math.abs(waitShape.lines.difference) >= 0.005 && (
+                  <p className="animate-late">
+                    <WaitText>{t('signoff_bank_balance_hint')}</WaitText>
+                  </p>
+                )}
+              </div>
+            ) : (
+              // No check on the page to go by: the block's lines as plain bars.
+              <div
+                aria-busy="true"
+                className="flex flex-col justify-center gap-2.5 rounded-lg px-3 py-2.5"
+                style={waitShape.height ? { minHeight: waitShape.height } : undefined}
+              >
+                <span className="sr-only">{t('signoff_preview_pending')}</span>
+                {(
+                  [
+                    ['w-48', 'w-20'],
+                    ['w-36', 'w-20'],
+                    ['w-20', 'w-14'],
+                  ] as const
+                ).map(([label, amount]) => (
+                  <span key={label} aria-hidden="true" className="animate-late flex items-center justify-between gap-3">
+                    <span className={`skeleton-later block h-3 max-w-[60%] rounded-sm ${label}`} />
+                    <span className={`skeleton-later block h-3 rounded-sm ${amount}`} />
+                  </span>
+                ))}
+                {/* Two animations never on one element: the fade on the wrapper, the shimmer on the bar. */}
+                <span aria-hidden="true" className="animate-late block">
+                  <span className="skeleton-later block h-3 w-64 max-w-full rounded-sm" />
+                </span>
+              </div>
+            ))}
           {blocked === null && bank && (bank.warning !== null || bank.balance.bank_balance !== null) && (
             <div
+              ref={bankBoxRef}
               className={
                 bank.warning === null
                   ? 'text-xs text-muted-foreground'
@@ -306,7 +410,22 @@ export function SignoffDialog({
                         account: accountNumber,
                         amount: formatCurrency(bookedForStated, currency),
                       })
-                    : t('signoff_statement_balance_optional')
+                    : heldLines
+                      ? // bokföring.ai: while the check runs, the sentence it will
+                        // give, its amount a bar in the shape of the figure it held.
+                        t('signoff_statement_balance_help', { account: accountNumber, amount: '\u0000' })
+                          .split('\u0000')
+                          .map((piece, i) =>
+                            i === 0 ? (
+                              piece
+                            ) : (
+                              <Fragment key={i}>
+                                <WaitText>{formatCurrency(heldLines.booked_balance, currency)}</WaitText>
+                                {piece}
+                              </Fragment>
+                            ),
+                          )
+                      : t('signoff_statement_balance_optional')
                   : ledgerBalance != null
                     ? t('signoff_external_balance_help', { amount: formatCurrency(ledgerBalance, currency) })
                     : t('signoff_external_balance_optional')}

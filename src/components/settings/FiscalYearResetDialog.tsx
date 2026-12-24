@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExclamationTriangleIcon, SpinnerIcon } from '@/components/icons'
+import { ExclamationTriangleIcon } from '@/components/icons'
+import { FactWaitRow, WaitText } from '@/components/ui/wait-line'
 import { MigrationRestartOffer } from '@/components/import/MigrationRestartOffer'
 import { Button } from '@/components/ui/button'
 import {
@@ -193,9 +194,39 @@ export function FiscalYearResetDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex min-h-40 items-center justify-center text-muted-foreground">
-            <SpinnerIcon className="mr-2 h-4 w-4 animate-spin" />
-            {t('fy_reset_checking')}
+          // bokföring.ai: the dialog stands as it will while the year is
+          // checked (our rule: never a spinner and "Kontrollerar…" as its
+          // body): the summary with its labels, the year's name and each
+          // figure as a bar, the note, and the name field waiting. The words
+          // stay for a screen reader.
+          <div className="space-y-5" aria-busy="true">
+            <span className="sr-only">{t('fy_reset_checking')}</span>
+            <div>
+              <h3 className="mb-2 text-sm font-medium">{t('fy_reset_summary_heading')}</h3>
+              <dl className="divide-y-hairline border-y-hairline">
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <dt className="shrink-0 text-muted-foreground">{t('fy_reset_summary_year')}</dt>
+                  <dd className="text-right font-medium">
+                    {periodName}
+                    <span className="ml-2 text-muted-foreground tabular-nums">
+                      <WaitText>2026-01-01 - 2026-12-31</WaitText>
+                    </span>
+                  </dd>
+                </div>
+                <FactWaitRow label={t('fy_reset_summary_vouchers')} barClassName="w-8" />
+                <FactWaitRow label={t('fy_reset_summary_documents')} barClassName="w-8" />
+              </dl>
+              <p className="mt-2 text-xs text-muted-foreground">{t('fy_reset_documents_note')}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="fy-reset-name">
+                {t.rich('fy_reset_confirm_name', {
+                  name: confirmationName,
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
+              </Label>
+              <Input id="fy-reset-name" value="" placeholder={confirmationName} disabled readOnly autoComplete="off" />
+            </div>
           </div>
         ) : loadError ? (
           <div className="bg-destructive/8 rounded-lg p-4 text-sm text-destructive">
@@ -222,9 +253,10 @@ export function FiscalYearResetDialog({
             {!retainedHistory && <div>
               <h3 className="mb-2 text-sm font-medium">{t('fy_reset_summary_heading')}</h3>
               <dl className="divide-y-hairline border-y-hairline">
-                <div className="flex items-center justify-between py-2 text-sm">
-                  <dt className="text-muted-foreground">{t('fy_reset_summary_year')}</dt>
-                  <dd className="font-medium">
+                {/* A long year (its name and dates) wraps at the right, apart from its label. */}
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <dt className="shrink-0 text-muted-foreground">{t('fy_reset_summary_year')}</dt>
+                  <dd className="text-right font-medium">
                     {eligibility.period.name}
                     <span className="ml-2 text-muted-foreground tabular-nums">
                       {formatDate(eligibility.period.period_start)} -{' '}
@@ -232,11 +264,11 @@ export function FiscalYearResetDialog({
                     </span>
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2 text-sm">
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
                   <dt className="text-muted-foreground">{t('fy_reset_summary_vouchers')}</dt>
                   <dd className="tabular-nums font-medium">{eligibility.counts.vouchers}</dd>
                 </div>
-                <div className="flex items-center justify-between py-2 text-sm">
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
                   <dt className="text-muted-foreground">{t('fy_reset_summary_documents')}</dt>
                   <dd className="tabular-nums font-medium">
                     {eligibility.counts.documents_to_detach}
@@ -285,6 +317,11 @@ export function FiscalYearResetDialog({
           {eligibility?.eligible ? (
             <Button variant="destructive" onClick={handleReset} disabled={!canReset} loading={isResetting}>
               {isResetting ? t('fy_reset_resetting') : t('fy_reset_submit')}
+            </Button>
+          ) : isLoading ? (
+            // Its place while the year is checked, as it stands until the name is typed.
+            <Button variant="destructive" disabled>
+              {t('fy_reset_submit')}
             </Button>
           ) : null}
         </DialogFooter>

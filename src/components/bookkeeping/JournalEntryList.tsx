@@ -67,6 +67,7 @@ import {
   UserIcon,
   XMarkIcon,
 } from '@/components/icons'
+import { WaitText } from '@/components/ui/wait-line'
 import { cn, formatAmount, formatDate, formatCurrency } from '@/lib/utils'
 import { formatVoucher, voucherSeriesLabel } from '@/lib/bookkeeping/voucher-series-resolver'
 import { resolveCurrentPeriodId } from '@/lib/bookkeeping/suggest-fiscal-period'
@@ -676,6 +677,23 @@ const VerifikatRow = memo(function VerifikatRow({
     </tr>
   )
 })
+
+/** bokföring.ai: where a count still on its way stands in a sentence (withWaitingCount). */
+const COUNT_SLOT = '\u0000'
+
+/** The sentence with its count as a bar the width of two digits (WaitText), until the count comes. */
+function withWaitingCount(sentence: string) {
+  return sentence.split(COUNT_SLOT).map((piece, i) =>
+    i === 0 ? (
+      piece
+    ) : (
+      <Fragment key={i}>
+        <WaitText>20</WaitText>
+        {piece}
+      </Fragment>
+    ),
+  )
+}
 
 export default function JournalEntryList({
   pristineSlot,
@@ -2538,16 +2556,21 @@ export default function JournalEntryList({
             <DialogTitle>{t('bulk_mark_title')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 text-sm">
-            {bulkCount === null ? (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <SpinnerIcon className="h-4 w-4 animate-spin" />
-                {t('bulk_mark_counting')}
-              </div>
-            ) : bulkCount === 0 ? (
+            {bulkCount === 0 ? (
               <p className="text-muted-foreground">{t('bulk_mark_none')}</p>
             ) : (
               <>
-                <p>{t('bulk_mark_body', { count: bulkCount })}</p>
+                {/* bokföring.ai: while the count is on its way the dialog stands as it
+                    will (our rule: never a spinner and "Räknar verifikat…"): the
+                    sentence with its number as a bar, the reason field waiting. */}
+                {bulkCount === null ? (
+                  <p aria-busy="true">
+                    <span className="sr-only">{t('bulk_mark_counting')}</span>
+                    <span aria-hidden="true">{withWaitingCount(t('bulk_mark_body', { count: COUNT_SLOT }))}</span>
+                  </p>
+                ) : (
+                  <p>{t('bulk_mark_body', { count: bulkCount })}</p>
+                )}
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">{t('no_doc_required_reason_add')}</Label>
                   <Input
@@ -2557,7 +2580,7 @@ export default function JournalEntryList({
                     list="bulk-no-doc-suggestions"
                     maxLength={200}
                     className="h-8 text-xs"
-                    disabled={bulkSubmitting}
+                    disabled={bulkSubmitting || bulkCount === null}
                   />
                   <datalist id="bulk-no-doc-suggestions">
                     <option value={t('no_doc_required_suggestion_bank_fee')} />
@@ -2576,7 +2599,7 @@ export default function JournalEntryList({
               {t('bulk_cancel')}
             </Button>
             <Button onClick={handleBulkConfirm} disabled={!bulkCount} loading={bulkSubmitting}>
-              {t('bulk_mark_confirm', { count: bulkCount ?? 0 })}
+              {bulkCount === null ? withWaitingCount(t('bulk_mark_confirm', { count: COUNT_SLOT })) : t('bulk_mark_confirm', { count: bulkCount })}
             </Button>
           </DialogFooter>
         </DialogContent>

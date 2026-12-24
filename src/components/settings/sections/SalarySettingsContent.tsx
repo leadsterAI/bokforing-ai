@@ -84,7 +84,7 @@ export function SalarySettingsContent() {
   // The account the salary payment files pay from: the primary bank account,
   // the one the net pay is booked on (crm#1483). Read-only here; it changes
   // with the primary under Pengar → Konton och saldo, the accounts' home.
-  const { account: payingAccount } = usePaymentFileAccount(null)
+  const { account: payingAccount, isLoading: payingAccountLoading } = usePaymentFileAccount(null)
   // Controlled so the LB sunset note reacts to the selection before save.
   const [format, setFormat] = useState<'bg_lb' | 'pain001' | null>(null)
   // Controlled: the Radix Switch is not a form element, so its value rides
@@ -284,7 +284,11 @@ export function SalarySettingsContent() {
               id="salary_paying_account"
               disabled
               value={payingAccount ? payingAccountDisplay(payingAccount.account) : ''}
-              placeholder={payingAccount ? undefined : t('paying_account_loading')}
+              // bokföring.ai: while the account is read the field shows a bar
+              // where its text will stand (globals.css input[aria-busy]); the
+              // placeholder keeps the words for a screen reader, unseen.
+              aria-busy={payingAccountLoading || undefined}
+              placeholder={payingAccountLoading ? t('paying_account_loading') : undefined}
               // The whole line: the note and the link go under it, so a
               // narrow row never cuts the account's name.
               className="basis-full tabular-nums"

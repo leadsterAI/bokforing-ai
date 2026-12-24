@@ -11,6 +11,8 @@
  * whose write makes an item drop out of the count, everywhere, at once.
  */
 
+import type { PaymentOrderRow } from '@/lib/payments/orders/types'
+
 export const WORKLIST_CATEGORIES = [
   /**
    * Unbooked bank transactions ("N st att bokföra").
@@ -374,6 +376,22 @@ export const WORKLIST_CATEGORIES = [
    */
   'documents_to_sign',
   /**
+   * Declarations that lie at Skatteverket and wait for a BankID signature
+   * ("Signera momsdeklarationen Q3 2026"), one item per period,
+   * opening the page with the signing link. Skatteverket counts none of them
+   * as filed before it is signed.
+   * Pending:  a momsdeklaration locked for signing or an
+   *           arbetsgivardeklaration with a signing link, on a period not
+   *           known to be filed, that Accounted has seen unsigned lately:
+   *           readReturnsToSign of lib/worklist/returns-to-sign.ts.
+   * Done:     signed, deleted by Skatteverket or by a person, replaced by a new
+   *           upload, or the period is marked as filed.
+   * The item stands in for the period's own deadline_action item, which is
+   * then left out of that count (lib/worklist/aggregate.ts): one thing to do,
+   * told once.
+   */
+  'return_to_sign',
+  /**
    * Bank payments that did not go through. Shown in the Nu band: the supplier,
    * or the employee, is not paid. Three kinds, all in
    * lib/payments/orders/failed-payments.ts:
@@ -417,6 +435,21 @@ export const WORKLIST_CATEGORIES = [
    * (lib/payments/orders/outcome-notify.ts).
    */
   'payment_failed',
+  /**
+   * Bank payments that seem to have left the account twice ("Möjlig
+   * dubbelbetalning till {mottagare}"), one item per extra bank row, opening
+   * its own step, which leads to the bank row. Shown in the Nu band: the payee
+   * has money to pay back, a thing of its own to do besides booking the row,
+   * which looks like one more salary or invoice.
+   * Pending:  an open bank row among debits that are one more than the
+   *           payments they can be for: an order was cancelled here without
+   *           the bank saying that it ended the payment, and the same salary,
+   *           invoice or utlägg was paid again: paid-twice.ts
+   *           listPaymentsPaidTwice.
+   * Done:     a person books one of those debits as money to get back or
+   *           ignores it, or books them all. Nothing here does.
+   */
+  'payment_paid_twice',
   /**
    * Supplier invoices that wait to be paid ("Betala 3 leverantörsfakturor"),
    * one grouped row, the invoices the Att betala tab lists.
@@ -518,6 +551,23 @@ export interface PaymentsInStoppedSigningDue extends PaymentNotMade {
 export type PaymentFailedDue = InvoicePaymentFailedDue | SalaryPaymentsFailedDue | PaymentsInStoppedSigningDue
 
 /**
+ * One bank row that seems to be a payment leaving the account a second time:
+ * the Att göra row "Möjlig dubbelbetalning till {mottagare}".
+ */
+export interface PaymentPaidTwiceDue {
+  /** The extra bank row. */
+  transaction_id: string
+  purpose: PaymentOrderRow['purpose']
+  /** Who was paid twice; null when the row can be the payment of one of several. */
+  payee_name: string | null
+  /** What left the account, above zero. */
+  amount: number
+  currency: string
+  /** The row's booking day. */
+  date: string
+}
+
+/**
  * One supplier invoice whose stated bank details wait for a person: the Att
  * göra row "Nya bankuppgifter hos {leverantör}", whose action opens the
  * decision (approve, optionally onto the supplier card, or reject).
@@ -553,6 +603,37 @@ export interface DocumentToSignDue {
   role_label: string | null
   /** When the request stops taking signatures (ISO timestamp). */
   expires_at: string
+}
+
+/**
+ * One declaration that lies at Skatteverket unsigned: the Att göra row "Signera
+ * momsdeklarationen {period}" or "Signera AGI {period}", which opens the page
+ * with the signing link (return_to_sign).
+ */
+export interface ReturnToSignDue {
+  kind: 'vat' | 'agi'
+  period_type: 'monthly' | 'quarterly' | 'yearly'
+  /** Calendar year of the period; for a yearly one, the year the räkenskapsår ends. */
+  year: number
+  /** 1-12 monthly, 1-4 quarterly, 1 yearly. */
+  period: number
+  /** The period as the deadline list writes it: `2026-10`, `2026-Q3`, `2026` or `2025/2026`. */
+  tax_period: string
+  /** It corrects a return Skatteverket already has for the period. */
+  correction: boolean
+  /** The last day to file it (ISO yyyy-MM-dd). Null for a correction, and when no day can be placed. */
+  due_date: string | null
+  /**
+   * The day Skatteverket deletes it if nobody signs (ISO yyyy-MM-dd). Null for
+   * an arbetsgivardeklaration: Skatteverket names no day for one.
+   */
+  deleted_on: string | null
+  /** The day to sign it by: the first of the two above. Null when neither is known. */
+  sign_by: string | null
+  /** The period's rows in deadline_action that this one stands in for. */
+  deadline_ids: string[]
+  /** The page with the signing link. */
+  href: string
 }
 
 /**

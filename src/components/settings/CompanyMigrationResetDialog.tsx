@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArchiveBoxIcon, ExclamationTriangleIcon, SpinnerIcon } from '@/components/icons'
+import { ArchiveBoxIcon, ExclamationTriangleIcon } from '@/components/icons'
+import { FactWaitRow } from '@/components/ui/wait-line'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -222,9 +223,56 @@ export function CompanyMigrationResetDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex min-h-40 items-center justify-center text-muted-foreground">
-            <SpinnerIcon className="mr-2 h-4 w-4 animate-spin" />
-            {t('reset_checking')}
+          // bokföring.ai: the archive note and the list's labels stand at once
+          // and each count waits as a bar (our rule: never a spinner and
+          // "Kontrollerar…" as the dialog's body); the words stay for a screen
+          // reader.
+          <div className="space-y-5" aria-busy="true">
+            <span className="sr-only">{t('reset_checking')}</span>
+            <div className="flex gap-3 rounded-lg p-4 bg-control shadow-raised">
+              <ArchiveBoxIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+              <div className="space-y-1 text-sm">
+                <p className="font-medium text-foreground">{t('reset_archive_title')}</p>
+                <p className="text-muted-foreground">{t('reset_archive_description')}</p>
+              </div>
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-medium">{t('reset_retained_heading')}</h3>
+              <dl className="divide-y-hairline border-y-hairline">
+                {COMPANY_MIGRATION_RESET_COUNT_KEYS.map((key) => (
+                  <FactWaitRow key={key} label={countLabel(key)} barClassName="w-8" />
+                ))}
+              </dl>
+            </div>
+            {/* The confirmation as it stands until it is filled in, waiting. */}
+            <div className="space-y-2">
+              <Label htmlFor="migration-reset-reason">{t('reset_reason_label')}</Label>
+              <Textarea id="migration-reset-reason" value="" placeholder={t('reset_reason_placeholder')} disabled readOnly />
+              <p className="text-xs text-muted-foreground">{t('reset_reason_help', { count: 0 })}</p>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-start gap-3">
+                <Checkbox id="migration-reset-no-filings" checked={false} disabled />
+                <Label htmlFor="migration-reset-no-filings" className="font-normal leading-5">
+                  {t('reset_confirm_no_filings', { appName: branding.appName })}
+                </Label>
+              </div>
+              <div className="flex items-start gap-3">
+                <Checkbox id="migration-reset-retained" checked={false} disabled />
+                <Label htmlFor="migration-reset-retained" className="font-normal leading-5">
+                  {t('reset_confirm_archive')}
+                </Label>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label data-ph-mask="" htmlFor="migration-reset-name">
+                {t.rich('reset_confirm_name', {
+                  companyName: confirmationName,
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
+              </Label>
+              <Input id="migration-reset-name" value="" placeholder={confirmationName} disabled readOnly autoComplete="off" className="ph-no-capture" />
+            </div>
           </div>
         ) : loadError ? (
           <div className="bg-destructive/8 rounded-lg p-4 text-sm text-destructive">
@@ -335,6 +383,11 @@ export function CompanyMigrationResetDialog({
           {eligibility?.eligible ? (
             <Button variant="destructive" onClick={handleReset} disabled={!canReset} loading={isResetting}>
               {isResetting ? t('reset_resetting') : t('reset_submit')}
+            </Button>
+          ) : isLoading ? (
+            // Its place while the company is checked, as it stands until the dialog is filled in.
+            <Button variant="destructive" disabled>
+              {t('reset_submit')}
             </Button>
           ) : null}
         </DialogFooter>

@@ -22,6 +22,7 @@ import { flipSign } from '@/lib/budgets/grid'
 import type { ErrorLocale } from '@/lib/errors/get-error-message'
 import type { BASAccount } from '@/types'
 import { budgetCall, type BudgetSaveCounts, type BudgetSummary } from './budget-api'
+import { WaitText } from '@/components/ui/wait-line'
 
 interface BaseProps {
   open: boolean
@@ -197,6 +198,9 @@ export function CopyActualsDialog({
   const { toast } = useToast()
   const [percentText, setPercentText] = useState('0')
   const [preview, setPreview] = useState<(BudgetSaveCounts & { accounts: string[] }) | null>(null)
+  // bokföring.ai: the dry run answered with a refusal (no earlier year): the
+  // sentence's place no longer waits; the footer says why.
+  const [previewFailed, setPreviewFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -204,6 +208,7 @@ export function CopyActualsDialog({
   useEffect(() => {
     if (!open) return
     let live = true
+    setPreviewFailed(false)
     void budgetCall<BudgetSaveCounts & { accounts: string[] }>(
       `/api/budgets/${budgetId}/copy-actuals?dry_run=true`,
       { method: 'POST', json: { ...tagBody(dimensions) } },
@@ -211,7 +216,10 @@ export function CopyActualsDialog({
     ).then((res) => {
       if (!live) return
       if (res.ok) setPreview(res.data)
-      else setError(res.message)
+      else {
+        setError(res.message)
+        setPreviewFailed(true)
+      }
     })
     return () => {
       live = false
@@ -243,11 +251,20 @@ export function CopyActualsDialog({
         <DialogHeader>
           <DialogTitle>{t('copy_title')}</DialogTitle>
           <DialogDescription>
-            {preview
-              ? preview.accounts.length > 0
-                ? t('copy_preview', { accounts: preview.accounts.length })
-                : t('copy_nothing')
-              : t('copy_loading')}
+            {preview ? (
+              preview.accounts.length > 0 ? (
+                t('copy_preview', { accounts: preview.accounts.length })
+              ) : (
+                t('copy_nothing')
+              )
+            ) : previewFailed ? null : (
+              // bokföring.ai: the sentence that most often comes, as bars in its
+              // shape, not "Läser förra årets utfall…"; the words for a screen reader.
+              <>
+                <span className="sr-only">{t('copy_loading')}</span>
+                <WaitText>{t('copy_preview', { accounts: 12 })}</WaitText>
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">

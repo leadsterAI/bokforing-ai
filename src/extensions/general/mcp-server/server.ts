@@ -683,6 +683,7 @@ import {
   type ApprovalRosterRow,
   type ApprovalRun,
 } from '@/lib/salary/approve-run'
+import { hasAmountsWithoutEmployees } from '@/lib/salary/calculation-state'
 import { paymentDateAheadRefusal } from '@/lib/salary/payout-date'
 import {
   deriveAgiFilingState,
@@ -799,6 +800,7 @@ import {
   type SalaryRunPayout,
 } from '@/lib/transactions/salary-run-payouts'
 import { isManagedPaymentsRow, readWithManagedPayments } from '@/lib/transactions/managed-payments'
+import { PAID_TWICE_PROPOSAL } from '@/lib/worklist/paid-twice'
 import {
   isStripeSaleRow,
   latestStripeSalesVoucher,
@@ -15683,7 +15685,7 @@ export const tools: McpTool[] = [
       const { data: companyRow, error: companyError } = await supabase.from('companies').select('entity_type').eq('id', companyId).maybeSingle()
       if (companyError) throw dbError(companyError)
       const entityType = (companyRow?.entity_type as EntityType | undefined) ?? undefined
-      const { proposals: proposed, direct_booking, precedent_lines } = await proposeForTransactions(
+      const { proposals: proposed, direct_booking, precedent_lines, paid_twice = [] } = await proposeForTransactions(
         supabase,
         companyId,
         transactions as Transaction[],
@@ -15841,6 +15843,14 @@ export const tools: McpTool[] = [
         suggestions[tx.id] = []
         delete counterpartyResult[tx.id]
         proposals[tx.id] = [stripeManagedPaymentsProposal()]
+      }
+
+      // The extra row of a payment that left the account twice has one proposal
+      // only as well: ask the user. The engine makes none for it either.
+      for (const id of paid_twice) {
+        suggestions[id] = []
+        delete counterpartyResult[id]
+        proposals[id] = [PAID_TWICE_PROPOSAL]
       }
 
       // Honest absence beats fabricated confidence: mark transactions where
@@ -23808,7 +23818,7 @@ export const tools: McpTool[] = [
 
       const { data: run, error } = await supabase
         .from('salary_runs')
-        .select('id, status, period_year, period_month, payment_date, total_net, calculation_params')
+        .select('id, status, period_year, period_month, payment_date, total_gross, total_tax, total_net, total_avgifter, total_vacation_accrual, calculation_params')
         .eq('id', id)
         .eq('company_id', companyId)
         .maybeSingle()
@@ -23847,6 +23857,12 @@ export const tools: McpTool[] = [
         .eq('company_id', companyId)
       if (rosterError) throw dbError(rosterError)
       const rosterRows = (roster ?? []) as unknown as Array<EffectiveFiguresInput & ApprovalRosterRow & RegionalSupportRunRow>
+      if (hasAmountsWithoutEmployees(run, rosterRows)) {
+        throw codedRefusal(
+          'SALARY_RUN_AMOUNTS_WITHOUT_EMPLOYEES',
+          `Salary run ${id} cannot be booked: it has amounts but no employees, since everyone was removed from it after the calculation.`,
+        )
+      }
       const verdict = validateRunForApproval(rosterRows, run as ApprovalRun)
       // A negative net pay is refused here, before the person approves, and
       // not by an unbalanced verifikat after it: every status, as the

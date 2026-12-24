@@ -1979,7 +1979,22 @@ export default function ExpenseClaimsPage() {
                           {aiPending && <SpinnerIcon className="h-3 w-3 animate-spin" aria-hidden="true" />}
                         </div>
                         {aiPending && templateSections.recommended.length === 0 ? (
-                          <p className="px-3 py-2.5 text-sm text-muted-foreground">{t('templates_ai_loading')}</p>
+                          // bokföring.ai: the suggestions' rows wait as bars in their own
+                          // place, past 300 ms (our rule: no list stands behind a loading
+                          // line); the words stay for a screen reader.
+                          <div aria-busy="true">
+                            <span className="sr-only">{t('templates_ai_loading')}</span>
+                            <div aria-hidden="true" className="animate-late">
+                              {['w-32', 'w-40', 'w-28'].map((width) => (
+                                <div key={width} className="flex items-center gap-3 px-3 py-2.5">
+                                  <span className="flex-1 space-y-1.5 py-0.5">
+                                    <span className={cn('skeleton-later block h-3 rounded-sm', width)} />
+                                    <span className="skeleton-later block h-2.5 w-52 max-w-full rounded-sm" />
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
                         ) : (
                           templateSections.recommended.map((tpl) => (
                             <button

@@ -36,16 +36,18 @@ async function fetchPaymentFileAccount([url]: readonly [string, string | null, s
 export function usePaymentFileAccount(
   salaryRunId: string | null,
   { enabled = true, runStatus = null }: { enabled?: boolean; runStatus?: string | null } = {},
-): { account: PaymentFileAccountView | undefined; refresh: () => void } {
+): { account: PaymentFileAccountView | undefined; refresh: () => void; isLoading: boolean } {
   const companyId = useCompanyOptional()?.company?.id ?? null
   const url = salaryRunId
     ? `${PAYMENT_ACCOUNT_URL}?run_id=${encodeURIComponent(salaryRunId)}`
     : PAYMENT_ACCOUNT_URL
-  const { data, mutate } = useSWR(enabled ? ([url, companyId, runStatus] as const) : null, fetchPaymentFileAccount, {
+  const { data, mutate, isLoading } = useSWR(enabled ? ([url, companyId, runStatus] as const) : null, fetchPaymentFileAccount, {
     shouldRetryOnError: false,
   })
   const refresh = useCallback(() => {
     void mutate()
   }, [mutate])
-  return { account: data, refresh }
+  // bokföring.ai: isLoading is true only while the first read is on its way
+  // (never after a failure), for a field that waits in its place meanwhile.
+  return { account: data, refresh, isLoading }
 }

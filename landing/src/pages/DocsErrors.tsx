@@ -1822,6 +1822,7 @@ const ERROR_DATA: string[] = [
   "SALARY_RUN_ADJUSTMENT_STALE|409||Lönebeskedet har ändrats sedan justeringen föreslogs: lönekörningen har räknats om eller justerats i appen. Justeringen sparades inte. Föreslå den på nytt utifrån de nya beloppen.",
   "SALARY_RUN_ALREADY_BOOKED|409||Lönekörningen är redan bokförd.",
   "SALARY_RUN_ALREADY_CORRECTED|409||Lönekörningen är redan korrigerad; arbeta vidare i korrigeringskörningen.",
+  "SALARY_RUN_AMOUNTS_WITHOUT_EMPLOYEES|409||Lönekörningen har belopp men inga anställda. Ta den tillbaka till utkast (Ångra betald, Ångra godkännande, Tillbaka till utkast), lägg till dem som ska få lön, om det finns några, och beräkna den igen. Är den redan bokförd väljer du Korrigera lönekörning i stället.",
   "SALARY_RUN_APPROVE_FAILED|500||Lönekörningen kunde inte godkännas.",
   "SALARY_RUN_APPROVE_NOT_REVIEW|400||Lönekörningen måste vara i status review för godkännande.",
   "SALARY_RUN_APPROVE_VALIDATION_FAILED|400||Valideringsfel: korrigera innan godkännande.",

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExclamationTriangleIcon, SpinnerIcon } from '@/components/icons'
+import { ExclamationTriangleIcon } from '@/components/icons'
+import { FactWaitRow, WaitText } from '@/components/ui/wait-line'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -192,9 +193,45 @@ export function FiscalYearReopenDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex min-h-40 items-center justify-center text-muted-foreground">
-            <SpinnerIcon className="mr-2 h-4 w-4 animate-spin" />
-            {t('fy_reopen_closed_checking')}
+          // bokföring.ai: the summary stands at once with its labels and each
+          // figure waits as a bar (our rule: never a spinner and "Kontrollerar…"
+          // as the dialog's body); the words stay for a screen reader.
+          <div className="space-y-5" aria-busy="true">
+            <span className="sr-only">{t('fy_reopen_closed_checking')}</span>
+            <div>
+              <h3 className="mb-2 text-sm font-medium">{t('fy_reopen_closed_summary_heading')}</h3>
+              <dl className="divide-y-hairline border-y-hairline">
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <dt className="shrink-0 text-muted-foreground">{t('fy_reopen_closed_summary_year')}</dt>
+                  <dd className="text-right font-medium">
+                    {periodName}
+                    <span className="ml-2 text-muted-foreground tabular-nums">
+                      <WaitText>2026-01-01 - 2026-12-31</WaitText>
+                    </span>
+                  </dd>
+                </div>
+                <FactWaitRow label={t('fy_reopen_closed_summary_reversed')} barClassName="w-28" />
+              </dl>
+              <p className="mt-2 text-xs text-muted-foreground">{t('fy_reopen_closed_tax_note')}</p>
+            </div>
+            {/* The confirmation as it stands until it is filled in, waiting. */}
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Checkbox id="fy-reopen-statement" checked={false} disabled />
+                <Label htmlFor="fy-reopen-statement" className="font-normal leading-5">
+                  {t('fy_reopen_closed_confirm_statement', { name: confirmationName })}
+                </Label>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="fy-reopen-name">
+                  {t.rich('fy_reopen_closed_confirm_name', {
+                    name: confirmationName,
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                  })}
+                </Label>
+                <Input id="fy-reopen-name" value="" placeholder={confirmationName} disabled readOnly autoComplete="off" />
+              </div>
+            </div>
           </div>
         ) : loadError ? (
           <div className="bg-destructive/8 rounded-lg p-4 text-sm text-destructive">
@@ -219,9 +256,10 @@ export function FiscalYearReopenDialog({
             <div>
               <h3 className="mb-2 text-sm font-medium">{t('fy_reopen_closed_summary_heading')}</h3>
               <dl className="divide-y-hairline border-y-hairline">
-                <div className="flex items-center justify-between py-2 text-sm">
-                  <dt className="text-muted-foreground">{t('fy_reopen_closed_summary_year')}</dt>
-                  <dd className="font-medium">
+                {/* A long year (its name and dates) wraps at the right, apart from its label. */}
+                <div className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <dt className="shrink-0 text-muted-foreground">{t('fy_reopen_closed_summary_year')}</dt>
+                  <dd className="text-right font-medium">
                     {eligibility.period.name}
                     <span className="ml-2 text-muted-foreground tabular-nums">
                       {formatDate(eligibility.period.period_start)} -{' '}
@@ -296,6 +334,11 @@ export function FiscalYearReopenDialog({
           {eligibility?.eligible ? (
             <Button variant="destructive" onClick={handleReopen} disabled={!canReopen} loading={isReopening}>
               {isReopening ? t('fy_reopen_closed_submitting') : t('fy_reopen_closed_submit')}
+            </Button>
+          ) : isLoading ? (
+            // Its place while the year is checked, as it stands until the dialog is filled in.
+            <Button variant="destructive" disabled>
+              {t('fy_reopen_closed_submit')}
             </Button>
           ) : null}
         </DialogFooter>

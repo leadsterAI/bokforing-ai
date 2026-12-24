@@ -327,7 +327,7 @@ function LedgerAccountCard({ account, linesQuery, defaultOpen }: { account: Gene
         {account.lines ? (
           <InlineLedgerLines account={account} lines={account.lines} controls={controls} />
         ) : open && account.line_count > 0 ? (
-          <PagedLedgerLines account={account} linesQuery={linesQuery} controls={controls} />
+          <PagedLedgerLines account={account} linesQuery={linesQuery} controls={controls} openedByItself={defaultOpen} />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             {account.line_count > 0 ? (
@@ -360,7 +360,13 @@ function InlineLedgerLines({ account, lines, controls }: { account: GeneralLedge
 }
 
 /** One account's lines, a page at a time, behind its card in a large ledger. */
-function PagedLedgerLines({ account, linesQuery, controls }: { account: GeneralLedgerAccount; linesQuery: string; controls: LedgerRowControls }) {
+function PagedLedgerLines({ account, linesQuery, controls, openedByItself = false }: {
+  account: GeneralLedgerAccount
+  linesQuery: string
+  controls: LedgerRowControls
+  /** The card opened with the page (one account, a drill-down), not by a press. */
+  openedByItself?: boolean
+}) {
   const t = useTranslations('general_ledger')
   const tCommon = useTranslations('common')
   // Ledger order with no search is the route's plain page, continued by its
@@ -398,10 +404,17 @@ function PagedLedgerLines({ account, linesQuery, controls }: { account: GeneralL
         controls={controls}
         found={matched && { ...matched, count: total }}
         loading={loading}
+        // bokföring.ai: the rows still to come stand as bars where they will
+        // be (our rule: a list never waits empty behind "Hämtar rader…"): a
+        // first page up to ten, a further page up to five.
+        waitingRows={loading ? Math.max(1, Math.min(total - lines.length, lines.length === 0 ? 10 : 5)) : 0}
+        // A card that opened with the page is part of its first picture: its
+        // first rows' bars hold the kept-page cover until they come.
+        waitingHoldsCover={openedByItself && lines.length === 0}
       />
-      {(loading || error || hasMore) && (
+      {loading && <span role="status" className="sr-only">{t('loading_lines')}</span>}
+      {(error || hasMore) && (
         <div className="mt-3 flex items-center gap-3 text-sm text-muted-foreground">
-          {loading && <span>{t('loading_lines')}</span>}
           {error && (
             <>
               <span className="text-destructive">{error}</span>
@@ -430,7 +443,59 @@ const LEDGER_SORT_TH_CLASS = 'h-auto px-0'
 // own 8px, so only the plain balance head after the last arrow needs its own.
 const LEDGER_SORT_TH_START_CLASS = 'h-auto pl-0 pr-2'
 
-function LedgerLinesTable({ account, lines, controls, found, loading = false }: {
+/**
+ * One bar in a waiting row: .skeleton-later, since the page around it is
+ * already usable (the kept-page cover waits only for .skeleton-shimmer);
+ * .skeleton-shimmer where the rows are part of the page's first picture
+ * (holdsCover), so a reload keeps the kept lines until the real ones come.
+ */
+const WAIT_BAR_CLASS = 'block h-3 rounded-sm'
+const WAIT_DESCRIPTION_WIDTHS = ['w-28', 'w-20', 'w-24'] as const
+
+/**
+ * bokföring.ai: rows of bars in the ledger's own columns, past 300 ms, where
+ * the lines still to come will stand: the voucher (with its date under it in
+ * a narrow list), the date, the description, one of debit and credit, the
+ * balance, and the narrow list's one amount. The bars are no wider than the
+ * figures they stand for and the description column the ledger keeps beside
+ * both menus (about 120 px at 985), so they never widen a column the lines
+ * will not need, nor push the table past its box.
+ */
+function LedgerWaitRows({ count, holdsCover = false }: { count: number; holdsCover?: boolean }) {
+  const bar = cn(WAIT_BAR_CLASS, holdsCover ? 'skeleton-shimmer' : 'skeleton-later')
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <tr key={`wait-${i}`} aria-hidden className="animate-late border-b-hairline last:border-0">
+          <td className="py-2.5 pr-2 align-top">
+            <span className={cn(bar, 'w-8')} />
+            <span className={cn(bar, 'mt-1.5 w-16 @[34rem]:hidden')} />
+          </td>
+          <td className="hidden py-2.5 pr-3 align-top @[34rem]:table-cell">
+            <span className={cn(bar, 'w-[4.5rem]')} />
+          </td>
+          <td className="py-2.5 pr-2 align-top">
+            <span className={cn(bar, WAIT_DESCRIPTION_WIDTHS[i % WAIT_DESCRIPTION_WIDTHS.length])} />
+          </td>
+          <td className="hidden py-2.5 pl-3 align-top @[34rem]:table-cell">
+            {i % 2 === 0 && <span className={cn(bar, 'ml-auto w-16')} />}
+          </td>
+          <td className="hidden py-2.5 pl-3 align-top @[34rem]:table-cell">
+            {i % 2 === 1 && <span className={cn(bar, 'ml-auto w-16')} />}
+          </td>
+          <td className="hidden py-2.5 pl-3 align-top @[34rem]:table-cell">
+            <span className={cn(bar, 'ml-auto w-16')} />
+          </td>
+          <td className="py-2.5 pl-3 align-top @[34rem]:hidden">
+            <span className={cn(bar, 'ml-auto w-14')} />
+          </td>
+        </tr>
+      ))}
+    </>
+  )
+}
+
+function LedgerLinesTable({ account, lines, controls, found, loading = false, waitingRows = 0, waitingHoldsCover = false }: {
   account: GeneralLedgerAccount
   lines: GeneralLedgerLine[]
   controls: LedgerRowControls
@@ -438,6 +503,10 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
   found: (LedgerSearchSums & { count: number }) | null
   /** The rows are still on their way: no "nothing matches" line yet. */
   loading?: boolean
+  /** Rows of bars under the lines, where a page still to come will stand (LedgerWaitRows). */
+  waitingRows?: number
+  /** The bars are part of the page's first picture (LedgerWaitRows holdsCover). */
+  waitingHoldsCover?: boolean
 }) {
   const t = useTranslations('general_ledger')
   const tCommon = useTranslations('common')
@@ -522,6 +591,7 @@ function LedgerLinesTable({ account, lines, controls, found, loading = false }: 
             </td>
           </tr>
         ))}
+        {waitingRows > 0 && <LedgerWaitRows count={waitingRows} holdsCover={waitingHoldsCover} />}
         {found && found.count === 0 && !loading && (
           <tr>
             <td colSpan={7} className="py-3 text-muted-foreground">

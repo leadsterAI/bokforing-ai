@@ -297,7 +297,7 @@ function stepBack(): string {
   return `${window.location.pathname}${window.location.search}`
 }
 
-export async function loadFromTables(kind: StepItemsKind, companyId: string, href: string): Promise<StepItem[]> {
+export async function loadFromTables(kind: StepItemsKind, companyId: string, href: string, exceptIds: readonly string[] = []): Promise<StepItem[]> {
   const supabase = createClient()
   const rows = async (query: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<Row[]> => {
     const { data, error } = await query
@@ -530,10 +530,12 @@ export async function loadFromTables(kind: StepItemsKind, companyId: string, hre
       }))
     }
     case 'deadlines': {
+      const needing = filterOpenDeadlines(
+        supabase.from('deadlines').select('id, title, due_date, tax_deadline_type, tax_period').eq('company_id', companyId),
+      ).in('status', ['action_needed', 'overdue'])
       const [deadlines, booked] = await Promise.all([
         rows(
-          filterOpenDeadlines(supabase.from('deadlines').select('id, title, due_date, tax_deadline_type, tax_period').eq('company_id', companyId))
-            .in('status', ['action_needed', 'overdue'])
+          (exceptIds.length > 0 ? needing.not('id', 'in', `(${exceptIds.join(',')})`) : needing)
             .order('due_date', { ascending: true })
             .limit(STEP_ITEMS_CAP),
         ),
@@ -604,6 +606,7 @@ export function StepItems({
   total,
   href,
   items: given,
+  exceptIds,
   onActed,
 }: {
   kind: StepItemsKind
@@ -611,6 +614,8 @@ export function StepItems({
   href: string
   /** kind 'given': the rows, which the page already holds. */
   items?: StepItem[]
+  /** kind 'deadlines': those another row already tells of, left out here as they are of `total`. */
+  exceptIds?: readonly string[]
   /** An item was dealt with here: the page's counts are read again. */
   onActed?: () => void
 }) {
@@ -672,6 +677,8 @@ export function StepItems({
     }
   }
 
+  // One string, so a new array with the same ids does not read the list again.
+  const except = exceptIds?.join(',') ?? ''
   useEffect(() => {
     if (kind === 'given') return
     let live = true
@@ -686,7 +693,7 @@ export function StepItems({
             : needsCompany()
               ? kind === 'overdue'
                 ? loadOverdueInvoices(companyId as string)
-                : loadFromTables(kind, companyId as string, href)
+                : loadFromTables(kind, companyId as string, href, except ? except.split(',') : [])
               : Promise.reject(new Error('no company'))
     load
       .then((items) => {
@@ -698,7 +705,7 @@ export function StepItems({
     return () => {
       live = false
     }
-  }, [kind, companyId, attempt, href])
+  }, [kind, companyId, attempt, href, except])
 
   const ready = kind === 'given' ? (given ?? []) : state.status === 'ready' ? state.items : null
   // The step's fields say the earliest date and, when every item is listed, the sum.

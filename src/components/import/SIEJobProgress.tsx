@@ -16,6 +16,7 @@ import type { ImportResult } from '@/lib/import/types'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import Link from 'next/link'
 import { SpinnerIcon } from '@/components/icons'
+import { WaitLine } from '@/components/ui/wait-line'
 
 export default function SIEJobProgress({importId,onCompleted,onUndone,onFailed,onLost,onNewImport}:{
   importId:string;onCompleted?:(result:ImportResult)=>void;onUndone?:()=>void
@@ -85,14 +86,17 @@ export default function SIEJobProgress({importId,onCompleted,onUndone,onFailed,o
     ? describeSIEJobFailure(job) : null
   const reference = failure ? formatImportFailureReference(failure) : null
   const canResume = job && ['paused', 'reconciling'].includes(job.job_state)
-  const progressText = !job ? t('loading')
+  // bokföring.ai: before the first status read the card's two lines wait as
+  // bars in their place (our rule: never "Hämtar importstatus…" twice over);
+  // the status region says the words once, for a screen reader.
+  const progressText = !job ? (error ? null : <WaitLine label="" className="min-h-5" barClassName="w-56" />)
     : job.job_state === 'queued' && job.chunks_total === 0 ? t('waitingDetails')
     : job.job_state === 'preparing' ? t('preparingProgress',{count:job.prepared_through})
     : job.chunks_total > 0 ? t('progress',{done:job.chunks_done,total:job.chunks_total,count:job.transactions_count})
     : t('savedProgress',{count:job.transactions_count})
   return <section className="space-y-4 rounded-lg p-6 bg-control shadow-raised" aria-label={t('title')}>
     <div role="status" aria-live="polite" className="space-y-2">
-      <p className="text-sm font-medium">{job?.job_result?.repairOutcome === 'stopped' ? t('repairStopped') : job ? t(`states.${job.job_state}`) : t('loading')}</p>
+      <p className="text-sm font-medium">{job?.job_result?.repairOutcome === 'stopped' ? t('repairStopped') : job ? t(`states.${job.job_state}`) : error ? t('title') : <WaitLine label={t('loading')} className="min-h-5" barClassName="w-40" />}</p>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         {job?.job_state === 'preparing' && <SpinnerIcon aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"/>}
         {progressText}

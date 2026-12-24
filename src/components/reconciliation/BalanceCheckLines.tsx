@@ -1,9 +1,10 @@
 'use client'
 
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { KeepDates } from '@/components/ui/keep-dates'
+import { WaitText } from '@/components/ui/wait-line'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import type { BankBalanceCheck } from '@/lib/reconciliation/bank-balance-check'
 
@@ -36,17 +37,24 @@ const ORE = 0.005
  * so a week-old figure never reads as what the bank shows today. The parts
  * under Skillnad add up to it (bank-balance-check.ts). A label that wraps on
  * a phone has its amount on its last line; ISO dates never split.
+ *
+ * waiting: the same lines as bars in their shape (WaitText), for the place
+ * of a check still on its way that is expected to read like `check` (the
+ * sign-off dialog while it checks its day): nothing moves when it comes.
  */
 export function BalanceCheckLines({
   check,
   accountNumber,
   currency,
+  waiting = false,
 }: {
   check: BalanceLinesInput
   accountNumber: string
   currency: string
+  waiting?: boolean
 }) {
   const t = useTranslations('reconciliation')
+  const shown = (node: ReactNode) => (waiting ? <WaitText>{node}</WaitText> : node)
   const statement = check.bank_source === 'statement'
   const date = formatDate(check.as_of)
   const differs = Math.abs(check.difference) >= ORE
@@ -68,38 +76,39 @@ export function BalanceCheckLines({
   return (
     <dl
       className="grid max-w-md grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-[13px] leading-5 [&_dd]:self-end [&_dd]:whitespace-nowrap [&_dd]:text-right [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
+      aria-hidden={waiting || undefined}
       data-ph-mask
     >
       {differs ? (
         <>
           <dt>
-            <KeepDates text={statement ? t('balance_lines_statement', { date }) : t('balance_lines_bank', { date })} />
+            {shown(<KeepDates text={statement ? t('balance_lines_statement', { date }) : t('balance_lines_bank', { date })} />)}
           </dt>
-          <dd>{formatCurrency(check.bank_balance, currency)}</dd>
-          <dt>{t('balance_lines_booked', { account: accountNumber })}</dt>
-          <dd>{formatCurrency(check.booked_balance, currency)}</dd>
+          <dd>{shown(formatCurrency(check.bank_balance, currency))}</dd>
+          <dt>{shown(t('balance_lines_booked', { account: accountNumber }))}</dt>
+          <dd>{shown(formatCurrency(check.booked_balance, currency))}</dd>
           <dt className="flex items-center gap-1 font-medium !text-foreground">
-            {t('balance_lines_difference')}
-            {parts.length > 0 && (
+            {shown(t('balance_lines_difference'))}
+            {parts.length > 0 && !waiting && (
               <InfoTooltip content={t('balance_lines_help', { account: accountNumber })} iconClassName="h-3 w-3" />
             )}
           </dt>
-          <dd className="font-medium">{formatCurrency(check.difference, currency)}</dd>
+          <dd className="font-medium">{shown(formatCurrency(check.difference, currency))}</dd>
           {parts.map((part) => (
             <Fragment key={part.key}>
               <dt className="pl-3">
-                <KeepDates text={part.label} />
+                {shown(<KeepDates text={part.label} />)}
               </dt>
-              <dd>{formatCurrency(part.amount, currency)}</dd>
+              <dd>{shown(formatCurrency(part.amount, currency))}</dd>
             </Fragment>
           ))}
         </>
       ) : (
         <>
           <dt className="!text-success">
-            <KeepDates text={statement ? t('balance_lines_ok_statement', { date }) : t('balance_lines_ok_bank', { date })} />
+            {shown(<KeepDates text={statement ? t('balance_lines_ok_statement', { date }) : t('balance_lines_ok_bank', { date })} />)}
           </dt>
-          <dd>{formatCurrency(check.bank_balance, currency)}</dd>
+          <dd>{shown(formatCurrency(check.bank_balance, currency))}</dd>
         </>
       )}
     </dl>

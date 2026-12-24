@@ -13,9 +13,16 @@ import { Folder } from './Folder'
 import { itemHue } from './hues'
 import { useKnowledgeDesc, useKnowledgeName } from './knowledge-labels'
 import styles from './skills.module.css'
+import { ProseWait } from '@/components/ui/wait-line'
 
 // The Markdown parser loads with the first item that is opened, not with the folders.
-const Markdown = dynamic(() => import('@/components/agent/MarkdownMessage'))
+// bokföring.ai: while it loads, the text's place keeps the text's own bars
+// (a body that lands before the parser no longer leaves the place empty).
+function MarkdownWait() {
+  const t = useTranslations('skills_registry')
+  return <ProseWait label={t('loading_short')} />
+}
+const Markdown = dynamic(() => import('@/components/agent/MarkdownMessage'), { loading: () => <MarkdownWait /> })
 
 /**
  * One knowledge item, plainly: its folder, its name and one line, who keeps
@@ -60,7 +67,7 @@ export function KnowledgeItemView({ option, companyId }: { option: KnowledgeOpti
         </div>
         {note && <div className="text-xs text-muted-foreground">{t(`ai_text_note_${note}`)}</div>}
         <div className={styles.mdBody}>
-          {body.data ? <Markdown text={stripFrontMatter(body.data)} /> : <span className={styles.muted}>{body.error ? t('body_failed_pack') : t('loading_short')}</span>}
+          {body.data ? <Markdown text={stripFrontMatter(body.data)} /> : body.error ? <span className={styles.muted}>{t('body_failed_pack')}</span> : <ProseWait label={t('loading_short')} />}
         </div>
       </section>
     </div>

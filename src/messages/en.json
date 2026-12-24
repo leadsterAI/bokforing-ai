@@ -4438,7 +4438,8 @@
     "other_subtitle": "Confirm to continue.",
     "other_button": "Continue",
     "verifying": "Verifying…",
-    "hint": "For security, the link is only used when you click the button."
+    "hint": "For security, the link is only used when you click the button.",
+    "unchecked": "The sign-in service is not answering right now. Try again in a moment."
   },
   "customer_detail": {
     "back": "Back to customers",
@@ -11075,6 +11076,23 @@
     "tab_new_payment": "Post new payment",
     "tab_existing_voucher": "Existing journal entry"
   },
+  "link_booked_voucher": {
+    "action": "Link to voucher",
+    "title": "Link to voucher",
+    "description": "If the invoice is already booked, for example in an SIE file, link it to that voucher instead of booking it again.",
+    "loading": "Loading vouchers",
+    "load_failed": "Could not load vouchers",
+    "empty_supplier": "No posted voucher to link to was found within six months of the invoice date. It has to carry exactly {amount} on accounts payable (account 244x), rounding included.",
+    "empty_customer": "No posted voucher to link to was found within six months of the invoice date. It has to carry {amount} on accounts receivable (account 151x) and book the same sale and VAT as the invoice.",
+    "empty_opening_balance": "If the invoice is only in the opening balance, first import the SIE file of the year it was booked in.",
+    "more": "The {shown} most likely are shown. {more, plural, one {# more voucher has} other {# more vouchers have}} the same amount.",
+    "rows_replaced": "The invoice's rows are replaced by the voucher's accounts and amounts.",
+    "consequence": "No new voucher is created. Cannot be undone.",
+    "confirm": "Link",
+    "done": "The invoice is linked to voucher {voucher}",
+    "failed": "Could not link the invoice",
+    "no_answer": "We got no answer, so the invoice may have been linked. Close this and see whether it is booked before you link it again."
+  },
   "invoice_link_voucher": {
     "intro": "Pick an existing posted journal entry that credits accounts receivable (1510). No new entry is created: you only link the existing one as the payment.",
     "intro_cash": "Pick an existing posted journal entry that records the payment into a cash/bank account (e.g. 1930), on 1686 if the customer paid by card, or on 2013 if the customer paid you privately. No new entry is created: you only link the existing one as the payment.",
@@ -15929,6 +15947,11 @@
     "row_salary_payment_failed_hint_corrected": "The salary run has been corrected and cannot be paid from here. Pay the salary in the online bank, unless it has been paid another way.",
     "row_payments_never_signed": "{count, plural, one {The payment to {payee} was never signed} other {# payments were never signed}}",
     "row_payments_never_signed_hint": "Cancel the {count, plural, one {payment} other {payments}} under Payments. Then pay again once the cause is fixed, unless it has been paid another way.",
+    "row_payment_paid_twice": "Possible duplicate payment to {payee}",
+    "row_payment_paid_twice_unnamed": "Possible duplicate payment",
+    "row_payment_paid_twice_detail": "{purpose, select, salary {Do not book the extra bank row from {date} as salary} skattekonto {The extra bank row is from {date}} manual {The extra bank row is from {date}} other {Do not book the extra bank row from {date} the same way as the first}}",
+    "row_payment_paid_twice_hint": "The same payment seems to have left the account twice. Check in the online bank. {purpose, select, skattekonto {If it did, the money is on the tax account, and the row is booked as an ordinary payment to it.} manual {If it did, ask the payee to pay one of them back, and book both the row and the repayment on the same account as the first.} other {If it did, ask the payee to pay one of them back, and book both the row and the repayment on account {purpose, select, supplier_invoice {1684, without VAT} other {1610}}.}} If Bokföring.ai asks whether the row is a duplicate, choose Book anyway. If the bank shows only one payment, the row is a copy: ignore it. If they are two different payments, book the row as usual.",
+    "row_payment_paid_twice_open": "Show the bank row",
     "row_document_relevance": "Documents that may not concern the company",
     "row_document_relevance_detail": "Answer yes or no before they are stored",
     "row_document_unclassified": "Documents without a type",
@@ -16167,7 +16190,15 @@
     "payments_verification_expired_badge": "Expired",
     "row_document_to_sign": "Sign {title}",
     "row_document_to_sign_detail": "Open until {date}",
-    "row_document_to_sign_detail_role": "As {role}"
+    "row_document_to_sign_detail_role": "As {role}",
+    "row_return_to_sign_vat": "Sign the VAT return for {period}",
+    "row_return_to_sign_vat_correction": "Sign the correction of the VAT return for {period}",
+    "row_return_to_sign_agi": "Sign the AGI for {period}",
+    "row_return_to_sign_due": "To be filed by {date}",
+    "row_return_to_sign_overdue": "Should have been filed by {date}",
+    "row_return_to_sign_deleted": "Skatteverket deletes it on {date} if nobody signs",
+    "row_return_to_sign_vat_hint": "The VAT return is at Skatteverket but does not count as filed until someone signs it with BankID. If that is already done, this row goes away within a few hours.",
+    "row_return_to_sign_agi_hint": "The employer declaration (AGI) is at Skatteverket but does not count as filed until someone signs it with BankID. If that is already done, this row goes away once Skatteverket has entered it on the tax account, usually within two days."
   },
   "cash_forecast": {
     "title": "Liquidity forecast",
@@ -28684,6 +28715,9 @@
     "fact_bank": "Bank",
     "fact_to_approve": "To approve",
     "fact_payment_day": "First payment date",
+    "fact_period": "Period",
+    "fact_file_by": "To be filed by",
+    "fact_deleted_on": "Deleted if nobody signs",
     "done_title": "Handled",
     "done_headline": "{count, plural, one {The latest proposal that has been settled.} other {The # latest proposals that have been settled.}}",
     "done_empty": "Nothing has been settled yet. Proposals you approve or reject end up here.",

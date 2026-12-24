@@ -42,9 +42,16 @@ import { catalogHref, itemHue, seedOf, type ItemKind } from './hues'
 import { useAnalysisLabel, useKnowledgeDesc, useKnowledgeName } from './knowledge-labels'
 import { analysisSegment, communityMeta, communitySegment, fetchConnections, kindOf, readAgents, readBody, readCatalog, readOptions, rulesSegment, simulatedClient, simulatedConnection, type CommunityMeta } from './data'
 import styles from './skills.module.css'
+import { ProseWait } from '@/components/ui/wait-line'
 
 // The Markdown parser loads with the first pack that is opened, not with the list.
-const Markdown = dynamic(() => import('@/components/agent/MarkdownMessage'))
+// bokföring.ai: while it loads, the text's place keeps the text's own bars
+// (a body that lands before the parser no longer leaves the place empty).
+function MarkdownWait() {
+  const t = useTranslations('skills_registry')
+  return <ProseWait label={t('loading_short')} />
+}
+const Markdown = dynamic(() => import('@/components/agent/MarkdownMessage'), { loading: () => <MarkdownWait /> })
 // Skriv själv, loaded when own knowledge or an analysis is edited.
 const CreateItem = dynamic(() => import('./CreateItem').then((m) => m.CreateItem))
 
@@ -314,7 +321,7 @@ function Detail({ companyId, companyName, segment, backHref }: { companyId: stri
                 {isFlow && (
                   <Field label={t('section_instructions')} note={t('source_community')} copy={<CopyIcon text={body.data} label={t('copy_instructions')} />}>
                     {steps.length > 0 ? <ol className={styles.stepsText} data-ph-mask="">{steps.map((step, i) => <li key={i}>{step}</li>)}</ol> : (
-                      <div className={styles.mdBody} data-ph-mask="">{body.data ? <Markdown text={body.data} /> : <span className={styles.muted}>{t('loading_short')}</span>}</div>
+                      <div className={styles.mdBody} data-ph-mask="">{body.data ? <Markdown text={body.data} /> : body.error ? <span className={styles.muted}>{t('body_failed_pack')}</span> : <ProseWait label={t('loading_short')} />}</div>
                     )}
                   </Field>
                 )}
@@ -344,7 +351,7 @@ function Detail({ companyId, companyName, segment, backHref }: { companyId: stri
                   {(!isPack || showBody) && (
                     <div id="item-body" className={styles.mdBody} data-ph-mask={item.community ? '' : undefined}>
                       {/* Shown from after the file's front matter; the copy control beside the label copies the whole text. */}
-                      {body.data ? <Markdown text={stripFrontMatter(body.data)} /> : <span className={styles.muted}>{body.error ? t('body_failed_pack') : t('loading_short')}</span>}
+                      {body.data ? <Markdown text={stripFrontMatter(body.data)} /> : body.error ? <span className={styles.muted}>{t('body_failed_pack')}</span> : <ProseWait label={t('loading_short')} />}
                     </div>
                   )}
                 </Field>}

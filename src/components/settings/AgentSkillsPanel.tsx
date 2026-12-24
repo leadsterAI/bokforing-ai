@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
-import { AcademicCapIcon, ChevronDownIcon, SpinnerIcon } from '@/components/icons'
+import { AcademicCapIcon, ChevronDownIcon } from '@/components/icons'
+import { ProseWait } from '@/components/ui/wait-line'
+import { stripFrontMatter } from '@/lib/agent-skills/front-matter'
 import { AttnLine } from '@/components/ui/attn-line'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -20,12 +22,8 @@ import { atomLabel } from '@/lib/agent-context/atom-labels'
 // reads as the same "Läser in…" the body fetch shows.
 function ReadingLine() {
   const t = useTranslations('agentKnowledge')
-  return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-      <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
-      {t('skills_loading')}
-    </div>
-  )
+  // bokföring.ai: a paragraph of bars where the text will stand, not a spinner and "Läser in…".
+  return <ProseWait label={t('skills_loading')} className="max-w-[760px]" />
 }
 
 const AgentSkillMarkdown = dynamic(() => import('./AgentSkillMarkdown'), {
@@ -263,15 +261,12 @@ export function AgentSkillsPanel() {
                     </button>
                     {isOpen && (
                       <div className="pb-4">
-                        {isLoading && (
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
-                            {t('skills_loading')}
-                          </div>
-                        )}
+                        {isLoading && <ReadingLine />}
                         {!isLoading && body !== undefined && body.length > 0 && (
                           <div className={cn(PROSE, 'max-w-[760px]')}>
-                            <AgentSkillMarkdown body={body} />
+                            {/* bokföring.ai: the file's front matter (name, description) is for the
+                                agent; drawn as markdown it read as a bold run-on heading. */}
+                            <AgentSkillMarkdown body={stripFrontMatter(body)} />
                           </div>
                         )}
                         {!isLoading && body !== undefined && body.length === 0 && (

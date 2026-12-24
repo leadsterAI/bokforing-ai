@@ -48,20 +48,29 @@ export type ServerInstructionsOptions = {
 export function buildServerInstructionParts(o: ServerInstructionsOptions): { head: string; reference: string } {
   const { isAnonymous, canApprove, approvalView, pinnedCompanyId, pinnedCompanyName, simpleCompanyMode, companyId, toolNamespace } = o
   const multiCompany = !pinnedCompanyId && !simpleCompanyMode
+  // The dispatcher's check on a connection that works on one company: a
+  // company_id naming another is refused, pinned (FORBIDDEN) or not (NOT_FOUND).
+  // "Its", the company's: a tool that belongs to no company (create_company, the
+  // byrå's time register) neither checks the id nor names a company.
+  const oneCompanyCheck =
+    'Its proposals and writes answer with the company (name, org_number). With several Bokföring.ai connections, pass company_id on each: naming another company is refused; use that company\'s connection.'
   // Before the user connects, the server cannot know their companies; saying
   // "no company yet" there sent existing users to create_company.
   const noCompany = isAnonymous
     ? 'not known until the user connects, so do not conclude they have none'
     : 'this account has no company yet. Create it with gnubok_create_company (preview first, then confirm=true); the "onboarding" skill walks the whole setup'
 
+  // bokföring.ai: our name is three characters longer than the original's, and the head must stay
+  // inside a client's 4096-character cut (server-instructions.test.ts): two anonymous lines say
+  // "their account" and "not set up here" instead of naming the product again.
   const head = [
     'Bokföring.ai: Swedish double-entry bookkeeping via conversation.',
     '',
     ...(isAnonymous
       ? [
-          'NOT CONNECTED YET. Without an account you can call gnubok_search_tools, gnubok_list_skills and gnubok_load_skill. Every other tool needs the user to connect their Bokföring.ai account: calling one returns an authentication challenge that your client shows as a Connect prompt, and the call is then retried automatically.',
+          'NOT CONNECTED YET. Without an account you can call gnubok_search_tools, gnubok_list_skills and gnubok_load_skill. Every other tool needs the user to connect their account: calling one returns an authentication challenge that your client shows as a Connect prompt, and the call is then retried automatically.',
           `• The user already has a Bokföring.ai account (they say so, or ask about their own books, companies or invoices): call ${CONNECT_TRIGGER_TOOL} with no arguments. It returns the authentication challenge; once they have signed in, it lists their companies.`,
-          '• No account yet: the same Connect prompt creates one (BankID or e-mail, about a minute). To set up bookkeeping for a company that is not in Bokföring.ai yet, load the "onboarding" skill (gnubok_load_skill) and follow it: gnubok_create_company is the first protected call and triggers the connect step.',
+          '• No account yet: the same Connect prompt creates one (BankID or e-mail, about a minute). To set up bookkeeping for a company not set up here yet, load the "onboarding" skill (gnubok_load_skill) and follow it: gnubok_create_company is the first protected call and triggers the connect step.',
           '• Starting a NEW aktiebolag that is not registered yet: load the "start-company" skill instead. The interview needs no account; gnubok_formation is its first protected call.',
           '',
         ]
@@ -84,11 +93,11 @@ export function buildServerInstructionParts(o: ServerInstructionsOptions): { hea
     '• Value first: when the user asks for nothing specific (just connected, a hello, "what can you do?"), don\'t ask what to do: find what would help them most right now, in their books and anything else you can reach, do it and show them.',
     '• Find any tool with gnubok_search_tools(query="…"). Step-by-step workflows (month-end close, VAT review, year-end, invoicing, payroll) are skills: gnubok_list_skills, then gnubok_load_skill. Before categorizing or creating vouchers, read ledger_context in gnubok_get_agent_briefing.',
     ...(pinnedCompanyId
-      ? [`• Companies: this connection is pinned to ${pinnedCompanyName} (${pinnedCompanyId}). Every tool runs for it; do not pass company_id. The company switch (gnubok_list_companies) and the cross-company tools are not available on this connection.`]
+      ? [`• Companies: this connection is pinned to ${pinnedCompanyName} (${pinnedCompanyId}). Every tool runs for it. ${oneCompanyCheck} The company switch (gnubok_list_companies) and the cross-company tools are not available.`]
       : simpleCompanyMode
       ? [
           companyId
-            ? '• Company: this account has one company and every tool runs for it; company_id is never needed.'
+            ? `• Company: this account has one company and every tool runs for it. ${oneCompanyCheck}`
             : `• Company: ${noCompany}.`,
         ]
       : [
@@ -105,9 +114,11 @@ export function buildServerInstructionParts(o: ServerInstructionsOptions): { hea
       ? [
           '• Many companies at once: gnubok_client_overview (unbooked, inbox, next deadline per company; filter by deadline kind and window), gnubok_run_across_companies (any read tool once per company, one summarised answer) and gnubok_stage_across_companies (one write staged per company under a batch_id; approve the batch or each operation). scope = { companies: "all" | "team" | [ids] }; "team" is the byrå team\'s clients.',
           '• MCP resources read the default company. Another company: bokforing://company/{company_id}/{resource} (e.g. attention, context) or gnubok_get_agent_briefing with company_id.',
-          '• Which company answered: a company-scoped tools/call result carries the company it ran for in result._meta.company ({company_id, name, is_default}), also through gnubok_call_tool and gnubok_stage_tool; the JSON text block repeats it as company. structuredContent keeps the tool\'s own outputSchema shape without it, so a client that reads structuredContent checks the company in _meta.company.',
         ]
-      : []),
+      : [
+          '• company_id is accepted on every company-scoped tool here although the schemas leave it out; gnubok_get_agent_briefing returns this company\'s.',
+        ]),
+    `• Which company answered: ${multiCompany ? 'a company-scoped tools/call result' : 'a company-scoped proposal or write (never a read)'} carries the company it ran for in result._meta.company ({company_id, name, org_number, is_default}), also through gnubok_call_tool and gnubok_stage_tool; the JSON text block repeats it as company. An enskild firma\'s org_number is its owner\'s personnummer, so its last four digits are masked. structuredContent keeps the tool\'s own outputSchema shape without it, so a client that reads structuredContent checks the company in _meta.company.`,
     '• When a tool is missing, a description misled you or a result looks wrong, offer to report it with gnubok_feedback (context + suggestion, optional tool_name). The report becomes a support case for this company and Bokföring.ai\'s support answers the user by e-mail: quote what you will send, and call it only after their yes, with user_approved=true. Reports are read and have fixed real bugs; include ids and what you expected. Praise without a suggestion is only logged and needs no yes. Rate-limited 1/min/key, so batch a session\'s findings into one call.',
     '',
     'Common workflows:',

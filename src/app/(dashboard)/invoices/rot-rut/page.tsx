@@ -620,18 +620,21 @@ export default function RotRutOverviewPage() {
                 // The next step (Markera uppladdad, Koppla, Bokför nekat
                 // belopp) stays visible; download and cancel wait for hover so
                 // a long list is not a wall of buttons (touch keeps them
-                // visible). Under the name the visible ones come first, so a
-                // row with no pointer over it shows no gap before them.
-                const hoverActions = (
+                // visible). Under the name, where the table is too narrow for
+                // its actions column, they show at all times: hidden, they
+                // wrapped under the visible one and left an empty band in the
+                // row (985 px, "Koppla befintligt verifikat").
+                const kindLabel = tInvoices(DEDUCTION_TYPE_LABEL_KEYS[request.deduction_type] ?? 'rot_rut_type_rot')
+                const hoverActions = (reveal: boolean) => (
                   <>
                     {request.file_document_id && (
-                      <Button type="button" variant="ghost" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void downloadArchivedFile(request)}>
+                      <Button type="button" variant="ghost" className={reveal ? HOVER_REVEAL_CLASS : undefined} disabled={isBusy} onClick={() => void downloadArchivedFile(request)}>
                         <ArrowDownTrayIcon className="h-4 w-4" />
                         {t('download')}
                       </Button>
                     )}
                     {request.status === 'generated' && canWrite && (
-                      <Button type="button" variant="outline" className={HOVER_REVEAL_CLASS} disabled={isBusy} onClick={() => void cancelRequest(request)}>
+                      <Button type="button" variant="outline" className={reveal ? HOVER_REVEAL_CLASS : undefined} disabled={isBusy} onClick={() => void cancelRequest(request)}>
                         {t('cancel_request')}
                       </Button>
                     )}
@@ -668,7 +671,9 @@ export default function RotRutOverviewPage() {
                         <summary className="cursor-pointer list-none">
                           <span className="font-medium">{request.name}</span>
                           <span className="ml-2 text-xs text-muted-foreground">
-                            {tInvoices(DEDUCTION_TYPE_LABEL_KEYS[request.deduction_type] ?? 'rot_rut_type_rot')} · {t('cases', { count: request.items.length })}
+                            {/* A default name ("RUT 2026-12-17") already says the kind: each fact once. */}
+                            {!request.name.startsWith(kindLabel) && <>{kindLabel} · </>}
+                            {t('cases', { count: request.items.length })}
                             {/* A default name ("ROT 2026-12-17") already says the day. */}
                             {!request.name.includes(formatDate(request.created_at)) && (
                               <span className="@[44rem]:hidden"> · {formatDate(request.created_at)}</span>
@@ -692,7 +697,7 @@ export default function RotRutOverviewPage() {
                       </details>
                       <div className="-ml-3 mt-2 flex flex-wrap gap-1.5 @[44rem]:hidden">
                         {nextActions}
-                        {hoverActions}
+                        {hoverActions(false)}
                       </div>
                     </td>
                     <td className={TD_CLASS}>
@@ -764,7 +769,7 @@ export default function RotRutOverviewPage() {
                     </td>
                     <td className={`${TD_CLASS} hidden text-right @[44rem]:table-cell`}>
                       <div className="flex flex-wrap justify-end gap-1.5">
-                        {hoverActions}
+                        {hoverActions(true)}
                         {nextActions}
                       </div>
                     </td>

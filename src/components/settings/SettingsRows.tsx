@@ -68,7 +68,8 @@ export function SettingsSectionHeader({ title, intro, action, mark }: SettingsSe
   if (topBar) {
     return (
       <>
-        {intro ? (
+        {/* bokföring.ai: where the bar draws the section's "?" itself, none is handed up. */}
+        {intro && !topBar.helpDrawn ? (
           <SettingsTopBarPortal slot="help">
             <HelpPopover className="shrink-0">{intro}</HelpPopover>
           </SettingsTopBarPortal>

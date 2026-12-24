@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronRightIcon } from '@/components/icons'
+import { HelpPopover } from '@/components/ui/help-popover'
+import { useBranding } from '@/lib/branding/brand-context'
 import { PageHeaderParent } from '@/components/ui/page-header'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import {
@@ -38,6 +40,8 @@ import { byraGroupLabel, useByraSettingsScope } from './useSettingsNavItems'
 interface TopBarSlots {
   help: HTMLElement | null
   action: HTMLElement | null
+  /** bokföring.ai: the bar draws the section's "?" itself (BAR_DRAWN_HELP), so the page's header hands up none. */
+  helpDrawn: boolean
 }
 
 const SettingsTopBarContext = createContext<TopBarSlots | null>(null)
@@ -48,10 +52,22 @@ export function useSettingsTopBarSlots(): TopBarSlots | null {
 }
 
 /** Renders `children` into a slot of the settings top bar once the bar is mounted. */
-export function SettingsTopBarPortal({ slot, children }: { slot: keyof TopBarSlots; children: React.ReactNode }) {
+export function SettingsTopBarPortal({ slot, children }: { slot: 'help' | 'action'; children: React.ReactNode }) {
   const target = useContext(SettingsTopBarContext)?.[slot]
   return target ? createPortal(children, target) : null
 }
+
+/**
+ * bokföring.ai: the sections whose page passes settings_intro.<section> as its
+ * help (with the product's name as its one argument): the bar draws that "?"
+ * itself. Skatteverket, Påminnelser och inkasso, Anpassa and Datadelning pass
+ * their own text, so their help still comes through the page's portal.
+ */
+const BAR_DRAWN_HELP = new Set([
+  'account', 'api', 'attest', 'bank-payments', 'banking', 'billing', 'bookkeeping', 'byra-templates', 'company',
+  'connections', 'fiscal-years', 'invoicing', 'members', 'payment-feeds', 'peppol', 'pos', 'salary', 'security',
+  'sending', 'spend', 'tax', 'templates', 'ways-in', 'whatsapp',
+])
 
 /** Settings sections the Agenter area opens (its create button): the nav label they carry there. */
 const AGENTS_LABEL: Record<string, string> = { api: 'v3_connect_agent' }
@@ -151,10 +167,21 @@ export function SettingsTopBarProvider({ children }: { children: React.ReactNode
   const [help, setHelp] = useState<HTMLElement | null>(null)
   const [action, setAction] = useState<HTMLElement | null>(null)
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
-  const slots = useMemo(() => ({ help, action }), [help, action])
+  const tIntro = useTranslations('settings_intro')
+  const { appName } = useBranding()
   useWrapWhenCrowded(bar)
 
   const id = /^\/settings\/([^/]+)/.exec(pathname)?.[1] ?? null
+  // bokföring.ai: the section's help, drawn here with the bar so it is in the
+  // server's picture (a settings page is never kept); through the page's
+  // portal it came only once the page had run, on every full load.
+  const drawnHelpKey = id && BAR_DRAWN_HELP.has(id) && tIntro.has(settingsMessageKey(id) as never) ? settingsMessageKey(id) : null
+  // Every key in BAR_DRAWN_HELP takes the product's name or nothing.
+  const drawnHelp = drawnHelpKey
+    ? (tIntro as unknown as (key: string, values: { appName: string }) => string)(drawnHelpKey, { appName })
+    : null
+  const helpDrawn = drawnHelp !== null
+  const slots = useMemo(() => ({ help, action, helpDrawn }), [help, action, helpDrawn])
   // Inside a company the shell lists these under Agenter; in byrå scope the
   // cockpit has no Agenter area and the section keeps its settings name.
   const inAgents =
@@ -198,6 +225,7 @@ export function SettingsTopBarProvider({ children }: { children: React.ReactNode
             <h1 data-ph-unmask="" className="page-header-title">
               {title}
             </h1>
+            {drawnHelp !== null && <HelpPopover className="shrink-0">{drawnHelp}</HelpPopover>}
             <span ref={setHelp} className="contents" />
           </div>
         </div>

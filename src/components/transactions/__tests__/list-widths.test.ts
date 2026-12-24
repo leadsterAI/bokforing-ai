@@ -244,8 +244,8 @@ describe('what stands beside the description', () => {
     for (const classes of [ROW_NOTE_CLASS, ROW_BADGE_CLASS]) expect(classes).not.toMatch(/shrink-\[9999\]|line-clamp|overflow-hidden/)
     expect(beside).toContain(`class="${ROW_TEXT_CLASS}"`)
     expect(ROW_TEXT_CLASS).toContain(' flex-wrap ')
-    // The badge says itself on hover too.
-    expect(beside).toMatch(new RegExp(`class="[^"]*${ROW_BADGE_CLASS.split(' ')[1]}[^"]*" title="Möjlig bank↔skattekonto"`))
+    // The badge says itself on hover too (its words from the messages since #5836).
+    expect(beside).toMatch(new RegExp(`class="[^"]*${ROW_BADGE_CLASS.split(' ')[1]}[^"]*" title="skv_counterpart"`))
   })
 
   it('shows from the width where the line under the description ends, whatever the screen', () => {

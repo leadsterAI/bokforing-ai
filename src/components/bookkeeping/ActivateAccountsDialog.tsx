@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -46,6 +47,8 @@ export function ActivateAccountsDialog({
   confirmLabel,
 }: ActivateAccountsDialogProps) {
   const [rows, setRows] = useState<BasLookupRow[]>([])
+  const t = useTranslations('chart_of_accounts')
+  const tCommon = useTranslations('common')
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -98,12 +101,10 @@ export function ActivateAccountsDialog({
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel() }}>
       <DialogContent size="confirm">
         <DialogHeader>
-          <DialogTitle>Aktivera konton</DialogTitle>
+          <DialogTitle>{t('activate_title')}</DialogTitle>
           <DialogDescription>
             {/* While the lookup runs it is about the accounts asked for, never "Inga giltiga". */}
-            {loading || knownRows.length > 0
-              ? 'Följande konton behöver aktiveras i din kontoplan innan bokföringen kan slutföras.'
-              : 'Inga giltiga BAS-konton att aktivera.'}
+            {loading || knownRows.length > 0 ? t('activate_description') : t('activate_none')}
           </DialogDescription>
         </DialogHeader>
 
@@ -112,7 +113,7 @@ export function ActivateAccountsDialog({
               comes: never a spinner and "Hämtar kontouppgifter…" (our rule). */}
           {loading && (
             <div aria-busy="true">
-              <span className="sr-only">Hämtar kontouppgifter…</span>
+              <span className="sr-only">{t('activate_loading')}</span>
               <ul className="divide-y-hairline">
                 {accountNumbers.map((number, i) => (
                   <li key={number} className="flex items-baseline gap-3 px-3 py-2">
@@ -134,9 +135,7 @@ export function ActivateAccountsDialog({
                   {/* Wrapped, never cut with "…" (our rule): the name reads in full. */}
                   <span className="min-w-0 break-words">{r.account_name}</span>
                   {r.in_chart && !r.is_active && (
-                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                      Aktiveras igen
-                    </span>
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">{t('activate_again')}</span>
                   )}
                 </li>
               ))}
@@ -144,12 +143,11 @@ export function ActivateAccountsDialog({
           )}
 
           {!loading && unknownRows.length > 0 && (
-            <div className="rounded-lg px-3 py-2 text-xs text-attn bg-control shadow-raised">
-              <p className="font-medium">Finns inte i BAS-katalogen:</p>
+            // Flat, as every block in a dialog (convention 13: no boxes inside).
+            <div className="text-xs text-attn">
+              <p className="font-medium">{t('activate_unknown_heading')}</p>
               <p className="mt-1 font-mono">{unknownRows.map((r) => r.account_number).join(', ')}</p>
-              <p className="mt-1 text-attn/80">
-                Skapa dem som egna konton, eller kontrollera inmatningen.
-              </p>
+              <p className="mt-1 text-attn/80">{t('activate_unknown_hint')}</p>
               {onCreateUnknown && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {unknownRows.map((r) => (
@@ -160,7 +158,7 @@ export function ActivateAccountsDialog({
                       onClick={() => onCreateUnknown(r.account_number)}
                     >
                       <PlusIcon className="h-4 w-4" />
-                      Skapa <span data-ph-mask="">{r.account_number}</span>
+                      {t.rich('activate_create', { number: r.account_number, mask: (chunks) => <span data-ph-mask="">{chunks}</span> })}
                     </Button>
                   ))}
                 </div>
@@ -171,15 +169,15 @@ export function ActivateAccountsDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel} disabled={submitting}>
-            Avbryt
+            {tCommon('cancel')}
           </Button>
           <Button onClick={handleConfirm} disabled={!canConfirm} loading={submitting}>
             {submitting ? (
-              'Aktiverar…'
+              t('activating')
             ) : (
               <>
                 <PlusIcon className="h-4 w-4" />
-                {confirmLabel ?? 'Aktivera och bokför'}
+                {confirmLabel ?? t('activate_and_book')}
               </>
             )}
           </Button>

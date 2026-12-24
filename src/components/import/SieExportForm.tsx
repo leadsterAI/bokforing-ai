@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FiscalYearSelector } from '@/components/common/FiscalYearSelector'
-import { useSeriesInUse } from '@/components/bookkeeping/use-series-filter-letters'
+import { useSeriesInUseRead } from '@/components/bookkeeping/use-series-filter-letters'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCompany } from '@/contexts/CompanyContext'
@@ -14,6 +14,9 @@ import { datesInYear, resolveSIESelection } from '@/lib/reports/sie-export-selec
 import type { FiscalPeriod } from '@/types'
 import { Checkbox } from '@/components/ui/checkbox'
 
+/** bokföring.ai: the series the app's own work books in, the shape the series choice waits in. */
+const SERIES_WHILE_READ = ['A', 'B', 'C', 'D', 'E', 'M'] as const
+
 /**
  * The SIE export's choices and its download: a fiscal year, all of it or the
  * verifikat of chosen dates or series for another bookkeeping program to read
@@ -22,7 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox'
  */
 export function useSieExportForm() {
   const { company } = useCompany()
-  const seriesInUse = useSeriesInUse(company?.id)
+  const { series: seriesInUse, loading: seriesLoading } = useSeriesInUseRead(company?.id)
   const seriesLabels = useCompanySettings().settings?.voucher_series_labels ?? null
   const download = useExportDownload()
 
@@ -75,6 +78,7 @@ export function useSieExportForm() {
     rangeOk,
     selection,
     seriesInUse,
+    seriesLoading,
     seriesLabels,
     canSave: period !== null && rangeOk,
     pending: download.pending,
@@ -87,7 +91,7 @@ export type SieExportFormState = ReturnType<typeof useSieExportForm>
 /** The fields of the SIE export; the page's top bar holds the download button. */
 export function SieExportFields({ form }: { form: SieExportFormState }) {
   const t = useTranslations('import')
-  const { period, fromDate, toDate, series, rangeOk, selection, seriesInUse, seriesLabels } = form
+  const { period, fromDate, toDate, series, rangeOk, selection, seriesInUse, seriesLoading, seriesLabels } = form
 
   return (
     <div className="space-y-4">
@@ -136,6 +140,28 @@ export function SieExportFields({ form }: { form: SieExportFormState }) {
           <p role="alert" className="text-xs leading-5 text-destructive">{t('export_sie_range_error')}</p>
         )}
       </div>
+      {/* bokföring.ai, our rule: while the series are read the choice holds its place in the
+          shape of the series the app's own work numbers (verifikat, kundfakturor, betalningar,
+          leverantörsfakturor, utbetalningar, moms), their names drawn as bars that wrap as the
+          boxes will, so what follows does not move when they come (the kept-page cover waits
+          for the bars). */}
+      {seriesLoading && (
+        <fieldset aria-busy="true">
+          <legend className="text-xs font-medium">{t('export_sie_series_label')}</legend>
+          <div aria-hidden="true" className="mt-2 flex flex-wrap gap-x-4 gap-y-2 pointer-coarse:gap-y-0">
+            {SERIES_WHILE_READ.map((letter) => (
+              <span key={letter} className="flex items-center gap-2 text-sm pointer-coarse:min-h-10">
+                <span className="skeleton-shimmer block h-4 w-4 shrink-0 rounded-sm" />
+                <span className="skeleton-shimmer rounded-sm text-transparent">
+                  <span className="font-mono">{letter}</span>
+                  <span className="ml-1.5">{voucherSeriesLabel(letter, seriesLabels)}</span>
+                </span>
+              </span>
+            ))}
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t('export_sie_series_hint')}</p>
+        </fieldset>
+      )}
       {/* A company with one series has nothing to choose between. */}
       {seriesInUse.length > 1 && (
         <fieldset>

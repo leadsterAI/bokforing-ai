@@ -21,6 +21,7 @@ import {
   SettingsRow,
   SettingsRowEnd,
   SettingsRowNote,
+  SettingsRowWait,
   SettingsSectionHeader,
 } from '@/components/settings/SettingsRows'
 import {
@@ -181,7 +182,7 @@ export function SkatteverketConnectPanel({
       {system === null ? (
         <SettingsGroup>
           <SettingsRow label={t('title')} borderless>
-            <SettingsRowNote className="flex min-h-7 items-center pointer-coarse:min-h-10">{t('loading_status')}</SettingsRowNote>
+            <SettingsRowWait label={t('loading_status')} className="min-h-7 pointer-coarse:min-h-10" />
           </SettingsRow>
         </SettingsGroup>
       ) : (
@@ -711,7 +712,7 @@ function SkatteverketPersonalConnectionCard({
     return (
       <SettingsGroup label={groupLabel}>
         <SettingsRow label={rowLabel} help={rowHelp} borderless>
-          <SettingsRowNote className="flex min-h-7 items-center pointer-coarse:min-h-10">{t('loading_status')}</SettingsRowNote>
+          <SettingsRowWait label={t('loading_status')} className="min-h-7 pointer-coarse:min-h-10" />
         </SettingsRow>
       </SettingsGroup>
     )

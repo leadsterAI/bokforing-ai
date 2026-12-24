@@ -14,6 +14,7 @@ import {
   SettingsRow,
   SettingsRowEnd,
   SettingsRowNote,
+  SettingsRowWait,
 } from '@/components/settings/SettingsRows'
 import { useCompany } from '@/contexts/CompanyContext'
 import { useCanWrite } from '@/lib/hooks/use-can-write'
@@ -297,7 +298,7 @@ export function PeppolReceiveSettings() {
       <SettingsRow label={t('access_label')} align="baseline">
         <div className="min-w-0 flex-1 space-y-2 text-sm">
           {state === null ? (
-            <SettingsRowNote>{t('loading')}</SettingsRowNote>
+            <SettingsRowWait label={t('loading')} />
           ) : !transportAvailable ? (
             // Bokföring.ai has no access point yet: one line on when it comes
             // (lib/launch), not a support request that has nowhere to go.

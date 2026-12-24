@@ -254,6 +254,20 @@ export function SettingsRowNote({ children, className, fill = false }: { childre
 }
 
 /**
+ * bokföring.ai: a note's place while its answer is on its way (a connection's
+ * status): a short bar past 300 ms (LateReveal's timing), and the words for a
+ * screen reader. Never a "Hämtar status…" line (our rule, Rasmus 3 Dec).
+ */
+export function SettingsRowWait({ label, className }: { label: string; className?: string }) {
+  return (
+    <span aria-busy="true" className={cn('animate-late flex items-center', className)}>
+      <span className="sr-only">{label}</span>
+      <span aria-hidden="true" className="skeleton-shimmer block h-3 w-40 max-w-full rounded-sm" />
+    </span>
+  )
+}
+
+/**
  * The boxed field look shared by SettingsInput, SettingsTextarea and the
  * SettingsSelect trigger: they fill the control column, so the text inside
  * every field starts on the same line.

@@ -4306,7 +4306,7 @@
     "password_req_length": "Minst 8 tecken",
     "password_req_case": "Stora och små bokstäver",
     "password_req_number": "Minst en siffra",
-    "password_req_special": "Minst ett specialtecken",
+    "password_req_special": "Specialtecken, t.ex. ! ?",
     "password_error_requirements": "Lösenordet uppfyller inte alla krav än.",
     "error_email_invalid": "E-postadressen verkar inte vara giltig. Kontrollera stavningen.",
     "error_rate_limited": "För många försök. Vänta en stund och försök igen.",
@@ -4397,7 +4397,7 @@
     "submitting": "Sparar…",
     "saved_title": "Lösenord sparat",
     "saved_description": "Du kan nu logga in med ditt nya lösenord.",
-    "weak_description": "Lösenordet måste vara minst 8 tecken och innehålla versaler, gemener, siffror och specialtecken.",
+    "weak_description": "Lösenordet måste vara minst 8 tecken och innehålla versaler, gemener, siffror och minst ett specialtecken, till exempel ! ? # eller %. Å, ä och ö räknas inte som specialtecken.",
     "mismatch_title": "Lösenorden matchar inte",
     "mismatch_description": "Kontrollera att du skrev samma lösenord i båda fälten.",
     "save_failed_title": "Kunde inte spara lösenordet",
@@ -7426,7 +7426,7 @@
     "set_password_button": "Sätt lösenord",
     "group_security": "Säkerhet",
     "toast_weak_password_title": "Lösenordet är för svagt",
-    "toast_weak_password_description": "Lösenordet måste vara minst 8 tecken och innehålla versaler, gemener, siffror och specialtecken.",
+    "toast_weak_password_description": "Lösenordet måste vara minst 8 tecken och innehålla versaler, gemener, siffror och minst ett specialtecken, till exempel ! ? # eller %. Å, ä och ö räknas inte som specialtecken.",
     "toast_mismatch_title": "Lösenorden matchar inte",
     "toast_mismatch_description": "Kontrollera att du skrev samma lösenord i båda fälten.",
     "toast_update_failed_title": "Kunde inte uppdatera lösenord",
@@ -12361,6 +12361,7 @@
     "reference_invoice": "Kundfaktura {number}",
     "reference_supplier_invoice": "Leverantörsfaktura {number}",
     "reference_salary_run": "Lönekörning {number}",
+    "reference_mileage": "{count, plural, one {Körjournal, # resa} other {Körjournal, # resor}}",
     "currency_rate": "Kurs",
     "currency_original_amount": "Ursprungsbelopp",
     "lines_title": "Kontorader",
@@ -26536,6 +26537,10 @@
     "signed_waiting_named": "Väntar på {names}. Du behöver inte göra något mer. När alla har signerat kan du ladda ner den signerade kopian via den här länken.",
     "and": "och"
   },
+  "link_unread": {
+    "title": "Länken kunde inte öppnas just nu",
+    "body": "Vi kunde inte läsa vad länken gäller. Den kan fortfarande fungera: ladda om sidan om en stund."
+  },
   "bankid_link_page": {
     "meta_title": "Godkänn med BankID",
     "invalid_title": "Länken är inte längre giltig",
@@ -30080,6 +30085,7 @@
     "no_file_invoice": "Underlaget är kundfaktura {number}.",
     "no_file_supplier_invoice": "Hör till leverantörsfaktura {number}, som inte har någon fil.",
     "no_file_salary_run": "Underlaget är lönekörningen {number}.",
+    "no_file_mileage": "Underlaget är de bokförda resorna i körjournalen.",
     "no_file_needed": "Verifikatet behöver inget eget underlag.",
     "no_file_proposal": "Förslaget bygger inte på något underlag.",
     "no_file_proposal_missing": "Inget underlag är kopplat än.",

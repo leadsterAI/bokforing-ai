@@ -255,9 +255,10 @@ const WHERE_EXTRA_COLUMNS_SHOW_HIDDEN_CLASS = '@min-[1260px]:hidden'
 /**
  * The list's columns as its loading rows draw them (the first paint, and the
  * paid ones still to come), each where the list has it and hidden where the
- * list hides it: Leverantör, Fakturanr and Status from a 34rem list,
- * Förfaller, Belopp. On a phone the bars were four columns where the list
- * shows three, and the last ran past the edge.
+ * list hides it: the tick box (for a person who can write), Leverantör,
+ * Fakturanr from a 34rem list, Förfaller, Belopp, Kvar from lg, Status from
+ * 34rem, the row's actions from 44rem. On a phone the bars were four columns
+ * where the list shows three, and the last ran past the edge.
  */
 const LIST_SKELETON_COLUMNS = [
   // A phone's name column is narrower than 192 px: a longer bar widened the table past its box.
@@ -265,8 +266,12 @@ const LIST_SKELETON_COLUMNS = [
   { bar: 'w-16', cell: 'hidden @min-[34rem]:table-cell' },
   { bar: 'w-20', right: true },
   { bar: 'w-16', right: true },
+  { bar: 'w-16', cell: 'hidden lg:table-cell', right: true },
   { bar: 'w-20', cell: 'hidden @min-[34rem]:table-cell' },
+  { bar: 'w-12', cell: 'hidden @min-[44rem]:table-cell @min-[44rem]:w-[108px]', right: true },
 ] as const
+/** The tick box's column, as the list's head draws it (TH_CLASS w-[26px] !pl-1). */
+const TICK_SKELETON_COLUMN = { bar: 'w-4', cell: 'w-[26px] !pl-1' } as const
 
 export default function SupplierInvoicesPage() {
   const t = useTranslations('supplier_invoices')
@@ -1063,7 +1068,7 @@ export default function SupplierInvoicesPage() {
       )}
 
       {isLoading || (historyPending && activeTab === 'paid') ? (
-        <TableSkeleton rows={6} className="@container" columns={LIST_SKELETON_COLUMNS} />
+        <TableSkeleton rows={6} className="@container" columns={canWrite ? [TICK_SKELETON_COLUMN, ...LIST_SKELETON_COLUMNS] : LIST_SKELETON_COLUMNS} />
       ) : loadFailed && invoices.length === 0 ? (
         <LoadError title={t('load_failed_title')} onRetry={() => void fetchInvoices()} />
       ) : filteredInvoices.length === 0 && isSearching ? (
@@ -1576,7 +1581,18 @@ export default function SupplierInvoicesPage() {
           // bokföring.ai: rows of bars where the paid and credited rows come
           // (past 300 ms), never "Hämtar betalda och krediterade fakturor…".
           // -mt-8 takes back the page's space between sections: the rows join the list.
-          <TableSkeleton rows={2} head={false} label={t('history_loading')} className="@container -mt-8" columns={LIST_SKELETON_COLUMNS} />
+          // Bars the kept-page cover does not wait for (later): the page is usable
+          // already. The words are there for a screen reader to find.
+          <div className="-mt-8">
+            <span className="sr-only">{t('history_loading')}</span>
+            <TableSkeleton
+              rows={2}
+              head={false}
+              later
+              className="@container"
+              columns={canWrite ? [TICK_SKELETON_COLUMN, ...LIST_SKELETON_COLUMNS] : LIST_SKELETON_COLUMNS}
+            />
+          </div>
         )}
 
       {!isLoading && (

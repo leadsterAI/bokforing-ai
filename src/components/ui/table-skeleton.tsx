@@ -31,6 +31,7 @@ export function TableSkeleton({
   lineClassName = 'h-5',
   band = false,
   head = true,
+  later = false,
   className,
   label,
 }: {
@@ -42,6 +43,12 @@ export function TableSkeleton({
   band?: boolean
   /** bokföring.ai: false for rows still to come under a list that already shows its head. */
   head?: boolean
+  /**
+   * bokföring.ai: rows still to come under a page that is already usable. Their
+   * bars look the same but are not .skeleton-shimmer, the class the kept-page
+   * cover waits for (KeptPageCover), so they never hold the cover up.
+   */
+  later?: boolean
   className?: string
   /** Names the wait for a screen reader ("Hämtar begäranden"). */
   label?: string
@@ -78,7 +85,11 @@ export function TableSkeleton({
               {columns.map((column, i) => (
                 <td key={i} className={cn(TD_CLASS, column.cell)}>
                   <span className={cn('flex items-center', lineClassName)}>
-                    <Skeleton className={cn('h-3.5 max-w-full', column.bar, column.right && 'ml-auto')} />
+                    {later ? (
+                      <span className={cn('skeleton-later block h-3.5 max-w-full rounded-sm', column.bar, column.right && 'ml-auto')} />
+                    ) : (
+                      <Skeleton className={cn('h-3.5 max-w-full', column.bar, column.right && 'ml-auto')} />
+                    )}
                   </span>
                 </td>
               ))}

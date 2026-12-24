@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { cn } from '@/lib/utils'
+import { WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
 
 /**
  * The record vocabulary of the canvas (artboard Avtal): a section with a
@@ -29,7 +30,9 @@ export function DefRow({ label, children, source, muted, labelWidth = 150 }: { l
     // of it), so on a phone the values are not squeezed into what a 180 px
     // label leaves (132 px at 360). Wider boxes keep labelWidth.
     <div className="grid items-baseline gap-x-4 border-b-hairline py-2 last:border-b-0" style={{ gridTemplateColumns: `min(${labelWidth}px, 38%) minmax(0, 1fr)` }}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      {/* A label longer than its column (38 % on a phone: "Överlåtelsebegränsningar") wraps
+          at a Swedish hyphen point instead of running into the value. */}
+      <dt lang="sv" className={cn('min-w-0 text-xs text-muted-foreground', WRAP_WHOLE_CLASS)}>{label}</dt>
       <dd className="m-0 flex items-baseline justify-between gap-3">
         <span className={cn('min-w-0 break-words tabular-nums', muted && 'text-muted-foreground')}>{children}</span>
         {source}

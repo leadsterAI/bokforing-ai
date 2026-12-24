@@ -1068,6 +1068,14 @@ summary,
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
+/* bokföring.ai: the same bar for rows still to come under a page that is
+   already usable (TableSkeleton later). Not .skeleton-shimmer, which the
+   kept-page cover waits for. */
+.skeleton-later {
+  background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
 @keyframes late {
   from { opacity: 0; }
   to { opacity: 1; }

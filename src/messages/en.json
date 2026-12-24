@@ -4306,7 +4306,7 @@
     "password_req_length": "At least 8 characters",
     "password_req_case": "Upper and lower case letters",
     "password_req_number": "At least one number",
-    "password_req_special": "At least one special character",
+    "password_req_special": "Special character, e.g. !",
     "password_error_requirements": "The password doesn't meet all the requirements yet.",
     "error_email_invalid": "That email address doesn't look valid. Check the spelling.",
     "error_rate_limited": "Too many attempts. Wait a moment and try again.",
@@ -4397,7 +4397,7 @@
     "submitting": "Saving…",
     "saved_title": "Password saved",
     "saved_description": "You can now sign in with your new password.",
-    "weak_description": "Password must be at least 8 characters and include uppercase, lowercase, digits, and a special character.",
+    "weak_description": "The password must be at least 8 characters and include uppercase, lowercase, digits and at least one special character, for example ! ? # or %. Letters such as å, ä and ö are not special characters.",
     "mismatch_title": "Passwords don't match",
     "mismatch_description": "Make sure you entered the same password in both fields.",
     "save_failed_title": "Could not save password",
@@ -7426,7 +7426,7 @@
     "set_password_button": "Set password",
     "group_security": "Security",
     "toast_weak_password_title": "Password is too weak",
-    "toast_weak_password_description": "The password must be at least 8 characters and include uppercase, lowercase, digits and a special character.",
+    "toast_weak_password_description": "The password must be at least 8 characters and include uppercase, lowercase, digits and at least one special character, for example ! ? # or %. Letters such as å, ä and ö are not special characters.",
     "toast_mismatch_title": "Passwords do not match",
     "toast_mismatch_description": "Check that you typed the same password in both fields.",
     "toast_update_failed_title": "Could not update password",
@@ -12361,6 +12361,7 @@
     "reference_invoice": "Customer invoice {number}",
     "reference_supplier_invoice": "Supplier invoice {number}",
     "reference_salary_run": "Salary run {number}",
+    "reference_mileage": "{count, plural, one {Driving log, # trip} other {Driving log, # trips}}",
     "currency_rate": "Rate",
     "currency_original_amount": "Original amount",
     "lines_title": "Entry lines",
@@ -26536,6 +26537,10 @@
     "signed_waiting_named": "Waiting for {names}. You don't need to do anything more. Once everyone has signed, you can download the signed copy from this link.",
     "and": "and"
   },
+  "link_unread": {
+    "title": "The link could not be opened just now",
+    "body": "We could not read what the link is for. It may still work: reload the page in a moment."
+  },
   "bankid_link_page": {
     "meta_title": "Approve with BankID",
     "invalid_title": "The link is no longer valid",
@@ -30080,6 +30085,7 @@
     "no_file_invoice": "The supporting document is customer invoice {number}.",
     "no_file_supplier_invoice": "Belongs to supplier invoice {number}, which has no file.",
     "no_file_salary_run": "The supporting document is the salary run {number}.",
+    "no_file_mileage": "The supporting document is the booked trips in the driving log.",
     "no_file_needed": "This voucher needs no supporting document of its own.",
     "no_file_proposal": "The proposal does not rest on a supporting document.",
     "no_file_proposal_missing": "No supporting document is linked yet.",

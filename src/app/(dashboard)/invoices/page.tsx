@@ -2037,8 +2037,10 @@ export default function InvoicesPage() {
                       <span
                         className={cn(
                           'inline-flex items-center gap-1.5',
-                          // A phone has no room for both side by side: the overdue chip would be cut.
-                          unbookedMark && 'max-sm:flex-col max-sm:items-start max-sm:gap-0.5',
+                          // A narrow table (under 32rem, as the cell's wrap) has no room for both side
+                          // by side: the overdue chip would be cut. By the table, not the window
+                          // (both menus open on a tablet).
+                          unbookedMark && '@max-lg:flex-col @max-lg:items-start @max-lg:gap-0.5',
                         )}
                       >
                         {typeMarker && (

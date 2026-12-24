@@ -211,6 +211,18 @@ const WAIT = <span aria-hidden="true" className="inline-block h-3 w-28 rounded-s
 
 /** The company's name still on its way: a wider bar in the heading's line. */
 const TITLE_WAIT = <span aria-hidden="true" className="inline-block h-4 w-48 max-w-full rounded-sm bg-secondary/80 align-middle" />
+/** The already-have-it stop as a reload's first paint draws it, before this tab's copy names the company. */
+const DUP_PICTURED: ExistingCompany[] = [{ id: 'pictured', name: '', role: '', createdAt: null }]
+
+/** A kept draft's stop companies in the check's answer shape, so existingCompanyMatch vets them the same way. */
+function keptCompanies(kept: unknown): unknown[] {
+  if (!Array.isArray(kept)) return []
+  return kept.map((entry) => {
+    if (!entry || typeof entry !== 'object') return null
+    const { id, name, role, createdAt } = entry as Partial<ExistingCompany>
+    return { id, name, role, created_at: createdAt }
+  })
+}
 
 /**
  * The settings with a new form and what follows from it, wherever the form
@@ -462,6 +474,9 @@ export default function QuickStart({
       setOpenRows(new Set(draft.openRows))
       setDupAck(draft.dupAck)
       setDupBeside(Array.isArray(draft.dupBeside) ? draft.dupBeside.filter((id) => typeof id === 'string') : [])
+      // The stop the tab showed comes back at once (the check below confirms it).
+      const keptDup = !draft.dupAck && draft.settings.org_number ? existingCompanyMatch(draft.settings.org_number, keptCompanies(draft.dup)) : null
+      if (keptDup) setDup(keptDup.companies)
       setOrgAsked(!!draft.orgAsked)
       setOrgDraft(draft.orgDraft ?? '')
       setSource(draft.source === 'pending' ? 'manual' : draft.source)
@@ -548,6 +563,7 @@ export default function QuickStart({
         touched: [...touched.current],
         dupAck,
         dupBeside,
+        dup: dupAck ? null : dup,
         orgAsked,
         orgDraft,
       })
@@ -567,6 +583,8 @@ export default function QuickStart({
         byra: false,
         // The plain stop of a form that cannot be set up here: a reload draws it, not the rows.
         stop: !!document.querySelector('[data-quickstart-form-stop]'),
+        // The already-have-it stop, the same way.
+        dup: !!document.querySelector('[data-quickstart-dup]'),
         open,
         heights,
         scroll: panelScroll,
@@ -580,7 +598,7 @@ export default function QuickStart({
       writeDraft(mode, null)
       if (/(?:^|;\s*)qs_view=review/.test(document.cookie)) writeViewCookie(mode, false)
     }
-  }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, dupBeside, orgAsked, orgDraft])
+  }, [hydrated, byraAsk, phase, submitting, mode, owner, text, source, settings, fromRegister, periodBasis, company, openRows, dupAck, dupBeside, dup, orgAsked, orgDraft])
 
   // Where the review's panel stands goes in the cookie (and this tab's copy)
   // as it moves, so a reload is set at the same place before its first paint
@@ -995,6 +1013,9 @@ export default function QuickStart({
   // On a reload the server's picture already holds the stop (the layout cookie's X), so it
   // never draws the rows first.
   const stopPictured = !hydrated && !!resume?.stop
+  // The "you already have it" stop was showing before a reload: the server draws
+  // its place (the layout cookie's D) and this tab's copy names the companies.
+  const dupPictured = !hydrated && !!resume?.dup
   const formStop = stopPictured || (!pending && !orgAsked && (!!unsupportedForm || noFormFits))
 
   const subline =
@@ -1180,7 +1201,7 @@ export default function QuickStart({
     )
   }
 
-  const dupShown = !!dup && !dupAck
+  const dupShown = dupPictured || (!!dup && !dupAck)
   const titleName =
     settings.company_name?.trim() || (dupShown && dup ? dup[0].name : '') || (pending ? '' : t('review_title_new'))
 
@@ -1239,17 +1260,17 @@ export default function QuickStart({
             </div>
           )}
 
-          {dup && !dupAck && (
+          {dupShown && (
             <div data-quickstart-dup="" className="mt-4 flex flex-col gap-3">
               {/* Said out when it comes: after Till Hem the server can be the one that
                   found the company (company_exists), and focus stays on the name. */}
               <p role="alert" className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
-                {dup.length > 1 ? t('dup_title_many', { count: dup.length }) : t('dup_title')}
+                {dup && dup.length > 1 ? t('dup_title_many', { count: dup.length }) : t('dup_title')}
               </p>
               <p className="text-[13px] leading-5 text-muted-foreground">
                 <SentenceLines text={personOwned ? t('dup_sub_ef') : t('dup_sub')} />
               </p>
-              {dup.map((c) => (
+              {(dup ?? DUP_PICTURED).map((c) => (
                 <Button
                   key={c.id}
                   type="button"
@@ -1270,7 +1291,7 @@ export default function QuickStart({
                     })
                   }}
                 >
-                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-normal">{t('dup_open', { name: c.name })}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-normal">{dup ? t('dup_open', { name: c.name }) : '\u00a0'}</span>
                 </Button>
               ))}
               {dupFailed && (
@@ -1284,7 +1305,7 @@ export default function QuickStart({
                   className={LINK_CLASS}
                   onClick={() => {
                     setDupAck(true)
-                    setDupBeside(dup.map((c) => c.id))
+                    setDupBeside((dup ?? []).map((c) => c.id))
                   }}
                 >
                   {t('dup_copy')}
@@ -1294,7 +1315,7 @@ export default function QuickStart({
           )}
 
           <div
-            className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60', ((dup && !dupAck) || formStop) && 'hidden')}
+            className={cn('mt-3 flex flex-col transition-opacity duration-150', pending && 'opacity-60', (dupShown || formStop) && 'hidden')}
             aria-busy={pending || undefined}
           >
             {/* Organisationsnummer, when the review began from a name or without one: optional */}
@@ -1688,8 +1709,8 @@ export default function QuickStart({
               {submitError}
             </p>
           )}
-          <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', ((dup && !dupAck) || formStop) && 'hidden')}>{t('go_note')}</p>
-          <div className={cn(((dup && !dupAck) || formStop) && 'hidden')}>
+          <p className={cn('mt-3 text-[12px] leading-5 text-muted-foreground', (dupShown || formStop) && 'hidden')}>{t('go_note')}</p>
+          <div className={cn((dupShown || formStop) && 'hidden')}>
           <div className="sticky bottom-0 -mx-4 mt-3 border-t-hairline bg-background px-4 pb-4 pt-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0">
             <Button
               type="button"

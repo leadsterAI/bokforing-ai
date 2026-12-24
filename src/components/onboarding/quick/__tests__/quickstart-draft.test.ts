@@ -80,15 +80,18 @@ describe('the qs_view cookie', () => {
       formFixed: true,
       byra: false,
       stop: false,
+      dup: false,
       open: ['f_skatt', 'vat_registered'],
       heights: { org_number: 56, company_name: 37, f_skatt: 61 },
       scroll: 240,
     })
-    expect(readViewCookie('review')).toEqual({ orgRow: false, seat: false, salaries: false, formFixed: false, byra: false, stop: false, open: [], heights: {}, scroll: 0 })
+    expect(readViewCookie('review')).toEqual({ orgRow: false, seat: false, salaries: false, formFixed: false, byra: false, stop: false, dup: false, open: [], heights: {}, scroll: 0 })
     expect(readViewCookie('review.O.f.o56')).toMatchObject({ orgRow: true, scroll: 0 })
     expect(readViewCookie('review.B..')).toMatchObject({ byra: true, open: [] })
     // The plain stop of a form that cannot be set up here: drawn as the stop on a reload.
     expect(readViewCookie('review.FX..')).toMatchObject({ formFixed: true, stop: true, open: [] })
+    // The already-have-it stop: drawn as that stop on a reload, not the rows.
+    expect(readViewCookie('review.D..')).toMatchObject({ dup: true, stop: false, open: [] })
   })
 
   it('ignores anything else', () => {

@@ -9,6 +9,7 @@
  */
 import type { QuickField, QuickSettings } from '@/lib/register/answers'
 import type { RegisterCompany } from '@/lib/register/types'
+import type { ExistingCompany } from '@/lib/onboarding-journey/duplicate-gate'
 
 export type QuickMode = 'first' | 'add'
 /** name_not_found: the review began from a typed name the register knows no company by. */
@@ -29,6 +30,8 @@ export interface QuickDraft {
   dupAck: boolean
   /** The companies already under the number that the person chose a copy beside (dupAck). */
   dupBeside?: string[]
+  /** The companies the already-have-it stop showed (not yet answered), drawn again at once on a reload. */
+  dup?: ExistingCompany[] | null
   /** The review began without a number and asks for it in a row (what was typed there). */
   orgAsked?: boolean
   orgDraft?: string
@@ -99,6 +102,8 @@ export interface QuickLayout {
   byra: boolean
   /** The company's form cannot be set up here: the review is the plain stop (no rows). */
   stop?: boolean
+  /** The person already has the company: the review is the already-have-it stop (no rows). */
+  dup?: boolean
   /** Rows (data-row ids) drawn open, with their control. */
   open: string[]
   /** Each row's height in px as it was drawn (data-row id to px). */
@@ -132,7 +137,7 @@ export function writeViewCookie(mode: QuickMode, review: boolean, layout?: Quick
   const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : ''
   const shape = layout
     ? [
-        `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.byra ? 'B' : ''}${layout.stop ? 'X' : ''}`,
+        `${layout.orgRow ? 'O' : ''}${layout.seat ? 'S' : ''}${layout.salaries ? 'L' : ''}${layout.formFixed ? 'F' : ''}${layout.byra ? 'B' : ''}${layout.stop ? 'X' : ''}${layout.dup ? 'D' : ''}`,
         layout.open.map((row) => ROW_LETTERS[row] ?? '').join(''),
         Object.entries(layout.heights)
           .filter(([row, px]) => ROW_LETTERS[row] && px > 0 && px < 10000)
@@ -148,7 +153,7 @@ export function writeViewCookie(mode: QuickMode, review: boolean, layout?: Quick
 
 /** The cookie read on the server: null when the review was not open. */
 export function readViewCookie(value: string | undefined | null): QuickLayout | null {
-  const m = value ? /^review(?:\.([OSLFBX]*)\.([oneasfvyml]*)\.((?:[oneasfvyml]\d{1,4})*)(?:\.(\d{1,5}))?)?$/.exec(value) : null
+  const m = value ? /^review(?:\.([OSLFBXD]*)\.([oneasfvyml]*)\.((?:[oneasfvyml]\d{1,4})*)(?:\.(\d{1,5}))?)?$/.exec(value) : null
   if (!m) return null
   const flags = m[1] ?? ''
   const open = m[2] ?? ''
@@ -161,6 +166,7 @@ export function readViewCookie(value: string | undefined | null): QuickLayout | 
     formFixed: flags.includes('F'),
     byra: flags.includes('B'),
     stop: flags.includes('X'),
+    dup: flags.includes('D'),
     open: [...open].map((letter) => LETTER_ROWS[letter]).filter(Boolean),
     heights,
     scroll: Number(m[4] ?? 0),

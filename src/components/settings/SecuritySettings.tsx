@@ -21,6 +21,7 @@ import { AutoLogoutToggle } from '@/components/settings/AutoLogoutToggle'
 import { BankIdSettings } from '@/components/settings/BankIdSettings'
 import { SecurityKeySettings } from '@/components/settings/SecurityKeySettings'
 import { userHasPassword } from '@/lib/auth/has-password'
+import { newPasswordProblem, PASSWORD_MIN_LENGTH } from '@/lib/auth/new-password'
 import { passwordSavedDespiteFailure } from '@/lib/auth/password-change-result'
 import { needsSecondStep, secondStepUrl } from '@/lib/auth/second-step'
 import { getErrorMessage as getUserErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
@@ -76,19 +77,14 @@ export function SecuritySettings() {
     clearRowFailure()
     setIsChangingPassword(true)
 
-    const strong = newPassword.length >= 8
-      && /[a-z]/.test(newPassword)
-      && /[A-Z]/.test(newPassword)
-      && /[0-9]/.test(newPassword)
-      && /[^a-zA-Z0-9]/.test(newPassword)
-
-    if (!strong) {
+    const problem = newPasswordProblem(newPassword, confirmPassword)
+    if (problem === 'weak') {
       failRow(PASSWORD_ROW, `${t('toast_weak_password_title')}: ${t('toast_weak_password_description')}`)
       setIsChangingPassword(false)
       return
     }
 
-    if (newPassword !== confirmPassword) {
+    if (problem === 'mismatch') {
       failRow(PASSWORD_ROW, `${t('toast_mismatch_title')}: ${t('toast_mismatch_description')}`)
       setIsChangingPassword(false)
       return
@@ -215,7 +211,7 @@ export function SecuritySettings() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={PASSWORD_MIN_LENGTH}
               disabled={isChangingPassword}
             />
           </SettingsRow>
@@ -232,7 +228,7 @@ export function SecuritySettings() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={PASSWORD_MIN_LENGTH}
               disabled={isChangingPassword}
             />
             <SettingsRowEnd>

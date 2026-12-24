@@ -557,8 +557,9 @@ export async function findSameCounterpartyTemplate(
   reapproves: (template: CategorizationTemplate) => boolean,
 ): Promise<CategorizationTemplate | null> {
   const probe = { id: 'probe', merchant_name: null, description: rawText } as unknown as Transaction
-  // The company's own skattekonto OCR as the batch matcher reads it (#5818), so a payment
-  // to the skattekonto joins the rule it is known by there.
+  // The matcher's third argument (#5818), read as the batch matcher reads it. The probe
+  // carries no amount, so no OCR is read for it and it stays null: a payment to the
+  // skattekonto never reaches this join (its callers stop before it, crm#1275).
   const ownOcr = await ownSkattekontoOcrFor(supabase, companyId, [probe])
   const match = matchCounterpartyTemplates(await activeRulesForJoin(supabase, companyId), [probe], ownOcr).get('probe')
   if (!match || match.matchMethod === 'fuzzy') return null

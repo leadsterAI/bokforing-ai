@@ -32,6 +32,7 @@ import { booksReverseChargePurchase } from '@/lib/bookkeeping/category-mapping'
 import { DEFAULT_REVERSE_CHARGE_KIND, type ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 import { vatCodeRuleForAccount } from '@/lib/bookkeeping/voucher-line-vat-code'
 import { useProposalPreview } from '@/lib/hooks/use-proposal-preview'
+import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useProposalWhy } from './proposal-why'
 import { resolveSekAmount, resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import { vatWithinGrossCeiling } from '@/lib/bookkeeping/gross-split'
@@ -1208,7 +1209,19 @@ export default function QuickReviewDialog({
             {preview.error ? (
               <p role="alert" className="text-[13px] text-destructive">{preview.error}</p>
             ) : preview.lines.length === 0 ? (
-              preview.loading ? <p className="text-[13px] text-muted-foreground">{t('preview_loading')}</p> : null
+              preview.loading ? (
+                // bokföring.ai: bars where the verifikat's lines come (past 300 ms),
+                // never "Räknar fram verifikatet…".
+                <LateReveal className="space-y-2.5 py-1.5">
+                  <span className="sr-only">{t('preview_loading')}</span>
+                  {[0, 1].map((row) => (
+                    <span key={row} aria-hidden="true" className="flex items-center justify-between gap-4">
+                      <Skeleton className="h-3.5 w-44 max-w-[60%]" />
+                      <Skeleton className="h-3.5 w-16" />
+                    </span>
+                  ))}
+                </LateReveal>
+              ) : null
             ) : (
               <VoucherLinesTable
                 className={cn('transition-opacity duration-150', preview.loading && 'opacity-60')}

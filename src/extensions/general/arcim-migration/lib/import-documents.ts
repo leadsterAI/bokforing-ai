@@ -17,11 +17,12 @@
  *    dedup across vouchers. This matters because a receipt linked to a posted
  *    verifikat becomes räkenskapsinformation and is undeletable
  *    (BFL 7 kap 2§ / WORM triggers).
- *  - A Bokio upload an earlier run recorded against its file
- *    (record_bokio_upload) is known to be on its verifikat without a
- *    download. It used to be fetched again just to compare its content, so a
- *    re-run of a whole archive met Bokio's rate limit and named a file that
- *    was in place as one that could not be fetched.
+ *  - A file an earlier run stored (a Bokio upload by record_bokio_upload, a
+ *    Fortnox file by the arrival it was given) is known to be on its verifikat
+ *    without a download. It used to be fetched again just to compare its
+ *    content, so a re-run of a whole Bokio archive met the rate limit and
+ *    named a file that was in place as one that could not be fetched, and a
+ *    Fortnox re-run took as long as the first run for a few missing files.
  *  - Never adds to a verifikat that already carries underlag from another
  *    path (the underlag wizard, an API client, a manual upload): those are
  *    skipped without a download. Only this import's own earlier files let a
@@ -201,13 +202,14 @@ import { recordDocumentArrival } from '@/lib/intake/arrivals'
 import { refusedByCompanyContext } from '@/lib/company/company-context-refusal'
 import {
   continuationCursor,
-  MAX_FAILED_SAMPLES,
+  keptFailedSamples,
+  refusedCopyAnswers,
   type DocumentImportRunSummary,
   type FailedUnderlagSample,
+  type RefusedCopyAnswer,
 } from './document-import-run'
 import {
   COPY_REFUSAL_RETRY_AFTER_MS,
-  copyRefusalCauses,
   keepCopyRefusals,
   permanentCopyRefusal,
   readCopyRefusals,
@@ -359,7 +361,7 @@ export interface ImportDocumentsResult {
   /** The first unmatched files, read back by unmatchedUnderlagFiles (lib/providers/underlag-unmatched.ts). */
   unmatchedSamples: { uploadId: string; voucher: string; date: string; reason: UnmatchedReason; fileName?: string }[]
   /**
-   * The files behind `failed`, up to MAX_FAILED_SAMPLES per call, so the page
+   * The files behind `failed`, as keptFailedSamples caps them, so the page
    * can say which verifikat or invoice is still missing its file. A count
    * alone left a byrå unable to find the few among thousands of verifikat
    * without underlag, and so unable to tell that the move was complete.
@@ -419,6 +421,8 @@ export interface CustomerInvoiceCopyCounts {
    * these are not asked on every run, and their failed samples say so.
    */
   refused: number
+  /** What the provider answered about the refused ones. Absent when there were none. */
+  refusedAnswers?: RefusedCopyAnswer[]
 }
 
 /** Fortnox scopes behind the document import (Fortnox's scope table). */
@@ -458,7 +462,7 @@ interface ProviderAttachment {
   ref: AttachmentRef | null
   /** The ref needs one more provider read (resolveRef) before it is known. */
   refPending?: boolean
-  /** The document an earlier run recorded this very file as (Bokio uploads). */
+  /** A document an earlier run stored this very file as (Bokio uploads, Fortnox files). */
   recordedDocumentId?: string
   /** A migrated customer invoice whose own PDF the sweep archives (Fortnox, Visma, Bokio). */
   customerInvoice?: CustomerInvoiceCopy
@@ -849,6 +853,31 @@ function vismaSource(
   }
 }
 
+/**
+ * A document each Fortnox file was stored as by an earlier run, by attachment
+ * id: every file the sweep stores is given an arrival that names both
+ * (recordDocumentArrival). A file on several verifikat has one document on
+ * each, and any of them does here: the sweep looks for its content on the
+ * verifikat at hand (recordedOn). A file stored before arrivals were recorded
+ * is not named, and is told by its content after a download. Read along
+ * arrivals_company_source_ref_key.
+ */
+async function recordedFortnoxFiles(supabase: SupabaseClient, companyId: string): Promise<Map<string, string>> {
+  const arrivals = await readInKeyOrder<{ source_ref: string; attachment_id: string | null }>('source_ref', (after) => {
+    const query = supabase
+      .from('arrivals')
+      .select('source_ref, attachment_id:source_meta->>provider_attachment_id')
+      .eq('company_id', companyId)
+      .eq('source', 'migration')
+    return after === null ? query : query.gt('source_ref', after)
+  })
+  return new Map(
+    arrivals.flatMap(({ source_ref, attachment_id }): [string, string][] =>
+      attachment_id ? [[attachment_id, source_ref]] : [],
+    ),
+  )
+}
+
 function fortnoxSource(
   client: FortnoxClient,
   accessToken: () => string,
@@ -1040,14 +1069,15 @@ function fortnoxSource(
         }
       }
 
-      const [supplierInvoiceFiles, customerInvoiceCopies] = await Promise.all([
+      const [supplierInvoiceFiles, customerInvoiceCopies, recordedFiles] = await Promise.all([
         supplierInvoiceAttachments(voucherFileKeys),
         customerInvoiceAttachments(),
+        recordedFortnoxFiles(supabase, companyId),
       ])
+      const files = [...voucherAttachments, ...supplierInvoiceFiles.attachments]
       return {
         attachments: [
-          ...voucherAttachments,
-          ...supplierInvoiceFiles.attachments,
+          ...files.map((file) => ({ ...file, recordedDocumentId: recordedFiles.get(file.id) })),
           ...customerInvoiceCopies.attachments,
         ],
         unreachable: [...supplierInvoiceFiles.unreachable, ...customerInvoiceCopies.unreachable],
@@ -1082,8 +1112,46 @@ function fortnoxSource(
   }
 }
 
-/** One page of the existing-attachments read: what one PostgREST response carries. */
-const EXISTING_ATTACHMENTS_PAGE = 1000
+/** One page of a read in key order: what one PostgREST response carries. */
+const KEY_ORDER_PAGE = 1000
+
+/** The part of a query builder readInKeyOrder ends a page with. */
+interface OrderedPages {
+  order(column: string, options: { ascending: boolean }): {
+    limit(count: number): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>
+  }
+}
+
+/**
+ * Every row `rowsAfter` selects, in the order of `key`, a unique column the
+ * selection's index ends on. Keyset pages: each page is the next thousand keys
+ * after the last one read, a range of that index. The offset pages this
+ * replaced for the existing attachments made every page fetch and sort all of
+ * the company's rows again (27 pages of 26 000 rows in 7 300 heap blocks for
+ * the largest archive), and a page that met a cold cache passed the 8 s
+ * statement timeout at the start of every slice.
+ */
+async function readInKeyOrder<Row>(
+  key: keyof Row & string,
+  rowsAfter: (after: string | null) => OrderedPages,
+): Promise<Row[]> {
+  const rows: Row[] = []
+  let after: string | null = null
+  while (true) {
+    const { data, error } = await rowsAfter(after).order(key, { ascending: true }).limit(KEY_ORDER_PAGE)
+    // dbError keeps the SQLSTATE, as fetchAllRows does: a statement timeout
+    // stays a 57014 for the continuation's retry.
+    if (error) throw dbError(error, null)
+    const page = (data ?? []) as Row[]
+    rows.push(...page)
+    if (page.length < KEY_ORDER_PAGE) return rows
+    const last = page[page.length - 1][key] as string
+    // A full page that does not move past the last key would ask for the same
+    // page for ever.
+    if (!last || last === after) throw new Error(`read by ${key}: a full page gave no id to continue after`)
+    after = last
+  }
+}
 
 interface ExistingAttachmentRow {
   id: string
@@ -1093,37 +1161,17 @@ interface ExistingAttachmentRow {
 }
 
 /**
- * Every document_attachments row of the company, in id order, for the dedup
- * sets each slice builds. Keyset pages: each page is the next thousand ids
- * after the last one read, a range of document_attachments_company_id_id_key.
- * The offset pages this replaces made every page fetch and sort all of the
- * company's rows again (27 pages of 26 000 rows in 7 300 heap blocks for the
- * largest archive), and a page that met a cold cache passed the 8 s
- * statement timeout at the start of every slice. The order is the same total
- * id order, so the rows are the same rows.
+ * Every document_attachments row of the company, for the dedup sets each slice
+ * builds, along document_attachments_company_id_id_key.
  */
-async function fetchExistingAttachments(supabase: SupabaseClient, companyId: string): Promise<ExistingAttachmentRow[]> {
-  const rows: ExistingAttachmentRow[] = []
-  let after: string | null = null
-  while (true) {
-    let query = supabase
+function fetchExistingAttachments(supabase: SupabaseClient, companyId: string): Promise<ExistingAttachmentRow[]> {
+  return readInKeyOrder<ExistingAttachmentRow>('id', (after) => {
+    const query = supabase
       .from('document_attachments')
       .select('id, sha256_hash, journal_entry_id, upload_source')
       .eq('company_id', companyId)
-    if (after !== null) query = query.gt('id', after)
-    const { data, error } = await query.order('id', { ascending: true }).limit(EXISTING_ATTACHMENTS_PAGE)
-    // dbError keeps the SQLSTATE, as fetchAllRows does: a statement timeout
-    // stays a 57014 for the continuation's retry.
-    if (error) throw dbError(error, null)
-    const page = (data ?? []) as ExistingAttachmentRow[]
-    rows.push(...page)
-    if (page.length < EXISTING_ATTACHMENTS_PAGE) return rows
-    const last = page[page.length - 1].id
-    // A full page that does not move past the last id would ask for the same
-    // page for ever.
-    if (!last || last === after) throw new Error('existing attachments: a full page gave no id to continue after')
-    after = last
-  }
+    return after === null ? query : query.gt('id', after)
+  })
 }
 
 export async function importProviderDocuments(
@@ -1419,8 +1467,8 @@ export async function importProviderDocuments(
       result.unmatchedSamples.push({ uploadId, voucher, date, reason, ...(fileName ? { fileName } : {}) })
     }
   }
-  // Every file counted failed is also named (up to MAX_FAILED_SAMPLES), with
-  // the date of the verifikat it was meant for when that is known.
+  // Every file counted failed is also named (keptFailedSamples caps the names
+  // at the end), with the date of the verifikat it was meant for when known.
   const recordFailed = (
     uploadId: string,
     kind: FailedUnderlagSample['kind'],
@@ -1429,7 +1477,6 @@ export async function importProviderDocuments(
     refused = false,
   ) => {
     result.failed++
-    if (result.failedSamples.length >= MAX_FAILED_SAMPLES) return
     const date = journalEntryId ? (entryDateById.get(journalEntryId) ?? '').slice(0, 10) : ''
     result.failedSamples.push({ uploadId, kind, label, date, journalEntryId, ...(refused ? { refused: true as const } : {}) })
   }
@@ -1520,6 +1567,9 @@ export async function importProviderDocuments(
     }
   }
   const newCopyRefusals = new Map<string, CopyRefusal>()
+  // Every refusal counted in this call, known or new: the page says what the
+  // provider answered.
+  const refusedCopies: CopyRefusal[] = []
   // Invoices that hold their copy by now: a refusal kept for one is dropped.
   const settledCopies = new Set<string>()
   let copyRefusalsUnkept = 0
@@ -1560,6 +1610,7 @@ export async function importProviderDocuments(
       return
     }
     copyCounts.refused++
+    refusedCopies.push(refused)
     newCopyRefusals.set(copyRefusalKey(copy), refused)
     // Kept in batches too, so a sweep that ends on a refused connection
     // still leaves most of what it learned.
@@ -1681,7 +1732,8 @@ export async function importProviderDocuments(
     }
     if (customerInvoiceCopiesRefused) return
     // The provider refused this very invoice lately: counted, not asked again.
-    if (knownCopyRefusals.has(copyRefusalKey(copy))) {
+    const knownRefusal = knownCopyRefusals.get(copyRefusalKey(copy))
+    if (knownRefusal) {
       recordFailed(
         attachment.id,
         'customer_invoice',
@@ -1691,6 +1743,7 @@ export async function importProviderDocuments(
       )
       copyCounts.failed++
       copyCounts.refused++
+      refusedCopies.push(knownRefusal)
       return
     }
 
@@ -2138,9 +2191,11 @@ export async function importProviderDocuments(
       provider,
       refused: newCopyRefusals.size,
       retryAfterDays: COPY_REFUSAL_RETRY_AFTER_MS / 86_400_000,
-      causes: copyRefusalCauses(newCopyRefusals.values()),
+      causes: refusedCopyAnswers(newCopyRefusals.values()),
     })
   }
+  if (refusedCopies.length > 0) copyCounts.refusedAnswers = refusedCopyAnswers(refusedCopies)
+  result.failedSamples = keptFailedSamples(result.failedSamples)
 
   result.lockedPeriods = [...lockedPeriodIds]
     .map((id) => periodById.get(id))

@@ -57,6 +57,7 @@ export const SUMMARIES_3: Record<string, string> = {
   'POST /companies/{companyId}/company-lookup': 'Slå upp ett svenskt bolag i det offentliga registret på organisationsnummer.',
   'GET /companies/{companyId}/payments/giro-numbers': 'Lista bankgiro- och plusgironumren som Bankgirot registrerat på bolagets eget organisationsnummer.',
   'POST /companies/{companyId}/payments/signing-links': 'Skapa en signeringslänk där någon utan inloggning i bokföring.ai signerar attesterade bankbetalningar med BankID.',
+  'POST /companies/{companyId}/payments/signing-links/{id}/cancel': 'Stäng en öppen signeringslänk. Betalningarna i den kan läggas i en ny länk.',
   'GET /companies/{companyId}/signing-requests': 'Lista bolagets BankID-signeringar, nyaste först, med varje undertecknares status.',
   'POST /companies/{companyId}/signing-requests': 'Skicka en arkiverad PDF för signering med BankID: en länk per undertecknare, mejlad om adress finns.',
   'GET /companies/{companyId}/signing-requests/{id}': 'Hämta en BankID-signering: varje undertecknares status och, när den är klar, signerad PDF och bevispaket.',

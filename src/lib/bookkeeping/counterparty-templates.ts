@@ -44,6 +44,7 @@ import { isCardLedgerAccount } from '@/lib/cash-accounts/card-ledger'
 import { invoicePairLedger } from './invoice-clearing'
 import { learnedReverseChargeKind, rememberedReverseChargeKind, reverseChargeKindColumn } from './learned-reverse-charge-box'
 import { isSkatteverketPayment } from './skatteverket-payment'
+import { ownSkattekontoOcrFor } from './own-skattekonto-ocr'
 import { createLogger } from '@/lib/logger'
 import { dbError } from '@/lib/errors/db-error'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
@@ -556,23 +557,28 @@ export async function findSameCounterpartyTemplate(
   reapproves: (template: CategorizationTemplate) => boolean,
 ): Promise<CategorizationTemplate | null> {
   const probe = { id: 'probe', merchant_name: null, description: rawText } as unknown as Transaction
-  const match = matchCounterpartyTemplates(await activeRulesForJoin(supabase, companyId), [probe]).get('probe')
+  // The company's own skattekonto OCR as the batch matcher reads it (#5818), so a payment
+  // to the skattekonto joins the rule it is known by there.
+  const ownOcr = await ownSkattekontoOcrFor(supabase, companyId, [probe])
+  const match = matchCounterpartyTemplates(await activeRulesForJoin(supabase, companyId), [probe], ownOcr).get('probe')
   if (!match || match.matchMethod === 'fuzzy') return null
   return reapproves(match.template) ? match.template : null
 }
 
 /**
- * Batch counterparty template matching for multiple transactions.
- * One DB query, all matching done in memory.
+ * Batch counterparty template matching for multiple transactions: the
+ * templates are read once and matched in memory. `ownOcr` is the company's own
+ * (ownSkattekontoOcrFor) when the caller has read it for these rows.
  */
 export async function findCounterpartyTemplatesBatch(
   supabase: SupabaseClient,
   companyId: string,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  ownOcr?: string | null,
 ): Promise<Map<string, CounterpartyTemplateMatch>> {
   const allTemplates = await fetchActiveTemplates(supabase, companyId)
-  const result = matchCounterpartyTemplates(allTemplates, transactions)
-  if (allTemplates.length === 0) return result
+  if (allTemplates.length === 0) return new Map()
+  const result = matchCounterpartyTemplates(allTemplates, transactions, await ownSkattekontoOcrFor(supabase, companyId, transactions, ownOcr))
 
   // Every consumer of a match applies its learned bags (the proposals and
   // their Bokför, the mapping engine, suggestions), so the codes the
@@ -595,12 +601,14 @@ export async function findCounterpartyTemplatesBatch(
  * removed: is_active false) would match, by the tiers an active rule is
  * matched by. The row's proposals take nothing from such a rule; a reader
  * that would otherwise propose from the counterparty's history asks here, so
- * a switched-off rule silences that proposal too.
+ * a switched-off rule silences that proposal too. `ownOcr` as
+ * findCounterpartyTemplatesBatch takes it.
  */
 export async function findSwitchedOffCounterpartyRules(
   supabase: SupabaseClient,
   companyId: string,
   transactions: Transaction[],
+  ownOcr?: string | null,
 ): Promise<Set<string>> {
   const switchedOff = await fetchAllRows<CategorizationTemplate>(({ from, to }) =>
     supabase
@@ -611,7 +619,9 @@ export async function findSwitchedOffCounterpartyRules(
       .order('id')
       .range(from, to),
   )
-  return new Set(matchCounterpartyTemplates(switchedOff, transactions).keys())
+  if (switchedOff.length === 0) return new Set()
+  const ocr = await ownSkattekontoOcrFor(supabase, companyId, transactions, ownOcr)
+  return new Set(matchCounterpartyTemplates(switchedOff, transactions, ocr).keys())
 }
 
 /** What the four match tiers read off a bank row. */
@@ -632,7 +642,8 @@ export async function findRuleHits(
   rule: CategorizationTemplate,
   transactions: readonly CounterpartyMatchRow[],
 ): Promise<Map<string, CounterpartyTemplateMatch>> {
-  const alone = matchCounterpartyTemplates([rule], transactions)
+  const ownOcr = await ownSkattekontoOcrFor(supabase, companyId, transactions)
+  const alone = matchCounterpartyTemplates([rule], transactions, ownOcr)
   if (alone.size === 0) return alone
   const active = await fetchActiveTemplates(supabase, companyId)
   const contenders = active.some((t) => t.id === rule.id)
@@ -640,7 +651,7 @@ export async function findRuleHits(
     : [...active, rule].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const hits = new Map<string, CounterpartyTemplateMatch>()
   const candidates = transactions.filter((tx) => alone.has(tx.id))
-  for (const [txId, match] of matchCounterpartyTemplates(contenders, candidates)) {
+  for (const [txId, match] of matchCounterpartyTemplates(contenders, candidates, ownOcr)) {
     if (match.template.id === rule.id) hits.set(txId, match)
   }
   return hits
@@ -695,6 +706,7 @@ export function counterpartyRulesByName(
 function matchCounterpartyTemplates(
   allTemplates: CategorizationTemplate[],
   transactions: readonly CounterpartyMatchRow[],
+  ownOcr: string | null,
 ): Map<string, CounterpartyTemplateMatch> {
   const result = new Map<string, CounterpartyTemplateMatch>()
 
@@ -786,7 +798,7 @@ function matchCounterpartyTemplates(
     // A payment to Skatteverket books on the skattekonto by rule
     // (leadWithSkattekonto in lib/transactions/propose.ts); a template
     // learned from one, right or wrong, is never offered for it (crm#1275).
-    if (isSkatteverketPayment(tx)) continue
+    if (isSkatteverketPayment(tx, ownOcr)) continue
 
     const normalized = normalizeCounterpartyName(rawName)
     if (!normalized || normalized.length < 2) continue
@@ -2158,7 +2170,7 @@ export async function upsertCounterpartyTemplate(
   // (isSkatteverketPayment), never by habit: learned, one mistaken booking
   // became the next proposal for every later payment (crm#1275). The matcher
   // skips these lines too.
-  if (isSkatteverketPayment(transaction)) return
+  if (isSkatteverketPayment(transaction, await ownSkattekontoOcrFor(supabase, companyId, [transaction]))) return
 
   // The moms the booking carried, read off its lines against the payment
   // (SEK, as the lines are).

@@ -692,6 +692,7 @@ const ENDPOINTS: Record<string, string[]> = {
     "GET /companies/{companyId}/payments/creditor-lookup suppliers:read -",
     "GET /companies/{companyId}/payments/giro-numbers companies:read -",
     "POST /companies/{companyId}/payments/signing-links suppliers:write ds",
+    "POST /companies/{companyId}/payments/signing-links/{id}/cancel suppliers:write ds",
   ],
   "pending-operations": [
     "GET /companies/{companyId}/pending-operations pending_operations:read -",

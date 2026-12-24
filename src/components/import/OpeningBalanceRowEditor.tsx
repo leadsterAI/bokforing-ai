@@ -375,10 +375,10 @@ export default function OpeningBalanceRowEditor({
         <table className="w-full text-sm @max-[30rem]:block">
           <thead className="@max-[30rem]:hidden">
             <tr>
-              <th className={cn(VTH_CLASS, 'w-28')}>Konto</th>
-              <th className={VTH_CLASS}>Kontonamn</th>
-              <th className={cn(VTH_CLASS, 'text-right w-32')}>Debet</th>
-              <th className={cn(VTH_CLASS, 'text-right w-32')}>Kredit</th>
+              <th className={cn(VTH_CLASS, 'w-28')}>{t('ob_editor_col_account')}</th>
+              <th className={VTH_CLASS}>{t('ob_editor_col_name')}</th>
+              <th className={cn(VTH_CLASS, 'text-right w-32')}>{t('ob_editor_col_debit')}</th>
+              <th className={cn(VTH_CLASS, 'text-right w-32')}>{t('ob_editor_col_credit')}</th>
               <th className={cn(VTH_CLASS, 'w-10 pr-0')} />
             </tr>
           </thead>
@@ -450,7 +450,7 @@ export default function OpeningBalanceRowEditor({
             {/* Narrow: the rule over Summa, then each sum under its own column. */}
             <tr className={cn(NARROW_ROW_CLASS, '@max-[30rem]:border-t-total @max-[30rem]:py-2')}>
               <td className={cn(TOTAL_TD_CLASS, NARROW_CELL_CLASS, '@max-[30rem]:basis-full')} colSpan={2}>
-                Summa
+                {t('ob_editor_total')}
               </td>
               <td className={cn(TOTAL_TD_CLASS, NARROW_CELL_CLASS, NARROW_AMOUNT_CLASS, 'text-right tabular-nums')}>
                 {formatAmount(totals.debit)}
@@ -463,7 +463,7 @@ export default function OpeningBalanceRowEditor({
             {!totals.isBalanced && (
               <tr className={cn('text-destructive', NARROW_ROW_CLASS, '@max-[30rem]:py-1')}>
                 <td className="py-1 pr-4 text-sm @max-[30rem]:p-0" colSpan={2}>
-                  Differens
+                  {t('ob_editor_difference')}
                 </td>
                 <td className="py-1 pr-4 text-right tabular-nums text-sm @max-[30rem]:ml-auto @max-[30rem]:p-0" colSpan={2}>
                   {formatCurrency(totals.diff)}
@@ -479,13 +479,12 @@ export default function OpeningBalanceRowEditor({
       <div className="flex items-center gap-2">
         <Button variant="outline" onClick={addRow}>
           <PlusIcon className="h-4 w-4" />
-          Lägg till rad
+          {t('ob_editor_add_row')}
         </Button>
         {!totals.isBalanced && Math.abs(totals.diff) <= 1 && Math.abs(totals.diff) >= 0.01 && (
           <Button variant="outline" onClick={handleAutoBalance}>
             <ScaleIcon className="h-4 w-4" />
-            Avrunda ({totals.diff > 0 ? '+' : ''}
-            {formatAmount(totals.diff)} till 2099)
+            {t('ob_editor_round', { amount: `${totals.diff > 0 ? '+' : ''}${formatAmount(totals.diff)}` })}
           </Button>
         )}
       </div>

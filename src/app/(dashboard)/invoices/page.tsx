@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
-import { ReskontraTieSentence, useReskontraTie } from '@/components/reports/ReskontraTie'
+import { ReskontraTieSentence, ReskontraTieWait, useReskontraTie } from '@/components/reports/ReskontraTie'
 import { BulkSelectionBar } from '@/components/ui/bulk-selection-bar'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog'
@@ -1334,6 +1334,8 @@ export default function InvoicesPage() {
         title={t(isQuotesList ? 'title_quotes' : 'title')}
         meta={reskontraTie ? <ReskontraTieSentence tie={reskontraTie} ledger="customer" /> : undefined}
         reserveMeta={reskontraExpected && !isQuotesList && !isInvoicer}
+        // From the first paint: the line's read waits for the list, and the place is the line's all along.
+        metaWait={reskontraPending || isLoading ? <ReskontraTieWait ledger="customer" /> : undefined}
         metaPending={reskontraPending}
         action={<>
           {isQuotesList ? (

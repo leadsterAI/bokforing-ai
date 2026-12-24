@@ -46,8 +46,10 @@ export function FactWaitRow({ label, barClassName }: { label: React.ReactNode; b
 export function WaitText({ children, className }: { children: React.ReactNode; className?: string }) {
   // Past 300 ms, as every wait here: a quick answer never flashes its bars.
   // The fade is on this span, the shimmer on the one inside (never both on one).
+  // The words are guesses (the usual answer): never selectable, and hidden where the system's own
+  // colours replace ours (Windows contrast themes paint the text and drop the bars).
   return (
-    <span aria-hidden="true" className={cn('animate-late min-w-0', className)}>
+    <span aria-hidden="true" className={cn('animate-late min-w-0 select-none forced-colors:invisible', className)}>
       <span className="skeleton-later rounded-sm text-transparent [-webkit-box-decoration-break:clone] [box-decoration-break:clone]">
         {children}
       </span>

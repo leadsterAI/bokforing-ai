@@ -119,7 +119,7 @@ import {
   type ListAttest,
 } from '@/lib/supplier-invoices/list-attest-line'
 import { shortDate } from '@/lib/inkorg/dates'
-import { ReskontraTieSentence, useReskontraTie } from '@/components/reports/ReskontraTie'
+import { ReskontraTieSentence, ReskontraTieWait, useReskontraTie } from '@/components/reports/ReskontraTie'
 import { UnderlagHoverPreview } from '@/components/documents/UnderlagHoverPreview'
 import { openPaymentMarker, takesNoNewPayment } from '@/lib/supplier-invoices/stages'
 
@@ -935,7 +935,8 @@ export default function SupplierInvoicesPage() {
       {(reskontraLine || reskontraExpected) && (
         <PageHeaderBelow>
           <p data-below-facts="" className="min-h-5">
-            {reskontraLine}
+            {/* From the first paint: the line's read waits for the list, and the place is the line's all along. */}
+            {reskontraLine ?? (reskontraPending || isLoading ? <ReskontraTieWait ledger="supplier" /> : null)}
             <span aria-hidden="true" />
           </p>
         </PageHeaderBelow>

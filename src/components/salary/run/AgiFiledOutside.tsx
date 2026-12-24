@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { Input } from '@/components/ui/input'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { Label } from '@/components/ui/label'
 import { RowFailure } from '@/components/ui/row-failure'
 import { todayIsoStockholm } from '@/lib/dates/iso'
@@ -104,15 +105,32 @@ export function AgiMarkedFiled({
   )
 }
 
+/**
+ * Why a filing day cannot be marked, or null: it is after today, or (bokföring.ai)
+ * before the first day that can stand for the run, a correction's payout day.
+ */
+export function filingDayRefusal(filedOn: string, today: string, earliest?: string): 'future' | 'before_paid' | null {
+  if (filedOn > today) return 'future'
+  if (earliest && filedOn < earliest) return 'before_paid'
+  return null
+}
+
 /** The line under the AGI panel of a run not filed from here: mark it as filed, with the date. */
 export function MarkAgiFiled({
   mark,
   period,
+  earliest,
   onChanged,
 }: {
   mark: AgiFilingMark
   /** The AGI's redovisningsperiod, YYYY-MM: the payout month. */
   period: string
+  /**
+   * bokföring.ai: the first filing day that can stand for this run (YYYY-MM-DD):
+   * a correction's own payout day, since its rättelse is filed after it
+   * (markStandsForCorrection). An earlier day would be saved and not count.
+   */
+  earliest?: string
   /** The mark is set: the page shows it and reads the run again. */
   onChanged: (saved: AgiFilingMark | null) => Promise<void>
 }) {
@@ -125,8 +143,9 @@ export function MarkAgiFiled({
   const [failure, fail] = useDialogFailure(open)
 
   async function save() {
-    // The server refuses it too, in Swedish: said here in the person's language.
-    if (filedOn > todayIsoStockholm()) return fail(t('filed_outside_future'))
+    // The server refuses a future day too, in Swedish: said here in the person's language.
+    const refusal = filingDayRefusal(filedOn, todayIsoStockholm(), earliest)
+    if (refusal) return fail(refusal === 'future' ? t('filed_outside_future') : t('filed_outside_before_paid', { date: earliest ?? '' }))
     setBusy(true)
     fail(null)
     const outcome = await setTick(
@@ -169,13 +188,19 @@ export function MarkAgiFiled({
               id="agi-filed-on"
               type="date"
               value={filedOn}
+              min={earliest}
               max={todayIsoStockholm()}
               onChange={(e) => setFiledOn(e.target.value)}
               className="tabular-nums"
             />
           </div>
           <DialogFooter>
-            {failure && <DialogFailure>{failure}</DialogFailure>}
+            {/* A date in the reason never splits at its hyphens (KeepDates). */}
+            {failure && (
+              <DialogFailure>
+                <KeepDates text={failure} />
+              </DialogFailure>
+            )}
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
               {tCommon('cancel')}
             </Button>

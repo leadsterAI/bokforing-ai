@@ -86,9 +86,12 @@ export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initia
     }
   }, [])
 
+  // A list the page read is this request's answer: no second read behind it, which could put back
+  // a row deleted or renamed before it answered.
+  const seeded = initialTemplates !== null
   useEffect(() => {
-    fetchTemplates()
-  }, [fetchTemplates])
+    if (!seeded) fetchTemplates()
+  }, [fetchTemplates, seeded])
 
   async function handleDelete(id: string) {
     clearRowFailure()

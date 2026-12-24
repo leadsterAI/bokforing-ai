@@ -1445,6 +1445,8 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
               <MarkAgiFiled
                 mark={run.agi_filing_mark}
                 period={formatAgiPeriodDashed(agiReportingPeriod(run))}
+                // bokföring.ai: a correction is filed once it is paid out (markStandsForCorrection).
+                earliest={run.is_correction && run.paid_at ? todayIsoStockholm(new Date(run.paid_at)) : undefined}
                 onChanged={showAgiFilingMark}
               />
             )}

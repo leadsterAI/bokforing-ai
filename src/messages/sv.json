@@ -17578,6 +17578,7 @@
     "filed_outside_dialog_body": "Registrerar bara att deklarationen är inlämnad. Ingenting skickas till Skatteverket.",
     "filed_outside_date": "Inlämningsdatum",
     "filed_outside_future": "Datumet kan inte ligga i framtiden.",
+    "filed_outside_before_paid": "En rättelse lämnas in när den har betalats ut: välj {date} eller senare.",
     "filed_outside_failed": "Kunde inte markera deklarationen som inlämnad.",
     "filed_outside_undo_failed": "Kunde inte ångra markeringen.",
     "draft_locked_title": "Utkastet är låst och redo att signeras",

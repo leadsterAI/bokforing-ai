@@ -17578,6 +17578,7 @@
     "filed_outside_dialog_body": "Only records that the declaration has been filed. Nothing is sent to Skatteverket.",
     "filed_outside_date": "Filing date",
     "filed_outside_future": "The date cannot be in the future.",
+    "filed_outside_before_paid": "A correction is filed once it has been paid out: choose {date} or later.",
     "filed_outside_failed": "Could not mark the declaration as filed.",
     "filed_outside_undo_failed": "Could not undo the mark.",
     "draft_locked_title": "The draft is locked and ready to be signed",

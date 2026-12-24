@@ -237,7 +237,8 @@ export default function BankFileReviewStep({
               <p className="text-xs text-muted-foreground">
                 {t(accountMatch.held ? 'import_file_account_matched' : 'import_file_account_learned', {
                   account: fileAccountLabel(parseResult.account),
-                  ledger: accountMatch.held ? matchedAccount.account_number : accountMatch.ledger_account,
+                  // The account chosen above: "som bokförs på" names where the rows go now, also after a change.
+                  ledger: matchedAccount.account_number,
                 })}
               </p>
               <p className="text-xs text-muted-foreground">

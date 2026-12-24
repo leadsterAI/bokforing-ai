@@ -26,6 +26,7 @@ export function KallorTileWait({ tile }: { tile: KallorTile }) {
 
 function useTileWaitWords(tile: KallorTile): SourceTileWaitWords | null {
   const t = useTranslations('kallor')
+  const tMail = useTranslations('mail')
   const tConn = useTranslations('settings_connections')
   const tLaunch = useTranslations('launch')
   const doorName = useDoorName()
@@ -51,8 +52,9 @@ function useTileWaitWords(tile: KallorTile): SourceTileWaitWords | null {
     case 'spend':
       return { name: tConn(tile.kind), line: launch?.[tile.kind] === false ? closedLine : t(tile.kind === 'pos' ? 'pos_line' : 'spend_line') }
     case 'pos_provider':
+      return { name: tile.provider, line: t('pos_line') }
     case 'payment_feed':
-      return { name: tile.provider, line: null }
+      return { name: tile.provider, line: t('payment_feed_line') }
     case 'peppol':
       return { name: doorName('peppol'), line: launch?.peppol === false ? closedLine : t('peppol_line') }
     case 'skatteverket':
@@ -65,11 +67,13 @@ function useTileWaitWords(tile: KallorTile): SourceTileWaitWords | null {
     case 'billo':
       return { name: doorName(tile.kind), line: t(tile.kind === 'kivra' ? 'kivra_line' : 'billo_line') }
     case 'gmail_connect':
+      return { name: doorName('mailbox'), line: t('gmail_line') }
     case 'gmail_request':
+      return { name: doorName('mailbox'), line: tMail('request_access') }
     case 'gmail_unread':
-      return { name: doorName('mailbox'), line: null }
+      return { name: doorName('mailbox'), line: t('gmail_unread') }
     case 'mailbox_add':
-      return { name: t('mailbox_add_name'), line: null }
+      return { name: t('mailbox_add_name'), line: t('mailbox_add_line') }
     case 'ai': {
       const known = AI_CLIENTS.find((client) => client.id === tile.client)
       if (!known) return null

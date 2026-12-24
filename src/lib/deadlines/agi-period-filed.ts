@@ -184,7 +184,7 @@ function markMadeAt(mark: AgiDeadlineMark): number | null {
  * Whether one mark of a month's AGI deadline stands for pay paid out at
  * `paidAt`: it was made then or later (markMadeAt). Pay not paid out yet is in
  * no declaration. agiPeriodMarkedFiled reads the marks by this, and so does
- * the run page (bokföring.ai, useAgiFiledOutside).
+ * the run page (readAgiFilingMark).
  */
 export function markStandsForPay(mark: AgiDeadlineMark, paidAt: string | null): boolean {
   if (!paidAt) return false

@@ -12,6 +12,7 @@ import { useCompanyOptional } from '@/contexts/CompanyContext'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
 import { hasEnded, todayIsoStockholm } from '@/lib/dates/iso'
 import { formatCurrency } from '@/lib/utils'
+import { WaitText } from '@/components/ui/wait-line'
 import {
   customerReskontraFigures,
   reskontraAccount,
@@ -77,6 +78,21 @@ export function useReskontraTie(
       ? supplierReskontraFigures(data as SupplierLedgerRouteAnswer)
       : customerReskontraFigures(data as CustomerLedgerRouteAnswer)
   return { tie: reskontraTie(figures, reskontraAccount(ledger), accountingMethod), expected, pending }
+}
+
+/**
+ * bokföring.ai: the line's place while it is on its way, on a phone where it
+ * is a line of its own under the bar: the usual answer ("3 obetalda,
+ * 12 500 kr, stämmer med Leverantörsskulder 2440") drawn as bars, so the
+ * place is as tall as the line most companies get. The supplier sentence
+ * takes two lines at 390 px, the customer one one: a reserve of one line
+ * moved Leverantörsfakturor 20 px when the line came.
+ */
+export function ReskontraTieWait({ ledger }: { ledger: ReskontraLedger }) {
+  const t = useTranslations('reskontra_tie')
+  const open = t('open', { count: 3, amount: formatCurrency(12500, 'SEK') })
+  const account = t(ledger === 'supplier' ? 'account_supplier' : 'account_customer', { account: reskontraAccount(ledger) })
+  return <WaitText>{t('ties', { open, account })}</WaitText>
 }
 
 /** The line itself: muted, with the account's figure linking to the reskontra when the two disagree. */

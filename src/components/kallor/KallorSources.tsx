@@ -18,7 +18,7 @@ import { paymentsConnectionRow, type PaymentsConnectionRow } from '@/lib/payment
 import { isSelfHosted } from '@/lib/env/public-flags'
 import { useFeedConnector, type FeedConnectorState } from '@/lib/hooks/use-feed-connector'
 import { peppolConnectionState } from '@/lib/invoices/peppol-access'
-import { kallorGroups, type KallorFacts, type KallorGroup, type KallorGroupId } from '@/lib/kallor/sources'
+import { expectedKallorFacts, kallorGroups, tilesByGroup, type KallorFacts, type KallorGroup, type KallorGroupId, type KallorTile } from '@/lib/kallor/sources'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { skvConnectionState, type SkvStatusLike } from '@/lib/notices/predicates'
 import { aiConnectionFromWire, type AiClient, type AiConnection } from '@/lib/onboarding/ai-clients'
@@ -43,6 +43,8 @@ interface KallorSourcesValue {
   groups: KallorGroup[]
   /** The groups whose tiles are known: the others show their skeleton. */
   ready: Record<KallorGroupId, boolean>
+  /** The tiles a group not ready yet will most likely hold: it waits in their shape (tile-wait.tsx). */
+  expected: Record<KallorGroupId, KallorTile[]>
   canWrite: boolean
   bank: { rows: BankConnectionRow[] | null; openPayments: OpenPaymentsAvailabilityState; flow: BankConnectFlow }
   mail: MailConnections
@@ -291,6 +293,8 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
     ai,
   }
   const groups = kallorGroups(facts)
+  // While a group's reads are out it waits with the tiles it will most likely hold, so the answer lands in place.
+  const expected = tilesByGroup(expectedKallorFacts(facts, { bankClosed: all && launch?.bank === false, mailOffered: hasMail, gmailClosed: launch?.gmail === false }))
   const ready: Record<KallorGroupId, boolean> = {
     money: (!banking || (bankConnections.rows !== null && openPayments.status !== 'loading')) && (!all || isSandbox || (feedsOffered !== null && spendOfferedState !== null && posOfferState !== null && paymentFeeds !== undefined && spend !== undefined && bankPayments !== undefined)),
     documents: (!hasMail || !mail.loading) && (!hasInbox || digitalReady),
@@ -301,6 +305,7 @@ export function KallorSourcesProvider({ scope = 'all', children }: { scope?: 'al
   const value: KallorSourcesValue = {
     groups,
     ready,
+    expected,
     canWrite,
     bank: { rows: bankConnections.rows, openPayments, flow: bankFlow },
     mail,

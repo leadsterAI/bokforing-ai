@@ -15,7 +15,8 @@ import { persistUiState } from '@/lib/ui-state/client'
 import { KallorSourcesProvider, useKallorSources } from './KallorSources'
 import { MailboxesHelp, MailCallbackLine } from './MailboxTiles'
 import { KallorTileFor } from './source-tiles'
-import { SOURCE_GRID_CLASS, SourceTileSkeleton } from './SourceTile'
+import { SOURCE_GRID_CLASS } from './SourceTile'
+import { KallorTileWait } from './tile-wait'
 
 const GROUP_ORDER: readonly KallorGroupId[] = ['money', 'documents', 'sales', 'authorities']
 
@@ -46,7 +47,7 @@ export function KallorGallery({ hintClosed = false, mailCallback = null }: { hin
 
 function KallorGalleryBody({ hintClosed, mailCallback }: { hintClosed: boolean; mailCallback: KallorMailCallback | null }) {
   const t = useTranslations('kallor')
-  const { groups, ready } = useKallorSources()
+  const { groups, ready, expected } = useKallorSources()
   const { isSandbox } = useCompany()
   const mailOffered = ENABLED_EXTENSION_IDS.has('mail') && !isSandbox
 
@@ -58,7 +59,8 @@ function KallorGalleryBody({ hintClosed, mailCallback }: { hintClosed: boolean; 
       <KallorSuggestionBand hintClosed={hintClosed} />
       {GROUP_ORDER.map((id) => {
         const group = groups.find((g) => g.id === id)
-        if (ready[id] && !group) return null
+        const waitTiles = expected[id]
+        if (ready[id] ? !group : waitTiles.length === 0) return null
         return (
           <section key={id} aria-labelledby={`kallor-${id}`} className="space-y-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -71,7 +73,7 @@ function KallorGalleryBody({ hintClosed, mailCallback }: { hintClosed: boolean; 
             <div className={SOURCE_GRID_CLASS}>
               {ready[id] && group
                 ? group.tiles.map((tile) => <KallorTileFor key={tile.key} tile={tile} />)
-                : [0, 1, 2].map((n) => <SourceTileSkeleton key={n} />)}
+                : waitTiles.map((tile) => <KallorTileWait key={tile.key} tile={tile} />)}
             </div>
           </section>
         )

@@ -24,7 +24,12 @@ function confidenceColor(c: number): string {
   return 'text-muted-foreground'
 }
 
-export function CounterpartyTemplatesPanel() {
+/**
+ * `initialTemplates`: bokföring.ai, the list as the settings page read it on
+ * the server, drawn with the first picture and read again behind it; null or
+ * left out, the panel waits for its own read.
+ */
+export function CounterpartyTemplatesPanel({ initialTemplates = null }: { initialTemplates?: CategorizationTemplate[] | null } = {}) {
   const t = useTranslations('settings_counterparty_templates')
   const { formatDateLong } = useFormat()
   const { toast } = useToast()
@@ -47,8 +52,8 @@ export function CounterpartyTemplatesPanel() {
     unknown: t('vat_unknown'),
   }
 
-  const [templates, setTemplates] = useState<CategorizationTemplate[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [templates, setTemplates] = useState<CategorizationTemplate[]>(() => initialTemplates ?? [])
+  const [isLoading, setIsLoading] = useState(initialTemplates === null)
   // The list could not be read: it says so in place of the rows, never the
   // "no templates yet" state, which is only true after a real answer.
   const [loadFailed, setLoadFailed] = useState(false)

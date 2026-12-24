@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { StatusGlyph } from '@/components/ui/status-glyph'
+import { WaitText } from '@/components/ui/wait-line'
 import type { Icon } from '@/components/icons'
 import type { IntakeSourceId } from '@/lib/intake/sources'
 import type { VendorKey } from '@/lib/vendor-marks'
@@ -165,13 +166,57 @@ export function SourceTile({ logo, name, line, connected = false, attention = fa
   )
 }
 
-/** A tile whose read is not in yet: shaped like the tile, shown only after 300ms. */
-export function SourceTileSkeleton({ compact = false }: { compact?: boolean }) {
+/** bokföring.ai: the words a waiting tile is drawn in the shape of (tile-wait.tsx). */
+export interface SourceTileWaitWords {
+  name: string
+  /** Null where the line comes from a read: a bar of a line then. */
+  line: string | null
+}
+
+/**
+ * A tile whose read is not in yet: shaped like the tile, shown only after 300ms.
+ * bokföring.ai: with `words`, its name and line are drawn as bars in the shape
+ * of those words (WaitText), so they wrap where the tile's will; `wide` spans
+ * two columns, as a wide tile does.
+ */
+export function SourceTileSkeleton({ compact = false, words = null, wide = false }: { compact?: boolean; words?: SourceTileWaitWords | null; wide?: boolean }) {
   return (
-    <LateReveal className={cn('flex flex-col rounded-lg bg-control shadow-raised', compact ? 'items-center gap-2 p-3' : 'min-h-36 gap-3 p-4')}>
+    <LateReveal className={cn('flex min-w-0 flex-col rounded-lg bg-control shadow-raised', compact ? 'items-center gap-2 p-3' : 'min-h-36 gap-2 p-4', wide && 'sm:col-span-2')}>
       <Skeleton className="h-10 w-10 rounded-full" />
-      <Skeleton className="h-4 w-24 rounded-sm" />
-      <Skeleton className="h-3 w-32 rounded-sm" />
+      {compact ? (
+        <>
+          <Skeleton className="h-4 w-24 rounded-sm" />
+          <Skeleton className="h-3 w-32 rounded-sm" />
+        </>
+      ) : (
+        // The tile's own lines, each as tall as its text: the name, a line of what it brings, and
+        // its action at the foot.
+        <>
+          <div className="mt-1 min-w-0">
+            {words ? (
+              <p className="text-pretty text-[13px] font-medium [overflow-wrap:anywhere]">
+                <WaitText>{words.name}</WaitText>
+              </p>
+            ) : (
+              <div className="flex h-[1lh] items-center text-[13px]">
+                <Skeleton className="h-3.5 w-24 max-w-full rounded-sm" />
+              </div>
+            )}
+            {words?.line ? (
+              <div className="mt-0.5 break-words text-xs">
+                <WaitText>{words.line}</WaitText>
+              </div>
+            ) : (
+              <div className="mt-0.5 flex h-[1lh] items-center text-xs">
+                <Skeleton className="h-3 w-32 max-w-full rounded-sm" />
+              </div>
+            )}
+          </div>
+          <div className="mt-auto pt-1">
+            <Skeleton className="h-7 w-14 rounded-sm pointer-coarse:h-10" />
+          </div>
+        </>
+      )}
     </LateReveal>
   )
 }

@@ -185,6 +185,36 @@ function authorityTiles(facts: KallorFacts): KallorTile[] {
   return tiles
 }
 
+/**
+ * bokföring.ai: the facts a group's wait is drawn from while its reads are
+ * out, so the wait holds as many tiles as the answer most likely will: what
+ * is not read yet counts as a new company's answer (no bank, mailbox or
+ * agent connected), Betalningar via banken keeps its tile where this
+ * installation has no bank provider (`bankClosed`), as it does once read,
+ * and no mailbox tile waits where no Google client runs here (`gmailClosed`).
+ */
+export function expectedKallorFacts(
+  facts: KallorFacts,
+  { bankClosed, mailOffered, gmailClosed }: { bankClosed: boolean; mailOffered: boolean; gmailClosed: boolean },
+): KallorFacts {
+  // No Google client here (lib/launch gmail): the mailboxes answer that none can be connected, and no tile shows.
+  const noMailbox = { connections: [], canConnect: !gmailClosed, configured: !gmailClosed }
+  return {
+    ...facts,
+    bankConnections: facts.bankConnections ?? [],
+    bankPayments: facts.bankPayments ?? (bankClosed && !facts.sandbox ? 'closed' : undefined),
+    mail: facts.mail ?? (mailOffered ? noMailbox : null),
+    ai: facts.ai ?? { connected: false, clients: [] },
+  }
+}
+
+/** Each group's tiles for these facts, by group; none for a group that shows none. */
+export function tilesByGroup(facts: KallorFacts): Record<KallorGroupId, KallorTile[]> {
+  const groups = kallorGroups(facts)
+  const tiles = (id: KallorGroupId) => groups.find((group) => group.id === id)?.tiles ?? []
+  return { money: tiles('money'), documents: tiles('documents'), sales: tiles('sales'), authorities: tiles('authorities') }
+}
+
 /** The gallery's groups, each with its tiles in their fixed order; a group with none is left out. */
 export function kallorGroups(facts: KallorFacts): KallorGroup[] {
   const groups: KallorGroup[] = [

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  expectedKallorFacts,
   FIRST_RUN_MORE_LIMIT,
   firstRunDue,
   firstRunMore,
   firstRunProgress,
   kallorGroups,
   kallorSuggestion,
+  tilesByGroup,
   type KallorFacts,
   type KallorGroupId,
 } from '../sources'
@@ -160,5 +162,37 @@ describe('the first visit in the Inkorg', () => {
     // What the build lacks is skipped and the next one takes its place.
     const lean = firstRunMore(kallorGroups(facts({ digital: { kivra: false, billo: false }, extensions: new Set(['invoice-inbox', 'whatsapp-inbox']) })))
     expect(lean.map((tile) => tile.key)).toEqual(['peppol', 'ai:claude', 'whatsapp', 'nyehandel', 'ai:chatgpt'])
+  })
+})
+
+describe('expectedKallorFacts (bokföring.ai: the wait has as many tiles as the answer)', () => {
+  // Nothing read yet: the facts the gallery holds before its reads answer.
+  const unread = facts({ bankConnections: null, bankPayments: undefined, mail: null, digital: { kivra: false, billo: false }, ai: null })
+
+  it('counts what is not read yet as the answer a new company gets, group by group', () => {
+    const answered = facts({ bankPayments: 'closed', digital: { kivra: false, billo: false } })
+    const keysOf = (byGroup: ReturnType<typeof tilesByGroup>) => Object.fromEntries(Object.entries(byGroup).map(([id, tiles]) => [id, tiles.map((tile) => tile.key)]))
+    expect(keysOf(tilesByGroup(expectedKallorFacts(unread, { bankClosed: true, mailOffered: true, gmailClosed: false })))).toEqual(keysOf(tilesByGroup(answered)))
+    expect(keysOf(tilesByGroup(answered))).toEqual({
+      money: ['bank_connect', 'bank_payments', 'stripe', 'zettle', 'pos'],
+      documents: ['gmail_connect', 'intake', 'peppol', 'whatsapp'],
+      sales: ['shopify', 'woocommerce', 'nyehandel'],
+      authorities: ['skatteverket', 'ai:claude', 'ai:chatgpt'],
+    })
+  })
+
+  it('keeps what is read, and the bank payments tile only where no bank provider runs here', () => {
+    const read = { ...unread, bankConnections: [{ id: 'b1' }], ai: { connected: true, clients: ['claude' as const] } }
+    const shown = expectedKallorFacts(read, { bankClosed: false, mailOffered: true, gmailClosed: false })
+    expect(shown.bankConnections).toEqual([{ id: 'b1' }])
+    expect(shown.ai).toEqual({ connected: true, clients: ['claude'] })
+    expect(shown.bankPayments).toBeUndefined()
+    expect(expectedKallorFacts({ ...unread, sandbox: true }, { bankClosed: true, mailOffered: true, gmailClosed: false }).bankPayments).toBeUndefined()
+  })
+
+  it('waits with no mailbox tile where mail is not offered, or no Google client runs here', () => {
+    expect(expectedKallorFacts(unread, { bankClosed: false, mailOffered: false, gmailClosed: false }).mail).toBeNull()
+    const closed = expectedKallorFacts(unread, { bankClosed: true, mailOffered: true, gmailClosed: true })
+    expect(kallorGroups(closed).find((g) => g.id === 'documents')?.tiles.map((tile) => tile.key)).toEqual(['intake', 'peppol', 'whatsapp'])
   })
 })

@@ -16,6 +16,7 @@
 import { unstable_serialize } from 'swr'
 import type { CompanySettings, FiscalPeriod, UserUiState } from '@/types'
 import type { CashAccountWithBank } from '@/lib/cash-accounts/labels'
+import type { BookingTemplateWithUsage } from './fetchers'
 import { refKeys, USER_UI_STATE_KEY } from './keys'
 
 export interface ReferenceSeed {
@@ -32,6 +33,12 @@ export interface ReferenceSeed {
    * `undefined` = the read failed (do not seed).
    */
   uiState?: UserUiState
+  /**
+   * bokföring.ai: the booking templates, seeded by Inställningar ›
+   * Bokföringsmallar alone (lib/bookkeeping/template-lists.ts), so the page
+   * draws its list with the first picture. `undefined` = not read.
+   */
+  bookingTemplates?: BookingTemplateWithUsage[]
 }
 
 export function buildReferenceFallback(
@@ -53,6 +60,9 @@ export function buildReferenceFallback(
   }
   if (seed.uiState !== undefined) {
     fallback[unstable_serialize(USER_UI_STATE_KEY)] = seed.uiState
+  }
+  if (seed.bookingTemplates !== undefined) {
+    fallback[unstable_serialize(refKeys.bookingTemplates(companyId))] = seed.bookingTemplates
   }
   return fallback
 }

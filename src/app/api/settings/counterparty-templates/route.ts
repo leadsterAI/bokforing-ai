@@ -5,7 +5,7 @@ import { validateBody } from '@/lib/api/validate'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { errorResponseFromCode } from '@/lib/errors/get-structured-error'
 import { findCounterpartyTemplateForName } from '@/lib/bookkeeping/counterparty-templates'
-import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { listCompanyCounterpartyTemplates } from '@/lib/bookkeeping/template-lists'
 import { renameCounterpartyTemplate } from '@/lib/rules/service'
 import type { CategorizationTemplate } from '@/types'
 
@@ -39,16 +39,8 @@ export const GET = withRouteContext(
     // breaks occurrence_count ties so the pages never overlap or skip.
     let data: CategorizationTemplate[]
     try {
-      data = await fetchAllRows<CategorizationTemplate>(({ from, to }) =>
-        supabase
-          .from('categorization_templates')
-          .select('*')
-          .eq('company_id', companyId)
-          .eq('is_active', true)
-          .order('occurrence_count', { ascending: false })
-          .order('id')
-          .range(from, to),
-      )
+      // One read for this route and the settings page's first picture (lib/bookkeeping/template-lists.ts).
+      data = await listCompanyCounterpartyTemplates(supabase, companyId)
     } catch (error) {
       return NextResponse.json({ error: getUserErrorMessage(error) }, { status: 500 })
     }

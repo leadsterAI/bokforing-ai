@@ -4,6 +4,7 @@ import { buildReferenceFallback } from '../seed'
 import { refKeys, USER_UI_STATE_KEY } from '../keys'
 import type { CompanySettings, FiscalPeriod, UserUiState } from '@/types'
 import type { CashAccountWithBank } from '@/lib/cash-accounts/labels'
+import type { BookingTemplateWithUsage } from '../fetchers'
 
 const periods = [{ id: 'p1' }] as unknown as FiscalPeriod[]
 const cash = [{ id: 'a1' }] as unknown as CashAccountWithBank[]
@@ -50,6 +51,14 @@ describe('buildReferenceFallback', () => {
 
     const notRead = buildReferenceFallback('c1', { settings })
     expect(unstable_serialize(USER_UI_STATE_KEY) in notRead).toBe(false)
+  })
+
+  it('seeds the booking templates under the key useBookingTemplates reads, only where the page read them', () => {
+    const templates = [{ id: 't1', name: 'Hyra', last_used_at: null, is_hidden: false }] as unknown as BookingTemplateWithUsage[]
+    const fallback = buildReferenceFallback('c1', { bookingTemplates: templates })
+    expect(fallback[unstable_serialize(refKeys.bookingTemplates('c1'))]).toBe(templates)
+    expect(buildReferenceFallback('c1', { bookingTemplates: [] })[unstable_serialize(refKeys.bookingTemplates('c1'))]).toEqual([])
+    expect(unstable_serialize(refKeys.bookingTemplates('c1')) in buildReferenceFallback('c1', { settings })).toBe(false)
   })
 
   it('seeds nothing without an active company', () => {

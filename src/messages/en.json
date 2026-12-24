@@ -11192,6 +11192,7 @@
     "loading_inbox": "Loading data from inbox…",
     "inbox_load_failed_title": "Could not load inbox item",
     "inbox_load_failed_description": "The item no longer exists or is unavailable.",
+    "inbox_load_timeout": "It did not answer. Fill in the invoice by hand, or close it and open it again.",
     "unknown_error": "Unknown error.",
     "ai_suggested_supplier": "Suggested supplier (from invoice): {name}",
     "ai_org_number": "Org. no. {orgNumber}",

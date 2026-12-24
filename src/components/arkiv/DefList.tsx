@@ -25,7 +25,10 @@ export function DefList({ children, className }: { children: ReactNode; classNam
 
 export function DefRow({ label, children, source, muted, labelWidth = 150 }: { label: ReactNode; children: ReactNode; source?: ReactNode; muted?: boolean; labelWidth?: number }) {
   return (
-    <div className="grid items-baseline gap-x-4 border-b-hairline py-2 last:border-b-0" style={{ gridTemplateColumns: `${labelWidth}px minmax(0, 1fr)` }}>
+    // bokföring.ai: the label column gives way in a narrow box (at most 38 %
+    // of it), so on a phone the values are not squeezed into what a 180 px
+    // label leaves (132 px at 360). Wider boxes keep labelWidth.
+    <div className="grid items-baseline gap-x-4 border-b-hairline py-2 last:border-b-0" style={{ gridTemplateColumns: `min(${labelWidth}px, 38%) minmax(0, 1fr)` }}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="m-0 flex items-baseline justify-between gap-3">
         <span className={cn('min-w-0 break-words tabular-nums', muted && 'text-muted-foreground')}>{children}</span>

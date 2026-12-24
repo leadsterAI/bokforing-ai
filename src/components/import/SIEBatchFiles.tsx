@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { formatDate } from '@/lib/utils'
+import { KeepDates } from '@/components/ui/keep-dates'
 import { CheckCircleIcon, SpinnerIcon, XCircleIcon } from '@/components/icons'
 import type { SIEBatchFile } from '@/lib/import/sie-batch'
 
@@ -49,7 +50,7 @@ export default function SIEBatchFiles({ files, progress }: {
           return (
             <li key={file.storagePath} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
               <span className="tabular-nums">
-                {t('period', { start: formatDate(file.preview.fiscalYearStart!), end: formatDate(file.preview.fiscalYearEnd!) })}
+                <KeepDates text={t('period', { start: formatDate(file.preview.fiscalYearStart!), end: formatDate(file.preview.fiscalYearEnd!) })} />
               </span>
               <span className="min-w-0 break-all text-muted-foreground">{file.filename}</span>
               <span className="ml-auto flex items-center gap-1.5 text-muted-foreground tabular-nums">

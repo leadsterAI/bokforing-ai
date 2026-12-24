@@ -664,6 +664,30 @@ export default function NewSupplierInvoiceForm({
   }, [isLoadingInbox])
   const prefillWaitShown = isLoadingInbox && prefillWaitLate
 
+  // The form was inert when the dialog opened, so the dialog's opening focus
+  // went past its fields to Stäng (Enter would close it). Once the wait ends,
+  // focus goes where it would have gone: the form's first field or button,
+  // unless the person has put it somewhere in the form themselves.
+  const formRef = useRef<HTMLFormElement>(null)
+  const waitedForInbox = useRef(isLoadingInbox)
+  useEffect(() => {
+    if (isLoadingInbox) {
+      waitedForInbox.current = true
+      return
+    }
+    if (!waitedForInbox.current) return
+    waitedForInbox.current = false
+    const form = formRef.current
+    if (!form) return
+    const active = document.activeElement
+    const passedOver = !active || active === document.body || (!form.contains(active) && !!active.closest('[role=dialog]'))
+    if (!passedOver) return
+    const first = [...form.querySelectorAll<HTMLElement>('input, button, select, textarea, a[href], [tabindex]')].find(
+      (el) => el.tabIndex >= 0 && !(el as HTMLInputElement).disabled && (el as HTMLInputElement).type !== 'hidden' && el.getClientRects().length > 0,
+    )
+    first?.focus()
+  }, [isLoadingInbox])
+
   // The fields a person wrote on the inbox item (personFields,
   // lib/documents/person-corrections.ts): theirs, never marked as AI's. On a
   // document nothing read (no AI provider here) that is every filled field.
@@ -2415,10 +2439,13 @@ export default function NewSupplierInvoiceForm({
           reading fills would overwrite it), and past 300 ms each text field
           shimmers where its value comes (globals.css, data-prefill-waiting). */}
       {/* An inert form is out of the accessibility tree: what waits is said here. */}
+      {/* Its words come only past 300 ms, after the line is there: a status line
+          that mounts with its text is not read out. */}
       <p role="status" className="sr-only">
-        {isLoadingInbox ? t('loading_inbox') : ''}
+        {prefillWaitShown ? t('loading_inbox') : ''}
       </p>
       <form
+        ref={formRef}
         onSubmit={handleSubmit(onSubmit)}
         inert={isLoadingInbox || undefined}
         aria-busy={isLoadingInbox || undefined}

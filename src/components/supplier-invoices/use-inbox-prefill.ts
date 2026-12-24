@@ -60,6 +60,9 @@ export function accountAfterInvoiceWords(
   return (attachedItemId && words?.itemId === attachedItemId ? words.moved[given] : undefined) ?? given
 }
 
+/** How long the form waits for its inbox item before it is the person's to fill by hand. */
+const INBOX_WAIT_MS = 30_000
+
 interface UseInboxPrefillParams {
   inboxItemId: string | null
   suppliersLoaded: boolean
@@ -532,6 +535,8 @@ export function useInboxPrefill({
   // Gate on `suppliersLoaded`, not `suppliers.length > 0`: otherwise the
   // effect never fires for users who haven't booked a supplier yet and
   // the "Laddar uppgifter från inkorgen…" spinner sticks forever.
+  /** The wait for the item ran out (the effect below): its answer, if it comes, fills nothing. */
+  const waitEnded = useRef(false)
   useEffect(() => {
     if (!inboxItemId || hasPrefilled || !suppliersLoaded) return
     let cancelled = false
@@ -540,7 +545,7 @@ export function useInboxPrefill({
       try {
         const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${inboxItemId}`)
         const json = await res.json()
-        if (cancelled) return
+        if (cancelled || waitEnded.current) return
         if (!res.ok) {
           setInboxLoadFailure(`${t('inbox_load_failed_title')}: ${getErrorMessage(json, { fallback: t('inbox_load_failed_description') })}`)
           setIsLoadingInbox(false)
@@ -556,7 +561,7 @@ export function useInboxPrefill({
 
         applyInboxItem(item)
       } catch (err) {
-        if (cancelled) return
+        if (cancelled || waitEnded.current) return
         setInboxLoadFailure(`${t('inbox_load_failed_title')}: ${err instanceof Error ? getErrorMessage(err) : t('unknown_error')}`)
       } finally {
         if (!cancelled) setIsLoadingInbox(false)
@@ -568,6 +573,22 @@ export function useInboxPrefill({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inboxItemId, suppliersLoaded, suppliers])
+
+  // bokföring.ai: the form waits for the item without taking a press
+  // (NewSupplierInvoiceForm), so a read that never answers, the item's or the
+  // suppliers' first, must not keep it so. After INBOX_WAIT_MS the wait ends
+  // with the failure line and the form is the person's; an answer that comes
+  // later fills nothing, so it never overwrites what they typed.
+  useEffect(() => {
+    if (!inboxItemId || !isLoadingInbox) return
+    const timer = window.setTimeout(() => {
+      waitEnded.current = true
+      setHasPrefilled(true)
+      setInboxLoadFailure(`${t('inbox_load_failed_title')}: ${t('inbox_load_timeout')}`)
+      setIsLoadingInbox(false)
+    }, INBOX_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [inboxItemId, isLoadingInbox, t])
 
   return {
     /** Why the inbox item could not be read (the form still works by hand): the page says it in its attention line, never a toast. */

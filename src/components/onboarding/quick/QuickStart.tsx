@@ -1241,7 +1241,9 @@ export default function QuickStart({
 
           {dup && !dupAck && (
             <div data-quickstart-dup="" className="mt-4 flex flex-col gap-3">
-              <p className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
+              {/* Said out when it comes: after Till Hem the server can be the one that
+                  found the company (company_exists), and focus stays on the name. */}
+              <p role="alert" className="text-[15px] font-medium leading-6 text-strong [overflow-wrap:anywhere]">
                 {dup.length > 1 ? t('dup_title_many', { count: dup.length }) : t('dup_title')}
               </p>
               <p className="text-[13px] leading-5 text-muted-foreground">

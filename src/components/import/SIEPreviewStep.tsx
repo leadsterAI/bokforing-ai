@@ -15,6 +15,7 @@ import type { ImportPreview, ParseIssue } from '@/lib/import/types'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { OpeningBalanceDifferencesTable } from '@/components/import/OpeningBalanceDifferencesTable'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
+import { KeepDates } from '@/components/ui/keep-dates'
 
 interface SIEPreviewStepProps {
   preview: ImportPreview
@@ -160,10 +161,13 @@ export default function SIEPreviewStep({
           {formatOrgNumberDisplay(preview.orgNumber) || t('sie_preview_not_set')}
         </DefRow>
         <DefRow label={t('sie_preview_fiscal_year')} labelWidth={180}>
-          {t('sie_preview_range', {
-            start: preview.fiscalYearStart ?? unknown,
-            end: preview.fiscalYearEnd ?? unknown,
-          })}
+          {/* bokföring.ai: each date whole on its line ("2026-" / "12-31" at 390). */}
+          <KeepDates
+            text={t('sie_preview_range', {
+              start: preview.fiscalYearStart ?? unknown,
+              end: preview.fiscalYearEnd ?? unknown,
+            })}
+          />
           {fiscalYear && (fiscalYear.verdict === 'match' || fiscalYear.verdict === 'create') && (
             <span className="block text-xs text-muted-foreground">
               {fiscalYear.verdict === 'match'

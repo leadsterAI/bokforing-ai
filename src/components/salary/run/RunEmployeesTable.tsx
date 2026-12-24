@@ -217,12 +217,16 @@ export function RunEmployeesTable({
     )
   }
 
-  const numericTh = cn(TH_CLASS, 'text-right')
-  const numericTd = cn(TD_CLASS, 'text-right tabular-nums')
+  // bokföring.ai: in a table under 22rem (a 360 phone, 328 px) the cells keep
+  // 4 px at their sides, not 8: with the payslip and Ta bort stacked the
+  // table still stood 13 px past its box there.
+  const NARROW_SIDES = '@max-[22rem]:px-1'
+  const numericTh = cn(TH_CLASS, 'text-right', NARROW_SIDES)
+  const numericTd = cn(TD_CLASS, 'text-right tabular-nums', NARROW_SIDES)
   // The Summa row: the list's own cells (so each sum sits exactly under its
   // column), under the strong rule and in the strong ink.
   const totalTd = cn(TD_CLASS, 'border-b-0 border-t-total font-medium text-strong tabular-nums')
-  const totalNumericTd = cn(totalTd, 'text-right')
+  const totalNumericTd = cn(totalTd, 'text-right', NARROW_SIDES)
 
   // The run's totals sit under their columns (no stat strip above the table):
   // a Summa row once there are two rows to add up; with one, the row is the
@@ -312,7 +316,7 @@ export function RunEmployeesTable({
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
-                <th className={cn(TH_CLASS, 'pl-0')}>{t('th_employee')}</th>
+                <th className={cn(TH_CLASS, 'pl-0 @max-[22rem]:pr-1')}>{t('th_employee')}</th>
                 {/* From a 40rem table: narrower, the column (mostly empty) pushed
                     Netto and the payslip off a phone and the table 39 px past its
                     box beside both menus at 985; there a change reads under the name. */}
@@ -331,7 +335,7 @@ export function RunEmployeesTable({
                     <th className={cn(numericTh, 'hidden @[30rem]:table-cell')}>{t('th_employer_cost')}</th>
                   </>
                 )}
-                <th className={cn(TH_CLASS, 'pr-0 text-right')}>
+                <th className={cn(TH_CLASS, 'pr-0 text-right @max-[22rem]:pl-1')}>
                   <span className="sr-only">{t('th_payslip')}</span>
                 </th>
               </tr>
@@ -401,7 +405,7 @@ export function RunEmployeesTable({
                         takes what the amounts leave, so a word breaks inside only
                         when it is wider than that, and then at a Swedish hyphen
                         point ("Gunnars- / dotter", not "Gunnarsdotte / r" at 360). */}
-                    <td className={cn(TD_CLASS, 'pl-0')}>
+                    <td className={cn(TD_CLASS, 'pl-0 @max-[22rem]:pr-1')}>
                       <span className="@[30rem]:flex @[30rem]:items-start @[30rem]:gap-2">
                         {rowReview && (
                           // The Kontroll mark and what to look at, before the name.
@@ -511,10 +515,10 @@ export function RunEmployeesTable({
                         </td>
                       </>
                     )}
-                    <td className={cn(TD_CLASS, 'pr-0 text-right')}>
-                      {/* Under a 22rem table (a 360 phone) the payslip and Ta bort stack: side by side they
-                          ran 30 px past the box in a draft. */}
-                      <span className="-my-1 inline-flex items-center justify-end gap-1 @max-[22rem]:flex-col @max-[22rem]:items-end @max-[22rem]:gap-0">
+                    <td className={cn(TD_CLASS, 'pr-0 text-right @max-[22rem]:pl-1')}>
+                      {/* Under a 25rem table (a 360 or 390 phone, 328 and 358 px) the payslip and Ta bort
+                          stack: side by side they ran 27-30 px past the box in a draft, Ta bort out of sight. */}
+                      <span className="-my-1 inline-flex items-center justify-end gap-1 @max-[25rem]:flex-col @max-[25rem]:items-end @max-[25rem]:gap-0">
                         {/* Utlägg repaid with this salary: pulls the employee's
                             registered claims onto the payslip (#2331). */}
                         {showAddClaims && (
@@ -580,7 +584,7 @@ export function RunEmployeesTable({
             {showTotals && (
               <tfoot>
                 <tr>
-                  <td className={cn(totalTd, 'pl-0')}>{t('th_total')}</td>
+                  <td className={cn(totalTd, 'pl-0 @max-[22rem]:pr-1')}>{t('th_total')}</td>
                   {showDiff && <td className={cn(totalTd, 'hidden @[40rem]:table-cell')} />}
                   <td className={totalNumericTd}>{formatRunAmount(totals.total_gross)}</td>
                   <td className={cn(totalNumericTd, taxColumnClass)}>{formatRunAmount(totals.total_tax)}</td>
@@ -590,7 +594,7 @@ export function RunEmployeesTable({
                     {anyVacationPaidOnly ? null : formatRunAmount(totals.total_vacation_accrual)}
                   </td>
                   <td className={cn(totalNumericTd, 'hidden @[30rem]:table-cell')}>{withNote(totals.total_employer_cost, costNote)}</td>
-                  <td className={cn(totalTd, 'pr-0')} />
+                  <td className={cn(totalTd, 'pr-0 @max-[22rem]:pl-1')} />
                 </tr>
               </tfoot>
             )}

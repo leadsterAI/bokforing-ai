@@ -665,7 +665,8 @@ export default function ChartOfAccountsManager() {
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          className="flex w-full items-center gap-1.5 bg-muted/40 px-3 py-[7px] text-left text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary/35"
+          // 40 px to press on a touch screen; with a mouse as before.
+          className="flex w-full items-center gap-1.5 bg-muted/40 px-3 py-[7px] text-left text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary/35 pointer-coarse:min-h-10"
         >
           <ChevronRightIcon className={cn('h-3 w-3 shrink-0 transition-transform duration-150', open && 'rotate-90')} />
           {t('class_heading', { cls, label: classLabel(cls) })}

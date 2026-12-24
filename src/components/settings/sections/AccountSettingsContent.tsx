@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -73,6 +73,9 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
   // A failed save says so under its row (RowFailure), never in a toast.
   const { failureFor, fail: failRow, clear: clearRowFailure } = useRowFailure()
   const [email, setEmail] = useState(initial?.email ? displayEmail(initial.email) : '')
+  // bokföring.ai: whether the person has typed in the e-mail field (the auth
+  // server's answer replaces the seeded address only while it is untouched).
+  const emailTouched = useRef(false)
   const [currentEmail, setCurrentEmail] = useState(initial?.email ?? '')
   const [savingEmail, setSavingEmail] = useState(false)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
@@ -92,8 +95,16 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
       // A change already awaiting confirmation survives a page reload.
       if (active && user.new_email) setPendingEmail(user.new_email.toLowerCase())
       // bokföring.ai: filled by the page's server read; never set again under
-      // what the person has started to type.
-      if (initial !== null) return
+      // what the person has started to type. The seeded address is the
+      // session token's, which can trail a change confirmed elsewhere: the
+      // auth server's own address replaces it while the field is untouched.
+      if (initial !== null) {
+        if (active && user.email && user.email !== initial.email && !emailTouched.current) {
+          setEmail(displayEmail(user.email))
+          setCurrentEmail(user.email)
+        }
+        return
+      }
       if (active && user.email) {
         // Shown as typed (bokföring.ai), compared and sent as stored (xn--).
         setEmail(displayEmail(user.email))
@@ -290,7 +301,10 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
             id="account_email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              emailTouched.current = true
+              setEmail(e.target.value)
+            }}
             disabled={!currentEmail || savingEmail}
             maxLength={320}
           />

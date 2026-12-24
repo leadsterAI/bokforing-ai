@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { AttnLine } from '@/components/ui/attn-line'
 import { RowFailure } from '@/components/ui/row-failure'
@@ -34,6 +35,7 @@ export function StartPageRow() {
   const company = companyContext?.company ?? null
   const bookingScreenEnabled = useBookingScreenEnabled()
   const ctx = { role: companyContext?.role ?? null, bookingScreenEnabled }
+  const router = useRouter()
   const [saving, setSaving] = useState(false)
   // A save that failed says so under the row (RowFailure), never in a toast.
   const [failure, setFailure] = useState<string | null>(null)
@@ -70,6 +72,9 @@ export function StartPageRow() {
         return
       }
       toast({ title: t('start_page_saved') })
+      // bokföring.ai: Ditt konto's page draws the stored choice from its server
+      // read: refreshed, a return within the router's 30 s draws the new one.
+      router.refresh()
     } catch (err) {
       setChoices(previous)
       setFailure(`${t('start_page_save_failed')}: ${getErrorMessage(err, { locale: errorLocale })}`)

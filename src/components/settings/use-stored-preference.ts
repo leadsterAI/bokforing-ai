@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale } from 'next-intl'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 
@@ -42,6 +42,14 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
   const [value, setValue] = useState<T | null>(() => (seed ? pick(seed) : null))
   const [loadError, setLoadError] = useState<{ detail: string | null } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // bokföring.ai: the row is live from the first paint when the page seeded
+  // it, so a read still on its way must not put back an older value over one
+  // the row has written (a save in flight, or done).
+  const written = useRef(false)
+  const setByRow = useCallback<Dispatch<SetStateAction<T | null>>>((next) => {
+    written.current = true
+    setValue(next)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -70,7 +78,7 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
         // A 200 whose body will not parse is a failed read too: let it land in
         // the catch below rather than become a fabricated value.
         const body = await res.json()
-        if (!cancelled) setValue(() => pick(body?.data))
+        if (!cancelled && !written.current) setValue(() => pick(body?.data))
       } catch {
         if (!cancelled && !seed) {
           setValue(null)
@@ -85,5 +93,5 @@ export function useStoredPreference<T>(pick: (data: StoredPreferences) => T): {
     }
   }, [reloadKey, errorLocale, pick, seed])
 
-  return { value, setValue, loadError, retry: () => setReloadKey((k) => k + 1) }
+  return { value, setValue: setByRow, loadError, retry: () => setReloadKey((k) => k + 1) }
 }

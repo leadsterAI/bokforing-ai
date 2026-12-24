@@ -433,6 +433,9 @@ function TransactionBooking({
   const appliedRules = appliedShown ? templateRules(appliedShown) : []
   const [applying, setApplying] = useState(false)
   const [filling, setFilling] = useState(false)
+  // bokföring.ai: the suggestion whose rows are being read (filled by itself,
+  // or a pick from Bankrader), so the wait can stand as the line it becomes.
+  const [pendingProposal, setPendingProposal] = useState<BookingProposal | null>(null)
   const [applyError, setApplyError] = useState<string | null>(null)
   // The person has begun on the kontering (any press, key or focus in it):
   // a suggestion is no longer filled in over it.
@@ -448,6 +451,7 @@ function TransactionBooking({
     }
     const setBusy = filled ? setFilling : setApplying
     setBusy(true)
+    setPendingProposal(chosen)
     setApplyError(null)
     try {
       // A refund's share is stated on the row as it is now (statedAtShare).
@@ -467,9 +471,28 @@ function TransactionBooking({
       if (!filled) setApplyError(t('offer_failed'))
     } finally {
       setBusy(false)
+      setPendingProposal(null)
     }
   }
   const applySuggestion = () => (proposal ? applyProposal(proposal) : undefined)
+  // bokföring.ai: while a suggestion's rows are read, the line it will stand
+  // as, in its shape (its name and why are known); never a "Fyller i…" line
+  // (our rule). The words for a screen reader.
+  const fillingProposal = filling ? (pendingProposal ?? proposal) : null
+  const fillWait = (chosen: BookingProposal) => (
+    <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="sr-only">{t('offer_applying')}</span>
+      <span aria-hidden="true" className="flex min-w-0 items-start gap-2">
+        <span className="mt-0.5 h-4 w-4 shrink-0" />
+        <WaitText className="text-foreground/80">{t('offer_used', { name: chosen.name_sv })}</WaitText>
+      </span>
+      <WaitText className="text-xs">{whyFor(chosen)}</WaitText>
+      {/* Ångra's place, so the line is as tall as the one that replaces it. */}
+      <Button variant="ghost" aria-hidden="true" tabIndex={-1} className="invisible">
+        {t('offer_undo')}
+      </Button>
+    </div>
+  )
   // A payout's lines filled in from its proposal: the booking also books the
   // payout itself, so it is not offered again and gets its specification
   // (POST /api/transactions/[id]/book, clearing_ref).
@@ -695,22 +718,8 @@ function TransactionBooking({
                     </div>
                   )}
                 </>
-              ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : filling && proposal ? (
-                // bokföring.ai: while the suggestion's rows are read, the line it
-                // will stand as, in its shape (the name and the why are known);
-                // never a "Fyller i…" line (our rule). The words for a screen reader.
-                <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="sr-only">{t('offer_applying')}</span>
-                  <span aria-hidden="true" className="flex min-w-0 items-start gap-2">
-                    <span className="mt-0.5 h-4 w-4 shrink-0" />
-                    <WaitText className="text-foreground/80">{t('offer_used', { name: proposal.name_sv })}</WaitText>
-                  </span>
-                  <WaitText className="text-xs">{whyFor(proposal)}</WaitText>
-                  {/* Ångra's place, so the line is as tall as the one that replaces it. */}
-                  <Button variant="ghost" aria-hidden="true" tabIndex={-1} className="invisible">
-                    {t('offer_undo')}
-                  </Button>
-                </div>
+              ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : fillingProposal ? (
+                fillWait(fillingProposal)
               ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
@@ -727,6 +736,8 @@ function TransactionBooking({
                   </div>
                   {applyError && <p className="text-xs text-destructive">{applyError}</p>}
                 </div>
+              ) : applying && pendingProposal ? (
+                fillWait(pendingProposal)
               ) : applying ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : applyError ? (

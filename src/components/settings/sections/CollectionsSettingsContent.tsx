@@ -40,13 +40,16 @@ import type { CompanySettings } from '@/types'
  * schedule (while reminder sending exists), read from the company settings,
  * so it shows whatever the collections answer is.
  */
-export function CollectionsSettingsContent() {
+export function CollectionsSettingsContent({ startHidden = false }: { startHidden?: boolean } = {}) {
   const { data, failed, loading, reload } = useCollectionsSettings()
 
   return (
     <div>
       {loading && !data ? (
-        <SettingsLoadingSkeleton />
+        // bokföring.ai: where the installation keeps collections switched off
+        // (the page's server check), the answer is that one row whatever the
+        // read says unless a connection exists: it stands from the first paint.
+        startHidden ? <CollectionsHiddenBody /> : <SettingsLoadingSkeleton />
       ) : failed || !data ? (
         <SettingsLoadError onRetry={reload} />
       ) : (
@@ -120,9 +123,24 @@ function ReminderScheduleSettings() {
   )
 }
 
+/** The section while collections is not offered here: its header and one status row saying so. */
+function CollectionsHiddenBody({ displayName }: { displayName?: string | null }) {
+  const tLaunch = useTranslations('launch')
+  const { t, tp } = useCollectionsWords(displayName ?? undefined)
+  return (
+    <div>
+      <SettingsSectionHeader title={t('title')} intro={tp('intro')} />
+      <SettingsGroup>
+        <SettingsRow label={t('status_label')}>
+          <SettingsRowNote>{tLaunch('collections')}</SettingsRowNote>
+        </SettingsRow>
+      </SettingsGroup>
+    </div>
+  )
+}
+
 function CollectionsSettingsBody({ data, reload }: { data: CollectionsSettingsData; reload: () => Promise<void> }) {
   const tCollections = useTranslations('collections')
-  const tLaunch = useTranslations('launch')
   const { t, tp, words } = useCollectionsWords(data.availability.displayName ?? data.connection?.displayName)
   const [activating, setActivating] = useState(false)
   const { availability, connection } = data
@@ -173,16 +191,7 @@ function CollectionsSettingsBody({ data, reload }: { data: CollectionsSettingsDa
 
   if (availability.start === 'hidden') {
     // Not offered on this installation yet: when it comes (lib/launch), with no support request.
-    return (
-      <div>
-        {header}
-        <SettingsGroup>
-          <SettingsRow label={t('status_label')}>
-            <SettingsRowNote>{tLaunch('collections')}</SettingsRowNote>
-          </SettingsRow>
-        </SettingsGroup>
-      </div>
-    )
+    return <CollectionsHiddenBody displayName={data.availability.displayName} />
   }
 
   if (availability.start === 'upgrade') {

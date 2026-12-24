@@ -16,7 +16,7 @@ import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
 import { AttnLine } from '@/components/ui/attn-line'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -524,7 +524,8 @@ export function DispositionsStep({
               {completed.status === 'needs_correction' && completed.account && !completed.reversibleVoucher && (
                 <Link
                   href={`/reports/huvudbok?account=${encodeURIComponent(completed.account)}&from_date=${proposal.fiscalPeriod.period_start}&to_date=${proposal.fiscalPeriod.period_end}`}
-                  className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
+                  // A 12 px line: the touch area reaches 14 px above and below, about 40 px on a phone.
+                  className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}
                 >
                   {t('show_booking_on_account', { account: completed.account })}
                 </Link>

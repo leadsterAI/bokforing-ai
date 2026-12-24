@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AttnLine } from '@/components/ui/attn-line'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { createVisiblePoller, type VisiblePoller } from '@/lib/browser/visible-poller'
 import {
   createSIEHoldClock,
@@ -66,14 +67,14 @@ export function SIEImportHoldBanner({ companyId }: { companyId: string | null })
   const derived = reviews.every(period => !period.opening_balance_entry_id)
   if (!holds.length) return <aside className="mb-6" role="status"><AttnLine>
     {reviewText(derived ? 'next_year_review_derived' : 'next_year_review', { name: reviews.map(period => period.name).join(', ') })}{' '}
-    <Link className="underline underline-offset-[3px]" href="/settings/fiscal-years">{reviewText('next_year_review_action')}</Link>
+    <Link className={`underline underline-offset-[3px] ${TAP_AREA_CLASS}`} href="/settings/fiscal-years">{reviewText('next_year_review_action')}</Link>
   </AttnLine></aside>
   return <aside className="mb-6" role="status">
     <AttnLine>
       {t('hold')}{' '}
       {holds.map((hold, index) => <span key={hold.id}>
         {index > 0 && ', '}
-        <Link className="underline underline-offset-[3px]" href={`/import?mode=sie&job=${hold.import_hold}`}>
+        <Link className={`underline underline-offset-[3px] ${TAP_AREA_CLASS}`} href={`/import?mode=sie&job=${hold.import_hold}`}>
           {hold.name}: {t('open')}
         </Link>
       </span>)}

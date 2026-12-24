@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import type { EntityType, FiscalPeriod } from '@/types'
 import { DetailSection } from '@/components/ui/detail-section'
 import { IntentLink } from '@/components/ui/intent-link'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { closedFiscalPeriods } from '@/lib/reference-data/fiscal-scope'
 import { yearDocumentHref, yearDocumentReports } from '@/lib/reports/year-documents'
 
@@ -49,7 +50,8 @@ export function ClosedYears({
                 <IntentLink
                   key={report.slug}
                   href={yearDocumentHref(report, period)}
-                  className="text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60"
+                  // About 44 px to press on a phone; the row keeps its height.
+                  className={`text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60 ${TAP_AREA_CLASS}`}
                 >
                   {tReports(report.labelKey)}
                 </IntentLink>

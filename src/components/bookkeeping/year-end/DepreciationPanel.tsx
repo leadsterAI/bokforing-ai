@@ -37,6 +37,7 @@ import type {
 } from '@/lib/bokslut/assets/tax-depreciation'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { parseAmountInput } from '@/lib/money'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 interface ProposalItem {
   asset: Asset
@@ -236,7 +237,8 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPend
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
             Inga aktiva anläggningstillgångar att skriva av.{' '}
-            <Link href="/assets" className="text-primary hover:underline">
+            {/* About 40 px to press on a phone, the line keeps its height. */}
+            <Link href="/assets" className={`text-primary hover:underline ${TAP_AREA_CLASS}`}>
               Lägg till tillgångar
             </Link>{' '}
             så räknar bokslutet ut avskrivningarna automatiskt.

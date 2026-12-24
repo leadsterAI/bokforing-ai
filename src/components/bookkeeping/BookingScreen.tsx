@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
+import { WaitText } from '@/components/ui/wait-line'
 import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
@@ -694,7 +695,23 @@ function TransactionBooking({
                     </div>
                   )}
                 </>
-              ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : filling ? (
+              ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : filling && proposal ? (
+                // bokföring.ai: while the suggestion's rows are read, the line it
+                // will stand as, in its shape (the name and the why are known);
+                // never a "Fyller i…" line (our rule). The words for a screen reader.
+                <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="sr-only">{t('offer_applying')}</span>
+                  <span aria-hidden="true" className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5 h-4 w-4 shrink-0" />
+                    <WaitText className="text-foreground/80">{t('offer_used', { name: proposal.name_sv })}</WaitText>
+                  </span>
+                  <WaitText className="text-xs">{whyFor(proposal)}</WaitText>
+                  {/* Ångra's place, so the line is as tall as the one that replaces it. */}
+                  <Button variant="ghost" aria-hidden="true" tabIndex={-1} className="invisible">
+                    {t('offer_undo')}
+                  </Button>
+                </div>
+              ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
                 <div className="space-y-1">

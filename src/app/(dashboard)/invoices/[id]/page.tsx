@@ -4436,6 +4436,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           onOpenChange={setShowRefundDialog}
           creditNote={invoice}
           plan={refundPlan}
+          onAlreadyRecorded={() => fetchInvoice()}
           onSuccess={() => {
             fetchInvoice()
             toast({
@@ -4449,6 +4450,10 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
         open={showPaymentDialog}
         onOpenChange={setShowPaymentDialog}
         invoice={invoice}
+        onAlreadyRecorded={() => {
+          fetchInvoice()
+          void collection.reloadAfterPayment()
+        }}
         onSuccess={() => {
           fetchInvoice()
           // The collection case card shows the provider's amounts: read them again once the payment is reported.

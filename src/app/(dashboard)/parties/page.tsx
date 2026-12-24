@@ -28,6 +28,8 @@ import type { CounterpartList as CounterpartListData, CounterpartRow } from '@/l
 import type { PartyRole, RegisterPeriod } from '@/lib/parties/register'
 import { refreshCounterparts } from '@/lib/parties/refresh'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
+import { cn } from '@/lib/utils'
 
 /** A refused POST, with the route's body so the toast can say why (not only "Det gick inte"). */
 class PostRefused extends Error {
@@ -301,7 +303,7 @@ function CounterpartsPage() {
         help={<HelpPopover>{t('cp_help')}</HelpPopover>}
         action={
           canWrite ? (
-            <button type="button" className={QUIET_LINK_CLASS} disabled={refreshing} onClick={() => void refresh()}>
+            <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} disabled={refreshing} onClick={() => void refresh()}>
               {refreshing ? t('cp_refreshing') : t('cp_refresh')}
             </button>
           ) : undefined
@@ -386,7 +388,8 @@ function CounterpartsPage() {
         <p className="text-xs text-muted-foreground">
           {t('cp_unnamed', { count: list.counts.unnamedTransactions })}
           {' · '}
-          <Link href="/transactions" className={QUIET_LINK_CLASS}>
+          {/* A 12 px line: the touch area reaches 14 px above and below, about 40 px on a phone. */}
+          <Link href="/transactions" className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}>
             {t('cp_unnamed_link')}
           </Link>
         </p>

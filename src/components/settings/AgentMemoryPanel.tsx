@@ -20,6 +20,7 @@ import type { Creator } from '@/lib/attribution/person-names'
 import type { AnsweredQuestionOfFact } from '@/lib/questions/fact-questions'
 
 import type { FactKind as Kind, FactSource as Source } from '@/lib/agent-context/agent-competence'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 export interface AgentMemoryRow {
   id: string
@@ -362,7 +363,7 @@ export function AgentMemoryView({ plain = false, memory }: { plain?: boolean; me
           type="button"
           onClick={() => setIncludeDismissed((v) => !v)}
           aria-pressed={includeDismissed}
-          className={cn(QUIET_LINK_CLASS, plain ? 'text-xs' : 'ml-1 text-xs')}
+          className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, plain ? 'text-xs' : 'ml-1 text-xs')}
         >
           {includeDismissed ? t('memory_hide_hidden') : t('memory_show_hidden')}
         </button>

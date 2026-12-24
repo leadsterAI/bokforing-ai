@@ -196,6 +196,7 @@ import { isWithinBounds, resolvePeriodBounds } from '@/lib/transactions/period-f
 import { bankRowMatchesSearch, readSearchPages, rowSearchQuery, skattekontoRowMatchesSearch } from '@/lib/lists/row-search'
 import { bankRowInSource, countInboxScope, inboxRowsOnScreen, skattekontoInSource } from '@/lib/transactions/inbox-scope'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 // Every list fetch embeds the junction so a row split over several verifikat
 // (journal_entry_id NULL, #1553) renders as booked with its verifikat instead
@@ -5344,7 +5345,7 @@ export default function TransactionsPage() {
         {mode === 'inbox' && inboxScope.outsidePeriod > 0 && (
           <span className="tabular-nums">
             {t('period_pending_outside', { count: inboxScope.outsidePeriod })}{' '}
-            <button type="button" className={QUIET_LINK_CLASS} onClick={clearPeriodFilter}>
+            <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={clearPeriodFilter}>
               {t('period_show_all')}
             </button>
           </span>

@@ -32,6 +32,7 @@ import { ownerTaxOpeningYear } from '@/lib/bolaget/capital/filing-year'
 import { filingGapList, filingGaps, KU20_ANSWERED_UNDER_KAPITAL, KU20_GAP_KEYS, KU20_PARTICULARS_CODES } from './filing-gaps'
 import { KuWithdrawals } from './KuWithdrawals'
 import { PersonDetailsDialog } from './PersonDetailsDialog'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 type FormState = Record<string, string>
 type Preview = Record<string, unknown>
@@ -690,7 +691,7 @@ export function OwnerTax() {
         ) : null}
         <p className="text-xs text-muted-foreground">
           {t('special_list_line', { year, count: data.special_list.length })}{' '}
-          <a className={QUIET_LINK_CLASS} href={`/api/bolaget/owner-tax/special-list/${year}`}>
+          <a className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} href={`/api/bolaget/owner-tax/special-list/${year}`}>
             {t('special_list_pdf')}
           </a>
         </p>

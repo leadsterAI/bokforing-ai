@@ -52,6 +52,7 @@ import { HOLDER_KINDS, HOLDING_KINDS, SHARE_EVENT_KINDS, TRANSFER_REASONS, type 
 import type { ShareEventView, ShareRegisterView } from '@/lib/bolaget/view'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { ArrowDownTrayIcon, PlusIcon } from '@/components/icons'
+import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 
 interface Person {
   party_id: string
@@ -1276,7 +1277,7 @@ export function ShareRegister() {
           {register.is_avstamningsbolag ? t('avstamning_yes') : t('avstamning_no')}{' '}
           <button
             type="button"
-            className={QUIET_LINK_CLASS}
+            className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`}
             onClick={() => {
               setFailure(null)
               setConfirmAvstamning(true)
@@ -1291,7 +1292,7 @@ export function ShareRegister() {
         <p className="text-xs text-muted-foreground">
           {register.setup_completed_at ? t('setup_done', { date: formatDate(register.setup_completed_at) }) : t('setup_open')}{' '}
           {canCompleteSetup && (
-            <button type="button" className={QUIET_LINK_CLASS} onClick={() => void openSetup('setup_line')} disabled={busy}>
+            <button type="button" className={`${QUIET_LINK_CLASS} ${TAP_AREA_CLASS}`} onClick={() => void openSetup('setup_line')} disabled={busy}>
               {t('setup_action')}
             </button>
           )}

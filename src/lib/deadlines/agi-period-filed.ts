@@ -78,9 +78,10 @@ export async function agiPeriodFiled(
  * marking the period again covers it.
  *
  * No kvittens stands behind a mark, so it answers one question only: whether
- * to go on asking for the filing (the payroll checklist). agiPeriodFiled stays
- * the rule for what a declaration may hold. A correction run declares the
- * month anew, so its caller does not ask this.
+ * to go on asking for the filing (the payroll checklist, and the run page
+ * through readAgiFilingMark). agiPeriodFiled stays the rule for what a
+ * declaration may hold. A correction run declares the month anew, so its
+ * caller does not ask this.
  */
 export async function agiPeriodMarkedFiled(
   supabase: SupabaseClient,
@@ -104,6 +105,52 @@ export async function agiPeriodMarkedFiled(
   const stands = options.correction ? markStandsForCorrection : markStandsForPay
   const marked = ((data ?? []) as AgiDeadlineMark[]).some((row) => stands(row, paidAt))
   return { ok: true, marked }
+}
+
+/** The month's AGI deadline as the run page shows the mark and sets it (POST /api/deadlines/:id/complete). */
+export interface AgiFilingMark {
+  deadline_id: string
+  /** Marked as filed outside Accounted, for this pay: agiPeriodMarkedFiled's rule. */
+  marked: boolean
+  /** The day on the tick: the filing date given with it, or the day it was made. */
+  completed_at: string | null
+}
+
+/**
+ * The mark with the deadline that carries it, for a run paid out at `paidAt`.
+ * Null when there is none to show or set: the pay is not out, the company has
+ * no AGI deadline for the month, or Skatteverket's kvittens confirmed it (what
+ * is filed then is the kvittens' to say, never a mark's). bokföring.ai: a mark
+ * stands for the pay by markStandsForPay, and for a correction run
+ * (`correction`, where no Skatteverket connection files the rättelse) by
+ * markStandsForCorrection, as agiPeriodMarkedFiled reads them.
+ */
+export async function readAgiFilingMark(
+  supabase: SupabaseClient,
+  companyId: string,
+  period: AgiReportingPeriod,
+  paidAt: string | null,
+  options: { correction?: boolean } = {},
+): Promise<{ ok: true; mark: AgiFilingMark | null } | { ok: false; error: unknown }> {
+  if (!paidAt) return { ok: true, mark: null }
+  const { data, error } = await supabase
+    .from('deadlines')
+    .select('id, status, is_completed, completed_at, status_changed_at')
+    .eq('company_id', companyId)
+    .eq('tax_deadline_type', 'arbetsgivardeklaration')
+    .eq('tax_period', formatAgiPeriodDashed(period))
+    .is('dismissed_at', null)
+    .order('due_date', { ascending: true })
+  if (error) return { ok: false, error }
+  const rows = (data ?? []) as Array<AgiDeadlineMark & { id: string; status: string | null; is_completed: boolean }>
+  if (rows.length === 0 || rows.some((row) => row.status === 'confirmed')) return { ok: true, mark: null }
+  const stands = options.correction ? markStandsForCorrection : markStandsForPay
+  const covering = rows.find((row) => row.is_completed && stands(row, paidAt))
+  const row = covering ?? rows[0]
+  return {
+    ok: true,
+    mark: { deadline_id: row.id, marked: covering !== undefined, completed_at: row.is_completed ? row.completed_at : null },
+  }
 }
 
 /** The two stamps of a marked AGI deadline that say when the mark was made. */

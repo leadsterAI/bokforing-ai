@@ -36,9 +36,7 @@ import { BankIdMark } from '@/components/bankid/BankIdMark'
 import { AgiCompanyDataFix } from '@/components/salary/AgiCompanyDataFix'
 import { downloadFile } from '@/lib/browser/download-file'
 import { failureDescription } from '@/lib/browser/action-failure'
-import { cn, formatDate, formatDateTime } from '@/lib/utils'
-import { AgiMarkFiledButton } from '@/components/salary/AgiMarkFiledButton'
-import type { AgiPeriodDeadline } from '@/lib/hooks/use-agi-filed-outside'
+import { cn, formatDateTime } from '@/lib/utils'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 
 interface AGIPanelProps {
@@ -66,21 +64,6 @@ interface AGIPanelProps {
   readOnly?: boolean
   /** Called after a state-changing action so parent can refresh. */
   onChange?: () => void
-  /**
-   * Without a Skatteverket connection here (lib/launch): the month's AGI
-   * deadline, whose tick off with the filing day records a filing made on
-   * Skatteverket's website (useAgiFiledOutside). null when unread or there
-   * is none: the panel then offers no mark.
-   */
-  filedOutside?: AgiPeriodDeadline | null
-  /**
-   * Whether filedOutside's mark stands for this run's pay (markStandsForPay).
-   * A month marked before the pay went out (a correction, a second run) is
-   * filed and marked again. Unset: any mark stands.
-   */
-  filedOutsideCovers?: boolean
-  /** Re-read filedOutside after the mark is set or undone. */
-  onFiledOutsideChange?: () => void
 }
 
 interface ConnectionStatus {
@@ -174,9 +157,6 @@ export function AGIPanel(props: AGIPanelProps) {
     onRefreshSubmission,
     readOnly,
     onChange,
-    filedOutside,
-    filedOutsideCovers,
-    onFiledOutsideChange,
   } = props
 
   const t = useTranslations('salary_agi')
@@ -999,33 +979,17 @@ export function AGIPanel(props: AGIPanelProps) {
   // ── Render branches ─────────────────────────────────────────────
 
   if (extensionDisabled || launchClosed) {
-    // Filed on Skatteverket's website and recorded here: the day it was filed
-    // instead of the way to file it. A mark made before this run's pay went
-    // out is said as such, and the month is filed and marked again.
-    const marked = filedOutside?.is_completed ? filedOutside.completed_at : null
-    const filedOutsideOn = marked && filedOutsideCovers !== false ? marked : null
-    const markedBeforePay = marked && !filedOutsideOn ? marked : null
+    // bokföring.ai: no Skatteverket connection here (lib/launch): the way to
+    // file is the generated file on Skatteverket's website, and the run page
+    // marks the month filed under this panel (AgiFiledOutside).
     return (
       <DetailSection kicker={t('title')}>
-        <p className="text-sm text-muted-foreground">
-          {filedOutsideOn ? t('filed_outside', { date: formatDate(filedOutsideOn) }) : tLaunch('agi')}
-        </p>
-        {markedBeforePay && (
-          <p className="mt-1 text-pretty text-sm text-muted-foreground">{t('filed_outside_before_pay', { date: formatDate(markedBeforePay) })}</p>
-        )}
+        <p className="text-sm text-muted-foreground">{tLaunch('agi')}</p>
         {downloadError}
         {companyDataFix}
         {!readOnly && (
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             {downloadXmlButton}
-            {filedOutside && !filedOutsideOn && (
-              <AgiMarkFiledButton
-                deadlineId={filedOutside.id}
-                periodLabel={prettyPeriod}
-                remark={Boolean(markedBeforePay)}
-                onDone={() => onFiledOutsideChange?.()}
-              />
-            )}
           </div>
         )}
       </DetailSection>

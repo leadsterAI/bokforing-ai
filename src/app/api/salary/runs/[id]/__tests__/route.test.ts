@@ -17,6 +17,9 @@ const RUN_2 = 'd211a30e-75ab-58d3-a8a2-58f40b10f871'
 // requireAuth() (the only path that enforces MFA/AAL2 on hosted) and the active
 // company via getActiveCompanyId(). Mock those, not createClient/getUser.
 
+// bokföring.ai: whether a Skatteverket connection files here decides if a correction's AGI is marked.
+const skatteverket = vi.hoisted(() => ({ here: false }))
+vi.mock('@/lib/launch/skatteverket-here', () => ({ skatteverketHere: () => skatteverket.here }))
 vi.mock('@/lib/init', () => ({
   ensureInitialized: vi.fn(),
 }))
@@ -525,6 +528,82 @@ describe('GET /api/salary/runs/[id] — additive detail fields', () => {
 
     expect(status).toBe(503)
     expect(body.error.code).toBe('TRANSIENT_ERROR')
+  })
+
+  describe('the AGI of the month marked as filed outside Bokföring.ai', () => {
+    const BOOKED = { ...GET_RUN, status: 'booked', is_correction: false, paid_at: '2026-07-24T08:00:00+00:00' }
+    const DEADLINE_ROW = {
+      id: '5c1f0000-0000-4000-8000-0000000000d1',
+      status: 'upcoming',
+      is_completed: true,
+      completed_at: '2026-08-10T12:00:00+00:00',
+      status_changed_at: '2026-08-11T07:00:00+00:00',
+    }
+
+    async function read(run: Record<string, unknown>, deadlines: { data: unknown; error?: unknown }) {
+      const { supabase, enqueueMany, findCalls } = createQueuedMockSupabase()
+      authed(supabase)
+      enqueueMany([
+        { data: run },
+        { data: [] }, // employees
+        { data: null }, // settings
+        { data: null }, // no previous booked run
+        { data: [] }, // deliveries
+        deadlines,
+      ])
+      const response = await GET(
+        createMockRequest(`/api/salary/runs/${RUN_2}`),
+        createMockRouteParams({ id: RUN_2 }),
+      )
+      const answer = await parseJsonResponse<{ data: { agi_filing_mark: unknown }; error: { code: string } }>(response)
+      return { ...answer, asked: findCalls('deadlines', 'eq') }
+    }
+
+    it('a booked run carries the mark on the deadline of its payout month', async () => {
+      const { status, body, asked } = await read({ ...BOOKED, payment_date: '2026-08-05' }, { data: [DEADLINE_ROW] })
+      expect(status).toBe(200)
+      expect(body.data.agi_filing_mark).toEqual({
+        deadline_id: DEADLINE_ROW.id,
+        marked: true,
+        completed_at: DEADLINE_ROW.completed_at,
+      })
+      expect(asked).toContainEqual(['tax_period', '2026-08'])
+      expect(asked).toContainEqual(['company_id', 'company-1'])
+    })
+
+    it.each([
+      ['a run not booked yet', { ...BOOKED, status: 'paid' }, false],
+      ['a correction, which declares the month anew where Skatteverket files it,', { ...BOOKED, is_correction: true }, true],
+    ])('%s has none, and no deadline is read', async (_which, run, connected) => {
+      skatteverket.here = connected
+      try {
+        const { body, asked } = await read(run, { data: [DEADLINE_ROW] })
+        expect(body.data.agi_filing_mark).toBeNull()
+        expect(asked).toEqual([])
+      } finally {
+        skatteverket.here = false
+      }
+    })
+
+    it('bokföring.ai: a correction carries the mark where no Skatteverket connection files it, read by the correction rule', async () => {
+      const { body } = await read({ ...BOOKED, is_correction: true }, { data: [DEADLINE_ROW] })
+      expect(body.data.agi_filing_mark).toEqual({ deadline_id: DEADLINE_ROW.id, marked: true, completed_at: DEADLINE_ROW.completed_at })
+      // A tick dated before the correction's pay records the first declaration only: still asked for.
+      const early = await read(
+        { ...BOOKED, is_correction: true, paid_at: '2026-08-10T18:00:00+00:00' },
+        { data: [{ ...DEADLINE_ROW, completed_at: '2026-08-09T12:00:00+00:00' }] },
+      )
+      expect(early.body.data.agi_filing_mark).toEqual({ deadline_id: DEADLINE_ROW.id, marked: false, completed_at: '2026-08-09T12:00:00+00:00' })
+    })
+
+    it('fails when the deadline cannot be read, instead of showing the AGI as not filed', async () => {
+      const { status, body } = await read(BOOKED, {
+        data: null,
+        error: { message: 'canceling statement due to statement timeout', code: '57014' },
+      })
+      expect(status).toBe(503)
+      expect(body.error.code).toBe('TRANSIENT_ERROR')
+    })
   })
 
   it('returns previous_run null on the first-ever run', async () => {

@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons'
+import { ColumnSelect, WRAP_TRIGGER_CLASS } from '@/components/import/ColumnSelect'
 import { formatCurrency, formatRowAmount } from '@/lib/utils'
 import { genericDecimalMark, getCSVPreview, suggestColumnMapping } from '@/lib/import/bank-file/formats/generic-csv'
 import { parseSwedishAmount } from '@/lib/money'
@@ -29,13 +30,6 @@ import type { GenericCSVColumnMapping } from '@/lib/import/bank-file/types'
 import { ISO_DATE_RE } from '@/lib/invariants/iso-date'
 import { KeepDates } from '@/components/ui/keep-dates'
 
-/**
- * bokföring.ai: a field whose value is longer than its column (a file's own
- * column name, "5: Bokfört saldo (SEK)") wraps and grows, never ends in "…",
- * as the settings' selects do (SettingsSelect).
- */
-const WRAP_TRIGGER_CLASS =
-  'h-auto min-h-8 py-1.5 leading-5 pointer-coarse:h-auto pointer-coarse:min-h-10 [&>span]:line-clamp-none [&>span]:min-w-0 [&>span]:break-words'
 
 const HEADER_KEYWORDS = [
   'datum',
@@ -71,12 +65,12 @@ export default function BankFileColumnMappingStep({
   // Each field tied to its label (a click on the label focuses it).
   const fieldIds = useId()
   const t = useTranslations('transactions')
-  const [dateCol, setDateCol] = useState<number>(-1)
-  const [descCol, setDescCol] = useState<number>(-1)
-  const [amountCol, setAmountCol] = useState<number>(-1)
-  const [referenceCol, setReferenceCol] = useState<number>(-1)
-  const [counterpartyCol, setCounterpartyCol] = useState<number>(-1)
-  const [balanceCol, setBalanceCol] = useState<number>(-1)
+  const [dateCol, setDateCol] = useState<number | null>(null)
+  const [descCol, setDescCol] = useState<number | null>(null)
+  const [amountCol, setAmountCol] = useState<number | null>(null)
+  const [referenceCol, setReferenceCol] = useState<number | null>(null)
+  const [counterpartyCol, setCounterpartyCol] = useState<number | null>(null)
+  const [balanceCol, setBalanceCol] = useState<number | null>(null)
   // Auto-detect the most likely delimiter by counting field splits on the first line.
   // Runs once per file. Users can still override via the dropdown.
   const detectedDelimiter = useMemo(() => {
@@ -162,7 +156,7 @@ export default function BankFileColumnMappingStep({
   // first (so the trailing Saldo column is never picked as the amount), then
   // falls back to value heuristics. Initial defaults only: user can override.
   useEffect(() => {
-    if (dateCol !== -1 || descCol !== -1 || amountCol !== -1) return
+    if (dateCol !== null || descCol !== null || amountCol !== null) return
     if (dataRows.length === 0) return
 
     const suggestion = suggestColumnMapping(hasHeader ? columnHeaders : null, dataRows)
@@ -176,11 +170,11 @@ export default function BankFileColumnMappingStep({
   // What the import will read, over the whole file: the preview below shows it,
   // and an amount two marks read a thousand apart is asked about, never guessed.
   const amountReading = useMemo(
-    () => amountCol < 0
+    () => amountCol === null
       ? { mark: decimalSep, undecided: null }
       : genericDecimalMark(rawFileContent, {
           amount: amountCol,
-          ...(balanceCol >= 0 && { balance: balanceCol }),
+          ...(balanceCol !== null && { balance: balanceCol }),
           decimal_separator: decimalSep,
           delimiter,
           skip_rows: skipRows,
@@ -188,16 +182,17 @@ export default function BankFileColumnMappingStep({
     [rawFileContent, amountCol, balanceCol, decimalSep, delimiter, skipRows],
   )
 
-  const isValid = dateCol >= 0 && descCol >= 0 && amountCol >= 0 && !amountReading.undecided
+  const isValid = dateCol !== null && descCol !== null && amountCol !== null && !amountReading.undecided
 
   const handleConfirm = () => {
+    if (dateCol === null || descCol === null || amountCol === null) return
     const mapping: GenericCSVColumnMapping = {
       date: dateCol,
       description: descCol,
       amount: amountCol,
-      ...(referenceCol >= 0 && { reference: referenceCol }),
-      ...(counterpartyCol >= 0 && { counterparty: counterpartyCol }),
-      ...(balanceCol >= 0 && { balance: balanceCol }),
+      ...(referenceCol !== null && { reference: referenceCol }),
+      ...(counterpartyCol !== null && { counterparty: counterpartyCol }),
+      ...(balanceCol !== null && { balance: balanceCol }),
       delimiter,
       decimal_separator: decimalSep,
       skip_rows: skipRows,
@@ -205,8 +200,6 @@ export default function BankFileColumnMappingStep({
     }
     onConfirm(mapping)
   }
-
-  const columnOptions = columnHeaders.map((h, i) => ({ label: `${i + 1}: ${h}`, value: i }))
 
   return (
     <div className="space-y-6">
@@ -253,7 +246,8 @@ export default function BankFileColumnMappingStep({
                 <SelectContent>
                   <SelectItem value=",">{t('bank_file_map_delimiter_comma')}</SelectItem>
                   <SelectItem value=";">{t('bank_file_map_delimiter_semicolon')}</SelectItem>
-                  <SelectItem value="\t">{t('bank_file_map_delimiter_tab')}</SelectItem>
+                  {/* A JSX string attribute takes no escapes: "\t" there is a backslash and a t. */}
+                  <SelectItem value={'\t'}>{t('bank_file_map_delimiter_tab')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -285,133 +279,13 @@ export default function BankFileColumnMappingStep({
             </div>
           </div>
 
-          {/* Required column mappings */}
-          <div>
-            <h3 className="text-sm mb-3">{t('bank_file_map_required')}</h3>
-            <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-4`}>{t('bank_file_map_date')} *</Label>
-                <Select
-                  value={dateCol >= 0 ? dateCol.toString() : ''}
-                  onValueChange={(v) => setDateCol(parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-4`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-5`}>{t('bank_file_map_description')} *</Label>
-                <Select
-                  value={descCol >= 0 ? descCol.toString() : ''}
-                  onValueChange={(v) => setDescCol(parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-5`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-6`}>{t('bank_file_map_amount')} *</Label>
-                <Select
-                  value={amountCol >= 0 ? amountCol.toString() : ''}
-                  onValueChange={(v) => setAmountCol(parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-6`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_choose_column')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
-          {/* Optional column mappings */}
-          <div>
-            <h3 className="text-sm mb-3">{t('bank_file_map_optional')}</h3>
-            <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-7`}>{t('bank_file_map_reference')}</Label>
-                <Select
-                  value={referenceCol >= 0 ? referenceCol.toString() : 'none'}
-                  onValueChange={(v) => setReferenceCol(v === 'none' ? -1 : parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-7`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_none')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-8`}>{t('bank_file_map_counterparty')}</Label>
-                <Select
-                  value={counterpartyCol >= 0 ? counterpartyCol.toString() : 'none'}
-                  onValueChange={(v) => setCounterpartyCol(v === 'none' ? -1 : parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-8`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_none')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldIds}-9`}>{t('bank_file_map_balance')}</Label>
-                <Select
-                  value={balanceCol >= 0 ? balanceCol.toString() : 'none'}
-                  onValueChange={(v) => setBalanceCol(v === 'none' ? -1 : parseInt(v))}
-                >
-                  <SelectTrigger id={`${fieldIds}-9`} className={WRAP_TRIGGER_CLASS}>
-                    <SelectValue placeholder={t('bank_file_map_none')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t('bank_file_map_none')}</SelectItem>
-                    {columnOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value.toString()}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-4 @[35rem]:grid-cols-3">
+            <ColumnSelect required label={t('bank_file_map_date')} headers={columnHeaders} value={dateCol} onChange={setDateCol} />
+            <ColumnSelect required label={t('bank_file_map_description')} headers={columnHeaders} value={descCol} onChange={setDescCol} />
+            <ColumnSelect required label={t('bank_file_map_amount')} headers={columnHeaders} value={amountCol} onChange={setAmountCol} />
+            <ColumnSelect label={t('bank_file_map_reference')} headers={columnHeaders} value={referenceCol} onChange={setReferenceCol} />
+            <ColumnSelect label={t('bank_file_map_counterparty')} headers={columnHeaders} value={counterpartyCol} onChange={setCounterpartyCol} />
+            <ColumnSelect label={t('bank_file_map_balance')} headers={columnHeaders} value={balanceCol} onChange={setBalanceCol} />
           </div>
         </CardContent>
       </Card>

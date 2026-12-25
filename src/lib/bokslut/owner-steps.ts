@@ -73,6 +73,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
       'gnubok_propose_dispositioner for the year. A reversal marked required is booked as it is.',
       'Each choice (periodiseringsfond, överavskrivningar) is the person\'s: say what it means for this year\'s tax and later years, in kronor, and ask. Never choose for them.',
       'There is no poster for them over MCP: book each chosen one with gnubok_create_voucher, dated the year\'s last day, with the lines the proposal gives. The tax is proposed again after each choice, and booked last, the same way.',
+      'A choice the person says no to is not booked, and the proposal\'s bolagsskatt line still assumes it: the tax to book is then taxBasis.taxAsBooked, the tax on the result as it is booked.',
       'In this same step, sign off what they leave on the balance sheet against the proposal (gnubok_reconcile_signoff, manual:<account> for the fund account and for 2512, external_balance as booked, the computation named in the note), and mark each of these vouchers with gnubok_mark_no_document_required (a bokslutspost has no receipt by nature). Left undone, Kolla böckerna opens again and the person sees them as missing receipts.',
     ],
     check: [

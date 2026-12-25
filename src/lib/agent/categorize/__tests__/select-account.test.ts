@@ -282,6 +282,58 @@ describe('selectAccount', () => {
     })
   })
 
+  // bokföring.ai: "Kontor" books 6110, so a landlord's rent was read as office
+  // supplies with 25 % moms (production, 25 Dec, Fastighets AB Kvarnen).
+  describe('premises, priced by the catalog', () => {
+    it('books a landlord\'s rent on 5010 without moms, not Kontor\'s 6110 with 25 %', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_office:lokalhyra'))
+      const res = await selectAccount(
+        input({ candidates: [], transaction: { description: 'Fastighets AB Kvarnen', amount: -12000, currency: 'SEK' } }),
+      )
+      expect(res.category).toBe('expense_office')
+      expect(res.account).toBe('5010')
+      expect(res.vatTreatment).toBe('exempt')
+      expect(res.choice).toEqual({ kind: 'category', category: 'expense_office', template: 'premises_rent' })
+    })
+
+    it('books rent with 25 % moms when the underlag shows moms on it', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_office:lokalhyra_moms'))
+      const res = await selectAccount(input({ candidates: [], underlag: 'Hyra lokal januari 10 000 kr, moms 25 % 2 500 kr' }))
+      expect(res.account).toBe('5010')
+      expect(res.vatTreatment).toBe('standard_25')
+    })
+
+    it('books electricity on 5020 and cleaning on 5060', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_office:el'))
+      expect((await selectAccount(input({ candidates: [] }))).account).toBe(getTemplateById('premises_electricity')!.debit_account)
+      generateStructured.mockResolvedValue(pick('cat:expense_office:stadning'))
+      expect((await selectAccount(input({ candidates: [] }))).account).toBe(getTemplateById('premises_cleaning')!.debit_account)
+    })
+
+    it('keeps the plain Kontor option on office supplies', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_office'))
+      const res = await selectAccount(input({ candidates: [] }))
+      expect(res.account).toBe(getDefaultAccountForCategory('expense_office', 'aktiebolag'))
+    })
+
+    it('lists the premises options right after the plain Kontor one, and offers their accounts', async () => {
+      await selectAccount(input())
+      const { schema, prompt } = generateStructured.mock.calls[0][0]
+      const ids: string[] = schema.jsonSchema.properties.choice.enum
+      const at = ids.indexOf('cat:expense_office')
+      expect(ids.slice(at, at + 5)).toEqual([
+        'cat:expense_office',
+        'cat:expense_office:lokalhyra',
+        'cat:expense_office:lokalhyra_moms',
+        'cat:expense_office:el',
+        'cat:expense_office:stadning',
+      ])
+      expect(prompt).toContain('cat:expense_office:lokalhyra → Lokal: hyra av kontor, verkstad eller annan lokal (hyresvärd, fastighetsbolag), utan moms')
+      const accounts = accountsOnOffer([], 'aktiebolag')
+      for (const account of ['5010', '5020', '5060']) expect(accounts.has(account)).toBe(true)
+    })
+  })
+
   describe('self-consistency', () => {
     it('defaults to 3 samples and majority-votes the winner', async () => {
       generateStructured

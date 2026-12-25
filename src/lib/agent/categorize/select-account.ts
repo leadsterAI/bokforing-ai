@@ -99,6 +99,29 @@ const TRAVEL_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_travel:logi', template: 'travel_hotel', label: 'Resor: hotell och logi' },
 ]
 
+/**
+ * bokföring.ai: the premises, split from "Kontor" the same way. "Kontor" books
+ * 6110 Kontorsförbrukning, so with nothing nearer to choose a landlord's rent
+ * was read as office supplies with 25 % moms (production, 25 Dec: a fresh
+ * company's "Fastighets AB Kvarnen, Bg-bet. via internet", 12 000 kr, filled
+ * as 9 600 on 6110 and 2 400 on 2641). Each option books its catalog
+ * template's account and moms: rent on 5010 without moms unless the underlag
+ * shows it (premises_rent_vat), electricity and heating on 5020, cleaning on
+ * 5060.
+ */
+const PREMISES_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_office:lokalhyra', template: 'premises_rent', label: 'Lokal: hyra av kontor, verkstad eller annan lokal (hyresvärd, fastighetsbolag), utan moms' },
+  { id: 'cat:expense_office:lokalhyra_moms', template: 'premises_rent_vat', label: 'Lokal: hyra av lokal med moms, när underlaget visar moms på hyran' },
+  { id: 'cat:expense_office:el', template: 'premises_electricity', label: 'Lokal: el, uppvärmning och vatten' },
+  { id: 'cat:expense_office:stadning', template: 'premises_cleaning', label: 'Lokal: städning och renhållning' },
+]
+
+/** The template-priced options listed right after their category's plain one. */
+const CATEGORY_SPLITS: Partial<Record<TransactionCategory, Array<{ id: string; template: string; label: string }>>> = {
+  expense_travel: TRAVEL_OPTIONS,
+  expense_office: PREMISES_OPTIONS,
+}
+
 const NEEDS_REVIEW = 'needs_review'
 
 /** The Swedish moms rates a purchase answered "sverige" can carry. */
@@ -182,7 +205,7 @@ export interface SelectAccountInput {
 
 export type SelectionChoice =
   | { kind: 'candidate'; account: string }
-  | { kind: 'category'; category: TransactionCategory; /** Catalog template that prices it (TRAVEL_OPTIONS). */ template?: string }
+  | { kind: 'category'; category: TransactionCategory; /** Catalog template that prices it (CATEGORY_SPLITS). */ template?: string }
   | { kind: 'needs_review' }
 
 export interface AccountSelection {
@@ -259,8 +282,7 @@ function buildOptions(candidates: AccountCandidate[]): {
     const id = `cat:${category}`
     rows.push({ id, choice: { kind: 'category', category } })
     lines.push(`- ${id} → ${CATEGORY_LABEL_SV[category]}`)
-    if (category !== 'expense_travel') continue
-    for (const t of TRAVEL_OPTIONS) {
+    for (const t of CATEGORY_SPLITS[category] ?? []) {
       rows.push({ id: t.id, choice: { kind: 'category', category, template: t.template } })
       lines.push(`- ${t.id} → ${t.label}`)
     }
@@ -272,7 +294,7 @@ function buildOptions(candidates: AccountCandidate[]): {
   return { ids: rows.map((r) => r.id), rows, prompt: lines.join('\n') }
 }
 
-/** The account a category books on: its travel option's catalog template, else the category's default. */
+/** The account a category books on: its split option's catalog template, else the category's default. */
 function accountOfCategory(choice: Extract<SelectionChoice, { kind: 'category' }>, entityType: EntityType): string {
   const template = choice.template ? getTemplateById(choice.template) : undefined
   return template?.debit_account ?? getDefaultAccountForCategory(choice.category, entityType)

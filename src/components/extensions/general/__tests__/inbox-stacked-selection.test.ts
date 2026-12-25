@@ -136,6 +136,19 @@ describe('inbox workspace, stacked below xl', () => {
     expect(upload).toContain('setSelectedPurchaseId((open) => (open === purchaseBefore ? null : open))')
   })
 
+  // bokföring.ai: an upload's row and pane never stand empty while it lands
+  // (production at 390, 25 Dec: the row was gone for a round trip, then the
+  // pane for another).
+  it('keeps the upload\'s placeholder until the list read brings its row, and opens the row from that read', () => {
+    const upload = WORKSPACE.slice(WORKSPACE.indexOf('const uploadFile = useCallback('), WORKSPACE.indexOf('const uploadForPurchase = useCallback('))
+    expect(upload).toContain('const read = await fetchItems({ placeholderId: tempId })')
+    expect(upload).toContain('await handleSelect(storedId, read?.find((it) => it.id === storedId) ?? null)')
+    // The placeholder is not taken out before the read: it leaves in the read's own update.
+    expect(upload.indexOf('const read = await fetchItems(')).toBeLessThan(upload.indexOf('prev.filter((it) => it.id !== tempId)'))
+    expect(WORKSPACE).toContain('const pending = prev.filter((it) => it.isPlaceholder && it.id !== resolved?.placeholderId)')
+    expect(WORKSPACE).toContain('const listRow = seed ?? items.find((it) => it.id === id) ?? null')
+  })
+
   it('files a dropped document for a purchase only while that purchase is shown', () => {
     // Its id outlives it when it leaves the list, and the file was linked to
     // a purchase that nothing on the page showed.
@@ -147,7 +160,7 @@ describe('inbox workspace, stacked below xl', () => {
     // "Tolka med AI igen", or a dialog closed while it was saving, took the
     // pane back from the next document the person had opened, and a removal
     // closed it.
-    expect(WORKSPACE).toContain('if (openRef.current.itemId === tempId && json.data?.inbox_item_id) {')
+    expect(WORKSPACE).toContain('if (openRef.current.itemId === tempId && storedId) {')
     expect(WORKSPACE).toContain('if (openRef.current.itemId === id) await handleSelect(id)')
     expect(WORKSPACE.match(/rereadSelected\((targetId|selected\.id)\)/g)).toHaveLength(8)
     // Left: the reading that landed for the document that is open.

@@ -53,6 +53,8 @@ const ACCOUNT_NAMES: Record<string, string> = {
   // External expenses (5xxx)
   '5010': 'Lokalhyra',
   '5020': 'El & uppvärmning',
+  // bokföring.ai: the assistant can now pick cleaning (premises_cleaning); its proposal is named from here.
+  '5060': 'Städning & renhållning',
   '5410': 'Förbrukningsinventarier',
   '5420': 'Programvaror',
   '5421': 'Molntjänster',

@@ -656,7 +656,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   // ── Data loading ───────────────────────────────────────────
 
-  const fetchItems = useCallback(async () => {
+  // bokföring.ai: `resolved` names an upload's placeholder whose stored row
+  // this read brings: it leaves the list in the same update the row arrives
+  // in. Resolves to the rows read (null when the read failed), so an upload
+  // can open its row from them.
+  const fetchItems = useCallback(async (resolved?: { placeholderId: string }): Promise<InboxItem[] | null> => {
     try {
       const res = await fetch('/api/extensions/ext/invoice-inbox/items')
       const json = await res.json()
@@ -664,7 +668,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         // No list came back, so we cannot say anything about the inbox: the
         // list column renders the failure instead of "Inkorgen är tom".
         setItemsLoadFailed(true)
-        return
+        return null
       }
       const allItems: InboxItem[] = json.data?.items ?? []
       setArkivSection(json.data?.arkiv_section === true)
@@ -677,13 +681,15 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // never collides with a real row, and uploadFile() removes its own
       // placeholder before its fetchItems(), so this never duplicates.
       setItems((prev) => {
-        const pending = prev.filter((it) => it.isPlaceholder)
+        const pending = prev.filter((it) => it.isPlaceholder && it.id !== resolved?.placeholderId)
         return pending.length > 0 ? [...pending, ...serverItems] : serverItems
       })
       setItemsLoadFailed(false)
+      return serverItems
     } catch (err) {
       console.error('[invoice-inbox] fetchItems failed:', err)
       setItemsLoadFailed(true)
+      return null
     } finally {
       setIsLoading(false)
     }
@@ -1136,7 +1142,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
    * An open purchase stays open over it: re-reads end up here too, so what
    * opens a document on purpose closes the purchase itself.
    */
-  const handleSelect = useCallback(async (id: string): Promise<boolean> => {
+  const handleSelect = useCallback(async (id: string, seed?: InboxItem | null): Promise<boolean> => {
     const request = ++detailRequestRef.current
     setSelectedId(id)
     // No scrolling here: a re-read after a booking or a processing flip
@@ -1150,7 +1156,9 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     // `selected` first made every row click flash the no-selection branch
     // (onboarding card / "Välj en post") for a full round trip, then run a
     // second serialized round trip before the PDF even started loading.
-    const listRow = items.find((it) => it.id === id) ?? null
+    // bokföring.ai: or from the row the caller just read (an upload opening
+    // its stored row: the list in this closure is from before it).
+    const listRow = seed ?? items.find((it) => it.id === id) ?? null
     if (listRow) {
       setSelected(listRow)
       void loadDocument(listRow.document_id)
@@ -1311,13 +1319,21 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       } else {
         toast({ title: 'Dokument uppladdat', description: file.name })
       }
-      setItems((prev) => prev.filter((it) => it.id !== tempId))
-      await fetchItems()
-      if (openRef.current.itemId === tempId && json.data?.inbox_item_id) {
+      // bokföring.ai: the placeholder stays until the list read brings the
+      // stored row, which takes its place in that same update, and the pane
+      // opens the row from that read. Taken out first, the row was gone from
+      // the list for a round trip, and the pane then stood empty for another
+      // while the selection, holding the list from before, read the row
+      // (production at 390, 25 Dec: about 0.5 s each).
+      const storedId = json.data?.inbox_item_id as string | undefined
+      const read = await fetchItems({ placeholderId: tempId })
+      // A list read that failed still takes the placeholder away.
+      setItems((prev) => (prev.some((it) => it.id === tempId) ? prev.filter((it) => it.id !== tempId) : prev))
+      if (openRef.current.itemId === tempId && storedId) {
         setSelectedPurchaseId((open) => (open === purchaseBefore ? null : open))
-        await handleSelect(json.data.inbox_item_id)
+        await handleSelect(storedId, read?.find((it) => it.id === storedId) ?? null)
       }
-      return json.data?.inbox_item_id as string | undefined
+      return storedId
     } catch (err) {
       setItems((prev) => prev.filter((it) => it.id !== tempId))
       if (options.autoSelect) {

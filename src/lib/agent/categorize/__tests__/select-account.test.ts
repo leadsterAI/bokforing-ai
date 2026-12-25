@@ -346,6 +346,42 @@ describe('selectAccount', () => {
     })
   })
 
+  // bokföring.ai: services, insurance and memberships by their catalog templates.
+  describe('services, insurance and memberships, priced by the catalog', () => {
+    it('books an insurance premium on 6310 without moms, not Övrig kostnad with 25 %', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:forsakring'))
+      const res = await selectAccount(input({ candidates: [], transaction: { description: 'Hedvig AB', amount: -1450, currency: 'SEK' } }))
+      expect(res.account).toBe('6310')
+      expect(res.vatTreatment).toBe('exempt')
+    })
+
+    it('books a membership fee on 6980 without moms', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_education:medlemskap'))
+      const res = await selectAccount(input({ candidates: [] }))
+      expect(res.account).toBe(getTemplateById('education_membership')!.debit_account)
+      expect(res.vatTreatment).toBe('exempt')
+    })
+
+    it('tells accounting from consulting', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_professional_services:konsult'))
+      expect((await selectAccount(input({ candidates: [] }))).account).toBe(getTemplateById('prof_consulting')!.debit_account)
+      generateStructured.mockResolvedValue(pick('cat:expense_professional_services:redovisning'))
+      expect((await selectAccount(input({ candidates: [] }))).account).toBe(getTemplateById('prof_accounting')!.debit_account)
+    })
+
+    it('lists each right after its category\'s plain option, and offers their accounts', async () => {
+      await selectAccount(input())
+      const { schema } = generateStructured.mock.calls[0][0]
+      const ids: string[] = schema.jsonSchema.properties.choice.enum
+      const after = (plain: string) => ids[ids.indexOf(plain) + 1]
+      expect(after('cat:expense_professional_services')).toBe('cat:expense_professional_services:redovisning')
+      expect(after('cat:expense_other')).toBe('cat:expense_other:forsakring')
+      expect(after('cat:expense_education')).toBe('cat:expense_education:medlemskap')
+      const accounts = accountsOnOffer([], 'aktiebolag')
+      for (const account of ['6310', '6550', '6980']) expect(accounts.has(account)).toBe(true)
+    })
+  })
+
   describe('self-consistency', () => {
     it('defaults to 3 samples and majority-votes the winner', async () => {
       generateStructured

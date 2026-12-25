@@ -129,10 +129,31 @@ const PREMISES_OPTIONS: Array<{ id: string; template: string; label: string }> =
 const MOMS_ON_INVOICE_TEMPLATES: ReadonlySet<string> = new Set(['premises_rent', 'premises_rent_vat'])
 const OFFERED_ONLY_CONFIDENCE = roundOre(ASSISTANT_LIKELY - 0.01)
 
+/**
+ * bokföring.ai: the same for services, insurance and memberships. "Konsulter/
+ * tjänster" books 6530 Redovisningstjänster whatever the service was, and an
+ * insurer or a trade association had only "Övrig kostnad" (6991, 25 % moms)
+ * or "Utbildning": an insurance premium and a membership fee carry no moms,
+ * so the model's nearest pick would have deducted moms nobody charged.
+ */
+const SERVICE_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_professional_services:redovisning', template: 'prof_accounting', label: 'Tjänster: redovisning, revision eller juridik (redovisningsbyrå, revisor, advokat)' },
+  { id: 'cat:expense_professional_services:konsult', template: 'prof_consulting', label: 'Tjänster: konsult eller rådgivning' },
+]
+const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_other:forsakring', template: 'insurance_business', label: 'Försäkring: företagets försäkringspremie (försäkringsbolag)' },
+]
+const EDUCATION_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_education:medlemskap', template: 'education_membership', label: 'Medlemsavgift i branschförening, förbund eller annan förening' },
+]
+
 /** The template-priced options listed right after their category's plain one. */
 const CATEGORY_SPLITS: Partial<Record<TransactionCategory, Array<{ id: string; template: string; label: string }>>> = {
   expense_travel: TRAVEL_OPTIONS,
   expense_office: PREMISES_OPTIONS,
+  expense_professional_services: SERVICE_OPTIONS,
+  expense_education: EDUCATION_OPTIONS,
+  expense_other: OTHER_OPTIONS,
 }
 
 const NEEDS_REVIEW = 'needs_review'

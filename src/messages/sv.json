@@ -3470,7 +3470,7 @@
     "review_receipt_missing": "Kvitto saknas",
     "arrived_count": "{count, plural, one {# nytt förslag har kommit.} other {# nya förslag har kommit.}}",
     "arrived_show": "{count, plural, one {Visa det} other {Visa dem}}",
-    "group_count": "{kind, select, categorize_transaction {{count} betalningar} create_invoice {{count} fakturor} create_voucher {{count} bokföringar} match_transaction_invoice {{count} betalningar} other {{count} förslag}}",
+    "group_count": "{kind, select, expense_travel {{count} resor} categorize_transaction {{count} betalningar} create_invoice {{count} fakturor} create_voucher {{count} bokföringar} match_transaction_invoice {{count} betalningar} other {{count} förslag}}",
     "group_approve": "{count, plural, =2 {Godkänn båda} other {Godkänn alla #}}",
     "group_rejected": "{count, plural, one {Ett förslag avvisat} other {# förslag avvisade}}",
     "offer_yes": "Ja",

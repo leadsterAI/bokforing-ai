@@ -82,7 +82,8 @@ export function PreflightStep({ report, isLoading, error, onRetry, onContinue, o
           itself is named by the picker in the top bar, so no second title. */}
       <div className="px-1">
         {report.ready ? (
-          <span className="text-xs text-muted-foreground">{t('ready')}</span>
+          // Nothing blocks the close; a reminder (a bank difference, accounts not checked) is still named first.
+          <span className="text-xs text-muted-foreground">{t(report.reminders.length > 0 ? 'ready_with_reminders' : 'ready')}</span>
         ) : (
           <Badge variant="destructive" className="font-normal">{t('not_ready')}</Badge>
         )}

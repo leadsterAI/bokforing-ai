@@ -21355,7 +21355,8 @@
     "too_large_title": "The file is too large"
   },
   "year_end_preflight": {
-    "ready": "Nothing stops the year-end",
+    "ready": "Nothing stops the year from closing",
+    "ready_with_reminders": "Nothing stops the year from closing, but look at the reminders first",
     "not_ready": "Not ready",
     "blockers_title": "Must be fixed before closing",
     "warnings_title": "Warnings",

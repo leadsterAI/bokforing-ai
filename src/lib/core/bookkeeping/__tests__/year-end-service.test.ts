@@ -1275,7 +1275,7 @@ describe('validateYearEndReadiness', () => {
     // Period name intentionally not interpolated into the warning: see
     // year-end-service for rationale. We assert on the stable English
     // substring instead.
-    expect(result.warnings.some((w: string) => w.includes('Nästa räkenskapsår finns redan'))).toBe(true)
+    expect(result.warnings.some((w: string) => w.includes('Året efter finns redan'))).toBe(true)
   })
 
   // This year's result booked straight off the result account in the next year
@@ -1438,7 +1438,7 @@ describe('validateYearEndReadiness', () => {
     }
     const readiness = (...args: Parameters<typeof books>) => validateYearEndReadiness(books(...args), 'company-1', 'user-1', 'fp-1')
     const codes = (result: { blockers: Array<{ code: string }> }) => result.blockers.map((b) => b.code)
-    const willBook = (result: { warnings: string[] }) => result.warnings.some((w) => w.includes('börjar med det här årets slutsaldon'))
+    const willBook = (result: { warnings: string[] }) => result.warnings.some((w) => w.includes('börjar med det här årets belopp'))
 
     afterEach(() => {
       vi.mocked(findNextPeriod).mockResolvedValue(null as never)

@@ -762,7 +762,7 @@ export async function validateYearEndReadiness(
         blockers.push({ code: refusal.blocker, message: refusal.sv })
       } else {
         // bokföring.ai: in plain words, for the owner and their AI alike.
-        warnings.push('Nästa räkenskapsår finns redan: det börjar med det här årets slutsaldon när året stängs.')
+        warnings.push('Året efter finns redan. Det börjar med det här årets belopp när året stängs.')
       }
       // Not while an import fills the next year: its figures are half there.
       if (!period.is_closed && !period.closing_entry_id && !nextPeriod.is_closed && !nextPeriod.import_hold) {

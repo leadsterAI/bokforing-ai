@@ -21355,7 +21355,8 @@
     "too_large_title": "Filen är för stor"
   },
   "year_end_preflight": {
-    "ready": "Inget stoppar bokslutet",
+    "ready": "Inget hindrar att året stängs",
+    "ready_with_reminders": "Inget hindrar att året stängs, men titta på påminnelserna först",
     "not_ready": "Inte redo",
     "blockers_title": "Måste åtgärdas innan bokslut",
     "warnings_title": "Varningar",

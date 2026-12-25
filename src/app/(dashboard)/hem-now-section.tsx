@@ -9,6 +9,7 @@ import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
 import { hasEnded } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
@@ -61,7 +62,7 @@ export function sayNames(names: AiNow['latest'], count: number, t: T, locale: st
   return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(names.map((name) => name.who))
 }
 
-function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string, approveNames: AiNow['latest'] = []): HemNowProps {
+function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string, named: AiNow['latest'] = []): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -83,7 +84,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('open')), byHand: null }
     case 'approve': {
       // What is prepared, by name, the oldest first as Att godkänna lists them: never a count such as 554.
-      const names = sayNames(approveNames, count, t, locale)
+      const names = sayNames(named, count, t, locale)
       const body = names ? `${t('approve_named', { names })} ${t('approve_body', { count })}` : t('approve_body', { count })
       return { kicker, title: t('approve_title', { count }), body, action: open(t('approve_button', { count })), byHand: null }
     }
@@ -130,10 +131,15 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
         ? { kicker, title, body: `${what}${t('ai_does_it')}`, action: copy(t('book_prompt')), byHand }
         : { kicker, title, body: `${what}${t('book_body_you')}`, action: open(t('book_button')), byHand: null }
     }
-    case 'receipts':
-      return next.who === 'ai'
-        ? { kicker, title: t('receipts_title', { count }), body: t('receipts_body_ai'), action: copy(t('receipts_prompt', { client: facts.ai.client ?? 'claude' })), byHand }
-        : { kicker, title: t('receipts_title', { count }), body: t('receipts_body_you'), action: open(t('receipts_button')), byHand: null }
+    case 'receipts': {
+      // Which purchases, by name, the largest first: "Det är köp från Bauhaus Göteborg, Clas Ohlson med flera."
+      const names = sayNames(named, count, t, locale)
+      const ai = next.who === 'ai'
+      const body = names ? t(ai ? 'receipts_named_ai' : 'receipts_named_you', { count, names }) : t(ai ? 'receipts_body_ai' : 'receipts_body_you')
+      return ai
+        ? { kicker, title: t('receipts_title', { count }), body, action: copy(t('receipts_prompt', { client: facts.ai.client ?? 'claude' })), byHand }
+        : { kicker, title: t('receipts_title', { count }), body, action: open(t('receipts_button')), byHand: null }
+    }
     case 'pay':
       return { kicker, title: t('pay_title', { count }), body: t('pay_body'), action: open(t('pay_button')), byHand: null }
     case 'overdue_invoices':
@@ -203,6 +209,22 @@ export async function readWaitingNames(supabase: SupabaseClient, companyId: stri
   return error ? [] : namedProposals((data ?? []) as NamedRow[])
 }
 
+/** The purchases that miss their receipt, largest first (verifikat_without_documents), by the name a person reads. Empty on a failed read. */
+export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
+  const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 12, p_offset: 0 })
+  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null }[] } | null)?.verifikat ?? [])
+  const out: AiNow['latest'] = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const who = row.description ? readableBankName(row.description).trim() : ''
+    if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
+    seen.add(who.toLocaleLowerCase('sv'))
+    out.push({ who, paid: null })
+    if (out.length === 3) break
+  }
+  return out
+}
+
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
     getDashboardAuthContext(),
@@ -215,9 +237,9 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   const next = pickNextThing(facts)
   const company = (settings as { company_name?: string | null } | null)?.company_name?.trim() || null
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
-  // Read only when the thing is to approve: the oldest waiting proposals, for their names.
-  const approveNames = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : []
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, approveNames)} />
+  // Read only when the thing is about them: the oldest waiting proposals, or the purchases missing their receipt, for their names.
+  const named = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : next.kind === 'receipts' ? await readMissingReceiptNames(supabase, companyId) : []
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, named)} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

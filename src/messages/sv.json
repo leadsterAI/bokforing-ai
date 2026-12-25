@@ -29548,6 +29548,8 @@
     "receipts_title": "{count, plural, one {Hitta ett kvitto som saknas.} other {Hitta kvittona som saknas.}}",
     "receipts_body_ai": "Det är köp där kvittot inte har kommit in. Din AI letar efter dem, till exempel i din mejl. Du godkänner sedan.",
     "receipts_body_you": "Det är köp där kvittot inte har kommit in. Ladda upp dem, så kopplas de till köpen.",
+    "receipts_named_ai": "{count, plural, one {Det är ett köp från {names}.} other {Det är köp från {names}.}} Din AI letar efter kvittona, till exempel i din mejl. Du godkänner sedan.",
+    "receipts_named_you": "{count, plural, one {Det är ett köp från {names}.} other {Det är köp från {names}.}} Ladda upp kvittona, så kopplas de till köpen.",
     "receipts_button": "Se vilka",
     "receipts_prompt": "Hitta kvittona som saknas i Bokföring.ai: anropa get_task med kind \"agent:kvittojakten\" och client \"{client}\" och följ det du får tillbaka. Föreslå kopplingar som jag får godkänna. Är ingen brevlåda kopplad här, säg det direkt och vad jag ska göra.",
     "pay_title": "Betala det som väntar.",

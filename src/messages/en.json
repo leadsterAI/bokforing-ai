@@ -19712,7 +19712,8 @@
     "open_ne": "NE appendix"
   },
   "yearEndClosedYears": {
-    "title": "Closed fiscal years",
+    "title": "Closed years",
+    "declaration": "Tax return",
     "dates": "{start} to {end}"
   },
   "efDeclaration": {
@@ -29607,7 +29608,7 @@
     "gjort_unlinked": "Back in the Inbox",
     "gjort_unlink_failed": "The link could not be undone",
     "title": "Home",
-    "help": "Home shows how things stand: what is urgent, what waits for you and what has been prepared for you. Needs you is the whole list, To approve is the proposals waiting for you and Handled is what has been settled.",
+    "help": "Home shows the one thing to do now, with one button for it. What your AI can do, you copy to it. Everything that waits and everything that is done is at the bottom of the page.",
     "headline_clear": "All clear. Nothing needs you today.",
     "headline_incomplete": "Could not read everything that is waiting.",
     "incomplete_body": "Something may be missing from the list. Try again in a moment.",

@@ -19712,7 +19712,8 @@
     "reopen_note": "Behöver något ändras kan du öppna året så länge årsredovisningen inte är undertecknad, fastställd eller inskickad."
   },
   "yearEndClosedYears": {
-    "title": "Stängda räkenskapsår",
+    "title": "Stängda år",
+    "declaration": "Deklaration",
     "dates": "{start} till {end}"
   },
   "efDeclaration": {
@@ -29607,7 +29608,7 @@
     "gjort_unlinked": "Tillbaka i Inkorgen",
     "gjort_unlink_failed": "Det gick inte att ångra kopplingen",
     "title": "Hem",
-    "help": "Hem visar hur det står till: vad som brådskar, vad som väntar på dig och vad som är förberett åt dig. Behöver dig är hela listan, Att godkänna är förslagen som väntar på dig och Hanterat är det som är avgjort.",
+    "help": "Hem visar det du ska göra nu, med en knapp för det. Det din AI kan göra kopierar du till den. Allt som väntar och allt som är gjort når du längst ner på sidan.",
     "headline_clear": "Allt är klart. Inget behöver dig i dag.",
     "headline_incomplete": "Kunde inte läsa allt som väntar.",
     "incomplete_body": "Något kan saknas i listan. Försök igen om en stund.",

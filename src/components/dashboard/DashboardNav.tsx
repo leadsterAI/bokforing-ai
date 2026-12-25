@@ -56,7 +56,7 @@ import { useInboxUpload } from '@/components/inkorg/UploadButton'
 import { ShellUploadContext, type ShellUpload } from './HemPhoneUpload'
 import { NAV_LINK_BUSY_CLASS, NAV_ROW_ICON_CLASS } from './nav-row-class'
 import type { NavGateFlags } from './nav-v2'
-import { NAV_V3_AREAS, areaCreate, areaCreatePage, areaItems, createOpenForRole, gateAreas, hrefPath, resolveNavPlace, type NavAreaId, type NavV3Area, type NavV3Item, OWNER_RAIL_AREAS } from './nav-v3'
+import { NAV_V3_AREAS, areaCreate, areaCreatePage, areaItems, createOpenForRole, gateAreas, hrefPath, resolveNavPlace, type NavAreaId, type NavV3Area, type NavV3Item, OWNER_RAIL_AREAS, HEM_HOLDS, shownRowHref } from './nav-v3'
 import { useNavRowClaim } from './nav-row-claim'
 import { useNavFavorites } from './use-nav-favorites'
 import { NavSideHiddenContext, useNavSideHidden, useNoSidebarWidth, useNavMoreOpen } from './use-nav-side-hidden'
@@ -388,7 +388,8 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
     : onSettings && ctxByra && byraTeam
       ? 'settings'
       : (place?.area ?? null)
-  const activeRowHref = place && place.area === activeAreaId ? place.href : null
+  // A page Hem holds (HEM_HOLDS, the Inkorg) lights Hem: it has no row of its own.
+  const activeRowHref = place && place.area === activeAreaId ? shownRowHref(place.href) : null
   // The area whose sidebar shows. A page outside every visible area (a
   // route no area owns, or an area gated away) keeps the first area's menu
   // in reach without lighting anything.
@@ -506,7 +507,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   const rowGroups: AreaRowGroup[] = (shownArea?.groups ?? []).map((group, index) => ({
     key: `${shownArea?.id}-${index}`,
     label: group.labelKey ? tNav(group.labelKey as never) : undefined,
-    rows: group.items.map(toRow),
+    rows: group.items.filter((item) => !HEM_HOLDS.has(item.href)).map(toRow),
   }))
 
   // Favoriter (lib/navigation/favorites.ts): the stored hrefs that are rows
@@ -640,7 +641,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
         {open && (
           <div id={panelId} className="mb-1 ml-[21px] space-y-0.5 border-l-hairline pl-2.5">
             {/* The phone has no create button: the page an area's create opens (Koppla en agent) is listed last. */}
-            {[...areaItems(area), ...(createPage ? [createPage] : [])].map((item) => {
+            {[...areaItems(area).filter((item) => !HEM_HOLDS.has(item.href)), ...(createPage ? [createPage] : [])].map((item) => {
               const active = isActive(item.href) || (item === createPage && current && pathname === hrefPath(item.href))
               const enabled = isItemEnabled(item.href) && !item.comingSoon
               return (

@@ -1,12 +1,26 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { EntityType, FiscalPeriod } from '@/types'
 import { DetailSection } from '@/components/ui/detail-section'
 import { IntentLink } from '@/components/ui/intent-link'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { closedFiscalPeriods } from '@/lib/reference-data/fiscal-scope'
 import { yearDocumentHref, yearDocumentReports } from '@/lib/reports/year-documents'
+import { intlDateLocale } from '@/lib/utils'
+
+/** The declarations, named as the owner says it (the form's name stays in Rapporter). */
+const DECLARATIONS = new Set(['ink2-declaration', 'ne-declaration', 'ink3-declaration'])
+
+/** "1 januari–31 december 2025", or "1 juli 2025–30 juni 2026": a year said the way a person says it. */
+function spokenYear(start: string, end: string, locale: string): string {
+  const sameYear = start.slice(0, 4) === end.slice(0, 4)
+  const format = (iso: string, withYear: boolean) =>
+    new Intl.DateTimeFormat(intlDateLocale(locale), { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(
+      new Date(`${iso}T00:00:00Z`),
+    )
+  return `${format(start, !sameYear)}–${format(end, true)}`
+}
 
 /**
  * The company's closed räkenskapsår, newest first, each with its year-end
@@ -27,6 +41,7 @@ export function ClosedYears({
 }) {
   const t = useTranslations('yearEndClosedYears')
   const tReports = useTranslations('reports')
+  const locale = useLocale()
   const closed = closedFiscalPeriods(periods)
   const documents = yearDocumentReports(entityType)
   if (closed.length === 0 || documents.length === 0) return null
@@ -41,8 +56,9 @@ export function ClosedYears({
           >
             <div className="min-w-0">
               <span className="font-medium text-strong">{period.name}</span>
-              <span className="ml-2 tabular-nums text-muted-foreground">
-                {t('dates', { start: period.period_start, end: period.period_end })}
+              {/* Whole on one line: a date never breaks in the middle on a phone. */}
+              <span className="ml-2 inline-block whitespace-nowrap tabular-nums text-muted-foreground">
+                {spokenYear(period.period_start, period.period_end, locale)}
               </span>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -53,7 +69,7 @@ export function ClosedYears({
                   // About 44 px to press on a phone; the row keeps its height.
                   className={`text-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground/60 ${TAP_AREA_CLASS}`}
                 >
-                  {tReports(report.labelKey)}
+                  {DECLARATIONS.has(report.slug) ? t('declaration') : tReports(report.labelKey)}
                 </IntentLink>
               ))}
             </div>

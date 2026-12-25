@@ -170,6 +170,20 @@ function inboxUpload(labelKey: string): NavV3Create[] {
  */
 export const OWNER_RAIL_AREAS: ReadonlySet<NavAreaId> = new Set<NavAreaId>(['todo', 'sales', 'reports'])
 
+/**
+ * bokföring.ai: rows Hem holds (25 Dec: one place to work, not Hem, Inkorg,
+ * Bokför, Hitta and Hanterat side by side). Their pages open from Hem ("Se
+ * allt som väntar"), so the sidebar and the phone sheet draw no row of their
+ * own and light Hem while one is open. The rows stay in the tree: Sök, the
+ * back links (?fran=inkorg) and the assistant's map still name them.
+ */
+export const HEM_HOLDS: ReadonlySet<string> = new Set<string>(['/att-gora'])
+
+/** The row the menu lights for a row's href: Hem for a page Hem holds. */
+export function shownRowHref(href: string | null): string | null {
+  return href !== null && HEM_HOLDS.has(href) ? '/' : href
+}
+
 export const NAV_V3_AREAS: NavV3Area[] = [
   {
     id: 'todo',

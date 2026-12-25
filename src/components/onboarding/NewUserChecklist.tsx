@@ -571,7 +571,8 @@ export default function NewUserChecklist({
       <HemProgress
         title={barLabel}
         label={barLabel}
-        line=""
+        // Which step this is, said in words: on a phone the bar is narrow (boss, 25 Dec: "1 av 4: AI").
+        line={now ? t('bar_now', { n: order.indexOf(now) + 1, count: order.length, step: t(`bar_${now}`) }) : ''}
         steps={order.map((key) => {
           const state = doneOf[key] ? 'done' : key === now ? 'now' : 'later'
           const label = t(`bar_${key}`)

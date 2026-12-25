@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
 import { useLocale, useTranslations } from 'next-intl'
 import { spokenDate } from '@/lib/dates/spoken'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { questionForDocument, questionsFrom, type ArkivQuestion, type ReviewData } from '@/lib/arkiv/questions'
@@ -3067,6 +3068,7 @@ function PurchaseRow({
   onClick: () => void
 }) {
   const t = useTranslations('inbox_workspace')
+  const locale = useLocale()
   return (
     <li>
       <button
@@ -3080,15 +3082,16 @@ function PurchaseRow({
         )}
       >
         <div className="flex items-baseline justify-between gap-2">
+          {/* Who was paid as a person reads it ("Bauhaus Göteborg"); the bank's own text is in the opened row. */}
           <span className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
-            {purchase.merchant_name || purchase.description || t('purchase_unknown')}
+            {purchase.merchant_name || purchase.description ? readableBankName(purchase.merchant_name || purchase.description || '') : t('purchase_unknown')}
           </span>
           <span className="text-xs tabular-nums shrink-0">
             {formatCurrency(Math.abs(purchase.amount), purchase.currency ?? undefined)}
           </span>
         </div>
         <div className="flex items-baseline justify-between gap-2 mt-0.5">
-          <span className="text-xs text-muted-foreground tabular-nums">{formatDate(purchase.date)}</span>
+          <span className="text-xs text-muted-foreground">{spokenDate(purchase.date, locale)}</span>
           {/* A chip only when the row deviates: here, when we can actually
               tell the user where to go. */}
           {purchase.portal && (

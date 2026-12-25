@@ -133,8 +133,15 @@ describe('the proposal', () => {
     })
   })
 
+  it('says what comes next by the money\'s way, and the account by its name', () => {
+    expect(grantProposal({ ...candidate, accountName: 'Programvaror' }).reason).toContain('nästa betalning till Spotify AB')
+    expect(grantProposal({ ...candidate, accountName: 'Programvaror' }).reason).toContain('(Programvaror (konto\u00a05420), moms 25\u00a0%)')
+    const income = grantProposal({ ...candidate, pattern: { ...candidate.pattern, direction: 'in' } })
+    expect(income.reason).toContain('nästa inbetalning från Spotify AB')
+  })
+
   it('says the booking plainly, whatever the VAT treatment', () => {
-    expect(describeGrantPattern({ account_number: '5420', vat_treatment: 'reverse_charge' })).toBe('konto 5420, omvänd betalningsskyldighet')
+    expect(describeGrantPattern({ account_number: '5420', vat_treatment: 'reverse_charge' })).toBe('konto 5420, momsen räknas här, köpt från utlandet')
     expect(describeGrantPattern({ account_number: '6570', vat_treatment: null })).toBe('konto 6570, momsen som kategorin anger')
   })
 })
@@ -243,7 +250,7 @@ describe('the supplier-invoice suggestion (slice 2)', () => {
     expect(describeSupplierInvoiceGrantPattern({ item_lines: ['3740:0', '6211:25', '6212:25'], vat_treatment: 'standard_25' })).toBe(
       'konton 3740, 6211 och 6212, moms 25\u00a0%',
     )
-    expect(describeSupplierInvoiceGrantPattern({ item_lines: ['6540:0'], vat_treatment: 'reverse_charge' })).toBe('konto 6540, omvänd betalningsskyldighet')
+    expect(describeSupplierInvoiceGrantPattern({ item_lines: ['6540:0'], vat_treatment: 'reverse_charge' })).toBe('konto 6540, momsen räknas här, köpt från utlandet')
   })
 
   it('stages the suggestion when the candidate holds', async () => {

@@ -77,6 +77,8 @@ export function timesInWords(count: number): string {
 export interface GrantCandidate {
   counterpartyKey: string
   counterpartyLabel: string
+  /** The booked account's own name ("Mobiltelefon"), when the chart has it: said beside its number. */
+  accountName?: string | null
   pattern: GrantPattern
   bookingCount: number
   maxAmountSek: number
@@ -142,7 +144,8 @@ const VAT_PHRASES: Record<string, string> = {
   standard_25: 'moms 25\u00a0%',
   reduced_12: 'moms 12\u00a0%',
   reduced_6: 'moms 6\u00a0%',
-  reverse_charge: 'omvänd betalningsskyldighet',
+  // Plain words (Rasmus: "omvänd skattskyldighet ... ingen vet vad det betyder"): who counts the VAT, and why.
+  reverse_charge: 'momsen räknas här, köpt från utlandet',
   exempt: 'ingen moms',
   export: 'export utan moms',
 }
@@ -158,9 +161,18 @@ export function grantSuggestionKey(counterpartyKey: string): string {
   return `create_grant:cp-${createHash('sha256').update(counterpartyKey, 'utf8').digest('hex').slice(0, 16)}`
 }
 
+/** "betalning till Telia" or "inbetalning från Byggfirman": what the rule books next, by the money's way. */
+function nextPayment(direction: GrantPattern['direction'], label: string): string {
+  return direction === 'in' ? `nästa inbetalning från ${label}` : `nästa betalning till ${label}`
+}
+
 export function grantProposal(candidate: GrantCandidate): SuggestionProposal {
   const limit = suggestedGrantLimit(candidate.maxAmountSek)
-  const booking = describeGrantPattern(candidate.pattern)
+  const plain = describeGrantPattern(candidate.pattern)
+  // "Mobiltelefon (konto 6212), moms 25 %": the account by its name first, its number for the one who knows it.
+  const booking = candidate.accountName
+    ? plain.replace(`konto ${candidate.pattern.account_number}`, `${candidate.accountName} (konto\u00a0${candidate.pattern.account_number})`)
+    : plain
   const params: CreateGrantParams = {
     operation_type: 'categorize_transaction',
     counterparty_key: candidate.counterpartyKey,
@@ -183,7 +195,7 @@ export function grantProposal(candidate: GrantCandidate): SuggestionProposal {
     title: stagedTitle('suggest_grant')`Ska ${candidate.counterpartyLabel} bokföras av sig själv från och med nu, upp till ${formatKronor(limit)}?`,
     reason:
       `Du har sagt ja till ${candidate.counterpartyLabel} bokfört likadant ${timesInWords(candidate.bookingCount)} (${booking}). ` +
-      `Säger du ja bokför din AI nästa köp från ${candidate.counterpartyLabel} på samma sätt utan att fråga, upp till ${formatKronor(limit)}. ` +
+      `Säger du ja bokför din AI ${nextPayment(candidate.pattern.direction, candidate.counterpartyLabel)} på samma sätt utan att fråga, upp till ${formatKronor(limit)}. ` +
       'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill under Bokföringsregler.',
     rank: SUGGESTION_RANKS.grant,
     preview: {
@@ -290,6 +302,22 @@ export async function readSupplierGrantCandidate(ctx: DetectorContext, supplierI
   }
 }
 
+/** The account's name in the company's chart; null when it has none or the read fails (the number alone is said then). */
+async function accountName(ctx: DetectorContext, accountNumber: string | null | undefined): Promise<string | null> {
+  if (!accountNumber) return null
+  const { data, error } = await ctx.supabase
+    .from('chart_of_accounts')
+    .select('account_name')
+    .eq('company_id', ctx.companyId)
+    .eq('account_number', accountNumber)
+    .maybeSingle()
+  if (error) {
+    ctx.log.warn('account name unavailable for a grant suggestion', { companyId: ctx.companyId, code: error.code })
+    return null
+  }
+  return (data?.account_name as string | null | undefined)?.trim() || null
+}
+
 /** The candidate for the bank line just booked, or null (no evidence, unreadable, or the database lacks the function). */
 export async function readGrantCandidate(ctx: DetectorContext, transactionId: string): Promise<GrantCandidate | null> {
   const { data, error } = await ctx.supabase.rpc('company_grant_candidate', {
@@ -307,6 +335,7 @@ export async function readGrantCandidate(ctx: DetectorContext, transactionId: st
   const maxAmount = Number(row.max_amount_sek)
   if (!pattern.success || !Number.isFinite(maxAmount) || maxAmount <= 0) return null
   return {
+    accountName: await accountName(ctx, pattern.data.account_number),
     counterpartyKey: row.counterparty_key,
     // The name a person knows ("Clas Ohlson"), never the bank's raw text ("Kortköp 241220 CLAS OHLSON 112 ...").
     counterpartyLabel: readableBankName(row.counterparty_label ?? row.counterparty_key).slice(0, 120) || row.counterparty_key,

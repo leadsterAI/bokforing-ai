@@ -43,7 +43,7 @@ const APPROVED = { id: OPERATION, operation_type: 'categorize_transaction', stat
 const UBER = {
   counterpartyKey: 'uber',
   counterpartyLabel: 'Uber',
-  pattern: { direction: 'expense', category: 'expense_travel', vat_treatment: 'reduced_6', account_number: '5800', line_accounts: ['1930', '2640', '5800'] },
+  pattern: { direction: 'out', category: 'expense_travel', vat_treatment: 'reduced_6', account_number: '5800', line_accounts: ['1930', '2640', '5800'] },
   bookingCount: 2,
   maxAmountSek: 412,
   lastBooked: '2026-12-20',
@@ -66,7 +66,7 @@ describe('the question after an approval', () => {
       ask: true,
       operation_id: 'grant-op',
       question: 'Ska Uber bokföras av sig själv från och med nu, upp till 500 kr?',
-      reason: expect.stringMatching(/^Du har sagt ja till Uber bokfört likadant två gånger \(konto 5800, moms 6\u00a0%\)\. Säger du ja bokför din AI nästa köp från Uber på samma sätt utan att fråga, upp till 500 kr\./),
+      reason: expect.stringMatching(/^Du har sagt ja till Uber bokfört likadant två gånger \(konto 5800, moms 6\u00a0%\)\. Säger du ja bokför din AI nästa betalning till Uber på samma sätt utan att fråga, upp till 500 kr\./),
       counterparty: 'Uber',
       booking: 'konto 5800, moms 6\u00a0%',
       limit_sek: 500,

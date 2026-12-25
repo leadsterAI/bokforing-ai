@@ -80,7 +80,6 @@ import { SigningStep, signingUrlOf } from '@/components/pending-operations/Signi
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
 import {
   complianceWarningOf,
-  operationLabel,
   approvesInReview,
   rowConsentSentence,
   singleActionWarning,
@@ -1851,10 +1850,13 @@ export default function PendingOperationsPage() {
               if (op.status !== 'pending') {
                 // Historik row (concept k-row): status chip + text + sub line.
                 const resolvedAt = op.resolved_at ?? op.created_at
+                // Who and what, in the same plain words as Väntar; then when it was decided and who proposed it.
+                const done = plainOf(op)
                 const sub = [
-                  proposalNumberLabel(op, t),
+                  done.line,
+                  done.amount,
                   formatRelativeTime(resolvedAt, t),
-                  operationLabel(op.operation_type, t, op.params),
+                  proposalNumberLabel(op, t),
                   originLabel(op, t, attribute),
                 ]
                   .filter(Boolean)
@@ -1864,7 +1866,7 @@ export default function PendingOperationsPage() {
                     key={op.id}
                     role="button"
                     tabIndex={0}
-                    aria-label={proposalTitle(op)}
+                    aria-label={done.head}
                     onClick={() => setDetailOpId(op.id)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -1914,7 +1916,7 @@ export default function PendingOperationsPage() {
                     <div className="min-w-0 flex-1">
                       {/* break-words: titles carry file names with no space to
                           wrap at, which ran out of the row (crm#1003). */}
-                      <div className="break-words text-[13px] leading-snug">{proposalTitle(op)}</div>
+                      <div className="break-words text-[13px] leading-snug">{done.head}</div>
                       <div className="mt-0.5 break-words text-xs text-muted-foreground">
                         {sub}
                         {op.status === 'rejected' && op.rejection_reason

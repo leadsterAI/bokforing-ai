@@ -316,7 +316,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)
-  const scope: TaskScope = job?.kind === 'year_end' && job.periodId ? { fiscal_period_id: job.periodId } : {}
+  const scope: TaskScope = job ? scopeOf(job) : {}
 
   const companyName = job ? null : await loadCompanyName(supabase, companyId)
   const base: TaskBase | AgentTask = job
@@ -360,7 +360,6 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     }
     return { how, check }
   }
-  const scopeOf = (thing: NextThing): TaskScope => (thing.kind === 'year_end' && thing.periodId ? { fiscal_period_id: thing.periodId } : {})
   return {
     ...base,
     kind: 'next',
@@ -377,6 +376,12 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }
+}
+
+/** The records a job on the list is about: the year to close, or the closed year whose annual report is next. */
+function scopeOf(thing: NextThing): TaskScope {
+  if ((thing.kind === 'year_end' || thing.kind === 'annual_report') && thing.periodId) return { fiscal_period_id: thing.periodId }
+  return {}
 }
 
 /** Hem's bar for the AI, in Hem's words; a failed read leaves it out (never drawn from a guess). */

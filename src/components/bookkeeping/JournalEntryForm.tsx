@@ -1,6 +1,7 @@
 'use client'
 
 import { sekOfForeign } from '@/lib/bookkeeping/currency-utils'
+import { ShowBookkeeping } from '@/components/pending-operations/ShowBookkeeping'
 import type { BookingTemplate } from '@/lib/bookkeeping/booking-templates'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
@@ -243,6 +244,13 @@ interface Props {
   /** One line just above the action row, from what the form is about to
    *  book (the booking screen: the checks against the underlag). */
   beforeActions?: (draft: { date: string; lines: FormLine[] }) => React.ReactNode
+  /**
+   * bokföring.ai: the voucher's fields and rows behind one press (Visa
+   * bokföringen), for a person who keeps no books, where the screen above
+   * already says what is booked; the checks, the difference and the button
+   * stay in view. Absent: the fields show as always.
+   */
+  detailsFold?: { open: boolean; onOpenChange: (open: boolean) => void }
   /** bokföring.ai: the next number read for this form by its page (on the
    *  server, for a full load), shown until the form's own read answers while
    *  the form still asks what it was read for. */
@@ -322,6 +330,7 @@ export default function JournalEntryForm({
   templateDefaultAmount,
   uploadDropSurfaceRef,
   beforeActions,
+  detailsFold,
   numberSeed = null,
   dateSeed = null,
 }: Props) {
@@ -2044,10 +2053,22 @@ export default function JournalEntryForm({
     </div>
   )
 
+  // The fields and rows, behind Visa bokföringen where the screen asks for it (detailsFold).
+  const foldDetails = (fields: React.ReactNode) =>
+    detailsFold ? (
+      <ShowBookkeeping open={detailsFold.open} onOpenChange={detailsFold.onOpenChange}>
+        <div className="space-y-4">{fields}</div>
+      </ShowBookkeeping>
+    ) : (
+      fields
+    )
+
   const formContent = (
     <div className="space-y-4" onKeyDown={handleFormKeyDown}>
       {bare && showReview ? reviewPanel : (
       <>
+      {foldDetails(
+        <>
       {/* Verifikat metadata: compact bar on top (Fortnox-style). Date, series
           and period are pre-filled; the period derives from the date. The
           konteringsrader below are the focus. */}
@@ -2493,6 +2514,8 @@ export default function JournalEntryForm({
           removeRow: t('remove_line'),
         }}
       />
+        </>,
+      )}
 
       {/* Document attachments: hidden when editing a draft; underlag is
           managed from the verifikat detail page (JournalEntryAttachments). */}

@@ -91,7 +91,7 @@ describe('pickNextThing', () => {
   it('names a closed year\'s annual report after the year-end, with its last day, for the AI to prepare', () => {
     const yearToFile = { periodId: 'p25', start: '2025-01-01', end: '2025-12-31', due: '2026-07-31' }
     expect(pickNextThing(facts({ today: '2026-03-02', yearToFile }))).toMatchObject({
-      kind: 'annual_report', who: 'ai', task: 'year-end', date: '2026-07-31', periodId: 'p25',
+      kind: 'annual_report', who: 'ai', task: 'skill:arsredovisning', date: '2026-07-31', periodId: 'p25',
       href: '/bookkeeping/year-end/arsredovisning?period=p25',
     })
     const year = { periodId: 'p26', start: '2026-01-01', end: '2026-12-31' }
@@ -103,6 +103,16 @@ describe('pickNextThing', () => {
     const empty = (open: boolean) => facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
     expect(listNextThings(empty(true)).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
     expect(listNextThings(empty(false)).map((t) => t.kind)).toEqual(['connect_ai', 'bank_file'])
+  })
+
+  it('asks the person for the bank statement when the books\' bank stops long ago, before the AI books or checks against it', () => {
+    const behind = facts({ today: '2026-12-25', setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-31', bankLive: false }, counts: { reconciliation_due: 2 } })
+    const things = listNextThings(behind)
+    expect(things[0]).toMatchObject({ kind: 'bank_file', who: 'you', date: '2026-01-01' })
+    expect(things.map((t) => t.kind)).toEqual(['bank_file', 'reconcile'])
+    // A bank that sends its rows by itself, or rows from last month, ask for nothing.
+    expect(listNextThings(facts({ setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-31', bankLive: true } }))).toEqual([])
+    expect(listNextThings(facts({ setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2026-11-30', bankLive: false } }))).toEqual([])
   })
 
   it('never says all is done for a company whose bank has not come in', () => {

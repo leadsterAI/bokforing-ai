@@ -36,7 +36,7 @@ export const NEXT_THING_ORDER = [
   'connect_ai',
   /** Nothing booked here and no books moved in, while Kom igång is open, for a company that did not start afresh. */
   'move_books',
-  /** No bank row has ever come in. */
+  /** No bank row has ever come in, or the books' bank stops long ago (`date`: the first day missing). */
   'bank_file',
   /** Bank rows, tax account events and uploaded documents to book. */
   'book',
@@ -65,6 +65,9 @@ export type NextThingKind = (typeof NEXT_THING_ORDER)[number]
 /** A deadline closer than this is the thing to do now; a later one is only named once all is done. */
 export const DEADLINE_SOON_DAYS = 14
 
+/** The books' bank rows stopping this many days before today, with no bank connected: the statements since are the person's to bring in. */
+export const BANK_BEHIND_DAYS = 45
+
 /** The facts the next thing is picked from, all counted from the books (read-facts.ts). */
 export interface NextThingFacts {
   /** The worklist's counts (lib/worklist, the same counts as the menu's). A missing category is 0. */
@@ -90,6 +93,10 @@ export interface NextThingFacts {
     fresh?: boolean
     /** A bank row has come in, or a bank is connected. */
     bankIn: boolean
+    /** The day of the newest bank row in the books. Absent: not read. */
+    bankThrough?: string | null
+    /** A bank is connected and sends its rows by itself. */
+    bankLive?: boolean
   }
   /** The next open deadline from today on. */
   nextDeadline: { title: string; dueDate: string; vat: boolean } | null
@@ -132,6 +139,14 @@ const n = (facts: NextThingFacts, ...categories: WorklistCategory[]): number =>
 
 const daysBetween = (fromIso: string, toIso: string): number =>
   Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000)
+
+const dayAfter = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
+/** The books' bank stops more than BANK_BEHIND_DAYS back and no bank sends its rows by itself. */
+function bankBehind(facts: NextThingFacts): boolean {
+  const through = facts.setup.bankThrough
+  return !!through && facts.setup.bankLive !== true && daysBetween(through, facts.today) > BANK_BEHIND_DAYS
+}
 
 function thing(kind: NextThingKind, who: NextThingWho, href: string, rest: Partial<NextThing> = {}): NextThing {
   return { kind, who, href, count: null, task: null, date: null, title: null, periodId: null, byHand: null, ...rest }
@@ -177,6 +192,10 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   // Moving the old books is offered while Kom igång is open: closing it is the person's answer (no old books, or later).
   if (facts.setup.open && !facts.setup.booksIn && !facts.setup.fresh) out.push(thing('move_books', 'you', '/import?mode=sie'))
   if (!facts.setup.bankIn) out.push(thing('bank_file', 'you', '/import?mode=bank'))
+  else if (bankBehind(facts)) {
+    // Only the person has what the bank did since: nothing after it can be booked or checked against the bank.
+    out.push(thing('bank_file', 'you', '/import?mode=bank', { date: dayAfter(facts.setup.bankThrough as string) }))
+  }
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
   if (receipts > 0) out.push(byAi('receipts', '/bookkeeping?missingUnderlag=true', 'agent:kvittojakten', { count: receipts }))
@@ -211,7 +230,8 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   // After the year-end, its annual report: the AI prepares it, the person signs and hands it in.
   const filing = facts.yearToFile
   if (filing) {
-    out.push(byAi('annual_report', `/bookkeeping/year-end/arsredovisning?period=${encodeURIComponent(filing.periodId)}`, 'year-end', { date: filing.due, periodId: filing.periodId }))
+    // The annual report's own skill: the year-end skill is for closing the year, which is done.
+    out.push(byAi('annual_report', `/bookkeeping/year-end/arsredovisning?period=${encodeURIComponent(filing.periodId)}`, 'skill:arsredovisning', { date: filing.due, periodId: filing.periodId }))
   }
 
   return out

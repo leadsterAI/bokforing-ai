@@ -73,10 +73,13 @@ export async function readNextThingFacts(
   const setupOpen =
     !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
   // Whether the books and the bank have come in: a failed read counts as in, so a running company is never sent back to the start.
-  const [own, imports, rows] = await Promise.all([
+  const [own, imports, rows, newestRow, live] = await Promise.all([
     hasOwnEntry(supabase, companyId).catch(() => true), // safe: answers "booked", the direction that asks nothing of the person
     whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
     supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    // How far the books' bank reaches, and whether a bank sends its rows by itself.
+    supabase.from('transactions').select('date').eq('company_id', companyId).order('date', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('bank_connections').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active'),
   ])
   const booksIn = own || !!imports.error || (imports.count ?? 0) > 0
   const bankIn = !!rows.error || (rows.count ?? 0) > 0
@@ -115,7 +118,15 @@ export async function readNextThingFacts(
       client: ai ? pickConnectedAiClient(ai.clients) : null,
       skipped: skippedSetupSteps(uiState, companyId).includes('claude'),
     },
-    setup: { open: setupOpen, booksIn, bankIn, fresh: settings.data?.initial_setup_path === 'fresh' },
+    setup: {
+      open: setupOpen,
+      booksIn,
+      bankIn,
+      fresh: settings.data?.initial_setup_path === 'fresh',
+      // A failed read says nothing is behind (null), or that a bank is connected: never asks for a statement from a guess.
+      bankThrough: newestRow.error ? null : ((newestRow.data as { date?: string } | null)?.date ?? null),
+      bankLive: !!live.error || (live.count ?? 0) > 0,
+    },
     nextDeadline:
       deadline.data && !deadline.error
         ? {

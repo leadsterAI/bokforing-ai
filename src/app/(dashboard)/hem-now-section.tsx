@@ -85,8 +85,20 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       }
     case 'move_books':
       return { kicker, title: t('move_books_title'), body: t('move_books_body'), action: open(t('move_books_button')), byHand: null }
-    case 'bank_file':
+    case 'bank_file': {
+      // The books' bank stops long ago: the statements since are the person's to bring in.
+      const through = facts.setup.bankThrough
+      if (next.date && through) {
+        return {
+          kicker,
+          title: t('bank_behind_title', { date: dayLabel(next.date, facts.today, locale) }),
+          body: t('bank_behind_body', { date: dayLabel(through, facts.today, locale) }),
+          action: open(t('bank_file_button')),
+          byHand: null,
+        }
+      }
       return { kicker, title: t('bank_file_title'), body: t('bank_file_body'), action: open(t('bank_file_button')), byHand: null }
+    }
     case 'book': {
       const parts = bookParts(facts, t, locale)
       const title = parts.only ? t(`book_title_${parts.only}`, { count }) : t('book_title_mixed', { count })

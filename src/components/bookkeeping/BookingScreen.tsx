@@ -432,6 +432,8 @@ function TransactionBooking({
   // apart from `used`, which keys the form: clearing it would refill the rows.
   const [usedReplaced, setUsedReplaced] = useState<{ proposal: BookingProposal } | null>(null)
   const usedShown = used && usedReplaced?.proposal !== used.proposal ? used : null
+  // Visa bokföringen under a suggestion in use: closed until the person asks.
+  const [detailsOpen, setDetailsOpen] = useState(false)
   // The used template's own rules, one line under it, as the quick review
   // shows them (QuickReviewDialog's ruleLine): what the bank text cannot
   // know, such as a representation's participants and its moms cap per
@@ -851,6 +853,9 @@ function TransactionBooking({
                   // The verifikat is dated the day the money moved: the date
                   // passes inside the days the underlag may be paid on.
                   beforeActions={(draft) => <BookingChecksLine checks={bookingChecks({ ...draft, bankRow: true }, figures)} />}
+                  // A suggestion in use says above what is booked ("Bokförs som …"): the
+                  // accounts, debit and credit wait behind Visa bokföringen for the one who wants them.
+                  detailsFold={usedShown ? { open: detailsOpen, onOpenChange: setDetailsOpen } : undefined}
                 />
               )}
               {nextUp && (

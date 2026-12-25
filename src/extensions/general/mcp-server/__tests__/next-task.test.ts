@@ -10,7 +10,7 @@ import svMessages from '@/messages/sv.json'
 vi.mock('@/lib/bokslut/checklist', async (original) => ({ ...(await original<object>()), buildBokslutChecklist: vi.fn() }))
 import { BOKSLUT_CHECKLIST, buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { OWNER_STEP_GUIDE } from '@/lib/bokslut/owner-steps'
-import { loadSkillCatalog } from '@/lib/agent-skills/catalog'
+import { loadCatalogSkill, loadSkillCatalog } from '@/lib/agent-skills/catalog'
 import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bundle'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
@@ -190,6 +190,15 @@ describe('get_task kind "next"', () => {
     expect(task.scope).toEqual({ fiscal_period_id: '9f0e8d7c-1111-4222-8333-444455556666' })
     expect(task.skills).toContain('year-end-close')
     expect(task.next.say).toContain('31 december 2025')
+  })
+
+  it('hands the annual report of the closed year to its own skill, with that year in scope', async () => {
+    vi.mocked(loadCatalogSkill).mockResolvedValue({ slug: 'arsredovisning', name: 'Årsredovisning', tier: 'workflow', body: '', active: true } as never)
+    const task = await run(facts({ yearToFile: { periodId: '7a6b5c4d-1111-4222-8333-444455556666', due: '2026-07-31' } } as never))
+    expect(task.job).toMatchObject({ kind: 'annual_report', task: 'skill:arsredovisning' })
+    expect(task.scope).toEqual({ fiscal_period_id: '7a6b5c4d-1111-4222-8333-444455556666' })
+    expect(task.skills).toContain('arsredovisning')
+    expect(loadCatalogSkill).toHaveBeenCalledWith(expect.anything(), COMPANY, 'arsredovisning')
   })
 
   it('says all is done only when every count was read', async () => {

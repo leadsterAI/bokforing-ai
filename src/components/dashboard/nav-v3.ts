@@ -97,6 +97,13 @@ export interface NavV3Item extends NavGateFlags {
    * (/mileage under Utlägg, the income declarations under Bokslut).
    */
   match?: readonly string[]
+  /**
+   * bokföring.ai: a row an owner who lets their AI keep the books seldom opens
+   * (the bookkeeper's ledger, what the AI keeps in memory). It waits under the
+   * area's Mer, the rail's Mer (ui_state.nav_more_open), and shows by itself
+   * while its page is open. Sök still finds it.
+   */
+  folded?: boolean
 }
 
 export interface NavV3Group {
@@ -396,8 +403,8 @@ export const NAV_V3_AREAS: NavV3Area[] = [
           { href: '/kpi', module: 'ledger', labelKey: 'kpi', icon: ArrowTrendingUpIcon },
           { href: '/reports/resultatrapport', module: 'ledger', labelKey: 'v3_report_result', icon: ChartBarIcon },
           { href: '/reports/balansrapport', module: 'ledger', labelKey: 'v3_report_balance', icon: TableCellsIcon },
-          { href: '/reports/huvudbok', module: 'ledger', labelKey: 'v3_report_ledger', icon: BookOpenIcon },
-          { href: '/budget', module: 'ledger', labelKey: 'budget', icon: CalculatorIcon },
+          { href: '/reports/huvudbok', module: 'ledger', labelKey: 'v3_report_ledger', icon: BookOpenIcon, folded: true },
+          { href: '/budget', module: 'ledger', labelKey: 'budget', icon: CalculatorIcon, folded: true },
           { href: '/reports', module: 'ledger', labelKey: 'v3_more_reports', icon: DocumentChartBarIcon },
         ],
       },
@@ -511,13 +518,13 @@ export const NAV_V3_AREAS: NavV3Area[] = [
         labelKey: 'v3_group_knowledge',
         items: [
           // /agent-knowledge redirects into the wiki, view by view.
-          { href: '/wiki', module: 'agent', labelKey: 'v3_context', icon: RectangleGroupIcon, newBadge: true, match: ['/agent-knowledge'], hiddenWithAgentPicture: true },
+          { href: '/wiki', module: 'agent', labelKey: 'v3_context', icon: RectangleGroupIcon, newBadge: true, match: ['/agent-knowledge'], hiddenWithAgentPicture: true, folded: true },
           // Every view of the wiki is a row here, so the page carries no view switcher.
-          { href: '/wiki?view=map', module: 'agent', labelKey: 'v3_rules_profile', icon: BookOpenIcon, hiddenWithAgentPicture: true },
-          { href: '/wiki?view=facts', module: 'agent', labelKey: 'v3_facts', icon: ListBulletIcon, requiresArkivBrain: true, hiddenWithAgentPicture: true },
-          { href: '/wiki?view=memory', module: 'agent', labelKey: 'v3_memory', icon: BookmarkIcon, hiddenWithAgentPicture: true },
+          { href: '/wiki?view=map', module: 'agent', labelKey: 'v3_rules_profile', icon: BookOpenIcon, hiddenWithAgentPicture: true, folded: true },
+          { href: '/wiki?view=facts', module: 'agent', labelKey: 'v3_facts', icon: ListBulletIcon, requiresArkivBrain: true, hiddenWithAgentPicture: true, folded: true },
+          { href: '/wiki?view=memory', module: 'agent', labelKey: 'v3_memory', icon: BookmarkIcon, hiddenWithAgentPicture: true, folded: true },
           // Where the Agenter page is open, Arbetssätt above is that page.
-          { href: '/wiki?view=skills', module: 'agent', labelKey: 'v3_skills', icon: SparklesIcon, hiddenWithAgents: true, hiddenWithAgentPicture: true },
+          { href: '/wiki?view=skills', module: 'agent', labelKey: 'v3_skills', icon: SparklesIcon, hiddenWithAgents: true, hiddenWithAgentPicture: true, folded: true },
         ],
       },
       {
@@ -526,7 +533,7 @@ export const NAV_V3_AREAS: NavV3Area[] = [
         // above). Until then the row stays, behind the switch that takes the
         // chat away (ASSISTANT_CHAT_ENABLED, on unless switched off), with
         // the agent picture on or off.
-        items: [{ href: '/chat', module: 'agent', labelKey: 'v3_chat', icon: ChatBubbleLeftIcon, requiresAssistantChat: true }],
+        items: [{ href: '/chat', module: 'agent', labelKey: 'v3_chat', icon: ChatBubbleLeftIcon, requiresAssistantChat: true, folded: true }],
       },
     ],
   },

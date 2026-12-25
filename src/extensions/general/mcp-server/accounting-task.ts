@@ -310,7 +310,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // The AI's own next job. The year-end waits for everything before it: while
   // something of the person's comes first (the old books, the bank, a yes on
   // proposals), closing the year would run on books that are not all there.
-  const ownJob = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
+  // A job that reads the books (a VAT return, an account check, the year-end, the annual report) waits while the books
+  // or the bank have not come in at all: a declaration of an empty quarter, or a close of a year with nothing in it, is wrong.
+  const booksNotIn = list.some((thing) => thing.kind === 'move_books' || (thing.kind === 'bank_file' && !thing.date))
+  const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !(booksNotIn && READS_THE_BOOKS.has(thing.kind))) ?? null
   const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
   const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task) : []
@@ -378,6 +381,9 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }
 }
+
+/** The AI's jobs that read what is booked: they wait until the books and the bank have come in. */
+const READS_THE_BOOKS: ReadonlySet<NextThing['kind']> = new Set(['deadline', 'reconcile', 'year_end', 'annual_report'])
 
 /** The records a job on the list is about: the year to close, or the closed year whose annual report is next. */
 function scopeOf(thing: NextThing): TaskScope {

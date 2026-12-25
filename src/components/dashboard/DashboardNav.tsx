@@ -44,7 +44,7 @@ import { signOutAndNavigate } from '@/lib/auth/session-client'
 import { SettingsRail } from '@/components/settings/SettingsRail'
 import { readLastSettingsPath } from '@/lib/navigation/last-settings'
 import NewClientCompanyDialog from './NewClientCompanyDialog'
-import { AREA_SIDEBAR_ID, AreaSidebar, type AreaRow, type AreaRowGroup, type AreaSubRow } from './AreaSidebar'
+import { AREA_SIDEBAR_ID, AreaSidebar, type AreaFold, type AreaRow, type AreaRowGroup, type AreaSubRow } from './AreaSidebar'
 import { ShellRail, type RailEntry } from './ShellRail'
 import { useInboxCountHere } from './need-count'
 import { useInboxPlaces } from './inbox-places'
@@ -504,11 +504,30 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
       children,
     }
   }
-  const rowGroups: AreaRowGroup[] = (shownArea?.groups ?? []).map((group, index) => ({
-    key: `${shownArea?.id}-${index}`,
-    label: group.labelKey ? tNav(group.labelKey as never) : undefined,
-    rows: group.items.filter((item) => !HEM_HOLDS.has(item.href)).map(toRow),
-  }))
+  // bokföring.ai: the rows an owner seldom opens (folded in nav-v3.ts) wait under the panel's Mer, the rail's
+  // own switch, as the settings menu's do; the open page's row shows by itself while they are folded.
+  const areaGroups = (shownArea?.groups ?? []).map((group, index) => ({ group, index, items: group.items.filter((item) => !HEM_HOLDS.has(item.href)) }))
+  const foldsRows = !cockpitMode && areaGroups.some(({ items }) => items.some((item) => item.folded))
+  const groupOf = (key: string, labelKey: string | undefined, items: NavV3Item[]): AreaRowGroup => ({
+    key,
+    label: labelKey ? tNav(labelKey as never) : undefined,
+    rows: items.map(toRow),
+  })
+  const rowGroups: AreaRowGroup[] = areaGroups
+    .map(({ group, index, items }) => groupOf(`${shownArea?.id}-${index}`, group.labelKey, foldsRows ? items.filter((item) => !item.folded) : items))
+    .filter((group) => group.rows.length > 0 || !foldsRows)
+  const areaFold: AreaFold | undefined = foldsRows
+    ? {
+        label: tNav(railMoreMenu.open ? 'rail_less' : 'rail_more'),
+        open: railMoreMenu.open,
+        onToggle: railMoreMenu.toggle,
+        groups: areaGroups
+          .map(({ group, index, items }) =>
+            groupOf(`${shownArea?.id}-fold-${index}`, group.labelKey, items.filter((item) => item.folded && (railMoreMenu.open || isActive(item.href)))),
+          )
+          .filter((group) => group.rows.length > 0),
+      }
+    : undefined
 
   // Favoriter (lib/navigation/favorites.ts): the stored hrefs that are rows
   // of the menu right now, each drawn as its own menu row. The menu's rows
@@ -621,7 +640,8 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
     const panelId = `phone-area-${area.id}`
     const createPage = areaCreatePage(area)
     // An area of one page (Att göra, which is Hem) opens it in one tap: no fold with a single row in it.
-    const rows = areaItems(area).filter((item) => !HEM_HOLDS.has(item.href))
+    // The rows an owner seldom opens wait under Mer here too (the same switch), the open page's row aside.
+    const rows = areaItems(area).filter((item) => !HEM_HOLDS.has(item.href) && (!item.folded || cockpitMode || railMoreMenu.open || isActive(item.href)))
     if (rows.length === 1 && !createPage) {
       const only = rows[0]
       const enabled = isItemEnabled(only.href) && !only.comingSoon
@@ -760,6 +780,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
               }
               create={shownCreate}
               groups={rowGroups}
+              fold={areaFold}
               // Not in the cockpit: its few pages are on the rail, always one press away.
               favorites={
                 cockpitMode

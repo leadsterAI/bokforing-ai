@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { NavLink } from './NavLink'
 import { Button } from '@/components/ui/button'
-import { ArrowUpTrayIcon, ChevronRightIcon, Cog6ToothIcon, PlusIcon, StarIcon } from '@/components/icons'
+import { ArrowUpTrayIcon, ChevronDownIcon, ChevronRightIcon, Cog6ToothIcon, PlusIcon, StarIcon } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { NAV_GROUP_LABEL_CLASS, NAV_ROW_ICON_CLASS, navRowClass } from './nav-row-class'
@@ -36,6 +36,18 @@ export interface AreaRowGroup {
   key: string
   label?: string
   rows: AreaRow[]
+}
+
+/**
+ * bokföring.ai: the area's rows an owner seldom opens, under one Mer at the
+ * foot of its rows (the rail's own switch). `groups` are the ones to draw: all
+ * while open, else only the open page's row.
+ */
+export interface AreaFold {
+  label: string
+  open: boolean
+  onToggle: () => void
+  groups: AreaRowGroup[]
 }
 
 /** The person's favourite menu rows (lib/navigation/favorites.ts), as the sidebar draws them. */
@@ -90,6 +102,8 @@ interface AreaSidebarProps {
   /** The area's create action: a link to the existing create route, or a handler that opens the existing dialog. */
   create?: { label: string; symbol?: 'upload'; href?: string; onClick?: () => void }
   groups: AreaRowGroup[]
+  /** The rows an owner seldom opens, under Mer at the foot of the rows; absent where the area has none. */
+  fold?: AreaFold
   /**
    * The person's favourites: a group of their own at the top of every area's
    * menu, and a star on each menu row that adds or removes it. Absent: the
@@ -124,6 +138,7 @@ export function AreaSidebar({
   companyRow,
   create,
   groups,
+  fold,
   favorites,
   settingsLabel,
   settingsLinks,
@@ -277,6 +292,29 @@ export function AreaSidebar({
                 <ul>{group.rows.map(row)}</ul>
               </div>
             ))}
+            {/* bokföring.ai: Mer, as in the settings menu: the rail's switch, and the folded rows under it. */}
+            {fold && (
+              <div className="pt-3.5">
+                <button
+                  type="button"
+                  aria-expanded={fold.open}
+                  aria-controls="area-sidebar-more"
+                  onClick={fold.onToggle}
+                  className={cn(navRowClass(false, { quiet: true }), 'w-full')}
+                >
+                  <ChevronDownIcon className={cn(NAV_ROW_ICON_CLASS, 'transition-transform duration-150', fold.open && 'rotate-180')} />
+                  <span className="min-w-0 flex-1 text-left">{fold.label}</span>
+                </button>
+                <div id="area-sidebar-more">
+                  {fold.groups.map((group, index) => (
+                    <div key={group.key} className={group.label ? (index > 0 ? 'pt-3.5' : 'pt-2') : undefined}>
+                      {group.label && <p className={NAV_GROUP_LABEL_CLASS}>{group.label}</p>}
+                      <ul>{group.rows.map(row)}</ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </nav>
         )}
         {settingsLinks.length > 0 && <AreaSettingsRow label={settingsLabel} links={settingsLinks} />}

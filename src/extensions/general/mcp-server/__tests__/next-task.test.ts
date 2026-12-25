@@ -208,6 +208,20 @@ describe('get_task kind "next"', () => {
     expect(task.next.say).toBe('Lönerna för december, som ska betalas ut 23 december 2026, är inte klara för en anställd. Jag räknar ut dem, och du godkänner och betalar ut dem.')
   })
 
+  it('never declares VAT or closes a year before the books and the bank have come in: the person\'s step comes first', async () => {
+    const empty = await run(facts({
+      setup: { open: true, booksIn: false, bankIn: false },
+      vatUnfiled: { count: 4, oldestEnd: '2025-03-31' },
+      yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' },
+    } as never))
+    expect(empty.next.kind).toBe('move_books')
+    expect(empty.job).toBeNull()
+    expect(empty.books.join(' ')).toContain('Momsen för 4 perioder')
+    // Once the bank is in, the VAT is the AI's job.
+    const withBank = await run(facts({ setup: { open: false, booksIn: true, bankIn: true }, vatUnfiled: { count: 4, oldestEnd: '2025-03-31' } } as never))
+    expect(withBank.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+  })
+
   it('says all is done only when every count was read', async () => {
     const done = await run(facts())
     expect(done.next.kind).toBe('done')

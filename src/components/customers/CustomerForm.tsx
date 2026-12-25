@@ -70,6 +70,8 @@ interface CustomerFormProps {
   initialData?: Partial<CreateCustomerInput>
   /** Set by a host that owns the primary (a drawer's fixed footer): the form takes this id and renders no submit row of its own; the host's button submits it through the `form` attribute. */
   formId?: string
+  /** Why the host's save was refused, said beside the form's own Spara (FormSubmitRow). */
+  failure?: string | null
 }
 
 /** A personnummer (10 or 12 digits) whose date exists and whose check digit matches. */
@@ -83,6 +85,7 @@ export default function CustomerForm({
   isLoading,
   initialData,
   formId,
+  failure = null,
 }: CustomerFormProps) {
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
@@ -862,6 +865,7 @@ export default function CustomerForm({
       {/* Submit: the host's footer carries it when the form has an id. */}
       {!formId && (
         <FormSubmitRow
+          failure={failure}
           canWrite={canWrite}
           isLoading={isLoading}
           label={t('submit_save')}

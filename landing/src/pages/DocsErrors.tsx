@@ -1237,7 +1237,7 @@ const ERROR_DATA: string[] = [
   "INVOICE_SEND_CREDIT_NOTE_ISSUED|409||Kreditfakturan är redan utfärdad, och bokföring.ai mejlar den inte i efterhand. Ladda ner PDF:en på kreditfakturans sida och skicka den själv till kunden.",
   "INVOICE_SEND_DELIVERY_NOTE|400||En följesedel skickas inte med e-post. Markera den som skickad.",
   "INVOICE_SEND_EMAIL_NOT_CONFIGURED|503||E-posttjänsten är inte konfigurerad. Kontrollera att RESEND_API_KEY och RESEND_FROM_EMAIL är satta (eller SMTP_HOST och SMTP_FROM_EMAIL med EMAIL_PROVIDER=smtp).",
-  "INVOICE_SEND_ISSUED_NOT_DELIVERED|502||Fakturan är utfärdad men e-postmeddelandet kunde inte skickas. Ladda ned fakturan och skicka den till kunden.",
+  "INVOICE_SEND_ISSUED_NOT_DELIVERED|502||Fakturan är utfärdad men mejlet gick inte iväg. Mejla den igen från fakturans sida, eller ladda ned den och skicka den till kunden.",
   "INVOICE_SEND_NO_CUSTOMER_EMAIL|400||Kunden saknar e-postadress. Uppdatera kunduppgifterna först.",
   "INVOICE_SEND_NUMBER_ASSIGN_FAILED|500||Kunde inte tilldela fakturanummer.",
   "INVOICE_SEND_PARTIAL|200||Fakturan skickades men en efterföljande åtgärd misslyckades (verifikation eller PDF-bilaga).",

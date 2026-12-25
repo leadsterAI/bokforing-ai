@@ -2,8 +2,9 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { globalSingleton } from '@/lib/global-singleton'
 
 /**
- * The agent's reason on a staged write: one or two sentences on why it
- * proposes it. The person who approves it sees it (Att göra > Att godkänna),
+ * The agent's reason on a staged write: one plain sentence on who was paid,
+ * for what and why. The person who approves it reads it as Varför on Att
+ * godkänna (they keep no books, so no account numbers or law sections),
  * and the decision receipt keeps it (suggestion_log.agent_reason, migration
  * 20261028210000).
  *
@@ -35,7 +36,7 @@ export const AGENT_REASON_ARG = 'reason'
 /** What a staging tool lists for the reason; the same object on every tool. */
 export const AGENT_REASON_PROPERTY = Object.freeze({
   type: 'string',
-  description: 'Why you propose this: the evidence and the pattern you followed.',
+  description: 'For the owner: who, what, why. Plain words, no account numbers.',
 })
 
 /**

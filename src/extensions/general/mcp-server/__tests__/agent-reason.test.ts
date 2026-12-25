@@ -158,7 +158,7 @@ describe('registration', () => {
     const listed = json.result.tools.find((t) => t.name === 'gnubok_create_supplier')!
     expect(listed.inputSchema.properties.reason).toEqual({
       type: 'string',
-      description: 'Why you propose this: the evidence and the pattern you followed.',
+      description: 'For the owner: who, what, why. Plain words, no account numbers.',
     })
   })
 })

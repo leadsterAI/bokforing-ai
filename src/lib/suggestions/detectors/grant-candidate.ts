@@ -61,8 +61,8 @@ export const grantSuggestionsEnabled = grantsEnabled
 
 /**
  * How many approved bookings in a row, all the same way, before a grant is
- * proposed. bokföring.ai: two, as Rasmus asked ("två gånger nu"); the SQL
- * takes no fewer.
+ * proposed. bokföring.ai: two, so the owner is asked after the second same
+ * booking; the SQL takes no fewer.
  */
 export const GRANT_SUGGESTION_MIN_BOOKINGS = 2
 
@@ -144,7 +144,7 @@ const VAT_PHRASES: Record<string, string> = {
   standard_25: 'moms 25\u00a0%',
   reduced_12: 'moms 12\u00a0%',
   reduced_6: 'moms 6\u00a0%',
-  // Plain words (Rasmus: "omvänd skattskyldighet ... ingen vet vad det betyder"): who counts the VAT, and why.
+  // Plain words for an owner who keeps no books, not the legal term: who counts the VAT, and why.
   reverse_charge: 'momsen räknas här, köpt från utlandet',
   exempt: 'ingen moms',
   export: 'export utan moms',

@@ -603,6 +603,19 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const [docUrl, setDocUrl] = useState<string | null>(null)
   const [docMime, setDocMime] = useState<string | null>(null)
   const [docState, setDocState] = useState<DocumentLoadState>('none')
+  // bokföring.ai: a photo uploaded here is drawn from the person's own file
+  // (localUploadPreview) while it goes up and once it has landed, under the
+  // placeholder's id and then the stored row's: the pane showed a spinner,
+  // then an empty pane while the stored document's address was read, before
+  // the photo it already had (production at 390, 25 Dec).
+  const [localPreviews, setLocalPreviews] = useState<Record<string, LocalUploadPreview>>({})
+  const localUrlsRef = useRef<string[]>([])
+  useEffect(() => {
+    const urls = localUrlsRef.current
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
+    }
+  }, [])
   // Monotonic tokens for the in-flight detail and document reads. The user
   // can click another row while one is running, but also re-request the SAME
   // item (action refreshes, the processing->received re-select effect), so an
@@ -1286,6 +1299,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       isPlaceholder: true,
       fileName: file.name,
     }
+    const local = localUploadPreview(file)
+    if (local) {
+      localUrlsRef.current.push(local.url)
+      setLocalPreviews((prev) => ({ ...prev, [tempId]: local }))
+    }
     setItems((prev) => [placeholder, ...prev])
     if (options.autoSelect) {
       // The new file takes the place of the open document: an answer still on
@@ -1334,6 +1352,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // Named on the placeholder, so a live update's read that brings the row
       // first takes the placeholder away with it.
       if (storedId) setItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, storedId } : it)))
+      // The stored row is drawn from the same file.
+      if (storedId && local) setLocalPreviews((prev) => ({ ...prev, [storedId]: local }))
       const read = await fetchItems({ placeholderId: tempId })
       // A list read that failed still takes the placeholder away.
       setItems((prev) => (prev.some((it) => it.id === tempId) ? prev.filter((it) => it.id !== tempId) : prev))
@@ -2225,6 +2245,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                 </button>
               </div>
             </div>
+          ) : selected && localPreviews[selected.id] ? (
+            <DocumentPreview
+              docUrl={localPreviews[selected.id].url}
+              docMime={localPreviews[selected.id].mime}
+              documentId={selected.isPlaceholder ? null : selected.document_id}
+              loadState="ready"
+            />
           ) : selected ? (
             <DocumentPreview
               docUrl={docUrl}
@@ -2683,6 +2710,7 @@ function InboxRow({
   anyChecked: boolean
 }) {
   const t = useTranslations('inbox_workspace')
+  const documentReading = useDocumentReading()
   const tArkiv = useTranslations('arkiv')
   // Radix' onCheckedChange carries no mouse event: the preceding click records
   // whether shift was held, for range selection.
@@ -2795,7 +2823,14 @@ function InboxRow({
             (Kreditfaktura + Inte AI-tolkad + the time overlapped it in a narrow list). */}
         <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
           {isPlaceholder ? (
-            <span className="italic">Tolkar dokument med AI…</span>
+            // bokföring.ai: the chip the stored row shows while it is read, so
+            // the row keeps its height when the stored row takes its place
+            // (italic text, 6 px lower, moved everything under the list).
+            <Badge variant="outline" className="font-normal shrink-0">
+              <SpinnerIcon className="h-2.5 w-2.5 mr-1 animate-spin" />
+              {/* Where nothing will read it (lib/launch useDocumentReading), it is only saved. */}
+              {documentReading === false ? t('saving_chip') : t('processing_chip')}
+            </Badge>
           ) : (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
               {/* Document kind (#2129): sender's +lev / +ver hint first, then
@@ -2833,6 +2868,20 @@ function InboxRow({
 
 // ── Document preview pane ────────────────────────────────────
 // (placed below the row so editors can fold the row cleanly)
+
+/** bokföring.ai: an uploaded photo drawn from the person's own file (an object URL). */
+export interface LocalUploadPreview {
+  url: string
+  mime: string
+}
+
+/** Photo types every browser draws; a PDF or a HEIC waits for the stored document. */
+const LOCAL_PREVIEW_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+
+export function localUploadPreview(file: File): LocalUploadPreview | null {
+  if (!LOCAL_PREVIEW_TYPES.has(file.type) || typeof URL.createObjectURL !== 'function') return null
+  return { url: URL.createObjectURL(file), mime: file.type }
+}
 
 export function DocumentPreview({
   docUrl,

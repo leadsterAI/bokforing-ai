@@ -8812,6 +8812,7 @@
     "skipped_hint": "AI-tolkning kördes inte för det här dokumentet. Du kan koppla dokumentet till en transaktion eller skapa leverantörsfaktura manuellt.",
     "retry_overwrite_confirm": "Ny tolkning skriver över fälten, även ändringar du gjort själv. Fortsätta?",
     "processing_chip": "Tolkar med AI…",
+    "saving_chip": "Sparas…",
     "retry_extraction": "Tolka med AI igen",
     "error_heading": "Fel vid bearbetning",
     "error_no_attachments": "Mejlet hade ingen bilaga, och mejltexten kunde inte sparas som underlag. Skicka kvittot eller fakturan som bilaga, som PDF eller bild.",

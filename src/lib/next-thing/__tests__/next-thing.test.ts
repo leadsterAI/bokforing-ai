@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { DEADLINE_SOON_DAYS, listNextThings, pickNextThing, type NextThingFacts } from '../next-thing'
+
+function facts(over: Partial<NextThingFacts> = {}): NextThingFacts {
+  return {
+    counts: {},
+    incomplete: false,
+    openQuestions: 0,
+    ai: { connected: true, client: 'claude', skipped: false },
+    setup: { open: false, booksIn: true, bankIn: true },
+    nextDeadline: null,
+    yearToClose: null,
+    canWrite: true,
+    today: '2026-12-25',
+    ...over,
+  }
+}
+
+describe('pickNextThing', () => {
+  it('says all is done when nothing waits, and names the next deadline', () => {
+    expect(pickNextThing(facts()).kind).toBe('done')
+    const next = pickNextThing(facts({ nextDeadline: { title: 'Momsdeklaration', dueDate: '2027-02-12', vat: true } }))
+    expect(next).toMatchObject({ kind: 'done', date: '2027-02-12', title: 'Momsdeklaration' })
+  })
+
+  it('never says done when a count could not be read', () => {
+    expect(pickNextThing(facts({ incomplete: true })).kind).toBe('not_read')
+  })
+
+  it('asks for the yes on prepared work before anything the AI would do', () => {
+    const next = pickNextThing(facts({ counts: { pending_operations: 12, book_transaction: 40 } }))
+    expect(next).toMatchObject({ kind: 'approve', who: 'you', count: 12, href: '/pending' })
+  })
+
+  it('puts money that went wrong first', () => {
+    const next = pickNextThing(facts({ counts: { payment_failed: 1, pending_operations: 3 } }))
+    expect(next).toMatchObject({ kind: 'payment_problem', who: 'you', count: 1 })
+  })
+
+  it('hands booking to the connected AI with its task', () => {
+    const next = pickNextThing(facts({ counts: { book_transaction: 11, inbox_document: 3 } }))
+    expect(next).toMatchObject({ kind: 'book', who: 'ai', count: 14, task: 'bookkeep', href: '/att-bokfora' })
+  })
+
+  it('asks to connect an AI when there is work for one and none is connected', () => {
+    const next = pickNextThing(facts({ ai: { connected: false, client: null, skipped: false }, counts: { book_transaction: 11 } }))
+    expect(next).toMatchObject({ kind: 'connect_ai', who: 'you', href: '/connect-ai' })
+  })
+
+  it('gives the work to the person who chose to go on without an AI', () => {
+    const next = pickNextThing(facts({ ai: { connected: false, client: null, skipped: true }, counts: { book_transaction: 11 } }))
+    expect(next).toMatchObject({ kind: 'book', who: 'you', task: null })
+  })
+
+  it('lets a read-only member see the work but hand nothing to an AI', () => {
+    const next = pickNextThing(facts({ canWrite: false, counts: { book_transaction: 2 } }))
+    expect(next).toMatchObject({ kind: 'book', who: 'you', task: null })
+  })
+
+  it('takes a VAT deadline only when it is close, and gives it to the AI', () => {
+    const soon = facts({ nextDeadline: { title: 'Moms', dueDate: '2027-01-08', vat: true } })
+    expect(pickNextThing(soon)).toMatchObject({ kind: 'deadline', who: 'ai', task: 'vat', date: '2027-01-08' })
+    const far = facts({ nextDeadline: { title: 'Moms', dueDate: '2027-02-12', vat: true } })
+    expect(pickNextThing(far).kind).toBe('done')
+    expect(DEADLINE_SOON_DAYS).toBeLessThan(49)
+  })
+
+  it('closes an ended year once everything before it is done', () => {
+    const year = { periodId: 'p1', start: '2025-01-01', end: '2025-12-31' }
+    expect(pickNextThing(facts({ yearToClose: year }))).toMatchObject({ kind: 'year_end', who: 'ai', task: 'year-end', periodId: 'p1' })
+    const kinds = listNextThings(facts({ yearToClose: year, counts: { book_transaction: 5, verifikat_missing_document: 2 } })).map((t) => t.kind)
+    expect(kinds).toEqual(['book', 'receipts', 'year_end'])
+  })
+
+  it('runs the getting-started steps in their order while they are open', () => {
+    const empty = facts({ ai: { connected: false, client: null, skipped: false }, setup: { open: true, booksIn: false, bankIn: false } })
+    expect(listNextThings(empty).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
+  })
+})

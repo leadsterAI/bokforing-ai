@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(), createServiceClient: vi.fn() }))
+vi.mock('@/lib/agent-skills/catalog', () => ({ loadSkillCatalog: vi.fn(), loadCatalogSkill: vi.fn() }))
+vi.mock('@/lib/agent-skills/agent-bundle', async (original) => ({ ...(await original<object>()), loadAgentBundle: vi.fn() }))
+vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: vi.fn() }))
+import { loadSkillCatalog } from '@/lib/agent-skills/catalog'
+import { readNextThingFacts } from '@/lib/next-thing/read-facts'
+import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
+import { getAccountingTask, type NextTask } from '../accounting-task'
+import { tools } from '../server'
+
+/*
+ * bokföring.ai: "Vad ska vi göra nu?" and "gör nästa" (Rasmus, 25 Dec). One
+ * get_task call answers with the list Hem shows, in its order: the first
+ * thing, the AI's own job with its task inside, where the books stand and
+ * what only the person decides.
+ */
+const COMPANY = '0d6f2b1e-1111-4222-8333-444455556666'
+const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
+
+function db() {
+  return {
+    from(table: string) {
+      const chain: Record<string, unknown> = {}
+      chain.select = () => chain
+      chain.eq = () => chain
+      chain.maybeSingle = async () => ({
+        data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
+        error: null,
+      })
+      return chain
+    },
+  }
+}
+
+function facts(over: Partial<NextThingFacts> = {}): NextThingFacts {
+  return {
+    counts: {},
+    incomplete: false,
+    openQuestions: 0,
+    ai: { connected: false, client: null, skipped: false },
+    setup: { open: false, booksIn: true, bankIn: true },
+    nextDeadline: null,
+    yearToClose: null,
+    canWrite: true,
+    today: '2026-12-25',
+    ...over,
+  }
+}
+
+const run = async (f: NextThingFacts) => {
+  vi.mocked(readNextThingFacts).mockResolvedValue(f)
+  return (await getAccountingTask({ kind: 'next' }, COMPANY, db() as never, { userId: USER })) as NextTask
+}
+
+describe('get_task kind "next"', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(loadSkillCatalog).mockResolvedValue([])
+  })
+
+  it('gives the AI its job with the job\'s own task, as Hem orders it', async () => {
+    const task = await run(facts({ counts: { book_transaction: 12 } }))
+    expect(task.kind).toBe('next')
+    expect(task.next).toMatchObject({ kind: 'book', who: 'ai', task: 'bookkeep', count: 12 })
+    expect(task.job).toMatchObject({ kind: 'book', task: 'bookkeep' })
+    expect(task.job?.check.length).toBeGreaterThan(0)
+    expect(task.skills).toContain('bookkeep')
+    expect(task.instructions[1]).toBe(NEXT_LIST_INSTRUCTION)
+    expect(task.instructions).not.toContain(PERSON_FIRST_INSTRUCTION)
+    expect(task.books).toEqual(['12 bankrader och kvitton ska bokföras. Jag förbereder dem, och du säger ja.'])
+    expect(task.person).toEqual([])
+  })
+
+  it('counts the AI as connected: a person who has not connected one is never asked to, by their AI', async () => {
+    const task = await run(facts({ counts: { book_transaction: 1 }, setup: { open: true, booksIn: true, bankIn: true } }))
+    expect(task.next.kind).toBe('book')
+    expect(task.books.join(' ')).not.toContain('Koppla din AI')
+  })
+
+  it('says the person\'s thing first, then gives the AI its own job', async () => {
+    const task = await run(facts({ counts: { pending_operations: 3, book_transaction: 2 } }))
+    expect(task.next).toMatchObject({ kind: 'approve', who: 'you', count: 3 })
+    expect(task.job).toMatchObject({ kind: 'book' })
+    expect(task.goal.startsWith('First tell the person')).toBe(true)
+    expect(task.instructions).toContain(PERSON_FIRST_INSTRUCTION)
+    expect(task.person.map((p) => p.kind)).toEqual(['approve'])
+    expect(task.person[0].decides).toEqual(['Ja eller nej till varje förslag.'])
+    expect(task.next.app_url).toMatch(/\/pending$/)
+  })
+
+  it('runs the year-end on the year that ended, with its period in scope', async () => {
+    const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
+    expect(task.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    expect(task.scope).toEqual({ fiscal_period_id: '9f0e8d7c-1111-4222-8333-444455556666' })
+    expect(task.skills).toContain('year-end-close')
+    expect(task.next.say).toContain('31 december 2025')
+  })
+
+  it('says all is done only when every count was read', async () => {
+    const done = await run(facts())
+    expect(done.next.kind).toBe('done')
+    expect(done.job).toBeNull()
+    expect(done.books).toEqual(['Allt är gjort just nu.'])
+    const unread = await run(facts({ incomplete: true }))
+    expect(unread.next.kind).toBe('not_read')
+    expect(unread.books[0]).not.toContain('gjort')
+  })
+
+  it('needs the signed-in person', async () => {
+    vi.mocked(readNextThingFacts).mockResolvedValue(facts())
+    await expect(getAccountingTask({ kind: 'next' }, COMPANY, db() as never, {})).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+  })
+})
+
+describe('what the AI is told about each thing', () => {
+  const thing = (kind: NextThing['kind'], over: Partial<NextThing> = {}): NextThing => ({
+    kind, who: 'you', count: 2, href: '/', task: null, date: '2027-02-12', title: 'Momsdeklaration', periodId: null, ...over,
+  })
+
+  it('has words for every kind on the list', () => {
+    for (const kind of NEXT_THING_ORDER) {
+      const say = NEXT_JOB_GUIDES[kind].say(thing(kind))
+      expect(say.length, kind).toBeGreaterThan(10)
+      // Plain words, whole: never cut, never the bookkeeper's terms.
+      expect(say, kind).not.toMatch(/…|\.\.\.|verifikat|kontera|underlag|pending/i)
+    }
+  })
+
+  it('names only tools that exist', () => {
+    const registry = new Set(tools.map((t) => t.name))
+    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION
+    const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
+    expect(named.length).toBeGreaterThan(10)
+    expect(named.filter((name) => !registry.has(name))).toEqual([])
+  })
+
+  it('says one and many, and a date as a person says it', () => {
+    expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
+    expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 köp saknar kvitto. Jag letar efter kvittona.')
+    expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai' }))).toBe('Momsen ska vara inne senast 12 februari 2027. Jag gör i ordning momsdeklarationen, och du skickar in den.')
+  })
+})

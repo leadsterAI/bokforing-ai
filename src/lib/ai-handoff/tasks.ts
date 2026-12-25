@@ -1,5 +1,8 @@
 /** The accounting tasks the MCP accounting-task tool offers. Keep this module browser-safe. */
 export const ACCOUNTING_TASKS = {
+  // bokföring.ai: the next thing on the one list Hem shows (lib/next-thing), its
+  // job's own task within it, so "gör nästa" is all the person has to say.
+  next: { skills: [], goal: 'Do the next thing on the list Bokföring.ai keeps for this company, then ask for the next.' },
   // The whole to-do list, where the others are one job each: Hem's own run.
   prepare: { skills: [], goal: 'Go through everything that waits for the user in Bokföring.ai, not only the bank rows, and prepare all of it you can as proposals for approval.' },
   bookkeep: { skills: ['bookkeep'], goal: 'Prepare and, after approval, book the scoped transactions.' },

@@ -1,0 +1,108 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { roleMayWrite } from '@/lib/auth/role-may-write'
+import { hasOwnEntry } from '@/lib/bookkeeping/own-entries'
+import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import { filterOpenDeadlines } from '@/lib/deadlines/open'
+import { skippedSetupSteps } from '@/lib/onboarding/checklist'
+import { pickConnectedAiClient } from '@/lib/onboarding/ai-clients'
+import { readAiConnection } from '@/lib/onboarding/ai-clients.server'
+import { countOpenQuestions } from '@/lib/questions/app-answer'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getWorklistCounts } from '@/lib/worklist'
+import { createLogger } from '@/lib/logger'
+import type { UserUiState } from '@/types'
+import type { NextThingFacts } from './next-thing'
+
+const log = createLogger('next-thing')
+
+/** The tax deadlines a VAT review settles: the AI can prepare those. */
+const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
+
+/**
+ * Reads what the next thing is picked from (next-thing.ts), counted from the
+ * books: the worklist's counts (the menu's own), the open questions, the
+ * person's AI, the getting-started state, the next deadline and the oldest
+ * ended year not closed. Hem and the MCP answer both call this, so they say
+ * the same next thing. Server only.
+ *
+ * A read that fails answers in the safe direction: a failed count marks the
+ * facts incomplete (never "all done"), a failed AI read counts as connected
+ * (never asks a connected person to connect again), a failed setup read as
+ * books and bank in (never sends a running company back to the start).
+ */
+export async function readNextThingFacts(
+  supabase: SupabaseClient,
+  input: { companyId: string; userId: string; role: string | null; now: Date },
+): Promise<NextThingFacts> {
+  const { companyId, userId, role, now } = input
+  const today = todayIsoStockholm(now)
+  const [worklist, openQuestions, ai, settings, preferences, deadline, year] = await Promise.all([
+    getWorklistCounts(supabase, companyId),
+    countOpenQuestions(supabase, companyId),
+    readAiConnection(createServiceClient(), userId).catch((err: unknown) => {
+      log.warn('ai connection unavailable', { userId, error: err instanceof Error ? err.message : String(err) })
+      return null
+    }),
+    supabase
+      .from('company_settings')
+      .select('initial_setup_completed_at, initial_setup_dismissed_at')
+      .eq('company_id', companyId)
+      .maybeSingle(),
+    supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
+    filterOpenDeadlines(supabase.from('deadlines').select('title, due_date, tax_deadline_type').eq('company_id', companyId))
+      .gte('due_date', today)
+      .order('due_date', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('fiscal_periods')
+      .select('id, period_start, period_end')
+      .eq('company_id', companyId)
+      .eq('is_closed', false)
+      .lt('period_end', today)
+      .order('period_end', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  const setupOpen =
+    !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
+  // Books and bank are asked only while the getting-started steps are open: after that they decide nothing.
+  let booksIn = true
+  let bankIn = true
+  if (setupOpen) {
+    const [own, imports, rows] = await Promise.all([
+      hasOwnEntry(supabase, companyId).catch(() => true),
+      whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
+      supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    ])
+    booksIn = own || !!imports.error || (imports.count ?? 0) > 0
+    bankIn = !!rows.error || (rows.count ?? 0) > 0
+  }
+
+  const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
+  return {
+    counts: worklist.counts,
+    incomplete: worklist.incomplete === true || !!deadline.error || !!year.error,
+    openQuestions,
+    ai: {
+      connected: ai ? ai.connected : true,
+      client: ai ? pickConnectedAiClient(ai.clients) : null,
+      skipped: skippedSetupSteps(uiState, companyId).includes('claude'),
+    },
+    setup: { open: setupOpen, booksIn, bankIn },
+    nextDeadline:
+      deadline.data && !deadline.error
+        ? {
+            title: deadline.data.title,
+            dueDate: deadline.data.due_date,
+            vat: VAT_DEADLINES.has(String(deadline.data.tax_deadline_type ?? '')),
+          }
+        : null,
+    yearToClose:
+      year.data && !year.error ? { periodId: year.data.id, start: year.data.period_start, end: year.data.period_end } : null,
+    canWrite: roleMayWrite(role),
+    today,
+  }
+}

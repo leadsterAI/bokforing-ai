@@ -9,6 +9,10 @@ import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bund
 import { DASHBOARD_RULES } from '@/lib/agent-skills/analyses'
 import type { Skill, SkillTier } from '@/lib/agent-skills/types'
 import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/ai-clients'
+import { listNextThings, pickNextThing, type NextThing } from '@/lib/next-thing/next-thing'
+import { readNextThingFacts } from '@/lib/next-thing/read-facts'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION } from '@/lib/ai-handoff/next-job'
+import { appUrl } from './file-links'
 
 const TaskScopeSchema = z.object({
   date_from: z.iso.date().optional(),
@@ -112,7 +116,7 @@ export function companyInstruction(name: string | null, companyId: string, unatt
 export const ACCOUNTING_TASK_INPUT_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['kind'],
   properties: {
-    kind: { type: 'string', description: 'prepare, bookkeep, check, month-close, payroll, vat, year-end, start, skill:<slug>, agent:<id>' },
+    kind: { type: 'string', description: 'next (what to do now), prepare, bookkeep, check, month-close, payroll, vat, year-end, start, skill:<slug>, agent:<id>' },
     scope: { type: 'object', description: 'From the handoff prompt, unchanged.' },
     client: { type: 'string', enum: ['claude', 'chatgpt', 'grok'] },
     unattended: { type: 'boolean' },
@@ -144,7 +148,29 @@ interface TaskBase {
 
 export type AgentTask = TaskBase & AgentBundle & { built_for_client: AiClient }
 export type AnalysisTask = TaskBase & { analysis: { slug: string; name: string; tier: SkillTier; version: number | null; body: string } }
-export type AccountingTask = TaskBase | AgentTask | AnalysisTask
+/** One thing on the list, as the AI is told it. */
+export interface NextItem {
+  kind: NextThing['kind']
+  who: NextThing['who']
+  /** What the person hears, in plain Swedish. */
+  say: string
+  count: number | null
+  date: string | null
+  /** Where the person does it, or looks at it, in Bokföring.ai. */
+  app_url: string
+  /** The get_task kind of an AI job. */
+  task?: string
+}
+
+/** gnubok_get_task with kind "next": the job's own task, and the list around it. */
+export type NextTask = (TaskBase | AgentTask) & {
+  next: NextItem
+  job: (NextItem & { how: string[]; check: string[] }) | null
+  books: string[]
+  person: Array<NextItem & { decides: string[]; how: string[] }>
+}
+
+export type AccountingTask = TaskBase | AgentTask | AnalysisTask | NextTask
 
 /**
  * The arguments without a company_id inside scope. Handoff and routine
@@ -174,6 +200,7 @@ export async function getAccountingTask(args: Record<string, unknown>, companyId
   const { kind, client, unattended = false } = parsed.data
   const scope = parsed.data.scope ?? {}
   if (kind.startsWith('agent:')) return getAgentTask(kind.slice(6), scope, companyId, supabase, { client, unattended, caller })
+  if (kind === 'next') return getNextTask(companyId, supabase, { client, unattended, caller })
 
   let runIn = companyId
   let requestedSkill: Skill | null = null
@@ -214,6 +241,75 @@ export async function getAccountingTask(args: Record<string, unknown>, companyId
       // "Fungerade det?" needs someone to answer it.
       ...(requestedSkill?.tier === 'community' && !unattended ? [communityClosingInstruction(requestedSkill.slug)] : []),
     ],
+  }
+}
+
+/** The member's role: who may write decides what is the AI's. A failed read lets the key's own scopes decide. */
+async function memberRole(supabase: SupabaseClient, companyId: string, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from('company_members').select('role').eq('company_id', companyId).eq('user_id', userId).maybeSingle()
+    if (error) return 'member'
+    return (data?.role as string | null | undefined) ?? null
+  } catch {
+    return 'member'
+  }
+}
+
+function nextItem(thing: NextThing): NextItem {
+  return {
+    kind: thing.kind,
+    who: thing.who,
+    say: NEXT_JOB_GUIDES[thing.kind].say(thing),
+    count: thing.count,
+    date: thing.date,
+    app_url: appUrl(thing.href),
+    ...(thing.task ? { task: thing.task } : {}),
+  }
+}
+
+/**
+ * bokföring.ai: "Vad ska vi göra nu?" and "gör nästa". The one list Hem shows
+ * (lib/next-thing), read from the books: the first thing, the first that is
+ * the AI's with its own task (goal, skills, instructions) inside this answer,
+ * where the books stand, and what only the person decides. The AI asks again
+ * after each job, so it never has to look around.
+ */
+async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { client?: AiClient; unattended: boolean; caller: TaskCaller }): Promise<NextTask> {
+  const { client, unattended, caller } = opts
+  if (!caller.userId) throw codedError('VALIDATION_ERROR', 'kind "next" reads the list for the signed-in person: connect with your own account.')
+  const role = await memberRole(supabase, companyId, caller.userId)
+  const read = await readNextThingFacts(supabase, { companyId, userId: caller.userId, role, now: new Date() })
+  // The call comes from the person's own AI: it is connected.
+  const facts = { ...read, ai: { ...read.ai, connected: true, skipped: false } }
+  const list = listNextThings(facts)
+  const first = list[0] ?? pickNextThing(facts)
+  const job = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
+  const scope: TaskScope = job?.kind === 'year_end' && job.periodId ? { fiscal_period_id: job.periodId } : {}
+
+  const companyName = job ? null : await loadCompanyName(supabase, companyId)
+  const base: TaskBase | AgentTask = job
+    ? await getAccountingTask({ kind: job.task, scope, ...(client ? { client } : {}), unattended }, companyId, supabase, caller) as TaskBase | AgentTask
+    : {
+        company_id: companyId,
+        kind: 'next',
+        goal: `For ${companyName ?? 'this company'}: ${first.kind === 'done' ? 'nothing waits now. Say so in one line.' : 'the next thing is the person\'s. Tell them, and help as `next` and `person` say.'}`,
+        scope: {},
+        skills: [],
+        instructions: [companyInstruction(companyName, companyId, unattended)],
+      }
+  const personFirst = job !== null && first !== job
+  const [companyLine, ...rest] = base.instructions
+  return {
+    ...base,
+    kind: 'next',
+    goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
+    instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...rest],
+    next: nextItem(first),
+    job: job ? { ...nextItem(job), how: [...NEXT_JOB_GUIDES[job.kind].how], check: [...NEXT_JOB_GUIDES[job.kind].check] } : null,
+    books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
+    person: list
+      .filter((thing) => thing.who === 'you')
+      .map((thing) => ({ ...nextItem(thing), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
   }
 }
 

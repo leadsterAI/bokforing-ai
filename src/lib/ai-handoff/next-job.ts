@@ -1,0 +1,188 @@
+import type { NextThing, NextThingKind } from '@/lib/next-thing/next-thing'
+
+/**
+ * bokföring.ai: what the person's own AI is told about each thing on the one
+ * list Hem shows (lib/next-thing), so "Vad ska vi göra nu?" and "gör nästa"
+ * are enough to say, again and again, from an empty account to a closed year
+ * (Rasmus, 25 Dec: "istället för att systemet berättar för Claude direkt vad
+ * det är som ska göras"). gnubok_get_task with kind "next" reads the list and
+ * answers with these.
+ *
+ * Per kind: the sentence the person hears (Swedish, plain words, no
+ * bookkeeping terms), how the AI does it right, the second pass that checks
+ * the work before it is called done, and what only the person decides.
+ * Every tool named here exists (next-job.test.ts). Browser-safe and pure.
+ */
+export interface NextJobGuide {
+  /** What the person hears, in plain Swedish: one or two short sentences. */
+  say: (thing: NextThing) => string
+  /** How the AI does it right, on top of the task's own instructions and skills. */
+  how: readonly string[]
+  /** The second pass: what the AI checks before it says the job is done. */
+  check: readonly string[]
+  /** What only the person decides in it, in plain Swedish. */
+  person: readonly string[]
+}
+
+const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+
+/** 2027-02-12 as "12 februari 2027": a date said the way a person says it. */
+export function spokenDate(iso: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '')
+  if (!m) return iso ?? ''
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`
+}
+
+/** "en bankrad" or "12 bankrader". */
+const count = (thing: NextThing, one: string, many: string): string =>
+  (thing.count ?? 0) === 1 ? one : `${thing.count ?? 0} ${many}`
+
+const AGAIN = 'call gnubok_get_task with kind "next" again'
+
+export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
+  payment_problem: {
+    say: (t) => `${count(t, 'En betalning', 'betalningar')} gick inte igenom, eller drogs två gånger. Titta på det i Betalningar.`,
+    how: ['Only the person can see to a payment at their bank: tell them first and give them app_url. Change nothing yourself.'],
+    check: [],
+    person: ['Vad som ska göras med betalningen i banken.'],
+  },
+  sign: {
+    say: (t) => `${count(t, 'En sak', 'saker')} väntar på din underskrift med BankID.`,
+    how: ['Only the person can sign, with BankID in Bokföring.ai: give them app_url. You cannot sign for them.'],
+    check: [],
+    person: ['Att skriva under med BankID.'],
+  },
+  approve: {
+    say: (t) => `${count(t, 'Ett förslag', 'förslag')} väntar på ditt ja. Inget bokförs förrän du säger ja.`,
+    how: [
+      'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say each in plain words: who, what, when and how much was paid.',
+      'Approve only the ones the person says yes to, as the approval rules of this connection say. If you cannot approve here, give them app_url.',
+    ],
+    check: [`After the approvals, ${AGAIN}: what was approved is gone from the list.`],
+    person: ['Ja eller nej till varje förslag.'],
+  },
+  answer: {
+    say: (t) => `${count(t, 'En fråga', 'frågor')} väntar på ditt svar.`,
+    how: ['Read them with gnubok_list_questions. Ask the person one at a time, in plain words, and record each answer as that tool says.'],
+    check: [],
+    person: ['Svaren på frågorna.'],
+  },
+  connect_ai: {
+    say: () => 'Koppla din AI till bokföringen.',
+    how: ['You are connected: say nothing about it.'],
+    check: [],
+    person: [],
+  },
+  move_books: {
+    say: () => 'Ingenting är bokfört här än. Har företaget bokföring sedan tidigare, i ett annat program? Då flyttar vi in den först.',
+    how: [
+      'Ask the person whether the company kept books before, in another program or on paper.',
+      'Yes: load the onboarding skill with gnubok_load_skill and follow its move step (a file from the old program, gnubok_create_sie_upload). No: the books start here, so go on to the next thing.',
+    ],
+    check: ['After a move: the opening balances of the first year here equal the old program\'s closing balances (gnubok_get_balance_sheet).'],
+    person: ['Om det finns bokföring sedan tidigare, och filen från det gamla programmet.'],
+  },
+  bank_file: {
+    say: () => 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.',
+    how: ['Only the person can connect their bank or download a file from it: give them app_url, where they do either.'],
+    check: [`When the rows are in, ${AGAIN}.`],
+    person: ['Att koppla banken, eller ladda upp en fil från den.'],
+  },
+  book: {
+    say: (t) => `${count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')} ska bokföras. Jag förbereder dem, och du säger ja.`,
+    how: [
+      'Oldest first, one proposal per row, as the bookkeep skill says: from the receipt or invoice when there is one, else from how this company booked the same seller before (ledger_context in gnubok_get_agent_briefing).',
+      'A row you are unsure of, a large amount or a row without a receipt: leave it, and ask the person one plain question about it (what it was for, who was paid).',
+    ],
+    check: [
+      'Second pass before you call it done: read back what you staged with gnubok_list_pending_operations.',
+      'Each row has exactly one proposal; its amount is what was paid; the VAT is what the receipt shows; the account fits what was bought.',
+      'Nothing books twice: no existing verifikat has the same date, amount and counterparty (gnubok_query_journal). Withdraw and redo any proposal that fails.',
+    ],
+    person: ['Ja till förslagen.', 'Vad ett köp var till för, när bara de vet det.'],
+  },
+  receipts: {
+    say: (t) => `${count(t, 'Ett köp', 'köp')} saknar kvitto. Jag letar efter kvittona.`,
+    how: [
+      'Follow the receipt-hunt workflow in this answer: look where you can reach, such as the person\'s e-mail if your client has it.',
+      'A receipt you cannot find, the person uploads in Bokföring.ai, or says why there is none.',
+    ],
+    check: [
+      'Second pass: each receipt you link has the row\'s date, amount and seller (gnubok_receipt_hunt_worklist again).',
+      'Say which rows are still without a receipt, so the person sees them at once.',
+    ],
+    person: ['Kvitton som bara de har, och varför ett köp saknar kvitto.'],
+  },
+  pay: {
+    say: (t) => `${count(t, 'En räkning', 'räkningar')} ska betalas eller godkännas.`,
+    how: ['Paying and approving bills is the person\'s: give them app_url. You may list them with gnubok_list_supplier_invoices and say what each is and when it is due.'],
+    check: [],
+    person: ['Att godkänna och betala räkningarna.'],
+  },
+  overdue_invoices: {
+    say: (t) => `${count(t, 'En kund', 'kunder')} har inte betalat i tid.`,
+    how: ['Whether a customer is reminded is the person\'s choice: list the invoices with gnubok_list_invoices and ask. Send nothing without their yes.'],
+    check: [],
+    person: ['Om kunden ska få en påminnelse.'],
+  },
+  deadline: {
+    say: (t) =>
+      t.who === 'ai'
+        ? `Momsen ska vara inne senast ${spokenDate(t.date)}. Jag gör i ordning momsdeklarationen, och du skickar in den.`
+        : `${t.title ?? 'Nästa sak till Skatteverket'} ska vara klar senast ${spokenDate(t.date)}.`,
+    how: [
+      'A VAT deadline: follow the quarterly-vat-review skill for the months the deadline is for. Every row of those months is booked first, then gnubok_vat_close_check, then gnubok_get_vat_report.',
+      'Any other deadline: give the person app_url, and say in plain words what it is.',
+    ],
+    check: [
+      'Second pass on a VAT declaration: gnubok_vat_close_check shows nothing that blocks it.',
+      'The sales and VAT in the declaration agree with the income statement for the same months (gnubok_get_income_statement).',
+      'Say what is to pay or to get back in kronor, in one plain sentence.',
+    ],
+    person: ['Att skicka in deklarationen, med BankID.'],
+  },
+  reconcile: {
+    say: (t) => `${count(t, 'Ett konto', 'konton')} ska stämmas av: bokföringen och banken ska visa samma saldo. Jag gör det.`,
+    how: ['Follow the month-end-close skill: gnubok_get_reconciliation_status, then each account in gnubok_list_reconciliation_items.'],
+    check: [
+      'Second pass: each account\'s balance in the books equals the bank\'s or the tax account\'s on the same day.',
+      'A difference that is left is named with its amount and its reason, never booked away.',
+    ],
+    person: ['Ja till rättelser, och skillnader som bara de kan förklara.'],
+  },
+  year_end: {
+    say: (t) => `Räkenskapsåret som slutade ${spokenDate(t.date)} är inte stängt. Jag gör bokslutet steg för steg, och du säger ja till varje steg.`,
+    how: [
+      'Follow the year-end-close skill step by step for fiscal_period_id in scope. Start with gnubok_year_end_readiness and do what blocks the close first, in its order; run it again after each fix.',
+      'Then what the year still needs: accruals (gnubok_propose_accruals), depreciation (gnubok_propose_annual_depreciation), the owner\'s choices (gnubok_propose_dispositioner), the tax last.',
+      'Stop at each choice and ask the person in plain words, one at a time, with what it means in kronor. Never choose for them.',
+    ],
+    check: [
+      'Second pass before the close: gnubok_year_end_readiness again shows ready, and nothing in it is unread.',
+      'The trial balance balances (gnubok_get_trial_balance), and every bank account and the tax account show the same balance as the bank on the last day of the year (gnubok_get_reconciliation_status).',
+      'The result in gnubok_get_income_statement is the one the person expects; say it in kronor before you ask for the yes to close.',
+    ],
+    person: ['Val som flyttar skatt mellan åren, till exempel periodiseringsfond.', 'Ja till att stänga året.'],
+  },
+  done: {
+    say: (t) => (t.date ? `Allt är gjort just nu. Nästa sak är ${t.title ?? 'en frist'}, senast ${spokenDate(t.date)}.` : 'Allt är gjort just nu.'),
+    how: ['Say so in one line. Do not go looking for work the list does not name.'],
+    check: [],
+    person: [],
+  },
+  not_read: {
+    say: () => 'Jag kunde inte läsa allt just nu. Fråga igen om en stund.',
+    how: [`A count could not be read: never say all is done. ${AGAIN} in a minute.`],
+    check: [],
+    person: [],
+  },
+}
+
+/** The one instruction that makes "gör nästa" enough: first, before the job's own. */
+export const NEXT_LIST_INSTRUCTION =
+  'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says where the books stand and `person` what only the person decides. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
+  `${AGAIN}. Never look around for work yourself.`
+
+/** When the first thing is the person's: say it before your own job. */
+export const PERSON_FIRST_INSTRUCTION =
+  'The first thing is the person\'s (`next`): tell them `next.say` in one or two sentences with `next.app_url`, before anything else. Then do `job`, unless they want to do theirs first.'

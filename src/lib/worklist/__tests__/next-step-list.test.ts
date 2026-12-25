@@ -233,12 +233,13 @@ describe('one affär, one row', () => {
       }),
     )
     const godkann = list.groups.find((g) => g.group === 'godkann')?.rows ?? []
-    // Newest first by the affär's date: a bank row taken in lends the row its own.
+    // In the order the agent staged them, as Att godkänna lists them: one staged later lands at the end.
+    // A bank row taken in lends the row its own date.
     expect(godkann.map((r) => [r.key, r.date])).toEqual([
-      ['op:op-2', '2026-12-14'],
       ['op:op-4', '2026-12-12'],
-      ['op:op-1', '2026-12-10'],
       ['op:op-3', '2026-12-01'],
+      ['op:op-1', '2026-12-10'],
+      ['op:op-2', '2026-12-14'],
     ])
     // One bank row taken in: the row shows its date and amount; several: the proposal's own.
     expect(godkann.find((r) => r.key === 'op:op-1')?.figure).toMatchObject({ kind: 'bank', amount: -100 })

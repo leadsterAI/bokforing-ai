@@ -131,6 +131,8 @@ export interface NextStepRow {
   exact: boolean
   /** Att bokföra's rows a question or a proposal took in (one affär, one row). */
   takenIn: ToBookRow[]
+  /** A proposal's own moment of staging (ISO): Godkänn lists oldest first by it, as Att godkänna does. */
+  staged?: string
 }
 
 /** A supplier invoice the Att betala read answers (GET /api/supplier-invoices?status=to_pay). */
@@ -290,8 +292,21 @@ function soonestFirst(a: NextStepRow, b: NextStepRow): number {
   return a.date < b.date ? -1 : 1
 }
 
+/**
+ * Staged first, first: Godkänn's proposals in the order the agent staged them,
+ * as Att godkänna lists them by default, so one staged while the person works
+ * lands at the end and never moves a row they are about to open.
+ */
+function stagedFirst(a: NextStepRow, b: NextStepRow): number {
+  if (a.staged === b.staged) return 0
+  if (!a.staged) return 1
+  if (!b.staged) return -1
+  return a.staged < b.staged ? -1 : 1
+}
+
 function orderOf(group: NextStepPlace): (a: NextStepRow, b: NextStepRow) => number {
   if (group === 'betala') return soonestFirst
+  if (group === 'godkann') return stagedFirst
   // The exact matches lead, so the rows the press confirms are the first ones under it.
   if (group === 'koppla') return (a, b) => Number(b.exact) - Number(a.exact) || newestFirst(a, b)
   return newestFirst
@@ -362,6 +377,7 @@ export function buildNextStepList(sources: NextStepSources): NextStepList {
       overdue: false,
       exact: false,
       takenIn,
+      staged: proposal.createdAt,
     })
   }
 

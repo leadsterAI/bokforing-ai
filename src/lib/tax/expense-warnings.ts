@@ -33,33 +33,35 @@ export function suggestCategory(description: string): string | null {
 }
 
 /**
- * Get display name for category. Every category has one (the Record is the
- * whole TransactionCategory list): a key without a name showed raw in the
- * bank rows list ("expense_consumables").
+ * Every transaction category's name a person reads, the whole
+ * TransactionCategory list: a key without a name showed raw in the bank rows
+ * list ("expense_consumables"). The suggestions read the same names
+ * (lib/transactions/category-suggestions.ts).
  */
-export function getCategoryDisplayName(category: string): string {
-  const names: Record<TransactionCategory, string> = {
-    income_services: 'Tjänster',
-    income_products: 'Produkter',
-    income_other: 'Övriga intäkter',
-    expense_equipment: 'Utrustning',
-    expense_software: 'Programvara',
-    expense_travel: 'Resor',
-    expense_office: 'Kontor',
-    expense_marketing: 'Marknadsföring',
-    expense_professional_services: 'Konsulter',
-    expense_education: 'Utbildning',
-    expense_representation: 'Representation',
-    expense_consumables: 'Material',
-    expense_vehicle: 'Bil & drivmedel',
-    expense_telecom: 'Telefon & internet',
-    expense_bank_fees: 'Bankavgift',
-    expense_card_fees: 'Kortavgift',
-    expense_currency_exchange: 'Valutaväxling',
-    expense_other: 'Övriga kostnader',
-    private: 'Privat',
-    uncategorized: 'Ej bokförd',
-  }
+export const CATEGORY_DISPLAY_NAMES: Readonly<Record<TransactionCategory, string>> = {
+  income_services: 'Tjänster',
+  income_products: 'Produkter',
+  income_other: 'Övriga intäkter',
+  expense_equipment: 'Utrustning',
+  expense_software: 'Programvara',
+  expense_travel: 'Resor',
+  expense_office: 'Kontor',
+  expense_marketing: 'Marknadsföring',
+  expense_professional_services: 'Konsulter',
+  expense_education: 'Utbildning',
+  expense_representation: 'Representation',
+  expense_consumables: 'Material',
+  expense_vehicle: 'Bil & drivmedel',
+  expense_telecom: 'Telefon & internet',
+  expense_bank_fees: 'Bankavgift',
+  expense_card_fees: 'Kortavgift',
+  expense_currency_exchange: 'Valutaväxling',
+  expense_other: 'Övriga kostnader',
+  private: 'Privat',
+  uncategorized: 'Ej bokförd',
+}
 
-  return names[category as TransactionCategory] || category
+/** Get display name for category. */
+export function getCategoryDisplayName(category: string): string {
+  return CATEGORY_DISPLAY_NAMES[category as TransactionCategory] || category
 }

@@ -1,4 +1,4 @@
-import { suggestCategory } from '@/lib/tax/expense-warnings'
+import { CATEGORY_DISPLAY_NAMES, suggestCategory } from '@/lib/tax/expense-warnings'
 import { getExpenseAccountForCategory } from '@/lib/bookkeeping/category-mapping'
 import {
   learnedMoms,
@@ -35,26 +35,8 @@ export interface SuggestedCategory {
   match_reason?: string
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  income_services: 'Tjänster',
-  income_products: 'Produkter',
-  income_other: 'Övriga intäkter',
-  expense_equipment: 'Utrustning',
-  expense_software: 'Programvara',
-  expense_travel: 'Resor',
-  expense_office: 'Kontor',
-  expense_marketing: 'Marknadsföring',
-  expense_professional_services: 'Konsulter',
-  expense_education: 'Utbildning',
-  expense_representation: 'Representation',
-  expense_consumables: 'Material',
-  expense_vehicle: 'Bil & drivmedel',
-  expense_telecom: 'Telefon & internet',
-  expense_bank_fees: 'Bankavgift',
-  expense_card_fees: 'Kortavgift',
-  expense_currency_exchange: 'Valutaväxling',
-  expense_other: 'Övrigt',
-}
+// The categories' names as the bank rows list says them; a suggestion's "other" is plain Övrigt.
+const CATEGORY_LABELS: Record<string, string> = { ...CATEGORY_DISPLAY_NAMES, expense_other: 'Övrigt' }
 
 /**
  * Counterparty-keyed history: normalized merchant name -> category counts.

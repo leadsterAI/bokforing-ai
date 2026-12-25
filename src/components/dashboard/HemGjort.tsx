@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
 import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
+import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import type { PendingOperation } from '@/types'
 import { useAttribution } from '@/lib/attribution/use-attribution'
 import { shortDate } from '@/lib/inkorg/dates'
@@ -106,7 +107,8 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
   const doorName = useDoorName()
   const locale = useLocale()
   // A decided proposal in Att godkänna's own plain words: who, what and the kronor, never "Kategorisera: ... −2 265 kr".
-  const plainFacts = usePlainFacts()
+  // With the chart's names (session-cached), so an account picked for a row says its name, not "Bankrad".
+  const plainFacts = usePlainFacts(useAccountNamesSource())
   const { format } = useAttribution()
 
   const who = row.actor ? format({ actorType: row.actor.type, actorLabel: row.actor.label, userId: row.actor.user_id }, { inline: true }) : null

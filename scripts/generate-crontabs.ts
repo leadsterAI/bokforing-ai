@@ -141,6 +141,14 @@ export const EXTRA_JOBS: Readonly<Record<CrontabVariant, readonly ExtraJob[]>> =
         'key, so the route is not in vercel.json; an instance without a key answers not_configured.',
     },
     {
+      path: '/api/register/fill/cron',
+      schedule: '*/15 * * * *',
+      reason:
+        'Self-hosted only (bokföring.ai): fills a company made while the register (Leadster, SCB) could not ' +
+        'answer from it once it answers: the registered name, address, säte, F-skatt, moms and employer ' +
+        'registration (lib/register/fill-later.ts).',
+    },
+    {
       path: '/api/customers/personal-number-repair/cron',
       schedule: '*/5 * * * *',
       reason:

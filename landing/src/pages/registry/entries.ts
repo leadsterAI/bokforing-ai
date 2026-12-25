@@ -78,7 +78,7 @@ export const ORDER: Kind[] = ['mcp', 'skill', 'workflow']
 
 // How a person reaches the team's flows: our MCP server in Claude Code. In Claude, ChatGPT and the
 // others it is a connector (/docs/api/connect-claude).
-const CONNECT = `claude mcp add --transport http bokforing \\\n  "${MCP_URL}&client=claude-code"`
+const CONNECT = `claude mcp add --transport http bokforing ${MCP_URL}`
 const UPDATED = '2026-12-12'
 
 // The knowledge skills: the same files the app's agent reads; their text is on /instruktioner/<slug>.

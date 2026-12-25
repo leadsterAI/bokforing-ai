@@ -13,8 +13,7 @@ Agenten räknar inte själv: siffrorna kommer från bokföring.ai, agenten förk
 I Claude Code:
 
 \`\`\`
-claude mcp add --transport http bokforing \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code"
+claude mcp add --transport http bokforing https://app.bokföring.ai/mcp
 \`\`\`
 
 Skriv sedan \`/mcp\` och logga in med OAuth, så behövs ingen API-nyckel. Be därefter agenten om bokslutet, till exempel:

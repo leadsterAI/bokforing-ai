@@ -5,7 +5,7 @@
 // (gnubok_remember_fact), Koppla en agent, and any client= marker is taken as a label.
 import type { Block } from '../blogPosts'
 
-const MCP = 'https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing'
+const MCP = 'https://app.bokföring.ai/mcp'
 
 const body: Block[] = [
   { bold: 'Kort sagt:', tldr: 'koppla din personliga AI-agent till bokföringen och ge den en enda prompt. Den förbereder bokningarna, och du godkänner dem. Här nedan: så kopplar du in dots och Muse, prompterna vi använder och reglerna vi håller oss till.' },
@@ -28,7 +28,7 @@ const body: Block[] = [
       'Under Plugins väljer du +, kallar appen bokföring.ai och klistrar in den här adressen:',
     ],
   },
-  { address: `${MCP}&client=chatgpt` },
+  { address: MCP },
   {
     start: 4,
     ol: [
@@ -40,7 +40,7 @@ const body: Block[] = [
   {
     ol: ['Öppna Muse: i appen, på muse.ai eller i WhatsApp.', 'Be Muse lägga till bokföring.ai som en egen koppling, med den här adressen:'],
   },
-  { address: `${MCP}&client=muse&auth=required` },
+  { address: MCP },
   {
     start: 3,
     ol: ['Logga in när Muse ber om det.', 'bokföring.ai frågar vad Muse får göra. Låt allt utom Godkänn vara ifyllt och klicka på Tillåt åtkomst.'],

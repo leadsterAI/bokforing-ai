@@ -73,8 +73,8 @@ export function buildSourcePages(): DocsSourcePage[] {
   const listed = new Set(LISTED_RESOURCES.map((r) => r.slug))
   const pages: DocsSourcePage[] = [
     { path: 'index', title: 'Documentation', description: 'Swedish double-entry bookkeeping as a public REST API for agents and integrations.', markdown: LANDING_MD },
-    { path: 'connect-claude', title: 'Connect with Claude', description: 'Connect Bokföring.ai to Claude (claude.ai, Claude Desktop, Claude Code) via the MCP server: OAuth 2.1 connector or the npx accounted-mcp stdio bridge.', markdown: CONNECT_CLAUDE_MD },
-    { path: 'anslut-claude', title: 'Anslut Claude', description: 'Koppla Bokföring.ai till Claude (claude.ai, Claude Desktop, Claude Code) via MCP-servern: OAuth 2.1-connector, Claude Code-plugin eller npx accounted-mcp.', markdown: ANSLUT_CLAUDE_MD },
+    { path: 'connect-claude', title: 'Connect with Claude', description: 'Connect Bokföring.ai to Claude (claude.ai, Claude Desktop, Claude Code) at its MCP address /mcp: the OAuth 2.1 connector, Claude Code, or an API key through a stdio bridge.', markdown: CONNECT_CLAUDE_MD },
+    { path: 'anslut-claude', title: 'Anslut Claude', description: 'Koppla Bokföring.ai till Claude (claude.ai, Claude Desktop, Claude Code) på MCP-adressen /mcp: OAuth 2.1-connector, Claude Code eller en API-nyckel via en brygga.', markdown: ANSLUT_CLAUDE_MD },
     { path: 'cli', title: 'Command line (CLI)', description: 'Every Bokföring.ai tool from a terminal, a script, or a shell agent such as Claude Code, Codex or Cursor: npm install -g accounted.', markdown: CLI_MD },
     { path: 'kommandorad', title: 'Kommandoraden', description: 'Alla Bokföring.ai-verktyg från terminalen, skript och agenter med npm install -g accounted.', markdown: KOMMANDORAD_MD },
     { path: 'webhooks', title: 'Webhooks', description: 'HMAC-signed webhook delivery with at-least-once retries, signature verification, and event types.', markdown: WEBHOOKS_MD },

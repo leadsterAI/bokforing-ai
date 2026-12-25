@@ -10,9 +10,9 @@ export const SITE_ORIGIN = 'https://xn--bokfring-q4a.ai' // bokföring.ai
 export const LAUNCH_API_HOST = 'https://app.bokföring.ai'
 declare const __BF_API_HOST__: string | undefined
 export const API_HOST: string = typeof __BF_API_HOST__ === 'string' ? __BF_API_HOST__ : LAUNCH_API_HOST
-// The app's MCP server (the same path as the app's own connect dialog).
-// tool_namespace=bokforing gives the tools our names (bokforing_*); the app hands out the same.
-export const MCP_URL = `${API_HOST}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`
+// The app's MCP server at its short address (the app's src/app/mcp): it fills in our tool names
+// (bokforing_*) and asks for the sign-in itself, so the address needs no query string.
+export const MCP_URL = `${API_HOST}/mcp`
 // Our public source (AGPL), published from the code that runs after every deploy. As theirs, the
 // header, the footer and the docs link it with GitHub's mark.
 export const SOURCE_REPO = 'https://github.com/leadsterAI/bokforing-ai'

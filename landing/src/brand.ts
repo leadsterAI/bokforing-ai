@@ -72,4 +72,4 @@ export const OPENAPI_URL = API_LIVE ? `${API_HOST}/api/v1/openapi.json` : siteFi
 // answers today (MCP_URL), as the app's own "Öppna Claude" hands out.
 export const CLAUDE_ADD = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(
   BRAND.name,
-)}&connectorUrl=${encodeURIComponent(`${MCP_URL}&client=claude-connector&auth=required`)}`
+)}&connectorUrl=${encodeURIComponent(MCP_URL)}`

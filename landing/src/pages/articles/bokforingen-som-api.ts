@@ -64,7 +64,7 @@ const body: Block[] = [
   "mcpServers": {
     "bokforing": {
       "type": "http",
-      "url": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing"
+      "url": "https://app.bokföring.ai/mcp"
     }
   }
 }` },

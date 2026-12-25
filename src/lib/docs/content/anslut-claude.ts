@@ -16,14 +16,14 @@ _This page in English: [Connect with Claude](/docs/api/connect-claude)._
 Bokföring.ai har en [MCP](https://modelcontextprotocol.io)-server som exponerar hela bokföringsmotorn (150+ verktyg) för vilken MCP-klient som helst. Adressen är:
 
 \`\`\`
-https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing
+https://app.bokföring.ai/mcp
 \`\`\`
 
 Det finns tre vägar in, beroende på vilken klient du använder. Alla tre når samma verktyg och samma godkännandemodell: läsverktyg svarar direkt, medan skrivverktyg (kontera, markera betald, skapa verifikat, bokslut) **lägger upp en pending operation** som du godkänner under **Att göra › Att godkänna** (**/pending**) i appen, eller i chatten om du bockade i **Godkänn** när du anslöt, innan något bokförs.
 
 ## Väg A: claude.ai eller Claude Desktop (ett klick)
 
-**[→ Anslut Bokföring.ai till Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bokföring.ai&connectorUrl=https%3A%2F%2Fapp.bokf%C3%B6ring.ai%2Fapi%2Fextensions%2Fext%2Fmcp-server%2Fmcp%3Ftool_namespace%3Dbokforing%26client%3Dclaude-connector%26auth%3Drequired)**
+**[→ Anslut Bokföring.ai till Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bokföring.ai&connectorUrl=https%3A%2F%2Fapp.bokf%C3%B6ring.ai%2Fmcp)**
 
 Länken öppnar claude.ai med namn och adress ifyllda. Du granskar värdena och godkänner; länken fyller bara i formuläret och ger ingenting i sig. Ingen API-nyckel att hålla reda på.
 
@@ -48,18 +48,17 @@ Inloggad, men Claude säger fortfarande att servern inte går att nå? Fråga ig
 I **claude.ai** (Inställningar → Connectors) eller **Claude Desktop** (Inställningar → Connectors → Add custom connector), välj **Add custom connector** och klistra in:
 
 \`\`\`
-https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-connector&auth=required
+https://app.bokföring.ai/mcp
 \`\`\`
 
-Behåll alla tre parametrarna. \`tool_namespace=bokforing\` väljer verktygsnamnen som guiden utgår från. \`auth=required\` gör att dialogen känner av inloggningen (**Always required**): utan den accepterar servern en anonym handskakning, dialogen föreslår **None**, och en anslutning som läggs till med det förvalet öppnar aldrig inloggningen. Lägger du ändå till adressen utan parametern, välj **Required when the server asks** själv. \`client=claude-connector\` är bara statistik.
+Adressen behöver inget mer. Servern ber om inloggningen direkt, så dialogen känner av den (**Always required**).
 
 ## Väg B: Claude Code
 
 Bäst i terminalen. \`claude mcp add\` kopplar in servern i Claude Code:
 
 \`\`\`bash
-claude mcp add --transport http bokforing-ai \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code"
+claude mcp add --transport http bokforing-ai https://app.bokföring.ai/mcp
 \`\`\`
 
 Kör sedan \`/mcp\` och logga in med Bokföring.ai (samma OAuth-ruta som i väg A). Arbetsflödena följer med servern som skills: be Claude ladda \`onboarding\` första gången, och sedan \`bookkeep\`, \`month-end-close\`, \`quarterly-vat-review\` eller \`payroll-monthly\` när det arbetet står på tur.
@@ -70,19 +69,19 @@ Kör sedan \`/mcp\` och logga in med Bokföring.ai (samma OAuth-ruta som i väg 
 {
   "mcpServers": {
     "bokforing-ai": {
-      "url": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=cursor"
+      "url": "https://app.bokföring.ai/mcp"
     }
   }
 }
 \`\`\`
 
-## Väg C: \`npx accounted-mcp\` med API-nyckel
+## Väg C: API-nyckel via en brygga
 
 Bäst när du hellre använder en långlivad API-nyckel än OAuth-flödet, eller när du skriptar.
 
 1. Skapa en API-nyckel i Bokföring.ai under **Agenter › Koppla en agent** (\`/settings/api\`, gruppen Utvecklare). En \`bokforing_sk_test_*\`-nyckel läser ditt riktiga bolag men skriver aldrig: en skrivning som går att provköra tvingas till dry-run, och en som inte går att provköra (till exempel \`bokforing_categorize_transaction\`) nekas, så den är säker medan du utvärderar; byt till en skarp nyckel (\`bokforing_sk_*\`, utan \`test_\`) när skrivningar ska bokföras.
 2. Lägg till bryggan i din \`claude_desktop_config.json\`:
-${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`ACCOUNTED_URL\` pekar bryggan mot Bokföring.ai. Utan den ansluter bryggan till en annan tjänst, så låt den stå kvar. Kör du Bokföring.ai i egen drift skriver du din egen server där.
+${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`mcp-remote\` är en vanlig brygga mellan stdio och en MCP-server över HTTPS. \`AUTH_HEADER\` bär din nyckel. Kör du Bokföring.ai i egen drift skriver du din egen server i adressen.
 3. Starta om Claude Desktop. Bryggan skickar vidare stdio-JSON-RPC till den hostade MCP-servern över HTTPS, och nyckeln bär de rättigheter du gav den när den skapades.
 
 Nyckelns rättigheter styr exakt vilka verktyg som går att kalla: en nyckel utan skrivrättigheter kan läsa rapporter och reskontror men inte lägga upp en bokföring.
@@ -93,7 +92,7 @@ Anslutningen är knuten till dig, inte till ett bolag: en inloggning eller en AP
 
 Fråga om alla på en gång: \`bokforing_client_overview\` ger en rad per bolag (obokfört, inkorg, nästa deadline, senast bokfört) och \`bokforing_run_across_companies\` kör ett läsverktyg per bolag och sammanfattar resultaten. Byråteam anger \`scope: { companies: "team" }\` för att täcka alla klienter teamet arbetar med. En skrivning för flera bolag lägger upp en pending operation per bolag under ett gemensamt \`batch_id\`; låg- och medelriskoperationer kan godkännas tillsammans, högriskoperationer en i taget.
 
-En nyckel kan också begränsas till några av dina bolag när du skapar den eller ansluter, och en begränsad nyckel når aldrig de övriga, hur anropet än formuleras. För varje bolag väljer du också Läsa och skriva eller Bara läsa: i ett bolag med Bara läsa kan agenten läsa allt men inte ändra något, oavsett vilka behörigheter nyckeln har. Vill du låsa en anslutning till ett enda bolag lägger du till \`?company=<bolagets id>\` i adressen (eller sätter \`ACCOUNTED_COMPANY\` för bryggan): bolagsväxlingen försvinner helt, varje anrop går mot det bolaget, och ett anrop som anger ett annat \`company_id\` avvisas.
+En nyckel kan också begränsas till några av dina bolag när du skapar den eller ansluter, och en begränsad nyckel når aldrig de övriga, hur anropet än formuleras. För varje bolag väljer du också Läsa och skriva eller Bara läsa: i ett bolag med Bara läsa kan agenten läsa allt men inte ändra något, oavsett vilka behörigheter nyckeln har. Vill du låsa en anslutning till ett enda bolag lägger du till \`?company=<bolagets id>\` i adressen (även i bryggans adress): bolagsväxlingen försvinner helt, varje anrop går mot det bolaget, och ett anrop som anger ett annat \`company_id\` avvisas.
 
 Vill du skicka någon från din egen app direkt in i ett bolag länkar du till \`/oppna/<bolagets id>?next=<sökväg>\` på adressen de loggar in på (byråns egen domän när bolaget är byråns klient). Bokföring.ai öppnar bolaget och sedan \`next\`, en sökväg i appen som \`/invoices\`; utan \`next\` hamnar de på sin startsida. Den som är utloggad loggar in först och kommer tillbaka till länken, och ett konto utan tillgång till bolaget får veta det och kan logga in med ett annat. Bolaget öppnas direkt när webbläsaren anger att en person klickade på länken; skickar ett skript webbläsaren dit ber sidan om ett klick först. Länken bär ingen token: den öppnar inget som det inloggade kontot inte själv kan öppna.
 

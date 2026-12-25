@@ -23,8 +23,7 @@ Månadsflödet är ett av arbetsflödena som [MCP-servern](/community/registry/m
 Lägg till servern i Claude Code:
 
 \`\`\`
-claude mcp add --transport http bokforing \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code"
+claude mcp add --transport http bokforing https://app.bokföring.ai/mcp
 \`\`\`
 
 Skriv sedan \`/mcp\` och logga in med OAuth, så behövs ingen API-nyckel. Be därefter agenten om månaden, till exempel:

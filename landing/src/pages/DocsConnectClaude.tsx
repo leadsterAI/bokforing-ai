@@ -4,8 +4,9 @@ import { DocsLayout, H1, Lead, H2, H3, P, C, B, A, UL, OL, CodeBlock, Note, useH
 import { BRAND } from '../ui'
 import { CLAUDE_ADD } from '../brand'
 
-const MCP_URL = `${API_HOST}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`
-const CONNECTOR_URL = `${MCP_URL}&client=claude-connector&auth=required`
+// The short address: the app fills in the tool names and the sign-in itself.
+const MCP_URL = `${API_HOST}/mcp`
+const CONNECTOR_URL = MCP_URL
 // Claude's add-connector dialog with our server filled in, at the address that answers today.
 const CLAUDE_LINK = CLAUDE_ADD
 
@@ -100,15 +101,14 @@ export default function DocsConnectClaude() {
       </P>
       <CodeBlock code={CONNECTOR_URL} />
       <P>
-        Behåll båda parametrarna. <C>auth=required</C> gör att rutan ser att servern kräver inloggning. Utan den svarar servern på ett anonymt anrop, rutan föreslår att ingen inloggning behövs, och en koppling som läggs till så öppnar aldrig inloggningen. Klistrar du ändå in adressen utan parametrar väljer du själv att inloggning alltid krävs. <C>client=claude-connector</C> används bara för statistik.
+        Adressen behöver inget mer. Servern ber om inloggningen direkt, så rutan ser att den krävs.
       </P>
 
       <H2 id="vag-b">Väg B: Claude Code och Cursor</H2>
       <P>Bäst i terminalen. Ett kommando lägger till kopplingen i Claude Code:</P>
       <CodeBlock
         label="bash"
-        code={`claude mcp add --transport http bokforing \\
-  "${MCP_URL}&client=claude-code"`}
+        code={`claude mcp add --transport http bokforing ${MCP_URL}`}
       />
       <P>
         Kör sedan <C>/mcp</C> i Claude Code och logga in. Det är samma sida för att ge åtkomst som i väg A.
@@ -121,7 +121,7 @@ export default function DocsConnectClaude() {
         code={`{
   "mcpServers": {
     "bokforing": {
-      "url": "${MCP_URL}&client=cursor"
+      "url": "${MCP_URL}"
     }
   }
 }`}
@@ -139,8 +139,7 @@ export default function DocsConnectClaude() {
           Skicka nyckeln i huvudet <C>Authorization</C>. I Claude Code:
           <CodeBlock
             label="bash"
-            code={`claude mcp add --transport http bokforing \\
-  "${MCP_URL}&client=claude-code" \\
+            code={`claude mcp add --transport http bokforing ${MCP_URL} \\
   --header "Authorization: Bearer $API_KEY"`}
           />
           I Cursor:
@@ -149,7 +148,7 @@ export default function DocsConnectClaude() {
             code={`{
   "mcpServers": {
     "bokforing": {
-      "url": "${MCP_URL}&client=cursor",
+      "url": "${MCP_URL}",
       "headers": { "Authorization": "Bearer \${env:API_KEY}" }
     }
   }

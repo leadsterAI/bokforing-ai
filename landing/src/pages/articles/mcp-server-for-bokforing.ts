@@ -66,7 +66,7 @@ const body: Block[] = [
   { h: 'Så kopplar du in den' },
   { p: 'Enklast är att gå till Agenter, Koppla en agent i appen och trycka Anslut till Claude. Claude öppnas med kopplingens namn och adress ifyllda, och du loggar in med ditt eget konto, så det finns ingen nyckel att hålla reda på. Vid inloggningen väljer du för varje bolag Läsa och skriva, Bara läsa eller Ingen åtkomst, och rätten att godkänna är avslagen tills du själv slår på den. ChatGPT, Grok och andra assistenter når samma server.' },
   { p: 'Adressen, om assistenten frågar efter den:' },
-  { code: 'https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing' },
+  { code: 'https://app.bokföring.ai/mcp' },
   { p: 'Kodagenter som Claude Code och Cursor, och automatiseringar i n8n, når samma verktyg med samma behörigheter. En nyckel skapar du under Inställningar, API och MCP. En nyckel som börjar med `bokforing_sk_test_` läser ditt riktiga bolag men gör varje skrivning till en provkörning, eftersom det inte finns någon separat sandlåda.' },
   { h: 'Vad det gör möjligt' },
   { p: 'Tre saker som blev möjliga med MCP. Mer om dem står i [Claude och ChatGPT i bokföringen](/blogg/claude-och-chatgpt-i-bokforingen).' },

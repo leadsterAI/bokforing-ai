@@ -22,27 +22,25 @@ Ett skrivverktyg som rör bokföringen lägger bara upp ett förslag, en \`pendi
 
 Kopplingen får de behörigheter du lämnar ikryssade när du ger åtkomst, aldrig fler än din roll i bolaget tillåter, och den når alla dina bolag om du inte begränsar den. Agenten listar dem med \`bokforing_list_companies\` och väljer bolag med \`company_id\`. Utan det gäller det förvalda bolaget.
 
-Behåll \`tool_namespace=bokforing\` i adressen, som i alla adresser på den här sidan: då heter verktygen \`bokforing_*\`.
-
 ## Installera i Claude.ai eller Claude Desktop
 
 Knappen i [guiden för att koppla Claude](/docs/api/connect-claude) fyller i allt åt dig. För hand:
 
 1. Gå till Settings › Connectors i Claude och välj Add custom connector.
-2. Ange adressen \`https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-connector&auth=required\`. Utan \`auth=required\` fyller rutan i ”None” som inloggning, och inloggningen kommer aldrig upp.
+2. Ange adressen \`https://app.bokföring.ai/mcp\`.
 3. Logga in hos bokföring.ai i fliken som öppnas och ge kopplingen åtkomst.
 4. Slå sedan på connectorn i de chattar där Claude ska nå bokföringen.
 
 ## Installera i ChatGPT
 
 1. I ChatGPT på webben (Plus, Pro eller Business) går du till Inställningar › Säkerhet och inloggning och aktiverar Utvecklarläge.
-2. Under Plugins väljer du + och skapar en ny app i utvecklarläge, med \`https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=chatgpt\` som adress.
+2. Under Plugins väljer du + och skapar en ny app i utvecklarläge, med \`https://app.bokföring.ai/mcp\` som adress.
 3. Öppna en ny chatt och välj appen via + › Utvecklarläge. ChatGPT ber dig logga in första gången.
 
 ## Installera i Grok
 
 1. Gå till Connectors på grok.com och välj New Connector › Custom.
-2. Ange adressen \`https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=grok&auth=required\`. Utan \`auth=required\` uppfattar Grok servern som öppen, och inloggningen sätts aldrig i gång.
+2. Ange adressen \`https://app.bokföring.ai/mcp\`.
 3. Grok registrerar sig och skickar dig till inloggningen hos bokföring.ai, där du ger åtkomst.
 4. Slå på connectorn i en ny chatt, så kan Grok börja använda den.
 
@@ -51,8 +49,7 @@ Knappen i [guiden för att koppla Claude](/docs/api/connect-claude) fyller i all
 Ett kommando lägger till servern:
 
 \`\`\`bash
-claude mcp add --transport http bokforing \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code"
+claude mcp add --transport http bokforing https://app.bokföring.ai/mcp
 \`\`\`
 
 Logga sedan in med \`/mcp\`. Någon API-nyckel behövs inte. Arbetsflödena följer med servern: agenten hämtar dem med \`bokforing_load_skill\`, till exempel \`month-end-close\` eller \`year-end-close\`, och \`bokforing_list_skills\` visar alla.
@@ -65,7 +62,7 @@ Lägg servern i \`~/.cursor/mcp.json\` för alla projekt, eller i \`.cursor/mcp.
 {
   "mcpServers": {
     "bokforing": {
-      "url": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=cursor"
+      "url": "https://app.bokföring.ai/mcp"
     }
   }
 }
@@ -78,8 +75,7 @@ Första gången Cursor ansluter öppnas inloggningen i webbläsaren. Fler klient
 Kör agenten på en maskin utan webbläsare, till exempel i en CI-körning, skickar du en API-nyckel som bearer-token. Det är samma nyckel som REST-API:t tar:
 
 \`\`\`bash
-claude mcp add --transport http bokforing \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code" \\
+claude mcp add --transport http bokforing https://app.bokföring.ai/mcp \\
   --header "Authorization: Bearer $API_KEY"
 \`\`\`
 

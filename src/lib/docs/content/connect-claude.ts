@@ -9,14 +9,14 @@ _Den här sidan på svenska: [Anslut Claude](/docs/api/anslut-claude)._
 Bokföring.ai ships an [MCP](https://modelcontextprotocol.io) server that exposes the full bookkeeping engine (150+ tools) to any MCP client. The endpoint is:
 
 \`\`\`
-https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing
+https://app.bokföring.ai/mcp
 \`\`\`
 
 There are three ways to connect, depending on your client. All three reach the same tools and the same approval model: read tools answer immediately, write tools (categorise, mark paid, create voucher, year-end) **stage a pending operation** that you approve under **To do › To approve** (**/pending**) in the app, or in chat if you ticked **Godkänn** when you connected, before anything is booked.
 
 ## Path A: claude.ai or Claude Desktop (one click)
 
-**[→ Connect Bokföring.ai to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bokföring.ai&connectorUrl=https%3A%2F%2Fapp.bokf%C3%B6ring.ai%2Fapi%2Fextensions%2Fext%2Fmcp-server%2Fmcp%3Ftool_namespace%3Dbokforing%26client%3Dclaude-connector%26auth%3Drequired)**
+**[→ Connect Bokföring.ai to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bokföring.ai&connectorUrl=https%3A%2F%2Fapp.bokf%C3%B6ring.ai%2Fmcp)**
 
 The link opens claude.ai with the connector name and URL already filled in. You review the values and confirm; the link only prefills the dialog, it grants nothing on its own. No API key to manage.
 
@@ -41,18 +41,17 @@ Signed in, but Claude still says it cannot reach the server? Ask again in the sa
 In **claude.ai** (Settings → Connectors) or **Claude Desktop** (Settings → Connectors → Add custom connector), choose **Add custom connector** and paste:
 
 \`\`\`
-https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-connector&auth=required
+https://app.bokföring.ai/mcp
 \`\`\`
 
-Keep all three parameters. \`tool_namespace=bokforing\` selects the tool names this guide uses. \`auth=required\` makes the dialog detect the sign-in (**Always required**): without it the server accepts an anonymous handshake, the dialog suggests **None**, and a connector added with that default never opens the sign-in. If you do add the bare URL, choose **Required when the server asks** by hand. \`client=claude-connector\` is telemetry-only.
+The address needs nothing more. The server asks for the sign-in at once, so the dialog detects it (**Always required**).
 
 ## Path B: Claude Code
 
 Best in the terminal. \`claude mcp add\` wires the connection into Claude Code:
 
 \`\`\`bash
-claude mcp add --transport http bokforing-ai \\
-  "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=claude-code"
+claude mcp add --transport http bokforing-ai https://app.bokföring.ai/mcp
 \`\`\`
 
 Then run \`/mcp\` and sign in with Bokföring.ai (the same OAuth consent screen as Path A). The workflows come with the server as skills: ask Claude to load \`onboarding\` on the first run, then \`bookkeep\`, \`month-end-close\`, \`quarterly-vat-review\` or \`payroll-monthly\` when that work is due.
@@ -63,19 +62,19 @@ Then run \`/mcp\` and sign in with Bokföring.ai (the same OAuth consent screen 
 {
   "mcpServers": {
     "bokforing-ai": {
-      "url": "https://app.bokföring.ai/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=cursor"
+      "url": "https://app.bokföring.ai/mcp"
     }
   }
 }
 \`\`\`
 
-## Path C: \`npx accounted-mcp\` with an API key (stdio bridge)
+## Path C: an API key through a stdio bridge
 
 Best for Claude Desktop on a machine where you'd rather use a long-lived API key than the OAuth flow, or for scripting.
 
 1. Mint an API key in Bokföring.ai under **Agents › Connect an agent** (\`/settings/api\`, the Developers group). A \`bokforing_sk_test_*\` key reads your real company but never writes: a write that supports a dry run is forced into one, and a write that cannot be simulated (for example \`bokforing_categorize_transaction\`) is refused, so it is safe while you evaluate; switch to a live key (\`bokforing_sk_*\`, no \`test_\` infix) when you want writes to commit.
 2. Add the stdio bridge to your \`claude_desktop_config.json\`:
-${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`ACCOUNTED_URL\` points the bridge at Bokföring.ai. Leave it out and the bridge connects to another service, so keep it in. Running Bokföring.ai yourself? Put your own host there.
+${CLAUDE_DESKTOP_BRIDGE_CONFIG}   \`mcp-remote\` is a common bridge between stdio and an MCP server over HTTPS. \`AUTH_HEADER\` carries your key. Running Bokföring.ai yourself? Put your own host in the address.
 3. Restart Claude Desktop. The bridge proxies stdio JSON-RPC to the hosted MCP endpoint over HTTPS; the key carries the scopes you granted it at mint time.
 
 The key's scopes gate exactly which tools are callable: a key without write scopes can read reports and ledgers but cannot stage a booking.
@@ -86,7 +85,7 @@ The connection is issued to you, not to a company: one sign-in or one API key re
 
 Ask about all of them at once: \`bokforing_client_overview\` returns one row per company (unbooked items, inbox, next deadline, last booked entry) and \`bokforing_run_across_companies\` runs one read tool per company and summarises the results. Byrå teams pass \`scope: { companies: "team" }\` to cover every client the team works on. A write for several companies stages one pending operation per company under a shared \`batch_id\`; low- and medium-risk operations can be approved together, high-risk ones one by one.
 
-A key can also be limited to some of your companies when you create it or connect, and a limited key never reaches the others, however the call is phrased. For each company you also choose Read and write or Read only: in a read-only company the agent can read everything but change nothing, whatever permissions the key has. To lock one connection to a single company, add \`?company=<company id>\` to the endpoint URL (or set \`ACCOUNTED_COMPANY\` for the bridge): the company switch disappears entirely, every call runs for that company, and a call naming another \`company_id\` is refused.
+A key can also be limited to some of your companies when you create it or connect, and a limited key never reaches the others, however the call is phrased. For each company you also choose Read and write or Read only: in a read-only company the agent can read everything but change nothing, whatever permissions the key has. To lock one connection to a single company, add \`?company=<company id>\` to the endpoint URL (the bridge's address too): the company switch disappears entirely, every call runs for that company, and a call naming another \`company_id\` is refused.
 
 To send someone from your own app into one company, link to \`/oppna/<company id>?next=<path>\` on the address they sign in at (a byrå's own domain when the company is the byrå's client). Bokföring.ai opens that company and then \`next\`, a path in the app such as \`/invoices\`; without \`next\` they land on their start page. Someone who is signed out signs in first and comes back to the link, and an account without access to the company is told so and can sign in with another. The company opens at once when the browser reports that a person clicked the link; when a script sends the browser there instead, the page asks for one click first. The link carries no token: it opens nothing the signed-in account could not open itself.
 

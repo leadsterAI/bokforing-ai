@@ -333,6 +333,9 @@ export interface UserUiState {
   // use-nav-side-hidden), so the page takes the panel's whole width; the
   // rail stays. Per person, for every company and device.
   nav_side_hidden?: boolean
+  // bokföring.ai: the rail's Mer folded open by this person (DashboardNav):
+  // the areas an owner seldom opens show under it. Per person.
+  nav_more_open?: boolean
   // Row density of the verifikat list (components/bookkeeping/
   // JournalEntryList). Per person, for every company and device: a sign-out
   // empties the browser's storage, so it is kept here.

@@ -189,6 +189,8 @@ const BodySchema = z
     // replaced by the spread. A new key, not the retired nav_collapsed: a bag
     // that still holds that one from the old sidebar must not hide the menu.
     nav_side_hidden: z.boolean().optional(),
+    // bokföring.ai: the rail's Mer folded open (DashboardNav). Plain top-level value.
+    nav_more_open: z.boolean().optional(),
     // Verifikat list row density (components/bookkeeping/JournalEntryList).
     // Plain top-level value, replaced by the spread.
     journal_density: z.enum(['compact', 'comfortable']).optional(),

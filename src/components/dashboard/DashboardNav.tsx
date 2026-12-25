@@ -56,10 +56,10 @@ import { useInboxUpload } from '@/components/inkorg/UploadButton'
 import { ShellUploadContext, type ShellUpload } from './HemPhoneUpload'
 import { NAV_LINK_BUSY_CLASS, NAV_ROW_ICON_CLASS } from './nav-row-class'
 import type { NavGateFlags } from './nav-v2'
-import { NAV_V3_AREAS, areaCreate, areaCreatePage, areaItems, createOpenForRole, gateAreas, hrefPath, resolveNavPlace, type NavAreaId, type NavV3Area, type NavV3Item } from './nav-v3'
+import { NAV_V3_AREAS, areaCreate, areaCreatePage, areaItems, createOpenForRole, gateAreas, hrefPath, resolveNavPlace, type NavAreaId, type NavV3Area, type NavV3Item, OWNER_RAIL_AREAS } from './nav-v3'
 import { useNavRowClaim } from './nav-row-claim'
 import { useNavFavorites } from './use-nav-favorites'
-import { NavSideHiddenContext, useNavSideHidden, useNoSidebarWidth } from './use-nav-side-hidden'
+import { NavSideHiddenContext, useNavSideHidden, useNoSidebarWidth, useNavMoreOpen } from './use-nav-side-hidden'
 import { openCommandPalette } from '@/components/common/open-command-palette'
 
 /** The phone bar's areas beside "Mer" (the prototype's phone shell). */
@@ -102,6 +102,8 @@ interface DashboardNavProps {
    * read by the layout so a hidden sidebar is never drawn on first paint.
    */
   navSideHidden?: boolean
+  /** bokföring.ai: the rail's Mer folded open (ui_state.nav_more_open), read by the layout so the rail is drawn as it was left. */
+  navMoreOpen?: boolean
   /**
    * bokföring.ai: what the menu's own rows last showed for this company (Hem's
    * count, Inkorg's count and its groups), kept in a cookie and read by the
@@ -185,11 +187,12 @@ function SheetRowEnd({ tag, badge }: { tag: string | undefined; badge: number | 
 /** bokföring.ai: the decision inbox's groups under its menu row (off: Att göra is one place). */
 const SHOW_INBOX_GROUPS_IN_MENU = false as boolean
 
-export default function DashboardNav({ navGate, isSandbox = false, extensionNavItems = [], userName = null, userEmail = null, showDiscordInvite = false, navFavorites, navSideHidden = false, navKept = null, children }: DashboardNavProps) {
+export default function DashboardNav({ navGate, isSandbox = false, extensionNavItems = [], userName = null, userEmail = null, showDiscordInvite = false, navFavorites, navSideHidden = false, navMoreOpen = false, navKept = null, children }: DashboardNavProps) {
   const pathname = usePathname()
   const navRowClaim = useNavRowClaim(pathname)
   const favorites = useNavFavorites(navFavorites)
   const sideMenu = useNavSideHidden(navSideHidden)
+  const railMoreMenu = useNavMoreOpen(navMoreOpen)
   const { company, capabilities, byraTeam, role } = useCompany()
   // Agent identity drives the "Assistent" nav icon: when the user has
   // built their assistant we show its chosen avatar instead of the
@@ -578,10 +581,22 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   // In the cockpit Byrå is the one area, so the rail lists its pages instead
   // of its name; inside a company Byrå sits at the foot with Agenter and
   // Inställningar, and leads back to the clients.
+  // bokföring.ai: the rail shows the areas an owner opens (OWNER_RAIL_AREAS); the
+  // rest wait under its Mer, and the open one shows below Mer while it is closed.
+  const railFolded = cockpitMode ? [] : visibleAreas.filter((area) => area.rail !== 'foot' && !OWNER_RAIL_AREAS.has(area.id))
   const railGroups =
     cockpitMode && byraArea
       ? byraArea.groups.map((group) => group.items.map(railRow))
-      : ([0, 1, 2, 3] as const).map((group) => visibleAreas.filter((area) => area.rail === group).map(railEntry))
+      : [visibleAreas.filter((area) => area.rail !== 'foot' && OWNER_RAIL_AREAS.has(area.id)).map(railEntry)]
+  const railMore =
+    railFolded.length === 0
+      ? undefined
+      : {
+          label: tNav(railMoreMenu.open ? 'rail_less' : 'rail_more'),
+          open: railMoreMenu.open,
+          onToggle: railMoreMenu.toggle,
+          rows: (railMoreMenu.open ? railFolded : railFolded.filter((area) => area.id === activeAreaId)).map(railEntry),
+        }
   const railFoot = visibleAreas.filter((area) => area.rail === 'foot' && !(cockpitMode && area.id === 'byra')).map(railEntry)
 
   // A byrå's own mark (usually a wide wordmark) heads the area sidebar, or the
@@ -610,6 +625,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
           searchLabel={tNav('v3_search')}
           onSearch={openCommandPalette}
           groups={railGroups}
+          more={railMore}
           foot={railFoot}
           disabledTitle={tNav('needs_company_tooltip')}
           sidebarToggle={

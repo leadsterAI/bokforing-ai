@@ -11,7 +11,9 @@ import type { Skill, SkillTier } from '@/lib/agent-skills/types'
 import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/ai-clients'
 import { listNextThings, pickNextThing, type NextThing } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION } from '@/lib/ai-handoff/next-job'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV } from '@/lib/ai-handoff/next-job'
+import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
+import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { appUrl } from './file-links'
 import { buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { readLiveMembership } from '@/lib/company/company-access'
@@ -174,6 +176,12 @@ export type NextTask = (TaskBase | AgentTask) & {
   job: (NextItem & { how: string[]; check: string[] }) | null
   books: string[]
   person: Array<NextItem & { decides: string[]; how: string[] }>
+  /** How far the year's books are: Hem's bar, step by step. Absent when it could not be read. */
+  progress?: {
+    year: { start: string; end: string; closed: boolean }
+    now: ProgressStepKind | null
+    steps: Array<{ step: ProgressStepKind; name: string; state: 'done' | 'now' | 'later'; done: number | null; total: number | null; left: number | null; date: string | null }>
+  }
   /** The year-end, step by step as the Bokslut page shows it, when the job is the year-end. */
   year_end?: { period: { id: string; start: string; end: string }; now: OwnerStep | null; steps: OwnerStepState[] }
 }
@@ -285,8 +293,11 @@ function nextItem(thing: NextThing): NextItem {
 async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { client?: AiClient; unattended: boolean; caller: TaskCaller }): Promise<NextTask> {
   const { client, unattended, caller } = opts
   if (!caller.userId) throw codedError('VALIDATION_ERROR', 'kind "next" reads the list for the signed-in person: connect with your own account.')
+  const now = new Date()
+  // The bar is read beside the list: one does not wait for the other.
+  const progressRead = yearProgress(supabase, companyId, now)
   const role = await memberRole(supabase, companyId, caller.userId)
-  const read = await readNextThingFacts(supabase, { companyId, userId: caller.userId, role, now: new Date() })
+  const read = await readNextThingFacts(supabase, { companyId, userId: caller.userId, role, now })
   // The call comes from the person's own AI: it is connected.
   const facts = { ...read, ai: { ...read.ai, connected: true, skipped: false } }
   const list = listNextThings(facts)
@@ -342,7 +353,25 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     person: list
       .filter((thing) => thing.who === 'you')
       .map((thing) => ({ ...nextItem(thing), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
+    ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
+  }
+}
+
+/** Hem's bar for the AI, in Hem's words; a failed read leaves it out (never drawn from a guess). */
+async function yearProgress(supabase: SupabaseClient, companyId: string, now: Date): Promise<NonNullable<NextTask['progress']> | null> {
+  try {
+    const facts = await readProgressFacts(supabase, { companyId, now })
+    if (!facts) return null
+    const progress = booksProgress(facts)
+    return {
+      year: { start: progress.year.start, end: progress.year.end, closed: progress.year.closed },
+      now: progress.current,
+      steps: progress.steps.map((s) => ({ step: s.kind, name: PROGRESS_STEP_NAMES_SV[s.kind], state: s.state, done: s.done, total: s.total, left: s.left, date: s.date })),
+    }
+  } catch (err) {
+    log.warn('year progress unavailable for the next thing', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
   }
 }
 

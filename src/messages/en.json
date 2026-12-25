@@ -250,6 +250,8 @@
     "v3_create_transaction": "New transaction",
     "v3_create_agreement": "New agreement",
     "v3_search": "Search",
+    "rail_more": "More",
+    "rail_less": "Fewer",
     "v3_overview": "Overview",
     "v3_group": "Group",
     "v3_meetings": "Meetings",

@@ -3,13 +3,17 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(), createServiceCl
 vi.mock('@/lib/agent-skills/catalog', () => ({ loadSkillCatalog: vi.fn(), loadCatalogSkill: vi.fn() }))
 vi.mock('@/lib/agent-skills/agent-bundle', async (original) => ({ ...(await original<object>()), loadAgentBundle: vi.fn() }))
 vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: vi.fn() }))
+vi.mock('@/lib/next-thing/read-progress', () => ({ readProgressFacts: vi.fn() }))
+import { readProgressFacts } from '@/lib/next-thing/read-progress'
+import { PROGRESS_STEPS } from '@/lib/next-thing/progress'
+import svMessages from '@/messages/sv.json'
 vi.mock('@/lib/bokslut/checklist', async (original) => ({ ...(await original<object>()), buildBokslutChecklist: vi.fn() }))
 import { BOKSLUT_CHECKLIST, buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { OWNER_STEP_GUIDE } from '@/lib/bokslut/owner-steps'
 import { loadSkillCatalog } from '@/lib/agent-skills/catalog'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, spokenDate } from '@/lib/ai-handoff/next-job'
 import { getAccountingTask, type NextTask } from '../accounting-task'
 import { tools } from '../server'
 
@@ -62,6 +66,22 @@ describe('get_task kind "next"', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(loadSkillCatalog).mockResolvedValue([])
+    vi.mocked(readProgressFacts).mockResolvedValue(null)
+  })
+
+  it('says how far the year\'s books are, as Hem\'s bar does', async () => {
+    vi.mocked(readProgressFacts).mockResolvedValue({
+      year: { periodId: 'p1', start: '2026-01-01', end: '2026-12-31', closed: false },
+      booked: 90, toBook: 10, receiptsMissing: 0, vat: null, toMatch: 0, annualReport: null, today: '2026-12-25',
+    })
+    const task = await run(facts({ counts: { book_transaction: 10 } }))
+    expect(task.progress?.now).toBe('booked')
+    expect(task.progress?.steps[0]).toMatchObject({ step: 'booked', name: 'Bokföra', state: 'now', done: 90, total: 100, left: 10 })
+  })
+
+  it('names the bar\'s steps as Hem does', () => {
+    const hem = (svMessages as unknown as { hem_now: Record<string, string> }).hem_now
+    for (const step of PROGRESS_STEPS) expect(PROGRESS_STEP_NAMES_SV[step]).toBe(hem[`progress_step_${step}`])
   })
 
   it('gives the AI its job with the job\'s own task, as Hem orders it', async () => {

@@ -1,4 +1,5 @@
 import type { NextThing, NextThingKind } from '@/lib/next-thing/next-thing'
+import type { ProgressStepKind } from '@/lib/next-thing/progress'
 
 /**
  * bokföring.ai: what the person's own AI is told about each thing on the one
@@ -178,9 +179,19 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   },
 }
 
+/** The steps of the year's bar as Hem names them (messages hem_now.progress_step_*, sv; a test keeps them equal). */
+export const PROGRESS_STEP_NAMES_SV: Record<ProgressStepKind, string> = {
+  booked: 'Bokföra',
+  receipts: 'Kvitton',
+  vat: 'Moms',
+  matched: 'Stämmer med banken',
+  year_end: 'Bokslut',
+  annual_report: 'Årsredovisning',
+}
+
 /** The one instruction that makes "gör nästa" enough: first, before the job's own. */
 export const NEXT_LIST_INSTRUCTION =
-  'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says where the books stand and `person` what only the person decides. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
+  'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says what is open and `person` what only the person decides; `progress` is the bar on Hem, how far the year\'s books are. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
   `${AGAIN}. Never look around for work yourself.`
 
 /** When the first thing is the person's: say it before your own job. */

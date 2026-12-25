@@ -35,6 +35,23 @@ export function useNoSidebarWidth(noSidebar: boolean): void {
 }
 
 /**
+ * bokföring.ai: the rail's Mer, folded open or not (ui_state.nav_more_open),
+ * stored as the sidebar's hiding is: drawn as the layout read it, a press shows
+ * at once and is saved after.
+ */
+export function useNavMoreOpen(initial: boolean): { open: boolean; toggle: () => void } {
+  const [pressed, setPressed] = useState<boolean | null>(null)
+  const [save] = useState(() => createOrderedSave<boolean>((nav_more_open) => saveUiState({ nav_more_open })))
+  const open = pressed ?? initial
+  const toggle = () => {
+    const next = !open
+    setPressed(next)
+    void save(next, () => {})
+  }
+  return { open, toggle }
+}
+
+/**
  * The person's choice to hide the area sidebar, so the page takes the
  * panel's whole width (an invoice and its preview side by side). The rail
  * stays: it switches areas and shows the sidebar again.

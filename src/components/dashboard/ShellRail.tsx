@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { NavLink } from './NavLink'
 import { NAV_LINK_BUSY_CLASS } from './nav-row-class'
-import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, MagnifyingGlassIcon } from '@/components/icons'
+import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, ChevronDownIcon, MagnifyingGlassIcon } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/info-tooltip'
 import { Kbd } from '@/components/ui/count-tile'
 import { cn } from '@/lib/utils'
@@ -31,6 +31,12 @@ interface ShellRailProps {
   groups: RailEntry[][]
   /** Pinned at the bottom, in view without scrolling: Agenter, Inställningar, Byrå. */
   foot: RailEntry[]
+  /**
+   * bokföring.ai: the areas an owner seldom opens, folded under one row after
+   * the groups: "Mer" opens them, "Färre" folds them again. `rows` are what
+   * shows under it now: all of them while open, else only the open area.
+   */
+  more?: { label: string; open: boolean; onToggle: () => void; rows: RailEntry[] }
   disabledTitle: string
   /**
    * Hides and shows the area sidebar (components/dashboard/
@@ -83,7 +89,7 @@ const RAIL_IDLE_CLASS = 'text-foreground/80 hover:bg-secondary/60 hover:text-for
  * the rail also holds the byrå's mark and the person's menu, so the page
  * needs no sidebar beside it.
  */
-export function ShellRail({ ariaLabel, searchLabel, onSearch, groups, foot, disabledTitle, sidebarToggle, brand, user }: ShellRailProps) {
+export function ShellRail({ ariaLabel, searchLabel, onSearch, groups, foot, more, disabledTitle, sidebarToggle, brand, user }: ShellRailProps) {
   const tip = (key: string, control: ReactNode, lines: (string | null | undefined)[]) => {
     const said = lines.filter((line): line is string => !!line)
     if (said.length === 0) return <Fragment key={key}>{control}</Fragment>
@@ -156,6 +162,24 @@ export function ShellRail({ ariaLabel, searchLabel, onSearch, groups, foot, disa
               {group.map(row)}
             </div>
           ))}
+        {more && (
+          <div className="mt-3 flex flex-shrink-0 flex-col gap-0.5">
+            {/* A disclosure: its text says what a press does, aria-expanded whether the areas under it show. */}
+            <button
+              type="button"
+              aria-expanded={more.open}
+              aria-controls="shell-rail-more"
+              onClick={more.onToggle}
+              className={cn(RAIL_ROW_CLASS, RAIL_IDLE_CLASS, 'font-normal text-muted-foreground')}
+            >
+              <ChevronDownIcon className={cn(RAIL_ICON_CLASS, 'transition-transform duration-150', more.open && 'rotate-180')} />
+              <span className={RAIL_LABEL_CLASS}>{more.label}</span>
+            </button>
+            <div id="shell-rail-more" className="flex flex-col gap-0.5">
+              {more.rows.map(row)}
+            </div>
+          </div>
+        )}
       </div>
       {foot.length > 0 && <div className="flex flex-shrink-0 flex-col gap-0.5 px-1.5">{foot.map(row)}</div>}
       {sidebarToggle && (

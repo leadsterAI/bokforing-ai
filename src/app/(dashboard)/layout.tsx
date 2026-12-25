@@ -247,6 +247,8 @@ export default async function DashboardLayout({
   // to every shell below for the same reason: a hidden sidebar is never drawn
   // on first paint.
   const navSideHidden = ((userPrefs?.ui_state ?? {}) as import('@/types').UserUiState).nav_side_hidden === true
+  // The rail's Mer folded open (ui_state.nav_more_open), for the same reason: the rail is drawn as it was left.
+  const navMoreOpen = ((userPrefs?.ui_state ?? {}) as import('@/types').UserUiState).nav_more_open === true
   // The person's look (ui_state.look), for every shell below: the palette
   // choices, and the check that this browser shows it. A read that failed
   // says nothing about it.
@@ -372,6 +374,7 @@ export default async function DashboardLayout({
               extensionNavItems={getExtensionNavItems()}
               navFavorites={navFavorites}
               navSideHidden={navSideHidden}
+              navMoreOpen={navMoreOpen}
             >
             <main
               id="main-content"
@@ -567,6 +570,7 @@ export default async function DashboardLayout({
               extensionNavItems={getExtensionNavItems()}
               navFavorites={navFavorites}
               navSideHidden={navSideHidden}
+              navMoreOpen={navMoreOpen}
             >
             <main id="main-content" className={MAIN_PANEL_CLASS} role="main">
               <MainContainer companyId={null}>
@@ -890,6 +894,7 @@ export default async function DashboardLayout({
             showDiscordInvite={showDiscordInvite}
             navFavorites={navFavorites}
             navSideHidden={navSideHidden}
+              navMoreOpen={navMoreOpen}
             navKept={navKept}
           >
           <main id="main-content" className={MAIN_PANEL_CLASS} role="main">

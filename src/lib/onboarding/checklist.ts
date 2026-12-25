@@ -77,8 +77,7 @@ export function booksVerdict(input: { bookedHere: boolean; hasBankFeed: boolean 
  * Display ordinals for the setup checklist steps. Books and bank are always
  * present; Skatteverket and the receipts/inbox step render only when their
  * extensions are enabled. bokföring.ai: the AI step (any AI over our MCP
- * server) renders where the MCP server runs and, when it does, is first
- * (Rasmus, 25 Dec: "Connecting your AI should be the first thing to do").
+ * server) renders where the MCP server runs and, when it does, is first.
  * `count` drives the "{count} steg så är bokföringen igång" title.
  */
 export function checklistNumbers(gates: {
@@ -150,7 +149,7 @@ export function canRecordInitialSetup(role: string | null | undefined): boolean 
  */
 export function mcpServerUrl(input: { origin: string; client: string; eagerAuth?: boolean }): string {
   // bokföring.ai: the short address, /mcp on our own host, for every client
-  // (Rasmus, 25 Dec: short and clean, no query string). The proxy fills in
+  // (short and clean, no query string). The proxy fills in
   // what this query said (lib/mcp/short-address.ts): our tool names and the
   // eager sign-in, which every client follows. `client` and `eagerAuth` stay
   // in the signature for the callers; the long address keeps working for

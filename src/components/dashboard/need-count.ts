@@ -129,8 +129,7 @@ export const HemPrimaryTaken = createContext(false)
 
 /**
  * bokföring.ai: while a Kom igång step is left Hem is only the steps (our
- * rule, Rasmus 25 Dec: "all this page should be about, if you haven't done a
- * certain step, is to do that step"). The steps call this once they are
+ * rule: the page is about the step not yet done). The steps call this once they are
  * closed (Dölj, or the last step done and its verdict played), and Hem shows
  * the rest at once. Null outside Hem.
  */

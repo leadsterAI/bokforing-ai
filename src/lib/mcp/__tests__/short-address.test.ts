@@ -6,9 +6,8 @@ import { MCP_RESOURCE_PATH, buildProtectedResourceMetadata } from '@/lib/auth/pr
 import { GET as pathBasedMetadata } from '@/app/.well-known/oauth-protected-resource/[...path]/route'
 
 /*
- * bokföring.ai: the MCP server's short address, /mcp (Rasmus, 25 Dec: "our
- * MCP address short and clean: /mcp on our own host, no query string, OAuth
- * discovery still working").
+ * bokföring.ai: the MCP server's short address, /mcp on our own host: short
+ * and clean, no query string, OAuth discovery still working.
  */
 describe('the short MCP address', () => {
   it('is the MCP endpoint itself', () => {

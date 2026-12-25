@@ -3,9 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /*
- * bokföring.ai: while a Kom igång step is left, Hem is only the steps (Rasmus,
- * 25 Dec: "all this page should be about, if you haven't done a certain step,
- * is to do that step"): no date, no "Bokföringen är inte igång än.", no
+ * bokföring.ai: while a Kom igång step is left, Hem is only the step to do:
+ * no date, no "Bokföringen är inte igång än.", no
  * Nästa frist, no list, notice or button beside them.
  */
 const read = (p: string) => fs.readFileSync(path.resolve(__dirname, p), 'utf8')

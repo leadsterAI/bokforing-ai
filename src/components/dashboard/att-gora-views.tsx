@@ -242,8 +242,8 @@ export function HemCalm({
 }: {
   /**
    * bokföring.ai: a Kom igång step is left, so Hem is only the steps: no
-   * date, headline, deadline, list or button beside them (our rule, Rasmus
-   * 25 Dec). The rest shows once the steps close (HemStepsClosed).
+   * date, headline, deadline, list or button beside them (our rule). The rest
+   * shows once the steps close (HemStepsClosed).
    */
   stepsOnly?: boolean
   /** The next step of the work where Hem names it (lib/worklist/hem-step.ts); null keeps Hem's own button. */

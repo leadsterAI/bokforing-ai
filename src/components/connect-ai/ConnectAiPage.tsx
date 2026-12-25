@@ -103,8 +103,8 @@ function isAiClient(value: string | null): value is AiClient {
 }
 
 /**
- * bokföring.ai: Koppla din AI (Rasmus, 25 Dec: "it's not about just Claude.
- * It's any of the AIs", and never straight into another site's box). The
+ * bokföring.ai: Koppla din AI, for any AI, never straight into another site's
+ * box. The
  * person picks Claude, ChatGPT or Grok, then reads that AI's few steps with
  * our address to copy and a button to that AI's own page. The pick is in the
  * address (?ai=), so a reload keeps it. What is connected was read on the

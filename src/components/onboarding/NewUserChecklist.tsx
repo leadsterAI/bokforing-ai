@@ -184,8 +184,7 @@ export default function NewUserChecklist({
   // user to claude.ai contradicts the operator's own choice. Settings → API &
   // MCP keeps the connector for anyone who wants it anyway.
   // bokföring.ai: the step is any AI's (Claude, ChatGPT or Grok, over our MCP
-  // server), and it comes first (Rasmus, 25 Dec: "Connecting your AI should be
-  // the first thing to do"). It needs the MCP server only: the person's own AI
+  // server), and it comes first. It needs the MCP server only: the person's own AI
   // does the work, so whether this installation runs an AI of its own does not
   // matter.
   const hasClaudeStep = ENABLED_EXTENSION_IDS.has('mcp-server')
@@ -353,7 +352,7 @@ export default function NewUserChecklist({
   }
   // bokföring.ai: the AI step leads to our own page, where the person picks
   // Claude, ChatGPT or Grok and reads its steps with our address (never
-  // straight into another site's box, Rasmus 25 Dec).
+  // straight into another site's box).
   const aiStarted = () => captureSetup('onboarding_setup_step_started', { step: 'claude' })
   // Skipping is the user's own preference (ui_state), so any member may.
   // Without a company id (outside a CompanyProvider) there is nothing to key
@@ -382,9 +381,8 @@ export default function NewUserChecklist({
       if (updated) captureSetup('onboarding_setup_dismissed', {})
     })
 
-  // bokföring.ai: one step at a time, as Hem for a running company (Rasmus, 25 Dec: "all
-  // this page should be about, if you haven't done a certain step, is to do that step"):
-  // Nu, the step's heading, its lines, one big button and a quiet second way; under it
+  // bokföring.ai: one step at a time, as Hem for a running company (the page is about the
+  // step not yet done): Nu, the step's heading, its lines, one big button and a quiet second way; under it
   // only the thin bar of the steps, with no buttons. A step nobody can do here
   // (Skatteverket while it is not open) is not a step.
   type SetupKey = 'claude' | 'books' | 'bank' | 'skv' | 'receipts'

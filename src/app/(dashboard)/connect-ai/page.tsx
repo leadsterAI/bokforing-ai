@@ -8,9 +8,9 @@ import { readHemAiConnection } from '../hem-reads'
 const log = createLogger('connect-ai')
 
 /**
- * bokföring.ai: Koppla din AI, where Hem's first step leads (Rasmus, 25 Dec:
- * "Connecting your AI should be the first thing to do", and any AI, never
- * straight into another site's box). What is connected and the address are
+ * bokföring.ai: Koppla din AI, where Hem's first step leads: connecting an AI
+ * comes first, and it is any AI, never straight into another site's box.
+ * What is connected and the address are
  * read here, so the first picture is the page.
  */
 export default async function Page() {

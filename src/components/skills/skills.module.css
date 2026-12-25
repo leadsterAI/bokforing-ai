@@ -387,8 +387,8 @@ a.chip:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset
 .gateBanner { display: flex; justify-content: center; padding: 28px; border: 1px solid hsl(var(--border)); border-radius: 18px; background: color-mix(in srgb, hsl(var(--secondary)) 40%, transparent); }
 /* ── no AI yet: the page's first job is connecting one (ConnectHero.tsx) ── */
 /* bokföring.ai: the card and its three AIs follow the card's own room, not the
-   window's (Rasmus, 25 Dec: Grok was cut under "Det här kan den göra" at 1015
-   with the menu open, where the window was wide and the card was not): two
+   window's (Grok was cut under "Det här kan den göra" at 1015 with the menu
+   open, where the window was wide and the card was not): two
    columns from a 760 px card, whose text column then holds the three in a row;
    the three stack under 350 px of text column. */
 .connectHeroFrame { container: connect-hero / inline-size; }

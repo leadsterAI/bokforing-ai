@@ -1,6 +1,6 @@
 /**
- * bokföring.ai: the MCP server's short address, /mcp on our own host (Rasmus,
- * 25 Dec: "our MCP address short and clean, no query string"). Its route
+ * bokföring.ai: the MCP server's short address, /mcp on our own host, short
+ * and clean, with no query string. Its route
  * (src/app/mcp/route.ts) hands each request to the endpoint the app handed
  * out before, in this process, with what that address's query said filled in: our tool names (tool_namespace=bokforing)
  * and a sign-in asked for at once (auth=required: claude.ai's and Grok's

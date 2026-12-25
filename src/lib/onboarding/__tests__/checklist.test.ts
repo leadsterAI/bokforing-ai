@@ -50,7 +50,7 @@ describe('vatDeadlineLine', () => {
 })
 
 describe('checklistNumbers', () => {
-  // bokföring.ai: the AI step is first where it renders (Rasmus, 25 Dec).
+  // bokföring.ai: the AI step is first where it renders.
   it('numbers all five steps, the AI first, when every step renders', () => {
     expect(checklistNumbers({ hasSkatteverket: true, hasInbox: true, hasAssistant: true })).toEqual({
       count: 5,

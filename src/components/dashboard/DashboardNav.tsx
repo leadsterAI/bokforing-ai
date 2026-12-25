@@ -543,7 +543,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
       return hasCompany ? { ...base, label: inboxUpload.label ?? base.label, onClick: inboxUpload.pick } : undefined
     }
     // bokföring.ai: Agenter's button opens Koppla din AI, the one page of ours for Claude, ChatGPT or
-    // Grok (Rasmus, 25 Dec: any AI, never straight into another site's box); the page it named
+    // Grok (any AI, never straight into another site's box); the page it named
     // (/settings/api: other clients, API keys) is linked from there and keeps its name in Sök.
     if (create.href === CONNECT_AGENT_HREF) return isItemEnabled(create.href) ? { ...base, label: tNav('v3_connect_ai'), href: CONNECT_AI_HREF } : undefined
     return isItemEnabled(create.href) ? { ...base, href: create.href } : undefined

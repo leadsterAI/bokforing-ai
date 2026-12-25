@@ -42,6 +42,12 @@ interface VoucherDateOptions {
   started: boolean
   /** The date is being confirmed or posted: nothing is asked, and an answer on its way is dropped. */
   held: boolean
+  /**
+   * bokföring.ai: the suggestion read for this form by its page (on the
+   * server, for a full load): the date it opens on, so the first picture has
+   * it. The form still asks, and its answer has the last word.
+   */
+  seeded?: { date: string; sameAs: string | null; periodId: string | null } | null
 }
 
 /**
@@ -64,10 +70,13 @@ export function asksForVoucherDate(
  * series until the person sets a date, and never after. `sameAs` names the
  * verifikat the date is taken from while it still is.
  */
-export function useVoucherDate({ initialDate, suggest, previous, series, pickedSeries, started, held }: VoucherDateOptions) {
+export function useVoucherDate({ initialDate, suggest, previous, series, pickedSeries, started, held, seeded = null }: VoucherDateOptions) {
   const { periodId, ready } = useFiscalScope()
-  const [entryDate, setEntryDate] = useState(initialDate ?? previous?.entryDate ?? todayIsoStockholm())
-  const [sameAs, setSameAs] = useState(previous?.voucher ?? null)
+  // Read for the year the form asks for (the app's, known from the first
+  // render once the layout kept it), else not used.
+  const seed = seeded && ready && seeded.periodId === periodId ? seeded : null
+  const [entryDate, setEntryDate] = useState(initialDate ?? previous?.entryDate ?? seed?.date ?? todayIsoStockholm())
+  const [sameAs, setSameAs] = useState(previous ? previous.voucher : (seed?.sameAs ?? null))
   const settled = useRef(false)
   const asks = ready && !held && asksForVoucherDate({ suggest, series, pickedSeries, started, hasPrevious: previous !== null })
   const previousDate = previous?.entryDate ?? null

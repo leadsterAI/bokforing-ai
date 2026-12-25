@@ -77,6 +77,17 @@ export function bookingScreenOrigin(back: string | null, hasTransaction: boolean
 }
 
 /**
+ * bokföring.ai: the menu row the screen keeps lit (bookingScreenOrigin), read
+ * off its address alone, the way the page reads it; null off the screen. The
+ * sidebar draws it from the first picture, before the screen claims it.
+ */
+export function bookingScreenNavRow(pathname: string, params: { get(name: string): string | null }): BookingScreenOrigin | null {
+  if (pathname !== BOOKING_SCREEN_PATH) return null
+  const subject = parseBookingScreenSubject({ transaktion: params.get('transaktion') ?? undefined })
+  return bookingScreenOrigin(parseBookingScreenBack({ tillbaka: params.get('tillbaka') ?? undefined }), subject.kind === 'transaction')
+}
+
+/**
  * The screen's address for a subject, with the page to return to when it is
  * one the screen may return to (`tillbaka`).
  */

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
+import type { BookingFormSeed } from '@/lib/bookkeeping/voucher-number-query'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -85,10 +87,20 @@ export interface BookingScreenProps {
   picked?: boolean
   /** The page to return to (the list with its filters), checked by safeReturnPath. */
   back: string | null
+  /**
+   * bokföring.ai: the form's first number (and a new verifikat's date), read
+   * by the page on a full load, so the server's picture has them.
+   */
+  formSeed?: BookingFormSeed
 }
 
-export function BookingScreen({ transaction, account, found, foundFailed = false, picked = false, back }: BookingScreenProps) {
+export function BookingScreen({ transaction, account, found, foundFailed = false, picked = false, back, formSeed }: BookingScreenProps) {
   const t = useTranslations('booking_screen')
+  // bokföring.ai: the seed counts for the forms this screen mounts while it
+  // stands, and only when it was drawn by the server (a full load): the
+  // router may hand back an older answer of the page on a move in the app.
+  const serverMarkup = useServerMarkup()
+  const [seed] = useState<BookingFormSeed | null>(() => (serverMarkup ? (formSeed ?? null) : null))
   const router = useRouter()
   const { canWrite, lockedTitle } = useViewerLock()
 
@@ -201,13 +213,14 @@ export function BookingScreen({ transaction, account, found, foundFailed = false
           found={found}
           foundFailed={foundFailed}
           picked={picked}
+          numberSeed={seed?.number ?? null}
           amountLabel={amountLabel ?? ''}
           nextUp={walk.afterRow}
           onTouched={() => setTouched(true)}
           onDone={walk.afterBooked}
         />
       ) : (
-        <VoucherBooking />
+        <VoucherBooking seed={seed} />
       )}
     </div>
   )
@@ -354,6 +367,7 @@ function TransactionBooking({
   found,
   foundFailed,
   picked,
+  numberSeed,
   amountLabel,
   nextUp,
   onTouched,
@@ -364,6 +378,8 @@ function TransactionBooking({
   found: AvailableInboxDoc | null
   foundFailed: boolean
   picked: boolean
+  /** bokföring.ai: the row's next number, read by the page on a full load. */
+  numberSeed: BookingFormSeed['number'] | null
   amountLabel: string
   /** The row Bokför opens next, named under the form. */
   nextUp: ToBookRow | null
@@ -788,6 +804,7 @@ function TransactionBooking({
                   sourceType="bank_transaction"
                   sourceId={transaction.id}
                   seriesPicker
+                  numberSeed={numberSeed}
                   cashAccountId={transaction.cash_account_id ?? null}
                   underlagDocumentIds={attachments.documentIds}
                   // A fee or interest has only the statement: the review offers "Inget underlag krävs",
@@ -838,7 +855,7 @@ function TransactionBooking({
 }
 
 /** A new verifikat without a bank row: after each one the screen stays, on a blank one (useVoucherRun). */
-function VoucherBooking() {
+function VoucherBooking({ seed }: { seed: BookingFormSeed | null }) {
   const t = useTranslations('booking_screen')
   const { round, previous, next } = useVoucherRun()
   // The form keeps its own upload zone and inbox picks and links them after
@@ -882,6 +899,9 @@ function VoucherBooking() {
               onPage
               suggestDate
               previousVoucher={previous}
+              // bokföring.ai: the page's reads count for the first verifikat only; the next opens on the one just made.
+              numberSeed={round === 0 ? (seed?.number ?? null) : null}
+              dateSeed={round === 0 ? (seed?.date ?? null) : null}
               onCreated={next}
               onUploadedFilesChange={setUploadedFiles}
               onPickedInboxDocsChange={setPickedInboxDocs}

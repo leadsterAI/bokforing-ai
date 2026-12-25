@@ -69,7 +69,8 @@ import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popo
 import { roundOre, formatAmountInput } from '@/lib/money'
 import { lineBalance } from '@/lib/bookkeeping/line-balance'
 import { balancingProposalSide } from '@/lib/bookkeeping/kontering-amount-entry'
-import { buildVoucherSeriesOptions, formatVoucher, resolveDefaultSeriesForSource } from '@/lib/bookkeeping/voucher-series-resolver'
+import { buildVoucherSeriesOptions, formatVoucher, type VoucherSeriesMap } from '@/lib/bookkeeping/voucher-series-resolver'
+import { formDefaultSeries, voucherNumberQuery, type VoucherDateSeed, type VoucherNumberSeed } from '@/lib/bookkeeping/voucher-number-query'
 import { bookedEntryOf, type BookedEntry } from '@/lib/bookkeeping/booking-answer'
 import { resolveFxLineSlot } from '@/lib/bookkeeping/fx-line-slot'
 import {
@@ -242,6 +243,12 @@ interface Props {
   /** One line just above the action row, from what the form is about to
    *  book (the booking screen: the checks against the underlag). */
   beforeActions?: (draft: { date: string; lines: FormLine[] }) => React.ReactNode
+  /** bokföring.ai: the next number read for this form by its page (on the
+   *  server, for a full load), shown until the form's own read answers while
+   *  the form still asks what it was read for. */
+  numberSeed?: VoucherNumberSeed | null
+  /** bokföring.ai: the date the form opens on, read by its page (suggestDate). */
+  dateSeed?: VoucherDateSeed | null
 }
 
 const BLANK_LINE: FormLine = { account_number: '', debit_amount: '', credit_amount: '', line_description: '' }
@@ -315,6 +322,8 @@ export default function JournalEntryForm({
   templateDefaultAmount,
   uploadDropSurfaceRef,
   beforeActions,
+  numberSeed = null,
+  dateSeed = null,
 }: Props) {
   const { canWrite } = useCanWrite()
   const { toast } = useToast()
@@ -352,12 +361,24 @@ export default function JournalEntryForm({
   // for the outside-click close.
   const [dimPopoverRow, setDimPopoverRow] = useState<number | null>(null)
   const dimPopoverRef = useRef<HTMLDivElement | null>(null)
-  const [lines, setLines] = useState<FormLine[]>(
-    initialLines ?? [{ ...BLANK_LINE }, { ...BLANK_LINE }]
-  )
+  // bokföring.ai: with the trailing blank row the effect below keeps, from
+  // the first render: lines handed in (a bank row's two, a copy) ended on a
+  // row with an amount, and the blank row came a render later, under the
+  // first picture (every open of a bank row on the booking screen).
+  const [lines, setLines] = useState<FormLine[]>(() => {
+    const opened = initialLines ?? [{ ...BLANK_LINE }, { ...BLANK_LINE }]
+    const last = opened[opened.length - 1]
+    return !last || isBlankVoucherRow(last) ? opened : [...opened, { ...BLANK_LINE }]
+  })
   const [purchaseVatCode] = useState(initialPurchaseVatCode)
   const initialVoucherSeries = givenVoucherSeries ?? previousVoucher?.chosenSeries ?? undefined
-  const [voucherSeries, setVoucherSeries] = useState(initialVoucherSeries ?? 'A')
+  // bokföring.ai: the standalone form's seed was read for the company's
+  // series, which its settings effect then sets: it starts on it. A bank
+  // row's series is shown from its seed only while that answers the form's
+  // own query (shownVoucherSeries below).
+  const [voucherSeries, setVoucherSeries] = useState(
+    initialVoucherSeries ?? (embedded ? undefined : (numberSeed?.series ?? dateSeed?.series)) ?? 'A',
+  )
   // Embedded forms show the picker only on request (bank transaction dialog).
   const showSeries = !embedded || !!seriesPicker
   // Whether voucherSeries is authoritative. The standalone form seeds it from
@@ -391,6 +412,9 @@ export default function JournalEntryForm({
   // the entry submits as vat_settlement in the manual series).
   const effectiveSourceTypeRef = useRef<JournalEntrySourceType>(sourceType ?? 'manual')
   const [nextVoucherNumber, setNextVoucherNumber] = useState<number | null>(null)
+  // bokföring.ai: whether the form's own read of the next number has
+  // answered; until it has, a seeded number for the same query stands.
+  const [ownNumberRead, setOwnNumberRead] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Booking-time duplicate guard (TRANSACTION_BOOK_POSSIBLE_DUPLICATE): the
   // /book endpoint flags an already-booked sibling sharing date+amount+account.
@@ -545,6 +569,8 @@ export default function JournalEntryForm({
     pickedSeries,
     started: contentTyped,
     held: showReview || isSubmitting || isSavingDraft,
+    // bokföring.ai: the page's read of the suggestion, for the series the form opens on.
+    seeded: suggestDate && !initialDate && !editEntryId && !previousVoucher && dateSeed?.series === voucherSeries ? dateSeed : null,
   })
   useUnsavedChanges(hasContent)
   useEffect(() => {
@@ -562,8 +588,15 @@ export default function JournalEntryForm({
   // default_voucher_series, then to 'A'. Reads refs (stable), so it can run both
   // on load and when template application changes the source type.
   const applySeriesForSourceType = useCallback((st: JournalEntrySourceType) => {
-    const perSource = resolveDefaultSeriesForSource(seriesMapRef.current, st)
-    setVoucherSeries(perSource !== 'A' ? perSource : defaultSeriesRef.current || 'A')
+    setVoucherSeries(
+      formDefaultSeries(
+        {
+          default_voucher_series_per_source_type: seriesMapRef.current as VoucherSeriesMap | null,
+          default_voucher_series: defaultSeriesRef.current,
+        },
+        st,
+      ),
+    )
   }, [])
 
   // The series picker: the Swedish presets first, then every other letter
@@ -631,6 +664,28 @@ export default function JournalEntryForm({
     return earliest
   }, [periods, entryDate])
 
+  // What the number is asked by (voucherNumberQuery); null while nothing is asked.
+  const numberQuery =
+    showSeries && entryDate && voucherSeries
+      ? voucherNumberQuery({
+          date: entryDate,
+          seriesResolved,
+          series: voucherSeries,
+          sourceType,
+          cashAccountId,
+          receiptUnderlagKey,
+          receiptRowId,
+        })
+      : null
+  // bokföring.ai: the number the page read for this form (the server's
+  // picture on a full load) stands until the form's own read answers, while
+  // the form asks what it was read for: "Skapar verifikat A130" is in the
+  // first picture, not a moment after. A bank row's query does not name the
+  // series; the seed's answer does, and it stands for it as long.
+  const seedAnswers = !ownNumberRead && numberSeed !== null && numberQuery === numberSeed.query
+  const shownNextVoucherNumber = seedAnswers && numberSeed ? numberSeed.next : nextVoucherNumber
+  const shownVoucherSeries = seedAnswers && numberSeed && !seriesResolved ? numberSeed.series : voucherSeries
+
   // Preview the upcoming voucher number for the selected period + series.
   // Read-only hint; the actual number is reserved atomically at commit time,
   // so this may shift by one if another entry lands first.
@@ -645,26 +700,19 @@ export default function JournalEntryForm({
     // from the date itself, which is exactly how selectedPeriod is derived.
     // Before the embedded picker is resolved, ask by source type + cash
     // account instead of by series: the route answers with the series the
-    // booking would actually get, and that seeds the picker.
-    const qs = new URLSearchParams({ date: entryDate })
-    if (seriesResolved) {
-      qs.set('series', voucherSeries)
-    } else {
-      if (sourceType) qs.set('source_type', sourceType)
-      if (cashAccountId) qs.set('cash_account_id', cashAccountId)
-      // The underlag, only while the receipts series can apply: the answer
-      // is then the series the receipt takes, behind the bank account's own.
-      if (receiptUnderlagKey !== null) {
-        if (receiptRowId) qs.set('transaction_id', receiptRowId)
-        if (receiptUnderlagKey) qs.set('document_ids', receiptUnderlagKey)
-      }
-    }
+    // booking would actually get, and that seeds the picker. The underlag
+    // goes along only while the receipts series can apply: the answer is
+    // then the series the receipt takes, behind the bank account's own
+    // (voucherNumberQuery, the one place a page asks it too).
+    const qs = numberQuery ?? ''
     fetch(`/api/bookkeeping/voucher-sequences/next?${qs}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
         if (cancelled) return
         const next = body?.data?.next
         setNextVoucherNumber(typeof next === 'number' ? next : null)
+        // Answered, or refused: the seed has had its turn (a number is never guessed).
+        setOwnNumberRead(true)
         if (!seriesResolved && body) {
           const resolved = body?.data?.series
           if (typeof resolved === 'string' && /^[A-Z]$/.test(resolved)) {
@@ -674,12 +722,15 @@ export default function JournalEntryForm({
         }
       })
       .catch(() => {
-        if (!cancelled) setNextVoucherNumber(null)
+        if (!cancelled) {
+          setNextVoucherNumber(null)
+          setOwnNumberRead(true)
+        }
       })
     return () => {
       cancelled = true
     }
-  }, [showSeries, seriesResolved, entryDate, voucherSeries, sourceType, cashAccountId, receiptUnderlagKey, receiptRowId])
+  }, [showSeries, seriesResolved, entryDate, voucherSeries, numberQuery])
 
   // Embedded (the bank row's booking): the underlag changed before the person
   // picked a series, so the server is asked again, as when the form opened.
@@ -1276,7 +1327,12 @@ export default function JournalEntryForm({
     },
     [locale]
   )
-  const selectedPeriodObj = periods.find((p) => p.id === selectedPeriod)
+  // bokföring.ai: until the effect above has picked it (after hydration), the
+  // period the date falls in, which it picks: the seeded periods give the
+  // server's picture "Räkenskapsår: 2026" already, as the page then stands.
+  const selectedPeriodObj =
+    periods.find((p) => p.id === selectedPeriod) ??
+    (selectedPeriod === '' ? periods.find((p) => entryDate >= p.period_start && entryDate <= p.period_end) : undefined)
   const selectedPeriodLocked = !!(selectedPeriodObj?.locked_at || selectedPeriodObj?.is_closed)
   const dateIsStated = !!initialDate && entryDate === initialDate
   const dateNotice = voucherDateNotice({
@@ -1899,10 +1955,10 @@ export default function JournalEntryForm({
   // What the primary will make, on the action row's left (Stil v3 footer
   // anatomy); said only once the next number is known, never guessed.
   const createsLine =
-    nextVoucherNumber != null ? (
+    shownNextVoucherNumber != null ? (
       <DialogConsequence>
         {t('consequence_creates_voucher', {
-          voucher: formatVoucher({ voucher_series: voucherSeries, voucher_number: nextVoucherNumber }),
+          voucher: formatVoucher({ voucher_series: shownVoucherSeries, voucher_number: shownNextVoucherNumber }),
         })}
       </DialogConsequence>
     ) : null
@@ -1943,8 +1999,8 @@ export default function JournalEntryForm({
           ← {t('review_back')}
         </button>
         <span className="text-[15px] font-medium text-strong">
-          {nextVoucherNumber != null
-            ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: voucherSeries, voucher_number: nextVoucherNumber }) })
+          {shownNextVoucherNumber != null
+            ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: shownVoucherSeries, voucher_number: shownNextVoucherNumber }) })
             : t('review_title')}
         </span>
       </div>
@@ -2029,7 +2085,7 @@ export default function JournalEntryForm({
             <div className="w-full">
               <Label className="text-xs text-muted-foreground">{t('series')}</Label>
               <Select
-                value={voucherSeries}
+                value={shownVoucherSeries}
                 onValueChange={(v) => {
                   setVoucherSeries(v)
                   setSeriesResolved(true)
@@ -2065,9 +2121,9 @@ export default function JournalEntryForm({
               {t('fiscal_year')}:{' '}
               <span className="text-foreground">{fiscalYearShortName(selectedPeriodObj.name)}</span>
               {/* Creating, the footer states the number (Skapar verifikat). */}
-              {nextVoucherNumber != null && editEntryId && (
+              {shownNextVoucherNumber != null && editEntryId && (
                 <span className="ml-2 font-mono text-foreground">
-                  {voucherSeries}{nextVoucherNumber}
+                  {shownVoucherSeries}{shownNextVoucherNumber}
                 </span>
               )}
             </span>
@@ -2285,6 +2341,21 @@ export default function JournalEntryForm({
             if (!ACCOUNT_NUMBER_RE.test(accountNumber)) return null
             const bal = accountBalances[accountNumber]
             if (bal === null || bal === undefined) {
+              // bokföring.ai: a row with an amount answers in two lines (the
+              // saldo and "→" the saldo after it): its wait has both, so the
+              // rows under it do not move when the saldo comes.
+              if (draftDeltas[accountNumber]) {
+                return (
+                  <span aria-hidden="true" className="inline-flex flex-col items-end whitespace-nowrap leading-tight">
+                    <span className="text-xs">
+                      <span className="skeleton-shimmer inline-block h-3 w-16 rounded-sm align-middle" />
+                    </span>
+                    <span>
+                      <span className="skeleton-shimmer inline-block h-3 w-20 rounded-sm align-middle" />
+                    </span>
+                  </span>
+                )
+              }
               return <Skeleton className="ml-auto h-4 w-20" />
             }
             // No balance could be read: no figure (a 0 would read as an
@@ -2626,8 +2697,8 @@ export default function JournalEntryForm({
         isSubmitting={isSubmitting}
         autoFocusConfirm
         title={
-          !embedded && nextVoucherNumber != null
-            ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: voucherSeries, voucher_number: nextVoucherNumber }) })
+          !embedded && shownNextVoucherNumber != null
+            ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: shownVoucherSeries, voucher_number: shownNextVoucherNumber }) })
             : t('review_title')
         }
         warningText={embedded ? '' : t('review_warning')}

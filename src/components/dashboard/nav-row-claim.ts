@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { bookingScreenNavRow } from '@/lib/bookkeeping/booking-screen'
 
 /**
  * A page whose URL sits under one sidebar row while its content belongs to
@@ -51,5 +53,11 @@ export function useNavRowClaim(pathname: string): string | null {
     () => current,
     () => null,
   )
-  return claim && claim.pathname === pathname ? claim.href : null
+  // bokföring.ai: a claim the address alone decides is known before the
+  // page makes it (its effect runs after hydration), so the server's picture
+  // of the sidebar is the one the page keeps. A full load of Bokför on a bank
+  // row drew Bokföring's menu, then Pengar's with Bankrader lit.
+  const searchParams = useSearchParams()
+  if (claim && claim.pathname === pathname) return claim.href
+  return bookingScreenNavRow(pathname, searchParams)
 }

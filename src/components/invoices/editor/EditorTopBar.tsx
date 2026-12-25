@@ -4,7 +4,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckIcon, ChevronDownIcon, EnvelopeIcon, LockClosedIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { PageHeaderFailure, PageHeaderParent } from '@/components/ui/page-header'
+import { PageHeaderBelow, PageHeaderFailure, PageHeaderParent } from '@/components/ui/page-header'
 import { PageHeaderActions } from '@/components/ui/page-header-actions'
 import { HelpPopover } from '@/components/ui/help-popover'
 import {
@@ -132,6 +132,8 @@ export function EditorTopBar({
         // flex-1 from a zero basis: a long meta ("Utkast · får nummer 004 när
         // den skickas") truncates with an ellipsis instead of wrapping the
         // 48px bar onto a second row; the title keeps it readable.
+        // bokföring.ai: never shown cut (the bar's measure takes it out
+        // whole), and then said under the bar.
         <p
           className="page-header-meta hidden min-w-0 flex-1 basis-0 text-muted-foreground sm:block"
           title={meta}
@@ -193,6 +195,18 @@ export function EditorTopBar({
         </div>
       </PageHeaderActions>
     </header>
+    {/* bokföring.ai: the facts line under the bar, from md where the bar's
+        measure took it out (globals.css; at 985 beside both menus "Utkast ·
+        sparat … · får nummer 004 när den skickas" was shown nowhere). Never on
+        a phone, which never shows it (above). Full-bleed, so with the bar's
+        own side padding. */}
+    {meta && (
+      <PageHeaderBelow className="hidden px-4 pt-3 md:px-6">
+        <p data-ph-mask="" data-below-facts="" className="text-pretty">
+          {meta}
+        </p>
+      </PageHeaderBelow>
+    )}
     {/* Full-bleed: the bar's own side padding instead of the page's gap below. */}
     <PageHeaderFailure className="mb-0 px-4 py-2 md:px-6">{failure}</PageHeaderFailure>
     </>

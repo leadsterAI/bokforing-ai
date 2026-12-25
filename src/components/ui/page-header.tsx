@@ -89,9 +89,9 @@ export function PageHeaderParent({ label, href, onClick }: { label: string; href
  * marked `data-below` (a facts line) or wrapped in `hidden md:contents` (a
  * status). Same masking contract as the title.
  */
-export function PageHeaderBelow({ children }: { children: React.ReactNode }) {
+export function PageHeaderBelow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="page-header-below !mt-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground md:hidden print:hidden">
+    <div className={cn('page-header-below !mt-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground md:hidden print:hidden', className)}>
       {children}
     </div>
   )

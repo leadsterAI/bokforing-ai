@@ -1,10 +1,19 @@
+import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { BookingScreen } from '@/components/bookkeeping/BookingScreen'
 import { isBookingScreenEnabled } from '@/lib/env/booking-screen-switch'
 import { parseBookingScreenBack, parseBookingScreenSubject } from '@/lib/bookkeeping/booking-screen'
 import { readAvailableInboxDocs, type AvailableInboxDoc } from '@/lib/documents/inbox-available'
 import type { Transaction } from '@/types'
-import { getDashboardAuthContext, getDashboardCompanyId, redirectInvoicerOffPage } from '../request-context'
+import { readBankRowFormSeed, readVoucherFormSeed } from '@/lib/bookkeeping/voucher-form-seed'
+import { FISCAL_CHOICE_COOKIE, parseFiscalChoiceCookie } from '@/lib/reference-data/fiscal-choice-cookie'
+import {
+  getDashboardAuthContext,
+  getDashboardCompanyId,
+  getDashboardFiscalPeriods,
+  getDashboardSettings,
+  redirectInvoicerOffPage,
+} from '../request-context'
 
 /**
  * /bokfor: the booking screen, per company behind BOOKING_SCREEN_COMPANY_IDS.
@@ -42,9 +51,23 @@ export default async function BookingScreenRoute({
   if (!companyId || !isBookingScreenEnabled(companyId)) {
     redirect(subject.kind === 'transaction' ? (back ?? '/transactions') : '/bookkeeping?new')
   }
+  // bokföring.ai: on a full load the form's first number (and a new
+  // verifikat's date) are read here, so the server's picture says "Skapar
+  // verifikat A130"; the router's own requests skip it (the form reads them
+  // there, as before).
+  const fullLoad = (await headers()).get('rsc') !== '1'
   // One screen per row: stepping to the next row (same route, new query) must
   // start fresh, never keep the last row's filled-in lines or state.
-  if (subject.kind === 'voucher') return <BookingScreen key="voucher" transaction={null} account={null} found={null} back={back} />
+  if (subject.kind === 'voucher') {
+    // The year the app shows, as the layout hands it to the year's provider.
+    const stored = parseFiscalChoiceCookie((await cookies()).get(FISCAL_CHOICE_COOKIE)?.value, companyId)
+    const formSeed = fullLoad
+      ? await Promise.all([getDashboardSettings(), getDashboardFiscalPeriods()]).then(([settings, periods]) =>
+          readVoucherFormSeed(settings.data, periods.data ?? [], stored),
+        )
+      : undefined
+    return <BookingScreen key="voucher" transaction={null} account={null} found={null} back={back} formSeed={formSeed} />
+  }
 
   const { data } = await supabase
     .from('transactions')
@@ -54,6 +77,11 @@ export default async function BookingScreenRoute({
     .maybeSingle()
   if (!data) notFound()
   const transaction = data as Transaction
+  // bokföring.ai: the row's next number for the first picture, beside the read below.
+  const formSeedRead =
+    fullLoad && !transaction.journal_entry_id
+      ? getDashboardSettings().then((settings) => readBankRowFormSeed(settings.data, transaction))
+      : Promise.resolve(undefined)
   // The found document is held, never pinned: only while it is still free
   // (no verifikat, no other bank row) and the row is open without underlag.
   // A read that fails is said on the screen, so the row is not booked
@@ -65,9 +93,11 @@ export default async function BookingScreenRoute({
     found = read.data?.[0] ?? null
     foundFailed = read.error !== null
   }
+  const formSeed = await formSeedRead
   return (
     <BookingScreen
       key={`${subject.transactionId}:${subject.account ?? ''}:${found?.inbox_item_id ?? ''}:${subject.picked ? 'vald' : ''}`}
+      formSeed={formSeed}
       transaction={transaction}
       account={subject.account}
       found={found}

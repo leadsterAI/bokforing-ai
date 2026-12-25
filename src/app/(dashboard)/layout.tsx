@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import DashboardNav from '@/components/dashboard/DashboardNav'
 import { NAV_KEPT_COOKIE, parseNavKept } from '@/components/dashboard/nav-kept'
+import { FISCAL_CHOICE_COOKIE, parseFiscalChoiceCookie } from '@/lib/reference-data/fiscal-choice-cookie'
 import DashboardLoading from './loading'
 import { passesNavGates } from '@/lib/navigation/nav-gates'
 import { navRollouts } from '@/lib/navigation/nav-rollouts'
@@ -689,6 +690,14 @@ export default async function DashboardLayout({
   // count, Inkorg's count and its groups), kept by the browser in a cookie, so
   // the sidebar draws them in its first picture (nav-kept.ts).
   const navKept = parseNavKept((await cookies()).get(NAV_KEPT_COOKIE)?.value, companyId)
+  // bokföring.ai: the person's pick of the app-wide year for this company,
+  // kept by the browser in a cookie beside localStorage, so the sidebar's
+  // year and the pages scoped to it are drawn for it in the first picture
+  // (fiscal-choice-cookie.ts).
+  const fiscalKeptStored = companyId
+    ? parseFiscalChoiceCookie((await cookies()).get(FISCAL_CHOICE_COOKIE)?.value, companyId)
+    : undefined
+  const fiscalKept = companyId && fiscalKeptStored !== undefined ? { companyId, stored: fiscalKeptStored } : undefined
 
   // One-time Discord invite above the sidebar's user menu. Who sees it
   // (hosted app only, once per user) is decided here so a dismissed card
@@ -820,7 +829,7 @@ export default async function DashboardLayout({
       <BrowserSessionGuard />
       {/* bokföring.ai: Bankrader's statement balances, read once the page is idle and kept. */}
       <StatementBalancesWarm />
-      <FiscalScopeProvider>
+      <FiscalScopeProvider kept={fiscalKept}>
       <DashboardRouteShell
         onboarding={
           <div className="relative min-h-dvh bg-background">

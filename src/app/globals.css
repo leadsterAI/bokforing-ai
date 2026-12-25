@@ -1702,7 +1702,10 @@ input[type="number"] {
      what left are read too, for the copies of pages kept before the slot had
      marks of its own (lib/kept-page keeps one 14 days). */
   .page-header:has(.page-header-lead [data-topbar-gone]) + .page-header-below,
-  .page-header:has([data-topbar-actions][data-topbar-gone-lead]) + .page-header-below {
+  .page-header:has([data-topbar-actions][data-topbar-gone-lead]) + .page-header-below,
+  /* bokföring.ai: a bar whose facts line stands beside the title, outside a
+     lead (the invoice editor's). */
+  .page-header:has([data-topbar-actions][data-topbar-gone-meta]) + .page-header-below {
     display: flex;
   }
   .page-header:not(:has(.page-header-meta[data-topbar-gone])):not(:has([data-topbar-actions][data-topbar-gone-meta]))

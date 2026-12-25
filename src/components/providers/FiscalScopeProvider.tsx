@@ -14,6 +14,7 @@ import {
   type EffectiveScopeOptions,
 } from '@/lib/reference-data/fiscal-scope'
 import type { FiscalPeriod } from '@/types'
+import { keepFiscalChoice } from '@/lib/reference-data/fiscal-choice-cookie'
 
 interface FiscalScopeContextValue {
   /** The app-wide choice: a period id, or null for "Alla räkenskapsår". */
@@ -53,20 +54,36 @@ interface ScopeState {
  * Mounted once in the dashboard layout, inside the reference-data seed (the
  * period list is already cached there).
  */
-export function FiscalScopeProvider({ children }: { children: ReactNode }) {
+export function FiscalScopeProvider({
+  children,
+  kept,
+}: {
+  children: ReactNode
+  /**
+   * bokföring.ai: the pick the dashboard layout read from its cookie for the
+   * active company (lib/reference-data/fiscal-choice-cookie.ts; null: the
+   * current year); absent when the cookie does not know this company. With
+   * the periods seeded the scope is ready from the first render, so the
+   * server's picture names the year the page then shows.
+   */
+  kept?: { companyId: string; stored: string | null }
+}) {
   const companyId = useCompanyOptional()?.company?.id ?? null
   const { periods: cached, isLoading } = useFiscalPeriods()
   const periods = useMemo(() => prepareFiscalPeriods(cached, false), [cached])
-  const [state, setState] = useState<ScopeState>({
-    companyId: null,
-    stored: null,
-    followed: undefined,
-    ready: false,
-  })
+  const [state, setState] = useState<ScopeState>(() =>
+    kept && companyId && kept.companyId === companyId && !isLoading
+      ? { companyId, stored: kept.stored, followed: undefined, ready: true }
+      : { companyId: null, stored: null, followed: undefined, ready: false },
+  )
 
-  // Restore once per company, after its periods have loaded.
+  // Restore once per company, after its periods have loaded: the person's own
+  // copy (localStorage) has the last word over the cookie the server read, and
+  // the cookie is set to match it.
+  const restoredFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!companyId || isLoading || state.companyId === companyId) return
+    if (!companyId || isLoading || restoredFor.current === companyId) return
+    restoredFor.current = companyId
     let stored: string | null = null
     try {
       stored = window.localStorage.getItem(STORAGE_KEY_PREFIX + companyId)
@@ -74,10 +91,20 @@ export function FiscalScopeProvider({ children }: { children: ReactNode }) {
       // links; nothing reads it any more.
       window.localStorage.removeItem(LEGACY_STORAGE_KEY_PREFIX + companyId)
     } catch {
-      // Storage blocked (private mode, a sandboxed frame): the default year.
+      // Storage blocked (private mode, a sandboxed frame): the default year,
+      // or the cookie's pick when the server drew one: it is then the only
+      // copy, and it stays.
+      setState((s) => (s.companyId === companyId && s.ready ? s : { companyId, stored: null, followed: undefined, ready: true }))
+      return
     }
-    setState({ companyId, stored, followed: undefined, ready: true })
-  }, [companyId, isLoading, state.companyId])
+    keepFiscalChoice(companyId, stored)
+    setState((s) =>
+      // Drawn from the cookie already, and it says the same: nothing changes.
+      s.companyId === companyId && s.ready && s.stored === stored
+        ? s
+        : { companyId, stored, followed: s.companyId === companyId ? s.followed : undefined, ready: true },
+    )
+  }, [companyId, isLoading])
 
   // Another tab picked a year: follow it.
   useEffect(() => {
@@ -102,6 +129,8 @@ export function FiscalScopeProvider({ children }: { children: ReactNode }) {
       } catch {
         // Not persisted; the choice still holds for this tab.
       }
+      keepFiscalChoice(companyId, stored)
+      restoredFor.current = companyId
       setState({ companyId, stored, followed: undefined, ready: true })
     },
     [companyId, periods],

@@ -1353,7 +1353,7 @@ export default function SupplierInvoicesPage() {
                           <Button
                             type="button"
                             variant="outline"
-                            className={cn(!under && '-my-1', under && '-ml-2', approvingId !== null && 'pointer-events-none opacity-50')}
+                            className={cn(!under && '-my-1', approvingId !== null && 'pointer-events-none opacity-50')}
                             onClick={() => handleApprove(inv.id)}
                           >
                             {t('approve')}

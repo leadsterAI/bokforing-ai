@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { LoadError } from '@/components/ui/empty-state'
@@ -76,17 +75,12 @@ export function DoneNotReady({ failed, onRetry }: { failed: boolean; onRetry: ()
   return failed ? <LoadError title={t('done_load_failed')} onRetry={onRetry} /> : <DoneSkeleton />
 }
 
-/** The list's headline (the top bar holds the page's h1), and the way to Att godkänna, where the proposals keep their Historik. */
+/**
+ * The list's headline (the top bar holds the page's h1). bokföring.ai: no way to Att godkänna beside it: the
+ * decided proposals are listed here in its own words, and what still waits is Hem's one thing.
+ */
 export function DoneHeadline({ children }: { children: ReactNode }) {
-  const t = useTranslations('hem')
-  return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-      <h2 className="min-w-0 flex-1 basis-64 text-xl text-strong">{children}</h2>
-      <Link href="/pending" className="inline-flex min-h-7 items-center text-xs text-foreground underline underline-offset-[3px] pointer-coarse:min-h-10">
-        {t('done_open_rutin')}
-      </Link>
-    </div>
-  )
+  return <h2 className="text-xl text-strong">{children}</h2>
 }
 
 /** A decided proposal's outcome: approved is the normal one and reads as plain text; anything else is the exception and gets the chip. */

@@ -12,7 +12,7 @@ const POLL_WORKING_MS = 8_000
 const POLL_IDLE_MS = 30_000
 
 /** What changed in the books, so Hem's one thing and its bar are read again. */
-const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.waiting}|${now.newestAt ?? ''}`
+const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.waiting}|${now.newestAt ?? ''}|${now.doing ?? ''}`
 
 /**
  * Hem's live line: what the person's own AI is doing in the books now, or
@@ -91,7 +91,10 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
   const lines: string[] = []
   if (now.working) {
     lines.push(t('ai_working'))
-    if (now.prepared > 0 && now.day === today) {
+    // What it is doing, unless the line of what it prepared today says it already.
+    const preparedToday = now.prepared > 0 && now.day === today
+    if (now.doing && !(now.doing === 'preparing' && preparedToday)) lines.push(t(`ai_doing_${now.doing}`))
+    if (preparedToday) {
       lines.push(names ? t('ai_working_prepared_named', { count: now.prepared, names }) : t('ai_working_prepared', { count: now.prepared }))
     }
   } else if (now.prepared > 0 && now.newestAt) {

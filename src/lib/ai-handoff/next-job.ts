@@ -268,7 +268,7 @@ export const PROGRESS_STEP_NAMES_SV: Record<ProgressStepKind, string> = {
 /** The one instruction that makes "gör nästa" enough: first, before the job's own. */
 export const NEXT_LIST_INSTRUCTION =
   'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says what is open and `person` what only the person decides; `progress` is the bar on Hem, how far the year\'s books are. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
-  `${AGAIN}. Never look around for work yourself.`
+  `${AGAIN}. Never look around for work yourself. Speak to the person in their language, in a few short sentences: what you do now, and what only they can do. Never read the whole list or the bar aloud unless they ask, and never a bookkeeping word where an everyday word does.`
 
 /** The job after this one: so a job that ends with what only the person can do never holds the rest of the list. */
 export const THEN_INSTRUCTION =

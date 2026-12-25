@@ -25,6 +25,45 @@ const AI_ACTORS = ['mcp_oauth', 'api_key']
 
 const PROPOSALS_READ = 300
 
+/** How far back the AI's newest write names what it is doing now. */
+export const DOING_MINUTES = 10
+
+/** What the AI is doing while it works, from its newest write (audit_log) or proposal. */
+export type AiDoing = 'preparing' | 'booking' | 'receipts' | 'bills' | 'closing' | 'annual_report' | 'tax_account' | 'payroll' | 'rules' | 'reading'
+
+/** The tables an AI's write lands in, as what it is doing; any other (settings, accounts, suppliers) says nothing. */
+const DOING_OF_TABLE: Readonly<Record<string, AiDoing>> = {
+  journal_entries: 'booking',
+  journal_entry_lines: 'booking',
+  document_attachments: 'receipts',
+  supplier_invoices: 'bills',
+  fiscal_periods: 'closing',
+  annual_report_profiles: 'annual_report',
+  annual_report_versions: 'annual_report',
+  arsredovisning_signature_requests: 'annual_report',
+  skattekonto_transactions: 'tax_account',
+  employees: 'payroll',
+  salary_runs: 'payroll',
+  categorization_templates: 'rules',
+}
+
+/**
+ * What the AI is doing now, while it works: its newest write in the last
+ * DOING_MINUTES that says something, or a proposal it made then, whichever is
+ * newer. With neither it has only read. Pure.
+ */
+export function doingOf(
+  writes: readonly { table_name: string; created_at: string }[],
+  newestProposalAt: string | null,
+  now: Date,
+): AiDoing {
+  const since = now.getTime() - DOING_MINUTES * 60_000
+  const write = writes.find((row) => DOING_OF_TABLE[row.table_name] && Date.parse(row.created_at) >= since)
+  const proposalAt = newestProposalAt && Date.parse(newestProposalAt) >= since ? Date.parse(newestProposalAt) : null
+  if (write && (proposalAt === null || Date.parse(write.created_at) >= proposalAt)) return DOING_OF_TABLE[write.table_name]
+  return proposalAt !== null ? 'preparing' : 'reading'
+}
+
 /** The newest proposals read for their names, and how many names the line says. */
 const NAMES_READ = 12
 const NAMES_SHOWN = 3
@@ -55,9 +94,11 @@ export interface AiNow {
    * with the kronor paid where the proposal says so.
    */
   latest: { who: string; paid: number | null }[]
+  /** What it is doing while it works (doingOf); null when it is not at work now. */
+  doing: AiDoing | null
 }
 
-const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0, latest: [] }
+const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0, latest: [], doing: null }
 
 type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
 
@@ -106,7 +147,8 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   const idleFrom = new Date(now.getTime() - IDLE_DAYS * 86_400_000).toISOString()
   // Service role for the keys: a key minted before the company existed has no company_id,
   // and api_keys' policy hides it from the person's own client (hem-reads.ts readHemAiConnection).
-  const [keys, proposals, waiting, named] = await Promise.all([
+  const doingFrom = new Date(now.getTime() - DOING_MINUTES * 60_000).toISOString()
+  const [keys, proposals, waiting, named, writes] = await Promise.all([
     createServiceClient()
       .from('api_keys')
       .select('last_used_at, company_id')
@@ -136,6 +178,15 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
       .gte('created_at', idleFrom)
       .order('created_at', { ascending: false })
       .limit(NAMES_READ),
+    // The AI's newest writes, for what it is doing now; a failed read says it reads.
+    supabase
+      .from('audit_log')
+      .select('table_name, created_at')
+      .eq('company_id', companyId)
+      .in('actor_type', AI_ACTORS)
+      .gte('created_at', doingFrom)
+      .order('created_at', { ascending: false })
+      .limit(20),
   ])
   if (keys.error || proposals.error || waiting.error) {
     log.warn('what the AI is doing could not be read', {
@@ -156,5 +207,6 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
     ...work,
     waiting: waiting.count ?? 0,
     latest: named.error ? [] : namedLatest((named.data ?? []) as NamedRow[], work.day),
+    doing: working ? doingOf(writes.error ? [] : ((writes.data ?? []) as { table_name: string; created_at: string }[]), work.newestAt, now) : null,
   }
 }

@@ -5,7 +5,7 @@ import { readAiNow } from '@/lib/next-thing/ai-now'
 /**
  * GET /api/hem/ai-now: what the person's own AI is doing in the active
  * company, or has just done (lib/next-thing/ai-now.ts). Polled by Hem's live
- * line (components/dashboard/HemAiNow.tsx) while the tab is visible: four
+ * line (components/dashboard/HemAiNow.tsx) while the tab is visible: five
  * small reads.
  *
  * Response: { data: AiNow | null } (null: it could not be read; the line stays as it was).

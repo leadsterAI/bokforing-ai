@@ -46,9 +46,30 @@ export interface PlainMoney {
   currency: string
 }
 
+/**
+ * What a proposal that names no one is about, for PlainFacts.tsx to say in
+ * the viewer's words: the account checked, the VAT period, the year-end, a
+ * month's salary or its employer declaration, a year's depreciation. Dates
+ * are yyyy-mm-dd, months yyyy-mm.
+ */
+export type PlainSubject =
+  /** An account marked as matching its bank or its paper through a day. `account` is its name as the books call it. */
+  | { kind: 'account_checked'; account: string | null; through: string; difference: number }
+  /** The VAT of a period booked over to the account it is paid from; `net` is to pay (+) or to get back (-). */
+  | { kind: 'vat'; start: string; end: string; net: number | null }
+  /** The year closed: its result, + profit or - loss, where the proposal says it. */
+  | { kind: 'year_end'; start: string | null; end: string; result: number | null }
+  /** A month's salary (made or booked) and its employer declaration. */
+  | { kind: 'salary'; month: string; employees: number | null; paidOn: string | null }
+  | { kind: 'agi'; month: string; paidOn: string | null }
+  /** A year's planned depreciation of what the company owns. */
+  | { kind: 'depreciation'; start: string | null; end: string | null; year: string | null; count: number | null }
+
 export interface PlainFacts {
   /** Who it concerns: the company paid or paying, the customer, the supplier, the employee. Null when it names no one. */
   who: string | null
+  /** What a proposal that names no one is about, where its kind has words of its own; else null. */
+  subject: PlainSubject | null
   what: PlainWhat
   /** The day it concerns (yyyy-mm-dd), or null. */
   date: string | null
@@ -263,10 +284,81 @@ function moneyOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data'>):
   return { paid: { value, currency }, foreign: null }
 }
 
+const YEAR_OF_PERIOD_NAME = /\b(\d{4})(?:\/(\d{2,4}))?\b/
+
+/** The account a sign-off's title names, without its currency and number: "Företagskonto (SEK) (1930)" is "Företagskonto". */
+function checkedAccountName(titleI18n: unknown): string | null {
+  const message = record(titleI18n)
+  const first = Array.isArray(message.values) ? message.values[0] : null
+  if (message.key !== 'reconciliation_signoff' || typeof first !== 'string') return null
+  const name = first.replace(/\s*\((?:[A-Z]{3}|\d{4})\)/g, '').trim()
+  return name === '' ? null : name
+}
+
+function subjectOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params'> & { title_i18n?: unknown }): PlainSubject | null {
+  const data = record(op.preview_data)
+  const day = (value: unknown) => {
+    const read = text(value)
+    return read && /^\d{4}-\d{2}-\d{2}/.test(read) ? read.slice(0, 10) : null
+  }
+  const month = (value: unknown) => {
+    const read = text(value)
+    return read && /^\d{4}-\d{2}$/.test(read) ? read : null
+  }
+  switch (op.operation_type) {
+    case 'reconciliation_signoff': {
+      const through = day(data.through_date) ?? day(record(op.params).through_date)
+      if (!through) return null
+      return { kind: 'account_checked', account: checkedAccountName(op.title_i18n), through, difference: finite(data.unexplained_difference) ?? 0 }
+    }
+    case 'book_vat_settlement': {
+      const period = record(data.period)
+      const start = day(period.start)
+      const end = day(period.end)
+      return start && end ? { kind: 'vat', start, end, net: finite(data.filed_net) } : null
+    }
+    case 'run_year_end': {
+      const end = day(data.period_end)
+      if (!end) return null
+      const appropriation = record(data.result_appropriation)
+      const amount = finite(appropriation.amount)
+      const result = amount === null ? null : appropriation.direction === 'loss' ? -Math.abs(amount) : Math.abs(amount)
+      return { kind: 'year_end', start: day(data.period_start), end, result }
+    }
+    case 'create_salary_run':
+    case 'book_salary_run':
+    case 'approve_salary_run': {
+      const paidMonth = month(data.period)
+      return paidMonth ? { kind: 'salary', month: paidMonth, employees: finite(data.employee_count), paidOn: day(data.payment_date) } : null
+    }
+    case 'generate_agi': {
+      const paidMonth = month(data.period) ?? month(data.earned_period)
+      return paidMonth ? { kind: 'agi', month: paidMonth, paidOn: day(data.payment_date) } : null
+    }
+    case 'post_annual_depreciation': {
+      const named = text(data.period_name)?.match(YEAR_OF_PERIOD_NAME)
+      const start = day(data.period_start)
+      const end = day(data.period_end)
+      const year = named ? named[0] : null
+      if (!(start && end) && !year) return null
+      return { kind: 'depreciation', start, end, year, count: finite(data.item_count) }
+    }
+    default:
+      return null
+  }
+}
+
+/** The kronor a salary run pays out to the employees, for a run to book; else null. */
+function salaryPaidOut(op: Pick<PendingOperation, 'operation_type' | 'preview_data'>): PlainMoney | null {
+  if (op.operation_type !== 'book_salary_run' && op.operation_type !== 'approve_salary_run') return null
+  const net = finite(record(op.preview_data).total_net)
+  return net !== null && net !== 0 ? { value: Math.abs(net), currency: 'SEK' } : null
+}
+
 /** Who, what, when and how much a proposal is about. `title` is its rendered title (useProposalTitle). */
-export function plainFactsOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params'>, title: string): PlainFacts {
+export function plainFactsOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params'> & { title_i18n?: unknown }, title: string): PlainFacts {
   const { paid, foreign } = moneyOf(op)
-  return { who: whoOf(op, title), what: whatOf(op), date: dateOf(op), paid, foreign }
+  return { who: whoOf(op, title), subject: subjectOf(op), what: whatOf(op), date: dateOf(op), paid: paid ?? salaryPaidOut(op), foreign }
 }
 
 // A day as a person says it: lib/dates/spoken.ts, re-exported for this module's callers.

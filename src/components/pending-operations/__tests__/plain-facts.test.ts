@@ -46,6 +46,7 @@ describe('plainFactsOf: who, what, when and how much', () => {
     )
     expect(facts).toEqual({
       who: 'Serverhall Europa GmbH',
+      subject: null,
       what: { kind: 'category', category: 'expense_software' },
       date: '2026-03-12',
       paid: { value: 46, currency: 'SEK' },
@@ -127,6 +128,7 @@ describe('plainFactsOf: who, what, when and how much', () => {
   it('a new customer names the customer and no amount', () => {
     expect(plainFactsOf(op({ operation_type: 'create_customer', preview_data: { name: 'Provkund Äng AB' } }), 'Ny kund: Provkund Äng AB')).toEqual({
       who: 'Provkund Äng AB',
+      subject: null,
       what: { kind: 'type' },
       date: null,
       paid: null,
@@ -150,6 +152,7 @@ describe('plainFactsOf: who, what, when and how much', () => {
     )
     expect(facts).toEqual({
       who: 'Serverhall Europa GmbH, serverhyra december',
+      subject: null,
       what: { kind: 'account', number: '5420' },
       date: '2026-12-15',
       paid: { value: 46, currency: 'SEK' },
@@ -167,6 +170,67 @@ describe('plainFactsOf: who, what, when and how much', () => {
 
   it('a proposal that names no one leaves who empty', () => {
     expect(plainFactsOf(op({ operation_type: 'run_year_end', preview_data: { period_end: '2025-12-31' } }), 'Bokslut 2025').who).toBeNull()
+  })
+})
+
+describe('a proposal that names no one says what it is about', () => {
+  it('an account checked through a day: its name without currency and number, and any difference', () => {
+    const signoff = op({
+      operation_type: 'reconciliation_signoff',
+      preview_data: { through_date: '2025-12-31', unexplained_difference: 0, external_balance: 128018.2 },
+    })
+    const withName = { ...signoff, title_i18n: { key: 'reconciliation_signoff', values: ['Företagskonto (SEK) (1930)', '2025-12-31'] } }
+    expect(plainFactsOf(withName, 'x').subject).toEqual({ kind: 'account_checked', account: 'Företagskonto', through: '2025-12-31', difference: 0 })
+    expect(plainFactsOf(signoff, 'x').subject).toEqual({ kind: 'account_checked', account: null, through: '2025-12-31', difference: 0 })
+  })
+
+  it("the VAT of a period with what is to pay, a year's close with its result", () => {
+    const vat = op({
+      operation_type: 'book_vat_settlement',
+      preview_data: { period: { start: '2026-07-01', end: '2026-09-30' }, filed_net: 140135, period_label: 'Kvartal 3 2026' },
+    })
+    expect(plainFactsOf(vat, 'Bokför momsredovisning Kvartal 3 2026').subject).toEqual({ kind: 'vat', start: '2026-07-01', end: '2026-09-30', net: 140135 })
+    const yearEnd = op({
+      operation_type: 'run_year_end',
+      preview_data: { period_start: '2025-01-01', period_end: '2025-12-31', result_appropriation: { amount: 5200, direction: 'loss' } },
+    })
+    expect(plainFactsOf(yearEnd, 'Bokslut: Räkenskapsår 2025').subject).toEqual({ kind: 'year_end', start: '2025-01-01', end: '2025-12-31', result: -5200 })
+  })
+
+  it("a month's salary pays out its net; its employer declaration names the month", () => {
+    const salary = op({
+      operation_type: 'book_salary_run',
+      preview_data: { period: '2026-09', employee_count: 3, payment_date: '2026-09-25', total_net: 31415, total_gross: 40000 },
+    })
+    const facts = plainFactsOf(salary, 'Bokför lönekörning 2026-09: 3 anställda, netto 31415 kr')
+    expect(facts.subject).toEqual({ kind: 'salary', month: '2026-09', employees: 3, paidOn: '2026-09-25' })
+    expect(facts.paid).toEqual({ value: 31415, currency: 'SEK' })
+    expect(plainFactsOf(op({ operation_type: 'generate_agi', preview_data: { period: '2026-09', payment_date: '2026-09-25' } }), 'x').subject).toEqual({
+      kind: 'agi',
+      month: '2026-09',
+      paidOn: '2026-09-25',
+    })
+  })
+
+  it("a year's depreciation, and none where the proposal names no year", () => {
+    const named = op({ operation_type: 'post_annual_depreciation', preview_data: { period_name: 'Räkenskapsår 2025', item_count: 4, total_amount: 3200 } })
+    expect(plainFactsOf(named, 'x').subject).toEqual({ kind: 'depreciation', start: null, end: null, year: '2025', count: 4 })
+    expect(plainFactsOf(op({ operation_type: 'post_annual_depreciation', preview_data: {} }), 'x').subject).toBeNull()
+  })
+})
+
+describe('spokenPeriod: a period as a person says it', () => {
+  const NOW = new Date('2026-12-25T12:00:00Z')
+  it('a year, a month, months of a year, a broken year, any other days', async () => {
+    const { spokenPeriod, spokenMonth } = await import('@/lib/dates/spoken')
+    expect(spokenPeriod('2025-01-01', '2025-12-31', 'sv', NOW)).toBe('2025')
+    expect(spokenPeriod('2026-09-01', '2026-09-30', 'sv', NOW)).toBe('september')
+    expect(spokenPeriod('2025-02-01', '2025-02-28', 'sv', NOW)).toBe('februari 2025')
+    expect(spokenPeriod('2026-07-01', '2026-09-30', 'sv', NOW)).toBe('juli–september')
+    expect(spokenPeriod('2025-07-01', '2025-09-30', 'sv', NOW)).toBe('juli–september 2025')
+    expect(spokenPeriod('2024-07-01', '2025-06-30', 'sv', NOW)).toBe('juli 2024 – juni 2025')
+    expect(spokenPeriod('2026-03-03', '2026-04-09', 'sv', NOW)).toBe('3 mars – 9 april')
+    expect(spokenMonth('2026-02', 'sv', NOW)).toBe('februari')
   })
 })
 

@@ -269,7 +269,7 @@ describe('the tree', () => {
       const create = areaCreate(all.find((a) => a.id === id)!)
       return create ? `${nav[create.labelKey]} ${create.action ?? create.href}` : null
     }
-    expect(label('todo')).toBe('Ladda upp underlag upload-inbox')
+    expect(label('todo')).toBe('Ladda upp kvitto upload-inbox')
     expect(label('money')).toBe('Ny transaktion /transactions?new')
     expect(label('sales')).toBe('Ny faktura /invoices/new')
     expect(label('purchases')).toBe('Registrera faktura /supplier-invoices?new=1')

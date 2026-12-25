@@ -54,10 +54,11 @@ export function ClosedYears({
             key={period.id}
             className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-hairline py-2 text-sm last:border-b-0"
           >
-            <div className="min-w-0">
+            {/* The dates wrap under the name as a whole, at the name's own left edge. */}
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <span className="font-medium text-strong">{period.name}</span>
               {/* Whole on one line: a date never breaks in the middle on a phone. */}
-              <span className="ml-2 inline-block whitespace-nowrap tabular-nums text-muted-foreground">
+              <span className="whitespace-nowrap tabular-nums text-muted-foreground">
                 {spokenYear(period.period_start, period.period_end, locale)}
               </span>
             </div>

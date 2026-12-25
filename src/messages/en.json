@@ -8813,6 +8813,8 @@
     "retry_overwrite_confirm": "Re-running extraction overwrites the fields, including your own edits. Continue?",
     "processing_chip": "Reading with AI…",
     "saving_chip": "Saving…",
+    "reading_status": "Being read by AI",
+    "vat_split_label": "VAT breakdown",
     "retry_extraction": "Read with AI again",
     "error_heading": "Processing error",
     "error_no_attachments": "The email had no attachment, and its text could not be kept as a document. Send the receipt or invoice as an attachment, as a PDF or an image.",

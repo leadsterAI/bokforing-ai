@@ -61,7 +61,8 @@ import EditKonteringDialog from '@/components/extensions/general/EditKonteringDi
 import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
 import { InboxMailDoor } from '@/components/extensions/general/InboxMailDoor'
-import { InboxArrivalProvenance } from '@/components/extensions/general/InboxArrivalProvenance'
+import { InboxArrivalProvenance, ProvenanceWait } from '@/components/extensions/general/InboxArrivalProvenance'
+import { CategoryWait, ReadingKindWait, VatSplitWait, expectedReadKind } from '@/components/extensions/general/InboxReadingWait'
 import { summarizeMailboxes } from '@/components/extensions/general/mail-connections'
 import { useMailConnections } from '@/components/extensions/general/use-mail-connections'
 import { useReceiptHunt } from '@/components/extensions/general/use-receipt-hunt'
@@ -3517,10 +3518,38 @@ function FieldsRail({
   // (skeleton fields, no actions); the realtime flip re-enables everything.
   const isExtracting = !item.isPlaceholder && item.status === 'processing'
   const inFlight = !!item.isPlaceholder || isExtracting
+  // bokföring.ai: while the AI reads it (an upload's placeholder, then the
+  // staged row) the rail stands in the shape the reading fills, never under
+  // a spinner (our rule: the finished layout first, each value by itself):
+  // the Typ and Kategori lines and every field's label in place, a shimmer
+  // where each value comes, the actions where they will be and not yet
+  // pressable. A photo waits as a receipt, a PDF as an invoice. An upload
+  // nothing will read (no reading here, or not on the plan) waits in the
+  // shape it is stored in: the Typ choice, the note and the empty fields.
+  const awaitsReading = inFlight && documentReading !== false
+  const savingUnread = inFlight && documentReading === false
+  const expectedKind = awaitsReading ? expectedReadKind(item.fileName, docMime) : null
+  const waitingData = useMemo(
+    () => ({ ...emptyExtraction(), documentKind: expectedKind }) as InvoiceExtractionResult,
+    [expectedKind],
+  )
+  // The fields shimmer once the reading has been on its way for 300 ms
+  // (LateReveal's timing), as Registrera leverantörsfaktura's do.
+  const [readingLate, setReadingLate] = useState(false)
+  useEffect(() => {
+    if (!awaitsReading) return
+    const timer = window.setTimeout(() => setReadingLate(true), 300)
+    return () => {
+      window.clearTimeout(timer)
+      setReadingLate(false)
+    }
+  }, [awaitsReading])
   // Nothing read this document (extraction skipped: no AI provider here), so
   // the person chooses its kind; a read document's kind is the reader's, with
   // the credit panel's own correction.
   const choosesKind = item.extraction_skipped && !isResolved && !inFlight
+  // bokföring.ai: an upload nothing will read stands with its Typ choice from the start (not pressable until stored).
+  const showsKindChoice = choosesKind || (savingUnread && !isResolved)
   const [isUnmatchingTx, setIsUnmatchingTx] = useState(false)
   const [isRetrying, setIsRetrying] = useState(false)
   // Larger edit surface for the extracted fields (the rail is deliberately
@@ -3648,8 +3677,12 @@ function FieldsRail({
       <InboxArrivalProvenance
         documentId={item.isPlaceholder ? null : item.document_id}
         mailProvider={item.channel_context?.mail_provider ?? null}
+        // bokföring.ai: an upload's line ("Uppladdad av dig") has its place from the start.
+        pending={item.source === 'upload' ? <ProvenanceWait /> : undefined}
         fallback={
-          item.source === 'email' && (item.email_from || item.email_subject) ? (
+          item.isPlaceholder ? (
+            <ProvenanceWait />
+          ) : item.source === 'email' && (item.email_from || item.email_subject) ? (
             <div className="border-b-hairline px-4 py-3 text-xs space-y-1">
               {item.email_from && (
                 <div className="flex gap-2">
@@ -3713,7 +3746,8 @@ function FieldsRail({
       {/* AI classification: what kind of document this is and how it was
           paid. Read-only context above the editable fields; absent for
           extractions from before the fields existed. */}
-      {choosesKind && (
+      {awaitsReading && <ReadingKindWait receipt={expectedKind === 'receipt'} />}
+      {showsKindChoice && (
         // Nothing read the document (no AI provider here), so the person says
         // what it is: a credit note printed with plus amounts and typed as
         // printed would otherwise register as a cost (walk 65).
@@ -3723,7 +3757,7 @@ function FieldsRail({
             <Select
               value={resolvedKind ?? ''}
               onValueChange={(v) => void chooseKind(v as InboxDocumentKind)}
-              disabled={choosingKind}
+              disabled={choosingKind || inFlight}
             >
               <SelectTrigger aria-label={t('doc_kind_choose')} className="h-8 w-auto min-w-[12rem] text-xs">
                 <SelectValue placeholder={t('doc_kind_choose')} />
@@ -3859,7 +3893,7 @@ function FieldsRail({
           user to the manual paths (transaction link or supplier invoice).
           Deliberately reason-agnostic: skip covers sandbox, BYO-extraction
           and unsliceable PDFs, not just page count anymore. */}
-      {item.extraction_skipped && !isResolved && (
+      {(item.extraction_skipped || savingUnread) && !isResolved && (
         <div className="border-b-hairline bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
           {readingClosed ? tLaunchDetail('document_reading') : t('skipped_hint')}
         </div>
@@ -3913,6 +3947,7 @@ function FieldsRail({
             Suppressed while extraction is in flight: a proposal computed from
             empty fields would be an invitation to book nothing. */}
         {/* What was bought, beside how it is booked: a label, never the booking. */}
+        {awaitsReading && <CategoryWait />}
         {!inFlight && data && !isOwnIssuedInvoice(data) && item.purchase_category !== undefined && (
           <PurchaseCategoryChip
             itemId={item.id}
@@ -3939,6 +3974,13 @@ function FieldsRail({
                 {t('fields_filled', { count: countExtractedFields(data) })}
               </span>
             )}
+            {/* bokföring.ai: what is happening, where the count comes; no spinner. */}
+            {awaitsReading && <span className="normal-case tracking-normal">{t('reading_status')}</span>}
+            {inFlight && (hasAi || awaitsReading) && (
+              <span aria-hidden="true" className="p-1 -m-1">
+                <ArrowsPointingOutIcon className="h-3.5 w-3.5" />
+              </span>
+            )}
             {/* Kept from main: the fields are readable at rail width but not
                 comfortable, so the expand still earns its place inside the
                 fold. stopPropagation, or the summary would toggle under it. */}
@@ -3961,16 +4003,17 @@ function FieldsRail({
             )}
           </summary>
           <div className="pt-3">
-        {inFlight ? (
-          <div className="space-y-2">
-            <div className="text-xs text-muted-foreground italic flex items-center gap-2 mb-2">
-              <SpinnerIcon className="h-3 w-3 animate-spin" />
-              {/* bokföring.ai: an upload nothing will read is only being saved (a stored row in 'processing' is read). */}
-              {item.isPlaceholder && documentReading === false ? t('saving_chip') : 'Tolkar dokument med AI…'}
-            </div>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-8 w-full" />
-            ))}
+        {awaitsReading ? (
+          // An inert list is out of the accessibility tree: the summary above says it is being read.
+          <div inert aria-busy="true" data-prefill-waiting={readingLate || undefined}>
+            <EditableFieldsList
+              itemId={item.id}
+              data={waitingData}
+              disabled={false}
+              onUpdated={onFieldsUpdated}
+              aiRead={false}
+              readingWait
+            />
           </div>
         ) : !hasAnyExtractedField(data) && !hasAi ? (
           // No fields were extracted (AI never ran) and the company doesn't have
@@ -3991,23 +4034,28 @@ function FieldsRail({
             </Button>
           </div>
         ) : (
-          <EditableFieldsList
-            itemId={item.id}
-            data={data ?? emptyExtraction()}
-            disabled={isResolved}
-            bookedDirectly={isBookedDirectly}
-            onUpdated={onFieldsUpdated}
-            aiRead={!item.extraction_skipped}
-          />
+          // bokföring.ai: an unread upload's empty fields stand while it is saved, taking nothing typed until it is stored.
+          <div inert={savingUnread || undefined}>
+            <EditableFieldsList
+              itemId={item.id}
+              data={data ?? emptyExtraction()}
+              disabled={isResolved}
+              bookedDirectly={isBookedDirectly}
+              onUpdated={onFieldsUpdated}
+              aiRead={!item.extraction_skipped}
+            />
+          </div>
         )}
           </div>
         </details>
       </div>
 
-      {/* Actions: hidden while AI extraction is in flight (optimistic
-          placeholder AND staged 'processing' rows alike). */}
-      {!inFlight && (
-      <div className="border-t-hairline px-4 py-3 space-y-2">
+      {/* Actions: upstream hid them while AI extraction is in flight (optimistic
+          placeholder AND staged 'processing' rows alike). bokföring.ai: they
+          stand in their places from the start, not pressable until the
+          document is stored and read (a disabled fieldset): nothing books
+          from empty fields, and nothing moves when the reading lands. */}
+      <fieldset disabled={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">
         {isProcessed && item.created_supplier_invoice_id ? (
           <Link href={`/supplier-invoices/${item.created_supplier_invoice_id}`} className="block">
             <Button variant="default" className="w-full">
@@ -4153,7 +4201,7 @@ function FieldsRail({
             <button
               type="button"
               onClick={onBookDirect}
-              className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+              className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40"
             >
               {t('payer_open_editor')}
             </button>
@@ -4219,8 +4267,7 @@ function FieldsRail({
               Kopplad till transaktion
             </Badge>
           ))}
-      </div>
-      )}
+      </fieldset>
 
       <EditKonteringDialog
         open={editOpen}
@@ -4381,6 +4428,7 @@ export function EditableFieldsList({
   onUpdated,
   variant = 'rail',
   aiRead = true,
+  readingWait = false,
 }: {
   itemId: string
   data: InvoiceExtractionResult
@@ -4401,6 +4449,12 @@ export function EditableFieldsList({
    *  larger two-column layout inside the fields dialog. Same behavior,
    *  different density. */
   variant?: 'rail' | 'expanded'
+  /**
+   * bokföring.ai: the list stands in for a reading still on its way: the
+   * Momsfördelning block a reading usually brings has its place, in the
+   * list as the read one is (its gap follows the list's last row).
+   */
+  readingWait?: boolean
 }) {
   const { toast } = useToast()
   const t = useTranslations('inbox_workspace')
@@ -4653,6 +4707,7 @@ export function EditableFieldsList({
           Visa fakturafält ({hiddenCount})
         </button>
       )}
+      {readingWait && vatRows.length === 0 && <VatSplitWait />}
       {vatRows.length > 0 && (
         <div className={cn('pt-2 border-t-hairline mt-3', variant === 'expanded' && 'sm:col-span-2 mt-1')}>
           <p className="text-xs text-muted-foreground mb-1.5">

@@ -8813,6 +8813,8 @@
     "retry_overwrite_confirm": "Ny tolkning skriver över fälten, även ändringar du gjort själv. Fortsätta?",
     "processing_chip": "Tolkar med AI…",
     "saving_chip": "Sparas…",
+    "reading_status": "Tolkas med AI",
+    "vat_split_label": "Momsfördelning",
     "retry_extraction": "Tolka med AI igen",
     "error_heading": "Fel vid bearbetning",
     "error_no_attachments": "Mejlet hade ingen bilaga, och mejltexten kunde inte sparas som underlag. Skicka kvittot eller fakturan som bilaga, som PDF eller bild.",

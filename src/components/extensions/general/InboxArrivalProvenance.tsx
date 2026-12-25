@@ -25,6 +25,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
+import { WaitText } from '@/components/ui/wait-line'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 import { LoadError } from '@/components/ui/empty-state'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 
@@ -138,6 +140,7 @@ export function InboxArrivalProvenance({
   variant = 'full',
   withNote = true,
   formatDate: formatDateOverride,
+  pending,
 }: {
   /** The item's document; null for a placeholder or a mail-body item without one. */
   documentId: string | null
@@ -155,6 +158,13 @@ export function InboxArrivalProvenance({
   withNote?: boolean
   /** How a date reads in the provenance line; the long form unless the page has its own. */
   formatDate?: (iso: string) => string
+  /**
+   * bokföring.ai: what stands in the full block's place while the arrivals
+   * are read, for a document whose block is a line (an upload's "Uppladdad
+   * av dig"): without it the block came a moment after the rail and pushed
+   * everything under it down. Absent, the fallback stands there, as before.
+   */
+  pending?: ReactNode
 }) {
   const t = useTranslations('inbox_arrivals')
   const locale = useLocale()
@@ -174,6 +184,7 @@ export function InboxArrivalProvenance({
     if (!display || display.notes.length === 0) return null
     return <SenderNotes notes={display.notes} className="space-y-1 text-[13px]" />
   }
+  if (state.status === 'loading' && pending !== undefined && variant === 'full') return <>{pending}</>
   if (!display || !documentId) return <>{fallback ?? null}</>
 
   const originals = (
@@ -236,6 +247,24 @@ export function InboxArrivalProvenance({
       {doors && <p className="text-muted-foreground">{t('also_via', { doors })}</p>}
       {display.canShowOriginal && <div className="pt-1">{showOriginal}</div>}
       {originals}
+    </div>
+  )
+}
+
+/**
+ * bokföring.ai: the provenance block while an upload's arrivals are read
+ * (and for an upload still on its way): the block in its place and, past
+ * 300 ms, a bar in the shape of the usual line, "Uppladdad av dig" and the
+ * day. The words are a guess, hidden from a screen reader.
+ */
+export function ProvenanceWait() {
+  const t = useTranslations('inbox_arrivals')
+  const locale = useLocale()
+  return (
+    <div aria-hidden="true" className="border-b-hairline px-4 py-3 text-xs space-y-1">
+      <p className="break-words">
+        <WaitText>{t('line.upload_self', { date: formatDateLong(todayIsoStockholm(), locale) })}</WaitText>
+      </p>
     </div>
   )
 }

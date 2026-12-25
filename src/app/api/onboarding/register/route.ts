@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth/require-auth'
 import { usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
 import { registerProvider, takeRegisterCall } from '@/lib/register/provider'
 import { rankHitsByName } from '@/lib/register/rank'
+import { addressCase } from '@/lib/register/answers'
 import { REGISTER_SEARCH_MAX, REGISTER_SEARCH_MIN_CHARS, type RegisterHit } from '@/lib/register/types'
 import { offerableSearchHits, ownPersonalNumberHash } from '@/lib/company-lookup/own-firm'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
@@ -70,7 +71,10 @@ export async function POST(request: Request) {
     (hit) => ({ orgNumber: hit.orgNumber, legalForm: hit.entityType && usesPersonnummerAsOrgNumber(hit.entityType) ? 'EF' : hit.legalFormName }),
     ownHash,
   )
-  const hits = rankHitsByName(query, offerable).slice(0, REGISTER_SEARCH_MAX)
+  // bokföring.ai: a register's capitals ("GÖTEBORG") read as the review writes them, whichever register answered.
+  const hits = rankHitsByName(query, offerable)
+    .slice(0, REGISTER_SEARCH_MAX)
+    .map((hit) => (hit.city ? { ...hit, city: addressCase(hit.city) ?? hit.city } : hit))
   if (hits.length > 0) return json({ status: 'found', hits })
   // Only someone's enskild firma matched: said, so the page never claims the
   // register does not know the name (a sole trader finds their own by number).

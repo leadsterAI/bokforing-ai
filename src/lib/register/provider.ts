@@ -2,22 +2,68 @@ import 'server-only'
 import { createLeadsterProvider } from './leadster'
 import { createScbRegisterProvider } from './scb'
 import { isScbConfigured, scbConfigFromEnv } from '@/lib/parties/scb/config'
-import type { RegisterProvider } from './types'
+import type { RegisterLookup, RegisterProvider, RegisterSearch } from './types'
 
 /**
  * The register the way in reads, or null when none is set up here: then the
  * one-screen way in asks for what a register would have filled.
  *
  * Leadster when LEADSTER_API_KEY is set (every field the way in asks, an
- * enskild firma too); else SCB's Företagsregister when its certificate is
+ * enskild firma too), and SCB's Företagsregister when its certificate is
  * (SCB_API_CERT_PFX_BASE64, lib/parties/scb: no räkenskapsår, no enskild
- * firma). Bolagsverket can be added here beside them later.
+ * firma). bokföring.ai: with both, Leadster is asked first and SCB when
+ * Leadster has no company to give (not found, refused, timed out, any
+ * error), the name search the same way (Rasmus, 25 Dec). Bolagsverket can be
+ * added here beside them later.
  */
 export function registerProvider(env: NodeJS.ProcessEnv = process.env): RegisterProvider | null {
   const key = env.LEADSTER_API_KEY?.trim()
-  if (key) return createLeadsterProvider({ apiKey: key })
-  if (isScbConfigured(env)) return createScbRegisterProvider({ config: scbConfigFromEnv(env) })
-  return null
+  const leadster = key ? createLeadsterProvider({ apiKey: key }) : null
+  const scb = isScbConfigured(env) ? createScbRegisterProvider({ config: scbConfigFromEnv(env) }) : null
+  if (leadster && scb) return chainRegisterProviders(leadster, scb)
+  return leadster ?? scb
+}
+
+type Unavailable = Extract<RegisterLookup, { status: 'unavailable' }>
+
+/** The no-answer that says most: a limit or a timeout before a plain error. */
+function unavailableOf(...answers: Array<RegisterLookup | RegisterSearch>): Unavailable {
+  const reasons = answers.flatMap((a) => (a.status === 'unavailable' ? [a.reason] : []))
+  const reason = reasons.find((r) => r === 'rate_limited') ?? reasons.find((r) => r === 'timeout') ?? 'error'
+  return { status: 'unavailable', reason }
+}
+
+/**
+ * bokföring.ai: two registers as one. The first is asked; the second only
+ * when the first has no company or hits to give. A number or a name is "not
+ * known" only when both say so (SCB does not look up a personnummer: there
+ * the first's no stands alone); every other mix is the register not
+ * answering, never "not known".
+ */
+export function chainRegisterProviders(first: RegisterProvider, second: RegisterProvider): RegisterProvider {
+  return {
+    name: `${first.name}+${second.name}`,
+    async lookup(orgNumber, opts): Promise<RegisterLookup> {
+      const a = await first.lookup(orgNumber, opts)
+      if (a.status === 'found' || opts?.signal?.aborted) return a
+      const b = await second.lookup(orgNumber, opts)
+      if (b.status === 'found') return b
+      const secondCannot = b.status === 'unavailable' && b.reason === 'not_supported'
+      if (a.status === 'not_found' && (b.status === 'not_found' || secondCannot)) return { status: 'not_found' }
+      if (secondCannot && a.status === 'unavailable') return a
+      return unavailableOf(a, b)
+    },
+    async search(query, opts): Promise<RegisterSearch> {
+      const a = await first.search(query, opts)
+      if (a.status === 'found' || opts?.signal?.aborted) return a
+      const b = await second.search(query, opts)
+      if (b.status === 'found') return b
+      if (a.status === 'not_found' && b.status === 'not_found') {
+        return a.soleTradersOnly || b.soleTradersOnly ? { status: 'not_found', soleTradersOnly: true } : { status: 'not_found' }
+      }
+      return unavailableOf(a, b)
+    },
+  }
 }
 
 /** Whether a register is set up here: the page tells the way in so it searches names and looks numbers up. */

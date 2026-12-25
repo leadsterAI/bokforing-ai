@@ -113,13 +113,20 @@ describe('createLeadsterProvider', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
+  // bokföring.ai: a refused key is the register failing as set up here (Rasmus, 25 Dec), never "no register".
   it('says why the register gave no answer', async () => {
-    for (const [status, reason] of [[401, 'not_configured'], [429, 'rate_limited'], [500, 'error']] as const) {
+    for (const [status, reason] of [[401, 'error'], [403, 'error'], [429, 'rate_limited'], [500, 'error']] as const) {
       const provider = createLeadsterProvider({ apiKey: 'k', fetch: (async () => answer({ error: 'x' }, status)) as unknown as typeof fetch })
       expect(await provider.lookup('5591000624')).toEqual({ status: 'unavailable', reason })
     }
     const thrown = createLeadsterProvider({ apiKey: 'k', fetch: (async () => { throw new TypeError('network') }) as unknown as typeof fetch })
     expect(await thrown.lookup('5591000624')).toEqual({ status: 'unavailable', reason: 'error' })
+  })
+
+  it('reads an error said in a 200 answer as no answer, never as "not known"', async () => {
+    const provider = createLeadsterProvider({ apiKey: 'k', fetch: (async () => answer({ error: 'Unknown, revoked or expired API key.' })) as unknown as typeof fetch })
+    expect(await provider.lookup('5591000624')).toEqual({ status: 'unavailable', reason: 'error' })
+    expect(await provider.search('Exempel')).toEqual({ status: 'unavailable', reason: 'error' })
   })
 
   it('searches names with keywords, one row per company', async () => {

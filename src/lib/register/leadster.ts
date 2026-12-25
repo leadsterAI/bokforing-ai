@@ -132,6 +132,13 @@ export function parseLeadsterHit(raw: unknown): RegisterHit | null {
   }
 }
 
+/** bokföring.ai: a body that names an error and carries no rows (a refused key answered with 200). */
+function saysError(body: unknown): boolean {
+  const root = obj(body)
+  if (!root || rowsOf(body).length > 0) return false
+  return typeof root.error === 'string' || !!obj(root.error) || root.ok === false || root.success === false
+}
+
 function rowsOf(body: unknown): unknown[] {
   const root = obj(body)
   if (!root) return []
@@ -143,7 +150,10 @@ function rowsOf(body: unknown): unknown[] {
 }
 
 function failure(status: number): RegisterUnavailable {
-  if (status === 401 || status === 403) return 'not_configured'
+  // bokföring.ai: a refused key (401 "Unknown, revoked or expired API key.",
+  // 403) is the register failing as it is set up here, never "no register":
+  // the way in then says the register is not answering (Rasmus, 25 Dec, whose
+  // number read as unknown while the key was refused).
   if (status === 429) return 'rate_limited'
   return 'error'
 }
@@ -194,6 +204,8 @@ export function createLeadsterProvider(opts: { apiKey: string; fetch?: typeof fe
         lookupOpts?.signal,
       )
       if (!answer.ok) return { status: 'unavailable', reason: answer.reason }
+      // An error said in a 200 answer, with no rows, is no answer about the number.
+      if (saysError(answer.body)) return { status: 'unavailable', reason: 'error' }
       const company = rowsOf(answer.body)
         .map(parseLeadsterCompany)
         .find((c): c is RegisterCompany => !!c && c.orgNumber === key)
@@ -221,6 +233,7 @@ export function createLeadsterProvider(opts: { apiKey: string; fetch?: typeof fe
         searchOpts?.signal,
       )
       if (!answer.ok) return { status: 'unavailable', reason: answer.reason }
+      if (saysError(answer.body)) return { status: 'unavailable', reason: 'error' }
       const hits = rowsOf(answer.body)
         .map(parseLeadsterHit)
         .filter((h): h is RegisterHit => !!h)

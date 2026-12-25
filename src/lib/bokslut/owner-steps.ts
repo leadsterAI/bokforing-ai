@@ -48,6 +48,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
     how: [
       'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
       'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
+      'Every other balance account is checked against its paper on the last day and signed off with gnubok_reconcile_signoff (account_key manual:<account>, external_balance from the paper): the VAT accounts against the year\'s last VAT return, the share capital against the registration, a loan against the lender\'s statement. Ask the person for a paper only they have.',
       'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
     ],
     check: [

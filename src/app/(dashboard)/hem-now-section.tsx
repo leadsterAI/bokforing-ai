@@ -81,7 +81,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
     case 'payment_problem':
       return { kicker, title: t('payment_problem_title', { count }), body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
     case 'sign':
-      return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('open')), byHand: null }
+      return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('sign_button')), byHand: null }
     case 'approve': {
       // What is prepared, by name, the oldest first as Att godkänna lists them: never a count such as 554.
       const names = sayNames(named, count, t, locale)
@@ -121,7 +121,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const day = dayLabel(date, facts.today, locale)
       return next.who === 'ai'
         ? { kicker, title: t('payroll_title', { month }), body: t('payroll_body_ai', { count, date: day }), action: copy(t('payroll_prompt', { month })), byHand }
-        : { kicker, title: t('payroll_title', { month }), body: t('payroll_body_you', { count, date: day }), action: open(t('open')), byHand: null }
+        : { kicker, title: t('payroll_title', { month }), body: t('payroll_body_you', { count, date: day }), action: open(t('payroll_button')), byHand: null }
     }
     case 'book': {
       const parts = bookParts(facts, t, locale)
@@ -154,17 +154,17 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const title = t('deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
-        : { kicker, title, body: t('deadline_body_you'), action: open(t('open')), byHand: null }
+        : { kicker, title, body: t('deadline_body_you'), action: open(t('deadline_button')), byHand: null }
     }
     case 'reconcile':
       return next.who === 'ai'
         ? { kicker, title: t('reconcile_title'), body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
-        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('open')), byHand: null }
+        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: null }
     case 'year_end': {
       const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
       return next.who === 'ai'
         ? { kicker, title: t('year_end_title', { year }), body: t('year_end_body_ai'), action: copy(t('year_end_prompt', { year })), byHand }
-        : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('open')), byHand: null }
+        : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('year_end_button')), byHand: null }
     }
     case 'annual_report': {
       const filing = facts.yearToFile
@@ -172,7 +172,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
       return next.who === 'ai'
         ? { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
-        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('open')), byHand: null }
+        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: null }
     }
     case 'not_read':
       return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: null, byHand: null }

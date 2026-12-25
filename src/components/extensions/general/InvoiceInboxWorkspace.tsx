@@ -1931,7 +1931,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         <aside
           ref={listRef}
           tabIndex={-1}
-          className="border-b-hairline xl:border-b-0 xl:border-r-hairline bg-muted/20 pt-3 xl:overflow-y-auto xl:block outline-none"
+          className="order-1 border-b-hairline xl:order-none xl:border-b-0 xl:border-r-hairline bg-muted/20 pt-3 xl:overflow-y-auto xl:block outline-none"
         >
           {(hasAnyItem || listsPurchases) && (
             <div className="px-3 pb-3 space-y-2 border-b-hairline">
@@ -2133,7 +2133,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         {/* Stacked below xl, the list is above the preview: the way back to
             it. A row of its own, since the preview fills its pane's height:
             inside the pane it pushed the preview down over the fields. */}
-        <div ref={previewTopRef} tabIndex={-1} className="xl:hidden bg-muted/10 scroll-mt-2 outline-none">
+        <div ref={previewTopRef} tabIndex={-1} className="xl:hidden order-2 xl:order-none bg-muted/10 scroll-mt-2 outline-none">
           {hasOpenDetail && (
             <div className="border-b-hairline px-2 py-1.5">
               <Button variant="ghost" size="default" onClick={backToList}>
@@ -2150,7 +2150,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             duplicated card. */}
         <main
           className={cn(
-            'xl:overflow-hidden bg-muted/10 relative xl:block min-h-[55vh] xl:min-h-0',
+            // Stacked, the document follows what was read and what to do, as an opened proposal's review has it.
+            'order-4 border-t-hairline xl:order-none xl:border-t-0 xl:overflow-hidden bg-muted/10 relative xl:block min-h-[55vh] xl:min-h-0',
             // Stacked (below xl), the list is the page until a row is opened.
             !hasOpenDetail && 'hidden xl:block'
           )}
@@ -2248,13 +2249,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
           )}
         </main>
 
-        {/* Fields rail. Below xl it stacks below the preview as part of the
-            single vertical feed (top border for separation). At xl+ it's the
+        {/* Fields rail. Below xl it stacks above the preview (order-3, the
+            preview order-4) in the single vertical feed. At xl+ it's the
             third pane with a left border. With nothing open it is hidden
             below xl: the stacked page is the list until a row is opened. */}
         <aside
           className={cn(
-            'border-t-hairline xl:border-t-0 xl:border-l-hairline xl:overflow-y-auto pt-4 xl:block pb-4',
+            'order-3 xl:order-none border-t-hairline xl:border-t-0 xl:border-l-hairline xl:overflow-y-auto pt-4 xl:block pb-4',
             !hasOpenDetail && 'hidden xl:block'
           )}
         >

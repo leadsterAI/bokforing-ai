@@ -20,6 +20,8 @@ const EXAMPLES: RegistrySkillId[] = ['kvittojakten', 'bookkeep', 'month-end-clos
 export function ConnectHero({ onConnect }: { onConnect: (client: AiClient) => void }) {
   const t = useTranslations('skills_registry')
   return (
+    // The frame is the card's container: its columns and the three AIs follow the card's own width.
+    <div className={styles.connectHeroFrame}>
     <section className={styles.connectHero} aria-labelledby="connect-hero-title">
       <div className={styles.connectHeroText}>
         <span className={styles.connectKicker}>{t('connect_kicker')}</span>
@@ -49,5 +51,6 @@ export function ConnectHero({ onConnect }: { onConnect: (client: AiClient) => vo
         </ul>
       </div>
     </section>
+    </div>
   )
 }

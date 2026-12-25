@@ -386,14 +386,20 @@ a.chip:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset
 @media (max-width: 720px) { .featured { grid-template-columns: 1fr; } .featuredArt { display: none; } }
 .gateBanner { display: flex; justify-content: center; padding: 28px; border: 1px solid hsl(var(--border)); border-radius: 18px; background: color-mix(in srgb, hsl(var(--secondary)) 40%, transparent); }
 /* ── no AI yet: the page's first job is connecting one (ConnectHero.tsx) ── */
+/* bokföring.ai: the card and its three AIs follow the card's own room, not the
+   window's (Rasmus, 25 Dec: Grok was cut under "Det här kan den göra" at 1015
+   with the menu open, where the window was wide and the card was not): two
+   columns from a 760 px card, whose text column then holds the three in a row;
+   the three stack under 350 px of text column. */
+.connectHeroFrame { container: connect-hero / inline-size; }
 .connectHero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 36px 40px; border: 1px solid hsl(var(--border)); border-radius: 18px; background: hsl(var(--frame)); }
-.connectHeroText { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.connectHeroText { container: connect-hero-text / inline-size; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .connectHeroText h2 { max-width: 20ch; font-family: var(--font-body); font-weight: 500; font-size: 20px; line-height: 28px; text-wrap: balance; }
 .connectHeroText p { max-width: 56ch; font-size: 15px; line-height: 22px; color: hsl(var(--foreground) / 0.75); }
 .connectHeroText .gateClients { justify-content: flex-start; margin-top: 6px; }
 /* The three AIs as one set: every pill as wide as the widest (Koppla Claude). */
 .connectClients { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; max-width: 100%; }
-@media (max-width: 520px) { .connectClients { grid-auto-flow: row; width: 100%; } }
+@container connect-hero-text (max-width: 349px) { .connectClients { grid-auto-flow: row; width: 100%; } }
 .connectHeroText small { font-size: 12.5px; color: hsl(var(--muted-foreground)); }
 .connectKicker { font-size: 12px; font-weight: 500; color: hsl(var(--muted-foreground)); }
 .connectExamples { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 14px; background: hsl(var(--background)); box-shadow: 0 0 0 1px hsl(var(--border)); }
@@ -402,7 +408,7 @@ a.chip:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset
 .connectExamples li div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .connectExamples b { font-size: 14px; font-weight: 500; }
 .connectExamples li span { font-size: 13px; line-height: 18px; color: hsl(var(--muted-foreground)); }
-@media (max-width: 860px) { .connectHero { grid-template-columns: 1fr; gap: 24px; padding: 24px 20px; } .connectHeroText h2 { font-size: 26px; line-height: 32px; } }
+@container connect-hero (max-width: 759px) { .connectHero { grid-template-columns: 1fr; gap: 24px; padding: 24px 20px; } .connectHeroText h2 { font-size: 26px; line-height: 32px; } }
 
 /* ── the flow's picture (FlowSymbol.tsx): raised steps, still until hovered ── */
 .flowSym { position: relative; display: inline-block; flex: none; }

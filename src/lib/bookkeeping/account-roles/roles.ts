@@ -19,6 +19,8 @@
 export const ACCOUNT_ROLES = [
   /** The bank account a payment settles on when nothing names a specific one. */
   'bank',
+  /** A savings account at the bank, as an owner names it when a statement is not the business account's. */
+  'savings_bank',
   /** Trade receivables from customers: the customer ledger's control account. */
   'accounts_receivable',
   /** Trade payables to suppliers: the supplier ledger's control account. */

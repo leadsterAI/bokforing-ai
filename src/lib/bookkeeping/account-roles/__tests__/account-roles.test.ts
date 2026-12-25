@@ -21,6 +21,7 @@ const SE = { jurisdiction: 'SE' }
  */
 const SE_EXPECTED: Record<AccountRole, { account: string; name: string }> = {
   bank: { account: '1930', name: 'Företagskonto' },
+  savings_bank: { account: '1940', name: 'Övriga bankkonton' },
   accounts_receivable: { account: '1510', name: 'Kundfordringar' },
   accounts_payable: { account: '2440', name: 'Leverantörsskulder' },
   output_vat_25: { account: '2611', name: 'Utgående moms på försäljning inom Sverige, 25 %' },

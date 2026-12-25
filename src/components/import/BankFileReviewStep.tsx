@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { RowFailure } from '@/components/ui/row-failure'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
 import { ArrowLeftIcon } from '@/components/icons'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { currenciesWithoutAccount, needsAccountPerCurrency } from '@/lib/import/bank-file/currency-accounts'
@@ -16,10 +17,10 @@ import { fileAccountLabel, type FileAccountMatch } from '@/lib/cash-accounts/fil
 import AddCurrencyAccountDialog from '@/components/accounts/AddCurrencyAccountDialog'
 import BankFilePreviewStep from '@/components/import/BankFilePreviewStep'
 
-/** The bank accounts an owner knows by name, in the order they are asked. */
+/** The bank accounts an owner knows by name, in the order they are asked: the pack's own numbers. */
 const SIMPLE_BANK_ACCOUNTS = [
-  { value: 'business', number: '1930' },
-  { value: 'savings', number: '1940' },
+  { value: 'business', number: resolveAccountRole(PINNED_JURISDICTION, 'bank') },
+  { value: 'savings', number: resolveAccountRole(PINNED_JURISDICTION, 'savings_bank') },
 ] as const
 
 /** The select value that opens the new account dialog instead of picking a ledger. */

@@ -15,6 +15,8 @@ import type { AccountRole } from './roles'
 export const SE_BAS_ACCOUNT_ROLES: Readonly<Record<AccountRole, string>> = Object.freeze({
   /** 1930 Företagskonto. */
   bank: '1930',
+  /** 1940 Övriga bankkonton: the savings account a bank file names. */
+  savings_bank: '1940',
   /** 1510 Kundfordringar. */
   accounts_receivable: '1510',
   /** 2440 Leverantörsskulder. */

@@ -448,7 +448,7 @@ function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null;
   // the trial's end pauses and what a subscription is (lib/launch/plan-services).
   // The original's notes name the bank, Skatteverket and payments, which may
   // not run here at all, and leave out the AI reading of underlag, which may.
-  const services = launch ? planServicesHere(launch) : null
+  const services = launch ? planServicesHere(launch, { collections: collectionsOffered, signing: signingOffered }) : null
   const included = FREE_EMAILS_PER_MONTH
   const serviceList = (names: string[]) => new Intl.ListFormat(errorLocale, { type: 'conjunction' }).format(names)
   const pausedHere = services && serviceList(services.map((service) => t(`paused_${service}`, { included })))

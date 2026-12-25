@@ -69,8 +69,8 @@ export interface LaunchAvailability {
   zettle: boolean
   /**
    * bokföring.ai: the webshops a company connects with its own shop's keys
-   * (Shopify, WooCommerce): the deployment's key for storing them, the test
-   * their isShopifyConfigured / isWooCommerceConfigured make. Optional: read
+   * (Shopify, WooCommerce, Nyehandel): the deployment's key for storing them,
+   * the test their isConfigured() make. Optional: read
    * where a page names what the paid plan runs here (lib/launch/plan-services.ts).
    */
   webshops?: boolean

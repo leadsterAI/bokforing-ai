@@ -516,7 +516,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     : undefined
   // Without an AI provider (lib/launch) the start card must not promise that
   // the amount is read off the underlag.
-  const readingClosedForCard = useDocumentReading() === false
+  const readingClosedForCard = useLaunchAvailability()?.documentReading === false
+  // bokföring.ai: the reading is here but not on this company's plan (its trial ended,
+  // lib/launch/use-document-reading): the card says the file is kept, not read.
+  const documentReading = useDocumentReading()
+  const readingLapsedForCard = !readingClosedForCard && documentReading === false
   const locale = useLocale()
   const companyContext = useCompanyOptional()
   const companyId = companyContext?.company?.id ?? null
@@ -2029,7 +2033,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                     layout="bleed-left"
                     dense
                     title={tStart('inbox_title')}
-                    body={readingClosedForCard ? tLaunch('inbox_card') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
+                    body={readingClosedForCard ? tLaunch('inbox_card') : readingLapsedForCard ? tStart(inboxMailClosed ? 'inbox_body_kept_no_mail' : 'inbox_body_kept') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
                     primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                     onDismiss={handleDismissOnboarding}
                     dismissLabel={tStart('inbox_dismiss')}
@@ -2217,7 +2221,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   floatBadges={cardBadges}
                   title={tStart('inbox_title')}
                   // Mailing in is offered only where the company has an inbox address (lib/launch inboxMail).
-                  body={readingClosedForCard ? tLaunch('inbox_card') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
+                  body={readingClosedForCard ? tLaunch('inbox_card') : readingLapsedForCard ? tStart(inboxMailClosed ? 'inbox_body_kept_no_mail' : 'inbox_body_kept') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
                   primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
                   onDismiss={handleDismissOnboarding}
                   dismissLabel={tStart('inbox_dismiss')}
@@ -3281,7 +3285,7 @@ function FieldsRail({
   const hasAi = useCapability(CAPABILITY.ai)
   // No AI provider on this installation (lib/launch): nothing reads the
   // underlag, so no re-run is offered and the hint says what to do instead.
-  const readingClosed = useDocumentReading() === false
+  const readingClosed = useLaunchAvailability()?.documentReading === false
   const { appName } = useBranding()
   const data = item.extracted_data
   const resolvedKind = resolveInboxKind(item)

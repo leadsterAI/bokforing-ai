@@ -56,7 +56,7 @@ describe('trial end copy', () => {
 
   // bokföring.ai: the notes that name what pauses here keep the original's two promises.
   it('the notes naming what pauses on this installation keep both promises, in both locales', () => {
-    for (const text of [billSv('trial_end_free_note_here', { paused: 'AI-tolkningen av underlag' }), billSv('trial_end_free_note_none')]) {
+    for (const text of [billSv('trial_end_free_note_here', { paused: 'tolkningen av underlag' }), billSv('trial_end_free_note_none')]) {
       expect(text).toContain('När provperioden slutar fortsätter du gratis.')
       expect(text).toContain('Inget dras om du inte själv startar ett abonnemang.')
       expect(text).toContain('okföring, fakturor och rapporter fortsätter som vanligt')
@@ -65,12 +65,12 @@ describe('trial end copy', () => {
       expect(text).toContain('When the trial ends you continue for free.')
       expect(text).toContain('Nothing is charged unless you start a subscription yourself.')
     }
-    expect(billSv('trial_end_free_note_here', { paused: 'AI-tolkningen av underlag' })).toContain('Då pausas AI-tolkningen av underlag;')
+    expect(billSv('trial_end_free_note_here', { paused: 'tolkningen av underlag' })).toContain('Då pausas tolkningen av underlag;')
     expect(billSv('paused_mail', { included: FREE_EMAILS_PER_MONTH })).toBe(`e-post utöver ${FREE_EMAILS_PER_MONTH} mejl i månaden`)
     // After the trial, and on the free plan's line: what paused, or that nothing did.
     expect(billSv('trial_ended_here', { paused: 'kopplingarna till webshoparna' })).toBe('Provperioden har löpt ut: kopplingarna till webshoparna har pausats.')
     expect(billSv('trial_ended_none')).toMatch(/^Provperioden har löpt ut\. /)
-    expect(billSv('without_note_here', { paused: 'kopplingarna till webshoparna' })).toBe('Utan abonnemang pausas bara kopplingarna till webshoparna. Allt annat finns kvar.')
+    expect(billSv('without_note_here', { paused: 'kopplingarna till webshoparna' })).toBe('Utan abonnemang pausas kopplingarna till webshoparna. Bokföringen och allt du sparat finns kvar.')
     expect(billEn('trial_ended_here', { paused: 'the webshop connections' })).toBe('Your trial has ended. Paused now: the webshop connections.')
   })
 

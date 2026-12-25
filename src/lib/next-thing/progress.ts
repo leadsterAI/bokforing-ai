@@ -84,7 +84,8 @@ export function booksProgress(facts: ProgressFacts): BooksProgress {
       total,
       left: facts.toBook,
     }),
-    step('receipts', closed || facts.receiptsMissing === 0, { left: facts.receiptsMissing }),
+    // Receipts are done once there are bookings and none of them lacks its receipt: an empty year has none to be done with.
+    step('receipts', closed || (facts.booked > 0 && facts.receiptsMissing === 0), { left: facts.receiptsMissing }),
   ]
   if (facts.vat) {
     const { filed, total: returns, nextDue } = facts.vat

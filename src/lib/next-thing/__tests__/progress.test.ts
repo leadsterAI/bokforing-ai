@@ -29,8 +29,10 @@ describe('booksProgress', () => {
     expect(all.steps.map((s) => s.kind)).toEqual(['booked', 'receipts', 'vat', 'matched', 'year_end', 'annual_report'])
   })
 
-  it('is not done booking a year nothing is booked in', () => {
-    expect(booksProgress(facts()).steps[0]).toMatchObject({ state: 'now', share: 0 })
+  it('is not done booking a year nothing is booked in, nor with its receipts', () => {
+    const progress = booksProgress(facts())
+    expect(progress.steps[0]).toMatchObject({ state: 'now', share: 0 })
+    expect(progress.steps[1]).toMatchObject({ kind: 'receipts', state: 'later', share: 0 })
   })
 
   it('moves on to the receipts once all is booked', () => {

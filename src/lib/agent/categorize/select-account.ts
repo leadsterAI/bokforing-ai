@@ -6,7 +6,7 @@ import {
   getDefaultAccountForCategory,
   getDefaultVatTreatmentForCategory,
 } from '@/lib/bookkeeping/category-mapping'
-import { getTemplateById } from '@/lib/bookkeeping/booking-templates'
+import { getTemplateById, type BookingTemplate } from '@/lib/bookkeeping/booking-templates'
 import { ASSISTANT_LIKELY } from '@/lib/transactions/direct-booking'
 import { vatTreatmentForRegistration } from '@/lib/bookkeeping/vat-registration'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
@@ -70,7 +70,8 @@ const CATEGORY_LABEL_SV: Record<TransactionCategory, string> = {
   income_other: 'Intäkt: övrigt',
   expense_equipment: 'Utrustning/inventarier',
   expense_software: 'Programvara',
-  expense_travel: 'Resor: övrigt (t.ex. hyrd bil eller elsparkcykel)',
+  // bokföring.ai: a hired car has its own option (TRAVEL_OPTIONS), booked at half its moms.
+  expense_travel: 'Resor: övrigt (t.ex. elsparkcykel eller hyrcykel)',
   expense_office: 'Kontor',
   expense_marketing: 'Marknadsföring',
   expense_professional_services: 'Konsulter/tjänster',
@@ -98,6 +99,8 @@ const CATEGORY_LABEL_SV: Record<TransactionCategory, string> = {
 const TRAVEL_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_travel:persontransport', template: 'travel_transport', label: 'Resor: biljett för persontransport (flyg, tåg, buss, taxi, båt)' },
   { id: 'cat:expense_travel:logi', template: 'travel_hotel', label: 'Resor: hotell och logi' },
+  // bokföring.ai: a hired car books at half its moms (PART_MOMS_TEMPLATES).
+  { id: 'cat:expense_travel:hyrbil', template: 'vehicle_rental', label: 'Resor: hyrbil (biluthyrning)' },
 ]
 
 /**
@@ -142,6 +145,28 @@ const SERVICE_OPTIONS: Array<{ id: string; template: string; label: string }> = 
 ]
 const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_other:forsakring', template: 'insurance_business', label: 'Försäkring: företagets försäkringspremie (försäkringsbolag)' },
+  // Interest and fines carry no moms, and a paper 6 %: "Övrig kostnad" deducted 25 % on each.
+  { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: räntekostnad på lån eller kredit, utan moms' },
+  { id: 'cat:expense_other:tidningar', template: 'newspapers_literature', label: 'Tidningar, tidskrifter och facklitteratur (prenumeration, tryckt eller digital)' },
+  { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och straffavgifter: parkeringsbot, kontrollavgift, förseningsavgift (ej avdragsgill, utan moms)' },
+]
+/**
+ * bokföring.ai: the car, split from "Bil & drivmedel" (5611 Drivmedel, 25 %)
+ * the same way. A leasing company, a workshop or Transportstyrelsen named
+ * without the catalog's keywords was read as fuel: the vehicle tax with 25 %
+ * moms nobody charged, and a personbil's leasing with all its moms, where
+ * half is what may be deducted (ML 2023:200 13 kap. 22 §). Leasing books
+ * through its template, which keeps the other half in the cost
+ * (PART_MOMS_TEMPLATES).
+ */
+const VEHICLE_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_vehicle:leasing', template: 'vehicle_leasing', label: 'Bil: leasingavgift för bil (leasingbolag, biltillverkarens finansbolag)' },
+  { id: 'cat:expense_vehicle:verkstad', template: 'vehicle_repairs', label: 'Bil: verkstad, service, däck och besiktning' },
+  { id: 'cat:expense_vehicle:parkering', template: 'vehicle_parking', label: 'Bil: parkeringsavgift' },
+  { id: 'cat:expense_vehicle:fordonsskatt', template: 'vehicle_tax', label: 'Bil: fordonsskatt (Transportstyrelsen), utan moms' },
+]
+const TELECOM_OPTIONS: Array<{ id: string; template: string; label: string }> = [
+  { id: 'cat:expense_telecom:mobil', template: 'telecom_mobile', label: 'Telefon: mobilabonnemang och mobiltelefoni' },
 ]
 const EDUCATION_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_education:medlemskap', template: 'education_membership', label: 'Medlemsavgift i branschförening, förbund eller annan förening' },
@@ -153,7 +178,36 @@ const CATEGORY_SPLITS: Partial<Record<TransactionCategory, Array<{ id: string; t
   expense_office: PREMISES_OPTIONS,
   expense_professional_services: SERVICE_OPTIONS,
   expense_education: EDUCATION_OPTIONS,
+  expense_vehicle: VEHICLE_OPTIONS,
+  expense_telecom: TELECOM_OPTIONS,
   expense_other: OTHER_OPTIONS,
+}
+
+/**
+ * bokföring.ai: the option template behind a pick on `account` that deducts
+ * only part of its moms (input_vat_share: half on a personbil's leasing or
+ * hire), when the pick books that template's own moms. Such a pick books
+ * through its template (read.ts assistantSuggestionFromRead): booked on the
+ * account at the template's rate it deducted all of it. Undefined for any
+ * other account, and for a pick abroad or with reverse charge, whose
+ * treatment is not the template's.
+ */
+export function partMomsTemplateOf(account: string, vatTreatment: VatTreatment | null): BookingTemplate | undefined {
+  for (const options of Object.values(CATEGORY_SPLITS)) {
+    for (const option of options ?? []) {
+      const template = getTemplateById(option.template)
+      if (
+        template &&
+        template.debit_account === account &&
+        template.input_vat_share !== undefined &&
+        template.input_vat_share < 1 &&
+        template.vat_treatment === vatTreatment
+      ) {
+        return template
+      }
+    }
+  }
+  return undefined
 }
 
 const NEEDS_REVIEW = 'needs_review'

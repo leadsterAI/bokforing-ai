@@ -34,9 +34,31 @@ export interface AssistantRead {
   updated_at?: string
 }
 
-/** A read is fresh while the transaction still has the document it was read with. */
-export function readIsFresh(read: Pick<AssistantRead, 'underlag_key'>, tx: Pick<Transaction, 'document_id'>): boolean {
-  return (read.underlag_key ?? null) === underlagKeyFor(tx)
+/**
+ * bokföring.ai: when the assistant's closed list of choices last changed
+ * (select-account.ts BUSINESS_CATEGORIES, CATEGORY_LABEL_SV and
+ * CATEGORY_SPLITS). A read stored before it was chosen from a list that may
+ * have lacked the option that fits the row (a landlord's rent read as office
+ * supplies before the premises had theirs), and it stood for as long as the
+ * row kept its document. Move it forward with each change to that list: a
+ * row still unbooked is then read again, by the ten-minute sweep or when it
+ * is opened.
+ */
+export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:20:00Z'
+const CHOICES_CHANGED_MS = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
+
+/**
+ * A read is fresh while the transaction still has the document it was read
+ * with, and (bokföring.ai) it was made from today's list of choices. A read
+ * without its time (just made, not stored yet) is taken as made now.
+ */
+export function readIsFresh(
+  read: Pick<AssistantRead, 'underlag_key'> & { updated_at?: string | null },
+  tx: Pick<Transaction, 'document_id'>,
+): boolean {
+  if ((read.underlag_key ?? null) !== underlagKeyFor(tx)) return false
+  const madeAt = read.updated_at ? Date.parse(read.updated_at) : Number.NaN
+  return Number.isNaN(madeAt) || madeAt >= CHOICES_CHANGED_MS
 }
 
 /** The first sentence of the model's reasoning; the rest waits behind "Mer". */

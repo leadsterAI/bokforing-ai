@@ -8,7 +8,8 @@ import {
   storeRead,
   type AssistantRead,
 } from '../read'
-import { readLeavesMomsUnknown } from '../read-shape'
+import { ASSISTANT_CHOICES_CHANGED_AT, readLeavesMomsUnknown } from '../read-shape'
+import { buildMappingResultFromTemplate, getTemplateById } from '@/lib/bookkeeping/booking-templates'
 import type { SuggestedTemplate } from '@/lib/transactions/category-suggestions'
 import { categorizeBodyFor } from '@/lib/bookkeeping/proposal'
 import { buildMappingResultFromCategory } from '@/lib/bookkeeping/category-mapping'
@@ -59,6 +60,69 @@ describe('readIsFresh', () => {
   it('goes stale when a receipt is matched after the read', () => {
     expect(readIsFresh({ underlag_key: null }, { document_id: 'doc-1' })).toBe(false)
     expect(readIsFresh({ underlag_key: 'doc-1' }, { document_id: 'doc-2' })).toBe(false)
+  })
+  // bokföring.ai: a read chosen from an older list of choices is read again.
+  it('goes stale when it was stored before the list of choices last changed', () => {
+    const changed = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
+    const before = new Date(changed - 60_000).toISOString()
+    const after = new Date(changed + 60_000).toISOString()
+    expect(readIsFresh({ underlag_key: null, updated_at: before }, { document_id: null })).toBe(false)
+    expect(readIsFresh({ underlag_key: null, updated_at: ASSISTANT_CHOICES_CHANGED_AT }, { document_id: null })).toBe(true)
+    expect(readIsFresh({ underlag_key: 'doc-1', updated_at: after }, { document_id: 'doc-1' })).toBe(true)
+    // As PostgREST answers it, with its zone.
+    expect(readIsFresh({ underlag_key: null, updated_at: '2026-12-25 10:41:49.123+00' }, { document_id: null })).toBe(false)
+    // Just made and not stored yet: no time of its own.
+    expect(readIsFresh({ underlag_key: null }, { document_id: null })).toBe(true)
+    expect(readIsFresh({ underlag_key: null, updated_at: after }, { document_id: 'doc-1' })).toBe(false)
+  })
+})
+
+// bokföring.ai: a personbil's leasing or hire deducts half its moms (ML 2023:200 13 kap. 22 §).
+describe('assistantSuggestionFromRead, a pick that deducts half its moms', () => {
+  const leasing = (over: Partial<AssistantRead> = {}) =>
+    read({ account: '5615', category: 'expense_vehicle', vat_treatment: 'standard_25', reverse_charge: false, candidates: [], reasoning: 'Leasingavgift för bil. Personbil.', ...over })
+
+  it('books a leasing fee through the leasing template, which keeps half the moms in the cost', () => {
+    const s = assistantSuggestionFromRead(leasing({ has_underlag: true }), { id: 'tx-9', amount: -2500 }, 'aktiebolag')!
+    expect(s).toMatchObject({
+      template_id: 'assistant:tx-9',
+      source: 'assistant',
+      booking: { kind: 'template', template_id: 'vehicle_leasing' },
+      debit_account: '5615',
+      credit_account: '1930',
+      description_sv: 'Leasingavgift för bil.',
+      has_underlag: true,
+      confidence: 0.7,
+    })
+    expect(categorizeBodyFor(s)).toMatchObject({ template_id: 'vehicle_leasing', proposal_id: 'assistant:tx-9' })
+    // What that template books for 2 500 kr: 250 kr of the 500 kr moms, the rest on 5615.
+    const tx = makeTransaction({ amount: -2500, amount_sek: -2500, currency: 'SEK', exchange_rate: 1 })
+    const lines = buildTransactionEntryLines(tx, buildMappingResultFromTemplate(getTemplateById('vehicle_leasing')!, tx, 'aktiebolag', true))
+    const debit = (account: string) => lines.filter((l) => l.account_number === account).reduce((sum, l) => sum + l.debit_amount, 0)
+    expect(debit('2641')).toBe(250)
+    expect(debit('5615')).toBe(2250)
+  })
+
+  it('books a hired car through the hire template', () => {
+    const s = assistantSuggestionFromRead(leasing({ account: '5820', category: 'expense_travel' }), { id: 'tx-9', amount: -1200 }, 'aktiebolag')!
+    expect(s.booking).toMatchObject({ kind: 'template', template_id: 'vehicle_rental' })
+  })
+
+  it('takes back half the moms on a refund of it, stated for the row', () => {
+    const s = assistantSuggestionFromRead(leasing(), { id: 'tx-9', amount: 2500, amount_sek: 2500, currency: 'SEK', exchange_rate: 1 }, 'aktiebolag')!
+    expect(s.booking).toMatchObject({ kind: 'account', account: '5615', vat_treatment: 'standard_25', vat_share: 0.5, vat_amount: 250 })
+    expect(categorizeBodyFor(s)).toMatchObject({ account_override: '5615', vat_amount: 250 })
+  })
+
+  it('leaves a hire abroad, and a pick of the company\'s own history, on the account', () => {
+    const abroad = assistantSuggestionFromRead(leasing({ vat_treatment: 'exempt' }), { id: 'tx-9', amount: -2500 }, 'aktiebolag')!
+    expect(abroad.booking).toMatchObject({ kind: 'account', account: '5615', vat_treatment: 'exempt' })
+    const own = assistantSuggestionFromRead(
+      leasing({ from_candidate: true, candidates: [{ account: '5615', label: 'Leasing av personbilar', vatTreatment: 'standard_25', source: 'counterparty_template', confidence: 0.9 }] }),
+      { id: 'tx-9', amount: -2500 },
+      'aktiebolag',
+    )!
+    expect(own.booking).toMatchObject({ kind: 'account', account: '5615' })
   })
 })
 

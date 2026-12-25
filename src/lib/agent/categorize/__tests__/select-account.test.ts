@@ -10,7 +10,7 @@ import type { AccountCandidate, SelectAccountInput } from '../select-account'
 const generateStructured = vi.fn()
 vi.mock('@/lib/ai', () => ({ getAiService: () => ({ generateStructured }) }))
 
-import { accountsOnOffer, selectAccount } from '../select-account'
+import { accountsOnOffer, partMomsTemplateOf, selectAccount } from '../select-account'
 
 function pick(
   choice: string,
@@ -256,7 +256,7 @@ describe('selectAccount', () => {
       expect(res.vatTreatment).toBe('reduced_12')
     })
 
-    it('keeps the plain travel option at the category default (a hired car or scooter)', async () => {
+    it('keeps the plain travel option at the category default (a scooter or a hired bike)', async () => {
       generateStructured.mockResolvedValue(pick('cat:expense_travel'))
       const res = await selectAccount(input({ candidates: [] }))
       expect(res.account).toBe(getDefaultAccountForCategory('expense_travel', 'aktiebolag'))
@@ -274,12 +274,122 @@ describe('selectAccount', () => {
       const { schema, prompt } = generateStructured.mock.calls[0][0]
       const ids: string[] = schema.jsonSchema.properties.choice.enum
       const at = ids.indexOf('cat:expense_travel')
-      expect(ids.slice(at, at + 3)).toEqual([
+      expect(ids.slice(at, at + 4)).toEqual([
         'cat:expense_travel',
         'cat:expense_travel:persontransport',
         'cat:expense_travel:logi',
+        'cat:expense_travel:hyrbil',
       ])
       expect(prompt).toContain('cat:expense_travel:persontransport → Resor: biljett för persontransport')
+      // A hired car is an option of its own (half its moms), so the plain one no longer names it.
+      expect(prompt).toContain('cat:expense_travel → Resor: övrigt (t.ex. elsparkcykel eller hyrcykel)')
+    })
+
+    it('books a hired car on 5820 through the hire template, which takes half its moms', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_travel:hyrbil'))
+      const res = await selectAccount(input({ candidates: [] }))
+      expect(res.account).toBe('5820')
+      expect(res.vatTreatment).toBe('standard_25')
+      expect(res.choice).toEqual({ kind: 'category', category: 'expense_travel', template: 'vehicle_rental' })
+      expect(partMomsTemplateOf(res.account!, res.vatTreatment)?.id).toBe('vehicle_rental')
+    })
+  })
+
+  // bokföring.ai: "Bil & drivmedel" books 5611 Drivmedel at 25 %, so a leasing
+  // company, a workshop or the vehicle tax read without the catalog's keywords
+  // was booked as fuel.
+  describe('the car, priced by the catalog', () => {
+    it('books a personbil\'s leasing on 5615, through the template that takes half its moms', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_vehicle:leasing'))
+      const res = await selectAccount(input({ candidates: [], transaction: { description: 'ALD AUTOMOTIVE AB', amount: -4375, currency: 'SEK' } }))
+      expect(res.account).toBe('5615')
+      expect(res.vatTreatment).toBe('standard_25')
+      expect(partMomsTemplateOf('5615', res.vatTreatment)?.input_vat_share).toBe(0.5)
+    })
+
+    it('books the vehicle tax on 5612 without moms, not fuel with 25 %', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_vehicle:fordonsskatt'))
+      const res = await selectAccount(input({ candidates: [] }))
+      expect(res.account).toBe('5612')
+      expect(res.vatTreatment).toBe('exempt')
+    })
+
+    it('books a workshop on 5613 and parking on 5619, both at 25 %', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_vehicle:verkstad'))
+      expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '5613', vatTreatment: 'standard_25' })
+      generateStructured.mockResolvedValue(pick('cat:expense_vehicle:parkering'))
+      expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '5619', vatTreatment: 'standard_25' })
+    })
+
+    it('keeps the plain option on fuel', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_vehicle'))
+      expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '5611', vatTreatment: 'standard_25' })
+    })
+
+    it('takes no half for a hire abroad, nor for an account no option books at a share', () => {
+      expect(partMomsTemplateOf('5615', 'exempt')).toBeUndefined()
+      expect(partMomsTemplateOf('5615', 'reverse_charge')).toBeUndefined()
+      expect(partMomsTemplateOf('5611', 'standard_25')).toBeUndefined()
+      expect(partMomsTemplateOf('6110', 'standard_25')).toBeUndefined()
+    })
+
+    it('lists the car options right after the plain one, and offers their accounts', async () => {
+      await selectAccount(input())
+      const { schema } = generateStructured.mock.calls[0][0]
+      const ids: string[] = schema.jsonSchema.properties.choice.enum
+      const at = ids.indexOf('cat:expense_vehicle')
+      expect(ids.slice(at, at + 5)).toEqual([
+        'cat:expense_vehicle',
+        'cat:expense_vehicle:leasing',
+        'cat:expense_vehicle:verkstad',
+        'cat:expense_vehicle:parkering',
+        'cat:expense_vehicle:fordonsskatt',
+      ])
+      const accounts = accountsOnOffer([], 'aktiebolag')
+      for (const account of ['5612', '5613', '5615', '5619', '5820']) expect(accounts.has(account)).toBe(true)
+    })
+  })
+
+  describe('telephone, interest, papers and fines, priced by the catalog', () => {
+    it('books a mobile subscription on 6212, not data communication', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_telecom:mobil'))
+      expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '6212', vatTreatment: 'standard_25' })
+    })
+
+    it('books interest on 8410 without moms, not Övrig kostnad with 25 %', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:ranta'))
+      const res = await selectAccount(input({ candidates: [], transaction: { description: 'ALMI FORETAGSPARTNER', amount: -3245, currency: 'SEK' } }))
+      expect(res.account).toBe('8410')
+      expect(res.vatTreatment).toBeNull()
+    })
+
+    it('books a newspaper at 6 % on 6970', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:tidningar'))
+      expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '6970', vatTreatment: 'reduced_6' })
+    })
+
+    it('books a fine on 6992 without moms', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:boter'))
+      const res = await selectAccount(input({ candidates: [] }))
+      expect(res.account).toBe('6992')
+      expect(res.vatTreatment).toBeNull()
+    })
+
+    it('lists them after their category\'s plain option, and offers their accounts', async () => {
+      await selectAccount(input())
+      const { schema } = generateStructured.mock.calls[0][0]
+      const ids: string[] = schema.jsonSchema.properties.choice.enum
+      expect(ids[ids.indexOf('cat:expense_telecom') + 1]).toBe('cat:expense_telecom:mobil')
+      const other = ids.indexOf('cat:expense_other')
+      expect(ids.slice(other, other + 5)).toEqual([
+        'cat:expense_other',
+        'cat:expense_other:forsakring',
+        'cat:expense_other:ranta',
+        'cat:expense_other:tidningar',
+        'cat:expense_other:boter',
+      ])
+      const accounts = accountsOnOffer([], 'aktiebolag')
+      for (const account of ['6212', '8410', '6970', '6992']) expect(accounts.has(account)).toBe(true)
     })
   })
 

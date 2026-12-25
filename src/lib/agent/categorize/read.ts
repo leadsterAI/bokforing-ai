@@ -1,9 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { gatherCandidates } from './candidates'
 import { gatherUnderlag } from './underlag'
-import { selectAccount, type AccountCandidate, type AccountSelection } from './select-account'
+import { partMomsTemplateOf, selectAccount, type AccountCandidate, type AccountSelection } from './select-account'
 import { getAccountName } from '@/lib/bookkeeping/client-account-names'
-import { accountProposal, categoryForAccount, withUnknownVat, type BookingProposal } from '@/lib/bookkeeping/proposal'
+import { resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
+import {
+  accountProposal,
+  categoryForAccount,
+  proposalFromTemplate,
+  statedAtShare,
+  withUnknownVat,
+  type BookingProposal,
+} from '@/lib/bookkeeping/proposal'
 export { categoryForAccount }
 import type { EntityType, Transaction } from '@/types'
 import { firstSentence, readLeavesMomsUnknown, type AssistantRead } from './read-shape'
@@ -142,7 +150,7 @@ export async function loadReads(
  */
 export function assistantSuggestionFromRead(
   read: AssistantRead,
-  tx: Pick<Transaction, 'id' | 'amount'>,
+  tx: Pick<Transaction, 'id' | 'amount'> & Partial<Pick<Transaction, 'amount_sek' | 'currency' | 'exchange_rate'>>,
   entityType?: EntityType,
 ): BookingProposal | null {
   if (!read.account) return null
@@ -150,6 +158,21 @@ export function assistantSuggestionFromRead(
   const candidate = read.candidates.find((c) => c.account === account)
   const label = candidate?.label ?? getAccountName(account)
   const category = categoryForAccount(account, entityType, read.category)
+  // bokföring.ai: a pick of an option that deducts half its moms (a
+  // personbil's leasing or hire) books through its catalog template, which
+  // keeps the other half in the cost; on the account at the rate it deducted
+  // all of it. A candidate's pick books what the company's own history says.
+  const partMoms = read.from_candidate ? undefined : partMomsTemplateOf(account, read.vat_treatment)
+  if (partMoms && tx.amount < 0) {
+    return {
+      ...proposalFromTemplate(partMoms, 'assistant', read.confidence),
+      template_id: `assistant:${tx.id}`,
+      name_sv: label,
+      name_en: label,
+      description_sv: firstSentence(read.reasoning),
+      has_underlag: read.has_underlag,
+    }
+  }
   // A pick of a candidate whose moms is unknown: the review states the
   // underlag's moms. Passed on as null it was read as 'exempt' below.
   const vatUnknown = readLeavesMomsUnknown(read)
@@ -170,5 +193,12 @@ export function assistantSuggestionFromRead(
     description: firstSentence(read.reasoning),
     has_underlag: read.has_underlag,
   })
+  // A refund of such a hire takes back the share the hire deducted (ML
+  // 2023:200 7 kap. 48 §), stated for the row as the bank side's refunds of
+  // it are (refundAtShare).
+  if (partMoms && tx.amount > 0 && proposal.booking.kind === 'account') {
+    const shared = { ...proposal, booking: { ...proposal.booking, vat_share: partMoms.input_vat_share } }
+    return statedAtShare(shared, tx.amount, resolveSekAmountOrNull(tx.amount, tx.amount_sek ?? null, tx.currency ?? 'SEK', tx.exchange_rate ?? null))
+  }
   return vatUnknown ? withUnknownVat(proposal) : proposal
 }

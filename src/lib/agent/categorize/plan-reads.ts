@@ -71,7 +71,7 @@ interface ReadableCompany {
   vatRegistered: boolean
 }
 
-type StoredRead = { transaction_id: string; underlag_key: string | null; has_underlag: boolean }
+type StoredRead = { transaction_id: string; underlag_key: string | null; has_underlag: boolean; updated_at: string | null }
 
 /** Service-role client: this crosses companies. A failed read is a failed run, never an empty plan. */
 export async function planAssistantReads(supabase: SupabaseClient, opts: PlanOptions): Promise<PlannedRead[]> {
@@ -173,7 +173,7 @@ export async function planAssistantReads(supabase: SupabaseClient, opts: PlanOpt
 /** The stored reads of these rows, as far as freshness goes, by transaction id. */
 async function storedReads(supabase: SupabaseClient, txs: Transaction[]): Promise<Map<string, StoredRead>> {
   const { data, error } = await readInSlices<StoredRead>(txs.map((tx) => tx.id), (slice) =>
-    supabase.from('transaction_assistant_reads').select('transaction_id, underlag_key, has_underlag').in('transaction_id', slice),
+    supabase.from('transaction_assistant_reads').select('transaction_id, underlag_key, has_underlag, updated_at').in('transaction_id', slice),
   )
   if (error) throw new Error(`assistant read freshness failed: ${error.message}`)
   return new Map(data.map((read) => [read.transaction_id, read]))

@@ -8,7 +8,7 @@ import ExtractionStatus from '@/components/ui/extraction-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
-import { TD_CLASS, RowSelectCheckbox, HOVER_REVEAL_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TD_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
 import { invoiceNumberOf } from '@/lib/bookkeeping/invoice-number'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { isImportedTransaction } from '@/lib/transactions/origin'
@@ -631,7 +631,8 @@ export default function TransactionInboxCard({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className={cn('text-muted-foreground hover:text-foreground data-[state=open]:opacity-100', HOVER_REVEAL_CLASS, 'hidden sm:inline-flex')}
+                    // Seen at rest, as the row's own button is: nothing on a row waits for a hover.
+                    className={cn('text-muted-foreground hover:text-foreground', 'hidden sm:inline-flex')}
                     onClick={(e) => e.stopPropagation()}
                     aria-label={t('more_actions_aria')}
                     title={t('more_actions_aria')}

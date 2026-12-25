@@ -675,6 +675,25 @@ function VatStepper({
   return <Stepper steps={steps} active={active} onSelect={onSelect} label={tVat('steps_aria')} />
 }
 
+/**
+ * bokföring.ai: each step of the momsdeklaration in plain words, as on the
+ * Bokslut page: one line on what the step is, one on who does it, the
+ * owner's AI or the owner. The rutor and accounts stay in the step itself.
+ */
+const VAT_STEP_KEYS = ['check', 'review', 'book', 'file'] as const
+
+function VatStepIntro({ step }: { step: number }) {
+  const tVat = useTranslations('vat_view')
+  const key = VAT_STEP_KEYS[step - 1]
+  if (!key) return null
+  return (
+    <div className="-mt-1 space-y-0.5 px-1 text-[13px] leading-5">
+      <p>{tVat(`means_${key}`)}</p>
+      <p className="text-muted-foreground">{tVat(`who_${key}`)}</p>
+    </div>
+  )
+}
+
 /** A month's name in the reader's language, capitalised as the picker shows it: "Januari", "January". */
 function monthName(month: number, locale: string): string {
   const name = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', timeZone: 'UTC' }).format(
@@ -1587,6 +1606,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
             filed={filingRecord !== null}
             booked={bookedDeclaration !== null}
           />
+          <VatStepIntro step={activeStep} />
 
           {activeStep === 1 && (
             <section className="space-y-3">

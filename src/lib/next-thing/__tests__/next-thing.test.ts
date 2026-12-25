@@ -65,6 +65,22 @@ describe('pickNextThing', () => {
     expect(DEADLINE_SOON_DAYS).toBeLessThan(49)
   })
 
+  it('names an ended VAT period once: as unfiled, not again as the deadline it falls due on', () => {
+    const things = listNextThings(facts({
+      today: '2027-02-02',
+      vatUnfiled: { count: 1, oldestEnd: '2026-12-31' },
+      nextDeadline: { title: 'Momsdeklaration oktober–december', dueDate: '2027-02-12', vat: true },
+    }))
+    expect(things.filter((thing) => thing.kind === 'deadline')).toEqual([expect.objectContaining({ count: 1, date: '2026-12-31', task: 'vat' })])
+    // Another deadline, not VAT, is still named.
+    const other = listNextThings(facts({
+      today: '2027-02-02',
+      vatUnfiled: { count: 1, oldestEnd: '2026-12-31' },
+      nextDeadline: { title: 'Arbetsgivardeklaration', dueDate: '2027-02-12', vat: false },
+    }))
+    expect(other.filter((thing) => thing.kind === 'deadline')).toHaveLength(2)
+  })
+
   it('closes an ended year once everything before it is done', () => {
     const year = { periodId: 'p1', start: '2025-01-01', end: '2025-12-31' }
     expect(pickNextThing(facts({ yearToClose: year }))).toMatchObject({ kind: 'year_end', who: 'ai', task: 'year-end', periodId: 'p1' })

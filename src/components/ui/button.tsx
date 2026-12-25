@@ -37,8 +37,11 @@ const buttonVariants = cva(
         // pointer.
         row:
           "text-foreground/80 group-hover:bg-control group-hover:text-strong group-hover:shadow-raised hover:bg-control hover:text-strong hover:shadow-raised focus-visible:bg-control focus-visible:shadow-raised pointer-coarse:bg-control pointer-coarse:shadow-raised aria-expanded:bg-control aria-expanded:shadow-raised",
+        // bokföring.ai: row-primary is a button at rest too (the raised
+        // surface), so a row's decision (Granska, Godkänn) is seen without a
+        // hover; the row's hover still fills it.
         "row-primary":
-          "text-foreground/80 group-hover:bg-primary/88 group-hover:text-primary-foreground hover:bg-primary/88 hover:text-primary-foreground focus-visible:bg-primary/88 focus-visible:text-primary-foreground pointer-coarse:bg-primary/88 pointer-coarse:text-primary-foreground",
+          "bg-control text-strong shadow-raised group-hover:bg-primary/88 group-hover:text-primary-foreground group-hover:shadow-none hover:bg-primary/88 hover:text-primary-foreground hover:shadow-none focus-visible:bg-primary/88 focus-visible:text-primary-foreground pointer-coarse:bg-primary/88 pointer-coarse:text-primary-foreground pointer-coarse:shadow-none",
         // The confirmation chip (DoneChip) as a button: green only while it
         // confirms, before the row folds away.
         success:

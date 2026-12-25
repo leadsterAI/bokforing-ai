@@ -189,7 +189,9 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   }
 
   const deadline = facts.nextDeadline
-  if (deadline && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
+  // A VAT return falls due after its period has ended, so the unfiled periods above already name it: never one period twice.
+  const vatNamed = !!facts.vatUnfiled && facts.vatUnfiled.count > 0
+  if (deadline && !(deadline.vat && vatNamed) && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
     const rest = { date: deadline.dueDate, title: deadline.title }
     out.push(deadline.vat ? byAi('deadline', '/reports/vat-declaration', 'vat', rest) : thing('deadline', 'you', '/deadlines', rest))
   }

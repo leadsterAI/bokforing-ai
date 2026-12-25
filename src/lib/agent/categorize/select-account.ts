@@ -7,6 +7,7 @@ import {
   getDefaultVatTreatmentForCategory,
 } from '@/lib/bookkeeping/category-mapping'
 import { getTemplateById } from '@/lib/bookkeeping/booking-templates'
+import { ASSISTANT_LIKELY } from '@/lib/transactions/direct-booking'
 import { vatTreatmentForRegistration } from '@/lib/bookkeeping/vat-registration'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 import { ENTITY_TYPE_LABELS_SV } from '@/lib/company/entity-type'
@@ -112,9 +113,21 @@ const TRAVEL_OPTIONS: Array<{ id: string; template: string; label: string }> = [
 const PREMISES_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_office:lokalhyra', template: 'premises_rent', label: 'Lokal: hyra av kontor, verkstad eller annan lokal (hyresvärd, fastighetsbolag), utan moms' },
   { id: 'cat:expense_office:lokalhyra_moms', template: 'premises_rent_vat', label: 'Lokal: hyra av lokal med moms, när underlaget visar moms på hyran' },
-  { id: 'cat:expense_office:el', template: 'premises_electricity', label: 'Lokal: el, uppvärmning och vatten' },
+  // Not water: BAS books it on 5040, and the electricity template is 5020.
+  { id: 'cat:expense_office:el', template: 'premises_electricity', label: 'Lokal: el och uppvärmning' },
   { id: 'cat:expense_office:stadning', template: 'premises_cleaning', label: 'Lokal: städning och renhållning' },
 ]
+
+/**
+ * bokföring.ai: rent whose moms only the invoice can tell: whether the
+ * landlord charges moms on it (frivillig skattskyldighet) is not in a bank
+ * row. Read without an underlag it is offered, never filled or booked by
+ * itself: its confidence stays under ASSISTANT_LIKELY, so the person says
+ * which it is (a fresh review, 25 Dec: filled without moms, a landlord who
+ * charges it would cost the 25 % deduction unseen).
+ */
+const MOMS_ON_INVOICE_TEMPLATES: ReadonlySet<string> = new Set(['premises_rent', 'premises_rent_vat'])
+const OFFERED_ONLY_CONFIDENCE = roundOre(ASSISTANT_LIKELY - 0.01)
 
 /** The template-priced options listed right after their category's plain one. */
 const CATEGORY_SPLITS: Partial<Record<TransactionCategory, Array<{ id: string; template: string; label: string }>>> = {
@@ -524,6 +537,14 @@ export async function selectAccount(input: SelectAccountInput): Promise<AccountS
           // not trusted to lift an unbacked pick past a suggestion.
           agreement * UNBACKED_CONFIDENCE[winningSample.confidence]
     confidence = roundOre(Math.min(1, confidence))
+  }
+  if (
+    choice.kind === 'category' &&
+    choice.template &&
+    MOMS_ON_INVOICE_TEMPLATES.has(choice.template) &&
+    !(input.underlag && input.underlag.trim())
+  ) {
+    confidence = Math.min(confidence, OFFERED_ONLY_CONFIDENCE)
   }
 
   return {

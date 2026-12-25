@@ -616,6 +616,20 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       for (const url of urls) URL.revokeObjectURL(url)
     }
   }, [])
+  // The photo is kept only while the pane shows its row (under the
+  // placeholder's id or the stored row's, the same file): once the pane moves
+  // on, that row opens from the stored document like any other and the file
+  // is freed, so a morning of receipts does not stay in memory.
+  useEffect(() => {
+    const entries = Object.entries(localPreviews)
+    if (entries.length === 0) return
+    const shownUrl = selectedId ? localPreviews[selectedId]?.url : undefined
+    const stale = entries.filter(([key, preview]) => key !== selectedId && preview.url !== shownUrl)
+    if (stale.length === 0) return
+    for (const [, preview] of stale) URL.revokeObjectURL(preview.url)
+    const staleKeys = new Set(stale.map(([key]) => key))
+    setLocalPreviews((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !staleKeys.has(key))))
+  }, [selectedId, localPreviews])
   // Monotonic tokens for the in-flight detail and document reads. The user
   // can click another row while one is running, but also re-request the SAME
   // item (action refreshes, the processing->received re-select effect), so an
@@ -672,14 +686,22 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   // ── Data loading ───────────────────────────────────────────
 
+  const itemsReadRef = useRef(0)
+  const itemsAppliedRef = useRef(0)
   // bokföring.ai: `resolved` names an upload's placeholder whose stored row
   // this read brings: it leaves the list in the same update the row arrives
   // in. Resolves to the rows read (null when the read failed), so an upload
   // can open its row from them.
   const fetchItems = useCallback(async (resolved?: { placeholderId: string }): Promise<InboxItem[] | null> => {
+    // bokföring.ai: a read that answers after a newer one has written the list
+    // is left out: a live update's read answering after the upload's own put
+    // back a list without the new row, its placeholder already gone.
+    const read = ++itemsReadRef.current
     try {
       const res = await fetch('/api/extensions/ext/invoice-inbox/items')
       const json = await res.json()
+      if (read < itemsAppliedRef.current) return res.ok ? ((json.data?.items ?? []) as InboxItem[]).filter((it) => !it.routed_to_arkiv_at) : null
+      itemsAppliedRef.current = read
       if (!res.ok) {
         // No list came back, so we cannot say anything about the inbox: the
         // list column renders the failure instead of "Inkorgen är tom".
@@ -705,6 +727,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       setItemsLoadFailed(false)
       return serverItems
     } catch (err) {
+      if (read < itemsAppliedRef.current) return null
       console.error('[invoice-inbox] fetchItems failed:', err)
       setItemsLoadFailed(true)
       return null
@@ -1299,7 +1322,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       isPlaceholder: true,
       fileName: file.name,
     }
-    const local = localUploadPreview(file)
+    // Only for the upload that opens in the pane: a queue's other files are not shown.
+    const local = options.autoSelect ? localUploadPreview(file) : null
     if (local) {
       localUrlsRef.current.push(local.url)
       setLocalPreviews((prev) => ({ ...prev, [tempId]: local }))
@@ -1353,7 +1377,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // first takes the placeholder away with it.
       if (storedId) setItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, storedId } : it)))
       // The stored row is drawn from the same file.
-      if (storedId && local) setLocalPreviews((prev) => ({ ...prev, [storedId]: local }))
+      // Not when the pane has moved on meanwhile: its photo was freed then.
+      if (storedId && local) setLocalPreviews((prev) => (prev[tempId] ? { ...prev, [storedId]: local } : prev))
       const read = await fetchItems({ placeholderId: tempId })
       // A list read that failed still takes the placeholder away.
       setItems((prev) => (prev.some((it) => it.id === tempId) ? prev.filter((it) => it.id !== tempId) : prev))
@@ -2902,12 +2927,14 @@ export function DocumentPreview({
 }) {
   const t = useTranslations('inbox_workspace')
   const state: DocumentLoadState = loadState ?? (docUrl ? 'ready' : 'none')
+  // bokföring.ai: where nothing will read the file it is only being saved.
+  const documentReading = useDocumentReading()
 
   if (isProcessing) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
         <SpinnerIcon className="h-5 w-5 animate-spin text-muted-foreground" />
-        <span>Tolkar dokument med AI…</span>
+        <span>{documentReading === false ? t('saving_chip') : 'Tolkar dokument med AI…'}</span>
       </div>
     )
   }
@@ -3356,6 +3383,7 @@ function FieldsRail({
   const tArkivRail = useTranslations('arkiv')
   const tLaunchDetail = useTranslations('launch')
   const hasAi = useCapability(CAPABILITY.ai)
+  const documentReading = useDocumentReading()
   // No AI provider on this installation (lib/launch): nothing reads the
   // underlag, so no re-run is offered and the hint says what to do instead.
   const readingClosed = useLaunchAvailability()?.documentReading === false
@@ -3865,7 +3893,8 @@ function FieldsRail({
           <div className="space-y-2">
             <div className="text-xs text-muted-foreground italic flex items-center gap-2 mb-2">
               <SpinnerIcon className="h-3 w-3 animate-spin" />
-              Tolkar dokument med AI…
+              {/* bokföring.ai: an upload nothing will read is only being saved (a stored row in 'processing' is read). */}
+              {item.isPlaceholder && documentReading === false ? t('saving_chip') : 'Tolkar dokument med AI…'}
             </div>
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-8 w-full" />

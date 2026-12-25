@@ -1,3 +1,4 @@
+import { ASSISTANT_LIKELY } from '@/lib/transactions/direct-booking'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   getDefaultAccountForCategory,
@@ -294,6 +295,17 @@ describe('selectAccount', () => {
       expect(res.account).toBe('5010')
       expect(res.vatTreatment).toBe('exempt')
       expect(res.choice).toEqual({ kind: 'category', category: 'expense_office', template: 'premises_rent' })
+    })
+
+    it('offers rent read without an underlag, never fills it: the moms is on the invoice', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_office:lokalhyra', { confidence: 'high' }))
+      const bare = await selectAccount(input({ candidates: [], samples: 1 }))
+      expect(bare.confidence).toBeLessThan(ASSISTANT_LIKELY)
+      const withInvoice = await selectAccount(input({ candidates: [], samples: 1, underlag: 'Hyra lokal januari 9 500 kr, momsfri' }))
+      expect(withInvoice.confidence).toBeGreaterThanOrEqual(bare.confidence)
+      // Electricity is on the bank row's own words: not held back.
+      generateStructured.mockResolvedValue(pick('cat:expense_office:el', { confidence: 'high' }))
+      expect((await selectAccount(input({ candidates: [], samples: 1 }))).confidence).toBeGreaterThan(bare.confidence)
     })
 
     it('books rent with 25 % moms when the underlag shows moms on it', async () => {

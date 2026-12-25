@@ -24,11 +24,17 @@ describe('an uploaded photo is drawn from the person\'s file', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../InvoiceInboxWorkspace.tsx'), 'utf8')
     const upload = src.slice(src.indexOf('const uploadFile = useCallback('), src.indexOf('const uploadForPurchase = useCallback('))
     expect(upload).toContain('setLocalPreviews((prev) => ({ ...prev, [tempId]: local }))')
-    expect(upload).toContain('if (storedId && local) setLocalPreviews((prev) => ({ ...prev, [storedId]: local }))')
+    // Handed to the stored row only while the placeholder's photo is still kept.
+    expect(upload).toContain('if (storedId && local) setLocalPreviews((prev) => (prev[tempId] ? { ...prev, [storedId]: local } : prev))')
+    // Only the upload that opens in the pane gets one: a queue's other files are not shown.
+    expect(upload).toContain('const local = options.autoSelect ? localUploadPreview(file) : null')
     // Drawn before the placeholder shows, and ready at once: no spinner, no hidden skeleton.
     expect(upload.indexOf('const local = localUploadPreview(file)')).toBeLessThan(upload.indexOf('setItems((prev) => [placeholder, ...prev])'))
     expect(src).toMatch(/selected && localPreviews\[selected\.id\] \? \(\s*<DocumentPreview\s+docUrl=\{localPreviews\[selected\.id\]\.url\}[\s\S]*?loadState="ready"/)
     expect(src).toContain('for (const url of urls) URL.revokeObjectURL(url)')
+    // Freed once the pane shows another row; kept under both of its ids while it hands over.
+    expect(src).toContain('const stale = entries.filter(([key, preview]) => key !== selectedId && preview.url !== shownUrl)')
+    expect(src).toContain('for (const [, preview] of stale) URL.revokeObjectURL(preview.url)')
   })
 
   it('gives the placeholder row the chip the stored row reads with, and says saved where nothing reads it', () => {

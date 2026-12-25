@@ -148,6 +148,9 @@ describe('inbox workspace, stacked below xl', () => {
     expect(WORKSPACE).toContain('const pending = placeholdersBeside(prev, serverItems, resolved?.placeholderId)')
     expect(upload).toContain('if (storedId) setItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, storedId } : it)))')
     expect(WORKSPACE).toContain('const listRow = seed ?? items.find((it) => it.id === id) ?? null')
+    // A read that answers after a newer one has written the list is left out.
+    expect(WORKSPACE).toContain('if (read < itemsAppliedRef.current) return res.ok ?')
+    expect(WORKSPACE).toContain('itemsAppliedRef.current = read')
   })
 
   it('files a dropped document for a purchase only while that purchase is shown', () => {

@@ -32,6 +32,32 @@ describe('placeholdersBeside', () => {
     expect(placeholdersBeside([placeholder], [older, mailed])).toEqual([placeholder])
   })
 
+  // An iPhone names every camera photo "image.jpg": the photo before, already
+  // in the list and still named by its file, must not take the next one's row.
+  it('never lets a row the list already held take a placeholder\'s place', () => {
+    const earlier = { id: 'row-1', source: 'upload', file_name: 'kvitto.jpg', created_at: at(-20_000) }
+    expect(placeholdersBeside([placeholder, earlier], [earlier])).toEqual([placeholder])
+  })
+
+  it('lets each new row take one placeholder\'s place, the oldest upload first', () => {
+    const second = { ...placeholder, id: 'temp-2', created_at: at(5000) }
+    const row = { id: 'row-1', source: 'upload', file_name: 'kvitto.jpg', created_at: at(800) }
+    expect(placeholdersBeside([second, placeholder], [row])).toEqual([second])
+  })
+
+  it('keeps the row the read was made for from a later upload of the same name', () => {
+    const second = { ...placeholder, id: 'temp-2', created_at: at(5000) }
+    const row = { id: 'row-1', source: 'upload', file_name: 'kvitto.jpg', created_at: at(800) }
+    expect(placeholdersBeside([second, placeholder], [row], 'temp-1')).toEqual([second])
+  })
+
+  it('leaves a row an upload\'s answer named to that upload alone', () => {
+    const named = { ...placeholder, storedId: 'row-1' }
+    const other = { ...placeholder, id: 'temp-2', created_at: at(1000) }
+    const row = { id: 'row-1', source: 'upload', file_name: 'kvitto.jpg', created_at: at(800) }
+    expect(placeholdersBeside([other, named], [row])).toEqual([other])
+  })
+
   it('leaves the rows that are not placeholders to the read', () => {
     expect(placeholdersBeside([{ id: 'row-9', created_at: started }], [])).toEqual([])
   })

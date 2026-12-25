@@ -8281,14 +8281,14 @@
     "toast_failed": "Could not remove the document"
   },
   "tx_underlag": {
-    "attached_label": "Document",
-    "attached_title": "Supporting document attached: click to open",
-    "attached_aria": "Open attached document",
-    "missing_label": "Missing document",
-    "missing_title": "The voucher has no supporting document: click to attach",
-    "earlier_system_label": "Document in earlier system",
-    "earlier_system_title": "Imported voucher: the supporting document is kept in the earlier bookkeeping system",
-    "open_failed": "Could not fetch the document"
+    "attached_label": "Receipt",
+    "attached_title": "The receipt is here: click to open it",
+    "attached_aria": "Open the receipt",
+    "missing_label": "Receipt missing",
+    "missing_title": "Receipt or invoice missing: click to add it",
+    "earlier_system_label": "Receipt kept in the old system",
+    "earlier_system_title": "Booked in the old system: the receipt is kept there",
+    "open_failed": "Could not fetch the receipt"
   },
   "tx_batch_selector": {
     "consequence": "One verifikat per transaction. Attach the receipt to each transaction afterwards.",
@@ -9317,7 +9317,7 @@
     "unignore": "Restore",
     "linked_to_invoice": "Linked to invoice",
     "posted": "Posted",
-    "view_voucher": "View journal entry",
+    "view_voucher": "Show the bookkeeping",
     "fetching": "Fetching…",
     "create_correction": "Create correction entry",
     "possible_match_invoice": "Possible match: Invoice {number}",
@@ -9332,7 +9332,7 @@
     "possible_duplicate": "Possible duplicate",
     "link": "Link",
     "match": "Match",
-    "view_voucher_short": "View voucher",
+    "view_voucher_short": "Show the bookkeeping",
     "more_vouchers": "and more",
     "show_more_vouchers": "Show more",
     "th_date": "Date",
@@ -29569,6 +29569,7 @@
     "progress_next_year_end": "the year-end",
     "progress_next_annual_report": "the annual report",
     "progress_then": "Then {next}.",
+    "progress_where": "Step {n} of {count}: {step}",
     "progress_line_booked": "Booked: {done} of {total}. {left} left.",
     "progress_line_booked_empty": "Nothing is booked for the year yet.",
     "progress_line_receipts": "Everything is booked. {left, plural, one {One receipt is missing.} other {# receipts are missing.}}",

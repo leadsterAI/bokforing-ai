@@ -14,9 +14,8 @@ import {
 const log = createLogger('grants/offer')
 
 /**
- * bokföring.ai: the question right after an approval (Rasmus, 25 Dec: "jag
- * ser att du har gjort det här två gånger nu, ska vi göra det här
- * automatiskt från och med nu på det här sättet?"). Asked of the proposal
+ * bokföring.ai: the question right after an approval, whether the booking
+ * should be done by itself from now on, the same way. Asked of the proposal
  * the person just approved: when it is the second time that counterparty was
  * booked the same way, the rule's proposal (a create_grant pending
  * operation, the same one the detector stages on the event) is staged now

@@ -50,9 +50,9 @@ function keepFold(open: boolean): void {
 
 export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   const t = useTranslations('bokslut_checklist')
-  // bokföring.ai: the checklist is the bookkeeper's, in a bookkeeper's words
-  // (Rasmus, 25 Dec: "the bookkeeper's word may stand behind the click"): the
-  // owner sees one line with how many are done, and the list one press away.
+  // bokföring.ai: the checklist is the bookkeeper's, in a bookkeeper's words,
+  // kept behind a press: the owner sees one line with how many are done, and
+  // the list one press away.
   const [open, setOpen] = useState(false)
   useEffect(() => {
     setOpen(readFold())

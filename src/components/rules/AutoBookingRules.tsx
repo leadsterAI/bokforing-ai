@@ -28,8 +28,8 @@ async function post(url: string): Promise<{ ok: boolean; status: number; json: R
 }
 
 /**
- * Bokförs av sig själv (bokföring.ai, Rasmus 25 Dec: "shown in plain words
- * and easy to turn off"): the rules a person said yes to after approving the
+ * Bokförs av sig själv (bokföring.ai: in plain words, and easy to turn
+ * off): the rules a person said yes to after approving the
  * same booking twice (lib/grants). Each says who, what it books and up to
  * how much; Stäng av is always shown and takes one press: it stages the
  * revocation and approves it at once, as Att göra's Återkalla does, since it

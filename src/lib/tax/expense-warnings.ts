@@ -1,3 +1,5 @@
+import type { TransactionCategory } from '@/types'
+
 /**
  * Meal/representation keyword pattern: the base heuristic of channel intake's
  * representation question (the WhatsApp trigger extends it with venue words).
@@ -31,10 +33,12 @@ export function suggestCategory(description: string): string | null {
 }
 
 /**
- * Get display name for category
+ * Get display name for category. Every category has one (the Record is the
+ * whole TransactionCategory list): a key without a name showed raw in the
+ * bank rows list ("expense_consumables").
  */
 export function getCategoryDisplayName(category: string): string {
-  const names: Record<string, string> = {
+  const names: Record<TransactionCategory, string> = {
     income_services: 'Tjänster',
     income_products: 'Produkter',
     income_other: 'Övriga intäkter',
@@ -45,6 +49,10 @@ export function getCategoryDisplayName(category: string): string {
     expense_marketing: 'Marknadsföring',
     expense_professional_services: 'Konsulter',
     expense_education: 'Utbildning',
+    expense_representation: 'Representation',
+    expense_consumables: 'Material',
+    expense_vehicle: 'Bil & drivmedel',
+    expense_telecom: 'Telefon & internet',
     expense_bank_fees: 'Bankavgift',
     expense_card_fees: 'Kortavgift',
     expense_currency_exchange: 'Valutaväxling',
@@ -53,5 +61,5 @@ export function getCategoryDisplayName(category: string): string {
     uncategorized: 'Ej bokförd',
   }
 
-  return names[category] || category
+  return names[category as TransactionCategory] || category
 }

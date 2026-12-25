@@ -19,7 +19,7 @@ import { getAccountingTask, type NextTask } from '../accounting-task'
 import { tools } from '../server'
 
 /*
- * bokföring.ai: "Vad ska vi göra nu?" and "gör nästa" (Rasmus, 25 Dec). One
+ * bokföring.ai: "Vad ska vi göra nu?" and "gör nästa". One
  * get_task call answers with the list Hem shows, in its order: the first
  * thing, the AI's own job with its task inside, where the books stand and
  * what only the person decides.

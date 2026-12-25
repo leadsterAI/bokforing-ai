@@ -26,9 +26,9 @@ const DOCUMENT_WORD: Record<string, 'doc_arsredovisning' | 'doc_arsbokslut' | 'd
 }
 
 /**
- * The Bokslut page when no year waits to be closed (bokföring.ai, Rasmus 25
- * Dec: "the bokslut page is for the same owner: one step at a time, what it
- * means, who does it, and a button"). After a close it says the year is done
+ * The Bokslut page when no year waits to be closed (bokföring.ai: the page is
+ * for an owner, one step at a time, what it means, who does it, and one
+ * button). After a close it says the year is done
  * and what is left of it, the annual report and the declaration, with one
  * button to the first; before the first year has ended, when the close comes.
  * It used to say "Inga perioder att stänga" with a lock, also to an owner

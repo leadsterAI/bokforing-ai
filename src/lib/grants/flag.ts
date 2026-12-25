@@ -1,8 +1,9 @@
 /**
  * GRANT_SUGGESTIONS: the master switch for grants (lib/grants).
- * bokföring.ai: on unless `false` or `0` (Rasmus, 25 Dec: "jag ser att du
- * har gjort det här två gånger nu, ska vi göra det här automatiskt från och
- * med nu?"). Nothing books by itself before the person's own yes to a rule.
+ * bokföring.ai: on unless `false` or `0`: after the same booking was approved
+ * the same way twice, the person is asked once whether it should book by
+ * itself from now on. Nothing books by itself before the person's own yes to
+ * a rule.
  *
  * Off means the whole feature is off, not only the suggestion:
  *   - the grant-suggestion detector does not run (no create_grant staged);

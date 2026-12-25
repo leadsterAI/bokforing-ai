@@ -4,9 +4,9 @@ import type { ProgressStepKind } from '@/lib/next-thing/progress'
 /**
  * bokföring.ai: what the person's own AI is told about each thing on the one
  * list Hem shows (lib/next-thing), so "Vad ska vi göra nu?" and "gör nästa"
- * are enough to say, again and again, from an empty account to a closed year
- * (Rasmus, 25 Dec: "istället för att systemet berättar för Claude direkt vad
- * det är som ska göras"). gnubok_get_task with kind "next" reads the list and
+ * are enough to say, again and again, from an empty account to a closed year:
+ * the system tells the AI what to do, so the AI never has to look around for
+ * where the books stand. gnubok_get_task with kind "next" reads the list and
  * answers with these.
  *
  * Per kind: the sentence the person hears (Swedish, plain words, no

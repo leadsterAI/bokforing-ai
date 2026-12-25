@@ -2,8 +2,8 @@ import type { BokslutChecklist, ChecklistItem } from './checklist'
 
 /**
  * bokföring.ai: the year-end as the owner sees it on the Bokslut page, one
- * step at a time (Rasmus, 25 Dec: "det som säger åt min Claude hur den gör
- * ett bokslut ... sen ska Claude dubbelkolla dem"). The page's six steps,
+ * step at a time, and how the person's AI does each step and checks its own
+ * work in a second pass. The page's six steps,
  * each with the checklist items it covers, so the page and the person's AI
  * (get_task kind "next", job year_end) say the same step is the one to do,
  * and what is open in it.

@@ -164,7 +164,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
 
   const toBook = n(facts, 'book_transaction', 'book_skattekonto', 'inbox_document')
   const receipts = n(facts, 'verifikat_missing_document')
-  // Connecting the AI comes first (Rasmus, 25 Dec: "Connecting your AI should be the first thing to do").
+  // Connecting the AI comes first: the rest of the work is the AI's.
   if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite) {
     // byHand: where the work the AI would do can be done without one.
     out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? '/bookkeeping?missingUnderlag=true' : null }))

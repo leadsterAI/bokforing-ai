@@ -12,12 +12,16 @@ export interface HemProgressProps {
   title: string
   /** Where the books stand, in one or two sentences. */
   line: string
+  /** Which step it is, in words ("Steg 1 av 6: Bokföra"), for where the names under the bar do not fit (a phone). */
+  where?: string
   steps: { key: string; label: string; state: ProgressState; share: number; /** Read aloud: "Bokföra: klart". */ spoken: string }[]
   /** The bar as one sentence for a screen reader. */
   label: string
 }
 
-export function HemProgress({ title, line, steps, label }: HemProgressProps) {
+export function HemProgress({ title, line, where, steps, label }: HemProgressProps) {
+  // The names show under the bar from this width of its own room; below it only the words say the step.
+  const namesFrom = steps.length <= 4 ? '@[18rem]' : '@[32rem]'
   return (
     <section aria-label={label} className="@container mt-12 max-w-[38rem]">
       <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
@@ -37,7 +41,7 @@ export function HemProgress({ title, line, steps, label }: HemProgressProps) {
               aria-hidden
               className={cn(
                 'mt-1.5 hidden text-xs leading-tight hyphens-auto break-words',
-                steps.length <= 4 ? '@[18rem]:block' : '@[32rem]:block',
+                namesFrom === '@[18rem]' ? '@[18rem]:block' : '@[32rem]:block',
                 step.state === 'now' ? 'font-medium text-strong' : step.state === 'done' ? 'text-foreground/70' : 'text-muted-foreground',
               )}
             >
@@ -46,7 +50,12 @@ export function HemProgress({ title, line, steps, label }: HemProgressProps) {
           </li>
         ))}
       </ol>
-      {line && <p className="mt-3 text-sm leading-relaxed text-foreground/85 text-pretty">{line}</p>}
+      {where && (
+        <p aria-hidden className={cn('mt-3 text-sm font-medium text-strong', namesFrom === '@[18rem]' ? '@[18rem]:hidden' : '@[32rem]:hidden')}>
+          {where}
+        </p>
+      )}
+      {line && <p className={cn('text-sm leading-relaxed text-foreground/85 text-pretty', !where ? 'mt-3' : namesFrom === '@[18rem]' ? 'mt-1 @[18rem]:mt-3' : 'mt-1 @[32rem]:mt-3')}>{line}</p>}
     </section>
   )
 }

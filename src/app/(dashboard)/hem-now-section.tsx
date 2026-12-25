@@ -177,7 +177,8 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
   const num = (value: number) => new Intl.NumberFormat(intlDateLocale(locale)).format(value)
   const index = progress.steps.findIndex((step) => step.kind === progress.current)
   const current = index >= 0 ? progress.steps[index] : null
-  const after = index >= 0 ? progress.steps[index + 1] : undefined
+  // "Sedan ..." names the next step still to do: one already done (every receipt in) is passed over.
+  const after = index >= 0 ? progress.steps.slice(index + 1).find((step) => step.state !== 'done') : undefined
   const next = after ? t(NEXT_WORD[after.kind]) : null
   const then = (sentence: string) => (next ? `${sentence} ${t('progress_then', { next })}` : sentence)
   const day = (iso: string | null) => (iso ? dayLabel(iso, today, locale) : '')
@@ -214,6 +215,8 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
     title: t('progress_title', { year }),
     label: t('progress_label', { year }),
     line,
+    // Where the names under the bar do not fit (a phone), the step said in words: "Steg 1 av 6: Bokföra".
+    where: current ? t('progress_where', { n: index + 1, count: progress.steps.length, step: t(`progress_step_${current.kind}`) }) : undefined,
     steps: progress.steps.map((step) => {
       const label = t(`progress_step_${step.kind}`)
       return { key: step.kind, label, state: step.state, share: step.share, spoken: t(`progress_spoken_${step.state}`, { step: label }) }

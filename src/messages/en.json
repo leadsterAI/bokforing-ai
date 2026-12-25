@@ -29522,7 +29522,7 @@
     "bank_file_body": "Then what happened on the account shows, and your AI can book it.",
     "bank_file_button": "Read in a statement",
     "bank_behind_title": "Bring in the bank statement from {date}.",
-    "bank_behind_body": "The bank is here only through {date}. What has happened since cannot be booked or checked until it has come in.",
+    "bank_behind_body": "The bank is here only through {date}. What has happened since is missing from the books.",
     "book_title_bank": "{count, plural, one {Book a row from the bank.} other {Book the rows from the bank.}}",
     "book_title_tax": "{count, plural, one {Book an event on the tax account.} other {Book the events on the tax account.}}",
     "book_title_docs": "{count, plural, one {Book the receipt or invoice you uploaded.} other {Book the receipts and invoices you uploaded.}}",

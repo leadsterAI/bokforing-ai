@@ -29522,7 +29522,7 @@
     "bank_file_body": "Då syns det som har hänt på kontot, och din AI kan bokföra det.",
     "bank_file_button": "Läs in kontoutdrag",
     "bank_behind_title": "Läs in kontoutdraget från banken från {date}.",
-    "bank_behind_body": "Här finns banken bara till och med {date}. Det som har hänt sedan dess kan inte bokföras eller stämmas av förrän det har kommit in.",
+    "bank_behind_body": "Här finns banken bara till och med {date}. Det som har hänt sedan dess saknas i bokföringen.",
     "book_title_bank": "{count, plural, one {Bokför en rad från banken.} other {Bokför raderna från banken.}}",
     "book_title_tax": "{count, plural, one {Bokför en händelse på skattekontot.} other {Bokför händelserna på skattekontot.}}",
     "book_title_docs": "{count, plural, one {Bokför kvittot eller fakturan du har laddat upp.} other {Bokför kvittona och fakturorna du har laddat upp.}}",

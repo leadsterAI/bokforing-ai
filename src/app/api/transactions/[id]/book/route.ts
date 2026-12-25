@@ -41,7 +41,7 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
 
     const validation = await validateBody(request, BookTransactionSchema)
     if (!validation.success) return validation.response
-    const { fiscal_period_id, entry_date, description, lines, force, expected_duplicate_transaction_id, expected_duplicate_journal_entry_id, acknowledged_warnings, clearing_ref, no_document_required } = validation.data
+    const { fiscal_period_id, entry_date, description, lines, force, expected_duplicate_transaction_id, expected_duplicate_journal_entry_id, acknowledged_warnings, clearing_ref, no_document_required, proposal_id } = validation.data
 
     // Fetch transaction (validates ownership)
     const { data: transaction, error: fetchError } = await supabase
@@ -480,6 +480,8 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
       transactionId: id,
       final: finalFromLines(journalEntry.id, linesOf(journalEntry), [settlementAccount]),
       checks,
+      // bokföring.ai: the suggestion the rows came from: accepted or changed by the lines booked.
+      actedOn: proposal_id ?? null,
     }], user.id)
 
     await propagateUnderlagForBookedTransaction(supabase, companyId, id, journalEntry.id)

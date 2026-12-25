@@ -517,9 +517,16 @@ function TransactionBooking({
   // payout itself, so it is not offered again and gets its specification
   // (POST /api/transactions/[id]/book, clearing_ref).
   const usedClearingRef = used ? categorizeBodyFor(used.proposal).clearing_ref : undefined
+  // bokföring.ai: and which suggestion the rows came from, for the verifikat's
+  // "Därför bokades den så" (suggestion_log): while the rows a used suggestion
+  // filled stand (a mall over them makes them the person's).
+  const usedProposalId = usedShown ? usedShown.proposal.template_id : undefined
   const clearingBody = useMemo(
-    () => (usedClearingRef ? { clearing_ref: usedClearingRef } : undefined),
-    [usedClearingRef],
+    () =>
+      usedClearingRef || usedProposalId
+        ? { ...(usedClearingRef ? { clearing_ref: usedClearingRef } : {}), ...(usedProposalId ? { proposal_id: usedProposalId } : {}) }
+        : undefined,
+    [usedClearingRef, usedProposalId],
   )
 
   // A template or counterpart picked beside the row in Bankrader: used at

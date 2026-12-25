@@ -3173,6 +3173,11 @@ export const BookTransactionSchema = z
       .object({ reason: z.string().trim().max(200).nullable().optional() })
       .strict()
       .optional(),
+    // bokföring.ai: the suggestion the booking screen's rows came from (its
+    // stable id, BookingProposal.template_id), for suggestion_log as on
+    // categorize: without it every booking there was logged as typed by hand
+    // ("bokförde för hand"), a suggestion confirmed as it was filled in too.
+    proposal_id: z.string().max(200).optional(),
   })
   .refine((v) => !v.force || !!v.expected_duplicate_transaction_id || !!v.expected_duplicate_journal_entry_id, {
     message: 'expected_duplicate_transaction_id or expected_duplicate_journal_entry_id is required when force=true',

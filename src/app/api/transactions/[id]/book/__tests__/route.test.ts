@@ -563,6 +563,22 @@ describe('POST /api/transactions/[id]/book', () => {
     ])
   })
 
+  // bokföring.ai: the booking screen names the suggestion its rows came from.
+  it('hands the suggestion the rows came from to the log, and none when the body names none', async () => {
+    for (const [body, actedOn] of [[{ ...validBody, proposal_id: 'assistant:tx-1' }, 'assistant:tx-1'], [validBody, null]] as const) {
+      vi.mocked(recordDecisions).mockClear()
+      enqueue({ data: makeTransaction({ id: 'tx-1', amount: -500, journal_entry_id: null }), error: null })
+      mockCreateJournalEntry.mockResolvedValue(makeJournalEntry({ id: 'je-new' }))
+      enqueue({ data: [{ id: 'tx-1' }], error: null })
+      const response = await POST(
+        createMockRequest('/api/transactions/tx-1/book', { method: 'POST', body }),
+        createMockRouteParams({ id: 'tx-1' }),
+      )
+      expect(response.status).toBe(200)
+      expect(vi.mocked(recordDecisions).mock.calls[0][2][0].actedOn).toBe(actedOn)
+    }
+  })
+
   it('marks the posted verifikat "Inget underlag krävs" when the review chose it, and says so', async () => {
     enqueue({ data: makeTransaction({ id: 'tx-1', amount: -95, journal_entry_id: null }), error: null })
     mockCreateJournalEntry.mockResolvedValue(makeJournalEntry({ id: 'je-fee' }))

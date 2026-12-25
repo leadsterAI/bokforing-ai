@@ -11,9 +11,10 @@ vi.mock('@/lib/bokslut/checklist', async (original) => ({ ...(await original<obj
 import { BOKSLUT_CHECKLIST, buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { OWNER_STEP_GUIDE } from '@/lib/bokslut/owner-steps'
 import { loadSkillCatalog } from '@/lib/agent-skills/catalog'
+import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bundle'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, spokenDate } from '@/lib/ai-handoff/next-job'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
 import { getAccountingTask, type NextTask } from '../accounting-task'
 import { tools } from '../server'
 
@@ -151,6 +152,23 @@ describe('get_task kind "next"', () => {
     expect(waiting.job).toBeNull()
   })
 
+  it('names the job after a receipt hunt, so the receipts only the person has never hold the year-end', async () => {
+    const bundle: AgentBundle = {
+      agent: { id: 'kvittojakten', name: 'Kvittojakten' },
+      workflow: { slug: 'kvittojakten-claude', version: 1, body: '# Kvittojakten' },
+      knowledge: [], industry_sections: [], references: [], company: [], connections: [],
+      company_knowledge: { name: 'Exempel AB', org_number: null, facts: [], remembered: [], documents: { total: 0, look_up: [] } },
+    } as unknown as AgentBundle
+    vi.mocked(loadAgentBundle).mockResolvedValue(bundle)
+    const task = await run(facts({ counts: { verifikat_missing_document: 86 }, yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
+    expect(task.job).toMatchObject({ kind: 'receipts', task: 'agent:kvittojakten' })
+    expect(task.then).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    expect(task.instructions).toContain(THEN_INSTRUCTION)
+    const alone = await run(facts({ counts: { book_transaction: 3 } }))
+    expect(alone.then).toBeNull()
+    expect(alone.instructions).not.toContain(THEN_INSTRUCTION)
+  })
+
   it('runs the year-end on the year that ended, with its period in scope', async () => {
     const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
@@ -191,7 +209,7 @@ describe('what the AI is told about each thing', () => {
 
   it('names only tools that exist', () => {
     const registry = new Set(tools.map((t) => t.name))
-    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION
+    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION + THEN_INSTRUCTION
     const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((name) => !registry.has(name))).toEqual([])
@@ -199,7 +217,7 @@ describe('what the AI is told about each thing', () => {
 
   it('says one and many, and a date as a person says it', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
-    expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 köp saknar kvitto. Jag letar efter kvittona.')
+    expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
     expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai' }))).toBe('Momsen ska vara inne senast 12 februari 2027. Jag gör i ordning momsdeklarationen, och du skickar in den.')
   })

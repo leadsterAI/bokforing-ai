@@ -4727,7 +4727,7 @@ export function EditableFieldsList({
       {vatRows.length > 0 && (
         <div className={cn('pt-2 border-t-hairline mt-3', variant === 'expanded' && 'sm:col-span-2 mt-1')}>
           <p className="text-xs text-muted-foreground mb-1.5">
-            Momsfördelning
+            {t('vat_split_label')}
           </p>
           <div className="space-y-1">
             {vatRows.map((row, i) => (

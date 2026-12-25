@@ -11,7 +11,7 @@ import type { Skill, SkillTier } from '@/lib/agent-skills/types'
 import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/ai-clients'
 import { listNextThings, pickNextThing, type NextThing } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV } from '@/lib/ai-handoff/next-job'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION } from '@/lib/ai-handoff/next-job'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { appUrl } from './file-links'
@@ -174,6 +174,8 @@ export interface NextItem {
 export type NextTask = (TaskBase | AgentTask) & {
   next: NextItem
   job: (NextItem & { how: string[]; check: string[] }) | null
+  /** The AI's job after `job`, to go on with once `job` is done as far as the AI can take it. */
+  then: NextItem | null
   books: string[]
   person: Array<NextItem & { decides: string[]; how: string[] }>
   /** How far the year's books are: Hem's bar, step by step. Absent when it could not be read. */
@@ -307,6 +309,8 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // proposals), closing the year would run on books that are not all there.
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
   const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
+  // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
+  const then = job ? (list.slice(list.indexOf(job) + 1).find((thing) => thing.who === 'ai' && thing.task) ?? null) : null
   const scope: TaskScope = job?.kind === 'year_end' && job.periodId ? { fiscal_period_id: job.periodId } : {}
 
   const companyName = job ? null : await loadCompanyName(supabase, companyId)
@@ -350,9 +354,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...base,
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
-    instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...rest],
+    instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(first),
     job: job ? { ...nextItem(job), how: jobHow, check: jobCheck } : null,
+    then: then ? nextItem(then) : null,
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
     person: list
       .filter((thing) => thing.who === 'you')

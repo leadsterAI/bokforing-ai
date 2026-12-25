@@ -103,7 +103,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Ja till förslagen.', 'Vad ett köp var till för, när bara de vet det.'],
   },
   receipts: {
-    say: (t) => `${count(t, 'Ett köp', 'köp')} saknar kvitto. Jag letar efter kvittona.`,
+    say: (t) => `${count(t, 'En bokförd rad', 'bokförda rader')} saknar kvitto. Jag letar efter kvittona.`,
     how: [
       'Follow the receipt-hunt workflow in this answer: look where you can reach, such as the person\'s e-mail if your client has it.',
       'A receipt you cannot find, the person uploads in Bokföring.ai, or says why there is none.',
@@ -193,6 +193,10 @@ export const PROGRESS_STEP_NAMES_SV: Record<ProgressStepKind, string> = {
 export const NEXT_LIST_INSTRUCTION =
   'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says what is open and `person` what only the person decides; `progress` is the bar on Hem, how far the year\'s books are. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
   `${AGAIN}. Never look around for work yourself.`
+
+/** The job after this one: so a job that ends with what only the person can do never holds the rest of the list. */
+export const THEN_INSTRUCTION =
+  '`then` is your job after `job`. When `job` is done as far as you can take it (what is left waits for the person: a receipt only they have, a yes), say what is left in one line and go on with `then` in the same run, as its own instructions say: call gnubok_get_task with kind `then.task`.'
 
 /** When the first thing is the person's: say it before your own job. */
 export const PERSON_FIRST_INSTRUCTION =

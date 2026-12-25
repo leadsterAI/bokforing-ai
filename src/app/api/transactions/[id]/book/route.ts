@@ -23,6 +23,7 @@ import { learnFromBankLink } from '@/lib/transactions/link-learning'
 import { clearingBookingFor, releaseClearingAfterOrphan, settleClearing, typedLinesBookClearing } from '@/lib/transactions/clearing-booking-steps'
 import type { ClearingBooking } from '@/lib/transactions/clearing-proposals'
 import { finalFromLines, linesOf, recordDecisions, snapshotSuggestions } from '@/lib/suggestion-log/record'
+import { bookedAsSuggested } from '@/lib/suggestion-log/booked-as-suggested'
 import { duplicateCheck, passed, type DecisionCheck, type DuplicateVerdict } from '@/lib/suggestion-log/checks'
 import { errorResponse, errorResponseFromCode } from '@/lib/errors/get-structured-error'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -476,12 +477,26 @@ export const POST = withRouteContext<{ params: Promise<{ id: string }> }>(
     // A hunt- or hand-matched inbox item is consumed by this booking even
     // though the dialog never saw it: link its underlag to the verifikat and
     // stamp it so it leaves the active inbox (best-effort, logged inside).
+    // bokföring.ai: the suggestion the rows came from, accepted only when its
+    // own lines were booked (bookedAsSuggested), changed when they were not.
+    const final = finalFromLines(journalEntry.id, linesOf(journalEntry), [settlementAccount])
+    const actedOnProposal = proposal_id
+      ? suggestionSnapshot.byTransaction.get(id)?.proposals.find((p) => p.template_id === proposal_id)
+      : undefined
+    const asSuggested = actedOnProposal
+      ? await bookedAsSuggested({ supabase, companyId, log }, {
+          transaction: transaction as Transaction,
+          proposal: actedOnProposal,
+          booked: final.lines,
+          settlementLedgers: [settlementAccount],
+        })
+      : null
     await recordDecisions(supabase, suggestionSnapshot, [{
       transactionId: id,
-      final: finalFromLines(journalEntry.id, linesOf(journalEntry), [settlementAccount]),
+      final,
       checks,
-      // bokföring.ai: the suggestion the rows came from: accepted or changed by the lines booked.
       actedOn: proposal_id ?? null,
+      actedOnChanged: asSuggested === false,
     }], user.id)
 
     await propagateUnderlagForBookedTransaction(supabase, companyId, id, journalEntry.id)

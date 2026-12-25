@@ -320,7 +320,7 @@
       "lib/bookkeeping/booking-templates.ts": 179,
       "lib/bookkeeping/category-mapping.ts": 27,
       "lib/bookkeeping/chart-of-accounts-service.ts": 2,
-      "lib/bookkeeping/client-account-names.ts": 73,
+      "lib/bookkeeping/client-account-names.ts": 80,
       "lib/bookkeeping/counterparty-templates.ts": 31,
       "lib/bookkeeping/currency-revaluation.ts": 4,
       "lib/bookkeeping/dimension-carry.ts": 1,

@@ -170,6 +170,8 @@ export interface BankLineDecision {
   transactionId: string
   /** Stable id of the suggestion the caller acted on (BookingProposal.template_id). */
   actedOn?: string | null
+  /** bokföring.ai: what was booked differs from the acted-on suggestion's own lines (classify's actedOnChanged). */
+  actedOnChanged?: boolean
   /** What was booked; null when the bank line was dismissed. */
   final: BankLineFinal | null
   /** The guards the door ran before this decision (./checks.ts); omitted when it does not report them. */
@@ -198,6 +200,7 @@ export async function recordDecisions(
         proposals: taken?.proposals ?? [],
         read: loggedRead(taken?.read),
         actedOn: d.actedOn,
+        actedOnChanged: d.actedOnChanged,
         final: d.final,
         entityType: snapshot.entityType,
         directBooking: snapshot.directBooking,

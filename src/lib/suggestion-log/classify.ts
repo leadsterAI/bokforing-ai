@@ -209,6 +209,12 @@ export function classifyBankLineDecision(input: {
   read?: LoggedRead | null
   /** The stable id of the suggestion the caller acted on, when it said. */
   actedOn?: string | null
+  /**
+   * bokföring.ai: the door compared what was booked with the acted-on
+   * suggestion's own lines and they differ (the booking screen: a moms line
+   * or a split changed), which its final cannot show: changed, never accepted.
+   */
+  actedOnChanged?: boolean
   /** Null when the bank line was dismissed. */
   final: BankLineFinal | null
   entityType?: EntityType
@@ -217,9 +223,10 @@ export function classifyBankLineDecision(input: {
 }): ClassifiedDecision {
   const { final, entityType } = input
   const { offered, suggestions: onOffer } = offeredSuggestions(input.proposals, input.read)
+  const changedId = input.actedOnChanged ? input.actedOn : null
   const suggestions: LoggedSuggestion[] = onOffer.map((s, i) => ({
     ...s,
-    matches_final: final ? matchesFinal(offered[i], final, entityType) : false,
+    matches_final: final && !(changedId && s.source_id === changedId) ? matchesFinal(offered[i], final, entityType) : false,
   }))
 
   if (!final) return { suggestions, acted_on: null, outcome: 'dismissed', confidence_band: null }

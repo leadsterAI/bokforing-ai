@@ -952,7 +952,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     const read = ++reads.started
     let rows: PurchaseWithoutUnderlag[] | null = null
     try {
-      const res = await fetch('/api/extensions/ext/invoice-inbox/purchases')
+      // bokföring.ai: an answer that never comes ends as a failed read, so the Saknas count's wait ends too.
+      const res = await fetch('/api/extensions/ext/invoice-inbox/purchases', { signal: AbortSignal.timeout(PURCHASES_READ_TIMEOUT_MS) })
       if (res.ok) rows = ((await res.json()) as { data: { purchases: PurchaseWithoutUnderlag[] } }).data.purchases ?? []
     } catch {
       // A missing count is better than an error beside the user's documents:
@@ -2904,6 +2905,8 @@ function InboxRow({
 
 /** bokföring.ai: the company's Saknas count as this browser last saw it (cleared at sign-out with the rest). */
 const KEPT_MISSING_PREFIX = 'bokforing:inbox-missing:v1:'
+/** bokföring.ai: how long the purchases read may take before it counts as failed. */
+const PURCHASES_READ_TIMEOUT_MS = 20_000
 
 function keptMissingCount(companyId: string | null): number | null {
   if (!companyId || typeof window === 'undefined') return null

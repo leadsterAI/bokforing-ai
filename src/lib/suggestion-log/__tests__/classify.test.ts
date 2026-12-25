@@ -65,6 +65,21 @@ describe('classifyBankLineDecision', () => {
     expect(out).toMatchObject({ outcome: 'changed', acted_on: 0 })
   })
 
+  // bokföring.ai: the booking screen compares its booked lines with the suggestion's own.
+  it('changed: the door found the booked lines differ from the named suggestion\'s, whatever the account says', () => {
+    const out = classifyBankLineDecision({
+      proposals: [counterparty, assistant],
+      read,
+      actedOn: 'assistant:tx-1',
+      actedOnChanged: true,
+      final: final({ vat_treatment: null }),
+    })
+    expect(out).toMatchObject({ outcome: 'changed', acted_on: 1 })
+    expect(out.suggestions.map((s) => s.matches_final)).toEqual([false, false])
+    // Without the door's word, the account and an unknown moms still accept it.
+    expect(classifyBankLineDecision({ proposals: [assistant], read, actedOn: 'assistant:tx-1', final: final({ vat_treatment: null }) }).outcome).toBe('accepted')
+  })
+
   it('changed: same account, other VAT treatment', () => {
     const out = classifyBankLineDecision({ proposals: [assistant], actedOn: 'assistant:tx-1', final: final({ vat_treatment: 'exempt' }) })
     expect(out.outcome).toBe('changed')

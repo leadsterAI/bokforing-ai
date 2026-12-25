@@ -53,6 +53,9 @@ vi.mock('@/lib/suggestion-log/record', async (importOriginal) => ({
   recordDecisions: vi.fn(async () => undefined),
 }))
 
+// bokföring.ai: the comparison of the booked lines with the named suggestion's own (its own tests).
+vi.mock('@/lib/suggestion-log/booked-as-suggested', () => ({ bookedAsSuggested: vi.fn(async () => null) }))
+
 vi.mock('@/lib/auth/require-auth', () => ({
   requireAuth: (...args: unknown[]) => requireAuthMock(...args),
 }))
@@ -152,6 +155,7 @@ vi.mock('@/lib/core/documents/document-service', async (importOriginal) => ({
 
 import { POST } from '../route'
 import { recordDecisions, snapshotSuggestions } from '@/lib/suggestion-log/record'
+import { bookedAsSuggested } from '@/lib/suggestion-log/booked-as-suggested'
 
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000'
 const SIBLING_UUID = '660e8400-e29b-41d4-a716-446655440111'
@@ -577,6 +581,26 @@ describe('POST /api/transactions/[id]/book', () => {
       expect(response.status).toBe(200)
       expect(vi.mocked(recordDecisions).mock.calls[0][2][0].actedOn).toBe(actedOn)
     }
+  })
+
+  it('says the named suggestion was changed when the lines booked are not its own', async () => {
+    enqueue({ data: makeTransaction({ id: 'tx-1', amount: -500, journal_entry_id: null }), error: null })
+    mockCreateJournalEntry.mockResolvedValue(makeJournalEntry({ id: 'je-new' }))
+    enqueue({ data: [{ id: 'tx-1' }], error: null })
+    const offered = { template_id: 'assistant:tx-1', source: 'assistant' }
+    vi.mocked(snapshotSuggestions).mockResolvedValueOnce({
+      companyId: 'company-1',
+      byTransaction: new Map([['tx-1', { proposals: [offered], read: null, documentId: null, inputHash: null }]]),
+    } as never)
+    vi.mocked(bookedAsSuggested).mockResolvedValueOnce(false)
+    vi.mocked(recordDecisions).mockClear()
+    const response = await POST(
+      createMockRequest('/api/transactions/tx-1/book', { method: 'POST', body: { ...validBody, proposal_id: 'assistant:tx-1' } }),
+      createMockRouteParams({ id: 'tx-1' }),
+    )
+    expect(response.status).toBe(200)
+    expect(vi.mocked(bookedAsSuggested).mock.calls[0][1]).toMatchObject({ proposal: offered, settlementLedgers: ['1930'] })
+    expect(vi.mocked(recordDecisions).mock.calls[0][2][0]).toMatchObject({ actedOn: 'assistant:tx-1', actedOnChanged: true })
   })
 
   it('marks the posted verifikat "Inget underlag krävs" when the review chose it, and says so', async () => {

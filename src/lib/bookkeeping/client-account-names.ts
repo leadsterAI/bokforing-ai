@@ -38,6 +38,8 @@ const ACCOUNT_NAMES: Record<string, string> = {
   '3004': 'Momsfri försäljning',
   '3305': 'Exportförsäljning',
   '3308': 'EU-tjänster',
+  // bokföring.ai: every account the assistant can answer with is named (a proposal is named from here, else by its number).
+  '3999': 'Övriga rörelseintäkter',
   '3900': 'Övriga rörelseintäkter',
   '3960': 'Valutakursvinster',
 
@@ -60,12 +62,17 @@ const ACCOUNT_NAMES: Record<string, string> = {
   '5421': 'Molntjänster',
   '5460': 'Förbrukningsvaror',
   '5611': 'Drivmedel bil',
+  '5612': 'Försäkring & skatt bil',
   '5613': 'Reparation fordon',
   '5614': 'Parkering',
   '5615': 'Leasing fordon',
+  '5619': 'Övriga bilkostnader',
   '5800': 'Resekostnader',
   '5810': 'Biljetter & transport',
-  '5820': 'Hotell',
+  // bokföring.ai: BAS 2026's 5820 is Hyrbilskostnader; a hotel is 5830 (the Hotell template books there).
+  '5820': 'Hyrbilskostnader',
+  '5830': 'Kost & logi',
+  '5890': 'Övriga resekostnader',
   '5910': 'Annonsering',
   '5920': 'Design & grafik',
   '5990': 'Konferens',
@@ -83,7 +90,9 @@ const ACCOUNT_NAMES: Record<string, string> = {
   '6550': 'Konsulttjänster',
   '6570': 'Bankavgifter',
   '6980': 'Medlemsavgifter',
+  '6970': 'Tidningar & facklitteratur',
   '6991': 'Övriga kostnader',
+  '6992': 'Ej avdragsgilla kostnader',
 
   // Personnel & financial (7xxx / 8xxx)
   '7210': 'Löner tjänstemän',

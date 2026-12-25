@@ -456,8 +456,12 @@ function TransactionBooking({
   // The person has begun on the kontering (any press, key or focus in it):
   // a suggestion is no longer filled in over it.
   const personStarted = useRef(false)
+  // bokföring.ai: the two refs as state for the render: closed once the
+  // person has begun or the screen has tried its one fill (fillOnArrival).
+  const [fillClosed, setFillClosed] = useState(false)
   const markStarted = () => {
     personStarted.current = true
+    if (!fillClosed) setFillClosed(true)
   }
   const fillTried = useRef(false)
   const applyProposal = async (chosen: BookingProposal, filled = false) => {
@@ -547,11 +551,21 @@ function TransactionBooking({
     })
     if (!chosen) return
     fillTried.current = true
+    setFillClosed(true)
     void applyProposal(chosen, true)
     // Run when the suggestion arrives or a pick settles; the refs and
     // suggestionToFill keep it to once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proposal, pickPending])
+  // bokföring.ai: the suggestion the effect above fills in once this render is
+  // painted (the same rule, with the render's state). It stands as its fill's
+  // wait from its first render: drawn as the offer, "Använd" showed for a frame
+  // before the fill began (production, 25 Dec, every row whose suggestion fills).
+  const fillOnArrival = suggestionToFill({
+    suggestion: proposal,
+    personStarted: fillClosed,
+    filledOrTried: fillClosed || used !== null || applying || filling || pickPending,
+  })
 
   const detachEarlierUnderlag = () =>
     attachments.detachEarlier({
@@ -738,6 +752,8 @@ function TransactionBooking({
                 fillWait(fillingProposal)
               ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
+              ) : fillOnArrival ? (
+                fillWait(fillOnArrival)
               ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-control px-3 py-2 text-sm shadow-raised">

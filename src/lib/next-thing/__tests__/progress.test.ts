@@ -35,6 +35,12 @@ describe('booksProgress', () => {
     expect(progress.steps[1]).toMatchObject({ kind: 'receipts', state: 'later', share: 0 })
   })
 
+  it('is not done with the receipts while rows are still to book', () => {
+    const progress = booksProgress(facts({ booked: 2844, toBook: 11, receiptsMissing: 0 }))
+    expect(progress.current).toBe('booked')
+    expect(progress.steps[1]).toMatchObject({ kind: 'receipts', state: 'later', share: 0 })
+  })
+
   it('moves on to the receipts once all is booked', () => {
     const progress = booksProgress(facts({ booked: 40, receiptsMissing: 3 }))
     expect(progress.steps[0].state).toBe('done')

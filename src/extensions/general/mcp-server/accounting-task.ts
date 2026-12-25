@@ -11,6 +11,7 @@ import type { Skill, SkillTier } from '@/lib/agent-skills/types'
 import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/ai-clients'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
+import { monthEnd } from '@/lib/next-thing/payroll-due'
 import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION } from '@/lib/ai-handoff/next-job'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
@@ -381,6 +382,8 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
 /** The records a job on the list is about: the year to close, or the closed year whose annual report is next. */
 function scopeOf(thing: NextThing): TaskScope {
   if ((thing.kind === 'year_end' || thing.kind === 'annual_report') && thing.periodId) return { fiscal_period_id: thing.periodId }
+  // The salaries' month, from its payday.
+  if (thing.kind === 'payroll' && thing.date) return { date_from: `${thing.date.slice(0, 7)}-01`, date_to: monthEnd(thing.date.slice(0, 7)) }
   return {}
 }
 

@@ -99,6 +99,13 @@ describe('pickNextThing', () => {
     expect(kinds).toEqual(['year_end', 'annual_report'])
   })
 
+  it('brings the month\'s salaries before the booking backlog, to the AI', () => {
+    const list = listNextThings(facts({ payroll: { employees: 2, payday: '2026-12-23', month: '2026-12' }, counts: { book_transaction: 4 } }))
+    expect(list.map((t) => t.kind)).toEqual(['payroll', 'book'])
+    expect(list[0]).toMatchObject({ who: 'ai', task: 'payroll', count: 2, date: '2026-12-23', href: '/salary' })
+    expect(listNextThings(facts({ payroll: null })).map((t) => t.kind)).toEqual([])
+  })
+
   it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {
     const empty = (open: boolean) => facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
     expect(listNextThings(empty(true)).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])

@@ -38,6 +38,8 @@ export const NEXT_THING_ORDER = [
   'move_books',
   /** No bank row has ever come in, or the books' bank stops long ago (`date`: the first day missing). */
   'bank_file',
+  /** This month's salaries, when their payday is within DEADLINE_SOON_DAYS or has passed and the run is not booked. */
+  'payroll',
   /** Bank rows, tax account events and uploaded documents to book. */
   'book',
   /** Purchases whose receipt is missing. */
@@ -104,6 +106,8 @@ export interface NextThingFacts {
   yearToClose: { periodId: string; start: string; end: string } | null
   /** The newest year closed here whose annual report is still to hand in, and its last day (annual-standing.ts). Absent: not read. */
   yearToFile?: { periodId: string; start: string; end: string; due: string } | null
+  /** This month's salaries when they are due (payroll-due.ts): employees paid, the payday, the month. Null or absent: not due. */
+  payroll?: { employees: number; payday: string; month: string } | null
   /**
    * VAT periods of the open years that have ended with no return on record as
    * filed (vat-standing.ts), and the oldest one's last day. Absent: not read.
@@ -195,6 +199,11 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   else if (bankBehind(facts)) {
     // Only the person has what the bank did since: nothing after it can be booked or checked against the bank.
     out.push(thing('bank_file', 'you', '/import?mode=bank', { date: dayAfter(facts.setup.bankThrough as string) }))
+  }
+
+  // Salaries on time come before the booking backlog.
+  if (facts.payroll && facts.payroll.employees > 0) {
+    out.push(byAi('payroll', '/salary', 'payroll', { count: facts.payroll.employees, date: facts.payroll.payday }))
   }
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))

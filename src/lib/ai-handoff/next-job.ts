@@ -67,6 +67,9 @@ function bookParts(thing: NextThing, counts: NextThingFacts['counts'] | undefine
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** "december": the month of an ISO date, as a person says it. */
+const monthOf = (iso: string | null): string => MONTHS[Number((iso ?? '').slice(5, 7)) - 1] ?? ''
+
 /** The day before an ISO date. */
 const dayBefore = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
@@ -131,6 +134,19 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     ],
     check: [`When the rows are in, ${AGAIN}.`],
     person: ['Att koppla banken, eller ladda upp en fil från den.'],
+  },
+  payroll: {
+    say: (t) =>
+      `Lönerna för ${monthOf(t.date)}, som ska betalas ut ${spokenDate(t.date)}, är inte klara för ${count(t, 'en anställd', 'anställda')}. Jag räknar ut dem, och du godkänner och betalar ut dem.`,
+    how: [
+      'Follow the payroll-monthly skill for the month in scope. gnubok_list_salary_runs first: create the month\'s run if there is none (gnubok_create_salary_run), then ask the person once what is different this month (absence, hours, a bonus) and put it in.',
+      'gnubok_calculate_salary_run, and show the person each employee\'s gross pay, tax and pay out, and what it costs the company in total. On their yes: gnubok_approve_salary_run, gnubok_prepare_salary_payments (the person pays in the bank), then gnubok_book_salary_run.',
+      'The employer declaration for the month is due by the 12th of next month: say so, and that it comes on the list then.',
+    ],
+    check: [
+      'Second pass: gnubok_get_salary_run shows every active employee once, with the tax from their table, and its totals equal the booked verifikat on the payment date (gnubok_query_journal).',
+    ],
+    person: ['Vad som är annorlunda den här månaden: frånvaro, timmar, bonus.', 'Ja till lönerna, och att betala ut dem i banken.'],
   },
   book: {
     say: (t, counts) => `${bookParts(t, counts) ?? count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')} ska bokföras. Jag förbereder dem, och du säger ja.`,

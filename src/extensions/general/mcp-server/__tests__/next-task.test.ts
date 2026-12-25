@@ -201,6 +201,13 @@ describe('get_task kind "next"', () => {
     expect(loadCatalogSkill).toHaveBeenCalledWith(expect.anything(), COMPANY, 'arsredovisning')
   })
 
+  it('runs the month\'s salaries with the month in scope', async () => {
+    const task = await run(facts({ payroll: { employees: 1, payday: '2026-12-23', month: '2026-12' } } as never))
+    expect(task.job).toMatchObject({ kind: 'payroll', task: 'payroll' })
+    expect(task.scope).toEqual({ date_from: '2026-12-01', date_to: '2026-12-31' })
+    expect(task.next.say).toBe('Lönerna för december, som ska betalas ut 23 december 2026, är inte klara för en anställd. Jag räknar ut dem, och du godkänner och betalar ut dem.')
+  })
+
   it('says all is done only when every count was read', async () => {
     const done = await run(facts())
     expect(done.next.kind).toBe('done')

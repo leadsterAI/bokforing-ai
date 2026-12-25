@@ -99,6 +99,15 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       }
       return { kicker, title: t('bank_file_title'), body: t('bank_file_body'), action: open(t('bank_file_button')), byHand: null }
     }
+    case 'payroll': {
+      // "december": the month of the payday, as the person says it.
+      const date = next.date ?? facts.today
+      const month = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+      const day = dayLabel(date, facts.today, locale)
+      return next.who === 'ai'
+        ? { kicker, title: t('payroll_title', { month }), body: t('payroll_body_ai', { count, date: day }), action: copy(t('payroll_prompt', { month })), byHand }
+        : { kicker, title: t('payroll_title', { month }), body: t('payroll_body_you', { count, date: day }), action: open(t('open')), byHand: null }
+    }
     case 'book': {
       const parts = bookParts(facts, t, locale)
       const title = parts.only ? t(`book_title_${parts.only}`, { count }) : t('book_title_mixed', { count })

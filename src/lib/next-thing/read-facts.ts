@@ -13,7 +13,8 @@ import { getWorklistCounts } from '@/lib/worklist'
 import type { WorklistCounts } from '@/lib/worklist/types'
 import { createLogger } from '@/lib/logger'
 import type { UserUiState } from '@/types'
-import type { NextThingFacts } from './next-thing'
+import { DEADLINE_SOON_DAYS, type NextThingFacts } from './next-thing'
+import { readPayrollDue } from './payroll-due'
 import { readVatStanding } from './vat-standing'
 import { readYearToFile } from './annual-standing'
 
@@ -50,7 +51,7 @@ export async function readNextThingFacts(
     }),
     supabase
       .from('company_settings')
-      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path, vat_registered, moms_period, fiscal_year_start_month, entity_type')
+      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path, vat_registered, moms_period, fiscal_year_start_month, entity_type, pays_salaries, salary_pay_day')
       .eq('company_id', companyId)
       .maybeSingle(),
     supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
@@ -103,15 +104,28 @@ export async function readNextThingFacts(
     })
   }
   // Beside it, the newest year closed here while its annual report is still to hand in.
-  const [vat, yearToFile] = await Promise.all([
+  const [vat, yearToFile, payroll] = await Promise.all([
     readVat(),
     settings.error ? null : readYearToFile(supabase, { companyId, today, entityType: settings.data?.entity_type }),
+    // This month's salaries when their payday is near or past and the run is not booked (payroll-due.ts). A failed read is not read.
+    settings.error
+      ? null
+      : readPayrollDue(supabase, {
+          companyId,
+          today,
+          paysSalaries: settings.data?.pays_salaries === true,
+          payDay: (settings.data?.salary_pay_day as number | null | undefined) ?? null,
+          soonDays: DEADLINE_SOON_DAYS,
+        }).catch((err: unknown) => {
+          log.warn('payroll due unavailable', { companyId, error: err instanceof Error ? err.message : String(err) })
+          return undefined
+        }),
   ])
 
   const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
   return {
     counts: worklist.counts,
-    incomplete: worklist.incomplete === true || !!deadline.error || !!year.error,
+    incomplete: worklist.incomplete === true || !!deadline.error || !!year.error || payroll === undefined,
     openQuestions,
     ai: {
       connected: ai ? ai.connected : true,
@@ -141,5 +155,6 @@ export async function readNextThingFacts(
     today,
     vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,
     yearToFile,
+    payroll: payroll ?? null,
   }
 }

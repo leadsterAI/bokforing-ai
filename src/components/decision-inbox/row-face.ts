@@ -22,6 +22,7 @@ import type { EvidenceLine } from '@/lib/questions/evidence-lines'
 import { stageOf } from '@/lib/worklist/decision-inbox'
 import type { NextStepFigure, NextStepRow } from '@/lib/worklist/next-step-list'
 import { headlineAmount } from '@/components/pending-operations/review-model'
+import { plainFactsOf, titleName } from '@/components/pending-operations/plain-facts'
 
 /** What the opened row asks, or the main button it opens on does. */
 export type RowAsk =
@@ -76,7 +77,7 @@ export interface RowFaceSources {
   /** The open questions as read, by id. */
   questions: ReadonlyMap<string, AppQuestion>
   /** The proposals as read, by id. */
-  proposals: ReadonlyMap<string, Pick<PendingOperation, 'operation_type' | 'preview_data'>>
+  proposals: ReadonlyMap<string, Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params'>>
   /** The Stockholm calendar day (yyyy-MM-dd) a due date is judged against. */
   today: string
 }
@@ -185,11 +186,15 @@ export function rowFace(row: NextStepRow, sources: RowFaceSources): RowFace {
 
   if (subject.kind === 'proposal') {
     const op = sources.proposals.get(subject.operationId)
-    const name = row.takenIn.length === 1 ? row.takenIn[0].name : proposalParty(op)
+    // Who it concerns in plain words, as Att godkänna's row says it (plain-facts.ts):
+    // "Clas Ohlson", never the proposal's kind ("Kategorisera: Kortköp 221220 CLAS OHLSON …").
+    const who = op ? plainFactsOf(op, row.name ?? '').who : null
+    const name = row.takenIn.length === 1 ? row.takenIn[0].name : (who ?? proposalParty(op))
     const amount = op ? headlineAmount(op) : null
     // The amount its review heads with, where the row took in no bank row or document of its own.
     const figure = row.figure.amount == null && amount ? { kind: 'document' as const, amount: amount.value, currency: amount.currency } : row.figure
-    return { ...plain, counterpart: party(name, null), ask: { kind: 'approve', amount }, figure }
+    const title = who ?? (row.name ? titleName(row.name) : plain.title)
+    return { ...plain, title, counterpart: party(name, null), ask: { kind: 'approve', amount }, figure }
   }
 
   if (subject.kind === 'task') {

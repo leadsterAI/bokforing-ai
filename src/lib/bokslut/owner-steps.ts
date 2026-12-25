@@ -51,8 +51,9 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
       'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
     ],
     check: [
-      'Second pass: gnubok_year_end_readiness for the year shows no blocker.',
+      'Second pass: gnubok_year_end_readiness for the year shows no blocker. It does not check the VAT or the bank: you do.',
       'gnubok_get_reconciliation_status for the whole year shows no difference on its last day.',
+      'Every VAT period of the year is declared and settled: gnubok_vat_close_check for each shows nothing open, and the VAT accounts (2611 to 2650) stand at what the last return said is to pay or get back.',
     ],
   },
   accruals: {

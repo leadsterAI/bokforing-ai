@@ -175,7 +175,7 @@ export type NextTask = (TaskBase | AgentTask) & {
   next: NextItem
   job: (NextItem & { how: string[]; check: string[] }) | null
   /** The AI's job after `job`, to go on with once `job` is done as far as the AI can take it. */
-  then: NextItem | null
+  then: (NextItem & { scope: TaskScope; how: string[]; check: string[] }) | null
   books: string[]
   person: Array<NextItem & { decides: string[]; how: string[] }>
   /** How far the year's books are: Hem's bar, step by step. Absent when it could not be read. */
@@ -326,38 +326,44 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       }
   const personFirst = job !== null && first !== job
   const [companyLine, ...rest] = base.instructions
-  const yearEnd = job?.kind === 'year_end' && job.periodId ? await yearEndSteps(supabase, companyId, caller.userId, job.periodId) : null
-  const jobHow = job ? [...NEXT_JOB_GUIDES[job.kind].how] : []
-  const jobCheck = job ? [...NEXT_JOB_GUIDES[job.kind].check] : []
-  if (yearEnd) {
-    // The step of the year-end to do now first, as the Bokslut page names it; the whole way after.
-    const now = yearEnd.now ? yearEnd.steps.find((s) => s.step === yearEnd.now)! : null
-    const ticks = yearEnd.steps.flatMap((s) => s.to_tick.map((t) => t.label))
-    if (now) {
-      jobHow.unshift(
-        `The step to do now is "${now.name}" (year_end.now), step ${yearEnd.steps.indexOf(now) + 1} of ${yearEnd.steps.length} on the Bokslut page. The system finds open: ${now.system_open.map((o) => o.label).join('; ')}.`,
-        ...OWNER_STEP_GUIDE[now.step].how,
-      )
-      jobCheck.unshift(...OWNER_STEP_GUIDE[now.step].check)
-    } else {
-      jobHow.unshift(
-        'What the system checks itself is done. Now work through "Rätt år", "Skatten" and "Titta igenom" in that order, in this run: each step\'s tools say what is left, and a step with nothing left is passed on to the next. Then "Stäng året", on the person\'s yes.',
-        ...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].how),
-      )
-      jobCheck.unshift(...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].check))
+  // The year-end's own steps, when it is the AI's job now or the one after it.
+  const yearEndThing = [job, then].find((thing) => thing?.kind === 'year_end' && thing.periodId) ?? null
+  const yearEnd = yearEndThing?.periodId ? await yearEndSteps(supabase, companyId, caller.userId, yearEndThing.periodId) : null
+  const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
+    const how = [...NEXT_JOB_GUIDES[thing.kind].how]
+    const check = [...NEXT_JOB_GUIDES[thing.kind].check]
+    if (thing.kind === 'year_end' && yearEnd) {
+      // The step of the year-end to do now first, as the Bokslut page names it; the whole way after.
+      const now = yearEnd.now ? yearEnd.steps.find((s) => s.step === yearEnd.now)! : null
+      const ticks = yearEnd.steps.flatMap((s) => s.to_tick.map((t) => t.label))
+      if (now) {
+        how.unshift(
+          `The step to do now is "${now.name}" (year_end.now), step ${yearEnd.steps.indexOf(now) + 1} of ${yearEnd.steps.length} on the Bokslut page. The system finds open: ${now.system_open.map((o) => o.label).join('; ')}.`,
+          ...OWNER_STEP_GUIDE[now.step].how,
+        )
+        check.unshift(...OWNER_STEP_GUIDE[now.step].check)
+      } else {
+        how.unshift(
+          'What the system checks itself is done. Now work through "Rätt år", "Skatten" and "Titta igenom" in that order, in this run: each step\'s tools say what is left, and a step with nothing left is passed on to the next. Then "Stäng året", on the person\'s yes.',
+          ...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].how),
+        )
+        check.unshift(...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].check))
+      }
+      if (ticks.length > 0) {
+        how.push(`The checklist ticks are the person's, on the Bokslut page (Bokslutschecklista), and never stop the close. Name the open ones once at the end, in plain words: ${ticks.join('; ')}.`)
+      }
     }
-    if (ticks.length > 0) {
-      jobHow.push(`The checklist ticks are the person's, on the Bokslut page (Bokslutschecklista), and never stop the close. Name the open ones once at the end, in plain words: ${ticks.join('; ')}.`)
-    }
+    return { how, check }
   }
+  const scopeOf = (thing: NextThing): TaskScope => (thing.kind === 'year_end' && thing.periodId ? { fiscal_period_id: thing.periodId } : {})
   return {
     ...base,
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(first),
-    job: job ? { ...nextItem(job), how: jobHow, check: jobCheck } : null,
-    then: then ? nextItem(then) : null,
+    job: job ? { ...nextItem(job), ...guideFor(job) } : null,
+    then: then ? { ...nextItem(then), scope: scopeOf(then), ...guideFor(then) } : null,
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
     person: list
       .filter((thing) => thing.who === 'you')

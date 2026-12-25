@@ -196,7 +196,7 @@ export const NEXT_LIST_INSTRUCTION =
 
 /** The job after this one: so a job that ends with what only the person can do never holds the rest of the list. */
 export const THEN_INSTRUCTION =
-  '`then` is your job after `job`. When `job` is done as far as you can take it (what is left waits for the person: a receipt only they have, a yes), say what is left in one line and go on with `then` in the same run, as its own instructions say: call gnubok_get_task with kind `then.task`.'
+  '`then` is your job after `job`. When `job` is done as far as you can take it (what is left waits for the person: a receipt only they have, a yes), say what is left in one line and go on with `then` in the same run: call gnubok_get_task with kind `then.task` and scope `then.scope`, and do it as `then.how` and its second pass `then.check` say.'
 
 /** When the first thing is the person's: say it before your own job. */
 export const PERSON_FIRST_INSTRUCTION =

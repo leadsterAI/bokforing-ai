@@ -269,6 +269,15 @@ describe('commitBookSkattekontoRows (approved MCP op): ledger-twin override', ()
     )
   })
 
+  it('books rows read in from a file while the Skatteverket connection is closed, as the Skattekonto page does', async () => {
+    vi.stubEnv('SKATTEVERKET_ENABLED', '')
+    const result = await service()({}, 'user-1', 'company-1', { ids: [UUID_A] })
+    expect(result).toMatchObject({ ok: true })
+    expect(vi.mocked(bokforSkattekontoTransactionsBatch)).toHaveBeenCalledWith(
+      {}, 'company-1', 'user-1', [UUID_A], { allowDuplicateIds: [] },
+    )
+  })
+
   it('passes no reason for an op staged before the reason existed: the batch keeps the guard on', async () => {
     await service()({}, 'user-1', 'company-1', { ids: [UUID_A], allow_duplicate_ids: [UUID_A] })
     expect(vi.mocked(bokforSkattekontoTransactionsBatch)).toHaveBeenCalledWith(

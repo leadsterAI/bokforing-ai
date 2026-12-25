@@ -3991,10 +3991,14 @@ const EXTENSION_DISABLED_RESULT: Extract<SkvSubmitResult, { ok: false }> = {
  * SKV API call is involved. Row failures come back as per-row data, never as
  * a thrown error, so a partial batch commits with the failures listed.
  *
- * Gated on SKATTEVERKET_ENABLED for parity with the HTTP surface: the
- * dispatcher blocks the whole extension route family behind that flag, so a
- * direct lib call must not book where the web app could not. Recoverable:
- * the op stays reviewable and a re-approve works once the env is enabled.
+ * Not gated on SKATTEVERKET_ENABLED, as the HTTP surface is not: the
+ * dispatcher keeps the skattekonto row routes open with the flag off
+ * (localRoutes in api/extensions/ext/[...path]), because they book only what
+ * the company's own tables hold, never the integration. A statement read in
+ * from a file (POST /api/import/skattekonto-file) is booked the same way from
+ * the Skattekonto page and through the person's AI (bokföring.ai owner walk,
+ * 25 Dec: approving the AI's booking answered "inte aktiverad i denna miljö",
+ * so the year's VAT never left 2650).
  */
 async function commitBookSkattekontoRows(
   supabase: SupabaseClient,
@@ -4002,8 +4006,6 @@ async function commitBookSkattekontoRows(
   companyId: string,
   params: Record<string, unknown>,
 ): Promise<SkattekontoBookCommitResult> {
-  if (!isSkatteverketEnabled()) return EXTENSION_DISABLED_RESULT
-
   const raw = params.ids
   const ids = Array.isArray(raw)
     ? [...new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0))]

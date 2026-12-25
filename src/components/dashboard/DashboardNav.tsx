@@ -638,7 +638,10 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
     const open = openPhoneArea === area.id
     const current = area.id === activeAreaId
     const panelId = `phone-area-${area.id}`
-    const createPage = areaCreatePage(area)
+    // Agenter's create opens Koppla din AI on the phone too, our page for any AI, as the sidebar's button does.
+    const createFound = areaCreatePage(area)
+    const createPage =
+      createFound && createFound.href === CONNECT_AGENT_HREF ? { ...createFound, href: CONNECT_AI_HREF, labelKey: 'v3_connect_ai' } : createFound
     // An area of one page (Att göra, which is Hem) opens it in one tap: no fold with a single row in it.
     // The rows an owner seldom opens wait under Mer here too (the same switch), the open page's row aside.
     const rows = areaItems(area).filter((item) => !HEM_HOLDS.has(item.href) && (!item.folded || cockpitMode || railMoreMenu.open || isActive(item.href)))

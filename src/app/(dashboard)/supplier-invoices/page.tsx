@@ -25,7 +25,6 @@ import {
   TH_CLASS,
   TD_CLASS,
   RowSelectCheckbox,
-  HOVER_REVEAL_CLASS,
   SortableTh,
   SHOW_MORE_STEP,
   ShowMoreFooter,
@@ -1348,11 +1347,12 @@ export default function SupplierInvoicesPage() {
                           is 40px high, so a near miss is not swallowed by
                           the cell that stops the row's click. -my-1 keeps
                           the row 44px with a mouse. */}
+                      {/* Seen at rest on every width, a button and not a word: nothing on a row waits for a hover. */}
                       {canApprove && (
-                        <span className={under ? undefined : HOVER_REVEAL_CLASS}>
+                        <span>
                           <Button
                             type="button"
-                            variant="row"
+                            variant="outline"
                             className={cn(!under && '-my-1', under && '-ml-2', approvingId !== null && 'pointer-events-none opacity-50')}
                             onClick={() => handleApprove(inv.id)}
                           >
@@ -1360,16 +1360,15 @@ export default function SupplierInvoicesPage() {
                           </Button>
                         </span>
                       )}
-                      {/* The bock (#2220): hover-revealed until set, then it
-                          stays, because a set bock is the state the payer
-                          scans for. */}
+                      {/* The bock (#2220): seen at rest, set or not, as every
+                          control on the row is. */}
                       {showBankEntered && (
                         <label
                           className={cn(
                             'inline-flex select-none items-center gap-2 text-xs text-muted-foreground',
                             under && 'min-h-8 pointer-coarse:min-h-10',
                             canWrite ? 'cursor-pointer' : 'cursor-default',
-                            bankEntered || under ? 'opacity-100' : HOVER_REVEAL_CLASS,
+                            'opacity-100',
                             bankEnteringId === inv.id && 'pointer-events-none opacity-50',
                           )}
                         >

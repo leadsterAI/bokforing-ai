@@ -43,13 +43,16 @@ export function readIsFresh(read: Pick<AssistantRead, 'underlag_key'>, tx: Pick<
 /**
  * bokföring.ai: when the assistant's closed list of choices last changed
  * (select-account.ts BUSINESS_CATEGORIES, CATEGORY_LABEL_SV and
- * CATEGORY_SPLITS), set to a time the change already runs at. A read stored
- * before it was chosen from a list that may have lacked the option that fits
- * the row (a landlord's rent read as office supplies before the premises had
- * theirs), and it stood for as long as the row kept its document. Move it
- * forward with each change to that list.
+ * CATEGORY_SPLITS). A read stored before it was chosen from a list that may
+ * have lacked the option that fits the row (a landlord's rent read as office
+ * supplies before the premises had theirs), and it stood for as long as the
+ * row kept its document. Move it forward with each change to that list, to
+ * the time the change is committed: never ahead of it. A time still to come
+ * when the code runs makes every read made before it outdated, the new ones
+ * too, so the sweep would read the same rows again on every run until then
+ * (read.test.ts holds it to the past).
  */
-export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T13:20:00Z'
+export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:20:00Z'
 const CHOICES_CHANGED_MS = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
 
 /**

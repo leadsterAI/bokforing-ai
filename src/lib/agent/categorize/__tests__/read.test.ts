@@ -73,6 +73,9 @@ describe('readIsCurrent', () => {
     // As PostgREST answers it, with its zone and microseconds.
     expect(readIsCurrent({ updated_at: '2026-12-25T11:59:57.931627+00:00' })).toBe(false)
   })
+  it('is never set ahead of now: a time still to come would read the same rows again on every sweep', () => {
+    expect(Date.parse(ASSISTANT_CHOICES_CHANGED_AT)).toBeLessThanOrEqual(Date.now())
+  })
   it('takes a read without its time (just made, not stored yet) as current', () => {
     expect(readIsCurrent({})).toBe(true)
     expect(readIsCurrent({ updated_at: null })).toBe(true)

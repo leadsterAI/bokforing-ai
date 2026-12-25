@@ -14,6 +14,7 @@
     "pending_heading": "Warnings confirmed when the proposal was made"
   },
   "common": {
+    "missing_value": "Missing",
     "unknown_error": "Unknown error",
     "save_no_answer": "We got no answer, so it may have been saved. Look in the list before you save again.",
     "skip_to_content": "Skip to content",

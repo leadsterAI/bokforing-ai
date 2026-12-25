@@ -14,6 +14,7 @@
     "pending_heading": "Varningar som bekräftades när förslaget lades"
   },
   "common": {
+    "missing_value": "Saknas",
     "unknown_error": "Okänt fel",
     "save_no_answer": "Vi fick inget svar, så det kan ha sparats. Titta i listan innan du sparar igen.",
     "skip_to_content": "Hoppa till innehåll",

@@ -4269,7 +4269,17 @@ function readField(data: InvoiceExtractionResult, key: FieldKey): string {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const value = (data[group] as any)?.[name]
   if (value == null) return ''
+  // bokföring.ai: a read amount with its öre, as the booking form's fields
+  // show theirs: "1209,50" under a receipt of 1 209,50 kr, not "1209,5".
+  if (group === 'totals' && typeof value === 'number' && Number.isFinite(value)) return value.toFixed(2)
   return String(value)
+}
+
+/** bokföring.ai: whether what the field holds is the value read: an amount by its number ("1209.5" is "1209.50"). */
+function sameFieldValue(key: FieldKey, raw: string, read: string): boolean {
+  if (raw === read) return true
+  if (!key.startsWith('totals.') || raw.trim() === '' || read.trim() === '') return false
+  return Number(raw) === Number(read)
 }
 
 function buildPatchBody(key: FieldKey, raw: string, currency: string) {
@@ -4481,7 +4491,7 @@ export function EditableFieldsList({
       if (existing) clearTimeout(existing)
       timersRef.current[key] = setTimeout(() => {
         timersRef.current[key] = undefined
-        if (raw === readField(data, key)) return
+        if (sameFieldValue(key, raw, readField(data, key))) return
         void persist(key, raw)
       }, 800)
     },
@@ -4495,7 +4505,7 @@ export function EditableFieldsList({
         clearTimeout(pending)
         timersRef.current[key] = undefined
         const raw = drafts[key]
-        if (raw !== readField(data, key)) void persist(key, raw)
+        if (!sameFieldValue(key, raw, readField(data, key))) void persist(key, raw)
       }
     },
     [data, drafts, persist]

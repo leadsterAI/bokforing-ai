@@ -77,14 +77,14 @@ afterEach(() => {
 })
 
 describe('GRANT_SUGGESTIONS', () => {
-  it('is off unless true or 1', () => {
+  it('is on unless false or 0 (bokföring.ai: asked after two)', () => {
     vi.stubEnv('GRANT_SUGGESTIONS', '')
-    expect(grantSuggestionsEnabled()).toBe(false)
-    for (const value of ['false', '0', 'yes']) {
+    expect(grantSuggestionsEnabled()).toBe(true)
+    for (const value of ['false', '0', ' FALSE ']) {
       vi.stubEnv('GRANT_SUGGESTIONS', value)
       expect(grantSuggestionsEnabled()).toBe(false)
     }
-    for (const value of ['true', '1', ' TRUE ']) {
+    for (const value of ['true', '1', 'yes']) {
       vi.stubEnv('GRANT_SUGGESTIONS', value)
       expect(grantSuggestionsEnabled()).toBe(true)
     }
@@ -113,10 +113,10 @@ describe('the proposal', () => {
       key: grantSuggestionKey('spotify'),
       operationType: 'create_grant',
       title: expect.objectContaining({
-        text: 'Godkänn Spotify AB automatiskt nästa gång, upp till 200 kr?',
+        text: 'Ska Spotify AB bokföras av sig själv från och med nu, upp till 200 kr?',
         message: { key: 'suggest_grant', values: ['Spotify AB', '200 kr'] },
       }),
-      reason: expect.stringMatching(/^Samma motpart bokad på samma sätt 5 gånger \(konto 5420, moms 25 %\)\. /),
+      reason: expect.stringMatching(/^Du har sagt ja till Spotify AB bokfört likadant fem gånger \(konto 5420, moms 25 %\)\. /),
       rank: 15,
     })
     expect(proposal.key).toMatch(/^create_grant:cp-[0-9a-f]{16}$/)
@@ -144,7 +144,7 @@ describe('grantCandidateDetector', () => {
     const { mock, ctx } = context({ data: CANDIDATE_ROW })
     const results = await runDetector(grantCandidateDetector, ctx, categorized)
     expect(results).toEqual([{ detector: 'grant-candidate', key: grantSuggestionKey('spotify'), outcome: { staged: true, suggestionId: 's1', pendingOperationId: 'p1' } }])
-    expect(mock.findCall('rpc:company_grant_candidate', 'rpc')?.[0]).toEqual({ p_company_id: COMPANY, p_transaction_id: TX, p_min_count: 5 })
+    expect(mock.findCall('rpc:company_grant_candidate', 'rpc')?.[0]).toEqual({ p_company_id: COMPANY, p_transaction_id: TX, p_min_count: 2 })
     expect(mock.findCall('rpc:stage_company_suggestion', 'rpc')?.[0]).toMatchObject({
       p_operation_type: 'create_grant',
       p_detector: 'grant-candidate',
@@ -205,16 +205,16 @@ describe('the supplier-invoice suggestion (slice 2)', () => {
     return { mock, ctx: createDetectorContext({ supabase: mock.supabase as never, companyId: COMPANY, userId: USER, log: createLogger('test') }) }
   }
 
-  it('asks "Godkänn <leverantör> automatiskt nästa gång, upp till X kr?" for exactly the lines seen, by the supplier\'s id', () => {
+  it('asks "Ska <leverantör> bokföras av sig själv från och med nu, upp till X kr?" for exactly the lines seen, by the supplier\'s id', () => {
     const proposal = supplierInvoiceGrantProposal(supplierCandidate)
     expect(proposal).toMatchObject({
       key: `create_grant:supplier-${SUPPLIER}`,
       operationType: 'create_grant',
       title: expect.objectContaining({
-        text: 'Godkänn Telia Sverige AB automatiskt nästa gång, upp till 1\u00a0500 kr?',
+        text: 'Ska Telia Sverige AB bokföras av sig själv från och med nu, upp till 1\u00a0500 kr?',
         message: { key: 'suggest_grant', values: ['Telia Sverige AB', '1\u00a0500 kr'] },
       }),
-      reason: expect.stringMatching(/^Samma leverantör bokförd på samma sätt 5 gånger \(konto 6212, moms 25 %\)\. .*inklusive moms/),
+      reason: expect.stringMatching(/^Du har sagt ja till fakturor från Telia Sverige AB bokförda likadant fem gånger \(konto 6212, moms 25 %\)\. .*med moms/),
       rank: 15,
     })
     expect(proposal.key).toBe(supplierGrantSuggestionKey(SUPPLIER.toUpperCase()))
@@ -243,7 +243,7 @@ describe('the supplier-invoice suggestion (slice 2)', () => {
     const { mock, ctx } = supplierContext({ data: SUPPLIER_ROW })
     const results = await runDetector(grantCandidateDetector, ctx, registered)
     expect(results).toEqual([{ detector: 'grant-candidate', key: `create_grant:supplier-${SUPPLIER}`, outcome: { staged: true, suggestionId: 's1', pendingOperationId: 'p1' } }])
-    expect(mock.findCall('rpc:company_supplier_grant_candidate', 'rpc')?.[0]).toEqual({ p_company_id: COMPANY, p_supplier_id: SUPPLIER, p_min_count: 5 })
+    expect(mock.findCall('rpc:company_supplier_grant_candidate', 'rpc')?.[0]).toEqual({ p_company_id: COMPANY, p_supplier_id: SUPPLIER, p_min_count: 2 })
     expect(mock.findCall('rpc:stage_company_suggestion', 'rpc')?.[0]).toMatchObject({ p_operation_type: 'create_grant', p_risk_level: 'high' })
   })
 

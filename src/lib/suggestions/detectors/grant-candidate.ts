@@ -1,6 +1,6 @@
 /**
- * "Godkänn <motpart> automatiskt nästa gång, upp till X kr?": the same
- * counterparty booked the same way N times, proposed as a company grant
+ * "Ska <motpart> bokföras av sig själv från och med nu, upp till X kr?": the
+ * same counterparty booked the same way twice, proposed as a company grant
  * (lib/grants), the autonomy half of Phase 3.
  *
  * Behind GRANT_SUGGESTIONS (off unless `true` or `1`): the master
@@ -58,8 +58,20 @@ import type { Detector, DetectorContext, SuggestionProposal } from '../types'
  */
 export const grantSuggestionsEnabled = grantsEnabled
 
-/** How many approved bookings in a row, all the same way, before a grant is proposed. */
-export const GRANT_SUGGESTION_MIN_BOOKINGS = 5
+/**
+ * How many approved bookings in a row, all the same way, before a grant is
+ * proposed. bokföring.ai: two, as Rasmus asked ("två gånger nu"); the SQL
+ * takes no fewer.
+ */
+export const GRANT_SUGGESTION_MIN_BOOKINGS = 2
+
+const COUNT_WORDS = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv']
+
+/** "två gånger": a count said as a person says it, in words up to twelve. */
+export function timesInWords(count: number): string {
+  const word = Number.isInteger(count) && count >= 0 && count < COUNT_WORDS.length ? COUNT_WORDS[count] : `${count}`
+  return `${count === 1 ? 'en' : word} ${count === 1 ? 'gång' : 'gånger'}`
+}
 
 export interface GrantCandidate {
   counterpartyKey: string
@@ -166,11 +178,11 @@ export function grantProposal(candidate: GrantCandidate): SuggestionProposal {
     key: grantSuggestionKey(candidate.counterpartyKey),
     operationType: 'create_grant',
     params: params as unknown as Record<string, unknown>,
-    title: stagedTitle('suggest_grant')`Godkänn ${candidate.counterpartyLabel} automatiskt nästa gång, upp till ${formatKronor(limit)}?`,
+    title: stagedTitle('suggest_grant')`Ska ${candidate.counterpartyLabel} bokföras av sig själv från och med nu, upp till ${formatKronor(limit)}?`,
     reason:
-      `Samma motpart bokad på samma sätt ${candidate.bookingCount} gånger (${booking}). ` +
-      `Med regeln bokför din agent nästa transaktion från ${candidate.counterpartyLabel} likadant utan att fråga, ` +
-      `upp till ${formatKronor(limit)}. Allt som avviker väntar på dig som i dag, och du ser varje sådan bokföring under Bokfört enligt regel.`,
+      `Du har sagt ja till ${candidate.counterpartyLabel} bokfört likadant ${timesInWords(candidate.bookingCount)} (${booking}). ` +
+      `Säger du ja bokför din AI nästa köp från ${candidate.counterpartyLabel} på samma sätt utan att fråga, upp till ${formatKronor(limit)}. ` +
+      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill.',
     rank: SUGGESTION_RANKS.grant,
     preview: {
       counterparty: candidate.counterpartyLabel,
@@ -225,11 +237,11 @@ export function supplierInvoiceGrantProposal(candidate: SupplierInvoiceGrantCand
     key: supplierGrantSuggestionKey(candidate.supplierId),
     operationType: 'create_grant',
     params: params as unknown as Record<string, unknown>,
-    title: stagedTitle('suggest_grant')`Godkänn ${candidate.supplierLabel} automatiskt nästa gång, upp till ${formatKronor(limit)}?`,
+    title: stagedTitle('suggest_grant')`Ska ${candidate.supplierLabel} bokföras av sig själv från och med nu, upp till ${formatKronor(limit)}?`,
     reason:
-      `Samma leverantör bokförd på samma sätt ${candidate.bookingCount} gånger (${booking}). ` +
-      `Med regeln registrerar och bokför din agent nästa faktura från ${candidate.supplierLabel} i inkorgen likadant utan att fråga, ` +
-      `upp till ${formatKronor(limit)} inklusive moms. Allt som avviker väntar på dig som i dag, och du ser varje sådan bokföring under Bokfört enligt regel.`,
+      `Du har sagt ja till fakturor från ${candidate.supplierLabel} bokförda likadant ${timesInWords(candidate.bookingCount)} (${booking}). ` +
+      `Säger du ja bokför din AI nästa faktura från ${candidate.supplierLabel} på samma sätt utan att fråga, upp till ${formatKronor(limit)} med moms. ` +
+      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill.',
     rank: SUGGESTION_RANKS.grant,
     preview: {
       supplier: candidate.supplierLabel,

@@ -19,6 +19,9 @@ export interface PlainFactsText {
   named: boolean
   /** What and when, as one line: "Programvara · 12 mars". */
   line: string
+  /** What alone ("Programvara"), and when alone ("12 mars"); null where the proposal says none. */
+  what: string | null
+  when: string | null
   /** What was paid or is asked ("46 kr"), or null. */
   amount: string | null
   /** The same in the receipt's or the bank row's own currency ("4,00 €"), or null. */
@@ -88,6 +91,8 @@ export function usePlainFacts(names?: Readonly<Record<string, string>>): (op: Pe
       named,
       // With no name the title says the kind itself: the line then says when only.
       line: (named ? [what, when] : [when]).filter(Boolean).join(' · '),
+      what: named ? what : null,
+      when,
       amount: facts.paid ? plainMoney(facts.paid) : null,
       foreign: facts.foreign ? plainMoney(facts.foreign) : null,
     }

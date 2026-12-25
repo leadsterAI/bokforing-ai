@@ -85,9 +85,9 @@ describe('isGrantableCall', () => {
 
 describe('applyGrantDoor', () => {
   it('with GRANT_SUGGESTIONS off (the master switch) never attempts the claim', async () => {
-    for (const value of [undefined, '', 'false', '0']) {
-      if (value === undefined) vi.unstubAllEnvs()
-      else vi.stubEnv('GRANT_SUGGESTIONS', value)
+    // bokföring.ai: on unless false or 0 (lib/grants/flag.ts).
+    for (const value of ['false', '0']) {
+      vi.stubEnv('GRANT_SUGGESTIONS', value)
       expect(await applyGrantDoor(staged, ctx() as never)).toBe(staged)
     }
     expect(applyMock).not.toHaveBeenCalled()

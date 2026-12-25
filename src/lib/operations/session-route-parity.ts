@@ -1067,6 +1067,7 @@ export const SESSION_ROUTE_PARITY: Record<string, ParityEntry> = {
   'POST /api/grants/:id/revoke': gap('P2', 'stage revoke_grant for a rule for automatic booking; agents see the rules and their postings in the briefing but cannot stage a revoke yet'),
   'POST /api/grants/review': gap('P3', 'mark postings a rule let through as reviewed; the briefing lists them'),
   'POST /api/grants/pause': uiOnly("switches the company's rules for automatic booking off and on: switching them back on hands posting authority to agents, so a person does it in the browser"),
+  'POST /api/grants/offer': uiOnly('bokföring.ai: asks the person, right after an approval in the browser, whether that booking should be done by itself from now on; the rule itself is the create_grant proposal, which only a person approves'),
   'POST /api/pending-operations/:id/commit': covered([`POST ${V}/pending-operations/:id/approve`, 'gnubok_approve_pending_operation']),
   'POST /api/pending-operations/:id/reject': covered([`POST ${V}/pending-operations/:id/reject`, 'gnubok_reject_pending_operation']),
   'POST /api/pending-operations/bulk-commit': covered(

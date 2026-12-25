@@ -266,3 +266,20 @@ export function spokenDate(date: string, locale: string, now: Date = new Date())
   const day = date.slice(0, 10)
   return formatDayMonth(day, locale, { withYear: day.slice(0, 4) !== todayIsoStockholm(now).slice(0, 4) })
 }
+
+/**
+ * The days of several proposals as a person says them: one day ("21
+ * december"), two in one month ("21–22 december"), else from the first to
+ * the last ("30 november – 2 december").
+ */
+export function spokenDateRange(dates: readonly string[], locale: string, now: Date = new Date()): string | null {
+  const days = [...new Set(dates.filter((date) => /^\d{4}-\d{2}-\d{2}/.test(date)).map((date) => date.slice(0, 10)))].sort()
+  if (days.length === 0) return null
+  const first = days[0]
+  const last = days[days.length - 1]
+  if (first === last) return spokenDate(first, locale, now)
+  if (first.slice(0, 7) === last.slice(0, 7)) {
+    return `${Number(first.slice(8, 10))}–${spokenDate(last, locale, now)}`
+  }
+  return `${spokenDate(first, locale, now)} – ${spokenDate(last, locale, now)}`
+}

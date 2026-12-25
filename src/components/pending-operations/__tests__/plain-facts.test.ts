@@ -197,3 +197,14 @@ describe('spokenDate and titleName', () => {
     expect(titleName('Bokslut 2025')).toBe('Bokslut 2025')
   })
 })
+
+describe('spokenDateRange', () => {
+  const now = new Date(2026, 11, 25)
+  it('one day, two in a month, or first to last', async () => {
+    const { spokenDateRange } = await import('../plain-facts')
+    expect(spokenDateRange(['2026-12-21', '2026-12-21'], 'sv', now)).toBe('21 december')
+    expect(spokenDateRange(['2026-12-22', '2026-12-21'], 'sv', now)).toBe('21–22 december')
+    expect(spokenDateRange(['2026-11-30', '2026-12-02'], 'sv', now)).toBe('30 november – 2 december')
+    expect(spokenDateRange([], 'sv', now)).toBeNull()
+  })
+})

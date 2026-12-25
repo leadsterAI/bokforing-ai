@@ -44,7 +44,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/use-toast'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { ToastAction } from '@/components/ui/toast'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatDate, formatKronor } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { createClient } from '@/lib/supabase/client'
 import { subscribeAsUser } from '@/lib/supabase/realtime-subscribe'
@@ -72,7 +72,8 @@ import { useAccountNamesSource } from '@/components/pending-operations/use-accou
 import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
 import { approvalDone, type ApprovalDone } from '@/components/pending-operations/approval-done'
-import { spokenDate } from '@/components/pending-operations/plain-facts'
+import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
+import { sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
@@ -129,6 +130,7 @@ import { originLabel } from '@/components/pending-operations/origin-label'
 import { afterCommitAnswer, bulkSendPartialToast, SigningPromptDialog, type SigningPrompt } from '@/components/pending-operations/approval-outcome'
 import { proposalReviewHref } from '@/lib/worklist/decision-inbox-address'
 import { cannotBeUndone } from '@/lib/pending-operations/risk-tiers'
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { closedByRefusalReason, readApprovalRefusal, type ApprovalRefusal } from '@/lib/pending-operations/approval-refusal'
 import { fixableRefusalFor } from '@/lib/pending-operations/fixable-refusals'
 import VoucherWarningsDialog from '@/components/bookkeeping/VoucherWarningsDialog'
@@ -347,6 +349,9 @@ export default function PendingOperationsPage() {
   const plainOf = usePlainFacts(accountNames)
   // What the last approval did, said over the list until the next one (approval-done.ts).
   const [lastDone, setLastDone] = useState<(ApprovalDone & { id: string; what: string }) | null>(null)
+  // The seller groups the person has opened to see each proposal, and the one whose Avvisa asks its reason.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set())
+  const [rejectGroup, setRejectGroup] = useState<{ ops: PendingOperation[]; title: string } | null>(null)
   const [operations, setOperations] = useState<PendingOperation[]>([])
   const [isLoading, setIsLoading] = useState(true)
   // The last fetch failed: 'initial' when no rows of this tab are on screen
@@ -430,7 +435,7 @@ export default function PendingOperationsPage() {
   // server that window is seconds). While any approval is on its way the
   // browser asks before leaving.
   useUnsavedChanges(approvingIds.size > 0)
-  const approvalChain = useRef<Promise<void>>(Promise.resolve())
+  const approvalChain = useRef<Promise<unknown>>(Promise.resolve())
   const approvalsLeft = useRef(0)
   // Approvals the booking's duplicate guard stopped: the proposal is still
   // pending, and the person answers the possible duplicate here (match it,
@@ -839,21 +844,21 @@ export default function PendingOperationsPage() {
         toast({ title: t('already_resolved'), description: getErrorMessage(json, { statusCode: res.status }) })
         setApprovalResults((prev) => clearFailure(prev, op.id))
         dropFromList(op.id)
-        return
+        return false
       }
       // The ledger already seems to hold this affärshändelse. The proposal is
       // still pending; the person decides in the duplicate dialog.
       const candidate = json?.error?.details?.candidate as BookedDuplicateCandidate | undefined
       if (res.status === 409 && code === 'TRANSACTION_BOOK_POSSIBLE_DUPLICATE' && candidate) {
         setDuplicatePrompts((prev) => [...prev.filter((prompt) => prompt.op.id !== op.id), { op, candidate }])
-        return
+        return false
       }
       // A refusal that closed the proposal: said on its way out of the list.
       const refusal = res.ok ? null : readApprovalRefusal(json, res.status)
       if (refusal?.closed) return closeRefusedRow(op, refusal)
       // Still pending, and the person can fix it: the warnings to confirm,
       // or what to fix on the row.
-      if (refusal && askToFixRefusal(op, refusal)) return
+      if (refusal && askToFixRefusal(op, refusal)) return false
       // getErrorMessage handles both `{ error: string }` and the structured
       // `{ error: { code, message } }` envelope (the latter would otherwise
       // toast "[object Object]") and never surfaces raw English.
@@ -874,6 +879,7 @@ export default function PendingOperationsPage() {
       // Said over the list: what happened, and the way to it.
       const plain = plainOf(op)
       setLastDone({ id: op.id, what: [plain.head, plain.amount].filter(Boolean).join(', '), ...approvalDone(op.operation_type, json.data) })
+      return true
     } catch (err) {
       // The proposal still waits. What the server answered (or that no
       // answer came) stays on it, and the toast leads to it.
@@ -890,6 +896,7 @@ export default function PendingOperationsPage() {
           </ToastAction>
         ),
       })
+      return false
     }
   }
 
@@ -903,7 +910,7 @@ export default function PendingOperationsPage() {
     op: PendingOperation,
     expectedDuplicateJournalEntryId?: string,
     acknowledgedWarnings?: string[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     approvalsLeft.current += 1
     setApprovingIds((prev) => new Set(prev).add(op.id))
     selection.deselect([op.id])
@@ -952,9 +959,11 @@ export default function PendingOperationsPage() {
   // offered on it (it answered "Redan hanterad"). Historik keeps the
   // proposal with the reason. Runs inside the approval queue, which
   // deselects the row, closes the confirm dialog and refetches once drained.
-  function closeRefusedRow(op: PendingOperation, refusal: ApprovalRefusal) {
+  // False: the approval did not go through (the caller's answer, sendApproval).
+  function closeRefusedRow(op: PendingOperation, refusal: ApprovalRefusal): false {
     toast({ title: t('refusal_closed_title'), description: refusal.message, variant: 'destructive' })
     dropFromList(op.id)
+    return false
   }
 
   // An approval refused for something the person fixes around the proposal
@@ -1205,6 +1214,85 @@ export default function PendingOperationsPage() {
   // is not among them), and the ones whose last approval did not go through.
   const waitingIds = new Set(filteredOperations.filter((op) => op.status === 'pending').map((op) => op.id))
   const refusedIds = failedIds(approvalResults, waitingIds)
+
+  // The same seller several times is one row with one Godkänn
+  // (seller-groups.ts): proposals of one kind for the same who in one run,
+  // each of which the row's own Godkänn approves as it is. One that is
+  // approved in its review, carries a warning, a refusal, a lock or a missing
+  // field, or cannot be undone stands alone.
+  const groupableOnRow = (op: PendingOperation): boolean => {
+    if (op.status !== 'pending' || pendingDailyBatchTypeOf(op) || dailyBatchTypeOf(op.operation_type)) return false
+    if (approvesInReview(op) || rowConsentSentence(op, t) || cannotBeUndone(op.operation_type, op.risk_level)) return false
+    if (missingFields(op).length > 0 || complianceWarningOf(op) || refusedIds.has(op.id) || fixNotes[op.id]) return false
+    const period = periodStatusOf(op)
+    return !(period && period.status !== 'open')
+  }
+  const groupOf: Map<string, SellerGroup<PendingOperation>> =
+    activeTab === 'pending'
+      ? sellerGroups(runs, (op) => {
+          const plain = plainOf(op)
+          return plain.named ? plain.head : null
+        }, groupableOnRow)
+      : new Map()
+  /** A group's sum in kronor, where every member names one in kronor. */
+  const groupSum = (ops: readonly PendingOperation[]): number | null => {
+    const paid = ops.map((op) => plainFactsOf(op, proposalTitle(op)).paid)
+    return paid.every((money) => money && isLedgerCurrency(money.currency)) ? paid.reduce((sum, money) => sum + (money?.value ?? 0), 0) : null
+  }
+  /** What a group is, in plain words: "2 betalningar · Utrustning, Kontor · 21–22 december". */
+  const groupLine = (ops: readonly PendingOperation[]): string => {
+    const plains = ops.map((op) => plainOf(op))
+    const whats = [...new Set(plains.map((plain) => plain.what).filter((what): what is string => !!what))]
+    const days = ops.map((op) => plainFactsOf(op, proposalTitle(op)).date).filter((date): date is string => !!date)
+    return [t('group_count', { count: ops.length, kind: ops[0].operation_type }), whats.join(', '), spokenDateRange(days, locale)].filter(Boolean).join(' · ')
+  }
+  const toggleGroup = (key: string) =>
+    setOpenGroups((was) => {
+      const next = new Set(was)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  // Godkänn on a group: each of its proposals, one after the other as the
+  // row's own Godkänn does, then one line for all of them.
+  async function approveGroup(group: SellerGroup<PendingOperation>) {
+    const results = await Promise.all(group.ops.map((op) => queueApproval(op)))
+    const approved = group.ops.filter((_, index) => results[index])
+    if (approved.length < 2) return
+    const sum = groupSum(approved)
+    const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: approved[0].operation_type }), sum !== null ? formatKronor(sum) : null]
+      .filter(Boolean)
+      .join(', ')
+    setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })
+  }
+  // Avvisa on a group: one reason for all of them.
+  async function rejectGroupWith(ops: readonly PendingOperation[], feedback: RejectFeedback) {
+    setSingleRejecting(true)
+    rejectFailure.clear()
+    let rejected = 0
+    for (const op of ops) {
+      try {
+        const res = await fetch(`/api/pending-operations/${op.id}/reject`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(feedback),
+        })
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}))
+          throw new Error(getErrorMessage(json, { statusCode: res.status }))
+        }
+        rejected += 1
+        recordWalkDecision(op, false)
+      } catch (err) {
+        rejectFailure.fail(op.id, `${t('reject_failed')}: ${err instanceof Error ? getErrorMessage(err) : tCommon('unknown_error')}`)
+        break
+      }
+    }
+    setSingleRejecting(false)
+    if (rejected > 0) toast({ title: t('group_rejected', { count: rejected }), description: plainOf(ops[0]).head })
+    if (rejected === ops.length) setRejectGroup(null)
+    afterResolve()
+  }
   // A refusal is the server's sentence after "Nekades"; a request that got
   // no answer was not refused, and says only that it did not get there.
   const failureText = (failure: ApprovalFailure) => failureSentence(failure, t)
@@ -1745,6 +1833,12 @@ export default function PendingOperationsPage() {
                     : undefined)
               const approveDisabled = !canWrite || periodLocked || rowMissing.length > 0 || bulk.committing
               const plain = plainOf(op)
+              // A proposal of a seller group: the group's row stands in the
+              // first one's place; each shows under it once it is opened.
+              const group = groupOf.get(op.id) ?? null
+              const groupOpen = group !== null && openGroups.has(group.key)
+              const groupHead = group !== null && group.ops[0].id === op.id
+              if (group && !groupHead && !groupOpen) return null
               const fixCopy = FIXABLE_REFUSAL_COPY[fixNotes[op.id]]
               // A locked or closed period disables Godkänn on the row, so the
               // line says why before anything else staged with it (crm#1923).
@@ -1792,6 +1886,69 @@ export default function PendingOperationsPage() {
                     </span>
                   </p>
                 )}
+                {groupHead && group && (() => {
+                  const sum = groupSum(group.ops)
+                  const line = groupLine(group.ops)
+                  return (
+                    // The group's row: who, how many and what, the sum, and
+                    // one Godkänn and one Avvisa for all of them. Pressing
+                    // the row opens it to show each one.
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={groupOpen}
+                      aria-label={[plain.head, line, sum !== null ? formatKronor(sum) : null].filter(Boolean).join(', ')}
+                      onClick={() => toggleGroup(group.key)}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          toggleGroup(group.key)
+                        }
+                      }}
+                      className="group relative flex min-h-11 cursor-pointer items-start gap-3 border-b-hairline px-1 py-3 transition-colors duration-150 hover:bg-secondary/35"
+                    >
+                      <span className="mt-0.5 flex w-[18px] shrink-0 justify-center text-muted-foreground" aria-hidden>
+                        <ChevronRightIcon className={cn('h-3.5 w-3.5 transition-transform duration-150', groupOpen && 'rotate-90')} />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
+                        <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
+                          <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WHOLE_CLASS)}>{plain.head}</span>
+                          <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>{line}</span>
+                        </span>
+                        {sum !== null && (
+                          <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-strong" data-ph-mask="">
+                            {formatKronor(sum)}
+                          </span>
+                        )}
+                        <span className="flex shrink-0 items-center gap-2">
+                          <Button
+                            title={lockedTitle}
+                            disabled={!canWrite || bulk.committing}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              void approveGroup(group)
+                            }}
+                          >
+                            {t('group_approve', { count: group.ops.length })}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            title={lockedTitle}
+                            disabled={!canWrite || isRejecting}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setRejectGroup({ ops: group.ops, title: `${plain.head}, ${line}` })
+                            }}
+                          >
+                            {t('reject')}
+                          </Button>
+                        </span>
+                      </span>
+                    </div>
+                  )
+                })()}
+                {(!group || groupOpen) && (
                 <div
                   role="button"
                   tabIndex={0}
@@ -1810,6 +1967,8 @@ export default function PendingOperationsPage() {
                     'group relative flex min-h-11 cursor-pointer items-start gap-3 border-b-hairline px-1 py-3 transition-colors duration-150',
                     detailOpId === op.id ? 'bg-secondary/25' : 'hover:bg-secondary/35',
                     isSelected && 'bg-secondary/40',
+                    // A proposal of an opened group stands under its row.
+                    group && 'pl-8',
                   )}
                 >
                   {/* Always-visible selection checkbox (concept .cb) */}
@@ -1913,6 +2072,7 @@ export default function PendingOperationsPage() {
                     </span>
                   </span>
                 </div>
+                )}
                 </Fragment>
               )
             })}
@@ -2252,6 +2412,18 @@ export default function PendingOperationsPage() {
         onClose={() => setRejectTarget(null)}
         onReject={handleReject}
       />
+      {/* A seller group's Avvisa: one reason for all of its proposals. */}
+      <RejectDialog
+        target={rejectGroup?.ops[0] ?? null}
+        description={rejectGroup?.title}
+        preset={null}
+        busy={isRejecting}
+        failure={rejectGroup ? (rejectGroup.ops.map((op) => rejectFailure.failureFor(op.id)).find(Boolean) ?? null) : null}
+        onClose={() => setRejectGroup(null)}
+        onReject={(feedback) => {
+          if (rejectGroup) void rejectGroupWith(rejectGroup.ops, feedback)
+        }}
+      />
 
     </div>
     </AccountNamesContext.Provider>
@@ -2267,6 +2439,7 @@ export default function PendingOperationsPage() {
  */
 function RejectDialog({
   target,
+  description,
   preset,
   busy,
   failure,
@@ -2274,6 +2447,8 @@ function RejectDialog({
   onReject,
 }: {
   target: PendingOperation | null
+  /** What is rejected, where it is more than the target's title (a seller group). */
+  description?: string
   /** The reason it opens with (the walk's e key: the account is wrong); the note then has the focus, for what it should be. */
   preset: PendingOperationRejectionCategory | null
   busy: boolean
@@ -2309,7 +2484,7 @@ function RejectDialog({
         <DialogHeader>
           <DialogTitle>{t('reject_title')}</DialogTitle>
           {/* data-ph-mask: the operation title carries counterparty and amount */}
-          <DialogDescription data-ph-mask="">{target ? proposalTitle(target) : null}</DialogDescription>
+          <DialogDescription data-ph-mask="">{description ?? (target ? proposalTitle(target) : null)}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">

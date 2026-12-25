@@ -2173,7 +2173,7 @@
       "submit_vat_declaration": "Lämna momsdeklaration: {0}",
       "suggest_disable_package": "Dölj {0}?",
       "suggest_enable_package": "Slå på {0}?",
-      "suggest_grant": "Godkänn {0} automatiskt nästa gång, upp till {1}?",
+      "suggest_grant": "Ska {0} bokföras av sig själv från och med nu, upp till {1}?",
       "supplier_invoice_arrival": "ankomst {0}",
       "supplier_invoice_arrival_number": "ankomstnr {0}",
       "supplier_invoice_count": "{0} leverantörsfakturor",
@@ -3462,6 +3462,9 @@
     "review_receipt_missing": "Kvitto saknas",
     "arrived_count": "{count, plural, one {# nytt förslag har kommit.} other {# nya förslag har kommit.}}",
     "arrived_show": "{count, plural, one {Visa det} other {Visa dem}}",
+    "group_count": "{kind, select, categorize_transaction {{count} betalningar} create_invoice {{count} fakturor} create_voucher {{count} bokföringar} match_transaction_invoice {{count} betalningar} other {{count} förslag}}",
+    "group_approve": "{count, plural, =2 {Godkänn båda} other {Godkänn alla #}}",
+    "group_rejected": "{count, plural, one {Ett förslag avvisat} other {# förslag avvisade}}",
     "plain_show_bookkeeping": "Visa bokföringen",
     "plain_hide_bookkeeping": "Dölj bokföringen",
     "plain_what": {

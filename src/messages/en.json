@@ -2173,7 +2173,7 @@
       "submit_vat_declaration": "File VAT return: {0}",
       "suggest_disable_package": "Hide {0}?",
       "suggest_enable_package": "Turn on {0}?",
-      "suggest_grant": "Approve {0} automatically next time, up to {1}?",
+      "suggest_grant": "Book {0} by itself from now on, up to {1}?",
       "supplier_invoice_arrival": "arrival {0}",
       "supplier_invoice_arrival_number": "arrival no. {0}",
       "supplier_invoice_count": "{0} supplier invoices",
@@ -3462,6 +3462,9 @@
     "review_receipt_missing": "Receipt missing",
     "arrived_count": "{count, plural, one {# new proposal has arrived.} other {# new proposals have arrived.}}",
     "arrived_show": "{count, plural, one {Show it} other {Show them}}",
+    "group_count": "{kind, select, categorize_transaction {{count} payments} create_invoice {{count} invoices} create_voucher {{count} bookings} match_transaction_invoice {{count} payments} other {{count} proposals}}",
+    "group_approve": "{count, plural, =2 {Approve both} other {Approve all #}}",
+    "group_rejected": "{count, plural, one {One proposal rejected} other {# proposals rejected}}",
     "plain_show_bookkeeping": "Show the bookkeeping",
     "plain_hide_bookkeeping": "Hide the bookkeeping",
     "plain_what": {

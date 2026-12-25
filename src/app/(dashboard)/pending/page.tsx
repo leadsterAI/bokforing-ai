@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, useEffect, useCallback, useRef, useSyncExternalStore, type ComponentProps, type ComponentType } from 'react'
+import { Fragment, useState, useEffect, useCallback, useLayoutEffect, useRef, useSyncExternalStore, type ComponentProps, type ComponentType } from 'react'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -379,6 +379,32 @@ export default function PendingOperationsPage() {
   // AI adds to it: what arrives goes to the end, behind the "N nya" line
   // (heldIds). Newest first stays a choice, remembered per browser.
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
+  // The list keeps the height it has had while the person works through it:
+  // a row approved or rejected near the foot of a scrolled page would
+  // otherwise shorten the page, the browser would pull the scroll back, and
+  // every row would slide down under the pointer (the next Godkänn then
+  // stood where the row above it had been). Counted again when the list is
+  // another one: the tab, the order, the source, or the window's width.
+  const listRef = useRef<HTMLDivElement>(null)
+  const keptListHeight = useRef(0)
+  useLayoutEffect(() => {
+    keptListHeight.current = 0
+    if (listRef.current) listRef.current.style.minHeight = ''
+  }, [activeTab, sortOrder, sourceFilter])
+  useEffect(() => {
+    const forget = () => {
+      keptListHeight.current = 0
+      if (listRef.current) listRef.current.style.minHeight = ''
+    }
+    window.addEventListener('resize', forget)
+    return () => window.removeEventListener('resize', forget)
+  }, [])
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list || activeTab !== 'pending') return
+    keptListHeight.current = Math.max(keptListHeight.current, list.offsetHeight)
+    list.style.minHeight = `${keptListHeight.current}px`
+  })
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(SORT_ORDER_STORAGE_KEY)
@@ -1753,17 +1779,23 @@ export default function PendingOperationsPage() {
             row's buttons either (crm#1618). It gives way to the selection's
             own bar while rows are ticked. */}
         {lastDone && activeTab === 'pending' && bulk.selection.selectedIds.size === 0 && (
-          <FloatingBulkBar className="w-max max-w-[min(40rem,calc(100vw-2rem))] items-start overflow-visible whitespace-normal py-2.5 pl-4 pr-2">
+          <FloatingBulkBar className="w-max max-w-[min(36rem,calc(100vw-2rem))] items-start overflow-visible whitespace-normal py-2 pl-4 pr-1.5">
           {/* A div, not a p: the icon draws a div of its own. */}
           <div role="status" className="min-w-0 flex-1 space-y-2 py-0.5 text-[13px] text-strong" data-ph-mask="">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <CheckIcon className="h-3.5 w-3.5 shrink-0 self-center text-success" aria-hidden />
-              <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t(`done.${lastDone.words}`, { what: lastDone.what })}</span>
-              {lastDone.link && (
-                <Link href={lastDone.link.href} className={QUIET_LINK_CLASS}>
-                  {t(`done_show.${lastDone.link.label}`)}
-                </Link>
-              )}
+            {/* The mark keeps to the first line; the words and the way to them wrap beside it. */}
+            <div className="flex items-start gap-x-2">
+              <CheckIcon className="mt-[3px] h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+              <span className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS)}>
+                {t(`done.${lastDone.words}`, { what: lastDone.what })}
+                {lastDone.link && (
+                  <>
+                    {' '}
+                    <Link href={lastDone.link.href} className={cn(QUIET_LINK_CLASS, 'whitespace-nowrap')}>
+                      {t(`done_show.${lastDone.link.label}`)}
+                    </Link>
+                  </>
+                )}
+              </span>
             </div>
             {/* The second time the same booking was approved: once, should it book by itself from now on? */}
             {offer && offer.forId === lastDone.id && (
@@ -1843,7 +1875,7 @@ export default function PendingOperationsPage() {
             />
           )
         ) : (
-          <div className="stagger-enter">
+          <div ref={listRef} className="stagger-enter">
             {filteredOperations.map((op) => {
               const period = periodStatusOf(op)
               const periodLocked = period != null && period.status !== 'open'

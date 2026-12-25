@@ -41,20 +41,32 @@ function isCalendarYear(period: { period_start: string; period_end: string }): b
   return s.month === 1 && s.day === 1 && e.month === 12 && e.day === 31
 }
 
-export function FiscalPeriodEditor() {
+/**
+ * bokföring.ai: the first räkenskapsår and its posted count, read by the
+ * settings page on the server (settings/fiscal-years/page.tsx), so the dates
+ * stand in the first picture.
+ */
+export interface FirstYearSeed {
+  period: FiscalPeriod
+  postedCount: number
+}
+
+export function FiscalPeriodEditor({ seed = null }: { seed?: FirstYearSeed | null } = {}) {
   const t = useTranslations('settings_company')
   const errorLocale = useLocale() as ErrorLocale
   const { company, role } = useCompany()
   const { toast } = useToast()
   const { dialogProps, confirm } = useDestructiveConfirm()
 
-  const [period, setPeriod] = useState<FiscalPeriod | null>(null)
-  const [postedCount, setPostedCount] = useState<number | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // bokföring.ai: seeded, the editor starts as its load below would leave it
+  // (and does not load: the first period is snapshotted once per company).
+  const [period, setPeriod] = useState<FiscalPeriod | null>(seed?.period ?? null)
+  const [postedCount, setPostedCount] = useState<number | null>(seed?.postedCount ?? null)
+  const [isLoading, setIsLoading] = useState(seed === null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
+  const [startDate, setStartDate] = useState(seed?.period.period_start ?? '')
+  const [endDate, setEndDate] = useState(seed?.period.period_end ?? '')
   const [isSaving, setIsSaving] = useState(false)
 
   const isEF = isEntityType(company?.entity_type) && fiscalYearLockedToCalendar(company.entity_type)
@@ -73,7 +85,7 @@ export function FiscalPeriodEditor() {
   useEffect(() => {
     periodsRef.current = periods
   }, [periods])
-  const initialisedForRef = useRef<string | null>(null)
+  const initialisedForRef = useRef<string | null>(seed && company ? company.id : null)
 
   useEffect(() => {
     if (!company || periodsLoading) return

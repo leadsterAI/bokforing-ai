@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { FiscalPeriodEditor } from '@/components/settings/FiscalPeriodEditor'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
+import { FiscalPeriodEditor, type FirstYearSeed } from '@/components/settings/FiscalPeriodEditor'
 import { FiscalYearsManager } from '@/components/settings/FiscalYearsManager'
 import { SettingsFormWrapper } from '@/components/settings/SettingsFormWrapper'
 import { SettingsLoadError } from '@/components/settings/SettingsLoadError'
@@ -22,7 +24,17 @@ import type { CompanySettings } from '@/types'
  * 2026-09-24 the start month sat under Skatt, the first fiscal year under
  * Företag and the list of years under Bokföring.
  */
-export function FiscalYearsSettingsContent() {
+export function FiscalYearsSettingsContent({ firstYear = null }: {
+  /**
+   * bokföring.ai: the first year with its posted count, read by the page on
+   * the server on a full load; used only in what the server drew (the router
+   * may hand back an older answer of the page on a move in the app, where the
+   * editor and the list read as before).
+   */
+  firstYear?: FirstYearSeed | null
+} = {}) {
+  const serverMarkup = useServerMarkup()
+  const [seed] = useState(() => (serverMarkup ? firstYear : null))
   const t = useTranslations('settings_tax_form')
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
@@ -83,9 +95,12 @@ export function FiscalYearsSettingsContent() {
         </SettingsGroup>
       </SettingsFormWrapper>
 
-      <FiscalPeriodEditor />
+      {/* bokföring.ai: no input before the page has woken (the dates are drawn by the server). */}
+      <div inert={serverMarkup || undefined}>
+        <FiscalPeriodEditor seed={seed} />
 
-      <FiscalYearsManager />
+        <FiscalYearsManager earliestSeed={seed} />
+      </div>
     </div>
   )
 }

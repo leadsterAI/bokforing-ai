@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -71,7 +72,15 @@ interface ShareableInvite {
 /** RowFailure key of the invite share line (a member or invite row is keyed by its id). */
 const SHARE_ROW = 'share'
 
-export function CompanyMembersSection() {
+export function CompanyMembersSection({ initial = null }: {
+  /**
+   * bokföring.ai: the route's answer (GET /api/company/members) read by the
+   * page on the server on a full load, so the list is in the first picture
+   * (used only in what the server drew). The section still reads it behind
+   * the seed, and that answer has the last word.
+   */
+  initial?: unknown
+} = {}) {
   const t = useTranslations('settings_company')
   const locale = useLocale()
   const { formatDateLong } = useFormat()
@@ -104,8 +113,12 @@ export function CompanyMembersSection() {
   // company: a consultant looking at an empty list re-invites people who are
   // already members. EmptyState-like rendering is reserved for a confirmed
   // empty read.
-  const [members, setMembers] = useState<CompanyMemberItem[] | null>(null)
-  const [invitations, setInvitations] = useState<CompanyInvitation[] | null>(null)
+  const serverMarkup = useServerMarkup()
+  const [seed] = useState(() =>
+    serverMarkup ? parseCompanyMembersPayload<CompanyMemberItem, CompanyInvitation>(initial) : null,
+  )
+  const [members, setMembers] = useState<CompanyMemberItem[] | null>(seed?.members ?? null)
+  const [invitations, setInvitations] = useState<CompanyInvitation[] | null>(seed?.invitations ?? null)
   // detail === null: transient, so the line carries a retry. A detail sentence
   // means the user has to act (an expired session) and a retry cannot help.
   const [loadError, setLoadError] = useState<{ detail: string | null } | null>(null)
@@ -126,11 +139,11 @@ export function CompanyMembersSection() {
   // Every row whose role change is in flight: one shared id would re-enable a
   // row's picker when another row's request ends first.
   const [changingRoleIds, setChangingRoleIds] = useState<ReadonlySet<string>>(() => new Set())
-  const [canInvite, setCanInvite] = useState(false)
+  const [canInvite, setCanInvite] = useState(seed?.canInvite ?? false)
   // Multi-user seat gate: true when inviting requires the paid plan
   // (multi_user frozen). The form is swapped for the upsell line; the POST's
   // own 403 stays the real enforcement.
-  const [inviteRequiresUpgrade, setInviteRequiresUpgrade] = useState(false)
+  const [inviteRequiresUpgrade, setInviteRequiresUpgrade] = useState(seed?.inviteRequiresUpgrade ?? false)
   const [shareInvite, setShareInvite] = useState<ShareableInvite | null>(null)
   // The admin the owner is about to hand the company over to: the confirm
   // dialog is open while it is set.
@@ -139,15 +152,30 @@ export function CompanyMembersSection() {
   // null for every other company, whose invite form is unchanged. The pick
   // starts at what the server preselects (the stored profile, else the one
   // derived from the legal form, else Standard) and travels with the invite.
-  const [profileChoice, setProfileChoice] = useState<MembersProfileChoice | null>(null)
+  const [profileChoice, setProfileChoice] = useState<MembersProfileChoice | null>(seed?.profileChoice ?? null)
   // A byrå's client: how many of the byrå's own connections also reach the company.
-  const [byraReach, setByraReach] = useState<MembersByraReach | null>(null)
-  const [inviteProfile, setInviteProfile] = useState<ProfileId | null>(null)
+  const [byraReach, setByraReach] = useState<MembersByraReach | null>(seed?.byraReach ?? null)
+  const [inviteProfile, setInviteProfile] = useState<ProfileId | null>(seed?.profileChoice?.preselected ?? null)
 
+  // bokföring.ai: the read behind the seed that fails leaves the seed (the
+  // route's answer for this request) standing: a list on screen is never
+  // swapped for an error line by a read that only checked it.
+  const behindSeed = useRef(seed !== null)
+  // Only the newest read is applied: the read behind the seed, still on its
+  // way when the person acts (a role, a removal), must not put the old list
+  // back over the action's own read.
+  const readVersion = useRef(0)
+  // The person's own pick of an invite profile stays over a later read.
+  const profilePicked = useRef(false)
   const fetchMembers = useCallback(async () => {
+    const quiet = behindSeed.current
+    behindSeed.current = false
+    const version = ++readVersion.current
     setLoadError(null)
     try {
       const res = await fetch('/api/company/members')
+      if (version !== readVersion.current) return
+      if (!res.ok && quiet) return
       if (!res.ok) {
         // Not-JSON bodies (an HTML error page, an empty 502) leave null, and
         // getErrorMessage falls back to the status map.
@@ -169,6 +197,8 @@ export function CompanyMembersSection() {
       const parsed = parseCompanyMembersPayload<CompanyMemberItem, CompanyInvitation>(
         await res.json(),
       )
+      if (version !== readVersion.current) return
+      if (parsed === null && quiet) return
       if (parsed === null) {
         setMembers(null)
         setInvitations(null)
@@ -181,9 +211,10 @@ export function CompanyMembersSection() {
       setCanInvite(parsed.canInvite)
       setInviteRequiresUpgrade(parsed.inviteRequiresUpgrade)
       setProfileChoice(parsed.profileChoice)
-      setInviteProfile(parsed.profileChoice?.preselected ?? null)
+      if (!profilePicked.current) setInviteProfile(parsed.profileChoice?.preselected ?? null)
       setByraReach(parsed.byraReach)
     } catch {
+      if (quiet || version !== readVersion.current) return
       setMembers(null)
       setInvitations(null)
       setCanInvite(false)
@@ -738,7 +769,10 @@ export function CompanyMembersSection() {
                     wrapperClassName="w-full"
                     value={inviteProfile}
                     onChange={(e) => {
-                      if (isProfileId(e.target.value)) setInviteProfile(e.target.value)
+                      if (isProfileId(e.target.value)) {
+                        profilePicked.current = true
+                        setInviteProfile(e.target.value)
+                      }
                     }}
                     disabled={isSending}
                   >

@@ -18,9 +18,12 @@ import Link from 'next/link'
 import SIELegacyRecoveryPanel from './SIELegacyRecoveryPanel'
 import { announceSIEHoldsChanged } from '@/lib/import/sie-holds-client'
 import { ImportHistorySkeleton, ImportStatus } from './import-history-parts'
+import { useSIEHistorySeed } from './sie-history-seed'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
+import { SIE_HISTORY_PAGE_SIZE } from '@/lib/import/sie-history-page'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = SIE_HISTORY_PAGE_SIZE
 
 /**
  * Subset of the sie_imports row (GET /api/import/sie) actually rendered here.
@@ -73,13 +76,19 @@ export default function SIEImportHistory() {
   const tCommon = useTranslations('common')
   const { canWrite, lockedTitle } = useViewerLock()
   const { toast } = useToast()
-  const [rows, setRows] = useState<SIEImportListRow[] | null>(null)
+  // bokföring.ai: the first page read on the server, until the list's own
+  // read answers; only in what the server drew (the router may hand back an
+  // older answer of the page on a move in the app).
+  const serverMarkup = useServerMarkup()
+  const givenSeed = useSIEHistorySeed()
+  const [seed] = useState(() => (serverMarkup ? givenSeed : null))
+  const [rows, setRows] = useState<SIEImportListRow[] | null>(() => (seed ? (seed.rows as SIEImportListRow[]) : null))
   const [loadFailed, setLoadFailed] = useState(false)
   const [pendingUndo, setPendingUndo] = useState<SIEImportListRow | null>(null)
   const [undoFailure, setUndoFailure] = useDialogFailure(pendingUndo !== null)
   const [reviewImport, setReviewImport] = useState<SIEImportListRow | null>(null)
   const [offset, setOffset] = useState(0)
-  const [total, setTotal] = useState(0)
+  const [total, setTotal] = useState(seed?.count ?? 0)
   const requestVersion = useRef(0)
   const reviewTrigger = useRef<HTMLButtonElement | null>(null)
   const pollGate = useRef<SIEHistoryPollGate | null>(null)

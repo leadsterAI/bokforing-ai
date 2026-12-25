@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckIcon, ChevronDownIcon, XMarkIcon } from '@/components/icons'
 import { AttnLine } from '@/components/ui/attn-line'
@@ -44,7 +45,7 @@ interface Substitute {
   active: boolean
 }
 
-interface AttestSettingsData {
+export interface AttestSettingsData {
   policy: {
     enabled: boolean
     threshold_amount: number | null
@@ -236,7 +237,23 @@ function parseLimit(value: string | undefined): number | null {
  * everyone else reads. Below it, the signed-in user's own switch for the
  * attest mail. Kontantmetoden has no attest step, and the section says so.
  */
-export function AttestSettingsContent() {
+export function AttestSettingsContent({
+  initial = null,
+}: {
+  /**
+   * bokföring.ai: the policy as GET /api/supplier-invoices/attest-policy
+   * answers it, read by the page on the server on a full load, so the form is
+   * the page's first picture (a settings page is never kept by the browser).
+   * Used only in what the server drew (the router may hand back an older
+   * answer of the page on a move in the app, where the form reads as
+   * before). It is a form: it is not read again behind the seed (an answer
+   * would replace what was typed), and it takes no input until the page has
+   * woken (what was typed before would be written over); Försök igen reads.
+   */
+  initial?: AttestSettingsData | null
+} = {}) {
+  const serverMarkup = useServerMarkup()
+  const [seedData] = useState(() => (serverMarkup ? initial : null))
   const t = useTranslations('settings_attest')
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
@@ -244,9 +261,9 @@ export function AttestSettingsContent() {
   const mailClosed = useLaunchAvailability()?.mail === false
   const locale = useLocale() as ErrorLocale
 
-  const [data, setData] = useState<AttestSettingsData | null>(null)
+  const [data, setData] = useState<AttestSettingsData | null>(seedData)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(() => (seedData ? draftOf(seedData) : null))
   const [saving, setSaving] = useState(false)
   // A failed save says so in the save bar, where Spara was pressed (never a toast).
   const [saveFailure, setSaveFailure] = useState<string | null>(null)
@@ -278,7 +295,12 @@ export function AttestSettingsContent() {
     }
   }, [])
 
+  const seeded = useRef(seedData !== null)
   useEffect(() => {
+    if (seeded.current) {
+      seeded.current = false
+      return
+    }
     void load()
   }, [load])
 
@@ -466,7 +488,8 @@ export function AttestSettingsContent() {
   const barVisible = dirty || saving || saved
 
   return (
-    <div>
+    // bokföring.ai: no input before the page has woken (a seeded form drawn by the server).
+    <div inert={serverMarkup || undefined}>
       <SettingsSectionHeader title={tNav('attest')} intro={tIntro('attest')} />
 
       {cash && <AttnLine className="mt-4">{t('cash_method_note')}</AttnLine>}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 import { CompanyMembersSection } from '@/components/settings/CompanyMembersSection'
 import { SettingsSectionHeader } from '@/components/settings/SettingsRows'
 import { TakeInRequestCard } from '@/components/settings/TakeInRequestCard'
@@ -11,7 +12,8 @@ import { TakeInRequestCard } from '@/components/settings/TakeInRequestCard'
  * find it; it is its own section now (/settings/company#members redirects here).
  * A byrå's ask to take the company in shows above the members, for the owner.
  */
-export function MembersSettingsContent() {
+export function MembersSettingsContent({ initial = null }: { initial?: unknown }) {
+  const serverMarkup = useServerMarkup()
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
 
@@ -19,7 +21,10 @@ export function MembersSettingsContent() {
     <div>
       <SettingsSectionHeader title={tNav('members')} intro={tIntro('members')} />
       <TakeInRequestCard />
-      <CompanyMembersSection />
+      {/* bokföring.ai: no input before the page has woken (the list is drawn by the server). */}
+      <div inert={serverMarkup || undefined}>
+        <CompanyMembersSection initial={initial} />
+      </div>
     </div>
   )
 }

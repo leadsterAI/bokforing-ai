@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SettingsListSkeleton } from '@/components/settings/SettingsLoadingSkeleton'
@@ -51,7 +51,10 @@ const STATUS_VARIANT: Record<'closed' | 'locked', 'secondary' | 'warning'> = {
   locked: 'warning',
 }
 
-export function FiscalYearsManager() {
+export function FiscalYearsManager({ earliestSeed = null }: {
+  /** bokföring.ai: the earliest year's posted count, read by the page on the server. */
+  earliestSeed?: { period: { id: string }; postedCount: number } | null
+} = {}) {
   const t = useTranslations('settings_bookkeeping')
   const errorLocale = useLocale() as ErrorLocale
   const { toast } = useToast()
@@ -88,10 +91,20 @@ export function FiscalYearsManager() {
   // older onboarding) can be removed. Offered only on the earliest open year
   // of a company with more than one year and no posted verifikat in it; the
   // server checks everything else (drafts, voucher numbers, linked records).
-  const [earliestPostedCount, setEarliestPostedCount] = useState<number | null>(null)
   const earliestCandidateId =
     canManage && sorted.length > 1 && earliest && periodStatus(earliest) === 'open' ? earliest.id : null
+  // bokföring.ai: the page's count of the same year stands from the first
+  // render (Ta bort is offered in the first picture), and is not read again.
+  const [earliestPostedCount, setEarliestPostedCount] = useState<number | null>(() =>
+    earliestSeed && earliestSeed.period.id === earliestCandidateId ? earliestSeed.postedCount : null,
+  )
+  const seededCountFor = useRef(earliestSeed?.period.id ?? null)
   useEffect(() => {
+    if (earliestCandidateId && seededCountFor.current === earliestCandidateId) {
+      seededCountFor.current = null
+      return
+    }
+    seededCountFor.current = null
     setEarliestPostedCount(null)
     if (!earliestCandidateId) return
     let cancelled = false

@@ -266,7 +266,7 @@ describe('the list, one place at a time', () => {
 
   it("is one inbox: no way to Inkommande from the page's head", () => {
     expect(PAGE).not.toContain("t('incoming_link')")
-    expect(PAGE).toContain("<PageHeader title={t('title')} help={help} />")
+    expect(PAGE).toContain("<PageHeader title={t('title')} parent={{ label: tHem('title'), href: HEM_HREF }} help={help} />")
     expect(LIST).not.toContain('incoming_link')
   })
 })

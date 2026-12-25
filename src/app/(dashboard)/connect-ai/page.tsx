@@ -26,7 +26,12 @@ export default async function Page() {
   ])
   return (
     <Suspense>
-      <ConnectAiPage origin={origin} connected={connection?.clients ?? []} />
+      <ConnectAiPage
+        origin={origin}
+        connected={connection?.clients ?? []}
+        // An AI at work with a key of the person's own (lib/onboarding/ai-clients.server.ts): connected, though not one of the three.
+        otherConnected={connection?.connected === true && connection.clients.length === 0}
+      />
     </Suspense>
   )
 }

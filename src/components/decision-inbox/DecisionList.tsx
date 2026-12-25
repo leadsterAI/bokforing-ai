@@ -9,6 +9,7 @@ import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { LIST_BLEED_CLASS } from '@/components/ui/dry-table-classes'
 import { PageHeader } from '@/components/ui/page-header'
+import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { ToolbarSearch, TOOLBAR_SEARCH_END_CLASS } from '@/components/ui/toolbar-search'
 import { RowSelectCheckbox } from '@/components/ui/dry-table'
 import { ContextPicker } from '@/components/common/ContextPicker'
@@ -305,6 +306,7 @@ export function DecisionList({
   const tInkorg = useTranslations('inkorg')
   const tPending = useTranslations('pending')
   const tCommon = useTranslations('common')
+  const tHem = useTranslations('hem')
   const groupLabel = useGroupLabel()
   const askText = useAskText()
   const kindWord = useKindWord()
@@ -565,6 +567,8 @@ export function DecisionList({
       {/* The group is the page: its name and count head it, as a mailbox's folder heads its list; the
           menu's rows under Inkorg switch between the groups (a phone, without the menu, has the picker). */}
       <PageHeader
+        // Reached from Hem ("Se allt som väntar"): the way back stands in the bar.
+        parent={{ label: tHem('title'), href: HEM_HREF }}
         title={
           <>
             {groupLabel(shown)}{' '}

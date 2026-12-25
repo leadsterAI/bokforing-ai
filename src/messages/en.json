@@ -31749,6 +31749,7 @@
     "title": "Connect your AI",
     "lead_pick": "Pick the AI you use.",
     "lead_does": "It prepares the bookkeeping for you, and you approve it.",
+    "other_connected": "An AI is already connected to the books.",
     "pick_aria": "Pick an AI",
     "connected": "Connected",
     "steps_title": "How to connect {name}",

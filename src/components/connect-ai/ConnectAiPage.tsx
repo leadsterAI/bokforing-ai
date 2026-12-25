@@ -110,7 +110,7 @@ function isAiClient(value: string | null): value is AiClient {
  * address (?ai=), so a reload keeps it. What is connected was read on the
  * server, so the first picture is the page.
  */
-export function ConnectAiPage({ origin, connected }: { origin: string | null; connected: AiClient[] }) {
+export function ConnectAiPage({ origin, connected, otherConnected = false }: { origin: string | null; connected: AiClient[]; otherConnected?: boolean }) {
   const t = useTranslations('connect_ai')
   const tKeys = useTranslations('settings_api_keys')
   const { appName } = useBranding()
@@ -140,6 +140,13 @@ export function ConnectAiPage({ origin, connected }: { origin: string | null; co
 
       <section className="max-w-[720px] space-y-4">
         {/* One sentence a line (our rule). */}
+        {/* An AI already at work with a key: said first, so nobody connects one again by mistake. */}
+        {otherConnected && (
+          <p className="inline-flex items-center gap-1.5 text-sm text-foreground">
+            <CheckIcon className="h-4 w-4 shrink-0 text-success" aria-hidden />
+            {t('other_connected')}
+          </p>
+        )}
         <div className="space-y-0.5 text-[13px] text-muted-foreground">
           <p>{t('lead_pick')}</p>
           <p>{t('lead_does')}</p>

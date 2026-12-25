@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { HelpPopover } from '@/components/ui/help-popover'
 import { PageHeader } from '@/components/ui/page-header'
+import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
 import { useNavClickTo } from '@/components/dashboard/nav-click'
 import { PROPOSALS_READ, useNextStepRows } from '@/components/bookkeeping/use-next-step-rows'
@@ -182,9 +183,10 @@ export function DecisionInbox(props: DecisionInboxProps) {
 /** The inbox while it reads: the bar with its title and help, and the list's rows, as DecisionInboxInner draws its own wait. */
 function DecisionInboxWait() {
   const t = useTranslations('decision_inbox')
+  const tHem = useTranslations('hem')
   return (
     <div className="space-y-4">
-      <PageHeader title={t('title')} help={<HelpPopover>{t('help')}</HelpPopover>} />
+      <PageHeader title={t('title')} parent={{ label: tHem('title'), href: HEM_HREF }} help={<HelpPopover>{t('help')}</HelpPopover>} />
       <TableSkeleton rows={6} />
     </div>
   )
@@ -203,6 +205,7 @@ function DecisionInboxInner({
   hittaMailHintClosed = true,
 }: DecisionInboxProps) {
   const t = useTranslations('decision_inbox')
+  const tHem = useTranslations('hem')
   const tGroups = useTranslations('att_gora_list')
   const tPending = useTranslations('pending')
   const router = useRouter()
@@ -732,7 +735,10 @@ function DecisionInboxInner({
     <div className="space-y-4">
       {/* One inbox: what came in is here while it waits, and in Hanterat once it is handled. */}
       {/* The list heads itself with its group (DecisionList); everywhere else the page is Inkorg. */}
-      {(loading || failed || empty || !shown || openRow) && <PageHeader title={t('title')} help={help} />}
+      {/* Reached from Hem ("Se allt som väntar"): the way back stands in the bar, in every state. */}
+      {(loading || failed || empty || !shown || openRow) && (
+        <PageHeader title={t('title')} parent={{ label: tHem('title'), href: HEM_HREF }} help={help} />
+      )}
 
       {!loading && !failed && !openRow && (empty || !shown) && notices}
 

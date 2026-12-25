@@ -31749,6 +31749,7 @@
     "title": "Koppla din AI",
     "lead_pick": "Välj den AI du använder.",
     "lead_does": "Den förbereder bokföringen åt dig, och du godkänner sedan.",
+    "other_connected": "En AI är redan kopplad till bokföringen.",
     "pick_aria": "Välj AI",
     "connected": "Ansluten",
     "steps_title": "Så kopplar du {name}",

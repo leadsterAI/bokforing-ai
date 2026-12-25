@@ -11,8 +11,7 @@ import type { PendingOperation } from '@/types'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { formatCounterpartyKey, shownCounterpartyName, withoutMethodWords } from '@/lib/bookkeeping/counterparty-template-format'
 import { roundOre } from '@/lib/money'
-import { formatDayMonth } from '@/lib/utils'
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { spokenDate } from '@/lib/dates/spoken'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
 import { isDeclarationVatAccount } from '@/lib/vat/moms-box-mapping'
 import { headlineAmount, movedAmount, stagedPostingLines } from './review-model'
@@ -256,16 +255,8 @@ export function plainFactsOf(op: Pick<PendingOperation, 'operation_type' | 'prev
   return { who: whoOf(op, title), what: whatOf(op), date: dateOf(op), paid, foreign }
 }
 
-/**
- * A day as a person says it: "12 mars", with the year only when it is not
- * this year in Sweden ("12 mars 2025"). `now` is passed so the answer is
- * the same on the server and in the browser.
- */
-export function spokenDate(date: string, locale: string, now: Date = new Date()): string {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return date
-  const day = date.slice(0, 10)
-  return formatDayMonth(day, locale, { withYear: day.slice(0, 4) !== todayIsoStockholm(now).slice(0, 4) })
-}
+// A day as a person says it: lib/dates/spoken.ts, re-exported for this module's callers.
+export { spokenDate }
 
 /**
  * The days of several proposals as a person says them: one day ("21

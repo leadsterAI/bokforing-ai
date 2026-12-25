@@ -7,6 +7,7 @@ import { MIGRATION_PROVIDER_IDS } from '@/lib/providers/catalog'
 import { allowedUnattended, isAnyUnattended, markUnattended, unattendedMarks, unattendedScopes } from './unattended'
 import { UUID_RE } from '@/lib/invariants/uuid'
 import { ACCOUNTING_TASK_INPUT_SCHEMA, getAccountingTask } from './accounting-task'
+import { activeCategorizeGrants, alignToGrant, grantForRow, hasFallbackCategory } from '@/lib/grants/align-args'
 import {
   ENTITY_TYPES,
   ENTITY_TYPE_LABELS_SV,
@@ -15811,6 +15812,19 @@ export const tools: McpTool[] = [
               categorize_args: categorizeArgsFor(p, entityType, skattekontoAccount, { amount: tx.amount, vatRegistered }),
             }
           })
+      }
+      // bokföring.ai: a learned proposal books as the rule the person said yes
+      // to (lib/grants/align-args.ts). The rules are read only when a proposal
+      // carries the fallback category, the one case a rule can differ in.
+      if (Object.values(proposals).some((list) => list.some((e) => hasFallbackCategory((e as { categorize_args?: unknown }).categorize_args)))) {
+        const grants = await activeCategorizeGrants(supabase, companyId)
+        for (const tx of transactions as Transaction[]) {
+          const grant = grantForRow(grants, tx)
+          if (!grant) continue
+          for (const entry of (proposals[tx.id] ?? []) as Array<{ categorize_args?: Parameters<typeof alignToGrant>[0] }>) {
+            entry.categorize_args = alignToGrant(entry.categorize_args ?? null, grant)
+          }
+        }
       }
 
       // A row whose newest earlier booking of the same counterparty and amount

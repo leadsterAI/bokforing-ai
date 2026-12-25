@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
 import { useLocale, useTranslations } from 'next-intl'
+import { spokenDate } from '@/lib/dates/spoken'
 import { InboxPipeline, type InboxPipeStage } from '@/components/extensions/general/InboxPipeline'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -2745,6 +2746,7 @@ function InboxRow({
   anyChecked: boolean
 }) {
   const t = useTranslations('inbox_workspace')
+  const locale = useLocale()
   const documentReading = useDocumentReading()
   const tArkiv = useTranslations('arkiv')
   // Radix' onCheckedChange carries no mouse event: the preceding click records
@@ -2762,13 +2764,12 @@ function InboxRow({
   // Staged upload: the row is real (that IS the "mottaget" ack) but the
   // deferred AI extraction is still in flight. The realtime refetch flips it.
   const isExtracting = status === 'processing'
-  // Wraps whole (the date never splits) where the list is narrow, never cut.
+  // One day a row: the receipt's or the invoice's own, as a person says it
+  // ("20 december"); when the document names none, when it came in ("3 h
+  // sedan"). Wraps whole where the list is narrow, never cut.
   const receivedMeta = (
-    <span>
-      {timeAgo(item.email_received_at ?? item.created_at)}
-      {invoiceDate && (
-        <> · <span className="tabular-nums whitespace-nowrap">{formatDate(invoiceDate)}</span></>
-      )}
+    <span className="whitespace-nowrap">
+      {invoiceDate ? spokenDate(invoiceDate, locale) : timeAgo(item.email_received_at ?? item.created_at)}
     </span>
   )
 
@@ -2855,7 +2856,7 @@ function InboxRow({
           )}
         </div>
         {/* The badges wrap under one another rather than run under the amount
-            (Kreditfaktura + Inte AI-tolkad + the time overlapped it in a narrow list). */}
+            (Kreditfaktura + Inte läst + the time overlapped it in a narrow list). */}
         <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
           {isPlaceholder ? (
             // bokföring.ai: the chip the stored row shows while it is read, so
@@ -2883,7 +2884,7 @@ function InboxRow({
               ) : (
                 <>
                   {item.extraction_skipped && (
-                    <Badge variant="outline" className="font-normal">Inte AI-tolkad</Badge>
+                    <Badge variant="outline" className="font-normal">{t('not_read_chip')}</Badge>
                   )}
                 </>
               )}

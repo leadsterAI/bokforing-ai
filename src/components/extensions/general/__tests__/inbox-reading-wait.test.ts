@@ -75,7 +75,7 @@ describe('the rail while a document is read', () => {
   it('says it in both languages', () => {
     const sv = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../messages/sv.json'), 'utf8'))
     const en = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../messages/en.json'), 'utf8'))
-    expect(sv.inbox_workspace.reading_status).toBe('Tolkas med AI')
-    expect(en.inbox_workspace.reading_status).toBe('Being read by AI')
+    expect(sv.inbox_workspace.reading_status).toBe('Läses')
+    expect(en.inbox_workspace.reading_status).toBe('Reading')
   })
 })

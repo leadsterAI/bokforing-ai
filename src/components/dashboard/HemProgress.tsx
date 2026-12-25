@@ -44,7 +44,7 @@ export function HemProgress({ title, line, steps, label }: HemProgressProps) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-sm leading-relaxed text-foreground/85 text-pretty">{line}</p>
+      {line && <p className="mt-3 text-sm leading-relaxed text-foreground/85 text-pretty">{line}</p>}
     </section>
   )
 }

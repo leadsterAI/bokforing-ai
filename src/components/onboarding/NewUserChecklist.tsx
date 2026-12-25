@@ -1,21 +1,17 @@
 'use client'
 
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { CheckIcon } from '@/components/icons'
 import { SendClientLink, useOffersClientLink } from '@/components/client-link/SendClientLink'
-import { HemPrimaryTaken, HemStepsClosed } from '@/components/dashboard/need-count'
-import { Badge } from '@/components/ui/badge'
+import { HemStepsClosed } from '@/components/dashboard/need-count'
 import { Button } from '@/components/ui/button'
 import JourneyOrb from '@/components/onboarding/journey/JourneyOrb'
 import { cn } from '@/lib/utils'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { BankStateLine } from '@/components/bank-feed/BankStateLine'
 import { unfinishedBank, unfinishedBankHref, type CompanyBankState } from '@/lib/bank-sync/company-bank-state'
-import { bankLogoUrl } from '@/lib/cash-accounts/bank-logos'
-import { POPULAR_BANKS } from '@/lib/cash-accounts/popular-banks'
 import { useErrorToast } from '@/lib/hooks/use-error-toast'
 import { useFormat } from '@/lib/hooks/use-format'
 import { captureAnalyticsEvent } from '@/lib/analytics/client'
@@ -38,8 +34,8 @@ import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useDocumentReading } from '@/lib/launch/use-document-reading'
-import { AI_CLIENTS } from '@/lib/onboarding/ai-clients'
 import { SentenceLines } from '@/components/ui/sentence-lines'
+import { HemProgress } from '@/components/dashboard/HemProgress'
 
 interface NewUserChecklistProps {
   initialState: InitialSetupState
@@ -124,6 +120,7 @@ export default function NewUserChecklist({
   unfinishedMove = null,
 }: NewUserChecklistProps) {
   const t = useTranslations('initial_setup')
+  const tNow = useTranslations('hem_now')
   const tBankState = useTranslations('bank_state')
   const locale = useLocale()
   const { appName } = useBranding()
@@ -153,7 +150,6 @@ export default function NewUserChecklist({
   // more from server truth.
   const completeRejectedRef = useRef(false)
   const tOmbud = useTranslations('skatteverket_ombud')
-  const tLaunch = useTranslations('launch')
   // Services this installation cannot run yet (lib/launch): the step says so
   // instead of leading into an error. Unknown (still loading) keeps the step as it was.
   const launch = useLaunchAvailability()
@@ -190,12 +186,6 @@ export default function NewUserChecklist({
   // does the work, so whether this installation runs an AI of its own does not
   // matter.
   const hasClaudeStep = ENABLED_EXTENSION_IDS.has('mcp-server')
-  // Which step closes the thread (carries no spine below it): the AI step is first.
-  const lastStep = hasInbox
-    ? 'receipts'
-    : hasSkatteverket
-      ? 'skv'
-      : 'bank'
 
   const persist = async (
     body: Record<string, unknown>,
@@ -232,7 +222,8 @@ export default function NewUserChecklist({
   const skvSkipped = skipped.includes('skatteverket') && !hasSkatteverketConnected
   const receiptsSkipped = skipped.includes('receipts') && !hasInboxItems
   const claudeSkipped = skipped.includes('claude') && !hasMcpKey
-  const step3Done = !hasSkatteverket || hasSkatteverketConnected || skvSkipped
+  // A Skatteverket connection that is not open here is no step anybody can do (bokföring.ai).
+  const step3Done = !hasSkatteverket || !skvOpen || hasSkatteverketConnected || skvSkipped
   // A done step collapses to its title, so the wait shows only before that.
   const ombudWaiting = skvOmbudEnabled && skvOmbudWaiting && !step3Done
   const step4Done = !hasInbox || hasInboxItems || receiptsSkipped
@@ -388,302 +379,195 @@ export default function NewUserChecklist({
       if (updated) captureSetup('onboarding_setup_dismissed', {})
     })
 
-  // The AI step (5) comes first, then the books, the bank, Skatteverket and the receipts.
-  const activeStep = !step5Done ? 5 : !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : !step4Done ? 4 : 5
+  // bokföring.ai: one step at a time, as Hem for a running company (Rasmus, 25 Dec: "all
+  // this page should be about, if you haven't done a certain step, is to do that step"):
+  // Nu, the step's heading, its lines, one big button and a quiet second way; under it
+  // only the thin bar of the steps, with no buttons. A step nobody can do here
+  // (Skatteverket while it is not open) is not a step.
+  type SetupKey = 'claude' | 'books' | 'bank' | 'skv' | 'receipts'
+  const order = ([hasClaudeStep ? 'claude' : null, 'books', 'bank', hasSkatteverket && skvOpen ? 'skv' : null, hasInbox ? 'receipts' : null] as (SetupKey | null)[]).filter(
+    (key): key is SetupKey => key !== null,
+  )
+  const doneOf: Record<SetupKey, boolean> = { claude: step5Done, books: step1Done, bank: step2Done, skv: step3Done, receipts: step4Done }
+  const now = order.find((key) => !doneOf[key]) ?? null
+  const quiet = cn(
+    'inline-flex min-h-10 items-center text-sm text-foreground/80 underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-strong disabled:opacity-40',
+    TAP_AREA_CLASS,
+  )
+  const skipButton = (step: SkippableSetupStep) =>
+    skipStep ? (
+      <button type="button" className={quiet} onClick={() => skipStep(step)}>
+        {t('step_skip')}
+      </button>
+    ) : null
 
-  return (
-    <section className={className} aria-label={t('title', { count: stepCount })}>
-      <div className="flex items-center justify-between gap-3">
-        {/* A section of Hem like Först and Rutin: the same 15px title. */}
-        <h2 className="text-[15px] font-medium text-strong">{t('title', { count: stepCount })}</h2>
-        {canRecord && (
-          <button
-            type="button"
-            disabled={saving !== null}
-            onClick={dismiss}
-            className="inline-flex min-h-7 shrink-0 items-center text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:justify-end"
-          >
-            {t('dismiss')}
-          </button>
-        )}
-      </div>
-
-      <ol className="mt-3" role="list">
-        {hasClaudeStep && (
-        <Step
-          number={numbers.assistant}
-          done={step5Done}
-          active={activeStep === 5}
-          title={t('step_ai_title')}
-          wideText
-          onSkip={skipStep && (() => skipStep('claude'))}
-          skipLabel={t('step_skip')}
-          doneNote={claudeSkipped ? skippedNote : undefined}
-          action={(variant) => (
-            <Button variant={variant} asChild>
+  const view: { title: string; body: ReactNode; action: ReactNode; second: ReactNode } | null =
+    now === 'claude'
+      ? {
+          title: t('now_ai_title'),
+          body: <SentenceLines text={t('now_ai_body')} />,
+          action: (
+            <Button size="lg" wrap asChild>
               <Link href="/connect-ai" onClick={aiStarted}>
-                {t('step_ai_action')}
+                {t('now_ai_action')}
               </Link>
             </Button>
-          )}
-          marks={
-            <>
-              {AI_CLIENTS.map((client) => (
-                <LogoMark key={client.id} src={client.logo} name={client.name} />
-              ))}
-            </>
-          }
-        >
-          {/* One sentence a line (our rule). */}
-          <SentenceLines text={t('step_ai_description')} />
-        </Step>
-        )}
-
-        <Step
-          number={numbers.books}
-          done={step1Done}
-          active={activeStep === 1}
-          title={t('step_books_title')}
-          wideText
-          action={(variant) =>
-            unfinishedMove ? (
-              // Back into the books act, on the step the move stopped at.
-              <Button variant={variant} asChild>
-                <Link
-                  href={unfinishedMove.href}
-                  onClick={() => captureSetup('onboarding_setup_step_started', { step: 'books', path: 'migration', resumed: unfinishedMove.step })}
-                >
-                  {t('step_books_resume')}
-                </Link>
-              </Button>
-            ) : (
-              <Button
-                variant={variant}
-                disabled={saving !== null}
-                onClick={() => void goMigration()}
-              >
-                {t('step_books_action')}
-              </Button>
-            )
-          }
-          marks={
-            unfinishedMove ? undefined : (
-              <>
-                <LogoMark src="/logos/fortnox.svg" name="Fortnox" />
-                <LogoMark src="/logos/visma.jpeg" name="Visma" />
-                <LogoMark src="/logos/bokio.png" name="Bokio" />
-                <span className="text-xs text-muted-foreground">{t('step_books_sie')}</span>
-              </>
-            )
-          }
-        >
-          {canRecord ? (
-            <>
-              {/* One sentence a line (our rule): the move, the question, the way to start fresh. */}
-              <SentenceLines text={moveSentence ? `${moveSentence} ${t('step_books_fresh_question')}` : t('step_books_description')} />
-              <span className="block">
-                <button
-                  type="button"
-                  disabled={saving !== null}
-                  onClick={goFresh}
-                  // 40 px to a finger (an invisible ::after): the line's own 20 px was
-                  // the one small tap on a new company's Hem at 390.
-                  className={cn('underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground', TAP_AREA_CLASS)}
-                >
-                  {t('step_books_fresh_link')}
-                </button>{' '}
-                {t('step_books_fresh_suffix')}
-              </span>
-            </>
-          ) : (
-            // "Starta från början" only records the path, which a member
-            // cannot do: say who can, instead of offering a dead link.
-            <SentenceLines text={moveSentence ?? t('step_books_description_member')} />
-          )}
-        </Step>
-
-        <Step
-          number={numbers.bank}
-          done={step2Done}
-          active={activeStep === 2}
-          title={t('step_bank_title')}
-          // One sentence a line where the bank is not here: the pitch's own row, the logos under it, as step 1.
-          wideText={!unfinished && !bankOpen}
-          last={lastStep === 'bank'}
-          action={(variant) => (
-            <>
-              <Button
-                variant={variant}
-                disabled={saving !== null}
-                onClick={() => void goBank()}
-              >
-                {/* Where the bank cannot be connected here the press opens the
-                    statement file import (goBank), so the button says that. */}
-                {unfinished ? tBankState(`action_${unfinished.kind}`) : hasBanking && bankOpen ? t('step_bank_action') : t('step_bank_action_file')}
-              </Button>
-              {linkOffered && (
+          ),
+          second: skipButton('claude'),
+        }
+      : now === 'books'
+        ? unfinishedMove
+          ? {
+              title: t('now_books_resume_title'),
+              body: <SentenceLines text={moveSentence ?? ''} />,
+              action: (
+                <Button size="lg" wrap asChild>
+                  <Link
+                    href={unfinishedMove.href}
+                    onClick={() => captureSetup('onboarding_setup_step_started', { step: 'books', path: 'migration', resumed: unfinishedMove.step })}
+                  >
+                    {t('step_books_resume')}
+                  </Link>
+                </Button>
+              ),
+              second: canRecord ? (
+                <button type="button" className={quiet} disabled={saving !== null} onClick={goFresh}>
+                  {t('now_books_fresh')}
+                </button>
+              ) : null,
+            }
+          : {
+              title: t('now_books_title'),
+              body: <SentenceLines text={canRecord ? t('now_books_body') : t('now_books_body_member')} />,
+              action: (
+                <Button size="lg" wrap disabled={saving !== null} onClick={() => void goMigration()}>
+                  {t('step_books_action')}
+                </Button>
+              ),
+              second: canRecord ? (
+                <button type="button" className={quiet} disabled={saving !== null} onClick={goFresh}>
+                  {t('now_books_fresh')}
+                </button>
+              ) : null,
+            }
+        : now === 'bank'
+          ? {
+              title: hasBanking && bankOpen && !unfinished ? t('now_bank_title_connect') : t('now_bank_title_file'),
+              body: unfinished ? (
+                <BankStateLine state={unfinished} />
+              ) : (
+                <SentenceLines text={hasBanking && bankOpen ? t('step_bank_description') : t('now_bank_body_file')} />
+              ),
+              action: (
+                <Button size="lg" wrap disabled={saving !== null} onClick={() => void goBank()}>
+                  {unfinished ? tBankState(`action_${unfinished.kind}`) : hasBanking && bankOpen ? t('step_bank_action') : t('step_bank_action_file')}
+                </Button>
+              ),
+              second: linkOffered ? (
                 <SendClientLink
                   trigger={(open) => (
-                    <Button
-                      variant="outline"
+                    <button
+                      type="button"
+                      className={quiet}
                       onClick={() => {
                         captureSetup('onboarding_setup_step_started', { step: 'bank', path: 'client_link' })
                         open()
                       }}
                     >
                       {tClients('connect_send_to_client')}
-                    </Button>
+                    </button>
                   )}
                 />
-              )}
-            </>
-          )}
-          // The three banks companies here connect most, as step 1 shows three systems.
-          marks={unfinished ? undefined :
-            <>
-              {POPULAR_BANKS.slice(0, 3).map((bank) => (
-                <LogoMark key={bank.bic} src={bankLogoUrl(bank.name) ?? undefined} name={bank.name} />
-              ))}
-            </>
-          }
-          doneNote={
-            step2Done &&
-            sieSweep &&
-            sieSweep.errors === 0 &&
-            (sieSweep.auto_linked > 0 || sieSweep.suggested > 0) ? (
-              <Link
-                href="/transactions"
-                className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
-              >
-                {t('step_bank_sweep_note', {
-                  matched: sieSweep.auto_linked,
-                  toReview: sieSweep.suggested,
-                })}
-              </Link>
-            ) : undefined
-          }
-        >
-          {/* No bank connection here: one sentence a line (our rule), as the other steps. */}
-          {unfinished ? <BankStateLine state={unfinished} /> : bankOpen ? t('step_bank_description') : <SentenceLines text={tLaunch('bank')} />}
-          {linkOffered && ` ${t('step_bank_client_link')}`}
-        </Step>
-
-        {hasSkatteverket && (
-          <Step
-            number={numbers.skv}
-            done={step3Done}
-            active={activeStep === 3}
-            title={t('step_skv_title')}
-            wideText={!skvOpen}
-            badge={ombudWaiting ? tOmbud('waiting') : undefined}
-            last={lastStep === 'skv'}
-            onSkip={skipStep && (() => skipStep('skatteverket'))}
-            skipLabel={t('step_skip')}
-            doneNote={skvSkipped ? skippedNote : undefined}
-            marks={<LogoMark src="/logos/skatteverket_color.svg" name="Skatteverket" />}
-            action={(variant) =>
-              !skvOpen ? (
-                // No Skatteverket connection here (lib/launch): the closed step says so
-                // beside its title, as Källor's tile does; the open step says it in full.
-                activeStep === 3 ? undefined : <span className="text-xs text-muted-foreground">{tLaunch('row')}</span>
-              ) : skvOmbudEnabled ? (
-                <Button
-                  variant={variant}
-                  loading={ombud.linking || ombud.checking}
-                  onClick={() => {
-                    captureSetup('onboarding_setup_step_started', { step: 'skatteverket' })
-                    void ombud.appoint()
-                  }}
-                >
-                  {ombudWaiting ? tOmbud('reopen') : t('step_skv_action')}
-                </Button>
-              ) : (
-                <Button variant={variant} asChild>
-                  {/* The authorize endpoint redirects off-site to Skatteverket. */}
-                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                  <a
-                    href="/api/extensions/ext/skatteverket/authorize?return_to=/"
-                    onClick={() => captureSetup('onboarding_setup_step_started', { step: 'skatteverket' })}
+              ) : null,
+            }
+          : now === 'skv'
+            ? {
+                title: t('now_skv_title'),
+                body: (
+                  <>
+                    <SentenceLines
+                      text={ombudWaiting ? tOmbud('waiting_hint', { appName }) : skvOmbudEnabled ? t('step_skv_description_ombud', { appName }) : t('step_skv_description')}
+                    />
+                    {vatLine?.kind === 'date' && <span className="block">{t('step_skv_next_vat', { date: formatDateLong(vatLine.dueDate) })}</span>}
+                  </>
+                ),
+                action: skvOmbudEnabled ? (
+                  <Button
+                    size="lg"
+                    wrap
+                    loading={ombud.linking || ombud.checking}
+                    onClick={() => {
+                      captureSetup('onboarding_setup_step_started', { step: 'skatteverket' })
+                      void ombud.appoint()
+                    }}
                   >
-                    {t('step_skv_action')}
-                  </a>
-                </Button>
-              )
-            }
-          >
-            {!skvOpen
-              ? // One sentence a line (our rule), as step 1's text: the note, the way meanwhile, the first deadline.
-                <SentenceLines text={tLaunch('skatteverket')} />
-              : ombudWaiting
-              ? tOmbud('waiting_hint', { appName })
-              : skvOmbudEnabled
-                ? t('step_skv_description_ombud', { appName })
-                : t('step_skv_description')}
-            {vatLine?.kind === 'date' && (
-              <>
-                {skvOpen && ' '}
-                <span className={cn('text-foreground', !skvOpen && 'block [text-wrap:balance]')}>
-                  {t('step_skv_next_vat', { date: formatDateLong(vatLine.dueDate) })}
-                </span>
-              </>
-            )}
-            {vatLine?.kind === 'missing_period' && (
-              <>
-                {skvOpen && ' '}
-                <Link
-                  href="/settings/tax"
-                  className={cn(
-                    'underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground',
-                    !skvOpen && 'block w-fit',
-                  )}
-                >
-                  {t('step_skv_choose_period')}
-                </Link>
-              </>
-            )}
-          </Step>
-        )}
+                    {ombudWaiting ? tOmbud('reopen') : t('step_skv_action')}
+                  </Button>
+                ) : (
+                  <Button size="lg" wrap asChild>
+                    {/* The authorize endpoint redirects off-site to Skatteverket. */}
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                    <a href="/api/extensions/ext/skatteverket/authorize?return_to=/" onClick={() => captureSetup('onboarding_setup_step_started', { step: 'skatteverket' })}>
+                      {t('step_skv_action')}
+                    </a>
+                  </Button>
+                ),
+                second: skipButton('skatteverket'),
+              }
+            : now === 'receipts'
+              ? {
+                  title: t('now_receipts_title'),
+                  body: (
+                    <SentenceLines
+                      text={t(
+                        inboxMailOpen
+                          ? readingOpen
+                            ? 'step_receipts_description'
+                            : 'step_receipts_description_kept'
+                          : readingOpen
+                            ? 'step_receipts_description_no_mail'
+                            : 'step_receipts_description_no_mail_kept',
+                      )}
+                    />
+                  ),
+                  action: (
+                    <Button size="lg" wrap onClick={goReceipts}>
+                      {t('step_receipts_action')}
+                    </Button>
+                  ),
+                  second: skipButton('receipts'),
+                }
+              : null
 
-        {hasInbox && (
-          <Step
-            number={numbers.receipts}
-            done={step4Done}
-            active={activeStep === 4}
-            title={t('step_receipts_title')}
-            last={lastStep === 'receipts'}
-            onSkip={skipStep && (() => skipStep('receipts'))}
-            skipLabel={t('step_skip')}
-            doneNote={receiptsSkipped ? skippedNote : undefined}
-            action={(variant) => (
-              <Button variant={variant} onClick={goReceipts}>
-                {t('step_receipts_action')}
-              </Button>
-            )}
-            marks={
-              <span className="text-xs text-muted-foreground">
-                {inboxMailOpen
-                  ? hasWhatsApp && whatsAppOpen
-                    ? t('step_receipts_channels')
-                    : t('step_receipts_channels_no_wa')
-                  : hasWhatsApp && whatsAppOpen
-                    ? t('step_receipts_channels_wa_upload')
-                    : t('step_receipts_channels_upload')}
-              </span>
-            }
-          >
-            {t(
-              inboxMailOpen
-                ? readingOpen
-                  ? 'step_receipts_description'
-                  : 'step_receipts_description_kept'
-                : readingOpen
-                  ? 'step_receipts_description_no_mail'
-                  : 'step_receipts_description_no_mail_kept',
-            )}
-          </Step>
-        )}
-
-      </ol>
+  const barLabel = t('title', { count: order.length })
+  return (
+    <section className={className} aria-label={barLabel}>
+      {view && (
+        <div className="max-w-[38rem] pt-4 md:pt-6">
+          <p className="text-sm font-medium text-muted-foreground">{t('now_kicker')}</p>
+          <h2 className="mt-1.5 text-xl font-semibold leading-snug tracking-[-0.01em] text-strong text-balance">{view.title}</h2>
+          <div className="mt-2 text-base leading-relaxed text-muted-foreground text-pretty">{view.body}</div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {view.action}
+            {view.second}
+          </div>
+        </div>
+      )}
+      <HemProgress
+        title={barLabel}
+        label={barLabel}
+        line=""
+        steps={order.map((key) => {
+          const state = doneOf[key] ? 'done' : key === now ? 'now' : 'later'
+          const label = t(`bar_${key}`)
+          return { key, label, state, share: doneOf[key] ? 1 : 0, spoken: tNow(`progress_spoken_${state}`, { step: label }) }
+        })}
+      />
+      {canRecord && (
+        <button type="button" disabled={saving !== null} onClick={dismiss} className={cn(quiet, 'mt-10 text-muted-foreground')}>
+          {t('now_hide')}
+        </button>
+      )}
       <OtherCompaniesLine />
     </section>
   )
@@ -716,162 +600,5 @@ function OtherCompaniesLine() {
         {t('other_companies_add')}
       </Link>
     </p>
-  )
-}
-
-/**
- * One numbered step on the thread: dot + hairline down to the next step.
- * `children` (the pitch) and `marks` (partner logos) render only while this
- * is the step the user is on. `action` renders on every step that is not
- * done: filled on the active step, outline on the ones further down, so no
- * step is ever unreachable just because it is not next in line.
- * The title row is a constant 36px so it matches the h-9 action button and
- * the dot (mt-1) centres in it; the spine then runs dot-bottom to dot-top
- * (top-8 to -bottom-1) without visible breaks.
- */
-function Step({
-  number,
-  done,
-  active,
-  title,
-  badge,
-  action,
-  marks,
-  doneNote,
-  footnote,
-  onSkip,
-  skipLabel,
-  last = false,
-  wideText = false,
-  children,
-}: {
-  number: number
-  done: boolean
-  active: boolean
-  title: string
-  badge?: string
-  action?: (variant: 'default' | 'outline') => React.ReactNode
-  marks?: React.ReactNode
-  /** Small note rendered next to the title once the step is DONE: the one
-   *  exception to "done steps collapse to their title" (e.g. the bank step's
-   *  sweep outcome, which is the payoff the migrator is waiting for). */
-  doneNote?: React.ReactNode
-  /** Block content below the pitch while the step is open. Unlike `children`
-   *  (which lives inside a <p>), this may hold nested block elements, e.g.
-   *  the Claude step's ChatGPT and Grok side doors. */
-  footnote?: React.ReactNode
-  /** Offered on the open step only: skipping counts it as done. */
-  onSkip?: () => void
-  skipLabel?: string
-  last?: boolean
-  /** The pitch takes its own row, the marks the row under it: a pitch of
-   *  short lines (one sentence a line) would otherwise pull them beside it. */
-  wideText?: boolean
-  children: React.ReactNode
-}) {
-  const open = active && !done
-  // While Hem's top bar holds the filled button (Börja), the open step's
-  // action is outline too: one filled button in view.
-  const primaryTaken = useContext(HemPrimaryTaken)
-
-  return (
-    <li
-      className="relative flex gap-3 pb-3 last:pb-0"
-      aria-current={open ? 'step' : undefined}
-    >
-      {!last && (
-        <span
-          className="absolute -bottom-1 left-[13px] top-8 w-px bg-border"
-          aria-hidden="true"
-        />
-      )}
-      <span
-        className={cn(
-          'relative z-10 mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums',
-          done
-            ? 'border-success/40 text-success'
-            : open
-              ? 'border-foreground bg-foreground text-background'
-              : 'border-border text-muted-foreground',
-        )}
-      >
-        {done ? <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" /> : number}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
-          <div
-            className={cn(
-              'flex items-center gap-2 text-sm',
-              open ? 'font-medium' : 'text-muted-foreground',
-            )}
-          >
-            <span>{title}</span>
-            {badge && (
-              <Badge
-                variant="secondary"
-                className={cn('shrink-0', !open && 'font-normal')}
-              >
-                {badge}
-              </Badge>
-            )}
-          </div>
-          {!done && action?.(open && !primaryTaken ? 'default' : 'outline')}
-          {open && onSkip && skipLabel && (
-            <button
-              type="button"
-              onClick={onSkip}
-              // A 16 px line: on a touch screen the shared tap area makes it 40 px (nothing within 12 px of it).
-              className={cn(
-                'text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground',
-                TAP_AREA_CLASS,
-              )}
-            >
-              {skipLabel}
-            </button>
-          )}
-          {done && doneNote && (
-            <span className="text-xs tabular-nums text-muted-foreground">{doneNote}</span>
-          )}
-        </div>
-        {open && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className={cn('text-xs leading-5 text-muted-foreground', wideText && 'basis-full')}>{children}</p>
-            {marks && <span className="flex items-center gap-2">{marks}</span>}
-          </div>
-        )}
-        {open && footnote}
-      </div>
-    </li>
-  )
-}
-
-/** Tiny partner mark: real logo on a white chip; `mono` darkens a white
- *  source logo in light mode and lifts it in dark (Enable Banking). */
-function LogoMark({ src, name, mono = false }: { src?: string; name: string; mono?: boolean }) {
-  return (
-    <span
-      className={cn(
-        'flex h-6 w-6 items-center justify-center overflow-hidden rounded-sm border border-border',
-        !mono && src && 'bg-white',
-      )}
-      title={name}
-    >
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt={name}
-          className={cn(
-            'h-4 w-4 object-contain',
-            mono &&
-              'opacity-90 [filter:grayscale(100%)_brightness(0.18)] dark:[filter:grayscale(100%)_brightness(1.5)]',
-          )}
-        />
-      ) : (
-        <span role="img" className="text-xs font-semibold text-foreground" aria-label={name}>
-          {name.charAt(0)}
-        </span>
-      )}
-    </span>
   )
 }

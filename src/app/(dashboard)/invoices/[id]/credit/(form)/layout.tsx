@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CreditNoteSeedProvider, type CreditNoteSeed } from '@/components/invoices/editor/credit-seed'
 import type { InvoiceWithRelations } from '@/components/invoices/types'
-import { readEarlierCreditNotes } from '@/lib/invoices/partial-credit'
+import { creditBooksOriginalFirst, creditNoteNeedsJournalEntry } from '@/lib/bookkeeping/booking-mode'
+import { creditPreviewIssueOre } from '@/lib/bookkeeping/ledger-carried-sek'
+import { creditedAmount } from '@/lib/invoices/build-credit-note'
+import { buildCreditNoteItem } from '@/lib/invoices/build-credit-note-item'
+import { partialCreditLedgerRefusal, partialCreditOriginalRefusal, readEarlierCreditNotes } from '@/lib/invoices/partial-credit'
 import { createLogger } from '@/lib/logger'
 import type { InvoiceItem } from '@/types'
-import { getDashboardAuthContext, getDashboardCompanyId } from '../../../../request-context'
+import { getDashboardAuthContext, getDashboardCompanyId, getDashboardSettings } from '../../../../request-context'
 
 const log = createLogger('invoice-credit')
 
@@ -25,6 +30,10 @@ const READ_WAIT_MS = 1500
  * covers this read on a move in the app.
  */
 export default async function CreditNoteLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
+  // A move in the app (the router's own request, a prefetch) draws the page
+  // in the browser, which reads it itself: the seed would go unused there,
+  // and its reads would only hold the move up.
+  if ((await headers()).get('rsc') === '1') return children
   const [{ id }, { supabase, user }, companyId] = await Promise.all([params, getDashboardAuthContext(), getDashboardCompanyId()])
   if (!user || !companyId) return children
   const seed = await withinReadWait(readCreditSeed(supabase, companyId, id))
@@ -42,12 +51,60 @@ async function readCreditSeed(supabase: SupabaseClient, companyId: string, id: s
     // Only an issued invoice can be credited (the editor sends the rest on).
     if (error || !data || !['sent', 'paid', 'overdue'].includes(data.status)) return null
     if (Array.isArray(data.items)) data.items.sort((a: InvoiceItem, b: InvoiceItem) => a.sort_order - b.sort_order)
-    const earlierCreditNotes = await readEarlierCreditNotes(supabase, data.company_id, data.id)
-    return { invoiceId: id, invoice: data as InvoiceWithRelations, earlierCreditNotes }
+    const invoice = data as InvoiceWithRelations
+    const [earlierCreditNotes, ledger] = await Promise.all([
+      readEarlierCreditNotes(supabase, data.company_id, data.id),
+      readLedgerAnswers(supabase, companyId, invoice),
+    ])
+    return { invoiceId: id, invoice, earlierCreditNotes, ...ledger }
   } catch (err) {
     log.warn('invoice read for the credit page failed', err as Error)
     return null
   }
+}
+
+/**
+ * The editor's two reads of the books once the invoice is known, made as it
+ * makes them, from the company settings the dashboard read for this request
+ * (the row the browser's settings start from): whether part of it can be
+ * credited, and the öre the full credit mirrors. Without them the rows stood
+ * as a full credit and the primary disabled until the browser had read them.
+ * The editor reads both again and has the last word; a read that fails here
+ * is left to it.
+ */
+async function readLedgerAnswers(
+  supabase: SupabaseClient,
+  companyId: string,
+  invoice: InvoiceWithRelations,
+): Promise<Pick<CreditNoteSeed, 'ledgerRefusal' | 'issueOre'>> {
+  const { data: settings } = await getDashboardSettings()
+  if (!settings) return {}
+  const books = creditNoteNeedsJournalEntry(settings.accounting_method === 'cash' ? 'cash' : 'accrual', invoice)
+  const booksOriginalFirst = creditBooksOriginalFirst(settings, invoice)
+  const pureRefusal = partialCreditOriginalRefusal(invoice, { journalEntryRequired: books })?.details.reason ?? null
+  const [ledgerRefusal, issueOre] = await Promise.all([
+    pureRefusal
+      ? undefined
+      : partialCreditLedgerRefusal(supabase, companyId, invoice, { booksOriginalFirst }).then(
+          (refusal) => refusal?.details.reason ?? null,
+          () => undefined,
+        ),
+    books
+      ? creditPreviewIssueOre(
+          supabase,
+          companyId,
+          invoice,
+          {
+            total: creditedAmount(invoice.total),
+            vat_amount: creditedAmount(invoice.vat_amount),
+            items: invoice.items.map((item) => buildCreditNoteItem(invoice.id, item)),
+          },
+          booksOriginalFirst,
+          settings,
+        ).catch(() => undefined)
+      : undefined,
+  ])
+  return { ledgerRefusal, issueOre }
 }
 
 function withinReadWait<T>(read: Promise<T | null>): Promise<T | null> {

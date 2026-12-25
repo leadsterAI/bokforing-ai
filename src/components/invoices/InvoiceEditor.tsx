@@ -5418,6 +5418,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             >
                               <div className="flex items-center gap-1 py-1">
                                 <AutoGrowTextarea
+                                  contentSized
                                   {...register(`items.${index}.description`)} {...drawnValue(`items.${index}.description`)}
                                   placeholder={t('text_row_placeholder')}
                                   aria-label={t('text_row_label')}
@@ -5554,6 +5555,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             <div className={cn(rowGridClass, 'py-1')}>
                               <div className={cn('min-w-0', ROW_CELL_DESCRIPTION_CLASS)}>
                                 <AutoGrowTextarea
+                                  contentSized
                                   {...register(`items.${index}.description`)} {...drawnValue(`items.${index}.description`)}
                                   placeholder={t('description_placeholder')}
                                   aria-label={t('description_label')}

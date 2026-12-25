@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import type { InvoiceWithRelations } from '@/components/invoices/types'
-import type { EarlierCreditNote } from '@/lib/invoices/partial-credit'
+import type { EarlierCreditNote, PartialCreditUnsupportedReason } from '@/lib/invoices/partial-credit'
 
 /**
  * bokföring.ai: what Kreditera's layout (app/(dashboard)/invoices/[id]/credit/
@@ -16,6 +16,15 @@ export interface CreditNoteSeed {
   invoiceId: string
   invoice: InvoiceWithRelations
   earlierCreditNotes: EarlierCreditNote[]
+  /**
+   * What the books say about crediting part of it (partialCreditLedgerRefusal's
+   * reason, null = nothing against it); undefined where it was not read (the
+   * invoice itself already refuses a part, or the settings were not read).
+   * The editor's own read follows it and has the last word.
+   */
+  ledgerRefusal?: PartialCreditUnsupportedReason | null
+  /** The öre the full credit mirrors (creditPreviewIssueOre); undefined where not read. */
+  issueOre?: number
 }
 
 const CreditNoteSeedContext = createContext<CreditNoteSeed | null>(null)

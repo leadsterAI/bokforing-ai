@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
 import { cn } from '@/lib/utils'
 
 export type EditorPane = 'form' | 'preview'
@@ -33,6 +34,11 @@ interface InvoiceEditorShellProps {
  */
 export function InvoiceEditorShell({ pane, onPaneChange, renderTopBar, form, preview }: InvoiceEditorShellProps) {
   const t = useTranslations('invoice_editor_shell')
+  // bokföring.ai: the server draws the form filled in (a draft, a credit
+  // note), and on a slow phone it stands before the page's scripts have run.
+  // What was typed into it then would be written over as the form takes its
+  // fields: until hydration the form takes no input, and looks as it will.
+  const serverMarkup = useServerMarkup()
 
   const paneSwitch = preview ? (
     <SegmentedControl
@@ -52,6 +58,7 @@ export function InvoiceEditorShell({ pane, onPaneChange, renderTopBar, form, pre
       {renderTopBar(paneSwitch)}
       <div className="flex min-h-0 flex-1">
         <div
+          inert={serverMarkup || undefined}
           className={cn(
             'min-w-0 flex-1 px-4 pb-12 pt-6 md:overflow-y-auto md:px-6',
             preview && '@min-[900px]:w-[560px] @min-[900px]:flex-none @min-[900px]:border-r-hairline',

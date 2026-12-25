@@ -12,16 +12,24 @@ import { cn } from '@/lib/utils'
  * letting Enter insert a newline, and re-measures on every render so a
  * prefilled multi-line description (edit flow) opens at the right height.
  *
- * bokföring.ai: where the browser sizes a field to its content by itself
- * (field-sizing: content), it does so from the first paint, also in the
- * server's markup of an edit page, which is drawn before any script runs:
- * a three-line row stood one line high until hydration and the rows under it
- * moved. There the script leaves the height alone; elsewhere it measures the
- * same box, borders included (scrollHeight alone left the last line's box
- * 2 px short, under the overflow).
+ * bokföring.ai, `contentSized` (the invoice rows): where the browser sizes a
+ * field to its content by itself (field-sizing: content), it does so from
+ * the first paint, also in the server's markup of an edit page, which is
+ * drawn before any script runs: a three-line row stood one line high until
+ * hydration and the rows under it moved. There the script leaves the height
+ * alone; elsewhere it measures the same box, borders included (scrollHeight
+ * alone left the last line's box 2 px short, under the overflow). Without it
+ * a field is sized as before (an empty one is one line, whatever its
+ * placeholder).
  */
-export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  function AutoGrowTextarea({ className, onInput, ...props }, ref) {
+export const AutoGrowTextarea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement> & {
+    /** bokföring.ai: sized to its lines by CSS from the first paint (the invoice rows); see above. */
+    contentSized?: boolean
+  }
+>(
+  function AutoGrowTextarea({ className, onInput, contentSized = false, ...props }, ref) {
     const inner = useRef<HTMLTextAreaElement | null>(null)
 
     const setRef = useCallback(
@@ -34,7 +42,7 @@ export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttr
     )
 
     useLayoutEffect(() => {
-      resize(inner.current)
+      resize(inner.current, contentSized)
     })
 
     return (
@@ -43,10 +51,10 @@ export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttr
         ref={setRef}
         rows={1}
         onInput={(e) => {
-          resize(e.currentTarget)
+          resize(e.currentTarget, contentSized)
           onInput?.(e)
         }}
-        className={cn('block resize-none overflow-hidden leading-5 [field-sizing:content]', className)}
+        className={cn('block resize-none overflow-hidden leading-5', contentSized && '[field-sizing:content]', className)}
       />
     )
   },
@@ -54,8 +62,13 @@ export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttr
 
 let sizesItself: boolean | null = null
 
-function resize(el: HTMLTextAreaElement | null) {
+function resize(el: HTMLTextAreaElement | null, contentSized: boolean) {
   if (!el) return
+  if (!contentSized) {
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+    return
+  }
   sizesItself ??= typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content')
   if (sizesItself) return
   el.style.height = 'auto'

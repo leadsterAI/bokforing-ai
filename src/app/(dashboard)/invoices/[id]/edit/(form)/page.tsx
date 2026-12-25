@@ -37,6 +37,10 @@ export default function EditInvoicePage({ params }: { params: Promise<{ id: stri
   // before: the router may hand back an older read of this page there.
   const serverMarkup = useServerMarkup()
   const seed = useEditInvoiceSeed(id)
+  // Read for this request, so not read again: a read behind it gave the
+  // editor a new draft object under what was typed (a customer effect then
+  // set the due date anew), and a failed one put the error in its place.
+  const [seeded] = useState(() => serverMarkup && !!seed)
   const [invoice, setInvoice] = useState<InvoiceForEdit | null>(() => (serverMarkup ? seed?.invoice ?? null : null))
   const [isLoading, setIsLoading] = useState(() => !(serverMarkup && seed))
   // The next number the seeded draft gets, for the editor's first picture only.
@@ -48,6 +52,8 @@ export default function EditInvoicePage({ params }: { params: Promise<{ id: stri
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    // The server's read of this request (seeded above); a retry reads.
+    if (seeded && reloadKey === 0) return
     let cancelled = false
     ;(async () => {
       const { data, error } = await supabase

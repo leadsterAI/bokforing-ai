@@ -271,7 +271,11 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   // while that is not known yet; the rows stay as they are meanwhile.
   const pureRefusal =
     invoice && companySettings ? (partialCreditOriginalRefusal(invoice, { journalEntryRequired: books })?.details.reason ?? null) : null
-  const [ledgerRefusal, setLedgerRefusal] = useState<{ invoiceId: string; reason: PartialCreditUnsupportedReason | null } | null>(null)
+  // bokföring.ai: what the server read of the books for this request (the
+  // seed); the effect below reads it again and has the last word.
+  const [ledgerRefusal, setLedgerRefusal] = useState<{ invoiceId: string; reason: PartialCreditUnsupportedReason | null } | null>(() =>
+    seeded && seeded.ledgerRefusal !== undefined ? { invoiceId: seeded.invoice.id, reason: seeded.ledgerRefusal } : null,
+  )
   useEffect(() => {
     if (!invoice || !company?.id || !companySettings || pureRefusal) return
     let cancelled = false
@@ -388,7 +392,9 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   // Preview only: the credit decides again when it books. null while the
   // ledger is read, so the confirm never shows the exact-total reversal as
   // the one that books before the answer is in.
-  const [issueOre, setIssueOre] = useState<{ invoiceId: string; ore: number } | null>(null)
+  const [issueOre, setIssueOre] = useState<{ invoiceId: string; ore: number } | null>(() =>
+    seeded && seeded.issueOre !== undefined ? { invoiceId: seeded.invoice.id, ore: seeded.issueOre } : null,
+  )
   useEffect(() => {
     if (!invoice || !company?.id || !books) return
     let cancelled = false

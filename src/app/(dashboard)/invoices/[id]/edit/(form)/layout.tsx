@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { InvoiceForEdit } from '@/components/invoices/InvoiceEditor'
 import { isEditableInvoiceDraft } from '@/lib/invoices/is-editable-draft'
@@ -29,6 +30,10 @@ const READ_WAIT_MS = 1500
  * on a move in the app.
  */
 export default async function EditInvoiceLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
+  // A move in the app (the router's own request, a prefetch) draws the page
+  // in the browser, which reads it itself: the seed would go unused there,
+  // and its reads would only hold the move up.
+  if ((await headers()).get('rsc') === '1') return children
   const [{ id }, { supabase, user }, companyId] = await Promise.all([params, getDashboardAuthContext(), getDashboardCompanyId()])
   if (!user || !companyId) return children
   const invoice = await withinReadWait(readEditableDraft(supabase, companyId, id))

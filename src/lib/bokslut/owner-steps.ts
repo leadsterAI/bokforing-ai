@@ -1,0 +1,137 @@
+import type { BokslutChecklist, ChecklistItem } from './checklist'
+
+/**
+ * bokföring.ai: the year-end as the owner sees it on the Bokslut page, one
+ * step at a time (Rasmus, 25 Dec: "det som säger åt min Claude hur den gör
+ * ett bokslut ... sen ska Claude dubbelkolla dem"). The page's six steps,
+ * each with the checklist items it covers, so the page and the person's AI
+ * (get_task kind "next", job year_end) say the same step is the one to do,
+ * and what is open in it.
+ *
+ * For the AI each step carries how it is done right and a second pass that
+ * checks the work before the step is called done. Every tool named here
+ * exists (owner-steps.test.ts). Pure and browser-safe.
+ */
+export type OwnerStep = 'preflight' | 'accruals' | 'dispositions' | 'preview' | 'execute' | 'result'
+
+export const OWNER_STEPS: readonly OwnerStep[] = ['preflight', 'accruals', 'dispositions', 'preview', 'execute', 'result']
+
+/** The step names as the page shows them (messages year_end_wizard.step_*, sv; a test keeps them equal). */
+export const OWNER_STEP_NAMES_SV: Record<OwnerStep, string> = {
+  preflight: 'Kolla böckerna',
+  accruals: 'Rätt år',
+  dispositions: 'Skatten',
+  preview: 'Titta igenom',
+  execute: 'Stäng året',
+  result: 'Klart',
+}
+
+/** Which checklist items each step covers (lib/bokslut/checklist.ts BOKSLUT_CHECKLIST, every key once). */
+export const OWNER_STEP_ITEMS: Record<OwnerStep, readonly string[]> = {
+  preflight: [
+    'no_drafts', 'voucher_gaps_explained', 'bank_signed', 'skattekonto_signed', 'ar_reconciled', 'ap_reconciled',
+    'balance_accounts_signed', 'underlag_attached', 'vat_settled', 'trial_balance_balanced',
+  ],
+  accruals: [
+    'accruals_posted', 'vacation_liability', 'inventory_valued', 'doubtful_receivables', 'depreciation_posted',
+    'impairment_indications', 'k3_transition', 'depreciation_review', 'component_review', 'finance_leases', 'contracts_in_progress',
+  ],
+  dispositions: ['deferred_tax', 'dispositions_posted', 'tax_provision'],
+  preview: [],
+  execute: [],
+  result: ['annual_accounts_reviewed'],
+}
+
+/** How the AI does each step right, and its second pass. */
+export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check: readonly string[] }> = {
+  preflight: {
+    how: [
+      'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
+      'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
+      'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
+    ],
+    check: [
+      'Second pass: gnubok_year_end_readiness for the year shows no blocker.',
+      'gnubok_get_reconciliation_status for the whole year shows no difference on its last day.',
+    ],
+  },
+  accruals: {
+    how: [
+      'gnubok_propose_accruals for the year. Then ask the person, one plain question at a time: a cost paid for next year (rent, insurance), work done but not invoiced, a bill that came after the year but belongs to it.',
+      'gnubok_list_assets, then gnubok_propose_annual_depreciation and gnubok_post_annual_depreciation. Ask whether anything was bought, sold or thrown away that the list does not show.',
+      'A company that keeps goods: the person counts them and gives the value on the last day. Without a count, stop that item and say so.',
+    ],
+    check: [
+      'Second pass: each accrual is dated the last day of the year and has its paper; each asset is depreciated once (gnubok_query_journal on the year\'s last day).',
+      'Read gnubok_get_income_statement again and say how the result changed, in kronor.',
+    ],
+  },
+  dispositions: {
+    how: [
+      'gnubok_propose_dispositioner for the year. A reversal marked required is booked as it is.',
+      'Each choice (periodiseringsfond, överavskrivningar) is the person\'s: say what it means for this year\'s tax and later years, in kronor, and ask. Never choose for them.',
+      'The tax is proposed again after each choice, and booked last.',
+    ],
+    check: [
+      'Second pass: the tax booked equals the latest gnubok_propose_dispositioner proposal, and nothing was booked that the person did not choose.',
+    ],
+  },
+  preview: {
+    how: [
+      'gnubok_year_end_readiness with include_preview true, and gnubok_preview_arsredovisning. Say the year\'s result in kronor and what stands out, in plain words.',
+      'A company with a revisor or an accounting firm stops here until they have looked at it.',
+    ],
+    check: [
+      'Second pass: gnubok_get_trial_balance balances, and the result is the one the person expects.',
+    ],
+  },
+  execute: {
+    how: [
+      'gnubok_run_year_end on the open year: it closes and locks the year and opens the next. Approve it only on the person\'s clear yes ("Ja, stäng 2025"), after saying that nothing can be booked in the year afterwards.',
+    ],
+    check: [
+      'Second pass: gnubok_list_fiscal_periods shows the year closed and the next one open.',
+      'The next year starts with this year\'s closing balances (gnubok_get_balance_sheet for both years).',
+    ],
+  },
+  result: {
+    how: [
+      'Load the arsredovisning skill with gnubok_load_skill and prepare the annual report. Signing it and sending it to Bolagsverket are the person\'s.',
+    ],
+    check: ['Second pass: gnubok_validate_arsredovisning shows nothing that stops the signing.'],
+  },
+}
+
+export interface OwnerStepState {
+  step: OwnerStep
+  name: string
+  /** What the system itself judges open in it (drafts, gaps, sign-offs, tie-outs, the trial balance). */
+  system_open: Array<{ key: string; label: string }>
+  /** What waits for a person's tick on the Bokslut page: the bookkeeper's label. Ticks never stop the close. */
+  to_tick: Array<{ key: string; label: string }>
+}
+
+const open = (item: ChecklistItem) => item.effective_state === 'open'
+const named = (item: ChecklistItem) => ({ key: item.key, label: item.label_sv })
+
+/**
+ * Where the year-end stands, step by step, from the checklist. `now` is the
+ * first step with something the system judges open: that is the step to do,
+ * and it moves on by itself once the work is done. With none, `now` is null:
+ * the steps that take judgement (Rätt år, Skatten) are worked in order, each
+ * by its own tools, which say what is left, so asking again never loops on a
+ * tick the AI cannot make.
+ */
+export function ownerSteps(checklist: BokslutChecklist): { steps: OwnerStepState[]; now: OwnerStep | null } {
+  const byKey = new Map(checklist.items.map((item) => [item.key, item]))
+  const steps: OwnerStepState[] = OWNER_STEPS.map((step) => {
+    const items = OWNER_STEP_ITEMS[step].map((key) => byKey.get(key)).filter((item): item is ChecklistItem => !!item && open(item))
+    return {
+      step,
+      name: OWNER_STEP_NAMES_SV[step],
+      system_open: items.filter((item) => item.auto && item.stored_state == null).map(named),
+      to_tick: items.filter((item) => !(item.auto && item.stored_state == null)).map(named),
+    }
+  })
+  return { steps, now: steps.find((s) => s.system_open.length > 0)?.step ?? null }
+}

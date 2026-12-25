@@ -216,20 +216,19 @@ describe('the Att göra area with the decision inbox (ATT_GORA_LIST_COMPANY_IDS)
       .filter((row) => passesNavGates(row, ctx(overrides)))
       .map((row) => row.href)
 
-  it('is Hem, Inkorg and Gjort where it is switched on', () => {
-    expect(rowsFor({ bookingScreenEnabled: true, companyQuestionsEnabled: true, decisionInboxEnabled: true })).toEqual(['/', '/att-gora', '/?vy=gjort'])
+  it('is Hem and Inkorg where it is switched on', () => {
+    expect(rowsFor({ bookingScreenEnabled: true, companyQuestionsEnabled: true, decisionInboxEnabled: true })).toEqual(['/', '/att-gora'])
   })
 
   it('is exactly as before where it is off', () => {
-    expect(rowsFor({ bookingScreenEnabled: true, companyQuestionsEnabled: true })).toEqual(['/', '/att-bokfora', '/pending', '/questions', '/?vy=gjort'])
+    expect(rowsFor({ bookingScreenEnabled: true, companyQuestionsEnabled: true })).toEqual(['/', '/att-bokfora', '/pending', '/questions'])
     expect(rowsFor({ bookingScreenEnabled: true, companyQuestionsEnabled: true, decisionInboxEnabled: false })).toEqual([
       '/',
       '/att-bokfora',
       '/pending',
       '/questions',
-      '/?vy=gjort',
     ])
-    expect(rowsFor({})).toEqual(['/', '/pending', '/?vy=gjort'])
+    expect(rowsFor({})).toEqual(['/', '/pending'])
   })
 
   it('keeps the upload on top whichever rows it has', () => {

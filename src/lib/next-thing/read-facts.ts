@@ -10,6 +10,7 @@ import { readAiConnection } from '@/lib/onboarding/ai-clients.server'
 import { countOpenQuestions } from '@/lib/questions/app-answer'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getWorklistCounts } from '@/lib/worklist'
+import type { WorklistCounts } from '@/lib/worklist/types'
 import { createLogger } from '@/lib/logger'
 import type { UserUiState } from '@/types'
 import type { NextThingFacts } from './next-thing'
@@ -24,7 +25,8 @@ const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
  * books: the worklist's counts (the menu's own), the open questions, the
  * person's AI, the getting-started state, the next deadline and the oldest
  * ended year not closed. Hem and the MCP answer both call this, so they say
- * the same next thing. Server only.
+ * the same next thing. Server only. `worklist` lets a page that already reads
+ * the counts share them.
  *
  * A read that fails answers in the safe direction: a failed count marks the
  * facts incomplete (never "all done"), a failed AI read counts as connected
@@ -33,12 +35,12 @@ const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
  */
 export async function readNextThingFacts(
   supabase: SupabaseClient,
-  input: { companyId: string; userId: string; role: string | null; now: Date },
+  input: { companyId: string; userId: string; role: string | null; now: Date; worklist?: Promise<WorklistCounts> },
 ): Promise<NextThingFacts> {
   const { companyId, userId, role, now } = input
   const today = todayIsoStockholm(now)
   const [worklist, openQuestions, ai, settings, preferences, deadline, year] = await Promise.all([
-    getWorklistCounts(supabase, companyId),
+    input.worklist ?? getWorklistCounts(supabase, companyId),
     countOpenQuestions(supabase, companyId),
     readAiConnection(createServiceClient(), userId).catch((err: unknown) => {
       log.warn('ai connection unavailable', { userId, error: err instanceof Error ? err.message : String(err) })

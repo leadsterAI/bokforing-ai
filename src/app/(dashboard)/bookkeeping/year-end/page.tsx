@@ -418,6 +418,8 @@ export default function YearEndPage() {
         />
       )}
 
+      {showWizard && <StepIntro step={step} entityType={report?.entityType ?? null} />}
+
       {/* One earlier year is marked on its own; several take one press here. */}
       {canWrite && showWizard && step === 'preflight' && (
         <CloseImportedYearsOffer
@@ -504,6 +506,26 @@ export default function YearEndPage() {
 }
 
 type ReportEntityType = BokslutReadinessReport['entityType']
+
+/**
+ * bokföring.ai: each step in plain words, for an owner who has never kept
+ * books (Rasmus, 25 Dec: "one step at a time, what it means, who does it"):
+ * one line on what the step is, one on who does it, their AI or they. The
+ * bookkeeper's words stay behind the ? beside the title.
+ */
+function StepIntro({ step, entityType }: { step: Step; entityType: ReportEntityType | null }) {
+  const t = useTranslations('year_end_wizard')
+  const form = entityType && isEntityType(entityType) ? entityType : null
+  const filesNe = form !== null && filesIncomeReturn(form) === 'NE'
+  return (
+    <div className="mx-auto -mt-3 w-full max-w-3xl space-y-0.5 px-1 text-[13px] leading-5">
+      {/* On a phone the rail shows the dots only: the step's name stands here. */}
+      <p className="font-medium sm:hidden">{t(`step_${step}`)}</p>
+      <p>{t(`means_${step}`)}</p>
+      <p className="text-muted-foreground">{t(step === 'dispositions' && filesNe ? 'who_dispositions_ne' : `who_${step}`)}</p>
+    </div>
+  )
+}
 
 /**
  * The wizard's "?" (UI-migration convention 7): what the current step does

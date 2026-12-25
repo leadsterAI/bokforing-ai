@@ -12,12 +12,12 @@ import {
   ReviewActionButtons,
   ReviewAmount,
   ReviewAttention,
+  ReviewFactsLine,
   ReviewFinalChip,
   ReviewHistory,
   ReviewProposal,
   ReviewRejectChips,
   ReviewUnderlag,
-  drawerSetsUnderlagBeside,
   useIrreversiblePrimary,
   useReviewGate,
   type RejectFeedback,
@@ -27,10 +27,11 @@ import { AccountNamesContext } from '@/components/pending-operations/OperationPr
 import { originLabel } from '@/components/pending-operations/origin-label'
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import { useProposalTitle } from '@/components/pending-operations/proposal-title'
-import { headlineAmount, periodStatusOf } from '@/components/pending-operations/review-model'
+import { periodStatusOf } from '@/components/pending-operations/review-model'
+import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { signingUrlOf } from '@/components/pending-operations/SigningStep'
 import { afterCommitAnswer, bulkSendPartialToast } from '@/components/pending-operations/approval-outcome'
-import { operationLabel, singleActionWarning } from '@/components/pending-operations/vocabulary'
+import { singleActionWarning } from '@/components/pending-operations/vocabulary'
 import { cannotBeUndone } from '@/lib/pending-operations/risk-tiers'
 import { useAttribution } from '@/lib/attribution/use-attribution'
 import { BATCH_REVIEW_QUERY } from '@/lib/collections/batch-dialog'
@@ -39,9 +40,9 @@ import { readApprovalRefusal } from '@/lib/pending-operations/approval-refusal'
 import { dailyBatchTypeOf } from '@/lib/pending-operations/daily-batches'
 import { proposalReviewHref } from '@/lib/worklist/decision-inbox-address'
 import { ownWorkHref } from '@/lib/worklist/decision-inbox'
-import { cn, formatCurrency } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import type { StageContext } from '../stage-context'
-import { ObjectSheet, StageLink, StageLinks, StageQuestion } from '../stage-parts'
+import { StageLink, StageLinks, StageQuestion } from '../stage-parts'
 
 /**
  * A proposal on the desk, made of Att godkänna's review parts
@@ -63,6 +64,7 @@ export default function ProposalStage({ operationId, ctx }: { operationId: strin
   const { toast } = useToast()
   const { format: attribute } = useAttribution()
   const titleOf = useProposalTitle()
+  const plainOf = usePlainFacts()
   // The accounts by name, as Att godkänna shows them ("6110 Kontorsmateriel"), not the number alone.
   const accountNames = useAccountNamesSource()
   const op = ctx.read.proposals.get(operationId) ?? null
@@ -154,8 +156,9 @@ export default function ProposalStage({ operationId, ctx }: { operationId: strin
     }
   }
 
-  const amountOf = op ? headlineAmount(op) : null
-  const amountLabel = amountOf ? formatCurrency(amountOf.value, amountOf.currency ?? 'SEK') : null
+  // What was paid or is asked, never the debit and credit sum (plain-facts.ts).
+  const plain = op ? plainOf(op) : null
+  const amountLabel = plain?.amount ?? null
   // "Jag gör det själv": the proposal set aside, and its affär opened in the editor it is decided in.
   const ownWork = op ? ownWorkHref(op, { back: ctx.backHref, inkorgV2Enabled: ctx.documentsOnDesk }) : null
   const doItMyself = async () => {
@@ -188,30 +191,26 @@ export default function ProposalStage({ operationId, ctx }: { operationId: strin
   }
 
   const origin = op.actor_type && op.actor_type !== 'user' ? (originLabel(op, t, attribute) ?? op.actor_label ?? null) : null
-  const withUnderlag = drawerSetsUnderlagBeside(op)
-  const sheet = withUnderlag ? (
-    <ReviewUnderlag op={op} viewerClassName={FOCUS_SHEET_CLASS} slot />
-  ) : (
-    <ObjectSheet label={tInbox('record_verifikat')}>
-      <ReviewProposal op={op} />
-    </ObjectSheet>
-  )
+  // The receipt on the sheet, or a line that there is none: the accounts are
+  // behind Visa bokföringen beside it, as in Att godkänna.
+  const sheet = <ReviewUnderlag op={op} viewerClassName={FOCUS_SHEET_CLASS} slot />
 
   return (
     <AccountNamesContext.Provider value={accountNames}>
     <FocusDesk sheet={sheet}>
-      {/* The review's head: what kind of proposal and who staged it, then its title and the amount. */}
+      {/* The review's head: who proposed it, then who it concerns, how much, and what and when in plain words. */}
       <header className="space-y-2 border-b-hairline pb-6">
-        <p className="text-xs text-muted-foreground">{[operationLabel(op.operation_type, t, op.params), origin].filter(Boolean).join(' · ')}</p>
+        {origin && <p className="text-xs text-muted-foreground">{origin}</p>}
         <h2 data-ph-mask="" className="text-2xl leading-8 tracking-[-0.02em] [overflow-wrap:anywhere]">
-          {titleOf(op)}
+          {plain?.head ?? titleOf(op)}
         </h2>
-        {(headlineAmount(op) || cannotBeUndone(op.operation_type, op.risk_level)) && (
+        {(plain?.amount || cannotBeUndone(op.operation_type, op.risk_level)) && (
           <div className="flex items-center gap-3">
             <ReviewAmount op={op} className="min-w-0 flex-1" />
             <ReviewFinalChip op={op} />
           </div>
         )}
+        <ReviewFactsLine op={op} />
       </header>
       {/* The one question, as Inkommande asks about a document: the reason line and the outcome under it, then the answers. */}
       <StageQuestion
@@ -265,7 +264,7 @@ export default function ProposalStage({ operationId, ctx }: { operationId: strin
         )}
         <RowFailure className="mt-1">{rejectFailure}</RowFailure>
       </StageQuestion>
-      {withUnderlag && <ReviewProposal op={op} />}
+      <ReviewProposal op={op} />
       <ReviewHistory op={op} origin={origin} retrieved={null} />
     </FocusDesk>
     </AccountNamesContext.Provider>

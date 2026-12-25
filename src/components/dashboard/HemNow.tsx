@@ -1,0 +1,137 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { CheckIcon, ClipboardDocumentIcon } from '@/components/icons'
+
+/**
+ * Hem's one thing to do now (lib/next-thing): what it is in plain words, who
+ * does it, and one button. For the person's AI the button copies the prompt
+ * to paste into Claude, ChatGPT or Grok; for the person it opens the page.
+ * The words are written on the server (hem-now-section.tsx); this part only
+ * copies.
+ */
+export interface HemNowProps {
+  kicker: string
+  title: string
+  body: string
+  action:
+    | { kind: 'copy'; label: string; done: string; failed: string; prompt: string; note: string }
+    | { kind: 'link'; label: string; href: string }
+    | null
+  /** For work the AI does: the quiet way to do it by hand. */
+  byHand: { label: string; href: string } | null
+}
+
+/** Copies through the clipboard API, else through a selected field (older Safari, http). */
+async function copyText(text: string, field: HTMLTextAreaElement | null): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    if (!field) return false
+    field.hidden = false
+    field.select()
+    let ok = false
+    try {
+      ok = document.execCommand('copy')
+    } catch {
+      ok = false
+    }
+    field.hidden = true
+    return ok
+  }
+}
+
+export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
+  const field = useRef<HTMLTextAreaElement>(null)
+
+  return (
+    <div className="pt-4 md:pt-6">
+      <section aria-labelledby="hem-now-title" className="max-w-[38rem]">
+        <p className="text-sm font-medium text-muted-foreground">{kicker}</p>
+        <h2 id="hem-now-title" className="mt-1.5 text-xl font-semibold leading-snug tracking-[-0.01em] text-strong text-balance">
+          {title}
+        </h2>
+        {/* One sentence a line. */}
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground text-pretty">
+          {body.split(/(?<=[.!?])\s+/).map((sentence, index) => (
+            <span key={index} className="block">
+              {sentence}
+            </span>
+          ))}
+        </p>
+
+        {(action || byHand) && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {action?.kind === 'copy' && (
+              <Button
+                size="lg"
+                wrap
+                onClick={async () => {
+                  setCopied((await copyText(action.prompt, field.current)) ? 'yes' : 'failed')
+                }}
+              >
+                {copied === 'yes' ? <CheckIcon className="size-4 shrink-0" aria-hidden /> : <ClipboardDocumentIcon className="size-4 shrink-0" aria-hidden />}
+                {copied === 'yes' ? action.done : action.label}
+              </Button>
+            )}
+            {action?.kind === 'link' && (
+              <Button asChild size="lg" wrap>
+                <Link href={action.href}>{action.label}</Link>
+              </Button>
+            )}
+            {byHand && (
+              <Link
+                href={byHand.href}
+                className="inline-flex min-h-10 items-center text-sm text-foreground/80 underline decoration-foreground/25 underline-offset-[3px] hover:text-strong hover:decoration-foreground/60"
+              >
+                {byHand.label}
+              </Link>
+            )}
+          </div>
+        )}
+
+        {action?.kind === 'copy' && (
+          <>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground" aria-live="polite">
+              {copied === 'failed' ? action.failed : action.note}
+            </p>
+            {/* The copy's fallback, and what is shown to copy by hand when no copy works. */}
+            <Textarea
+              ref={field}
+              readOnly
+              hidden={copied !== 'failed'}
+              value={action.prompt}
+              aria-label={action.label}
+              rows={4}
+              className="mt-2 resize-none"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </>
+        )}
+      </section>
+
+    </div>
+  )
+}
+
+/** Hem's foot: everything else that waits, and what is done, one click away. */
+export function HemNowLinks({ links }: { links: { label: string; href: string }[] }) {
+  return (
+    <p className="mt-12 flex max-w-[38rem] flex-wrap gap-x-6">
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="inline-flex min-h-10 items-center text-sm text-muted-foreground underline decoration-foreground/20 underline-offset-[3px] hover:text-strong hover:decoration-foreground/50"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </p>
+  )
+}

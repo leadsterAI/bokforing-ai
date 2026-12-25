@@ -3,6 +3,9 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(), createServiceCl
 vi.mock('@/lib/agent-skills/catalog', () => ({ loadSkillCatalog: vi.fn(), loadCatalogSkill: vi.fn() }))
 vi.mock('@/lib/agent-skills/agent-bundle', async (original) => ({ ...(await original<object>()), loadAgentBundle: vi.fn() }))
 vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: vi.fn() }))
+vi.mock('@/lib/bokslut/checklist', async (original) => ({ ...(await original<object>()), buildBokslutChecklist: vi.fn() }))
+import { BOKSLUT_CHECKLIST, buildBokslutChecklist } from '@/lib/bokslut/checklist'
+import { OWNER_STEP_GUIDE } from '@/lib/bokslut/owner-steps'
 import { loadSkillCatalog } from '@/lib/agent-skills/catalog'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
@@ -25,6 +28,7 @@ function db() {
       const chain: Record<string, unknown> = {}
       chain.select = () => chain
       chain.eq = () => chain
+      chain.is = () => chain
       chain.maybeSingle = async () => ({
         data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
         error: null,
@@ -90,6 +94,31 @@ describe('get_task kind "next"', () => {
     expect(task.next.app_url).toMatch(/\/pending$/)
   })
 
+  it('tells the AI which step of the year-end to do now, and what is open in it', async () => {
+    const open = new Set(['bank_signed', 'accruals_posted'])
+    const items = BOKSLUT_CHECKLIST.map((def) => {
+      const state = open.has(def.key) ? ('open' as const) : ('done' as const)
+      // The system judges bank_signed itself; accruals_posted waits for a person's tick.
+      return { ...def, auto_state: def.auto ? state : null, stored_state: def.auto ? null : state, effective_state: state, note: null, done_by: null, done_at: null }
+    })
+    vi.mocked(buildBokslutChecklist).mockResolvedValue({ period: { id: 'p1', name: 'Räkenskapsår 2025', period_start: '2025-01-01', period_end: '2025-12-31' }, items, summary: { total: items.length, done: 0, not_applicable: 0, open: 2 } })
+    const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
+    expect(task.year_end?.now).toBe('preflight')
+    expect(task.job?.how[0]).toContain('"Kolla böckerna"')
+    expect(task.job?.how[0]).toContain('Bankkonton avstämda')
+    expect(task.job?.check[0]).toBe(OWNER_STEP_GUIDE.preflight.check[0])
+    // A tick only the person can make is named once, and never holds the year-end.
+    expect(task.job?.how.at(-1)).toContain('Periodiseringar bokförda')
+  })
+
+  it('works the judgement steps in order once the system finds nothing open, so asking again never loops', async () => {
+    const items = BOKSLUT_CHECKLIST.map((def) => ({ ...def, auto_state: null, stored_state: null, effective_state: def.auto ? ('done' as const) : ('open' as const), note: null, done_by: null, done_at: null }))
+    vi.mocked(buildBokslutChecklist).mockResolvedValue({ period: { id: 'p1', name: 'Räkenskapsår 2025', period_start: '2025-01-01', period_end: '2025-12-31' }, items, summary: { total: items.length, done: 0, not_applicable: 0, open: 0 } })
+    const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
+    expect(task.year_end?.now).toBeNull()
+    expect(task.job?.how[0]).toContain('"Rätt år", "Skatten" and "Titta igenom"')
+  })
+
   it('runs the year-end on the year that ended, with its period in scope', async () => {
     const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
@@ -130,7 +159,7 @@ describe('what the AI is told about each thing', () => {
 
   it('names only tools that exist', () => {
     const registry = new Set(tools.map((t) => t.name))
-    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION
+    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION
     const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((name) => !registry.has(name))).toEqual([])

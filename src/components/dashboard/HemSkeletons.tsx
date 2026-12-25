@@ -69,3 +69,31 @@ export function PanesSkeleton({ view = 'hem' }: { view?: 'hem' | 'borja' | 'gjor
     </div>
   )
 }
+
+/**
+ * Suspense fallback for Hem's one thing to do now (HemNow), in its shape:
+ * the small label, the sentence, the line under it and the button.
+ */
+export function HemNowSkeleton() {
+  return (
+    <div className="animate-late pt-2 md:pt-6" aria-busy="true">
+      <div className="max-w-[38rem]">
+        <Skeleton className="h-3.5 w-8" />
+        <Skeleton className="mt-2.5 h-6 w-80 max-w-full" />
+        <Skeleton className="mt-3.5 h-4 w-96 max-w-full" />
+        <Skeleton className="mt-6 h-11 w-60 max-w-full rounded-md" />
+      </div>
+    </div>
+  )
+}
+
+/** Suspense fallback for Hem's bar of the year (HemProgress), in its shape: the year, the parts, the line. */
+export function HemProgressSkeleton() {
+  return (
+    <div className="animate-late mt-12 max-w-[38rem]" aria-busy="true">
+      <Skeleton className="h-3.5 w-20" />
+      <Skeleton className="mt-3 h-2 w-full rounded-full" />
+      <Skeleton className="mt-4 h-4 w-72 max-w-full" />
+    </div>
+  )
+}

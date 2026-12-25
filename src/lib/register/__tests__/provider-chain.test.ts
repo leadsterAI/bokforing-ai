@@ -71,7 +71,7 @@ describe('two registers as one', () => {
     expect(await both.lookup('5593021131')).toEqual({ status: 'not_found' })
     // SCB looks up no personnummer: Leadster's no stands alone there.
     const personnummer = chainRegisterProviders(fake('leadster', { status: 'not_found' }), fake('scb', { status: 'unavailable', reason: 'not_supported' }))
-    expect(await personnummer.lookup('8112189876')).toEqual({ status: 'not_found' })
+    expect(await personnummer.lookup('8406012388')).toEqual({ status: 'not_found' })
   })
 
   it('is the register not answering when one says no and the other cannot answer', async () => {
@@ -83,7 +83,7 @@ describe('two registers as one', () => {
     expect(await bothDown.lookup('5593021131')).toEqual({ status: 'unavailable', reason: 'error' })
     // A personnummer with Leadster down: SCB cannot say, so it is Leadster's no-answer.
     const efDown = chainRegisterProviders(fake('leadster', { status: 'unavailable', reason: 'timeout' }), fake('scb', { status: 'unavailable', reason: 'not_supported' }))
-    expect(await efDown.lookup('8112189876')).toEqual({ status: 'unavailable', reason: 'timeout' })
+    expect(await efDown.lookup('8406012388')).toEqual({ status: 'unavailable', reason: 'timeout' })
   })
 
   it('searches names the same way', async () => {

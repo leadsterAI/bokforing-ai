@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import DashboardContent from '@/components/dashboard/DashboardContent'
-import { ChecklistSkeleton, PanesSkeleton } from '@/components/dashboard/HemSkeletons'
+import { ChecklistSkeleton, HemNowSkeleton, HemProgressSkeleton, PanesSkeleton } from '@/components/dashboard/HemSkeletons'
 import { HemDone } from '@/components/dashboard/HemDone'
 import { HemGjortLazy } from '@/components/dashboard/HemGjortLazy'
 import { HemPhoneUpload } from '@/components/dashboard/HemPhoneUpload'
@@ -24,6 +24,10 @@ import {
 } from './request-context'
 import { HemChecklistSection, HemLeftAfterKnownSection, HemNoticesSection, HemPanesSection } from './hem-sections'
 import { HemFirstThingSection } from './hem-first-thing-section'
+import { HemNowSection, HemProgressSection } from './hem-now-section'
+import { HemNowLinks } from '@/components/dashboard/HemNow'
+import { isDecisionInboxEnabled } from '@/lib/env/att-gora-list-switch'
+import { DECISION_INBOX_PATH } from '@/lib/worklist/decision-inbox-address'
 import { isHemFirstThingEnabled } from '@/lib/onboarding/first-thing-rollout'
 import { isAttGoraListEnabled } from '@/lib/env/att-gora-list-switch'
 import { PageHeader } from '@/components/ui/page-header'
@@ -55,6 +59,9 @@ export default async function DashboardPage({
 } = {}) {
   const query = (await searchParams) ?? {}
   const vy = parseHemView(query.vy)
+  // ?vy=allt is the whole list of what waits, as Hem once showed it: the
+  // same list, one click from the one thing Hem now says (HemNowSection).
+  const listView = vy === 'allt' || vy === 'gjort' ? 'hem' : vy
   const initialStep = (Array.isArray(query.steg) ? query.steg[0] : query.steg) ?? null
   // The bare address is the app's front door (a bookmark, a typed address, the
   // installed app, the logo): it opens the person's start page. Any query
@@ -173,18 +180,39 @@ export default async function DashboardPage({
   // Hem lists what needs the person; Börja and Gjort are views of the same
   // page (?vy=), so every count comes from one read.
   const tHem = await getTranslations('hem')
+  const tNow = await getTranslations('hem_now')
   const hem = (
     <DashboardContent
       panes={
         vy === 'gjort' ? (
           // Everything handled where Gjort's switch is on, else the decided proposals.
           isAttGoraListEnabled(companyId) ? <HemGjortLazy /> : <HemDone />
+        ) : vy === 'hem' && !setupOpen ? (
+          // bokföring.ai: once the getting-started steps are done, Hem is the one
+          // thing to do now (lib/next-thing); the whole list is ?vy=allt.
+          <>
+            <Suspense fallback={<HemNowSkeleton />}>
+              {noticesSection}
+              <HemNowSection companyId={companyId} userId={user.id} now={now} />
+            </Suspense>
+            {/* How far the year's books are: its own boundary, so it fills in by itself. */}
+            <Suspense fallback={<HemProgressSkeleton />}>
+              <HemProgressSection companyId={companyId} now={now} />
+            </Suspense>
+            {/* The whole list (the Inkorg where it is the company's one list, else Hem's own) and what is done. */}
+            <HemNowLinks
+              links={[
+                { label: tNow('more'), href: isDecisionInboxEnabled(companyId) ? DECISION_INBOX_PATH : '/?vy=allt' },
+                { label: tNow('done_more'), href: '/?vy=gjort' },
+              ]}
+            />
+          </>
         ) : (
-          <Suspense fallback={<PanesSkeleton view={vy} />}>
+          <Suspense fallback={<PanesSkeleton view={listView} />}>
             {/* bokföring.ai: while a Kom igång step is left, Hem is only the steps. */}
-            {vy === 'hem' && !setupOpen ? noticesSection : null}
+            {vy === 'allt' && !setupOpen ? noticesSection : null}
             <HemPanesSection
-              view={vy}
+              view={listView}
               initialStep={initialStep}
               checklist={checklist}
               companyId={companyId}
@@ -200,7 +228,8 @@ export default async function DashboardPage({
 
   // The top bar: the view's title (the menu label), Hem as the parent of the
   // views under it, and the slot the view puts its one primary in.
-  const title = vy === 'borja' ? tHem('borja_title') : vy === 'gjort' ? tHem('done_title') : tHem('title')
+  const title =
+    vy === 'borja' ? tHem('borja_title') : vy === 'gjort' ? tHem('done_title') : vy === 'allt' ? tNow('all_title') : tHem('title')
   // Hem's facts line, what is left after the known payments: its own
   // boundary with no fallback, so the bar never waits for it and shows no
   // placeholder; the line appears when its read lands, or not at all. Its
@@ -208,7 +237,7 @@ export default async function DashboardPage({
   const header = (
     <PageHeader
       title={title}
-      parent={vy === 'borja' ? { label: tHem('title'), href: HEM_HREF } : undefined}
+      parent={vy === 'borja' || vy === 'allt' ? { label: tHem('title'), href: HEM_HREF } : undefined}
       help={vy === 'hem' ? <HelpPopover>{tHem('help')}</HelpPopover> : undefined}
       meta={
         vy === 'hem' && !setupOpen ? (

@@ -69,7 +69,7 @@ describe('the review template sets every preview in the same parts', () => {
       expect(render('post_draft_entry', draft, template)).toBe(render('create_voucher', draft, template))
     }
     expect(render('post_draft_entry', draft, true)).toMatch(/<dt[^>]*>Serie<\/dt><dd[^>]*>B<\/dd>/)
-    expect(render('post_draft_entry', draft, false)).toContain('Underlag saknas')
+    expect(render('post_draft_entry', draft, false)).toContain('Kvitto saknas')
   })
 
   it('a verifikat reads as a ledger with its Summa row in the template', () => {
@@ -80,7 +80,7 @@ describe('the review template sets every preview in the same parts', () => {
   })
 
   it('leaves the warning to the template, which has one place for it; the compact surfaces keep it', () => {
-    expect(render('create_voucher', VOUCHER, true)).not.toContain('Underlag saknas')
-    expect(render('create_voucher', VOUCHER, false)).toContain('Underlag saknas')
+    expect(render('create_voucher', VOUCHER, true)).not.toContain('Kvitto saknas')
+    expect(render('create_voucher', VOUCHER, false)).toContain('Kvitto saknas')
   })
 })

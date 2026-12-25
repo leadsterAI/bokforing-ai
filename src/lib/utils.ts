@@ -303,6 +303,21 @@ export function formatDateLong(date: Date | string, locale: string = 'sv'): stri
 }
 
 /**
+ * A day as a person says it, the month in words: "12 mars", or "12 mars
+ * 2025" with the year. The approve page's rows say when this way (who, what,
+ * when and how much, in plain words).
+ */
+export function formatDayMonth(date: Date | string, locale: string = 'sv', options: { withYear?: boolean } = {}): string {
+  const d = shownDate(date)
+  if (!isValid(d)) return INVALID_DATE_PLACEHOLDER
+  return d.toLocaleDateString(intlDateLocale(locale), {
+    day: 'numeric',
+    month: 'long',
+    ...(options.withYear ? { year: 'numeric' } : {}),
+  })
+}
+
+/**
  * Today's date in Europe/Stockholm, labelled for the bookkeeping agent's system
  * prompt: e.g. "2026-05-27 (onsdag)".
  *

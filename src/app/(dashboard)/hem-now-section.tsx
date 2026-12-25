@@ -1,0 +1,218 @@
+import { cache } from 'react'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { HemProgress, type HemProgressProps } from '@/components/dashboard/HemProgress'
+import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
+import { readProgressFacts } from '@/lib/next-thing/read-progress'
+import { getWorklistCounts } from '@/lib/worklist'
+import { hasEnded } from '@/lib/dates/iso'
+import { intlDateLocale } from '@/lib/utils'
+import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
+import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
+import { readNextThingFacts } from '@/lib/next-thing/read-facts'
+import { AI_CLIENTS } from '@/lib/onboarding/ai-clients'
+import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
+
+/**
+ * Hem once the getting-started steps are done: the one thing to do now
+ * (lib/next-thing, the same list the person's AI is told), in plain words,
+ * with one button. Streamed behind its own Suspense in page.tsx.
+ */
+
+type T = Awaited<ReturnType<typeof getTranslations>>
+
+/** "2025", or "2025/26" for a year that does not follow the calendar. */
+function yearLabel(start: string, end: string): string {
+  const a = start.slice(0, 4)
+  const b = end.slice(0, 4)
+  return a === b ? a : `${a}/${b.slice(2)}`
+}
+
+function dayLabel(iso: string, today: string, locale: string): string {
+  const sameYear = iso.slice(0, 4) === today.slice(0, 4)
+  return new Intl.DateTimeFormat(intlDateLocale(locale), {
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00Z`))
+}
+
+/** "11 från banken, 2 från skattekontot och 3 kvitton och fakturor". */
+function bookParts(facts: NextThingFacts, t: T, locale: string): { only: 'bank' | 'tax' | 'docs' | null; list: string } {
+  const parts = [
+    { key: 'bank' as const, count: facts.counts.book_transaction ?? 0 },
+    { key: 'tax' as const, count: facts.counts.book_skattekonto ?? 0 },
+    { key: 'docs' as const, count: facts.counts.inbox_document ?? 0 },
+  ].filter((part) => part.count > 0)
+  const words = parts.map((part) => t(`book_part_${part.key}`, { count: part.count }))
+  const list = new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(words)
+  return { only: parts.length === 1 ? parts[0].key : null, list }
+}
+
+function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string): HemNowProps {
+  const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
+  const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
+  const copy = (prompt: string): HemNowProps['action'] => ({
+    kind: 'copy',
+    label: t('copy'),
+    done: t('copy_done'),
+    failed: t('copy_failed'),
+    note: aiName ? t('copy_note', { ai: aiName }) : t('copy_note_any'),
+    prompt: `${prompt} ${pin}`,
+  })
+  const open = (label: string): HemNowProps['action'] => ({ kind: 'link', label, href: next.href })
+  const count = next.count ?? 0
+  const kicker = t('kicker')
+
+  switch (next.kind) {
+    case 'payment_problem':
+      return { kicker, title: t('payment_problem_title', { count }), body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
+    case 'sign':
+      return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('open')), byHand: null }
+    case 'approve':
+      return { kicker, title: t('approve_title', { count }), body: t('approve_body'), action: open(t('approve_button', { count })), byHand: null }
+    case 'answer':
+      return { kicker, title: t('answer_title', { count }), body: t('answer_body'), action: open(t('answer_button')), byHand: null }
+    case 'connect_ai':
+      return {
+        kicker,
+        title: t('connect_ai_title'),
+        body: t('connect_ai_body'),
+        action: open(t('connect_ai_button')),
+        byHand: next.byHand ? { label: t('by_hand'), href: next.byHand } : null,
+      }
+    case 'move_books':
+      return { kicker, title: t('move_books_title'), body: t('move_books_body'), action: open(t('move_books_button')), byHand: null }
+    case 'bank_file':
+      return { kicker, title: t('bank_file_title'), body: t('bank_file_body'), action: open(t('bank_file_button')), byHand: null }
+    case 'book': {
+      const parts = bookParts(facts, t, locale)
+      const title = parts.only ? t(`book_title_${parts.only}`, { count }) : t('book_title_mixed', { count })
+      const what = parts.only ? '' : `${t('book_from', { parts: parts.list })} `
+      return next.who === 'ai'
+        ? { kicker, title, body: `${what}${t('ai_does_it')}`, action: copy(t('book_prompt')), byHand }
+        : { kicker, title, body: `${what}${t('book_body_you')}`, action: open(t('book_button')), byHand: null }
+    }
+    case 'receipts':
+      return next.who === 'ai'
+        ? { kicker, title: t('receipts_title', { count }), body: t('receipts_body_ai'), action: copy(t('receipts_prompt', { client: facts.ai.client ?? 'claude' })), byHand }
+        : { kicker, title: t('receipts_title', { count }), body: t('receipts_body_you'), action: open(t('receipts_button')), byHand: null }
+    case 'pay':
+      return { kicker, title: t('pay_title', { count }), body: t('pay_body'), action: open(t('pay_button')), byHand: null }
+    case 'overdue_invoices':
+      return { kicker, title: t('overdue_title', { count }), body: t('overdue_body'), action: open(t('overdue_button')), byHand: null }
+    case 'deadline': {
+      const title = t('deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
+      return next.who === 'ai'
+        ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
+        : { kicker, title, body: t('deadline_body_you'), action: open(t('open')), byHand: null }
+    }
+    case 'reconcile':
+      return next.who === 'ai'
+        ? { kicker, title: t('reconcile_title'), body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
+        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('open')), byHand: null }
+    case 'year_end': {
+      const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
+      return next.who === 'ai'
+        ? { kicker, title: t('year_end_title', { year }), body: t('year_end_body_ai'), action: copy(t('year_end_prompt', { year })), byHand }
+        : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('open')), byHand: null }
+    }
+    case 'not_read':
+      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: null, byHand: null }
+    case 'done':
+      return {
+        kicker,
+        title: t('done_title'),
+        body: next.title && next.date ? t('done_body_deadline', { title: next.title, date: dayLabel(next.date, facts.today, locale) }) : t('done_body'),
+        action: null,
+        byHand: null,
+      }
+  }
+}
+
+/** The worklist's counts, read once for Hem's one thing and its bar (React cache: one request). */
+const hemWorklist = cache(async (companyId: string) => {
+  const { supabase } = await getDashboardAuthContext()
+  return getWorklistCounts(supabase, companyId)
+})
+
+export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
+  const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
+    getDashboardAuthContext(),
+    getDashboardCompanyRole(),
+    getDashboardSettings(),
+    getTranslations('hem_now'),
+    getLocale(),
+  ])
+  const facts = await readNextThingFacts(supabase, { companyId, userId, role, now, worklist: hemWorklist(companyId) })
+  const next = pickNextThing(facts)
+  const company = (settings as { company_name?: string | null } | null)?.company_name?.trim() || null
+  const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
+  return <HemNow {...wordsOf(next, facts, t, locale, pin)} />
+}
+
+const NEXT_WORD: Record<ProgressStepKind, string> = {
+  booked: 'progress_next_booked',
+  receipts: 'progress_next_receipts',
+  vat: 'progress_next_vat',
+  matched: 'progress_next_matched',
+  year_end: 'progress_next_year_end',
+  annual_report: 'progress_next_annual_report',
+}
+
+function progressWords(progress: BooksProgress, t: T, locale: string, today: string): HemProgressProps {
+  const year = yearLabel(progress.year.start, progress.year.end)
+  const num = (value: number) => new Intl.NumberFormat(intlDateLocale(locale)).format(value)
+  const index = progress.steps.findIndex((step) => step.kind === progress.current)
+  const current = index >= 0 ? progress.steps[index] : null
+  const after = index >= 0 ? progress.steps[index + 1] : undefined
+  const next = after ? t(NEXT_WORD[after.kind]) : null
+  const then = (sentence: string) => (next ? `${sentence} ${t('progress_then', { next })}` : sentence)
+  const day = (iso: string | null) => (iso ? dayLabel(iso, today, locale) : '')
+  const ended = hasEnded(progress.year.end, today)
+
+  let line = t('progress_line_done', { year })
+  if (current) {
+    switch (current.kind) {
+      case 'booked':
+        line = (current.total ?? 0) > 0
+          ? then(t('progress_line_booked', { done: num(current.done ?? 0), total: num(current.total ?? 0), left: num(current.left ?? 0) }))
+          : t('progress_line_booked_empty')
+        break
+      case 'receipts':
+        line = then(t('progress_line_receipts', { left: current.left ?? 0 }))
+        break
+      case 'vat':
+        line = current.date
+          ? t('progress_line_vat', { done: current.done ?? 0, total: current.total ?? 0, date: day(current.date) })
+          : t('progress_line_vat_none')
+        break
+      case 'matched':
+        line = (current.left ?? 0) > 0 ? then(t('progress_line_matched', { left: current.left ?? 0 })) : t('progress_line_matched_wait', { date: day(progress.year.end) })
+        break
+      case 'year_end':
+        line = ended ? t('progress_line_year_end') : t('progress_line_year_end_wait', { date: day(progress.year.end) })
+        break
+      case 'annual_report':
+        line = current.date ? t('progress_line_annual_report', { date: day(current.date) }) : t('progress_line_annual_report_nodate')
+        break
+    }
+  }
+  return {
+    title: t('progress_title', { year }),
+    label: t('progress_label', { year }),
+    line,
+    steps: progress.steps.map((step) => {
+      const label = t(`progress_step_${step.kind}`)
+      return { key: step.kind, label, state: step.state, share: step.share, spoken: t(`progress_spoken_${step.state}`, { step: label }) }
+    }),
+  }
+}
+
+/** Hem's bar of how far the year's books are (lib/next-thing/progress.ts), streamed on its own. */
+export async function HemProgressSection({ companyId, now }: { companyId: string; now: Date }) {
+  const [{ supabase }, t, locale] = await Promise.all([getDashboardAuthContext(), getTranslations('hem_now'), getLocale()])
+  const facts = await readProgressFacts(supabase, { companyId, now, worklist: hemWorklist(companyId) })
+  if (!facts) return null
+  return <HemProgress {...progressWords(booksProgress(facts), t, locale, facts.today)} />
+}

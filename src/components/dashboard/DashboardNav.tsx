@@ -46,7 +46,7 @@ import { readLastSettingsPath } from '@/lib/navigation/last-settings'
 import NewClientCompanyDialog from './NewClientCompanyDialog'
 import { AREA_SIDEBAR_ID, AreaSidebar, type AreaRow, type AreaRowGroup, type AreaSubRow } from './AreaSidebar'
 import { ShellRail, type RailEntry } from './ShellRail'
-import { useInboxCount, useInboxCountHere, useNeedCount } from './need-count'
+import { useInboxCountHere } from './need-count'
 import { useInboxPlaces } from './inbox-places'
 import type { NavKept } from './nav-kept'
 // The background read of the Inkorg's list loads after the page, never with the menu every page draws first.
@@ -181,6 +181,10 @@ function SheetRowEnd({ tag, badge }: { tag: string | undefined; badge: number | 
   )
 }
 
+
+/** bokföring.ai: the decision inbox's groups under its menu row (off: Att göra is one place). */
+const SHOW_INBOX_GROUPS_IN_MENU = false as boolean
+
 export default function DashboardNav({ navGate, isSandbox = false, extensionNavItems = [], userName = null, userEmail = null, showDiscordInvite = false, navFavorites, navSideHidden = false, navKept = null, children }: DashboardNavProps) {
   const pathname = usePathname()
   const navRowClaim = useNavRowClaim(pathname)
@@ -207,18 +211,12 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   // put two head-count queries on the critical path of every dashboard
   // navigation for numbers nobody needs before first paint.
   const {
-    pendingOperations: pendingOpsCount,
     inbox: inboxCount,
     nudge: nudgeBadges,
     // The invoicing-only role has none of the counted rows and its session
     // may not call the counts route (lib/auth/invoicer-role.ts): it never polls.
   } = useWorklistBadges(isInvoicerRole(role) ? null : company?.id)
   const hasCompany = !!company
-  // Behöver dig's count: the number Hem's "Visa alla N som lista" shows,
-  // published by the page that builds the rows (need-count.ts).
-  const needCount = useNeedCount(company?.id, navKept?.need ?? null)
-  // Inkorg's count: the decisions its list says wait, published by the inbox (need-count.ts).
-  const inboxDecisions = useInboxCount(company?.id, navKept?.inbox ?? null)
   // bokföring.ai: whether this tab has read the Inkorg itself. The kept cookie's
   // count draws the row on the first paint, but only a read of the tab's own
   // brings it up to date, so the warm-up runs until there is one.
@@ -443,12 +441,12 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   // point: Hem (the things it lists), Rutin (the agent's proposals),
   // Inkommande (the inbox) and, where it is switched on, Inkorg (the
   // decisions its list says wait). Every other page shows its own.
+  // bokföring.ai: Att göra is one place, so its rows carry no count: Hem says
+  // the one thing to do now in words (lib/next-thing), never "11 väntar".
   const badgeFor = (item: NavGateFlags): number | null => {
     const href = item.href
     if (cockpitMode) return null
-    if (href === '/') return needCount !== null && needCount > 0 ? needCount : null
-    if (item.requiresDecisionInbox) return inboxDecisions !== null && inboxDecisions > 0 ? inboxDecisions : null
-    if (href === '/pending') return pendingOpsCount > 0 ? pendingOpsCount : null
+    if (href === '/' || item.requiresDecisionInbox || href === '/pending') return null
     if (href === '/inkorg') return inboxCount > 0 ? inboxCount : null
     return null
   }
@@ -460,6 +458,9 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
   // (?grupp=), with its count, shown on every page so what waits is in view before the Inkorg is
   // opened; the one the page shows is the open row while the page is open.
   const inboxGroupRows = (item: NavV3Item): AreaSubRow[] | undefined => {
+    // bokföring.ai: no folders under the Inkorg row. Its groups are the page's own
+    // picker; in the menu they were five more places for the same work.
+    if (SHOW_INBOX_GROUPS_IN_MENU !== true) return undefined
     if (!item.requiresDecisionInbox || cockpitMode || !inboxPlaces) return undefined
     const onInbox = isActive(item.href)
     // bokföring.ai: on the Inkorg the open group from the first paint, decided as the page

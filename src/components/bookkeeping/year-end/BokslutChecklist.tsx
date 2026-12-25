@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ClipboardDocumentCheckIcon } from '@/components/icons'
+import { ChevronDownIcon, ClipboardDocumentCheckIcon } from '@/components/icons'
 import { FiscalYearLink } from '@/components/common/FiscalYearLink'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
@@ -28,8 +28,41 @@ interface BokslutChecklistProps {
   periodId: string
 }
 
+/** The fold's last state on this device: whoever opened the list to work in it finds it open again after a reload. */
+const FOLD_KEY = 'bf.bokslut_checklist_open'
+
+function readFold(): boolean {
+  try {
+    return window.localStorage.getItem(FOLD_KEY) === '1'
+  } catch {
+    // Storage blocked: the list starts folded, one press away.
+    return false
+  }
+}
+
+function keepFold(open: boolean): void {
+  try {
+    window.localStorage.setItem(FOLD_KEY, open ? '1' : '0')
+  } catch {
+    // Storage blocked: only the next reload starts folded again.
+  }
+}
+
 export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
   const t = useTranslations('bokslut_checklist')
+  // bokföring.ai: the checklist is the bookkeeper's, in a bookkeeper's words
+  // (Rasmus, 25 Dec: "the bookkeeper's word may stand behind the click"): the
+  // owner sees one line with how many are done, and the list one press away.
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    setOpen(readFold())
+  }, [])
+  const toggle = () => {
+    setOpen((was) => {
+      keepFold(!was)
+      return !was
+    })
+  }
   const { canWrite, lockedTitle } = useViewerLock()
   const locale = useLocale()
   const [checklist, setChecklist] = useState<Checklist | null>(null)
@@ -95,12 +128,25 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
     <section>
       <div className="mb-1 flex items-center gap-2 px-1">
         <ClipboardDocumentCheckIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-        <h3 className="font-sans text-xs font-medium text-muted-foreground">{t('heading')}</h3>
+        <h3 className="font-sans text-xs font-medium text-muted-foreground">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="bokslut-checklist-list"
+            onClick={toggle}
+            className={cn('inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', TAP_AREA_CLASS)}
+          >
+            {t('heading')}
+            <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+          </button>
+        </h3>
         <span className="text-xs tabular-nums text-muted-foreground" data-ph-mask>
           {t('progress', { done: checklist.summary.done + checklist.summary.not_applicable, total: checklist.summary.total })}
         </span>
         <div className="h-px flex-1 bg-border/60" />
       </div>
+      {!open && <p className="px-1 pt-1 text-[13px] leading-5 text-muted-foreground">{t('folded_hint')}</p>}
+      <div id="bokslut-checklist-list" hidden={!open}>
       {GROUP_ORDER.map((group) => {
         const items = checklist.items.filter((i) => i.group === group)
         if (items.length === 0) return null
@@ -184,6 +230,7 @@ export function BokslutChecklist({ periodId }: BokslutChecklistProps) {
           </div>
         )
       })}
+      </div>
     </section>
   )
 }

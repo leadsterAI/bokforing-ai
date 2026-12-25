@@ -89,7 +89,6 @@ describe('the wiring', () => {
     expect(places).toContain('keepNavValues(companyId, { places: value })')
     expect(places).toContain('() => (companyId ? served : null),')
     expect(nav).toContain('useInboxPlaces(company?.id, navKept?.places ?? null)')
-    expect(nav).toContain('useNeedCount(company?.id, navKept?.need ?? null)')
     expect(layout).toContain('parseNavKept((await cookies()).get(NAV_KEPT_COOKIE)?.value, companyId)')
     expect(layout).toContain('navKept={navKept}')
   })

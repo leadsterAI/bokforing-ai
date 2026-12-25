@@ -5,7 +5,7 @@ import { useCompanyOptional } from '@/contexts/CompanyContext'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
@@ -69,7 +69,10 @@ import {
   useComplianceWarningText,
 } from '@/components/pending-operations/OperationPreview'
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
-import { ApprovalHoverPreview } from '@/components/pending-operations/ApprovalHoverPreview'
+import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
+import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
+import { approvalDone, type ApprovalDone } from '@/components/pending-operations/approval-done'
+import { spokenDate } from '@/components/pending-operations/plain-facts'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
 import {
@@ -82,7 +85,6 @@ import {
   rejectionCategoryKey,
 } from '@/components/pending-operations/vocabulary'
 import { useProposalTitle } from '@/components/pending-operations/proposal-title'
-import { RowAmount } from '@/components/pending-operations/RowAmount'
 import { useBulkApproval } from '@/components/pending-operations/bulk/use-bulk-approval'
 import { BulkApproveAllButton } from '@/components/pending-operations/bulk/BulkApproveButton'
 import { BulkApproveAllPanel } from '@/components/pending-operations/bulk/BulkApproveAllPanel'
@@ -195,21 +197,6 @@ function periodLockRowText(
   return period.lock_date ? t('period_row_locked_through', { date: formatDate(period.lock_date) }) : t('period_row_locked')
 }
 
-// A row's Godkänn and Avvisa with a mouse: over the title's end on hover or keyboard focus, left of
-// the amount, on the row's own colour (hover bg-secondary/35, open /25, ticked /40) faded in from
-// the left, so the words under them fade out instead of being cut. Unseen they take no room: beside
-// both menus (985 px) the row's 141 px of hidden buttons and an empty 7rem chip slot had left the
-// title ~140 px ("#3 K.. Fastighe…"). Touch keeps them in the row, always shown (as Verifikat's copy
-// button, JournalEntryList.tsx).
-const ACTIONS_OVER_CLASS =
-  'sm:pointer-fine:absolute sm:pointer-fine:inset-y-0 sm:pointer-fine:right-[8rem] sm:pointer-fine:pl-8 pointer-fine:pointer-events-none pointer-fine:group-hover:pointer-events-auto pointer-fine:focus-within:pointer-events-auto'
-const ACTIONS_OVER_HOVER_CLASS =
-  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_35%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
-const ACTIONS_OVER_OPEN_CLASS =
-  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_25%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
-const ACTIONS_OVER_SELECTED_CLASS =
-  'pointer-fine:[background-image:linear-gradient(to_right,transparent,color-mix(in_oklab,var(--color-secondary)_40%,transparent)_2rem),linear-gradient(to_right,transparent,var(--color-background)_2rem)]'
-
 const SORT_ORDER_STORAGE_KEY = 'pending.sortOrder'
 const APPROVAL_RESULTS_STORAGE_KEY = 'pending.approvalResults'
 const SHOW_PROPOSAL_EVENT = 'pending:show-proposal'
@@ -319,18 +306,6 @@ function PeriodLockBanner({ period }: { period: PeriodStatusShape }) {
   )
 }
 
-/**
- * A staged title as the list reads it, in the viewer's language: its leading
- * type ("Manuell verifikation:") and the part that identifies the item. A
- * title with no such prefix is all name. `full` is the whole title.
- */
-function splitRowTitle(title: string): { type: string | null; name: string; full: string } {
-  const cut = title.indexOf(': ')
-  return cut > 0 && cut <= 30 && cut + 2 < title.length
-    ? { type: title.slice(0, cut + 1), name: title.slice(cut + 2), full: title }
-    : { type: null, name: title, full: title }
-}
-
 type SourceFilter = 'all' | 'agent' | 'final'
 
 // Concept scene 11: two views. Historik merges committed + rejected,
@@ -351,6 +326,7 @@ function stagedDay(op: PendingOperation): string {
 export default function PendingOperationsPage() {
   const t = useTranslations('pending')
   const tHem = useTranslations('hem')
+  const locale = useLocale()
   // A proposal's title in the viewer's language (lib/pending-operations/staged-title.ts).
   const proposalTitle = useProposalTitle()
   const tCollections = useTranslations('collections')
@@ -364,6 +340,10 @@ export default function PendingOperationsPage() {
   const complianceWarningText = useComplianceWarningText()
   const router = useRouter()
   const accountNames = useAccountNamesSource()
+  // Who, what, when and how much, in plain words (plain-facts.ts), the accounts named by this company's chart.
+  const plainOf = usePlainFacts(accountNames)
+  // What the last approval did, said over the list until the next one (approval-done.ts).
+  const [lastDone, setLastDone] = useState<(ApprovalDone & { id: string; what: string }) | null>(null)
   const [operations, setOperations] = useState<PendingOperation[]>([])
   const [isLoading, setIsLoading] = useState(true)
   // The last fetch failed: 'initial' when no rows of this tab are on screen
@@ -879,6 +859,9 @@ export default function PendingOperationsPage() {
       setApprovalResults((prev) => clearFailure(prev, op.id))
       dropFromList(op.id)
       recordWalkDecision(op, true)
+      // Said over the list: what happened, and the way to it.
+      const plain = plainOf(op)
+      setLastDone({ id: op.id, what: [plain.head, plain.amount].filter(Boolean).join(', '), ...approvalDone(op.operation_type, json.data) })
     } catch (err) {
       // The proposal still waits. What the server answered (or that no
       // answer came) stays on it, and the toast leads to it.
@@ -1168,10 +1151,11 @@ export default function PendingOperationsPage() {
   // Source/kicker line for a row and the detail panel: the proposal's own
   // number (which one it is), operation type, origin (when an agent staged
   // it) and relative age.
+  // Which proposal, who proposed it and when. Its kind is in the plain line
+  // under its head ("Programvara · 12 mars"), not in a bookkeeper's word here.
   const sourceLine = (op: PendingOperation) =>
     [
       proposalNumberLabel(op, t),
-      operationLabel(op.operation_type, t, op.params),
       stagerOf(op),
       op.agent_metadata?.skills_loaded?.length ? t('skills_retrieved', { skills: retrievedNames(op.agent_metadata.skills_loaded) }) : null,
       formatRelativeTime(op.created_at, t),
@@ -1546,6 +1530,22 @@ export default function PendingOperationsPage() {
             actions, and the selection shortcuts as quiet links. */}
         <BulkApproveBar bulk={bulk} canWrite={canWrite} rejecting={isRejecting} title={lockedTitle} bar={showBulkControls} />
 
+        {/* After Godkänn: what happened, and the way to it, until the next
+            approval. A line in the page, not a toast over the next row's
+            buttons (crm#1618). */}
+        {lastDone && activeTab === 'pending' && (
+          // A div, not a p: the icon draws a div of its own.
+          <div role="status" className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-strong" data-ph-mask="">
+            <CheckIcon className="h-3.5 w-3.5 shrink-0 self-center text-success" aria-hidden />
+            <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t(`done.${lastDone.words}`, { what: lastDone.what })}</span>
+            {lastDone.link && (
+              <Link href={lastDone.link.href} className={QUIET_LINK_CLASS}>
+                {t(`done_show.${lastDone.link.label}`)}
+              </Link>
+            )}
+          </div>
+        )}
+
         {loadError === 'refresh' && !isLoading && (
           <AttnLine className="mb-3" action={{ label: tCommon('retry'), onClick: () => void fetchOperations() }}>
             {tCommon('refresh_failed')}
@@ -1554,7 +1554,8 @@ export default function PendingOperationsPage() {
 
         {isLoading ? (
           <LateReveal>
-            <DataListLoading />
+            {/* The waiting rows in a proposal row's own shape; Historik's are its own. */}
+            {activeTab === 'pending' ? <ProposalRowsLoading /> : <DataListLoading />}
           </LateReveal>
         ) : loadError === 'initial' ? (
           <LoadError title={t('load_failed_title')} onRetry={() => void fetchOperations()} />
@@ -1717,7 +1718,7 @@ export default function PendingOperationsPage() {
                     ? t('review_missing_named', { fields: rowMissing.join(', ') })
                     : undefined)
               const approveDisabled = !canWrite || periodLocked || rowMissing.length > 0 || bulk.committing
-              const rowTitle = splitRowTitle(proposalTitle(op))
+              const plain = plainOf(op)
               const fixCopy = FIXABLE_REFUSAL_COPY[fixNotes[op.id]]
               // A locked or closed period disables Godkänn on the row, so the
               // line says why before anything else staged with it (crm#1923).
@@ -1732,13 +1733,13 @@ export default function PendingOperationsPage() {
                   ? { text: failureText(approvalResults[op.id]), attention: true, refused: true }
                   : periodLocked && period
                     ? { text: periodLockRowText(period, t), attention: true }
+                    : rowMissing.length > 0
+                      ? { text: t('review_missing_named', { fields: rowMissing.join(', ') }), attention: true }
                     : isRun
                       ? null
                       : complianceWarning
                         ? { text: complianceWarningText(complianceWarning), attention: true }
-                        : op.agent_reason
-                          ? { text: op.agent_reason, attention: false }
-                          : null
+                        : null
               // The first proposal of a run carries the run's band: who
               // staged them, which day, and how many.
               const run = runStarts.get(op.id)
@@ -1758,7 +1759,7 @@ export default function PendingOperationsPage() {
                         keeps "· 2026-12-21 · 2 förslag" on one line. */}
                     {' '}
                     <span className="date-figures">
-                      {[stagedDay(op) ? formatDate(stagedDay(op)) : null, t('run_count', { count: run.ops.length })]
+                      {[stagedDay(op) ? spokenDate(stagedDay(op), locale) : null, t('run_count', { count: run.ops.length })]
                         .filter(Boolean)
                         .map((part) => `· ${part}`)
                         .join(' ')}
@@ -1768,11 +1769,11 @@ export default function PendingOperationsPage() {
                 <div
                   role="button"
                   tabIndex={0}
-                  aria-label={rowTitle.full}
+                  aria-label={[runRow?.title ?? plain.head, runRow ? null : plain.line, plain.amount].filter(Boolean).join(', ')}
                   onClick={() => openReview(op)}
                   onKeyDown={(e) => {
                     // Only the row itself: Enter or Space on the checkbox or
-                    // an icon button inside it is that control's own.
+                    // a button inside it is that control's own.
                     if (e.target !== e.currentTarget) return
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
@@ -1780,14 +1781,14 @@ export default function PendingOperationsPage() {
                     }
                   }}
                   className={cn(
-                    'group relative flex min-h-11 cursor-pointer items-center gap-3 border-b-hairline px-1 py-2 transition-colors duration-150',
+                    'group relative flex min-h-11 cursor-pointer items-start gap-3 border-b-hairline px-1 py-3 transition-colors duration-150',
                     detailOpId === op.id ? 'bg-secondary/25' : 'hover:bg-secondary/35',
                     isSelected && 'bg-secondary/40',
                   )}
                 >
                   {/* Always-visible selection checkbox (concept .cb) */}
                   <span
-                    className="flex w-[18px] shrink-0 select-none items-center"
+                    className="mt-px flex w-[18px] shrink-0 select-none items-center"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {canBulkSelect && (
@@ -1801,80 +1802,56 @@ export default function PendingOperationsPage() {
                       />
                     )}
                   </span>
-                  {/* Line 1: what it is. The type ("Kategorisera:") is quiet and
-                      gives way first (a phone or a narrow row leaves it out); the part that
-                      identifies the item keeps the width and wraps whole. Line 2: why it needs a person, in full: a
-                      refused approval, else the period lock that stops the
-                      approval, else the staged warning (it must not
-                      pass unseen, crm#1003), else the agent's reason. The
-                      review has each in full; when it was staged is the
-                      band's date, and in the hover text. */}
-                  <span className="@container flex min-w-0 flex-1 flex-col">
-                    {/* One line of text that wraps at its words, so a long
-                        type never leaves the name a sliver beside it. */}
-                    <span
-                      className="min-w-0 text-[13px] text-pretty"
-                      title={runRow?.detail ?? `${rowTitle.full} · ${formatRelativeTime(op.created_at, t)}`}
-                      data-ph-mask=""
-                    >
-                      {/* Which proposal this is: its own number, the same
-                          before and after the ones around it are approved. */}
-                      <ProposalNumber op={op} />
-                      {!runRow && rowTitle.type && (
-                        // Where the row is narrow (a phone, or beside both menus) the type gives way whole.
-                        <span className="text-muted-foreground max-sm:hidden @max-[16rem]:hidden">
-                          {' '}
-                          {rowTitle.type}
+                  {/* Who, what, when and how much, whole and in plain words
+                      (plain-facts.ts): "Serverhall Europa GmbH", "Programvara ·
+                      12 mars", "46 kr (4,00 €)". The amount is what was
+                      paid, never the verifikat's debit and credit sum. Then,
+                      when there is one, why it needs a person: a refused
+                      approval, the period lock, what is missing, the staged
+                      warning. Godkänn and Avvisa always show, on every row and
+                      at every width: beside the amount where the row has room,
+                      under the text where it has not. Nothing opens on hover;
+                      the row opens the review, with the receipt and the
+                      bookkeeping behind Visa bokföringen. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
+                    <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
+                      <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WHOLE_CLASS)}>
+                        {runRow?.title ?? plain.head}
+                      </span>
+                      {(runRow ? runRow.detail : plain.line) && (
+                        <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>
+                          {runRow ? runRow.detail : plain.line}
                         </span>
-                      )}{' '}
-                      <span className={cn('text-strong', WRAP_WHOLE_CLASS)}>{runRow?.title ?? rowTitle.name}</span>
+                      )}
+                      {rowLine && (
+                        <span
+                          className={cn('flex min-w-0 items-start gap-1 text-xs', rowLine.attention ? 'text-attn' : 'text-muted-foreground')}
+                          {...(rowLine.refused ? { 'data-refused': '' } : {})}
+                        >
+                          {rowLine.attention && <ExclamationTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />}
+                          {/* In full, wrapping at its words: never cut with a "…" (our rule); a date never splits at its hyphen. */}
+                          <span className={cn('min-w-0 text-pretty', WRAP_WHOLE_CLASS)}>
+                            <KeepDates text={rowLine.text} />
+                          </span>
+                          {rowLine.fixHref && (
+                            <a href={rowLine.fixHref} className="shrink-0 underline underline-offset-[3px]" onClick={(e) => e.stopPropagation()}>
+                              {rowLine.fixLabel}
+                            </a>
+                          )}
+                        </span>
+                      )}
                     </span>
-                    {rowLine && (
-                      <span
-                        className={cn('flex min-w-0 items-start gap-1 text-xs', rowLine.attention ? 'text-attn' : 'text-muted-foreground')}
-                        {...(rowLine.refused ? { 'data-refused': '' } : {})}
-                      >
-                        {rowLine.attention && <ExclamationTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />}
-                        {/* In full, wrapping at its words: never cut with a "…" (our rule); a date never splits at its hyphen. */}
-                        <span className={cn('min-w-0 text-pretty', WRAP_WHOLE_CLASS)} data-ph-mask="">
-                          <KeepDates text={rowLine.text} />
-                        </span>
-                        {rowLine.fixHref && (
-                          <a href={rowLine.fixHref} className="shrink-0 underline underline-offset-[3px]" onClick={(e) => e.stopPropagation()}>
-                            {rowLine.fixLabel}
-                          </a>
-                        )}
+                    {(plain.amount || !isRun) && (
+                      <span className="flex shrink-0 flex-col items-end gap-1 text-right" data-ph-mask="">
+                        {plain.amount && <span className="whitespace-nowrap text-[13px] tabular-nums text-strong">{plain.amount}</span>}
+                        {plain.foreign && <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">({plain.foreign})</span>}
+                        {/* Only a proposal that cannot be taken back is marked. */}
+                        {!isRun && <ReviewFinalChip op={op} />}
                       </span>
                     )}
-                  </span>
-                  {/* Only a proposal that cannot be taken back is marked, in one fixed place. */}
-                  <span className="flex w-[7rem] shrink-0 justify-end empty:hidden max-sm:w-auto">{!isRun && <ReviewFinalChip op={op} />}</span>
-                  <RowAmount op={op} />
-                  {/* The two decisions, in a fixed place: shown on row hover
-                      and keyboard focus with a pointer, always on touch
-                      (HOVER_REVEAL_CLASS), so nothing shifts. On a phone the
-                      row opens the review, where both sit in the fixed footer. */}
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center justify-end gap-1 max-sm:hidden',
-                      HOVER_REVEAL_CLASS,
-                      ACTIONS_OVER_CLASS,
-                      isSelected ? ACTIONS_OVER_SELECTED_CLASS : detailOpId === op.id ? ACTIONS_OVER_OPEN_CLASS : ACTIONS_OVER_HOVER_CLASS,
-                    )}
-                  >
-                    {/* What the click books, shown before it on hover and
-                        keyboard focus, led by the reason a locked button is
-                        locked. A daily batch's button opens its own review
-                        dialog: no card, and its reason stays its title. */}
-                    <ApprovalHoverPreview
-                      op={op}
-                      lockedReason={approveLockedReason}
-                      disabled={approveDisabled}
-                      off={batchType !== null}
-                    >
+                    <span className="flex shrink-0 items-center gap-2">
                       <Button
-                        variant="row-primary"
-                        title={batchType ? approveLockedReason : undefined}
+                        title={approveLockedReason}
                         disabled={approveDisabled}
                         onClick={(e) => {
                           e.stopPropagation()
@@ -1884,7 +1861,7 @@ export default function PendingOperationsPage() {
                           } else if (approvesInReview(op) || rowConsent) {
                             // One that cannot be taken back or changes a
                             // setting, and a registration of an already-booked
-                            // invoice, is approved in the drawer, whose footer
+                            // invoice, is approved in the review, whose footer
                             // carries the consent sentence the row does not show.
                             openReview(op)
                           } else {
@@ -1896,18 +1873,18 @@ export default function PendingOperationsPage() {
                       >
                         {approveLabel}
                       </Button>
-                    </ApprovalHoverPreview>
-                    <Button
-                      variant="row"
-                      title={lockedTitle}
-                      disabled={!canWrite || isRejecting}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        openReasons(op)
-                      }}
-                    >
-                      {t('reject')}
-                    </Button>
+                      <Button
+                        variant="outline"
+                        title={lockedTitle}
+                        disabled={!canWrite || isRejecting}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openReasons(op)
+                        }}
+                      >
+                        {t('reject')}
+                      </Button>
+                    </span>
                   </span>
                 </div>
                 </Fragment>
@@ -1950,7 +1927,8 @@ export default function PendingOperationsPage() {
         >
           {detailOp && (
             <>
-              <SlideOverHeader kicker={sourceLine(detailOp)} title={proposalTitle(detailOp)} />
+              {/* Who it concerns, whole (the title with its kind is the review's own words for it). */}
+              <SlideOverHeader kicker={sourceLine(detailOp)} title={plainOf(detailOp).head} />
               {/* The fixed review template (ProposalReview): the amount, the
                   one attention line, the proposal as typed fields and the
                   verifikat it posts, the underlag as the file, how a resolved

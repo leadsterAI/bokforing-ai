@@ -16,6 +16,11 @@ import type { PendingOperation } from '@/types'
 import { formatCurrency } from '@/lib/utils'
 import { roundOre } from '@/lib/money'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
+import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
+import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
+import { isCustomerReceivableAccount } from '@/lib/bookkeeping/customer-receivable-lines'
+import { isSupplierDebtAccount } from '@/lib/bookkeeping/supplier-debt-lines'
+import { importBasisAccounts, isBasisOffsetAccount, isDeclarationVatAccount, reverseChargeBasisAccounts } from '@/lib/vat/moms-box-mapping'
 import type { FiscalYearRange } from '@/lib/bookkeeping/suggest-fiscal-period'
 import { isUuid } from '@/lib/invariants/uuid'
 import { isRegisterBookedInvoiceParams } from '@/lib/invoices/register-booked-invoice-mode'
@@ -446,13 +451,59 @@ const HEADLINE_KEYS = ['total', 'amount', 'transaction_amount', 'payment_amount'
 // covers, which stay as they are.
 const NO_AMOUNT_TYPES: ReadonlySet<string> = new Set(['link_documents_to_vouchers', 'delete_inbox_item', 'cancel_payment_signing_link'])
 
+// The moms settlement account (the redovisningskonto, BAS 2650 in the SE
+// pack) and the basis accounts of the reverse charge and of import moms
+// (4535, 4545 and their kin): the moms the momsdeklaration reads.
+const VAT_SETTLEMENT_ACCOUNT = resolveAccountRole(PINNED_JURISDICTION, 'vat_settlement')
+const VAT_BASIS_ACCOUNTS: ReadonlySet<string> = new Set([...reverseChargeBasisAccounts(), ...importBasisAccounts()])
+
 /**
- * The headline number of a proposal: the amount its preview states, else the
- * debit total of the verifikat it posts (always SEK). Null when it names no
- * amount (a new customer, a pairing of documents), and when the sum of a batch
- * would add up amounts in more than one currency (batchInOneCurrency): each
- * line states its own. `currency` is null when the preview names some other
- * field's currency only: the figure then shows without a unit.
+ * What a verifikat moves, read as a person reads an amount (always SEK): what
+ * left or reached a bank, cash or card account; else what a customer or a
+ * supplier owes; else what goes to or from Skatteverket for moms (the
+ * redovisningskonto); else the debit total without its moms rows and without
+ * the reverse charge's own pair (the basis and its offset); else the debit
+ * total. Never the debit total first: a service bought from abroad books its
+ * moms as two pairs of rows (2645/2614 and 4535/4598), and their Summa 103,50
+ * read as the price of a receipt for 46 kr. Null when the rows move nothing.
+ */
+export function movedAmount(lines: readonly Data[]): number | null {
+  const rows = lines.map((line) => ({
+    account: String(line.account_number ?? line.account ?? ''),
+    debit: Number(line.debit_amount ?? line.debit) || 0,
+    credit: Number(line.credit_amount ?? line.credit) || 0,
+  }))
+  const netOf = (keep: (account: string) => boolean): number | null => {
+    const hit = rows.filter((row) => keep(row.account))
+    if (hit.length === 0) return null
+    const value = roundOre(Math.abs(hit.reduce((sum, row) => sum + row.debit - row.credit, 0)))
+    return value > 0 ? value : null
+  }
+  const debitOf = (keep: (account: string) => boolean): number | null => {
+    const value = roundOre(rows.filter((row) => keep(row.account)).reduce((sum, row) => sum + row.debit, 0))
+    return value > 0 ? value : null
+  }
+  // A basis is a pair only beside its offset; without one, the basis account is the cost itself.
+  const offset = rows.some((row) => isBasisOffsetAccount(row.account))
+  const momsRow = (account: string) =>
+    isDeclarationVatAccount(account) || account === VAT_SETTLEMENT_ACCOUNT || isBasisOffsetAccount(account) || (offset && VAT_BASIS_ACCOUNTS.has(account))
+  return (
+    netOf((account) => isCashLedger(account)) ??
+    netOf((account) => isCustomerReceivableAccount(account) || isSupplierDebtAccount(account)) ??
+    netOf((account) => account === VAT_SETTLEMENT_ACCOUNT) ??
+    debitOf((account) => !momsRow(account)) ??
+    debitOf(() => true)
+  )
+}
+
+/**
+ * The headline number of a proposal: the amount its preview states, else
+ * what the verifikat it posts moves (movedAmount, always SEK). Null when it
+ * names no amount (a new customer, a pairing of documents), and when the sum
+ * of a batch would add up amounts in more than one currency
+ * (batchInOneCurrency): each line states its own. `currency` is null when the
+ * preview names some other field's currency only: the figure then shows
+ * without a unit.
  */
 export function headlineAmount(
   op: Pick<PendingOperation, 'preview_data'> & Partial<Pick<PendingOperation, 'operation_type'>>,
@@ -465,15 +516,17 @@ export function headlineAmount(
     if (key === 'total_amount' && !batchInOneCurrency(data)) return null
     return { value, currency: currencyForField(key, data) }
   }
-  const stated = finite(data.total_debit)
-  if (stated !== null) return { value: stated, currency: 'SEK' }
   // A rättelse or a storno carries the verifikat it replaces beside the one
   // it posts: the headline is the one it posts.
   const posted = [record(data.correction), record(data.reversal)].find((entry) => isPostingLines(entry.lines))
   const lines = posted ? (posted.lines as Data[]) : stagedPostingLines(data)
-  if (lines.length === 0) return null
-  const debit = lines.reduce((sum, line) => sum + (Number(line.debit_amount ?? line.debit) || 0), 0)
-  return debit > 0 ? { value: roundOre(debit), currency: 'SEK' } : null
+  if (lines.length > 0) {
+    const moved = movedAmount(lines)
+    return moved !== null ? { value: moved, currency: 'SEK' } : null
+  }
+  // No rows to read: the debit total the preview states, as it is.
+  const stated = finite(data.total_debit)
+  return stated !== null ? { value: stated, currency: 'SEK' } : null
 }
 
 /* ------------------------------------------------------- approval preview */

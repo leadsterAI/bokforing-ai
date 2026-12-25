@@ -602,7 +602,8 @@ export function DecisionList({
       {notices}
       <div className={cn(LIST_BLEED_CLASS, 'min-w-0 @container')}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pb-3">
-          {placePicker('md:hidden')}
+          {/* bokföring.ai: at every width, since the menu has no rows for the groups (Att göra is one place). */}
+          {placePicker()}
           {/* One line over the rows, only where it says something they do not: the question every row
               asks, said once, and what to do in Hantera and På väg. */}
           {(shared || LEAD_KEPT.has(shown)) && (

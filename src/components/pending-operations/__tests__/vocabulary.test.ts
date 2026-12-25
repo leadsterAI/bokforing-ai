@@ -626,7 +626,8 @@ describe("consent sentences in the user's language (crm#1356)", () => {
     for (const [type, params] of CASES) {
       const sentence = singleActionWarning(type, params, tSv)
       if (!sentence) continue
-      expect(sentence, type).toMatch(/^Genom att klicka godkänn( så)? /)
+      // The kinds an owner meets most say it in plain words ("När du godkänner bokförs betalningen.").
+      expect(sentence, type).toMatch(/^(Genom att klicka godkänn( så)? |När du godkänner )/)
       // Rendered through ICU exactly as stored: no apostrophe or brace is read as syntax.
       expect(Object.values(svPending), type).toContain(sentence)
     }

@@ -1,4 +1,4 @@
-import { DataListLoading } from '@/components/ui/data-list'
+import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -19,8 +19,8 @@ export default function PendingLoading() {
         <Skeleton className="h-8 w-28 rounded-md" />
       </div>
 
-      {/* The rows the list itself draws while it loads. */}
-      <DataListLoading />
+      {/* The rows the list itself draws while it loads, in a proposal row's shape. */}
+      <ProposalRowsLoading />
     </div>
   )
 }

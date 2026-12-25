@@ -245,10 +245,10 @@ describe('the list', () => {
 })
 
 describe('the list, one place at a time', () => {
-  it("is headed by its group, switched from the menu's rows under Inkorg, or a picker on a phone", () => {
+  it('is headed by its group, switched by its own picker at every width (the menu has no rows for the groups)', () => {
     expect(LIST).toContain('<PageHeader')
     expect(LIST).toContain('{groupLabel(shown)}')
-    expect(LIST).toContain("{placePicker('md:hidden')}")
+    expect(LIST).toContain('{placePicker()}')
     expect(LIST).not.toContain('SegmentedControl')
     // A group's row in the menu (?grupp=) shows that group.
     expect(PAGE).toContain('const place = parsePlace(new URL(href, window.location.origin).searchParams.get(DECISION_INBOX_PLACE_PARAM))')

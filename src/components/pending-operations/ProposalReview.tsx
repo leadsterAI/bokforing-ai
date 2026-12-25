@@ -23,7 +23,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { CheckIcon, ChevronRightIcon, DocumentTextIcon } from '@/components/icons'
-import { cn, formatAmount, formatCurrency, formatDate, formatDateLong } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatDateLong } from '@/lib/utils'
 import { operationNumberOf } from '@/lib/pending-operations/operation-number'
 import { foldReason } from '@/lib/pending-operations/reason-fold'
 import { resolveWalkKey, walkKeyLegend, type WalkLegendAction } from '@/lib/pending-operations/review-walk-keys'
@@ -39,8 +39,8 @@ import { ProposalNumber, proposalNumberLabel } from './ProposalNumber'
 import { bankRowDocumentRef, type ProposalDocumentRef } from './proposal-document'
 import { Fact, FactList, MissingLabelsContext, MissingMark, PreviewDensityContext, ReviewTitleContext, STACKED_TEXT, factLabelText } from './preview-parts'
 import {
-  headlineAmount,
   missingFields,
+  postedVerifikat,
   proposalFacts,
   reviewHistory,
   reviewReason,
@@ -57,19 +57,39 @@ import {
 import { useRowsUnderlag } from './use-rows-underlag'
 import { REJECTION_CATEGORIES, rejectionCategoryKey } from './vocabulary'
 import { useProposalTitle } from './proposal-title'
+import { ShowBookkeeping, usePlainFacts } from './PlainFacts'
+import { BuiltBookkeeping } from './BuiltBookkeeping'
+import { verifikatBuiltAtApproval } from '@/lib/pending-operations/built-at-approval'
 
 const SECTION_TITLE_CLASS = 'text-[15px] font-medium text-strong'
 const SLOT_LABEL_CLASS = 'mb-1 text-xs font-medium text-muted-foreground'
 
 /* -------------------------------------------------------------------- head */
 
-/** The headline number, where the proposal names an amount. Hedvig, as every headline number. */
+/**
+ * The headline number, where the proposal names an amount: what was paid or
+ * is asked (plain-facts.ts), never the debit and credit sum of its verifikat,
+ * and the receipt's own currency beside it ("46 kr (4,00 €)"). Hedvig, as
+ * every headline number.
+ */
 export function ReviewAmount({ op, className }: { op: PendingOperation; className?: string }) {
-  const amount = headlineAmount(op)
-  if (!amount) return null
+  const plain = usePlainFacts()(op)
+  if (!plain.amount) return null
   return (
     <p className={cn('font-display text-2xl tabular-nums text-strong', className)} data-ph-mask="">
-      {amount.currency ? formatCurrency(amount.value, amount.currency) : formatAmount(amount.value)}
+      <span className="whitespace-nowrap">{plain.amount}</span>
+      {plain.foreign && <span className="ml-2 whitespace-nowrap font-sans text-[13px] text-muted-foreground">({plain.foreign})</span>}
+    </p>
+  )
+}
+
+/** What and when, in plain words, under a proposal's head: "Programvara · 12 mars". */
+export function ReviewFactsLine({ op, className }: { op: PendingOperation; className?: string }) {
+  const plain = usePlainFacts()(op)
+  if (!plain.line) return null
+  return (
+    <p className={cn('break-words text-[13px] text-muted-foreground', className)} data-ph-mask="">
+      {plain.line}
     </p>
   )
 }
@@ -252,7 +272,8 @@ export function ReviewUnderlag({
   const ofRows = useRowsUnderlag(rowIds)
   const rows = rowsUnderlagState(rowIds, ofRows, slot)
   const bankRow = underlag?.bankRow ?? null
-  const heading = <h3 className={SLOT_LABEL_CLASS}>{t('preview_link_document_heading')}</h3>
+  // The receipt or the invoice the proposal rests on, in those words: "underlag" is a bookkeeper's.
+  const heading = <h3 className={SLOT_LABEL_CLASS}>{t('review_receipt_heading')}</h3>
   if (state.kind === 'none' && !bankRow && rows.kind === 'none') {
     if (!slot) return null
     return (
@@ -287,7 +308,7 @@ export function ReviewUnderlag({
           {heading}
           <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg bg-muted px-4 py-6 text-center">
             <DocumentTextIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <p className="text-[13px] text-strong">{tHem('why_upload')}</p>
+            <p className="text-[13px] text-strong">{t('review_receipt_missing')}</p>
           </div>
         </div>
       )}
@@ -312,36 +333,61 @@ export function ReviewUnderlag({
 /* ---------------------------------------------------------------- proposal */
 
 /**
- * "Det här bokförs" for a proposal that posts a verifikat, "Förslaget" for
- * the rest: the preview's typed fields and voucher lines exactly as staged,
- * then what is missing, the audit note and the one reason line.
+ * The proposal under its head: why, in the stager's own words (its first
+ * sentence, the rest on request), then what it books. For a proposal that
+ * posts a verifikat the accounts, debit and credit, the moms rows and any
+ * account added to the chart sit behind one click (Visa bokföringen), closed
+ * for each new proposal; what is booked is the same either way. A proposal
+ * that books nothing shows its fields ("Förslaget") as they are. What is
+ * missing is always in view: it is why Godkänn waits.
  */
-export function ReviewProposal({ op }: { op: PendingOperation }) {
+export function ReviewProposal({ op, bookkeepingOpen = false }: { op: PendingOperation; bookkeepingOpen?: boolean }) {
   const t = useTranslations('pending')
   const proposalTitle = useProposalTitle()
-  const posts = stagedPostingLines(op.preview_data).length > 0
+  const books = stagedPostingLines(op.preview_data).length > 0 || postedVerifikat(op.preview_data).length > 0
+  const builtAtApproval = !books && verifikatBuiltAtApproval(op)
+  // Closed again for the next proposal: each is opened on its own.
+  const [openFor, setOpenFor] = useState<string | null>(bookkeepingOpen ? op.id : null)
+  const open = bookkeepingOpen || openFor === op.id
   const { reason, note } = reviewReason(op)
+  // The reason's first sentence stands; its rest goes with the bookkeeping.
+  const foldsInto = books || builtAtApproval
+  const { first: whyFirst, rest: whyRest } = reason && foldsInto ? foldReason(reason, STACKED_TEXT) : { first: '', rest: '' }
   const missing = missingFields(op).map((label) => factLabelText(label, t))
   // A missing field is marked where the preview states it; one the preview
-  // has no row for (a verifikat without lines has no Konto) gets a row.
+  // has no row for (a verifikat without lines has no Konto), or one inside a
+  // closed bookkeeping, gets a row in view.
   const stated = new Set((proposalFacts(op.operation_type, op.preview_data) ?? []).flat().map((fact) => factLabelText(fact.label, t)))
-  const unstated = missing.filter((label) => !stated.has(label))
+  const inView = books && !open ? missing : missing.filter((label) => !stated.has(label))
+  const preview = (
+    <MissingLabelsContext.Provider value={new Set(missing)}>
+      <ReviewTitleContext.Provider value={proposalTitle(op)}>
+        <OperationPreview op={op} detail template />
+      </ReviewTitleContext.Provider>
+    </MissingLabelsContext.Provider>
+  )
   return (
-    <section className="@container min-w-0" aria-label={t(posts ? 'review_posts_heading' : 'review_proposal_heading')}>
-      <h3 className={SECTION_TITLE_CLASS}>{t(posts ? 'review_posts_heading' : 'review_proposal_heading')}</h3>
-      <div className="mt-2">
-        <MissingLabelsContext.Provider value={new Set(missing)}>
-          <ReviewTitleContext.Provider value={proposalTitle(op)}>
-            <OperationPreview op={op} detail template />
-          </ReviewTitleContext.Provider>
-        </MissingLabelsContext.Provider>
-      </div>
-      <PreviewDensityContext.Provider value="template">
-        {(unstated.length > 0 || note || reason) && (
-          // Under a verifikat the rows stand apart from its Summa; under
-          // fields they continue the same list.
-          <FactList className={posts ? 'mt-3' : 'border-t-0'}>
-            {unstated.map((label) => (
+    <section className="@container min-w-0 space-y-3" aria-label={t(books ? 'review_posts_heading' : 'review_proposal_heading')}>
+      {/* Why, in the stager's own words (free text, may name people): one
+          sentence in view. Under a proposal that books, the rest of it is in
+          Visa bokföringen with the accounts it is mostly about; otherwise it
+          opens on its own. */}
+      {reason && (
+        <div className="flex min-w-0 flex-col text-[13px] text-strong" data-ph-mask="">
+          <h3 className={SLOT_LABEL_CLASS}>{t('review_why')}</h3>
+          {foldsInto ? <span className="whitespace-pre-wrap">{whyFirst}</span> : <ReviewReasonText key={op.id} reason={reason} />}
+        </div>
+      )}
+      {!books && (
+        <div>
+          <h3 className={SECTION_TITLE_CLASS}>{t('review_proposal_heading')}</h3>
+          <div className="mt-2">{preview}</div>
+        </div>
+      )}
+      {(inView.length > 0 || note) && (
+        <PreviewDensityContext.Provider value="template">
+          <FactList className="border-t-0">
+            {inView.map((label) => (
               <Fact key={label} label={label}>
                 <MissingMark />
               </Fact>
@@ -352,15 +398,21 @@ export function ReviewProposal({ op }: { op: PendingOperation }) {
                 <span className="whitespace-pre-wrap">{note}</span>
               </Fact>
             )}
-            {/* One reason line, in the stager's own words: free text, may name people. */}
-            {reason && (
-              <Fact label={t('review_why')} textLength={reason.length}>
-                <ReviewReasonText key={op.id} reason={reason} />
-              </Fact>
-            )}
           </FactList>
-        )}
-      </PreviewDensityContext.Provider>
+        </PreviewDensityContext.Provider>
+      )}
+      {(books || builtAtApproval) && (
+        <ShowBookkeeping open={open} onOpenChange={(next) => setOpenFor(next ? op.id : null)}>
+          {/* The rest of why, after its first sentence above. */}
+          {whyRest && (
+            <p className="mb-3 whitespace-pre-wrap text-[13px] text-strong" data-ph-mask="">
+              {whyRest}
+            </p>
+          )}
+          {/* A supplier invoice from the inbox: its rows are built at the click, so they are asked for now. */}
+          {books ? preview : <BuiltBookkeeping op={op} />}
+        </ShowBookkeeping>
+      )}
     </section>
   )
 }
@@ -801,15 +853,19 @@ export function ProposalReviewDrawerBody({
   outcome?: ReactNode
   historyTrailing?: ReactNode
 }) {
-  const amount = headlineAmount(op)
+  const plain = usePlainFacts()(op)
   const history = <ReviewHistory op={op} origin={origin} retrieved={retrieved} trailing={historyTrailing} />
   return (
     <div className="@container space-y-5">
       {banner}
-      {(amount || cannotBeUndone(op.operation_type, op.risk_level)) && (
-        <div className="flex items-center gap-3">
-          <ReviewAmount op={op} className="min-w-0 flex-1" />
-          <ReviewFinalChip op={op} />
+      {/* How much, then what and when, in plain words: the drawer's title says who. */}
+      {(plain.amount || plain.line || cannotBeUndone(op.operation_type, op.risk_level)) && (
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-3">
+            <ReviewAmount op={op} className="min-w-0 flex-1" />
+            <ReviewFinalChip op={op} />
+          </div>
+          <ReviewFactsLine op={op} />
         </div>
       )}
       <ReviewAttention op={op} />
@@ -908,16 +964,6 @@ const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {
 }
 
 /**
- * The queue's name for a proposal: the staged title without its leading type
- * ("Kategorisera: "), which the step's own head states. In a 200px column
- * the type alone filled the line and the counterparty was cut.
- */
-function queueName(title: string): string {
-  const cut = title.indexOf(': ')
-  return cut > 0 && cut <= 30 && cut + 2 < title.length ? title.slice(cut + 2) : title
-}
-
-/**
  * The full-page review, laid out as the guided step in Att göra (GuidedSteps
  * in components/dashboard/att-gora-views.tsx): the queue of proposals per run
  * in a left column, the proposal on the template, and the step's bar fixed to
@@ -994,6 +1040,7 @@ export function ReviewWalk({
   const t = useTranslations('pending')
   const tHem = useTranslations('hem')
   const proposalTitle = useProposalTitle()
+  const plainOf = usePlainFacts()
   const router = useRouter()
   const { canWrite } = useViewerLock()
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -1133,7 +1180,7 @@ export function ReviewWalk({
                 >
                   <ProposalNumber op={item} className="text-xs" />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-ph-mask="">
-                    {queueName(proposalTitle(item))}
+                    {plainOf(item).head}
                   </span>
                   {mark ? (
                     <span className="shrink-0 text-xs font-normal text-attn" data-refused="">
@@ -1156,16 +1203,17 @@ export function ReviewWalk({
         <header>
           <div className="flex items-start gap-x-6 gap-y-2 max-sm:flex-wrap md:min-h-[4.75rem]">
             <div className="min-w-0 flex-1 basis-64">
+              {/* Who, then what and when in plain words; who proposed it after. */}
               <h2
                 ref={titleRef}
                 tabIndex={-1}
                 className="break-words text-xl text-strong outline-none"
-                title={proposalTitle(op)}
                 data-ph-mask=""
               >
-                {proposalTitle(op)}
+                {plainOf(op).head}
               </h2>
-              <p className="mt-0.5 break-words text-[13px] text-muted-foreground" title={kicker} data-ph-mask="">
+              <ReviewFactsLine op={op} className="mt-0.5 text-strong" />
+              <p className="mt-0.5 break-words text-xs text-muted-foreground" data-ph-mask="">
                 {kicker}
               </p>
             </div>

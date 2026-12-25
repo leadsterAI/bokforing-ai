@@ -51,9 +51,8 @@ describe('palettePages: the shell tree is the page list', () => {
     expect(todo({ decisionInboxEnabled: true })).toEqual([
       [nav.home, '/'],
       [nav.v3_decision_inbox, '/att-gora'],
-      [nav.v3_done, '/?vy=gjort'],
     ])
-    expect(todo({}).map(([, href]) => href)).toEqual(['/', '/att-bokfora', '/pending', '/questions', '/?vy=gjort'])
+    expect(todo({}).map(([, href]) => href)).toEqual(['/', '/att-bokfora', '/pending', '/questions'])
   })
 
   it('finds Inkorg by the names of the rows it gathers where the decision inbox is on', () => {

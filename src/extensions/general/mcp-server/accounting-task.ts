@@ -13,6 +13,12 @@ import { listNextThings, pickNextThing, type NextThing } from '@/lib/next-thing/
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION } from '@/lib/ai-handoff/next-job'
 import { appUrl } from './file-links'
+import { buildBokslutChecklist } from '@/lib/bokslut/checklist'
+import { readLiveMembership } from '@/lib/company/company-access'
+import { createLogger } from '@/lib/logger'
+import { OWNER_STEP_GUIDE, ownerSteps, type OwnerStep, type OwnerStepState } from '@/lib/bokslut/owner-steps'
+
+const log = createLogger('mcp/accounting-task')
 
 const TaskScopeSchema = z.object({
   date_from: z.iso.date().optional(),
@@ -168,6 +174,8 @@ export type NextTask = (TaskBase | AgentTask) & {
   job: (NextItem & { how: string[]; check: string[] }) | null
   books: string[]
   person: Array<NextItem & { decides: string[]; how: string[] }>
+  /** The year-end, step by step as the Bokslut page shows it, when the job is the year-end. */
+  year_end?: { period: { id: string; start: string; end: string }; now: OwnerStep | null; steps: OwnerStepState[] }
 }
 
 export type AccountingTask = TaskBase | AgentTask | AnalysisTask | NextTask
@@ -247,10 +255,10 @@ export async function getAccountingTask(args: Record<string, unknown>, companyId
 /** The member's role: who may write decides what is the AI's. A failed read lets the key's own scopes decide. */
 async function memberRole(supabase: SupabaseClient, companyId: string, userId: string): Promise<string | null> {
   try {
-    const { data, error } = await supabase.from('company_members').select('role').eq('company_id', companyId).eq('user_id', userId).maybeSingle()
-    if (error) return 'member'
-    return (data?.role as string | null | undefined) ?? null
-  } catch {
+    return (await readLiveMembership(supabase, userId, companyId))?.role ?? null
+  } catch (err) {
+    // Every write still goes through the key's scopes and the approval: an unread role only orders the list.
+    log.warn('member role unavailable for the next thing', { companyId, error: err instanceof Error ? err.message : String(err) })
     return 'member'
   }
 }
@@ -299,17 +307,55 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       }
   const personFirst = job !== null && first !== job
   const [companyLine, ...rest] = base.instructions
+  const yearEnd = job?.kind === 'year_end' && job.periodId ? await yearEndSteps(supabase, companyId, caller.userId, job.periodId) : null
+  const jobHow = job ? [...NEXT_JOB_GUIDES[job.kind].how] : []
+  const jobCheck = job ? [...NEXT_JOB_GUIDES[job.kind].check] : []
+  if (yearEnd) {
+    // The step of the year-end to do now first, as the Bokslut page names it; the whole way after.
+    const now = yearEnd.now ? yearEnd.steps.find((s) => s.step === yearEnd.now)! : null
+    const ticks = yearEnd.steps.flatMap((s) => s.to_tick.map((t) => t.label))
+    if (now) {
+      jobHow.unshift(
+        `The step to do now is "${now.name}" (year_end.now), step ${yearEnd.steps.indexOf(now) + 1} of ${yearEnd.steps.length} on the Bokslut page. The system finds open: ${now.system_open.map((o) => o.label).join('; ')}.`,
+        ...OWNER_STEP_GUIDE[now.step].how,
+      )
+      jobCheck.unshift(...OWNER_STEP_GUIDE[now.step].check)
+    } else {
+      jobHow.unshift(
+        'What the system checks itself is done. Now work through "Rätt år", "Skatten" and "Titta igenom" in that order, in this run: each step\'s tools say what is left, and a step with nothing left is passed on to the next. Then "Stäng året", on the person\'s yes.',
+        ...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].how),
+      )
+      jobCheck.unshift(...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].check))
+    }
+    if (ticks.length > 0) {
+      jobHow.push(`The checklist ticks are the person's, on the Bokslut page (Bokslutschecklista), and never stop the close. Name the open ones once at the end, in plain words: ${ticks.join('; ')}.`)
+    }
+  }
   return {
     ...base,
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...rest],
     next: nextItem(first),
-    job: job ? { ...nextItem(job), how: [...NEXT_JOB_GUIDES[job.kind].how], check: [...NEXT_JOB_GUIDES[job.kind].check] } : null,
+    job: job ? { ...nextItem(job), how: jobHow, check: jobCheck } : null,
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
     person: list
       .filter((thing) => thing.who === 'you')
       .map((thing) => ({ ...nextItem(thing), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
+    ...(yearEnd ? { year_end: yearEnd } : {}),
+  }
+}
+
+/** The year-end's steps from the checklist; a failed read leaves them out, and the job's general way stands. */
+async function yearEndSteps(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<NonNullable<NextTask['year_end']> | null> {
+  try {
+    const checklist = await buildBokslutChecklist(supabase, companyId, userId, periodId)
+    if (!checklist) return null
+    const { steps, now } = ownerSteps(checklist)
+    return { period: { id: checklist.period.id, start: checklist.period.period_start, end: checklist.period.period_end }, now, steps }
+  } catch (err) {
+    log.warn('year-end steps unavailable for the next thing', { companyId, periodId, error: err instanceof Error ? err.message : String(err) })
+    return null
   }
 }
 

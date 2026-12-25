@@ -93,7 +93,8 @@ describe('resolveNavPlace', () => {
 
   it('reads a view in the query as its own row, on that exact page only', () => {
     expect(place('/')).toEqual({ area: 'todo', href: '/' })
-    expect(place('/', 'vy=gjort')).toEqual({ area: 'todo', href: '/?vy=gjort' })
+    // Hanterat has no row of its own (Hem links to it): it lights Hem.
+    expect(place('/', 'vy=gjort')).toEqual({ area: 'todo', href: '/' })
     expect(place('/', 'vy=nonsense')).toEqual({ area: 'todo', href: '/' })
     expect(place('/wiki')).toEqual({ area: 'agents', href: '/wiki' })
     expect(place('/wiki', 'view=memory')).toEqual({ area: 'agents', href: '/wiki?view=memory' })
@@ -238,7 +239,7 @@ describe('the tree', () => {
       'Att göra', 'Pengar', 'Försäljning', 'Inköp', 'Dokument', 'Bokföring', 'Skatt', 'Rapporter', 'Löner', 'Företaget', 'Agenter', 'Inställningar', 'Byrå',
     ])
     // Inkorg shows where the decision inbox is switched on, in place of the three rows it gathers (nav-gates).
-    expect(labels('todo')).toEqual(['Hem', 'Inkorg', 'Att bokföra', 'Att godkänna', 'Frågor', 'Hanterat'])
+    expect(labels('todo')).toEqual(['Hem', 'Inkorg', 'Att bokföra', 'Att godkänna', 'Frågor'])
     expect(labels('money')).toEqual(['Bankrader', 'Konton och saldo'])
     expect(labels('tax')).toEqual(['Moms', 'Skattekonto', 'Frister'])
     // Nyckeltal first: Rapporter opens on the company's overview.

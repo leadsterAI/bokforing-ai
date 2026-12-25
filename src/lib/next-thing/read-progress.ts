@@ -1,0 +1,132 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import { getWorklistCounts } from '@/lib/worklist'
+import type { WorklistCounts } from '@/lib/worklist/types'
+import type { ProgressFacts } from './progress'
+
+const VAT_TYPES = ['moms_monthly', 'moms_quarterly', 'moms_yearly']
+/** The filings after the year-end: the annual report and the income tax return, of every form. */
+const ANNUAL_TYPES = [
+  'arsredovisning',
+  'arsredovisning_ekonomisk_forening',
+  'inkomstdeklaration_ab',
+  'inkomstdeklaration_ekonomisk_forening',
+  'inkomstdeklaration_ideell_forening',
+]
+
+/** The days after a year's end its last VAT return can fall due on (a yearly return: 26 Feb, or 12 May). */
+const VAT_AFTER_YEAR_DAYS = 140
+
+const addDays = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Reads how far one financial year's books are (progress.ts), counted from
+ * the books: the year the person works in is the oldest one that has ended
+ * and is not closed, else the one today falls in. Null when the company has
+ * no such year, or a read fails: the bar is never drawn from a guess.
+ * Server only. `worklist` lets a page that already reads the counts share them.
+ */
+export async function readProgressFacts(
+  supabase: SupabaseClient,
+  input: { companyId: string; now: Date; worklist?: Promise<WorklistCounts> },
+): Promise<ProgressFacts | null> {
+  const { companyId, now } = input
+  const today = todayIsoStockholm(now)
+  const [ended, current, settings] = await Promise.all([
+    supabase
+      .from('fiscal_periods')
+      .select('id, period_start, period_end, is_closed')
+      .eq('company_id', companyId)
+      .eq('is_closed', false)
+      .lt('period_end', today)
+      .order('period_end', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('fiscal_periods')
+      .select('id, period_start, period_end, is_closed')
+      .eq('company_id', companyId)
+      .lte('period_start', today)
+      .gte('period_end', today)
+      .limit(1)
+      .maybeSingle(),
+    supabase.from('company_settings').select('vat_registered, entity_type').eq('company_id', companyId).maybeSingle(),
+  ])
+  if (ended.error || current.error || settings.error) return null
+  const period = ended.data ?? current.data
+  if (!period) return null
+  const { period_start: start, period_end: end } = period
+  // The annual report step is there for a form that files one (lib/company/entity-type.ts).
+  const entityType = settings.data?.entity_type
+  const filesAnnualReport = isEntityType(entityType) && preparesArsredovisning(entityType)
+
+  const [worklist, booked, bankRows, vat, annual] = await Promise.all([
+    input.worklist ?? getWorklistCounts(supabase, companyId),
+    supabase
+      .from('journal_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .in('status', ['posted', 'reversed'])
+      .gte('entry_date', start)
+      .lte('entry_date', end),
+    supabase
+      .from('transactions')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .is('is_business', null)
+      .eq('is_ignored', false)
+      .gte('date', start)
+      .lte('date', end),
+    settings.data?.vat_registered
+      ? supabase
+          .from('deadlines')
+          .select('due_date, is_completed, dismissed_at')
+          .eq('company_id', companyId)
+          .in('tax_deadline_type', VAT_TYPES)
+          .gt('due_date', start)
+          .lte('due_date', addDays(end, VAT_AFTER_YEAR_DAYS))
+      : null,
+    filesAnnualReport
+      ? supabase
+          .from('deadlines')
+          .select('due_date, is_completed, dismissed_at')
+          .eq('company_id', companyId)
+          .in('tax_deadline_type', ANNUAL_TYPES)
+          .gt('due_date', end)
+          .lte('due_date', addDays(end, 400))
+      : null,
+  ])
+  if (booked.error || bankRows.error || vat?.error || annual?.error) return null
+
+  // A dismissed deadline is one the person said does not apply: it is neither filed nor waiting.
+  const vatRows = (vat?.data ?? []).filter((row) => !row.dismissed_at)
+  const annualRows = (annual?.data ?? []).filter((row) => !row.dismissed_at)
+  const counts = worklist.counts
+  return {
+    year: { periodId: period.id, start, end, closed: period.is_closed === true },
+    booked: booked.count ?? 0,
+    toBook: (bankRows.count ?? 0) + (counts.book_skattekonto ?? 0) + (counts.inbox_document ?? 0),
+    receiptsMissing: counts.verifikat_missing_document ?? 0,
+    vat: settings.data?.vat_registered
+      ? {
+          filed: vatRows.filter((row) => row.is_completed).length,
+          total: vatRows.length,
+          nextDue: vatRows.filter((row) => !row.is_completed).map((row) => row.due_date).sort()[0] ?? null,
+        }
+      : null,
+    toMatch: counts.reconciliation_due ?? 0,
+    annualReport:
+      filesAnnualReport
+        ? {
+            filed: annualRows.length > 0 && annualRows.every((row) => row.is_completed),
+            due: annualRows.filter((row) => !row.is_completed).map((row) => row.due_date).sort()[0] ?? null,
+          }
+        : null,
+    today,
+  }
+}

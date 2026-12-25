@@ -175,12 +175,12 @@ describe('ReviewUnderlag: the heading never stands alone (crm#1977)', () => {
 
   it('a categorisation keeps its heading together with the skeleton it heads', () => {
     const html = render({ operation_type: 'categorize_transaction', params: { transaction_id: TX }, preview_data: {} })
-    expect(html).toMatch(/<div aria-busy="true"[^>]*><h3[^>]*>preview_link_document_heading<\/h3><div[^>]*skeleton-shimmer/)
+    expect(html).toMatch(/<div aria-busy="true"[^>]*><h3[^>]*>review_receipt_heading<\/h3><div[^>]*skeleton-shimmer/)
   })
 
   it('the full page says so where a proposal has no underlag, under the heading', () => {
     const html = render({ operation_type: 'create_customer', params: {}, preview_data: { name: 'A' } }, true)
-    expect(html).toMatch(/<h3[^>]*>preview_link_document_heading<\/h3><p[^>]*>review_no_underlag<\/p>/)
+    expect(html).toMatch(/<h3[^>]*>review_receipt_heading<\/h3><p[^>]*>review_no_underlag<\/p>/)
   })
 })
 
@@ -219,8 +219,8 @@ describe('ReviewUnderlag: the files on the rows of a samlingsverifikat (crm#1977
   })
 
   it('the full page keeps the slot: a skeleton under the heading while reading, then that there is none', () => {
-    expect(render([id(1)], [], { reading: true, slot: true })).toMatch(/<div aria-busy="true"[^>]*><h3[^>]*>preview_link_document_heading<\/h3><div[^>]*skeleton-shimmer/)
-    expect(render([id(1)], [[id(1), without]], { slot: true })).toMatch(/<h3[^>]*>preview_link_document_heading<\/h3><p[^>]*>review_no_underlag<\/p>/)
+    expect(render([id(1)], [], { reading: true, slot: true })).toMatch(/<div aria-busy="true"[^>]*><h3[^>]*>review_receipt_heading<\/h3><div[^>]*skeleton-shimmer/)
+    expect(render([id(1)], [[id(1), without]], { slot: true })).toMatch(/<h3[^>]*>review_receipt_heading<\/h3><p[^>]*>review_no_underlag<\/p>/)
   })
 
   it('says how many rows could not be read, under the files that were', () => {

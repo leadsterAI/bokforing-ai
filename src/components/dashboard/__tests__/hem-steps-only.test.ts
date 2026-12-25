@@ -32,7 +32,9 @@ describe('Hem while a start step is left', () => {
   it('is asked for by Hem only while the steps are open', () => {
     expect(read('../AttGoraSection.tsx')).toContain("stepsOnly={view === 'hem' && !showKopplingar && !!afterHeadline}")
     const page = read('../../../app/(dashboard)/page.tsx')
-    expect(page).toContain("{vy === 'hem' && !setupOpen ? noticesSection : null}")
+    // Once the steps are done, the notices stand above Hem's one thing, and above the whole list (?vy=allt).
+    expect(page).toContain("{vy === 'allt' && !setupOpen ? noticesSection : null}")
+    expect(page).toContain("<Suspense fallback={<HemNowSkeleton />}>\n              {noticesSection}\n              <HemNowSection")
     expect(page).toContain("vy === 'hem' && !setupOpen ? (\n          <Suspense fallback={null}>\n            <HemLeftAfterKnownSection")
     expect(page).toContain("reserveMeta={vy === 'hem' && !setupOpen}")
   })

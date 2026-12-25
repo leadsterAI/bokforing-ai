@@ -44,11 +44,11 @@ export function ReadingKindWait({ receipt }: { receipt: boolean }) {
  * "Ändra" is a 40 px tap target on a touch screen.
  */
 export function CategoryWait() {
-  const t = useTranslations('purchase_category_picker')
+  const tPicker = useTranslations('purchase_category_picker')
   return (
     <div aria-hidden="true" className="flex flex-wrap items-center gap-2 text-xs pointer-coarse:min-h-10">
-      <span className="text-muted-foreground">{t('label')}</span>
-      <WaitText>{t('none')}</WaitText>
+      <span className="text-muted-foreground">{tPicker('label')}</span>
+      <WaitText>{tPicker('none')}</WaitText>
     </div>
   )
 }

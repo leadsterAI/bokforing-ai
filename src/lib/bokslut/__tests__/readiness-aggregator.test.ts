@@ -589,7 +589,7 @@ describe('bokslutsbilagor reminder', () => {
     )
     const reminder = report.reminders.find((r) => r.code === 'bilagor_unsigned')
     expect(reminder).toMatchObject({ severity: 'warning', href: '/reports/bokslutsbilagor' })
-    expect(reminder?.message).toMatch(/2 av 3 balanskonton/)
+    expect(reminder?.message).toMatch(/2 av 3 konton är inte kontrollerade/)
     expect(listAccountsMock).toHaveBeenCalledWith(expect.anything(), 'company-1', expect.objectContaining({ withStatus: false, windowTo: PERIOD.period_end }))
   })
 

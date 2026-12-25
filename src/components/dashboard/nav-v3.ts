@@ -20,7 +20,6 @@ import {
   ChartBarIcon,
   ChatBubbleLeftIcon,
   CheckCircleIcon,
-  CheckIcon,
   ClipboardDocumentCheckIcon,
   ClipboardDocumentListIcon,
   ClockIcon,
@@ -187,7 +186,7 @@ export const NAV_V3_AREAS: NavV3Area[] = [
             requiresCompanyQuestions: true,
             hiddenWithDecisionInbox: true,
           },
-          { href: '/?vy=gjort', module: 'platform', labelKey: 'v3_done', icon: CheckIcon },
+          // Hanterat (/?vy=gjort) is no row of its own: Hem links to it.
         ],
       },
     ],

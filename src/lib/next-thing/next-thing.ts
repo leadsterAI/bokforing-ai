@@ -112,6 +112,8 @@ export interface NextThing {
   title: string | null
   /** For the year to close: its period. */
   periodId: string | null
+  /** Where the person can do it without their AI, when the thing is to connect one. */
+  byHand: string | null
 }
 
 const n = (facts: NextThingFacts, ...categories: WorklistCategory[]): number =>
@@ -121,7 +123,7 @@ const daysBetween = (fromIso: string, toIso: string): number =>
   Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000)
 
 function thing(kind: NextThingKind, who: NextThingWho, href: string, rest: Partial<NextThing> = {}): NextThing {
-  return { kind, who, href, count: null, task: null, date: null, title: null, periodId: null, ...rest }
+  return { kind, who, href, count: null, task: null, date: null, title: null, periodId: null, byHand: null, ...rest }
 }
 
 /**
@@ -157,7 +159,8 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   const receipts = n(facts, 'verifikat_missing_document')
   const aiWork = toBook + receipts + n(facts, 'reconciliation_due') + (facts.yearToClose ? 1 : 0)
   if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite && (aiWork > 0 || facts.setup.open)) {
-    out.push(thing('connect_ai', 'you', '/connect-ai'))
+    // byHand: where the work the AI would do can be done without one.
+    out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? '/bookkeeping?missingUnderlag=true' : null }))
   }
 
   if (facts.setup.open && !facts.setup.booksIn) out.push(thing('move_books', 'you', '/import?mode=sie'))

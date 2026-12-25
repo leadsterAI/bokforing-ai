@@ -25,6 +25,12 @@ import { isOutsideSupportCode } from '@/lib/bokslut/arsredovisning/flow/issues'
 import { k3TransitionHref } from '@/lib/bokslut/k3-transition/transition'
 import { fiscalPeriodNotFound, fiscalPeriodOrNull } from '@/lib/bookkeeping/fiscal-period-row'
 
+/** 2025-12-31 as "31 december 2025": a day said the way a person says it (bokföring.ai, plain words). */
+function spokenDay(iso: string): string {
+  const day = new Date(`${iso}T00:00:00Z`)
+  return Number.isNaN(day.getTime()) ? iso : new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day)
+}
+
 const log = createLogger('bokslut-readiness')
 
 export type ReminderSeverity = 'info' | 'warning'
@@ -206,8 +212,8 @@ async function startPeriodChecks(
         severity: unsigned.length > 0 ? 'warning' : 'info',
         message:
           unsigned.length > 0
-            ? `${unsigned.length} av ${live.length} balanskonton är inte signerade per balansdagen ${period.period_end}. Bokslutsbilagorna samlar avstämning, underlag och signering per konto.`
-            : `Alla ${live.length} balanskonton är signerade per balansdagen ${period.period_end}. Bokslutsbilagorna kan skrivas ut.`,
+            ? `${unsigned.length} av ${live.length} konton är inte kontrollerade mot kontoutdrag eller andra papper per ${spokenDay(period.period_end)}.`
+            : `Alla ${live.length} konton är kontrollerade per ${spokenDay(period.period_end)}. Bilagorna kan skrivas ut.`,
         href: '/reports/bokslutsbilagor',
       }
     } catch (err) {
@@ -478,8 +484,8 @@ export async function buildBokslutReadinessReport(
       severity: 'warning',
       message:
         reconciliation.unmatched_transaction_count > 0
-          ? `${reconciliation.unmatched_transaction_count} banktransaktioner är inte matchade. Avstäm banken innan bokslut.`
-          : `Bankavstämningen visar en differens på ${formatCurrency(reconciliation.difference)}.`,
+          ? `${reconciliation.unmatched_transaction_count} bankrader är inte kopplade till något i bokföringen. Det behöver göras före bokslutet.`
+          : `Bokföringen och banken skiljer sig med ${formatCurrency(reconciliation.difference)}.`,
       href: '/reconciliation',
     })
   }

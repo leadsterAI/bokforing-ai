@@ -29614,6 +29614,7 @@
     "progress_line_receipts": "Everything is booked. {left, plural, one {One receipt is missing.} other {# receipts are missing.}}",
     "progress_line_vat": "{done} of {total} VAT returns are filed. The next by {date}.",
     "progress_line_vat_none": "VAT is declared when each period is over.",
+    "progress_line_vat_count": "{done} of {total} VAT returns are filed.",
     "progress_line_matched": "{left, plural, one {One account is to be checked against the bank.} other {# accounts are to be checked against the bank.}}",
     "progress_line_matched_wait": "Everything is done so far. The check against the bank is made when the year is over, {date}.",
     "progress_line_matched_year": "Now the books are checked against the bank, through {date}.",

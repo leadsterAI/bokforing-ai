@@ -277,7 +277,9 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
       case 'vat':
         line = current.date
           ? t('progress_line_vat', { done: current.done ?? 0, total: current.total ?? 0, date: day(current.date) })
-          : t('progress_line_vat_none')
+          : (current.total ?? 0) > 0
+            ? t('progress_line_vat_count', { done: current.done ?? 0, total: current.total ?? 0 })
+            : t('progress_line_vat_none')
         break
       case 'matched':
         line = (current.left ?? 0) > 0

@@ -29614,6 +29614,7 @@
     "progress_line_receipts": "Allt är bokfört. {left, plural, one {Ett kvitto saknas.} other {# kvitton saknas.}}",
     "progress_line_vat": "{done} av {total} momsdeklarationer är inlämnade. Nästa senast {date}.",
     "progress_line_vat_none": "Momsen deklareras när varje period är slut.",
+    "progress_line_vat_count": "{done} av {total} momsdeklarationer är inlämnade.",
     "progress_line_matched": "{left, plural, one {Ett konto ska kontrolleras mot banken.} other {# konton ska kontrolleras mot banken.}}",
     "progress_line_matched_wait": "Allt är klart så här långt. Kontrollen mot banken görs när året är slut, {date}.",
     "progress_line_matched_year": "Nu ska bokföringen jämföras med banken, till och med {date}.",

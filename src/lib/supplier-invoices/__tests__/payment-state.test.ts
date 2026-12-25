@@ -79,8 +79,8 @@ const says = (facts: SupplierInvoicePaymentStateFacts, p?: SupplierInvoicePaymen
 
 describe('supplierInvoicePaymentState: what each invoice says', () => {
   it.each<[string, SupplierInvoicePaymentStateFacts, SupplierInvoicePaymentProof | undefined, string]>([
-    ['held by the attest', invoice({ waits_for_attest: true }), undefined, 'Att attestera · förfaller 20 dec'],
-    ['held by the attest and past due', invoice({ status: 'overdue', due_date: '2026-12-03', waits_for_attest: true }), undefined, 'Att attestera · förfallen sedan 3 dec'],
+    ['held by the attest', invoice({ waits_for_attest: true }), undefined, 'Att godkänna · förfaller 20 dec'],
+    ['held by the attest and past due', invoice({ status: 'overdue', due_date: '2026-12-03', waits_for_attest: true }), undefined, 'Att godkänna · förfallen sedan 3 dec'],
     ['owed', invoice(), undefined, 'Att betala · förfaller 20 dec'],
     ['attested and owed', invoice({ status: 'approved' }), undefined, 'Att betala · förfaller 20 dec'],
     ['due today is on time', invoice({ due_date: TODAY }), undefined, 'Att betala · förfaller 16 dec'],
@@ -120,7 +120,7 @@ describe('supplierInvoicePaymentState: what each invoice says', () => {
     ['a bank payment order is followed by the system itself, not by a proposed row', invoice({ open_payment: order('accepted') }), proof({ looks_paid: { transaction_id: 'tx-1', date: '2026-12-08', level: 'exakt' } }), 'Betalas 20 dec · skickad till banken'],
     ['past due, a posted verifikat already books its payment', invoice({ status: 'overdue', due_date: '2026-12-03' }), proof({ booked_payment: { journal_entry_id: 'je-9', voucher_series: 'A', voucher_number: 123, date: '2026-12-02' } }), 'Betald enligt A123? · bankrad 2 dec bokförd mot leverantörsskulder, inte kopplad till fakturan, förfallen sedan 3 dec'],
     ['a booked verifikat goes before a bank row that only looks like it', invoice({ due_date: '2026-12-03', status: 'overdue' }), proof({ booked_payment: { journal_entry_id: 'je-9', voucher_series: 'A', voucher_number: 123, date: '2026-12-02' }, looks_paid: { transaction_id: 'tx-1', date: '2026-12-08', level: 'exakt' } }), 'Betald enligt A123? · bankrad 2 dec bokförd mot leverantörsskulder, inte kopplad till fakturan, förfallen sedan 3 dec'],
-    ['the attest comes before a proposed row', invoice({ status: 'overdue', due_date: '2026-12-03', waits_for_attest: true }), proof({ looks_paid: { transaction_id: 'tx-1', date: '2026-12-08', level: 'exakt' } }), 'Att attestera · förfallen sedan 3 dec'],
+    ['the attest comes before a proposed row', invoice({ status: 'overdue', due_date: '2026-12-03', waits_for_attest: true }), proof({ looks_paid: { transaction_id: 'tx-1', date: '2026-12-08', level: 'exakt' } }), 'Att godkänna · förfallen sedan 3 dec'],
     ['stored as overdue, its due date since moved', invoice({ status: 'overdue', due_date: '2026-12-20' }), undefined, 'Att betala · förfaller 20 dec'],
     ['disputed', invoice({ status: 'disputed' }), undefined, 'Tvist · förfaller 20 dec'],
     ['credited', invoice({ status: 'credited', remaining_amount: 0 }), undefined, 'Krediterad'],

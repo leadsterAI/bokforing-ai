@@ -82,6 +82,8 @@ export interface AiNow {
   /** Of those, how many the person has approved (booked) and turned down. */
   approved: number
   rejected: number
+  /** Of those, how many were booked by themselves, under one of the company's rules: nobody approved them. */
+  byRule: number
   /** When the newest of them came (ISO), null when there are none. */
   newestAt: string | null
   /** The day those proposals are of (YYYY-MM-DD, Stockholm); null when there are none. */
@@ -98,7 +100,7 @@ export interface AiNow {
   doing: AiDoing | null
 }
 
-const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0, latest: [], doing: null }
+const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, byRule: 0, newestAt: null, day: null, waiting: 0, latest: [], doing: null }
 
 export type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
 
@@ -127,16 +129,19 @@ export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNo
 
 /** Sums the AI's proposals of its newest day (Stockholm): today when it worked today. Rows newest first. Pure. */
 export function summarizeAiWork(
-  rows: readonly { status: string; created_at: string }[],
-): Pick<AiNow, 'prepared' | 'approved' | 'rejected' | 'newestAt' | 'day'> {
+  rows: readonly { status: string; created_at: string; grant?: unknown }[],
+): Pick<AiNow, 'prepared' | 'approved' | 'rejected' | 'byRule' | 'newestAt' | 'day'> {
   const newest = rows[0]?.created_at ?? null
-  if (!newest) return { prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null }
+  if (!newest) return { prepared: 0, approved: 0, rejected: 0, byRule: 0, newestAt: null, day: null }
   const day = todayIsoStockholm(new Date(newest))
   const shown = rows.filter((row) => todayIsoStockholm(new Date(row.created_at)) === day)
+  // A commit under a company rule carries its grant (approver.ts approvalOf): booked by itself, not approved.
+  const byRule = (row: { status: string; grant?: unknown }) => row.status === 'committed' && !!row.grant && typeof row.grant === 'object'
   return {
     prepared: shown.length,
-    approved: shown.filter((row) => row.status === 'committed').length,
+    approved: shown.filter((row) => row.status === 'committed' && !byRule(row)).length,
     rejected: shown.filter((row) => row.status === 'rejected').length,
+    byRule: shown.filter(byRule).length,
     newestAt: newest,
     day,
   }
@@ -161,7 +166,7 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
       .or(`company_id.eq.${companyId},company_id.is.null`),
     supabase
       .from('pending_operations')
-      .select('status, created_at')
+      .select('status, created_at, grant:result_data->grant')
       .eq('company_id', companyId)
       .in('actor_type', AI_ACTORS)
       .gte('created_at', idleFrom)
@@ -203,7 +208,7 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   if (keyRows.length === 0) return NOTHING
   const lastCallAt = keyRows.map((row) => row.last_used_at).filter((at): at is string => !!at).sort().at(-1) ?? null
   const working = !!lastCallAt && now.getTime() - Date.parse(lastCallAt) <= WORKING_MINUTES * 60_000
-  const work = summarizeAiWork((proposals.data ?? []) as { status: string; created_at: string }[])
+  const work = summarizeAiWork((proposals.data ?? []) as { status: string; created_at: string; grant?: unknown }[])
   return {
     connected: true,
     working,

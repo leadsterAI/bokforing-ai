@@ -12,7 +12,7 @@ const POLL_WORKING_MS = 8_000
 const POLL_IDLE_MS = 30_000
 
 /** What changed in the books, so Hem's one thing and its bar are read again. */
-const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.waiting}|${now.newestAt ?? ''}|${now.doing ?? ''}`
+const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.byRule ?? 0}|${now.waiting}|${now.newestAt ?? ''}|${now.doing ?? ''}`
 
 /**
  * Hem's live line: what the person's own AI is doing in the books now, or
@@ -100,6 +100,8 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
   } else if (now.prepared > 0 && now.newestAt) {
     lines.push(names ? t('ai_prepared_named', { count: now.prepared, when: when(now.newestAt), names }) : t('ai_prepared', { count: now.prepared, when: when(now.newestAt) }))
     if (now.approved > 0) lines.push(now.approved === now.prepared ? t('ai_all_approved') : t('ai_approved', { count: now.approved }))
+    // Booked by itself under a rule: said apart, since nobody approved it.
+    if ((now.byRule ?? 0) > 0) lines.push(t('ai_by_rule', { count: now.byRule }))
     // It has been here since, on a later day, without preparing anything.
     if (now.lastCallAt && now.day && todayIsoStockholm(new Date(now.lastCallAt)) > now.day) lines.push(t('ai_visited_since', { when: when(now.lastCallAt) }))
   } else if (now.lastCallAt) {

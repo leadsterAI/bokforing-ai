@@ -6,7 +6,7 @@ const { summarizeAiWork, namedLatest, doingOf } = await import('../ai-now')
 
 describe('summarizeAiWork', () => {
   it('is nothing when the AI has made no proposal', () => {
-    expect(summarizeAiWork([])).toEqual({ prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null })
+    expect(summarizeAiWork([])).toEqual({ prepared: 0, approved: 0, rejected: 0, byRule: 0, newestAt: null, day: null })
   })
 
   it("counts the AI's newest day in Stockholm, and what the person did with them", () => {
@@ -16,7 +16,15 @@ describe('summarizeAiWork', () => {
       { status: 'rejected', created_at: '2026-12-24T23:30:00Z' }, // 00:30 on the 25th in Stockholm
       { status: 'committed', created_at: '2026-12-24T18:00:00Z' },
     ]
-    expect(summarizeAiWork(rows)).toEqual({ prepared: 3, approved: 1, rejected: 1, newestAt: '2026-12-25T16:40:00Z', day: '2026-12-25' })
+    expect(summarizeAiWork(rows)).toEqual({ prepared: 3, approved: 1, rejected: 1, byRule: 0, newestAt: '2026-12-25T16:40:00Z', day: '2026-12-25' })
+  })
+
+  it('counts what a rule booked by itself apart: nobody approved it', () => {
+    const rows = [
+      { status: 'committed', created_at: '2026-12-25T16:40:00Z', grant: { id: 'g1' } },
+      { status: 'committed', created_at: '2026-12-25T16:00:00Z', grant: null },
+    ]
+    expect(summarizeAiWork(rows)).toMatchObject({ prepared: 2, approved: 1, byRule: 1 })
   })
 })
 

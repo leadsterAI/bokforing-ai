@@ -40,7 +40,7 @@ const looksPaid = { paid: null, expense_owed: null, bank_confirming: false, file
 describe('supplierInvoicePaymentDisplay: one chip, a marker only where it adds a fact', () => {
   it.each<[string, SupplierInvoicePaymentStateFacts, string]>([
     ['owed', invoice(), 'Att betala'],
-    ['held by the attest', invoice({ status: 'registered', waits_for_attest: true }), 'Att attestera | outline'],
+    ['held by the attest', invoice({ status: 'registered', waits_for_attest: true }), 'Att godkänna | outline'],
     ['past due, red with its date', invoice({ status: 'overdue', due_date: '2026-12-03' }), 'Förfallen 3 dec | destructive'],
     ['past due before the nightly flip', invoice({ due_date: '2026-12-15' }), 'Förfallen 15 dec | destructive'],
     ['past due though the person was to pay in the bank', invoice({ status: 'overdue', due_date: '2026-12-03', bank_entered_at: '2026-12-01T08:00:00Z' }), 'Förfallen 3 dec | destructive | I banken'],
@@ -71,7 +71,7 @@ describe('supplierInvoicePaymentDisplay: one chip, a marker only where it adds a
       return [d.label, d.chip].filter((x) => x !== null).join(' | ')
     }
     expect(unread(invoice({ status: 'registered', waits_for_attest: null }))).toBe('Registrerad | outline')
-    expect(unread(invoice({ status: 'approved', open_payment_unread: true }))).toBe('Attesterad')
+    expect(unread(invoice({ status: 'approved', open_payment_unread: true }))).toBe('Godkänd')
     expect(unread(invoice({ status: 'overdue', open_payment_unread: true }))).toBe('Förfallen | destructive')
     // Never Att betala for an invoice whose attest or payments are unread.
     expect(shows(invoice({ status: 'registered', waits_for_attest: null }))).not.toContain('Att betala')

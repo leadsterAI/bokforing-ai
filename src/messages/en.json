@@ -15960,6 +15960,22 @@
     "bank_uncovered_stopped_many": "{count} old bank connections have ended, and the new provider does not reach those banks yet: import bank statements as files.",
     "bank_uncovered_action": "Import a file"
   },
+  "auto_rules": {
+    "title": "Booked by itself",
+    "lead": "Your AI books these without asking you, up to the limit. Everything else waits for your yes.",
+    "empty": "Nothing is booked by itself yet.",
+    "empty_how": "Once you have said yes to the same booking twice, Bokföring.ai asks whether it should be done by itself from now on.",
+    "row_bank": "booked on {booking}, up to {limit} per purchase.",
+    "row_supplier": "invoices booked on {booking}, up to {limit} including VAT.",
+    "off": "Turn off",
+    "off_label": "Turn off for {counterparty}",
+    "off_done": "{counterparty} is no longer booked by itself.",
+    "off_waits": "An owner or admin has to say yes to turning it off. It waits under Att godkänna.",
+    "off_failed": "Could not turn it off",
+    "load_failed": "Could not read what is booked by itself",
+    "refresh_failed": "Could not read the list again. It shows what applied a moment ago.",
+    "retry": "Try again"
+  },
   "rules": {
       "title": "Bookkeeping rules",
       "help": "A rule is a sentence: when a transaction looks like this, do this. Rules come from your approvals and corrections, and from history you imported. A rule categorises every hit. Once the counterparty has been booked the same way three times, the next hit books with one click, without a review, and can be undone right after. A rule from imported history is reviewed once here before it can book with one click. Turn off One click on a rule and it is always reviewed, or turn off one-click booking for the whole company in Settings under Bookkeeping. A correction counts in the Corrected column and starts the count over. A paused rule matches nothing. Booking entirely on its own, without a click, comes with autopilot. Blocks: a booking a block matches is never booked with one click, in a bulk booking, by a rule for automatic booking or by an agent; a person books it from its review. Owners and administrators add and archive blocks.",
@@ -29466,7 +29482,19 @@
     "progress_line_year_end_wait": "Everything is done so far. The year-end is made when the year is over, {date}.",
     "progress_line_annual_report": "The year-end is done. The annual report is due by {date}.",
     "progress_line_annual_report_nodate": "The year-end is done. Now the annual report.",
-    "progress_line_done": "The year {year} is done."
+    "progress_line_done": "The year {year} is done.",
+    "ai_working": "Your AI is working now.",
+    "ai_working_prepared": "{count, plural, one {It has prepared one proposal today.} other {It has prepared # proposals today.}}",
+    "ai_prepared": "{count, plural, one {Your AI prepared one proposal {when}.} other {Your AI prepared # proposals {when}.}}",
+    "ai_approved": "{count, plural, one {You have approved one of them.} other {You have approved # of them.}}",
+    "ai_all_approved": "You have approved them all.",
+    "ai_visited": "Your AI was here {when}.",
+    "ai_visited_since": "It was here again {when}.",
+    "ai_not_yet": "Your AI is connected but has not done anything here yet.",
+    "ai_when_today": "today, last at {time}",
+    "ai_when_yesterday": "yesterday, last at {time}",
+    "ai_when_date": "on {date}",
+    "ai_see": "See what it has done"
   },
   "hem": {
     "gjort_unhandled": "Back in To do",

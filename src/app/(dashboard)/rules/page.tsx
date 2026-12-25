@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { HelpPopover } from '@/components/ui/help-popover'
 import RulesList, { BelowRules } from '@/components/rules/RulesList'
 import BookingBlocks from '@/components/rules/BookingBlocks'
+import AutoBookingRules from '@/components/rules/AutoBookingRules'
 import HandWrittenRules from '@/components/rules/HandWrittenRules'
 import { isAgentPictureEnabled } from '@/lib/env/agent-picture-switch'
 import { readWrittenRules, type ExplicitRule } from '@/lib/agent-context/ledger-context'
@@ -47,6 +48,8 @@ export default async function RulesPage() {
     <>
       <PageHeader title={t('title')} help={<HelpPopover>{t('help')}</HelpPopover>} />
       <div className="space-y-8">
+        {/* bokföring.ai: what books without asking comes first, each easy to turn off. */}
+        <AutoBookingRules />
         {list}
         <BelowRules>
           {rules.length > 0 && <HandWrittenRules rules={rules} />}

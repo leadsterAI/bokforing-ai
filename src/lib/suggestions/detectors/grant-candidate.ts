@@ -182,7 +182,7 @@ export function grantProposal(candidate: GrantCandidate): SuggestionProposal {
     reason:
       `Du har sagt ja till ${candidate.counterpartyLabel} bokfört likadant ${timesInWords(candidate.bookingCount)} (${booking}). ` +
       `Säger du ja bokför din AI nästa köp från ${candidate.counterpartyLabel} på samma sätt utan att fråga, upp till ${formatKronor(limit)}. ` +
-      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill.',
+      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill under Bokföringsregler.',
     rank: SUGGESTION_RANKS.grant,
     preview: {
       counterparty: candidate.counterpartyLabel,
@@ -241,7 +241,7 @@ export function supplierInvoiceGrantProposal(candidate: SupplierInvoiceGrantCand
     reason:
       `Du har sagt ja till fakturor från ${candidate.supplierLabel} bokförda likadant ${timesInWords(candidate.bookingCount)} (${booking}). ` +
       `Säger du ja bokför din AI nästa faktura från ${candidate.supplierLabel} på samma sätt utan att fråga, upp till ${formatKronor(limit)} med moms. ` +
-      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill.',
+      'Allt annat väntar på dig som i dag, och du kan stänga av det när du vill under Bokföringsregler.',
     rank: SUGGESTION_RANKS.grant,
     preview: {
       supplier: candidate.supplierLabel,

@@ -62,8 +62,8 @@ import { useNavFavorites } from './use-nav-favorites'
 import { NavSideHiddenContext, useNavSideHidden, useNoSidebarWidth, useNavMoreOpen } from './use-nav-side-hidden'
 import { openCommandPalette } from '@/components/common/open-command-palette'
 
-/** The phone bar's areas beside "Mer" (the prototype's phone shell). */
-const PHONE_BAR_AREAS: readonly NavAreaId[] = ['todo', 'money', 'sales']
+/** The phone bar's areas beside "Mer": the ones the rail always shows (OWNER_RAIL_AREAS), in its order. */
+const PHONE_BAR_AREAS: readonly NavAreaId[] = ['todo', 'sales', 'reports']
 /** The cockpit's pages beside "Mer", which lists every page of it: more than these and the labels run together. */
 const PHONE_BAR_COCKPIT_PAGES: readonly string[] = ['/byra', '/clients', '/byra/tasks']
 
@@ -599,6 +599,62 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
         }
   const railFoot = visibleAreas.filter((area) => area.rail === 'foot' && !(cockpitMode && area.id === 'byra')).map(railEntry)
 
+  // The phone's sheet lists every area, the rail's way: the ones it always shows first, the rest under Mer.
+  const sheetAreas = visibleAreas.filter((area) => area.id !== 'settings' && (area.id !== 'byra' || cockpitMode))
+  const sheetMainAreas = cockpitMode ? sheetAreas : sheetAreas.filter((area) => area.rail !== 'foot' && OWNER_RAIL_AREAS.has(area.id))
+  // Agenter (and Byrå's way back) after Mer, as at the rail's foot.
+  const sheetFootAreas = cockpitMode ? [] : sheetAreas.filter((area) => area.rail === 'foot')
+  const sheetFoldedAreas = cockpitMode ? [] : sheetAreas.filter((area) => area.rail !== 'foot' && !OWNER_RAIL_AREAS.has(area.id))
+  const sheetArea = (area: NavV3Area) => {
+    const AreaIcon = area.icon
+    const open = openPhoneArea === area.id
+    const current = area.id === activeAreaId
+    const panelId = `phone-area-${area.id}`
+    const createPage = areaCreatePage(area)
+    return (
+      <div key={area.id}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpenPhoneArea(open ? null : area.id)}
+          className={cn(
+            'flex w-full items-center gap-3 rounded-lg px-3 min-h-[44px] text-left text-sm transition-colors duration-150 active:bg-muted/60',
+            current ? 'font-medium text-strong' : 'text-foreground',
+          )}
+        >
+          <AreaIcon className={cn('h-[18px] w-[18px] flex-shrink-0', current ? 'text-strong' : 'text-muted-foreground')} />
+          <span className="flex-1">{tNav(area.labelKey as never)}</span>
+          <ChevronDownIcon
+            className={cn('h-4 w-4 text-muted-foreground transition-transform duration-150', open && 'rotate-180')}
+          />
+        </button>
+        {open && (
+          <div id={panelId} className="mb-1 ml-[21px] space-y-0.5 border-l-hairline pl-2.5">
+            {/* The phone has no create button: the page an area's create opens (Koppla en agent) is listed last. */}
+            {[...areaItems(area), ...(createPage ? [createPage] : [])].map((item) => {
+              const active = isActive(item.href) || (item === createPage && current && pathname === hrefPath(item.href))
+              const enabled = isItemEnabled(item.href) && !item.comingSoon
+              return (
+                <PhoneNavRow
+                  key={item.href}
+                  enabled={enabled}
+                  href={item.href}
+                  onClick={closeMobileMenu}
+                  aria-current={active ? 'page' : undefined}
+                  className={sheetRowClass(enabled, active)}
+                >
+                  <span className="text-sm flex-1">{tNav(item.labelKey as never)}</span>
+                  <SheetRowEnd tag={rowTag(item)} badge={badgeFor(item)} />
+                </PhoneNavRow>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   // A byrå's own mark (usually a wide wordmark) heads the area sidebar, or the
   // rail in the cockpit. The default mark has no place in the shell: the
   // browser tab and the sign-in page carry the brand.
@@ -894,60 +950,29 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
                   <div className="mx-3 mt-1.5 h-px bg-border/30" />
                 </nav>
               )}
-              {/* Every area and its menu ("Mer" lists them all): an area
-                  folds open to its rows, the one the user is in first. */}
+              {/* Every area and its menu: an area folds open to its rows. The ones the rail
+                  always shows come first; bokföring.ai: the rest wait under one Mer, as on the
+                  rail, and the one the person is in shows by itself while it is folded. */}
               <div className="space-y-0.5">
-                {visibleAreas
-                  .filter((area) => area.id !== 'settings' && (area.id !== 'byra' || cockpitMode))
-                  .map((area) => {
-                    const AreaIcon = area.icon
-                    const open = openPhoneArea === area.id
-                    const current = area.id === activeAreaId
-                    const panelId = `phone-area-${area.id}`
-                    const createPage = areaCreatePage(area)
-                    return (
-                      <div key={area.id}>
-                        <button
-                          type="button"
-                          aria-expanded={open}
-                          aria-controls={panelId}
-                          onClick={() => setOpenPhoneArea(open ? null : area.id)}
-                          className={cn(
-                            'flex w-full items-center gap-3 rounded-lg px-3 min-h-[44px] text-left text-sm transition-colors duration-150 active:bg-muted/60',
-                            current ? 'font-medium text-strong' : 'text-foreground',
-                          )}
-                        >
-                          <AreaIcon className={cn('h-[18px] w-[18px] flex-shrink-0', current ? 'text-strong' : 'text-muted-foreground')} />
-                          <span className="flex-1">{tNav(area.labelKey as never)}</span>
-                          <ChevronDownIcon
-                            className={cn('h-4 w-4 text-muted-foreground transition-transform duration-150', open && 'rotate-180')}
-                          />
-                        </button>
-                        {open && (
-                          <div id={panelId} className="mb-1 ml-[21px] space-y-0.5 border-l-hairline pl-2.5">
-                            {/* The phone has no create button: the page an area's create opens (Koppla en agent) is listed last. */}
-                            {[...areaItems(area), ...(createPage ? [createPage] : [])].map((item) => {
-                              const active = isActive(item.href) || (item === createPage && current && pathname === hrefPath(item.href))
-                              const enabled = isItemEnabled(item.href) && !item.comingSoon
-                              return (
-                                <PhoneNavRow
-                                  key={item.href}
-                                  enabled={enabled}
-                                  href={item.href}
-                                  onClick={closeMobileMenu}
-                                  aria-current={active ? 'page' : undefined}
-                                  className={sheetRowClass(enabled, active)}
-                                >
-                                  <span className="text-sm flex-1">{tNav(item.labelKey as never)}</span>
-                                  <SheetRowEnd tag={rowTag(item)} badge={badgeFor(item)} />
-                                </PhoneNavRow>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                {sheetMainAreas.map(sheetArea)}
+                {sheetFoldedAreas.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={railMoreMenu.open}
+                      aria-controls="phone-areas-more"
+                      onClick={railMoreMenu.toggle}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 min-h-[44px] text-left text-sm text-muted-foreground transition-colors duration-150 active:bg-muted/60"
+                    >
+                      <ChevronDownIcon className={cn('h-[18px] w-[18px] flex-shrink-0 transition-transform duration-150', railMoreMenu.open && 'rotate-180')} />
+                      <span className="flex-1">{tNav(railMoreMenu.open ? 'rail_less' : 'rail_more')}</span>
+                    </button>
+                    <div id="phone-areas-more" className="space-y-0.5">
+                      {(railMoreMenu.open ? sheetFoldedAreas : sheetFoldedAreas.filter((area) => area.id === activeAreaId)).map(sheetArea)}
+                    </div>
+                  </>
+                )}
+                {sheetFootAreas.map(sheetArea)}
               </div>
 
               {/* Tillägg (extensions): only when there's at least one */}

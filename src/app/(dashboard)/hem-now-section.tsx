@@ -1,6 +1,8 @@
 import { cache } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { HemProgress, type HemProgressProps } from '@/components/dashboard/HemProgress'
+import { HemAiNow } from '@/components/dashboard/HemAiNow'
+import { readAiNow } from '@/lib/next-thing/ai-now'
 import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
@@ -215,4 +217,11 @@ export async function HemProgressSection({ companyId, now }: { companyId: string
   const facts = await readProgressFacts(supabase, { companyId, now, worklist: hemWorklist(companyId) })
   if (!facts) return null
   return <HemProgress {...progressWords(booksProgress(facts), t, locale, facts.today)} />
+}
+
+/** Hem's live line of what the person's own AI is doing (lib/next-thing/ai-now.ts), streamed on its own. */
+export async function HemAiNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
+  const { supabase } = await getDashboardAuthContext()
+  const data = await readAiNow(supabase, { companyId, userId, now })
+  return data ? <HemAiNow initial={data} /> : null
 }

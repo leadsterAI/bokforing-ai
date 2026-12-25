@@ -1,0 +1,115 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import { createServiceClient } from '@/lib/supabase/server'
+import { createLogger } from '@/lib/logger'
+
+/**
+ * What the person's own AI is doing in the books, or has just done, for Hem's
+ * live line (components/dashboard/HemAiNow.tsx): read off what the app
+ * already records, the AI's key (when it last called) and its proposals
+ * (pending_operations by an agent). Nothing is guessed: an AI that only read
+ * something has called, and has prepared nothing.
+ */
+
+/** A call this recent means the AI is at work now. */
+export const WORKING_MINUTES = 3
+
+/** How far back the last work is named ("senast den 23 december"). */
+export const IDLE_DAYS = 28
+
+/** Who an AI is in pending_operations.actor_type. */
+const AI_ACTORS = ['mcp_oauth', 'api_key']
+
+const PROPOSALS_READ = 300
+
+const log = createLogger('ai-now')
+
+export interface AiNow {
+  /** Any key of this person for this company; false: no AI to show. */
+  connected: boolean
+  /** The AI called within WORKING_MINUTES. */
+  working: boolean
+  /** When it last called (ISO), null when never. */
+  lastCallAt: string | null
+  /** Its proposals today in Stockholm, or, when none, on the last day it made any (within IDLE_DAYS). */
+  prepared: number
+  /** Of those, how many the person has approved (booked) and turned down. */
+  approved: number
+  rejected: number
+  /** When the newest of them came (ISO), null when there are none. */
+  newestAt: string | null
+  /** The day those proposals are of (YYYY-MM-DD, Stockholm); null when there are none. */
+  day: string | null
+  /** The AI's proposals that wait for the person, of any age. */
+  waiting: number
+}
+
+const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0 }
+
+/** Sums the AI's proposals of its newest day (Stockholm): today when it worked today. Rows newest first. Pure. */
+export function summarizeAiWork(
+  rows: readonly { status: string; created_at: string }[],
+): Pick<AiNow, 'prepared' | 'approved' | 'rejected' | 'newestAt' | 'day'> {
+  const newest = rows[0]?.created_at ?? null
+  if (!newest) return { prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null }
+  const day = todayIsoStockholm(new Date(newest))
+  const shown = rows.filter((row) => todayIsoStockholm(new Date(row.created_at)) === day)
+  return {
+    prepared: shown.length,
+    approved: shown.filter((row) => row.status === 'committed').length,
+    rejected: shown.filter((row) => row.status === 'rejected').length,
+    newestAt: newest,
+    day,
+  }
+}
+
+/**
+ * Reads it for one person in one company. A failed read shows nothing (the
+ * line is left out) rather than a wrong "has done nothing". Server only.
+ */
+export async function readAiNow(supabase: SupabaseClient, input: { companyId: string; userId: string; now: Date }): Promise<AiNow | null> {
+  const { companyId, userId, now } = input
+  const idleFrom = new Date(now.getTime() - IDLE_DAYS * 86_400_000).toISOString()
+  // Service role for the keys: a key minted before the company existed has no company_id,
+  // and api_keys' policy hides it from the person's own client (hem-reads.ts readHemAiConnection).
+  const [keys, proposals, waiting] = await Promise.all([
+    createServiceClient()
+      .from('api_keys')
+      .select('last_used_at, company_id')
+      .eq('user_id', userId)
+      .is('revoked_at', null)
+      .or(`company_id.eq.${companyId},company_id.is.null`),
+    supabase
+      .from('pending_operations')
+      .select('status, created_at')
+      .eq('company_id', companyId)
+      .in('actor_type', AI_ACTORS)
+      .gte('created_at', idleFrom)
+      .order('created_at', { ascending: false })
+      .limit(PROPOSALS_READ),
+    supabase
+      .from('pending_operations')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .in('actor_type', AI_ACTORS)
+      .eq('status', 'pending'),
+  ])
+  if (keys.error || proposals.error || waiting.error) {
+    log.warn('what the AI is doing could not be read', {
+      companyId,
+      error: keys.error?.message ?? proposals.error?.message ?? waiting.error?.message,
+    })
+    return null
+  }
+  const keyRows = (keys.data ?? []) as { last_used_at: string | null }[]
+  if (keyRows.length === 0) return NOTHING
+  const lastCallAt = keyRows.map((row) => row.last_used_at).filter((at): at is string => !!at).sort().at(-1) ?? null
+  const working = !!lastCallAt && now.getTime() - Date.parse(lastCallAt) <= WORKING_MINUTES * 60_000
+  return {
+    connected: true,
+    working,
+    lastCallAt,
+    ...summarizeAiWork((proposals.data ?? []) as { status: string; created_at: string }[]),
+    waiting: waiting.count ?? 0,
+  }
+}

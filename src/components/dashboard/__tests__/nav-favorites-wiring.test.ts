@@ -85,7 +85,7 @@ describe('the Favoriter group in the phone\'s "Mer" sheet', () => {
 
   it('is drawn only with a favourite, from the same list as the sidebar, above the areas', () => {
     const group = sheet.indexOf('{favoriteItems.length > 0 && (')
-    const areas = sheet.indexOf('{visibleAreas\n')
+    const areas = sheet.indexOf('{sheetMainAreas.map(sheetArea)}')
     expect(group).toBeGreaterThan(-1)
     expect(areas).toBeGreaterThan(group)
     expect(sheet).toContain('{favoriteItems.map((item) => {')
@@ -93,7 +93,7 @@ describe('the Favoriter group in the phone\'s "Mer" sheet', () => {
 
   it('is a labelled group, and a tap opens the page and closes the sheet', () => {
     expect(sheet).toContain("<nav aria-label={tNav('v3_favorites')} className=\"mb-1.5\">")
-    const rows = sheet.slice(sheet.indexOf('{favoriteItems.map((item) => {'), sheet.indexOf('{visibleAreas\n'))
+    const rows = sheet.slice(sheet.indexOf('{favoriteItems.map((item) => {'), sheet.indexOf('{sheetMainAreas.map(sheetArea)}'))
     expect(rows).toContain('href={item.href}')
     expect(rows).toContain('onClick={closeMobileMenu}')
   })

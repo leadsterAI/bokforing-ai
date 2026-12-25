@@ -24,7 +24,7 @@ import {
 } from './request-context'
 import { HemChecklistSection, HemLeftAfterKnownSection, HemNoticesSection, HemPanesSection } from './hem-sections'
 import { HemFirstThingSection } from './hem-first-thing-section'
-import { HemNowSection, HemProgressSection } from './hem-now-section'
+import { HemAiNowSection, HemNowSection, HemProgressSection } from './hem-now-section'
 import { HemNowLinks } from '@/components/dashboard/HemNow'
 import { isDecisionInboxEnabled } from '@/lib/env/att-gora-list-switch'
 import { DECISION_INBOX_PATH } from '@/lib/worklist/decision-inbox-address'
@@ -194,6 +194,10 @@ export default async function DashboardPage({
             <Suspense fallback={<HemNowSkeleton />}>
               {noticesSection}
               <HemNowSection companyId={companyId} userId={user.id} now={now} />
+            </Suspense>
+            {/* What the person's AI is doing now, or did last: live, its own boundary. */}
+            <Suspense fallback={null}>
+              <HemAiNowSection companyId={companyId} userId={user.id} now={now} />
             </Suspense>
             {/* How far the year's books are: its own boundary, so it fills in by itself. */}
             <Suspense fallback={<HemProgressSkeleton />}>

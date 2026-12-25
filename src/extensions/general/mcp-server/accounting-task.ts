@@ -176,6 +176,8 @@ export type NextTask = (TaskBase | AgentTask) & {
   job: (NextItem & { how: string[]; check: string[] }) | null
   /** The AI's job after `job`, to go on with once `job` is done as far as the AI can take it. */
   then: (NextItem & { scope: TaskScope; how: string[]; check: string[] }) | null
+  /** The AI's jobs after `then`, in order. */
+  later: Array<NextItem & { scope: TaskScope; how: string[]; check: string[] }>
   books: string[]
   person: Array<NextItem & { decides: string[]; how: string[] }>
   /** How far the year's books are: Hem's bar, step by step. Absent when it could not be read. */
@@ -310,7 +312,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
   const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const then = job ? (list.slice(list.indexOf(job) + 1).find((thing) => thing.who === 'ai' && thing.task) ?? null) : null
+  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task) : []
+  const then = laterJobs[0] ?? null
+  // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
+  const later = laterJobs.slice(1)
   const scope: TaskScope = job?.kind === 'year_end' && job.periodId ? { fiscal_period_id: job.periodId } : {}
 
   const companyName = job ? null : await loadCompanyName(supabase, companyId)
@@ -327,7 +332,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const personFirst = job !== null && first !== job
   const [companyLine, ...rest] = base.instructions
   // The year-end's own steps, when it is the AI's job now or the one after it.
-  const yearEndThing = [job, then].find((thing) => thing?.kind === 'year_end' && thing.periodId) ?? null
+  const yearEndThing = [job, ...laterJobs].find((thing) => thing?.kind === 'year_end' && thing.periodId) ?? null
   const yearEnd = yearEndThing?.periodId ? await yearEndSteps(supabase, companyId, caller.userId, yearEndThing.periodId) : null
   const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
     const how = [...NEXT_JOB_GUIDES[thing.kind].how]
@@ -364,6 +369,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     next: nextItem(first),
     job: job ? { ...nextItem(job), ...guideFor(job) } : null,
     then: then ? { ...nextItem(then), scope: scopeOf(then), ...guideFor(then) } : null,
+    later: later.map((thing) => ({ ...nextItem(thing), scope: scopeOf(thing), ...guideFor(thing) })),
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
     person: list
       .filter((thing) => thing.who === 'you')

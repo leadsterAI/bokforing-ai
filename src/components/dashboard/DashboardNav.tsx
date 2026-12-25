@@ -762,7 +762,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
                 )
               }
             >
-              {shownArea?.id === 'settings' ? <SettingsRail display="rail" /> : undefined}
+              {shownArea?.id === 'settings' ? <SettingsRail display="rail" more={railMoreMenu} /> : undefined}
             </AreaSidebar>
           )}
           {/* bokföring.ai: the phone's tab bar is read just before the page, after the rail

@@ -55,6 +55,14 @@ export function settingsGroupOrder(byraScope: boolean): SettingsGroupKey[] {
 export const SETTINGS_SECTIONS_IN_AGENTS: ReadonlySet<string> = new Set(['api'])
 
 /**
+ * bokföring.ai: the settings an owner who lets their AI keep the books opens
+ * (Rasmus, 25 Dec: far fewer tabs). The settings menu shows these; every other
+ * section waits under the menu's Mer, the same choice as the rail's, and shows
+ * on its own while it is the open one. Byrå scope folds nothing.
+ */
+export const OWNER_SETTINGS_SECTIONS: ReadonlySet<string> = new Set(['company', 'members', 'billing', 'ways-in', 'account', 'security', 'help', 'byra-settings'])
+
+/**
  * Sections that have a page but no rail entry: each is reached from a hub
  * section and highlights that hub in the rail. Källor (Vägar in) is the one
  * place every connection is found: its tiles link to the bank, WhatsApp,

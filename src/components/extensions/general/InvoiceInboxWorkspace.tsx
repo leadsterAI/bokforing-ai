@@ -57,7 +57,6 @@ import { cn, formatCurrency, formatDate, formatDateLong, formatDateTime } from '
 import { QUIET_LINK_CLASS, CHECKBOX_REVEAL_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { GoogleMark, MicrosoftMark } from '@/components/ui/provider-marks'
-import { StartCard, type FloatBadgeName } from '@/components/dashboard/StartCard'
 import EditKonteringDialog from '@/components/extensions/general/EditKonteringDialog'
 import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
@@ -504,29 +503,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const t = useTranslations('inbox_workspace')
   const tArkiv = useTranslations('arkiv')
   const tNav = useTranslations('nav')
-  const tStart = useTranslations('start_cards')
   const tCommon = useTranslations('common')
   const tLaunch = useTranslations('launch')
   const launchAvailability = useLaunchAvailability()
   const inboxMailClosed = launchAvailability?.inboxMail === false
-  // The start card's channel badges promise ways in: only the ones this
-  // installation runs are drawn (all of them while the answer is unknown).
-  const cardBadges: FloatBadgeName[] | undefined = launchAvailability
-    ? [
-        ...(launchAvailability.inboxMail ? (['mail'] as const) : []),
-        ...(launchAvailability.gmail ? (['gmail'] as const) : []),
-        ...(launchAvailability.whatsapp ? (['whatsapp'] as const) : []),
-        'upload',
-        'camera',
-      ]
-    : undefined
-  // Without an AI provider (lib/launch) the start card must not promise that
-  // the amount is read off the underlag.
-  const readingClosedForCard = useLaunchAvailability()?.documentReading === false
-  // bokföring.ai: the reading is here but not on this company's plan (its trial ended,
-  // lib/launch/use-document-reading): the card says the file is kept, not read.
-  const documentReading = useDocumentReading()
-  const readingLapsedForCard = !readingClosedForCard && documentReading === false
   const locale = useLocale()
   const companyContext = useCompanyOptional()
   const companyId = companyContext?.company?.id ?? null
@@ -594,7 +574,6 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // Onboarding card visibility. Hides when all three steps are complete or
   // the user dismissed it. Persisted to localStorage so refresh doesn't
   // revive a dismissed card.
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false)
   // Multi-file upload progress. Null when no queue is running. Reflects the
   // sequential progress through a batch ({ total, done }) so the button can
   // show "Laddar X av N…".
@@ -815,56 +794,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     }
   }, [companyId, fetchItems])
 
-  // Read the onboarding-dismissed flag from localStorage after mount
-  // (SSR-safe: no window access during initial render). Scoped per company:
-  // dismissing the card on one company must not hide it on the user's other
-  // companies. The legacy unscoped key is honored as "dismissed everywhere"
-  // so users who dismissed before the scoping do not get the card back.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const legacy = window.localStorage.getItem('gnubok.inbox.onboarding.dismissed') === '1'
-      const scoped = companyId
-        ? window.localStorage.getItem(`gnubok.inbox.onboarding.dismissed:${companyId}`) === '1'
-        : false
-      setOnboardingDismissed(legacy || scoped)
-    } catch {
-      // private browsing: keep default (show card)
-    }
-  }, [companyId])
 
-  const handleDismissOnboarding = useCallback(() => {
-    try {
-      window.localStorage.setItem(
-        companyId
-          ? `gnubok.inbox.onboarding.dismissed:${companyId}`
-          : 'gnubok.inbox.onboarding.dismissed',
-        '1',
-      )
-    } catch {
-      // ignore; in-memory state is enough for this session
-    }
-    setOnboardingDismissed(true)
-  }, [companyId])
-
-  // Onboarding card visibility: derived from real progress so a user who
-  // already has a working inbox flow never sees the guide. Once they finish
-  // all three steps, the card auto-hides on next render.
-  const hasInboxAddress = !!inboxAddress
   const hasAnyItem = items.length > 0
-  const hasResolvedItem = items.some(
-    (it) =>
-      !!it.created_supplier_invoice_id ||
-      !!it.matched_transaction_id ||
-      !!it.created_journal_entry_id
-  )
   // The list read failed and left us with nothing: we do not know whether the
   // inbox is empty. A failed refetch that still has rows on screen is not this.
   const itemsUnknown = itemsLoadFailed && !hasAnyItem
-  // Never coach "ladda upp ditt första underlag" off a list we could not read:
-  // that step may well be done already.
-  const showOnboarding =
-    !onboardingDismissed && !itemsUnknown && !(hasInboxAddress && hasAnyItem && hasResolvedItem)
 
   // ── List filter + search (client-side over the fetched list) ─
 
@@ -2110,27 +2044,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             // and fields panes are hidden when the inbox is empty (see their
             // classNames): this list is the only onboarding surface there.
             // So: compact card on mobile only, quiet empty state on desktop.
-            showOnboarding ? (
-              <>
-                <div className="xl:hidden p-3">
-                  <StartCard
-                    card="geese"
-                    layout="bleed-left"
-                    dense
-                    title={tStart('inbox_title')}
-                    body={readingClosedForCard ? tLaunch('inbox_card') : readingLapsedForCard ? tStart(inboxMailClosed ? 'inbox_body_kept_no_mail' : 'inbox_body_kept') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
-                    primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
-                    onDismiss={handleDismissOnboarding}
-                    dismissLabel={tStart('inbox_dismiss')}
-                  />
-                </div>
-                <div className="hidden xl:block">
-                  <EmptyState className="px-4" icon={InboxIcon} title="Inkorgen är tom." />
-                </div>
-              </>
-            ) : (
-              <EmptyState className="px-4" icon={InboxIcon} title="Inkorgen är tom." />
-            )
+            // No banner (our own design): the one upload place is the top bar's Ladda upp.
+            <EmptyState className="px-4" icon={InboxIcon} title={t('empty_receipts')} />
           ) : (filter === 'missing' || filter === 'portal' ? filteredPurchases.length : filteredItems.length) === 0 ? (
             // A leftover search term makes every one of these false: the
             // trigger above still shows the unsearched count, so the page
@@ -2217,7 +2132,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         <main
           className={cn(
             'xl:overflow-hidden bg-muted/10 relative xl:block min-h-[55vh] xl:min-h-0',
-            !hasAnyItem && !hasOpenDetail && 'hidden xl:block'
+            // Stacked (below xl), the list is the page until a row is opened.
+            !hasOpenDetail && 'hidden xl:block'
           )}
         >
           {selectedPurchase ? (
@@ -2297,28 +2213,6 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               loadState={docState}
               onRetry={() => { void loadDocument(selected.document_id) }}
             />
-          ) : showOnboarding ? (
-            <div className="h-full flex flex-col justify-center px-4 py-6">
-              <div className="animate-fade-in">
-                <StartCard
-                  card="geese"
-                  layout="bleed-left"
-                  dense
-                  floatIcons
-                  floatBadges={cardBadges}
-                  title={tStart('inbox_title')}
-                  // Mailing in is offered only where the company has an inbox address (lib/launch inboxMail).
-                  body={readingClosedForCard ? tLaunch('inbox_card') : readingLapsedForCard ? tStart(inboxMailClosed ? 'inbox_body_kept_no_mail' : 'inbox_body_kept') : tStart(inboxMailClosed ? 'inbox_body_no_mail' : 'inbox_body')}
-                  primary={{ label: tStart('inbox_secondary'), onClick: () => fileInputRef.current?.click() }}
-                  onDismiss={handleDismissOnboarding}
-                  dismissLabel={tStart('inbox_dismiss')}
-                />
-                {/* A touch screen has nothing to drop: the hint is for a mouse. */}
-                <p className="mt-4 text-center text-xs text-muted-foreground pointer-coarse:hidden">
-                  {t('drop_anywhere_hint')}
-                </p>
-              </div>
-            </div>
           ) : (
             <EmptyPreview
               onUploadClick={() => fileInputRef.current?.click()}
@@ -2337,13 +2231,12 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
         {/* Fields rail. Below xl it stacks below the preview as part of the
             single vertical feed (top border for separation). At xl+ it's the
-            third pane with a left border. With an empty inbox and nothing
-            open it is hidden below xl to keep the stacked empty state to just
-            the list column. */}
+            third pane with a left border. With nothing open it is hidden
+            below xl: the stacked page is the list until a row is opened. */}
         <aside
           className={cn(
             'border-t-hairline xl:border-t-0 xl:border-l-hairline xl:overflow-y-auto pt-4 xl:block pb-4',
-            !hasAnyItem && !hasOpenDetail && 'hidden xl:block'
+            !hasOpenDetail && 'hidden xl:block'
           )}
         >
           {selectedPurchase ? (
@@ -2767,9 +2660,14 @@ function InboxRow({
   // One day a row: the receipt's or the invoice's own, as a person says it
   // ("20 december"); when the document names none, when it came in ("3 h
   // sedan"). Wraps whole where the list is narrow, never cut.
+  const fileShown = !supplierName && !item.email_subject ? (isPlaceholder ? item.fileName : item.file_name) ?? null : null
   const receivedMeta = (
-    <span className="whitespace-nowrap">
-      {invoiceDate ? spokenDate(invoiceDate, locale) : timeAgo(item.email_received_at ?? item.created_at)}
+    <span className="min-w-0">
+      <span className="whitespace-nowrap">
+        {invoiceDate ? spokenDate(invoiceDate, locale) : timeAgo(item.email_received_at ?? item.created_at)}
+      </span>
+      {/* The file it came as, small, where nothing else names it. */}
+      {fileShown && <span className="[overflow-wrap:anywhere]"> · {fileShown}</span>}
     </span>
   )
 
@@ -2838,9 +2736,9 @@ function InboxRow({
           )}
           {/* Whole, wrapping where the list is narrow: never cut with a "…" (our rule). */}
           <span className="text-sm font-medium flex-1 min-w-0 [overflow-wrap:anywhere]">
-            {isPlaceholder
-              ? (item.fileName ?? 'Nytt dokument')
-              : (supplierName ?? item.email_subject ?? item.file_name ?? 'Okänt dokument')}
+            {/* Named by who sent it once read, by the mail's subject, else plainly
+                "Nytt dokument": a file name is no title (it stands small under it). */}
+            {isPlaceholder ? t('unread_title') : (supplierName ?? item.email_subject ?? t('unread_title'))}
           </span>
           {hasQuestion && (
             <QuestionMarkCircleIcon className="h-3 w-3 text-attn shrink-0" aria-label={tArkiv('question_nub')} />

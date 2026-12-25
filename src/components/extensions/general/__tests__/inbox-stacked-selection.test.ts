@@ -112,7 +112,8 @@ describe('inbox workspace, stacked below xl', () => {
     // "Till listan" stood alone, with nothing under it, once the only document
     // had left the inbox or one was opened from the mail log.
     expect(WORKSPACE).toContain('const hasOpenDetail = selected !== null || selectedPurchase !== null')
-    expect(WORKSPACE.match(/!hasAnyItem && !hasOpenDetail && 'hidden xl:block'/g)).toHaveLength(2)
+    // Below xl the page is the list until a row is opened (no banner, no empty preview under it).
+    expect(WORKSPACE.match(/!hasOpenDetail && 'hidden xl:block'/g)).toHaveLength(2)
     expect(WORKSPACE).toContain('{hasOpenDetail && (')
   })
 

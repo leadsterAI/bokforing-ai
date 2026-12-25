@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   AdjustmentsHorizontalIcon,
+  ChevronDownIcon,
   BanknotesIcon,
   BellIcon,
   BookOpenIcon,
@@ -43,7 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { settingsMessageKey } from '@/lib/navigation/settings-sections'
+import { OWNER_SETTINGS_SECTIONS, settingsMessageKey } from '@/lib/navigation/settings-sections'
 import { SETTINGS_SECTION_PARENT, useSettingsNavItems, type SettingsNavItem } from './useSettingsNavItems'
 import { CAME_FROM_PARAM, cameFromOf } from '@/lib/navigation/came-from'
 
@@ -54,6 +55,8 @@ interface SettingsRailProps {
    * page on a phone, where the shell has no sidebar.
    */
   display: 'rail' | 'select'
+  /** bokföring.ai: the rail's Mer (DashboardNav): with it the rail folds the sections an owner seldom opens. */
+  more?: { open: boolean; toggle: () => void }
 }
 
 /** The glyph of each section's row, in the same hand as the other areas' rows. */
@@ -111,7 +114,7 @@ function useActiveSettingsSection(items: SettingsNavItem[]): string | undefined 
   return items.find((i) => i.id === id)?.id
 }
 
-export function SettingsRail({ display }: SettingsRailProps) {
+export function SettingsRail({ display, more }: SettingsRailProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('settings_nav')
@@ -162,16 +165,18 @@ export function SettingsRail({ display }: SettingsRailProps) {
     )
   }
 
-  return (
-    <nav aria-label={t('aria_label')}>
-      <div className="pb-2">
-        <SettingsSearch
-          items={[...items, ...searchLinks]}
-          groupLabel={(key) => groups.find((g) => g.key === key)?.label ?? ''}
-          onPick={(href) => router.push(withCtx(href))}
-        />
-      </div>
-      {groups.map((g, index) => (
+  // bokföring.ai: the sections an owner opens (OWNER_SETTINGS_SECTIONS) in view; the rest
+  // under Mer, the rail's own choice (Färre folds them again), and the open one shows by
+  // itself while they are folded. The search finds every section. Byrå scope folds nothing.
+  const folds = !!more && searchParams.get('ctx') !== 'byra'
+  const owned = (g: (typeof groups)[number], owner: boolean) => ({ ...g, items: g.items.filter((i) => OWNER_SETTINGS_SECTIONS.has(i.id) === owner) })
+  const mainGroups = folds ? groups.map((g) => owned(g, true)).filter((g) => g.items.length > 0) : groups
+  const foldedGroups = folds ? groups.map((g) => owned(g, false)).filter((g) => g.items.length > 0) : []
+  const shownFolded = more?.open
+    ? foldedGroups
+    : foldedGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.id === activeId) })).filter((g) => g.items.length > 0)
+
+  const groupBlock = (g: (typeof groups)[number], index: number) => (
         <div key={g.key} className={index > 0 ? 'pt-3.5' : undefined}>
           <p className={NAV_GROUP_LABEL_CLASS}>{g.label}</p>
           <ul className="space-y-px">
@@ -191,7 +196,33 @@ export function SettingsRail({ display }: SettingsRailProps) {
             })}
           </ul>
         </div>
-      ))}
+  )
+
+  return (
+    <nav aria-label={t('aria_label')}>
+      <div className="pb-2">
+        <SettingsSearch
+          items={[...items, ...searchLinks]}
+          groupLabel={(key) => groups.find((g) => g.key === key)?.label ?? ''}
+          onPick={(href) => router.push(withCtx(href))}
+        />
+      </div>
+      {mainGroups.map(groupBlock)}
+      {more && foldedGroups.length > 0 && (
+        <div className="pt-3.5">
+          <button
+            type="button"
+            aria-expanded={more.open}
+            aria-controls="settings-rail-more"
+            onClick={more.toggle}
+            className={cn(navRowClass(false, { quiet: true }), 'w-full')}
+          >
+            <ChevronDownIcon className={cn(NAV_ROW_ICON_CLASS, 'transition-transform duration-150', more.open && 'rotate-180')} />
+            <span className="min-w-0 flex-1 text-left">{tNav(more.open ? 'rail_less' : 'rail_more')}</span>
+          </button>
+          <div id="settings-rail-more">{shownFolded.map((g, index) => groupBlock(g, index + 1))}</div>
+        </div>
+      )}
     </nav>
   )
 }

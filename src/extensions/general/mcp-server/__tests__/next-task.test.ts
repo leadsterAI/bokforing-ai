@@ -163,10 +163,25 @@ describe('get_task kind "next"', () => {
     const task = await run(facts({ counts: { verifikat_missing_document: 86 }, yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'receipts', task: 'agent:kvittojakten' })
     expect(task.then).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    expect(task.later).toEqual([])
+    expect(task.then?.how.join(' ')).toContain('year-end-close')
     expect(task.instructions).toContain(THEN_INSTRUCTION)
     const alone = await run(facts({ counts: { book_transaction: 3 } }))
     expect(alone.then).toBeNull()
     expect(alone.instructions).not.toContain(THEN_INSTRUCTION)
+  })
+
+  it('lists every later job, so a check that waits for a statement only the person has never holds the year-end', async () => {
+    vi.mocked(loadAgentBundle).mockResolvedValue({
+      agent: { id: 'kvittojakten', name: 'Kvittojakten' }, workflow: { slug: 'kvittojakten-claude', version: 1, body: '#' },
+      knowledge: [], industry_sections: [], references: [], company: [], connections: [],
+      company_knowledge: { name: 'Exempel AB', org_number: null, facts: [], remembered: [], documents: { total: 0, look_up: [] } },
+    } as unknown as AgentBundle)
+    const task = await run(facts({ counts: { verifikat_missing_document: 86, reconciliation_due: 1 }, yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
+    expect(task.job?.kind).toBe('receipts')
+    expect(task.then?.kind).toBe('reconcile')
+    expect(task.later.map((l) => l.kind)).toEqual(['year_end'])
+    expect(task.later[0].scope).toEqual({ fiscal_period_id: '9f0e8d7c-1111-4222-8333-444455556666' })
   })
 
   it('runs the year-end on the year that ended, with its period in scope', async () => {

@@ -21,6 +21,7 @@ import { byraForNewCompany } from '@/lib/company/byra-client-question'
 import { ownCompaniesWithOrgNumber, type OwnCompany } from '@/lib/company/own-companies'
 import { normalizeOrgNumber } from '@/lib/invariants/org-number'
 import { hasUnansweredCopy } from '@/lib/onboarding-journey/duplicate-gate'
+import { mfaStepUpApplies, shouldEnforceMfa } from '@/lib/auth/mfa'
 
 export interface CreateCompanyFromOnboardingResult {
   companyId?: string
@@ -81,7 +82,7 @@ export async function createCompanyFromOnboarding(params: {
   // router).
   goHome?: boolean
 }): Promise<CreateCompanyFromOnboardingResult> {
-  let result: CreateCompanyFromOnboardingResult
+  let result: CreateCompanyImplResult
   try {
     result = await createCompanyFromOnboardingImpl(params)
   } catch (err) {
@@ -92,9 +93,42 @@ export async function createCompanyFromOnboarding(params: {
     console.error('[createCompanyFromOnboarding] unexpected error', err)
     return { error: getErrorMessage(err, { context: 'settings' }) }
   }
+  const { homeReachable, ...answer } = result
   // Outside the try: redirect() throws Next's own control-flow error.
-  if (params.goHome && result.companyId && !result.error && !result.byraQuestion) redirect('/')
-  return result
+  if (params.goHome && homeReachable && answer.companyId && !answer.error && !answer.byraQuestion) redirect('/')
+  return answer
+}
+
+/** The impl's answer, with what goHome needs to know and the caller never sees. */
+interface CreateCompanyImplResult extends CreateCompanyFromOnboardingResult {
+  /**
+   * Whether the proxy will let this session straight onto Hem at this host,
+   * so Next's own request for "/" in the action's answer gets Hem itself.
+   * That request follows a redirect without telling the browser (Hem's
+   * address would show another page) and drops the cookies the proxy sets
+   * on it (a refreshed session would never reach the browser). So it is
+   * false, and the caller goes to Hem itself, where the proxy may send this
+   * person on (an MFA step-up or enrolment, a brand host's home correction)
+   * or may refresh the session (its access token ends within five minutes).
+   */
+  homeReachable?: boolean
+}
+
+/** The access token outlives the action's own request to "/" by this much. */
+const HOME_SESSION_MARGIN_MS = 5 * 60_000
+
+async function homeReachableNow(
+  supabase: SupabaseClient,
+  user: { app_metadata?: Record<string, unknown>; factors?: Array<{ status?: string }> | null },
+  canonicalHost: boolean,
+): Promise<boolean> {
+  if (!canonicalHost) return false
+  const hasVerifiedFactor = user.factors?.some((factor) => factor.status === 'verified') ?? false
+  if (hasVerifiedFactor ? mfaStepUpApplies(user) : shouldEnforceMfa(user)) return false
+  // The session the cookies carry, read locally: only its end is used.
+  const { data } = await supabase.auth.getSession()
+  const expiresAt = data.session?.expires_at
+  return typeof expiresAt === 'number' && expiresAt * 1000 - Date.now() > HOME_SESSION_MARGIN_MS
 }
 
 async function createCompanyFromOnboardingImpl(params: {
@@ -104,7 +138,8 @@ async function createCompanyFromOnboardingImpl(params: {
   ticLookup?: CompanyLookupResult | null
   skipBooksGate?: boolean
   besideCompanyIds?: string[]
-}): Promise<CreateCompanyFromOnboardingResult> {
+  goHome?: boolean
+}): Promise<CreateCompanyImplResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -175,6 +210,9 @@ async function createCompanyFromOnboardingImpl(params: {
       })
   // The brand-signup path below puts the company on the brand's byrå team.
   let homedOnBrandTeam = false
+  // bokföring.ai: no brand claims this host (goHome's precondition); known
+  // only once the host is resolved below.
+  let canonicalHost = false
 
   if ((teamRow as { kind?: string } | null)?.kind !== 'byra' && user.email) {
     // Dynamic imports: this file is imported by a client component
@@ -190,6 +228,7 @@ async function createCompanyFromOnboardingImpl(params: {
     const host =
       requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? ''
     const hostBrand = host ? await resolveBrandByHost(host) : null
+    canonicalHost = !!host && hostBrand === null
     if (
       hostBrand?.signupMode === 'invite_only' &&
       (await isEmailOnBrandAllowlist(hostBrand.id, user.email))
@@ -286,7 +325,12 @@ async function createCompanyFromOnboardingImpl(params: {
 
   // The säte the register gave (SCB Säteskommun): the journey's summary card
   // shows it as "Säte", never the postal town.
-  return { companyId: newCompanyId, registeredOffice: created.registeredOffice, byraQuestion }
+  return {
+    companyId: newCompanyId,
+    registeredOffice: created.registeredOffice,
+    byraQuestion,
+    ...(params.goHome ? { homeReachable: await homeReachableNow(supabase, user, canonicalHost) } : {}),
+  }
 }
 
 /**

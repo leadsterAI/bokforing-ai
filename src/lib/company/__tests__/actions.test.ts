@@ -1052,21 +1052,41 @@ describe('createCompanyFromOnboarding: going on into Hem in the same answer (goH
     fiscalPeriod: { startDate: '2026-01-01', endDate: '2026-12-31', name: 'Räkenskapsår 2026' },
     goHome: true,
   }
+  const inAnHour = () => Math.floor(Date.now() / 1000) + 3600
 
-  function personalTeam(rpcResults: Record<string, { data?: unknown; error?: unknown }> = { create_company_with_owner: { data: 'new-company-id' } }) {
+  function personalTeam({
+    rpcResults = { create_company_with_owner: { data: 'new-company-id' } },
+    user = { id: 'user-1', email: 'ny@example.se' },
+    expiresAt = inAnHour(),
+  }: {
+    rpcResults?: Record<string, { data?: unknown; error?: unknown }>
+    user?: { id: string; email?: string; factors?: Array<{ status: string }> }
+    expiresAt?: number | null
+  } = {}) {
     const built = buildSupabase({
-      user: { id: 'user-1' },
+      user,
       results: { teams: { maybeSingle: { data: { kind: 'personal' } } } },
       rpcResults,
     })
+    const auth = built.supabase.auth as Record<string, unknown>
+    auth.getSession = vi.fn().mockResolvedValue({ data: { session: expiresAt === null ? null : { expires_at: expiresAt } } })
     mockCreateClient.mockResolvedValue(built.supabase as never)
     return built
   }
 
+  beforeEach(() => {
+    vi.mocked(headers).mockResolvedValue(new Headers({ host: 'app.example.se' }))
+  })
+  afterEach(() => {
+    vi.mocked(headers).mockResolvedValue(new Headers())
+  })
+
+  const thrownBy = (run: Promise<unknown>) => run.then(() => null, (err: unknown) => err)
+
   it('ends in a redirect to Hem once the company is made and set active', async () => {
     personalTeam()
 
-    const thrown = await createCompanyFromOnboarding(params).then(() => null, (err: unknown) => err)
+    const thrown = await thrownBy(createCompanyFromOnboarding(params))
 
     expect(isNextRedirect(thrown)).toBe(true)
     expect((thrown as { digest: string }).digest.split(';')[2]).toBe('/')
@@ -1083,7 +1103,7 @@ describe('createCompanyFromOnboarding: going on into Hem in the same answer (goH
   })
 
   it('answers with the refusal when nothing was made', async () => {
-    personalTeam({ create_company_with_owner: { error: { message: 'boom' } } })
+    personalTeam({ rpcResults: { create_company_with_owner: { error: { message: 'boom' } } } })
 
     const result = await createCompanyFromOnboarding(params)
 
@@ -1095,6 +1115,43 @@ describe('createCompanyFromOnboarding: going on into Hem in the same answer (goH
     personalTeam()
 
     const result = await createCompanyFromOnboarding({ ...params, goHome: undefined })
+
+    expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null })
+  })
+
+  // Next's own request for "/" follows a redirect without telling the browser and
+  // drops the cookies the proxy sets on it: where the proxy may do either, the
+  // caller goes to Hem itself (the answer, with nothing extra in it).
+  it('answers instead on a host a brand claims (the proxy may send the person to their home domain)', async () => {
+    personalTeam()
+    brandMocks.resolveBrandByHost.mockResolvedValue({ id: 'brand-1', signupMode: 'open' })
+
+    const result = await createCompanyFromOnboarding(params)
+
+    expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null })
+  })
+
+  it('answers instead for a person with a verified factor (the proxy may ask for the step-up)', async () => {
+    personalTeam({ user: { id: 'user-1', email: 'ny@example.se', factors: [{ status: 'verified' }] } })
+
+    const result = await createCompanyFromOnboarding(params)
+
+    expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null })
+  })
+
+  it('answers instead when the session ends within five minutes (the proxy would refresh it)', async () => {
+    personalTeam({ expiresAt: Math.floor(Date.now() / 1000) + 120 })
+    expect(await createCompanyFromOnboarding(params)).toEqual({ companyId: 'new-company-id', registeredOffice: null })
+
+    personalTeam({ expiresAt: null })
+    expect(await createCompanyFromOnboarding(params)).toEqual({ companyId: 'new-company-id', registeredOffice: null })
+  })
+
+  it('answers instead when the host is not known', async () => {
+    personalTeam()
+    vi.mocked(headers).mockResolvedValue(new Headers())
+
+    const result = await createCompanyFromOnboarding(params)
 
     expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null })
   })

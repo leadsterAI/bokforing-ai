@@ -6,6 +6,13 @@ import { aiClientsBoundTo, aiConnection, firstTaskClient, NO_AI_CONNECTION, type
 const log = createLogger('onboarding-ai-clients')
 
 /**
+ * bokföring.ai: a key of the person's own that has called within this many
+ * days counts as their AI connected, so an owner whose AI reaches the books
+ * with a key (Claude Desktop's bridge) is never asked to connect again.
+ */
+export const API_KEY_CONNECTED_DAYS = 30
+
+/**
  * Whether this user has an agent connected over MCP OAuth, and which of
  * Claude / ChatGPT / Grok it is when known (see AiConnection). Server-only
  * (lib/auth/api-keys reaches node:crypto); the pure readout and the client
@@ -17,14 +24,23 @@ const log = createLogger('onboarding-ai-clients')
  * fails, for the caller that must tell "none connected" from "unknown".
  */
 export async function readAiConnection(supabase: SupabaseClient, userId: string): Promise<AiConnection> {
-  const { data, error } = await supabase
-    .from('api_keys')
-    .select('client')
-    .eq('user_id', userId)
-    .eq('name', OAUTH_MCP_KEY_NAME)
-    .is('revoked_at', null)
-  if (error) throw new Error(`Connected AI clients read failed: ${error.message}`)
-  return aiConnection((data ?? []) as { client: string | null }[])
+  const usedSince = new Date(Date.now() - API_KEY_CONNECTED_DAYS * 86_400_000).toISOString()
+  const [oauth, used] = await Promise.all([
+    supabase.from('api_keys').select('client').eq('user_id', userId).eq('name', OAUTH_MCP_KEY_NAME).is('revoked_at', null),
+    // bokföring.ai: a key of the person's own (made on /settings/api, the bridge Claude Desktop uses) that has called lately.
+    supabase
+      .from('api_keys')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .neq('name', OAUTH_MCP_KEY_NAME)
+      .is('revoked_at', null)
+      .is('service_account_id', null)
+      .gte('last_used_at', usedSince),
+  ])
+  if (oauth.error) throw new Error(`Connected AI clients read failed: ${oauth.error.message}`)
+  const connection = aiConnection((oauth.data ?? []) as { client: string | null }[])
+  // Such a key is an AI at work, though not one of the three named: connected, with no client said. A failed read adds nothing.
+  return !connection.connected && !used.error && (used.count ?? 0) > 0 ? { connected: true, clients: connection.clients } : connection
 }
 
 /** The verified clients only, for surfaces that hand work to a named client. Throws like readAiConnection. */

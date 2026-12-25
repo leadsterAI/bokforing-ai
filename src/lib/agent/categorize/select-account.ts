@@ -154,8 +154,9 @@ const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   // Interest and fines carry no moms, and a paper 6 %: "Övrig kostnad" deducted 25 % on each.
   { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: enbart räntekostnad på lån eller kredit, utan moms (inte amortering)' },
   { id: 'cat:expense_other:tidningar', template: 'newspapers_literature', label: 'Tidningar, tidskrifter och facklitteratur (prenumeration, tryckt eller digital)' },
-  // An authority's fine or late fee only: a supplier's reminder fee or late interest is an ordinary cost.
-  { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och myndigheters avgifter: parkeringsbot, ordningsbot, förseningsavgift till Skatteverket eller Bolagsverket (ej avdragsgill, utan moms)' },
+  // A fine or an authority's late fee only: a supplier's reminder fee or late interest, and an
+  // authority's ordinary fee (a registration at Bolagsverket), are ordinary costs.
+  { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och förseningsavgifter: parkeringsbot, ordningsbot, Skatteverkets eller Bolagsverkets förseningsavgift (ej avdragsgill, utan moms)' },
 ]
 /**
  * bokföring.ai: the car, split from "Bil & drivmedel" (5611 Drivmedel, 25 %)

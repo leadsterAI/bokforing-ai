@@ -52,7 +52,7 @@ export function readIsFresh(read: Pick<AssistantRead, 'underlag_key'>, tx: Pick<
  * too, so the sweep would read the same rows again on every run until then
  * (read.test.ts holds it to the past).
  */
-export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:20:00Z'
+export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:45:00Z'
 const CHOICES_CHANGED_MS = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
 
 /**

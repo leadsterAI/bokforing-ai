@@ -126,6 +126,7 @@ import { inboxErrorText } from '@/lib/documents/inbox-error-text'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { documentPreviewKind } from '@/lib/documents/preview-kind'
 import { DocumentPreview as DocumentPreviewBody } from '@/components/bookkeeping/DocumentPreview'
+import { PdfCanvasPreview, useDrawsPdfInPage } from '@/components/invoices/PdfCanvasPreview'
 import BookingWhy from '@/components/bookkeeping/BookingWhy'
 import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
@@ -2271,12 +2272,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               </div>
             </div>
           ) : selected && localPreviews[selected.id] ? (
-            <DocumentPreview
-              docUrl={localPreviews[selected.id].url}
-              docMime={localPreviews[selected.id].mime}
-              documentId={selected.isPlaceholder ? null : selected.document_id}
-              loadState="ready"
-            />
+            <LocalUploadPane preview={localPreviews[selected.id]} documentId={selected.isPlaceholder ? null : selected.document_id} />
           ) : selected ? (
             <DocumentPreview
               docUrl={docUrl}
@@ -2894,18 +2890,55 @@ function InboxRow({
 // ── Document preview pane ────────────────────────────────────
 // (placed below the row so editors can fold the row cleanly)
 
-/** bokföring.ai: an uploaded photo drawn from the person's own file (an object URL). */
+/** bokföring.ai: an uploaded photo or PDF drawn from the person's own file (an object URL, and the file for a PDF the page draws). */
 export interface LocalUploadPreview {
   url: string
   mime: string
+  file: Blob
 }
 
-/** Photo types every browser draws; a PDF or a HEIC waits for the stored document. */
-const LOCAL_PREVIEW_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+/**
+ * Photo types every browser draws, and PDFs (LocalUploadPane: the browser's
+ * viewer, or the page's own drawing where the browser has none); a HEIC
+ * waits for the stored document.
+ */
+const LOCAL_PREVIEW_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])
 
 export function localUploadPreview(file: File): LocalUploadPreview | null {
   if (!LOCAL_PREVIEW_TYPES.has(file.type) || typeof URL.createObjectURL !== 'function') return null
-  return { url: URL.createObjectURL(file), mime: file.type }
+  return { url: URL.createObjectURL(file), mime: file.type, file }
+}
+
+/**
+ * bokföring.ai: the pane of an upload drawn from the person's own file. A PDF
+ * where the browser shows none in an <object> (Safari, every iPhone and iPad
+ * browser, Chrome on Android: drawsPdfInPage) is drawn by the page from the
+ * file itself, never from its blob: address, which the page's connect-src
+ * refuses to read back (as the invoice previews, PdfCanvasPreview).
+ */
+function LocalUploadPane({ preview, documentId }: { preview: LocalUploadPreview; documentId: string | null }) {
+  const t = useTranslations('inbox_workspace')
+  const drawsInPage = useDrawsPdfInPage()
+  if (preview.mime === 'application/pdf' && drawsInPage) {
+    return (
+      <div className="h-full w-full p-4 flex items-start justify-center overflow-hidden">
+        <div className="h-full w-full max-w-3xl overflow-hidden">
+          <PdfCanvasPreview
+            file={preview.file}
+            fit="width"
+            title="Underlag"
+            className="w-full h-full border-0"
+            fallback={
+              <a href={preview.url} target="_blank" rel="noopener noreferrer" className="block p-4 text-sm text-muted-foreground underline">
+                {t('open_in_new_tab')}
+              </a>
+            }
+          />
+        </div>
+      </div>
+    )
+  }
+  return <DocumentPreview docUrl={preview.url} docMime={preview.mime} documentId={documentId} loadState="ready" />
 }
 
 export function DocumentPreview({

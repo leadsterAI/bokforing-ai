@@ -15,9 +15,24 @@ describe('an uploaded photo is drawn from the person\'s file', () => {
     expect(preview?.url.startsWith('blob:')).toBe(true)
   })
 
-  it('leaves a PDF or a HEIC to the stored document', () => {
-    expect(localUploadPreview(new File(['%PDF-1.7'], 'faktura.pdf', { type: 'application/pdf' }))).toBeNull()
+  // A PDF too: its pane stood with a spinner while it went up.
+  it('makes one for a PDF, with the file itself for the page that draws it', () => {
+    const file = new File(['%PDF-1.7'], 'faktura.pdf', { type: 'application/pdf' })
+    const preview = localUploadPreview(file)
+    expect(preview?.mime).toBe('application/pdf')
+    expect(preview?.file).toBe(file)
+  })
+
+  it('leaves a HEIC to the stored document', () => {
     expect(localUploadPreview(new File(['x'], 'IMG_0001.HEIC', { type: 'image/heic' }))).toBeNull()
+  })
+
+  it('draws a PDF from the file where the browser shows none, never from its blob: address', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../InvoiceInboxWorkspace.tsx'), 'utf8')
+    const pane = src.slice(src.indexOf('function LocalUploadPane({'), src.indexOf('export function DocumentPreview({'))
+    expect(pane).toContain("if (preview.mime === 'application/pdf' && drawsInPage) {")
+    expect(pane).toContain('file={preview.file}')
+    expect(pane).toContain('<DocumentPreview docUrl={preview.url} docMime={preview.mime} documentId={documentId} loadState="ready" />')
   })
 
   it('keeps the preview from the placeholder to the stored row, and frees the files when the page goes', () => {
@@ -30,7 +45,7 @@ describe('an uploaded photo is drawn from the person\'s file', () => {
     expect(upload).toContain('const local = options.autoSelect ? localUploadPreview(file) : null')
     // Drawn before the placeholder shows, and ready at once: no spinner, no hidden skeleton.
     expect(upload.indexOf('const local = localUploadPreview(file)')).toBeLessThan(upload.indexOf('setItems((prev) => [placeholder, ...prev])'))
-    expect(src).toMatch(/selected && localPreviews\[selected\.id\] \? \(\s*<DocumentPreview\s+docUrl=\{localPreviews\[selected\.id\]\.url\}[\s\S]*?loadState="ready"/)
+    expect(src).toMatch(/selected && localPreviews\[selected\.id\] \? \(\s*<LocalUploadPane preview=\{localPreviews\[selected\.id\]\}/)
     expect(src).toContain('for (const url of urls) URL.revokeObjectURL(url)')
     // Freed once the pane shows another row; kept under both of its ids while it hands over.
     expect(src).toContain('const stale = entries.filter(([key, preview]) => key !== selectedId && preview.url !== shownUrl)')

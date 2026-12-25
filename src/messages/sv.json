@@ -8312,8 +8312,8 @@
     "income_label": "Intäkter"
   },
   "tx_inbox_zero": {
-    "done_title": "Alla transaktioner bokförda!",
-    "done_description": "Bra jobbat! Alla dina transaktioner är bokförda. Importera fler eller växla till historik."
+    "done_title": "Alla bankrader är bokförda.",
+    "done_description": "Nya kommer med nästa kontoutdrag. Det bokförda finns under Alla."
   },
   "tx_template_picker": {
     "group_goods": "Varor & material",
@@ -12772,6 +12772,8 @@
     "validation_min_lines": "Minst två rader med konto och belopp krävs",
     "validation_unbalanced": "Debet och kredit går inte jämnt ut: differens {amount}",
     "plain_review_and_create": "Granska och bokför",
+    "plain_review_description": "Det bokförs nu, och ett fel går att rätta efteråt.",
+    "plain_no_doc_toggle": "Inget kvitto behövs",
     "plain_review_title": "Bokför det här?",
     "plain_review_confirm": "Bokför",
     "plain_review_confirm_no_doc": "Bokför utan kvitto",

@@ -8312,8 +8312,8 @@
     "income_label": "Income"
   },
   "tx_inbox_zero": {
-    "done_title": "All transactions posted!",
-    "done_description": "Nice work! All your transactions are posted. Import more or switch to history."
+    "done_title": "Every bank row is booked.",
+    "done_description": "New ones come with the next bank statement. What is booked is under All."
   },
   "tx_template_picker": {
     "group_goods": "Goods & materials",
@@ -12772,6 +12772,8 @@
     "validation_min_lines": "At least two lines with account and amount are required",
     "validation_unbalanced": "Debit and credit do not balance: difference {amount}",
     "plain_review_and_create": "Review and book",
+    "plain_review_description": "It is booked now, and a mistake can be corrected afterwards.",
+    "plain_no_doc_toggle": "No receipt is needed",
     "plain_review_title": "Book this?",
     "plain_review_confirm": "Book",
     "plain_review_confirm_no_doc": "Book without a receipt",

@@ -33,6 +33,8 @@ interface ConfirmationDialogProps {
    */
   failure?: string | null
   confirmLabel?: string
+  /** The line under the title; by default the dialog asks to review the details. */
+  description?: ReactNode
   /** The confirm button's label while submitting, e.g. a progress count. */
   submittingLabel?: string
   extraActions?: ReactNode
@@ -59,6 +61,7 @@ export function ConfirmationDialog({
   warningText,
   failure,
   confirmLabel,
+  description,
   submittingLabel,
   extraActions,
   children,
@@ -90,7 +93,7 @@ export function ConfirmationDialog({
                 <DialogTitle data-ph-mask="">{title}</DialogTitle>
                 {help ? <HelpPopover className="shrink-0">{help}</HelpPopover> : null}
               </div>
-              <DialogDescription>{t('confirm_review_details')}</DialogDescription>
+              <DialogDescription>{description ?? t('confirm_review_details')}</DialogDescription>
             </div>
           </div>
         </DialogHeader>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { CheckIcon, ClipboardDocumentIcon } from '@/components/icons'
+import { cn } from '@/lib/utils'
 
 /**
  * Hem's one thing to do now (lib/next-thing): what it is in plain words, who
@@ -75,8 +76,17 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
                   setCopied((await copyText(action.prompt, field.current)) ? 'yes' : 'failed')
                 }}
               >
-                {copied === 'yes' ? <CheckIcon className="size-4 shrink-0" aria-hidden /> : <ClipboardDocumentIcon className="size-4 shrink-0" aria-hidden />}
-                {copied === 'yes' ? action.done : action.label}
+                {/* Both words in one cell, the one not shown kept invisible: the button keeps its width when it says Kopierat, so nothing beside it moves. */}
+                <span className="grid">
+                  <span className={cn('col-start-1 row-start-1 inline-flex items-center gap-1.5', copied === 'yes' && 'invisible')}>
+                    <ClipboardDocumentIcon className="size-4 shrink-0" aria-hidden />
+                    {action.label}
+                  </span>
+                  <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5', copied !== 'yes' && 'invisible')}>
+                    <CheckIcon className="size-4 shrink-0" aria-hidden />
+                    {action.done}
+                  </span>
+                </span>
               </Button>
             )}
             {action?.kind === 'link' && (

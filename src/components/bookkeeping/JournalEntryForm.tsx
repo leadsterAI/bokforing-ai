@@ -1986,6 +1986,7 @@ export default function JournalEntryForm({
       reason={noDocReason}
       onReasonChange={setNoDocReason}
       disabled={isSubmitting}
+      label={detailsFold ? t('plain_no_doc_toggle') : undefined}
     />
   ) : null
 
@@ -2749,6 +2750,7 @@ export default function JournalEntryForm({
               : t('review_title')
         }
         warningText={embedded ? '' : t('review_warning')}
+        description={detailsFold ? t('plain_review_description') : undefined}
         // Plain where the screen folds the bookkeeping: what the press does, with or without a receipt.
         confirmLabel={
           detailsFold

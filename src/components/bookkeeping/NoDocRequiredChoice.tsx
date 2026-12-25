@@ -12,6 +12,8 @@ interface Props {
   reason: string
   onReasonChange: (reason: string) => void
   disabled?: boolean
+  /** The switch's words where the screen speaks plainly ("Inget kvitto behövs"); by default the list's own. */
+  label?: string
 }
 
 /**
@@ -20,7 +22,7 @@ interface Props {
  * reason (max 200 characters) as the list's switch. The caller sends it with
  * the posting, never with a draft, and the route marks the verifikat it posts.
  */
-export default function NoDocRequiredChoice({ checked, onCheckedChange, reason, onReasonChange, disabled }: Props) {
+export default function NoDocRequiredChoice({ checked, onCheckedChange, reason, onReasonChange, disabled, label }: Props) {
   const t = useTranslations('journal_list')
   const fieldId = useId()
   return (
@@ -28,7 +30,7 @@ export default function NoDocRequiredChoice({ checked, onCheckedChange, reason, 
       <div className="flex items-center gap-2">
         <Switch id={`${fieldId}-switch`} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
         <Label htmlFor={`${fieldId}-switch`} className="cursor-pointer text-sm">
-          {t('no_doc_required_toggle')}
+          {label ?? t('no_doc_required_toggle')}
         </Label>
       </div>
       {checked && (

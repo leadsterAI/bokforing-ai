@@ -95,11 +95,12 @@ describe('inbox workspace, stacked below xl', () => {
     expect(WORKSPACE.match(/data-row-id=\{(item|purchase)\.id\}\n\s+aria-current=\{selected \? 'true' : undefined\}/g)).toHaveLength(2)
   })
 
-  it('keeps the open document the selected row while the purchases are listed', () => {
-    // The preview kept showing it, but no row was marked and "Ta bort" left
-    // the removed document open.
-    const stage = WORKSPACE.slice(WORKSPACE.indexOf('const selectPipeStage ='), WORKSPACE.indexOf('const filteredPurchases = useMemo('))
-    expect(stage).not.toContain('setSelectedId(')
+  it('reads top to bottom: what misses a receipt first, then the receipts, and no five-step bar', () => {
+    expect(WORKSPACE).toContain("const missingFirst = filter === 'todo' && searchTerm.trim() === '' ? [...portalPurchases, ...otherPurchases] : []")
+    expect(WORKSPACE).not.toContain('<InboxPipeline')
+    // The open document stays open while the purchases are listed above it: listing them selects nothing.
+    const missing = WORKSPACE.slice(WORKSPACE.indexOf('{missingFirst.length > 0 && ('), WORKSPACE.indexOf('{itemsUnknown && !listsPurchases ? ('))
+    expect(missing).not.toContain('setSelectedId(')
   })
 
   it('lists the purchases without underlag in an inbox with no documents', () => {

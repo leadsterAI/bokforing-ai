@@ -4,7 +4,6 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useCompanySettings } from '@/lib/reference-data/hooks'
 import { useLocale, useTranslations } from 'next-intl'
 import { spokenDate } from '@/lib/dates/spoken'
-import { InboxPipeline, type InboxPipeStage } from '@/components/extensions/general/InboxPipeline'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { questionForDocument, questionsFrom, type ArkivQuestion, type ReviewData } from '@/lib/arkiv/questions'
@@ -970,16 +969,6 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // filter the workspace already has; Tolkat counts items whose fields have
   // been read (by the AI or by hand: an empty reading is not one), Arkiverat
   // follows booking.
-  const pipeCounts = useMemo(
-    () => ({
-      missing: missingShown,
-      incoming: items.length,
-      parsed: items.filter((it) => it.extracted_data && it.status !== 'processing' && it.status !== 'error' && !nothingRead(it.extracted_data)).length,
-      matched: statusCounts.linked + statusCounts.booked,
-      booked: statusCounts.booked,
-    }),
-    [items, statusCounts, missingShown],
-  )
   // An open row nothing has read: the opening list ('todo') is then marked
   // Inkommet, where that row stands.
   const unreadWaiting = useMemo(
@@ -1014,32 +1003,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // one, which left it.
   const hasOpenDetail = selected !== null || selectedPurchase !== null
 
-  const pipeActive: InboxPipeStage | null =
-    filter === 'missing' || filter === 'portal'
-      ? 'missing'
-      : filter === 'all'
-        ? 'incoming'
-        : filter === 'todo'
-          ? unreadWaiting
-            ? 'incoming'
-            : 'parsed'
-          : filter === 'parsed'
-            ? 'parsed'
-            : filter === 'linked'
-              ? 'matched'
-              : filter === 'booked'
-                ? 'booked'
-                : null
-  const selectPipeStage = (stage: InboxPipeStage) => {
-    if (stage === 'missing') {
-      // One list: the portal purchases lead, the rest follow. The open
-      // document stays open beside it, so its row stays the selected one.
-      setFilter('missing')
-      return
-    }
-    setFilter(stage === 'incoming' ? 'all' : stage === 'parsed' ? 'parsed' : stage === 'matched' ? 'linked' : 'booked')
-    setSelectedPurchaseId(null)
-  }
+  // The default view puts what misses a receipt first (no search: a search narrows the receipts).
+  const missingFirst = filter === 'todo' && searchTerm.trim() === '' ? [...portalPurchases, ...otherPurchases] : []
 
   const filteredPurchases = useMemo(() => {
     // The flow bar has one Saknas cell, so the portal purchases lead the
@@ -1830,8 +1795,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
           there are any. No document-type menu: the bar is the one axis, and a
           second one next to it read as a second picker (review
           2026-09-07). The left column keeps only the search. */}
-      <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <InboxPipeline counts={pipeCounts} active={pipeActive} onSelect={selectPipeStage} />
+      {/* No five-step bar (our own design): the page reads top to bottom,
+          what misses a receipt first, then the receipts. What is left up
+          here is an error count while there are any, and the way back to a
+          removed document. */}
+      <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
         {(statusCounts.error > 0 || filter === 'error') && (
           <button
             type="button"
@@ -2033,6 +2001,32 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               </div>
             </div>
           )}
+          {/* What misses a receipt first (the default view, no search): the
+              purchases with no receipt or invoice, then the receipts. */}
+          {missingFirst.length > 0 && (
+            <section aria-labelledby="kvitton-missing">
+              <div className="flex items-baseline justify-between gap-3 px-3 pb-1 pt-3">
+                <h2 id="kvitton-missing" className="text-[13px] font-medium text-strong">
+                  {t('missing_heading')} <span className="tabular-nums text-warning">{missingShown ?? missingFirst.length}</span>
+                </h2>
+              </div>
+              <p className="px-3 pb-2 text-xs text-muted-foreground">{t('missing_hint')}</p>
+              <ul className="border-t-hairline">
+                {missingFirst.map((p) => (
+                  <PurchaseRow
+                    key={p.id}
+                    purchase={p}
+                    selected={p.id === selectedPurchaseId}
+                    onClick={() => {
+                      setSelectedPurchaseId(p.id)
+                      revealDetails()
+                    }}
+                  />
+                ))}
+              </ul>
+              <h2 className="px-3 pb-1 pt-5 text-[13px] font-medium text-strong">{t('receipts_heading')}</h2>
+            </section>
+          )}
           {itemsUnknown && !listsPurchases ? (
             // The list read failed. "Inkorgen är tom" would be a claim we
             // cannot back: a mailed-in invoice may be sitting there unread.
@@ -2108,6 +2102,30 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                     />
                   ))}
             </ul>
+          )}
+          {/* The booked ones are out of the way, a press from here; any other
+              list leads back to the receipts. */}
+          {!itemsUnknown && (
+            <div className="px-3 py-3">
+              {filter === 'todo' ? (
+                statusCounts.booked > 0 && (
+                  <button type="button" className={cn(QUIET_LINK_CLASS, 'text-xs')} onClick={() => setFilter('booked')}>
+                    {t('show_booked', { count: statusCounts.booked })}
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  className={cn(QUIET_LINK_CLASS, 'text-xs')}
+                  onClick={() => {
+                    setFilter('todo')
+                    setSelectedPurchaseId(null)
+                  }}
+                >
+                  {t('back_to_receipts')}
+                </button>
+              )}
+            </div>
           )}
         </aside>
 

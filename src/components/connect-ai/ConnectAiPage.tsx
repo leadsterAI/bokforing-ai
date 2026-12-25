@@ -185,10 +185,9 @@ export function ConnectAiPage({ origin, connected }: { origin: string | null; co
         </div>
       </section>
 
+      {/* Until an AI is picked nothing stands here: the lines above already say to pick one. */}
       <section className="max-w-[720px]" aria-live="polite">
-        {!client ? (
-          <p className="text-[13px] text-muted-foreground">{t('pick_first')}</p>
-        ) : (
+        {!client ? null : (
           <div className="space-y-4 rounded-lg p-5 bg-control shadow-raised">
             <h2 className="text-[15px] font-medium text-strong">{t('steps_title', { name: client.name })}</h2>
             <ol className="space-y-2">
@@ -208,8 +207,9 @@ export function ConnectAiPage({ origin, connected }: { origin: string | null; co
               ))}
             </ol>
 
+            {/* The one big button, as on Hem; the copy buttons below are the quiet ways. */}
             {openHref && (
-              <Button asChild>
+              <Button asChild size="lg" wrap>
                 <a href={openHref} target="_blank" rel="noopener noreferrer">
                   {tKeys('connect_open', { name: client.name })}
                   <ArrowUpRightIcon className="h-4 w-4" />

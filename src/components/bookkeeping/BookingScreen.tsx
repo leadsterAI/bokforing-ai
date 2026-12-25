@@ -6,7 +6,7 @@ import type { BookingFormSeed } from '@/lib/bookkeeping/voucher-number-query'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { WaitText } from '@/components/ui/wait-line'
@@ -31,7 +31,9 @@ import { BANK_ROW_COUNTER_INDEX, bankRowInitialLines } from '@/components/transa
 import { HeldUnderlagRows } from '@/components/transactions/HeldUnderlagRows'
 import { resolveAccount } from '@/lib/cash-accounts/resolve-account'
 import { useCashAccounts } from '@/lib/reference-data/hooks'
-import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatKronor } from '@/lib/utils'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
+import { spokenDate } from '@/lib/dates/spoken'
 import { checkFigures, figureRegion, underlagFigures } from '@/lib/documents/extract/booking-figures'
 import { bookingChecks } from '@/lib/documents/extract/booking-checks'
 import { BOOKING_SCREEN_PATH, bookingScreenHref, bookingScreenOrigin } from '@/lib/bookkeeping/booking-screen'
@@ -388,6 +390,7 @@ function TransactionBooking({
   onDone: () => void
 }) {
   const t = useTranslations('booking_screen')
+  const locale = useLocale()
   const { toast } = useToast()
   const dropSurfaceRef = useRef<HTMLDivElement>(null)
   const [inboxPickerOpen, setInboxPickerOpen] = useState(false)
@@ -855,7 +858,29 @@ function TransactionBooking({
                   beforeActions={(draft) => <BookingChecksLine checks={bookingChecks({ ...draft, bankRow: true }, figures)} />}
                   // A suggestion in use says above what is booked ("Bokförs som …"): the
                   // accounts, debit and credit wait behind Visa bokföringen for the one who wants them.
-                  detailsFold={usedShown ? { open: detailsOpen, onOpenChange: setDetailsOpen } : undefined}
+                  detailsFold={
+                    usedShown
+                      ? {
+                          open: detailsOpen,
+                          onOpenChange: setDetailsOpen,
+                          // The confirm step says what is booked, as Att godkänna's row does: who, as what, when, how much.
+                          summary: (
+                            <div className="space-y-0.5 text-sm" data-ph-mask="">
+                              <p className="font-medium text-strong">{readableBankName(transaction.description)}</p>
+                              <p className="text-muted-foreground">
+                                {[
+                                  usedShown.proposal.name_sv,
+                                  spokenDate(transaction.date, locale),
+                                  isLedgerCurrency(transaction.currency)
+                                    ? formatKronor(Math.abs(transaction.amount))
+                                    : formatCurrency(Math.abs(transaction.amount), transaction.currency),
+                                ].join(' · ')}
+                              </p>
+                            </div>
+                          ),
+                        }
+                      : undefined
+                  }
                 />
               )}
               {nextUp && (

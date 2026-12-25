@@ -250,7 +250,12 @@ interface Props {
    * already says what is booked; the checks, the difference and the button
    * stay in view. Absent: the fields show as always.
    */
-  detailsFold?: { open: boolean; onOpenChange: (open: boolean) => void }
+  detailsFold?: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    /** What is booked in plain words, for the confirm step to say above the accounts it folds away. */
+    summary?: React.ReactNode
+  }
   /** bokföring.ai: the next number read for this form by its page (on the
    *  server, for a full load), shown until the form's own read answers while
    *  the form still asks what it was read for. */
@@ -2053,6 +2058,21 @@ export default function JournalEntryForm({
     </div>
   )
 
+  // The confirm step where the screen folds the bookkeeping: what is booked in
+  // plain words, the accounts behind the same Visa bokföringen.
+  const [reviewDetailsOpen, setReviewDetailsOpen] = useState(false)
+  const foldReview = (content: React.ReactNode) =>
+    detailsFold ? (
+      <div className="space-y-3">
+        {detailsFold.summary}
+        <ShowBookkeeping open={reviewDetailsOpen} onOpenChange={setReviewDetailsOpen}>
+          {content}
+        </ShowBookkeeping>
+      </div>
+    ) : (
+      content
+    )
+
   // The fields and rows, behind Visa bokföringen where the screen asks for it (detailsFold).
   const foldDetails = (fields: React.ReactNode) =>
     detailsFold ? (
@@ -2570,7 +2590,8 @@ export default function JournalEntryForm({
             wider than the dialog on a phone, and the items-end column pushed
             the overflow off the left edge where it cannot be scrolled to. */}
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
-          {!editEntryId && createsLine}
+          {/* The voucher's number is the bookkeeping's: behind Visa bokföringen with the rest. */}
+          {!editEntryId && (!detailsFold || detailsFold.open) && createsLine}
           {editEntryId ? (
             <Button
               onClick={handleSaveEdit}
@@ -2616,7 +2637,7 @@ export default function JournalEntryForm({
                 title={!canWrite ? t('read_only_tooltip') : undefined}
               >
                 {!canWrite && <LockClosedIcon className="h-4 w-4" />}
-                {t('review_and_create')}
+                {detailsFold ? t('plain_review_and_create') : t('review_and_create')}
               </Button>
             </>
           )}
@@ -2721,11 +2742,21 @@ export default function JournalEntryForm({
         isSubmitting={isSubmitting}
         autoFocusConfirm
         title={
-          !embedded && shownNextVoucherNumber != null
-            ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: shownVoucherSeries, voucher_number: shownNextVoucherNumber }) })
-            : t('review_title')
+          detailsFold
+            ? t('plain_review_title')
+            : !embedded && shownNextVoucherNumber != null
+              ? t('review_title_with_voucher', { voucher: formatVoucher({ voucher_series: shownVoucherSeries, voucher_number: shownNextVoucherNumber }) })
+              : t('review_title')
         }
         warningText={embedded ? '' : t('review_warning')}
+        // Plain where the screen folds the bookkeeping: what the press does, with or without a receipt.
+        confirmLabel={
+          detailsFold
+            ? attachedUnderlagCount > 0 || sendNoDocRequired
+              ? t('plain_review_confirm')
+              : t('plain_review_confirm_no_doc')
+            : undefined
+        }
       >
         {(dateNoticeLine || selectedPeriodLocked) && (
           <div className="mb-4 space-y-1">
@@ -2733,18 +2764,20 @@ export default function JournalEntryForm({
             {selectedPeriodLocked && <AttnLine>{t('review_period_locked')}</AttnLine>}
           </div>
         )}
-        <JournalEntryReviewContent
-          periodName={periods.find((p) => p.id === selectedPeriod)?.name || ''}
-          entryDate={entryDate}
-          description={description}
-          notes={notes || undefined}
-          voucherSeries={!embedded ? voucherSeries : undefined}
-          lines={bookedLines}
-          attachmentCount={attachedUnderlagCount}
-          showBalanceBadge={!embedded}
-          hideDate={!!embedded}
-          accountNames={accountNameMap}
-        />
+        {foldReview(
+          <JournalEntryReviewContent
+            periodName={periods.find((p) => p.id === selectedPeriod)?.name || ''}
+            entryDate={entryDate}
+            description={description}
+            notes={notes || undefined}
+            voucherSeries={!embedded ? voucherSeries : undefined}
+            lines={bookedLines}
+            attachmentCount={attachedUnderlagCount}
+            showBalanceBadge={!embedded}
+            hideDate={!!embedded}
+            accountNames={accountNameMap}
+          />,
+        )}
         {noDocChoiceInReview && noDocChoice && <div className="mt-4">{noDocChoice}</div>}
       </ConfirmationDialog>
 

@@ -32,7 +32,7 @@ const REMOVE = read('../../inkorg/RemoveSeveralBar.tsx')
 describe("a row opens as Inkommande opens an item", () => {
   it("in place of the list, in the focus view Inkommande uses, back to the row's group, the keys said in the help", () => {
     expect(FOCUS).toContain("import { InkorgFocus, type FocusMotion } from '@/components/inkorg/InkorgFocus'")
-    expect(FOCUS).toContain("viewLabel={open ? groupLabel(open.place) : t('title')}")
+    expect(FOCUS).toContain("viewLabel={open ? t('back_to_group', { group: groupLabel(open.place) }) : t('title')}")
     expect(FOCUS).toContain('keysHint={false}')
     // The keys step through the shown place's rows: "3 av 20" counts the group, not the whole list,
     // and an unfolded fold's rows in its place (a fold itself never opens).

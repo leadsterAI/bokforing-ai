@@ -87,7 +87,8 @@ export default function DecisionFocus({
       ids={keys}
       focusId={openKey}
       motionState={motion}
-      viewLabel={open ? groupLabel(open.place) : t('title')}
+      // "Tillbaka till Godkänn": the group's name alone is a verb, and beside the stage's own Godkänn the way back read as a second approve button.
+      viewLabel={open ? t('back_to_group', { group: groupLabel(open.place) }) : t('title')}
       keysHint={false}
       onStep={onStep}
       onBack={onBack}

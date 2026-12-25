@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { Skeleton, LateReveal } from '@/components/ui/skeleton'
-import { CalendarIcon, EllipsisHorizontalIcon, LockClosedIcon } from '@/components/icons'
+import { CalendarIcon, EllipsisHorizontalIcon } from '@/components/icons'
 import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
@@ -34,6 +34,7 @@ import { ExecuteStep } from '@/components/bookkeeping/year-end/ExecuteStep'
 import { ResultStep } from '@/components/bookkeeping/year-end/ResultStep'
 import { CloseImportedYearsOffer } from '@/components/import/CloseImportedYearsOffer'
 import { ClosedYears } from '@/components/bookkeeping/year-end/ClosedYears'
+import { YearEndRest } from '@/components/bookkeeping/year-end/YearEndRest'
 import { StepRail } from '@/components/bokslut/StepRail'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
 import {
@@ -381,11 +382,8 @@ export default function YearEndPage() {
       {periods !== null && periods.length === 0 && (
         hasAnyPeriods ? (
           <>
-            <EmptyState
-              icon={LockClosedIcon}
-              title={t('empty_title')}
-              description={t('empty_description')}
-            />
+            {/* What is left of the year just closed, or when the first close comes, in plain words. */}
+            <YearEndRest periods={allPeriods} entityType={entityType} />
             {/* A closed year is not a dead end: its documents are one click away. */}
             <ClosedYears periods={allPeriods} entityType={entityType} className="mx-auto w-full max-w-3xl" />
           </>

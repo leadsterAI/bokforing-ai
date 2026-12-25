@@ -2640,7 +2640,7 @@
     "preview_registered_voucher_lines": "The voucher's lines (not booked again)",
     "bulk_invoice_drafts_hint": "The invoice drafts are created but not yet booked.",
     "bulk_invoice_drafts_cta": "Book the drafts",
-    "type_create_transaction": "New transaction",
+    "type_create_transaction": "New bank row",
     "type_create_vat_registration": "VAT registration in another country",
     "type_update_vat_registration": "Change VAT registration in another country",
     "type_create_voucher": "New journal entry",
@@ -9303,7 +9303,7 @@
     "reject": "Reject the suggestion"
   },
   "tx_history": {
-    "search_placeholder": "Search transactions…",
+    "search_placeholder": "Search the bank rows…",
     "filter_all": "All",
     "filter_business": "Business",
     "filter_private": "Private",
@@ -14728,7 +14728,7 @@
     "group_signup": "Signup access"
   },
   "transactions": {
-    "search_placeholder": "Search transactions…",
+    "search_placeholder": "Search the bank rows…",
     "dialog_batch_duplicate_consequence": "{count, plural, one {Creates a new voucher.} other {Creates # new vouchers, one per transaction.}}",
     "bank_file_decimal_mark_placeholder": "Read from the file",
     "bank_file_decimal_mark_undecided": "The amount {cell} can mean {dot} or {comma}, and no other amount in the file settles which. Choose the decimal separator so the file is read correctly.",
@@ -14752,7 +14752,7 @@
     "page_title": "Bank rows",
     "bank_menu": "Bank",
     "action_import_bank_file": "Import bank file",
-    "action_new_transaction": "New transaction",
+    "action_new_transaction": "New bank row",
     "viewer_disabled_tooltip": "You only have viewer access in this company",
     "mode_inbox": "To record",
     "mode_inbox_unbooked": "Unrecorded",

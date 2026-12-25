@@ -142,10 +142,11 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
         {/* One sentence a line (our rule). */}
         {/* An AI already at work with a key: said first, so nobody connects one again by mistake. */}
         {otherConnected && (
-          <p className="inline-flex items-center gap-1.5 text-sm text-foreground">
+          // A div, not a p: the icon draws a div of its own, which a p cannot hold.
+          <div className="flex items-center gap-1.5 text-sm text-foreground">
             <CheckIcon className="h-4 w-4 shrink-0 text-success" aria-hidden />
-            {t('other_connected')}
-          </p>
+            <span>{t('other_connected')}</span>
+          </div>
         )}
         <div className="space-y-0.5 text-[13px] text-muted-foreground">
           <p>{t('lead_pick')}</p>

@@ -2640,7 +2640,7 @@
     "preview_registered_voucher_lines": "Verifikatets rader (bokförs inte igen)",
     "bulk_invoice_drafts_hint": "Fakturautkasten är skapade men inte bokförda.",
     "bulk_invoice_drafts_cta": "Bokför utkasten",
-    "type_create_transaction": "Ny transaktion",
+    "type_create_transaction": "Ny bankrad",
     "type_create_vat_registration": "Momsregistrering i annat land",
     "type_update_vat_registration": "Ändra momsregistrering i annat land",
     "type_create_voucher": "Nytt verifikat",
@@ -9303,7 +9303,7 @@
     "reject": "Avvisa förslaget"
   },
   "tx_history": {
-    "search_placeholder": "Sök transaktioner…",
+    "search_placeholder": "Sök bland bankraderna…",
     "filter_all": "Alla",
     "filter_business": "Företag",
     "filter_private": "Privat",
@@ -14728,7 +14728,7 @@
     "group_signup": "Registrering"
   },
   "transactions": {
-    "search_placeholder": "Sök transaktioner…",
+    "search_placeholder": "Sök bland bankraderna…",
     "dialog_batch_duplicate_consequence": "{count, plural, one {Skapar ett nytt verifikat.} other {Skapar # nya verifikat, ett per transaktion.}}",
     "bank_file_decimal_mark_placeholder": "Väljs ur filen",
     "bank_file_decimal_mark_undecided": "Beloppet {cell} kan betyda {dot} eller {comma}, och inget annat belopp i filen avgör vilket. Välj decimalavgränsare så läser vi filen rätt.",
@@ -14752,7 +14752,7 @@
     "page_title": "Bankrader",
     "bank_menu": "Banken",
     "action_import_bank_file": "Importera bankfil",
-    "action_new_transaction": "Ny transaktion",
+    "action_new_transaction": "Ny bankrad",
     "viewer_disabled_tooltip": "Du har endast läsbehörighet i detta företag",
     "mode_inbox": "Att bokföra",
     "mode_inbox_unbooked": "Obokförda",

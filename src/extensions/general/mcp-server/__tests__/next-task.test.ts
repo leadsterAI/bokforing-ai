@@ -243,6 +243,9 @@ describe('what the AI is told about each thing', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
+    // The books' bank stops long ago: the sentence names how far it reaches, never "no rows yet".
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-01' }))).toBe('Här finns banken bara till och med 31 december 2025. Ladda upp kontoutdraget från banken från 1 januari 2026, eller koppla banken.')
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }))).toBe('Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.')
     // What is to book is named by where it came from, as Hem names it: tax account rows are not bank rows.
     expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 6 }), { book_skattekonto: 6 })).toBe('6 händelser på skattekontot ska bokföras. Jag förbereder dem, och du säger ja.')
     expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 4 }), { book_transaction: 2, book_skattekonto: 1, inbox_document: 1 })).toBe('2 rader från banken, en händelse på skattekontot och ett kvitto eller en faktura ska bokföras. Jag förbereder dem, och du säger ja.')

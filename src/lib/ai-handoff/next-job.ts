@@ -67,6 +67,9 @@ function bookParts(thing: NextThing, counts: NextThingFacts['counts'] | undefine
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** The day before an ISO date. */
+const dayBefore = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+
 /** "en bankrad" or "12 bankrader". */
 const count = (thing: NextThing, one: string, many: string): string =>
   (thing.count ?? 0) === 1 ? one : `${thing.count ?? 0} ${many}`
@@ -117,8 +120,15 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Om det finns bokföring sedan tidigare, och filen från det gamla programmet.'],
   },
   bank_file: {
-    say: () => 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.',
-    how: ['Only the person can connect their bank or download a file from it: give them app_url, where they do either.'],
+    // `date`: the first day the books' bank is missing (it stops long ago, next-thing.ts bankBehind); none: no row ever.
+    say: (t) =>
+      t.date
+        ? `Här finns banken bara till och med ${spokenDate(dayBefore(t.date))}. Ladda upp kontoutdraget från banken från ${spokenDate(t.date)}, eller koppla banken.`
+        : 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.',
+    how: [
+      'Only the person can connect their bank or download a file from it: give them app_url, where they do either.',
+      'When the bank stops long ago (`date` is the first day missing), the statements from that day on are what the checks of the accounts and the year wait for: say so in one line, then go on with the jobs that do not need them.',
+    ],
     check: [`When the rows are in, ${AGAIN}.`],
     person: ['Att koppla banken, eller ladda upp en fil från den.'],
   },

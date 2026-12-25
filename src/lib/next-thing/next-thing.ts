@@ -93,6 +93,11 @@ export interface NextThingFacts {
   nextDeadline: { title: string; dueDate: string; vat: boolean } | null
   /** The oldest financial year that has ended and is not closed. */
   yearToClose: { periodId: string; start: string; end: string } | null
+  /**
+   * VAT periods of the open years that have ended with no return on record as
+   * filed (vat-standing.ts), and the oldest one's last day. Absent: not read.
+   */
+  vatUnfiled?: { count: number; oldestEnd: string } | null
   /** A read-only member is shown the work but hands nothing over. */
   canWrite: boolean
   /** Today in Stockholm, YYYY-MM-DD. */
@@ -177,6 +182,11 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
 
   const overdue = n(facts, 'overdue_invoice')
   if (overdue > 0) out.push(thing('overdue_invoices', 'you', '/invoices?status=overdue', { count: overdue }))
+
+  // VAT periods that are over with no return filed here: filed elsewhere (to be marked) or still to file.
+  if (facts.vatUnfiled && facts.vatUnfiled.count > 0) {
+    out.push(byAi('deadline', '/reports/vat-declaration', 'vat', { count: facts.vatUnfiled.count, date: facts.vatUnfiled.oldestEnd }))
+  }
 
   const deadline = facts.nextDeadline
   if (deadline && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {

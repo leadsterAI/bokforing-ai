@@ -16,5 +16,7 @@ export default {
       'Reads every filing to say what changed in each after it was filed: the after-the-fact record, not a booking date.',
     'lib/vat/filed-periods-reopened.ts':
       'Which filed periods a move of the lock date reopens: a range between two lock dates, not a booking date.',
+    'lib/next-thing/vat-standing.ts':
+      'Counts which VAT periods of the open years are filed, for Hem and the AI\'s next job: a question about periods, not about a date.',
   },
 }

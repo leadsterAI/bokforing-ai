@@ -4,6 +4,7 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
 import { getWorklistCounts } from '@/lib/worklist'
 import type { WorklistCounts } from '@/lib/worklist/types'
 import type { ProgressFacts } from './progress'
+import { readVatStanding } from './vat-standing'
 
 const VAT_TYPES = ['moms_monthly', 'moms_quarterly', 'moms_yearly']
 /** The filings after the year-end: the annual report and the income tax return, of every form. */
@@ -55,7 +56,7 @@ export async function readProgressFacts(
       .gte('period_end', today)
       .limit(1)
       .maybeSingle(),
-    supabase.from('company_settings').select('vat_registered, entity_type').eq('company_id', companyId).maybeSingle(),
+    supabase.from('company_settings').select('vat_registered, entity_type, moms_period, fiscal_year_start_month').eq('company_id', companyId).maybeSingle(),
   ])
   if (ended.error || current.error || settings.error) return null
   const period = ended.data ?? current.data
@@ -65,7 +66,7 @@ export async function readProgressFacts(
   const entityType = settings.data?.entity_type
   const filesAnnualReport = isEntityType(entityType) && preparesArsredovisning(entityType)
 
-  const [worklist, booked, bankRows, vat, annual] = await Promise.all([
+  const [worklist, booked, bankRows, vat, annual, vatStanding] = await Promise.all([
     input.worklist ?? getWorklistCounts(supabase, companyId),
     supabase
       .from('journal_entries')
@@ -100,6 +101,16 @@ export async function readProgressFacts(
           .gt('due_date', end)
           .lte('due_date', addDays(end, 400))
       : null,
+    // The year's VAT periods from the books, against the returns on record as filed (vat-standing.ts).
+    settings.data?.vat_registered
+      ? readVatStanding(supabase, {
+          companyId,
+          years: [{ period_start: start, period_end: end }],
+          today,
+          momsPeriod: (settings.data.moms_period ?? null) as 'monthly' | 'quarterly' | 'yearly' | null,
+          fiscalYearStartMonth: settings.data.fiscal_year_start_month ?? null,
+        })
+      : null,
   ])
   if (booked.error || bankRows.error || vat?.error || annual?.error) return null
 
@@ -114,8 +125,9 @@ export async function readProgressFacts(
     receiptsMissing: counts.verifikat_missing_document ?? 0,
     vat: settings.data?.vat_registered
       ? {
-          filed: vatRows.filter((row) => row.is_completed).length,
-          total: vatRows.length,
+          // Counted from the year's periods where they can be read, else from its deadline rows.
+          filed: vatStanding ? vatStanding.filed : vatRows.filter((row) => row.is_completed).length,
+          total: vatStanding ? vatStanding.total : vatRows.length,
           nextDue: vatRows.filter((row) => !row.is_completed).map((row) => row.due_date).sort()[0] ?? null,
         }
       : null,

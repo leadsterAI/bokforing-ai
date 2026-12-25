@@ -104,6 +104,12 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
     case 'overdue_invoices':
       return { kicker, title: t('overdue_title', { count }), body: t('overdue_body'), action: open(t('overdue_button')), byHand: null }
     case 'deadline': {
+      // VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts).
+      if (next.count && next.count > 0) {
+        return next.who === 'ai'
+          ? { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_ai'), action: copy(t('vat_unfiled_prompt')), byHand }
+          : { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_you'), action: open(t('open')), byHand: null }
+      }
       const title = t('deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }

@@ -14,6 +14,7 @@ import type { WorklistCounts } from '@/lib/worklist/types'
 import { createLogger } from '@/lib/logger'
 import type { UserUiState } from '@/types'
 import type { NextThingFacts } from './next-thing'
+import { readVatStanding } from './vat-standing'
 
 const log = createLogger('next-thing')
 
@@ -48,7 +49,7 @@ export async function readNextThingFacts(
     }),
     supabase
       .from('company_settings')
-      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path')
+      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path, vat_registered, moms_period, fiscal_year_start_month')
       .eq('company_id', companyId)
       .maybeSingle(),
     supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
@@ -79,6 +80,26 @@ export async function readNextThingFacts(
   const booksIn = own || !!imports.error || (imports.count ?? 0) > 0
   const bankIn = !!rows.error || (rows.count ?? 0) > 0
 
+  // The open years' VAT, from the books: an ended period with no filed return is the person's or the AI's to settle.
+  const openYears = settings.data?.vat_registered
+    ? await supabase
+        .from('fiscal_periods')
+        .select('period_start, period_end')
+        .eq('company_id', companyId)
+        .eq('is_closed', false)
+        .lte('period_start', today)
+    : null
+  const vat =
+    openYears && !openYears.error && settings.data?.vat_registered
+      ? await readVatStanding(supabase, {
+          companyId,
+          years: (openYears.data ?? []) as { period_start: string; period_end: string }[],
+          today,
+          momsPeriod: (settings.data.moms_period ?? null) as 'monthly' | 'quarterly' | 'yearly' | null,
+          fiscalYearStartMonth: settings.data.fiscal_year_start_month ?? null,
+        })
+      : null
+
   const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
   return {
     counts: worklist.counts,
@@ -102,5 +123,6 @@ export async function readNextThingFacts(
       year.data && !year.error ? { periodId: year.data.id, start: year.data.period_start, end: year.data.period_end } : null,
     canWrite: roleMayWrite(role),
     today,
+    vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,
   }
 }

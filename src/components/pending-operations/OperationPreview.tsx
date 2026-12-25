@@ -27,6 +27,7 @@ import { BulkSendInvoicesPreview } from './BulkSendInvoicesPreview'
 import { ReadySupplierPaymentsPreview } from './ReadySupplierPaymentsPreview'
 import { ReconciliationMatchPreview, hasReconciliationMatchDetails } from './ReconciliationMatchPreview'
 import { PurchaseCategoryPreview } from './PurchaseCategoryPreview'
+import { CheckedAccountPreview } from './CheckedAccountPreview'
 import { VatRegistrationPreview } from './VatRegistrationPreview'
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
 import { SupplierPayeeList, stagedOrderPayees, stagedSupplierPayees } from '@/components/payments/SupplierPayeeList'
@@ -1596,6 +1597,8 @@ export function OperationPreview({
         return hasReconciliationMatchDetails(op.preview_data)
           ? <ReconciliationMatchPreview data={op.preview_data} detail={detail} />
           : <GenericPreview data={op.preview_data} detail={detail} />
+      case 'reconciliation_signoff':
+        return <CheckedAccountPreview data={op.preview_data} />
       case 'set_inbox_purchase_category':
         return <PurchaseCategoryPreview data={op.preview_data} />
       case 'create_vat_registration':

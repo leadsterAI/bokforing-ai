@@ -662,6 +662,43 @@ const NOT_A_BANK_ROW = new Set(['book_skattekonto_row'])
 /** They book a bank row from the row alone: a row without underlag is a gap the review states. */
 const ROW_UNDERLAG_EXPECTED = new Set(['categorize_transaction'])
 
+/**
+ * Proposals no receipt or invoice ever belongs to: an account checked, the
+ * VAT or the year closed, a salary run and its declaration, a new customer or
+ * supplier. Their review leaves the receipt's place out instead of saying
+ * there is none.
+ */
+export const NEVER_ON_A_RECEIPT: ReadonlySet<string> = new Set([
+  'reconciliation_signoff',
+  'reconciliation_match',
+  'reconciliation_unmatch',
+  'book_vat_settlement',
+  'mark_vat_period_filed',
+  'mark_vat_check_reviewed',
+  'run_year_end',
+  'post_annual_depreciation',
+  'create_fiscal_period',
+  'close_period',
+  'lock_period',
+  'create_salary_run',
+  'approve_salary_run',
+  'generate_agi',
+  'mark_agi_period_filed',
+  'create_customer',
+  'update_customer',
+  'create_supplier',
+  'update_supplier',
+  'create_employee',
+  'update_employee',
+  'create_article',
+  'update_article',
+  'create_grant',
+  'revoke_grant',
+  'update_company_settings',
+  'activate_accounts',
+  'deactivate_accounts',
+])
+
 /** Null when the proposal has no underlag to speak of (a new customer): the section is then left out. */
 export function underlagOf(
   op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params' | 'status'>,

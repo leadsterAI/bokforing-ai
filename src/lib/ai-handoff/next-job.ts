@@ -34,6 +34,22 @@ export function spokenDate(iso: string | null): string {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`
 }
 
+/** VAT periods that are over with no return filed here, said to the person: how many, the oldest one's end, who does what. */
+function unfiledVatSay(t: NextThing): string {
+  const one = t.count === 1
+  const lead = one
+    ? `Momsen för perioden som slutade ${spokenDate(t.date)} är inte inlämnad här.`
+    : `Momsen för ${t.count} perioder som är slut är inte inlämnad här. Den första slutade ${spokenDate(t.date)}.`
+  if (t.who !== 'ai') {
+    return one
+      ? `${lead} Lämna in den på Moms, eller markera den som inlämnad om det redan är gjort.`
+      : `${lead} Lämna in dem på Moms, eller markera dem som inlämnade om det redan är gjort.`
+  }
+  return one
+    ? `${lead} Jag frågar dig först om den redan är inlämnad i ett annat program. Annars gör jag deklarationen klar, och du skickar in den.`
+    : `${lead} Jag frågar dig först om de redan är inlämnade i ett annat program. Annars gör jag deklarationerna klara, en i taget, och du skickar in dem.`
+}
+
 /** "en bankrad" or "12 bankrader". */
 const count = (thing: NextThing, one: string, many: string): string =>
   (thing.count ?? 0) === 1 ? one : `${thing.count ?? 0} ${many}`
@@ -127,11 +143,15 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Om kunden ska få en påminnelse.'],
   },
   deadline: {
-    say: (t) =>
-      t.who === 'ai'
+    say: (t) => {
+      // A count: VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts), `date` the oldest one's last day.
+      if ((t.count ?? 0) > 0) return unfiledVatSay(t)
+      return t.who === 'ai'
         ? `Momsen ska vara inne senast ${spokenDate(t.date)}. Jag gör i ordning momsdeklarationen, och du skickar in den.`
-        : `${t.title ?? 'Nästa sak till Skatteverket'} ska vara klar senast ${spokenDate(t.date)}.`,
+        : `${t.title ?? 'Nästa sak till Skatteverket'} ska vara klar senast ${spokenDate(t.date)}.`
+    },
     how: [
+      'VAT periods that are over with no return filed here (`count` periods, the oldest ending on `date`): ask the person once, first, whether they were filed in another program or on skatteverket.se. Books that show a period settled (its VAT moved to 2650) most likely were. On their yes, record each period with gnubok_mark_vat_period_filed and the day they say it was filed: nothing is sent to Skatteverket. Not filed: one period at a time, oldest first, as for a deadline.',
       'A VAT deadline: follow the quarterly-vat-review skill for the months the deadline is for. Every row of those months is booked first, then gnubok_vat_close_check, then gnubok_get_vat_report.',
       'Any other deadline: give the person app_url, and say in plain words what it is.',
     ],
@@ -139,8 +159,9 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'Second pass on a VAT declaration: gnubok_vat_close_check shows nothing that blocks it.',
       'The sales and VAT in the declaration agree with the income statement for the same months (gnubok_get_income_statement).',
       'Say what is to pay or to get back in kronor, in one plain sentence.',
+      'Periods that were over: gnubok_list_vat_filings has each one on record as filed before you say the VAT is done.',
     ],
-    person: ['Att skicka in deklarationen, med BankID.'],
+    person: ['Om momsen redan är inlämnad i ett annat program, och vilken dag.', 'Att skicka in deklarationen, med BankID.'],
   },
   reconcile: {
     say: (t) => `${count(t, 'Ett konto', 'konton')} ska stämmas av: bokföringen och banken ska visa samma saldo. Jag gör det.`,

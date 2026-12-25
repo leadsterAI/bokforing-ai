@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRightIcon, CheckIcon } from '@/components/icons'
@@ -232,6 +233,13 @@ export function ConnectAiPage({ origin, connected }: { origin: string | null; co
           </div>
         )}
       </section>
+
+      {/* Other clients (Gemini, Copilot, Claude Code, Cursor, any MCP client) and API keys: the developer page, one click away. */}
+      <p className="max-w-[720px] text-xs text-muted-foreground">
+        <Link href="/settings/api" className="underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground">
+          {t('other_ways')}
+        </Link>
+      </p>
     </div>
   )
 }

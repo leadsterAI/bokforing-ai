@@ -220,6 +220,7 @@
     "v3_create_employee": "New employee",
     "v3_create_voucher": "New voucher",
     "v3_connect_agent": "Connect an agent",
+    "v3_connect_ai": "Connect your AI",
     "v3_create_client": "Add client",
     "v3_incoming": "Receipts",
     "v3_archive": "Archive",
@@ -3495,6 +3496,16 @@
       "generate_agi": "Employer declaration",
       "ignore_transaction": "Bank row not to be booked",
       "book_skattekonto_row": "Tax account"
+    },
+    "checked_account": {
+      "bank": "The bank shows",
+      "tax": "Skatteverket shows",
+      "paper": "The statement shows",
+      "books": "The bookkeeping shows",
+      "difference": "Difference",
+      "through": "Up to",
+      "previous": "Last checked",
+      "first_time": "The first time"
     },
     "plain_subject": {
       "the_account": "The account",
@@ -31676,6 +31687,7 @@
     "first_copied": "Copied",
     "first_copy_failed": "Copying did not work. Write the sentence yourself.",
     "first_note": "Bokföring.ai says what needs doing, and your AI does it. After that it is enough to write: do the next one.",
+    "other_ways": "Other AIs, code tools and API keys",
     "done_hint": "Once you have signed in, {name} shows as connected here and on Hem."
   }
 }

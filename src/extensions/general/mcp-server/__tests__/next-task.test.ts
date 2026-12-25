@@ -234,6 +234,9 @@ describe('what the AI is told about each thing', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
-    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai' }))).toBe('Momsen ska vara inne senast 12 februari 2027. Jag gör i ordning momsdeklarationen, och du skickar in den.')
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai', count: null }))).toBe('Momsen ska vara inne senast 12 februari 2027. Jag gör i ordning momsdeklarationen, och du skickar in den.')
+    // VAT periods that are over with no return filed here: never "senast" a day that has passed.
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai', count: 4, date: '2025-03-31', title: null }))).toBe('Momsen för 4 perioder som är slut är inte inlämnad här. Den första slutade 31 mars 2025. Jag frågar dig först om de redan är inlämnade i ett annat program. Annars gör jag deklarationerna klara, en i taget, och du skickar in dem.')
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { count: 1, date: '2025-12-31', title: null }))).toBe('Momsen för perioden som slutade 31 december 2025 är inte inlämnad här. Lämna in den på Moms, eller markera den som inlämnad om det redan är gjort.')
   })
 })

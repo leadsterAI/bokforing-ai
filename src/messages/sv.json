@@ -220,6 +220,7 @@
     "v3_create_employee": "Ny anställd",
     "v3_create_voucher": "Nytt verifikat",
     "v3_connect_agent": "Koppla en agent",
+    "v3_connect_ai": "Koppla din AI",
     "v3_create_client": "Lägg till klient",
     "v3_incoming": "Kvitton",
     "v3_archive": "Arkiv",
@@ -3495,6 +3496,16 @@
       "generate_agi": "Arbetsgivardeklaration",
       "ignore_transaction": "Bankrad som inte ska bokföras",
       "book_skattekonto_row": "Skattekontot"
+    },
+    "checked_account": {
+      "bank": "Banken visar",
+      "tax": "Skatteverket visar",
+      "paper": "Beskedet visar",
+      "books": "Bokföringen visar",
+      "difference": "Skillnad",
+      "through": "Till och med",
+      "previous": "Senast kontrollerat",
+      "first_time": "Första gången"
     },
     "plain_subject": {
       "the_account": "Kontot",
@@ -31676,6 +31687,7 @@
     "first_copied": "Kopierad",
     "first_copy_failed": "Det gick inte att kopiera. Skriv meningen själv.",
     "first_note": "Bokföring.ai säger vad som ska göras, och din AI gör det. Sedan räcker det att skriva: gör nästa.",
+    "other_ways": "Andra AI:er, kodverktyg och API-nycklar",
     "done_hint": "När du har loggat in står {name} som ansluten här och på Hem."
   }
 }

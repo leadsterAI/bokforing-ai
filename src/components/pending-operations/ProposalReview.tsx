@@ -40,6 +40,7 @@ import { bankRowDocumentRef, type ProposalDocumentRef } from './proposal-documen
 import { Fact, FactList, MissingLabelsContext, MissingMark, PreviewDensityContext, ReviewTitleContext, STACKED_TEXT, factLabelText } from './preview-parts'
 import {
   missingFields,
+  NEVER_ON_A_RECEIPT,
   postedVerifikat,
   proposalFacts,
   reviewHistory,
@@ -275,7 +276,7 @@ export function ReviewUnderlag({
   // The receipt or the invoice the proposal rests on, in those words: "underlag" is a bookkeeper's.
   const heading = <h3 className={SLOT_LABEL_CLASS}>{t('review_receipt_heading')}</h3>
   if (state.kind === 'none' && !bankRow && rows.kind === 'none') {
-    if (!slot) return null
+    if (!slot || NEVER_ON_A_RECEIPT.has(op.operation_type)) return null
     return (
       <section className="min-w-0" aria-label={t('preview_link_document_heading')}>
         {heading}

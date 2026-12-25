@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRouteContext } from '@/lib/api/with-route-context'
 import { dbError } from '@/lib/errors/db-error'
 import { describeGrantPattern, describeSupplierInvoiceGrantPattern } from '@/lib/suggestions/detectors/grant-candidate'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 
 /** One rule that books by itself, as the rules page lists it. */
 export interface AutoBookingRule {
@@ -55,7 +56,8 @@ export const GET = withRouteContext('grant.list', async (_request, { supabase, c
       : describeGrantPattern({ account_number: account, vat_treatment: (row.vat_treatment as never) ?? null }).replace(`konto ${account}`, named ? `${named} (konto\u00a0${account})` : `konto\u00a0${account}`)
     return {
       grant_id: row.id as string,
-      counterparty: (row.counterparty_label as string | null) ?? '',
+      // A bank row's rule is named as its question named the seller ("Clas Ohlson"); a rule from before that kept the bank's text.
+      counterparty: supplier ? ((row.counterparty_label as string | null) ?? '') : readableBankName((row.counterparty_label as string | null) ?? ''),
       booking,
       kind: supplier ? 'supplier_invoice' : 'bank',
       limit_sek: Number(row.amount_limit_sek ?? 0),

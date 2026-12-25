@@ -30,12 +30,15 @@ describe('GET /api/grants', () => {
   it('lists the rules that are on, in the words the question used', async () => {
     rows.push(
       { id: 'g1', operation_type: 'categorize_transaction', counterparty_label: 'Uber', vat_treatment: 'reduced_6', account_number: '5800', item_lines: null, amount_limit_sek: '500', accepted_at: '2026-12-25T16:00:00Z' },
+      // A rule made before the question named the seller kept the bank's text: the list names the seller.
+      { id: 'g3', operation_type: 'categorize_transaction', counterparty_label: 'Kortköp 241220 CLAS OHLSON 112 GÖTEBORG KUNGSGATAN', vat_treatment: 'standard_25', account_number: '5460', item_lines: null, amount_limit_sek: 200, accepted_at: null },
       { id: 'g2', operation_type: 'create_supplier_invoice_from_inbox', counterparty_label: 'Telia Sverige AB', vat_treatment: 'standard_25', account_number: null, item_lines: ['6212:25'], amount_limit_sek: 1500, accepted_at: null },
     )
     const res = await GET(new Request('http://localhost/api/grants'), { params: Promise.resolve({}) })
     expect(res.status).toBe(200)
     expect((await res.json()).data).toEqual([
       { grant_id: 'g1', counterparty: 'Uber', booking: 'Resekostnader (konto\u00a05800), moms 6\u00a0%', kind: 'bank', limit_sek: 500, since: '2026-12-25T16:00:00Z' },
+      { grant_id: 'g3', counterparty: 'Clas Ohlson', booking: expect.stringContaining('konto\u00a05460'), kind: 'bank', limit_sek: 200, since: null },
       { grant_id: 'g2', counterparty: 'Telia Sverige AB', booking: 'konto 6212, moms 25\u00a0%', kind: 'supplier_invoice', limit_sek: 1500, since: null },
     ])
   })

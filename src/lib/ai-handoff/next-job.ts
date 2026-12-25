@@ -1,4 +1,4 @@
-import type { NextThing, NextThingKind } from '@/lib/next-thing/next-thing'
+import type { NextThing, NextThingFacts, NextThingKind } from '@/lib/next-thing/next-thing'
 import type { ProgressStepKind } from '@/lib/next-thing/progress'
 
 /**
@@ -15,8 +15,8 @@ import type { ProgressStepKind } from '@/lib/next-thing/progress'
  * Every tool named here exists (next-job.test.ts). Browser-safe and pure.
  */
 export interface NextJobGuide {
-  /** What the person hears, in plain Swedish: one or two short sentences. */
-  say: (thing: NextThing) => string
+  /** What the person hears, in plain Swedish: one or two short sentences. `counts`, the list's own, lets it name the parts. */
+  say: (thing: NextThing, counts?: NextThingFacts['counts']) => string
   /** How the AI does it right, on top of the task's own instructions and skills. */
   how: readonly string[]
   /** The second pass: what the AI checks before it says the job is done. */
@@ -48,6 +48,23 @@ function unfiledVatSay(t: NextThing): string {
   return one
     ? `${lead} Jag frågar dig först om den redan är inlämnad i ett annat program. Annars gör jag deklarationen klar, och du skickar in den.`
     : `${lead} Jag frågar dig först om de redan är inlämnade i ett annat program. Annars gör jag deklarationerna klara, en i taget, och du skickar in dem.`
+}
+
+/** "6 händelser på skattekontot", "2 rader från banken och ett kvitto eller en faktura": what is to book, by where it came from, as Hem says it. Null when the parts do not add up to the count. */
+function bookParts(thing: NextThing, counts: NextThingFacts['counts'] | undefined): string | null {
+  if (!counts) return null
+  const part = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`)
+  const bank = counts.book_transaction ?? 0
+  const tax = counts.book_skattekonto ?? 0
+  const docs = counts.inbox_document ?? 0
+  if (bank + tax + docs !== (thing.count ?? 0) || thing.count === 0) return null
+  const parts = [
+    bank > 0 ? part(bank, 'en rad från banken', 'rader från banken') : null,
+    tax > 0 ? part(tax, 'en händelse på skattekontot', 'händelser på skattekontot') : null,
+    docs > 0 ? part(docs, 'ett kvitto eller en faktura', 'kvitton och fakturor') : null,
+  ].filter((p): p is string => p !== null)
+  const words = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} och ${parts[parts.length - 1]}` : parts[0]
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /** "en bankrad" or "12 bankrader". */
@@ -106,9 +123,10 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Att koppla banken, eller ladda upp en fil från den.'],
   },
   book: {
-    say: (t) => `${count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')} ska bokföras. Jag förbereder dem, och du säger ja.`,
+    say: (t, counts) => `${bookParts(t, counts) ?? count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')} ska bokföras. Jag förbereder dem, och du säger ja.`,
     how: [
       'Oldest first, one proposal per row, as the bookkeep skill says: from the receipt or invoice when there is one, else from how this company booked the same seller before (ledger_context in gnubok_get_agent_briefing).',
+      'Rows from the tax account (Skattekonto) are not bank rows: they have their own tool, gnubok_book_skattekonto_rows (through gnubok_stage_tool). A payment in that the bank row already booked is matched to it, never booked twice.',
       'A row you are unsure of, a large amount or a row without a receipt: leave it, and ask the person one plain question about it (what it was for, who was paid).',
     ],
     check: [

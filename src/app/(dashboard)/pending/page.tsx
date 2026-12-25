@@ -59,7 +59,9 @@ import {
   ExclamationTriangleIcon,
   LockClosedIcon,
   SpinnerIcon,
+  XMarkIcon,
 } from '@/components/icons'
+import { FloatingBulkBar } from '@/components/ui/floating-bulk-bar'
 import type {
   PendingOperation,
   PendingOperationRejectionCategory,
@@ -1735,18 +1737,25 @@ export default function PendingOperationsPage() {
         </div>
       </div>
 
-      <div className={cn(spotCheckOpen && 'hidden')}>
+      {/* Room at the foot for the floating bar after Godkänn, so the last row can stand above it; it adds below the rows only. */}
+      <div className={cn(spotCheckOpen && 'hidden', lastDone && activeTab === 'pending' && 'pb-24')}>
         {/* Bulkbar (concept): hidden until at least one operation is selected
             via the hover checkboxes, then it pops in with the count, the batch
             actions, and the selection shortcuts as quiet links. */}
         <BulkApproveBar bulk={bulk} canWrite={canWrite} rejecting={isRejecting} title={lockedTitle} bar={showBulkControls} />
 
         {/* After Godkänn: what happened, and the way to it, until the next
-            approval. A line in the page, not a toast over the next row's
-            buttons (crm#1618). */}
-        {lastDone && activeTab === 'pending' && (
-          // A div, not a p: the icon draws a div of its own.
-          <div role="status" className="mb-3 space-y-2 text-[13px] text-strong" data-ph-mask="">
+            approval. In the floating bar over the panel's foot, never in the
+            list's flow: a line that came in above the rows once the server
+            answered pushed every row down, so the next row's Godkänn moved
+            away from the pointer that had just pressed one (our own design:
+            press on without moving the mouse). Not a toast over the next
+            row's buttons either (crm#1618). It gives way to the selection's
+            own bar while rows are ticked. */}
+        {lastDone && activeTab === 'pending' && bulk.selection.selectedIds.size === 0 && (
+          <FloatingBulkBar className="w-max max-w-[min(40rem,calc(100vw-2rem))] items-start overflow-visible whitespace-normal py-2.5 pl-4 pr-2">
+          {/* A div, not a p: the icon draws a div of its own. */}
+          <div role="status" className="min-w-0 flex-1 space-y-2 py-0.5 text-[13px] text-strong" data-ph-mask="">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <CheckIcon className="h-3.5 w-3.5 shrink-0 self-center text-success" aria-hidden />
               <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t(`done.${lastDone.words}`, { what: lastDone.what })}</span>
@@ -1791,6 +1800,15 @@ export default function PendingOperationsPage() {
               </div>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => setLastDone(null)}
+            aria-label={tCommon('close')}
+            className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:size-10"
+          >
+            <XMarkIcon className="h-3.5 w-3.5" aria-hidden />
+          </button>
+          </FloatingBulkBar>
         )}
 
         {loadError === 'refresh' && !isLoading && (

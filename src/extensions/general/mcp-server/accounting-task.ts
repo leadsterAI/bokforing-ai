@@ -9,7 +9,7 @@ import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bund
 import { DASHBOARD_RULES } from '@/lib/agent-skills/analyses'
 import type { Skill, SkillTier } from '@/lib/agent-skills/types'
 import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/ai-clients'
-import { listNextThings, pickNextThing, type NextThing } from '@/lib/next-thing/next-thing'
+import { listNextThings, pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION } from '@/lib/ai-handoff/next-job'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
@@ -275,11 +275,11 @@ async function memberRole(supabase: SupabaseClient, companyId: string, userId: s
   }
 }
 
-function nextItem(thing: NextThing): NextItem {
+function nextItem(thing: NextThing, counts?: NextThingFacts['counts']): NextItem {
   return {
     kind: thing.kind,
     who: thing.who,
-    say: NEXT_JOB_GUIDES[thing.kind].say(thing),
+    say: NEXT_JOB_GUIDES[thing.kind].say(thing, counts),
     count: thing.count,
     date: thing.date,
     app_url: appUrl(thing.href),
@@ -366,14 +366,14 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
-    next: nextItem(first),
-    job: job ? { ...nextItem(job), ...guideFor(job) } : null,
-    then: then ? { ...nextItem(then), scope: scopeOf(then), ...guideFor(then) } : null,
-    later: later.map((thing) => ({ ...nextItem(thing), scope: scopeOf(thing), ...guideFor(thing) })),
-    books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing)),
+    next: nextItem(first, facts.counts),
+    job: job ? { ...nextItem(job, facts.counts), ...guideFor(job) } : null,
+    then: then ? { ...nextItem(then, facts.counts), scope: scopeOf(then), ...guideFor(then) } : null,
+    later: later.map((thing) => ({ ...nextItem(thing, facts.counts), scope: scopeOf(thing), ...guideFor(thing) })),
+    books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing, facts.counts)),
     person: list
       .filter((thing) => thing.who === 'you')
-      .map((thing) => ({ ...nextItem(thing), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
+      .map((thing) => ({ ...nextItem(thing, facts.counts), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }

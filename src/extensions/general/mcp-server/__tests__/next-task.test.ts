@@ -94,7 +94,7 @@ describe('get_task kind "next"', () => {
     expect(task.skills).toContain('bookkeep')
     expect(task.instructions[1]).toBe(NEXT_LIST_INSTRUCTION)
     expect(task.instructions).not.toContain(PERSON_FIRST_INSTRUCTION)
-    expect(task.books).toEqual(['12 bankrader och kvitton ska bokföras. Jag förbereder dem, och du säger ja.'])
+    expect(task.books).toEqual(['12 rader från banken ska bokföras. Jag förbereder dem, och du säger ja.'])
     expect(task.person).toEqual([])
   })
 
@@ -234,6 +234,10 @@ describe('what the AI is told about each thing', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
+    // What is to book is named by where it came from, as Hem names it: tax account rows are not bank rows.
+    expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 6 }), { book_skattekonto: 6 })).toBe('6 händelser på skattekontot ska bokföras. Jag förbereder dem, och du säger ja.')
+    expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 4 }), { book_transaction: 2, book_skattekonto: 1, inbox_document: 1 })).toBe('2 rader från banken, en händelse på skattekontot och ett kvitto eller en faktura ska bokföras. Jag förbereder dem, och du säger ja.')
+    expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 3 }))).toBe('3 bankrader och kvitton ska bokföras. Jag förbereder dem, och du säger ja.')
     expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai', count: null }))).toBe('Momsen ska vara inne senast 12 februari 2027. Jag gör i ordning momsdeklarationen, och du skickar in den.')
     // VAT periods that are over with no return filed here: never "senast" a day that has passed.
     expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai', count: 4, date: '2025-03-31', title: null }))).toBe('Momsen för 4 perioder som är slut är inte inlämnad här. Den första slutade 31 mars 2025. Jag frågar dig först om de redan är inlämnade i ett annat program. Annars gör jag deklarationerna klara, en i taget, och du skickar in dem.')

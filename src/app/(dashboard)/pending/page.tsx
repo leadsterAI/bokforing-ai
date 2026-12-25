@@ -1873,7 +1873,10 @@ export default function PendingOperationsPage() {
                     )}
                   >
                     {/* Chips mark exceptions: an approved operation is the
-                        normal outcome and reads as muted text. */}
+                        normal outcome and reads as muted text. One column of
+                        the same width for all of them, so every name starts in
+                        the same place. */}
+                    <span className="flex w-[5.5rem] shrink-0 items-start">
                     {op.status === 'committed' && signingUrlOf(op.result_data) ? (
                       // Approved but locked at Skatteverket until signed (crm#1478).
                       <Badge variant="warning" className="mt-0.5 shrink-0 font-normal">{tSigning('sent_badge')}</Badge>
@@ -1907,6 +1910,7 @@ export default function PendingOperationsPage() {
                                 : t('badge_rejected')}
                       </Badge>
                     )}
+                    </span>
                     <div className="min-w-0 flex-1">
                       {/* break-words: titles carry file names with no space to
                           wrap at, which ran out of the row (crm#1003). */}

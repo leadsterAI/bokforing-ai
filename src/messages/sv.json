@@ -29516,6 +29516,8 @@
     "sign_body": "Det är bara du som kan göra det.",
     "approve_title": "Godkänn det som är förberett åt dig.",
     "approve_body": "Inget bokförs förrän du säger ja.",
+    "approve_named": "Det är {names}.",
+    "names_more": "med flera",
     "approve_button": "Gå igenom det",
     "answer_title": "{count, plural, one {Svara på en fråga.} other {Svara på några frågor.}}",
     "answer_body": "Det är sådant bara du vet, till exempel vad ett köp var till.",

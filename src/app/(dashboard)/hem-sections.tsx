@@ -1,7 +1,8 @@
 import { after } from 'next/server'
 import { cache, type ReactNode } from 'react'
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { readWaitingNames, sayNames } from './hem-now-section'
 import { companyBankState, type BankStateRow, type CompanyBankState } from '@/lib/bank-sync/company-bank-state'
 import { hasOwnEntry } from '@/lib/bookkeeping/own-entries'
 import { filterOpenDeadlines } from '@/lib/deadlines/open'
@@ -281,6 +282,10 @@ export async function HemChecklistSection({
     // bokföring.ai: prepared work that waits for a yes comes before a getting-started step (lib/next-thing).
     countPendingOperations(supabase, companyId).catch(() => 0), // safe: without the count Kom igång shows its own step, as before
   ])
+  // Said by name, as Hem does once Kom igång is closed: "Det är Clas Ohlson, Hetzner, Jula med flera."
+  const [waitingNames, tNow, locale] =
+    proposalsWaiting > 0 ? await Promise.all([readWaitingNames(supabase, companyId), getTranslations('hem_now'), getLocale()]) : [[], null, null]
+  const proposalNames = tNow && locale ? sayNames(waitingNames, proposalsWaiting, tNow, locale) : null
 
   const { active: connections, state: bankState } = bankOf(bankConnectionsRes, now)
   const onboardingProgress: OnboardingProgress = {
@@ -321,6 +326,7 @@ export async function HemChecklistSection({
       hasInboxItems={onboardingProgress.hasInboxItems}
       hasMcpKey={aiConnection.connected}
       proposalsWaiting={proposalsWaiting}
+      proposalNames={proposalNames}
       skippedSteps={skippedSetupSteps(userPreferences?.ui_state as UserUiState | null, companyId)}
       vatLine={vatLine}
       unfinishedMove={unfinishedMove({

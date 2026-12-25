@@ -63,6 +63,8 @@ interface NewUserChecklistProps {
   hasMcpKey?: boolean
   /** bokföring.ai: proposals that wait for a yes; they come before the step (lib/next-thing's order). */
   proposalsWaiting?: number
+  /** Who the waiting proposals concern, said on the server ("Clas Ohlson, Hetzner, Jula med flera"); null when unread. */
+  proposalNames?: string | null
   /** Steps this user skipped for this company (ui_state.setup_skipped). A
    *  skipped step counts as done for the thread and for completion. */
   skippedSteps?: SkippableSetupStep[]
@@ -117,6 +119,7 @@ export default function NewUserChecklist({
   hasInboxItems = false,
   hasMcpKey = false,
   proposalsWaiting = 0,
+  proposalNames = null,
   skippedSteps = [],
   vatLine = null,
   sieSweep = null,
@@ -407,7 +410,11 @@ export default function NewUserChecklist({
       ? {
           // Prepared work first, as Hem's one thing and the AI's answer have it; the steps wait in the bar below.
           title: tNow('approve_title', { count: proposalsWaiting }),
-          body: <SentenceLines text={tNow('approve_body', { count: proposalsWaiting })} />,
+          body: (
+            <SentenceLines
+              text={proposalNames ? `${tNow('approve_named', { names: proposalNames })} ${tNow('approve_body', { count: proposalsWaiting })}` : tNow('approve_body', { count: proposalsWaiting })}
+            />
+          ),
           action: (
             <Button size="lg" wrap asChild>
               <Link href="/pending">{tNow('approve_button', { count: proposalsWaiting })}</Link>

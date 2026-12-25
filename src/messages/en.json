@@ -29516,6 +29516,8 @@
     "sign_body": "Only you can do it.",
     "approve_title": "Approve what is prepared for you.",
     "approve_body": "Nothing is booked until you say yes.",
+    "approve_named": "It is {names}.",
+    "names_more": "and more",
     "approve_button": "Go through it",
     "answer_title": "{count, plural, one {Answer a question.} other {Answer a few questions.}}",
     "answer_body": "Things only you know, such as what a purchase was for.",

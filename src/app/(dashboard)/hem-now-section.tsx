@@ -1,13 +1,14 @@
 import { cache } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { HemProgress, type HemProgressProps } from '@/components/dashboard/HemProgress'
 import { HemAiNow } from '@/components/dashboard/HemAiNow'
-import { readAiNow } from '@/lib/next-thing/ai-now'
+import { namedProposals, readAiNow, type AiNow, type NamedRow } from '@/lib/next-thing/ai-now'
 import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
 import { hasEnded } from '@/lib/dates/iso'
-import { intlDateLocale } from '@/lib/utils'
+import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
@@ -51,7 +52,16 @@ function bookParts(facts: NextThingFacts, t: T, locale: string): { only: 'bank' 
   return { only: parts.length === 1 ? parts[0].key : null, list }
 }
 
-function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string): HemNowProps {
+/** Who the waiting proposals concern: "Clas Ohlson, Hetzner, Jula med flera", or one with its kronor. */
+export function sayNames(names: AiNow['latest'], count: number, t: T, locale: string): string | null {
+  if (names.length === 0) return null
+  const only = names[0]
+  if (count === 1 && names.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
+  if (count > names.length) return `${names.map((name) => name.who).join(', ')} ${t('names_more')}`
+  return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(names.map((name) => name.who))
+}
+
+function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string, approveNames: AiNow['latest'] = []): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -71,8 +81,12 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       return { kicker, title: t('payment_problem_title', { count }), body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
     case 'sign':
       return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('open')), byHand: null }
-    case 'approve':
-      return { kicker, title: t('approve_title', { count }), body: t('approve_body', { count }), action: open(t('approve_button', { count })), byHand: null }
+    case 'approve': {
+      // What is prepared, by name, the oldest first as Att godkänna lists them: never a count such as 554.
+      const names = sayNames(approveNames, count, t, locale)
+      const body = names ? `${t('approve_named', { names })} ${t('approve_body', { count })}` : t('approve_body', { count })
+      return { kicker, title: t('approve_title', { count }), body, action: open(t('approve_button', { count })), byHand: null }
+    }
     case 'answer':
       return { kicker, title: t('answer_title', { count }), body: t('answer_body'), action: open(t('answer_button')), byHand: null }
     case 'connect_ai':
@@ -177,6 +191,18 @@ const hemWorklist = cache(async (companyId: string) => {
   return getWorklistCounts(supabase, companyId)
 })
 
+/** The oldest proposals that wait for a yes, by who they concern, as Att godkänna lists them first. Empty on a failed read. */
+export async function readWaitingNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
+  const { data, error } = await supabase
+    .from('pending_operations')
+    .select('operation_type, preview_data, params, title, created_at')
+    .eq('company_id', companyId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(12)
+  return error ? [] : namedProposals((data ?? []) as NamedRow[])
+}
+
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
     getDashboardAuthContext(),
@@ -189,7 +215,9 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   const next = pickNextThing(facts)
   const company = (settings as { company_name?: string | null } | null)?.company_name?.trim() || null
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
-  return <HemNow {...wordsOf(next, facts, t, locale, pin)} />
+  // Read only when the thing is to approve: the oldest waiting proposals, for their names.
+  const approveNames = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : []
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, approveNames)} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

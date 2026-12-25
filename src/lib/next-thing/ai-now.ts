@@ -100,15 +100,13 @@ export interface AiNow {
 
 const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0, latest: [], doing: null }
 
-type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
+export type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
 
-/** The day's newest proposals by who they concern (each name once, at most three). Rows newest first. Pure. */
-export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNow['latest'] {
+/** Proposals by who they concern, as the approve page names them: in the rows' order, each name once, at most `max`. Pure. */
+export function namedProposals(rows: readonly NamedRow[], max: number = NAMES_SHOWN): AiNow['latest'] {
   const out: AiNow['latest'] = []
-  if (!day) return out
   const seen = new Set<string>()
   for (const row of rows) {
-    if (todayIsoStockholm(new Date(row.created_at)) !== day) continue
     // The title as the approve page shows it (useProposalTitle): a categorisation's without its raw amount.
     const title = row.operation_type === 'categorize_transaction' ? categorizeTitleShown(row.title ?? '') : (row.title ?? '')
     const facts = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], title)
@@ -116,9 +114,15 @@ export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNo
     if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
     seen.add(who.toLocaleLowerCase('sv'))
     out.push({ who, paid: facts.paid && isLedgerCurrency(facts.paid.currency) ? facts.paid.value : null })
-    if (out.length === NAMES_SHOWN) break
+    if (out.length === max) break
   }
   return out
+}
+
+/** The day's newest proposals by who they concern (each name once, at most three). Rows newest first. Pure. */
+export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNow['latest'] {
+  if (!day) return []
+  return namedProposals(rows.filter((row) => todayIsoStockholm(new Date(row.created_at)) === day))
 }
 
 /** Sums the AI's proposals of its newest day (Stockholm): today when it worked today. Rows newest first. Pure. */

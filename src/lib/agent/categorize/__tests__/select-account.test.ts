@@ -389,15 +389,33 @@ describe('selectAccount', () => {
       expect(res.vatTreatment).toBeNull()
     })
 
+    it('books an aktiebolag\'s tjänstepension premium on 7410 without moms', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:pension'))
+      const res = await selectAccount(input({ candidates: [], transaction: { description: 'MOVESTIC LIV', amount: -4200, currency: 'SEK' } }))
+      expect(res.account).toBe('7410')
+      expect(res.vatTreatment).toBe('exempt')
+    })
+
+    it('offers the tjänstepension only to the forms its template books for', async () => {
+      await selectAccount(input({ entityType: 'enskild_firma' }))
+      const ids: string[] = generateStructured.mock.calls[0][0].schema.jsonSchema.properties.choice.enum
+      expect(ids).not.toContain('cat:expense_other:pension')
+      // The rest stay offered to every form.
+      expect(ids).toContain('cat:expense_other:ranta')
+      expect(accountsOnOffer([], 'enskild_firma').has('7410')).toBe(false)
+      expect(accountsOnOffer([], 'aktiebolag').has('7410')).toBe(true)
+    })
+
     it('lists them after their category\'s plain option, and offers their accounts', async () => {
       await selectAccount(input())
       const { schema } = generateStructured.mock.calls[0][0]
       const ids: string[] = schema.jsonSchema.properties.choice.enum
       expect(ids[ids.indexOf('cat:expense_telecom') + 1]).toBe('cat:expense_telecom:mobil')
       const other = ids.indexOf('cat:expense_other')
-      expect(ids.slice(other, other + 5)).toEqual([
+      expect(ids.slice(other, other + 6)).toEqual([
         'cat:expense_other',
         'cat:expense_other:forsakring',
+        'cat:expense_other:pension',
         'cat:expense_other:ranta',
         'cat:expense_other:tidningar',
         'cat:expense_other:boter',

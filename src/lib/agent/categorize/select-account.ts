@@ -6,7 +6,7 @@ import {
   getDefaultAccountForCategory,
   getDefaultVatTreatmentForCategory,
 } from '@/lib/bookkeeping/category-mapping'
-import { getTemplateById } from '@/lib/bookkeeping/booking-templates'
+import { getTemplateById, templateAppliesToForm } from '@/lib/bookkeeping/booking-templates'
 import { ASSISTANT_LIKELY } from '@/lib/transactions/direct-booking'
 import { vatTreatmentForRegistration } from '@/lib/bookkeeping/vat-registration'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
@@ -151,6 +151,9 @@ const SERVICE_OPTIONS: Array<{ id: string; template: string; label: string }> = 
 ]
 const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_other:forsakring', template: 'insurance_business', label: 'Försäkring: företagets försäkringspremie (försäkringsbolag)' },
+  // An aktiebolag's tjänstepension (7410, no moms): an insurer named without "pension" read as a
+  // premium on 6310. Offered only to the forms its template books for (buildOptions).
+  { id: 'cat:expense_other:pension', template: 'insurance_pension_ab', label: 'Pension: premie för tjänstepension till ett pensionsbolag' },
   // Interest and fines carry no moms, and a paper 6 %: "Övrig kostnad" deducted 25 % on each.
   { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: enbart räntekostnad på lån eller kredit, utan moms (inte amortering)' },
   { id: 'cat:expense_other:tidningar', template: 'newspapers_literature', label: 'Tidningar, tidskrifter och facklitteratur (prenumeration, tryckt eller digital)' },
@@ -325,8 +328,11 @@ interface OptionRow {
   choice: SelectionChoice
 }
 
-/** Build the closed option slate: candidate accounts, then category fallbacks, then needs_review. */
-function buildOptions(candidates: AccountCandidate[]): {
+/**
+ * Build the closed option slate: candidate accounts, then category fallbacks, then needs_review.
+ * bokföring.ai: a split option is offered only to a company of a form its template books for.
+ */
+function buildOptions(candidates: AccountCandidate[], entityType?: EntityType): {
   ids: string[]
   rows: OptionRow[]
   prompt: string
@@ -352,6 +358,8 @@ function buildOptions(candidates: AccountCandidate[]): {
     rows.push({ id, choice: { kind: 'category', category } })
     lines.push(`- ${id} → ${CATEGORY_LABEL_SV[category]}`)
     for (const t of CATEGORY_SPLITS[category] ?? []) {
+      const template = getTemplateById(t.template)
+      if (entityType && template && !templateAppliesToForm(template, entityType)) continue
       rows.push({ id: t.id, choice: { kind: 'category', category, template: t.template } })
       lines.push(`- ${t.id} → ${t.label}`)
     }
@@ -372,7 +380,7 @@ function accountOfCategory(choice: Extract<SelectionChoice, { kind: 'category' }
 /** Every account the model can answer with for this slate. A booking on another one is out of its reach. */
 export function accountsOnOffer(candidates: AccountCandidate[], entityType: EntityType): Set<string> {
   const accounts = new Set<string>()
-  for (const { choice } of buildOptions(candidates).rows) {
+  for (const { choice } of buildOptions(candidates, entityType).rows) {
     if (choice.kind === 'candidate') accounts.add(choice.account)
     if (choice.kind === 'category') accounts.add(accountOfCategory(choice, entityType))
   }
@@ -472,7 +480,7 @@ const UNBACKED_CONFIDENCE: Record<'high' | 'medium' | 'low', number> = {
  * (self-consistency) and returns the majority choice with a combined confidence.
  */
 export async function selectAccount(input: SelectAccountInput): Promise<AccountSelection> {
-  const options = buildOptions(input.candidates)
+  const options = buildOptions(input.candidates, input.entityType)
   const { rows, ids } = options
   const rowById = new Map(rows.map((r) => [r.id, r]))
   const validIds = new Set(ids)

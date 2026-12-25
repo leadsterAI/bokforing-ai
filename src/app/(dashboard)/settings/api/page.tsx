@@ -1,3 +1,4 @@
+import { headers } from 'next/headers'
 import { ApiSettingsContent } from '@/components/settings/sections/ApiSettingsContent'
 import type { ApiKeysSeed } from '@/components/settings/useApiKeys'
 import { GET as readApiKeysRoute } from '@/app/api/settings/api-keys/route'
@@ -24,7 +25,19 @@ export default async function ApiSettingsPage({
 }) {
   const params = await searchParams
   const initial = params.ctx === 'byra' ? null : await readApiKeysSeed()
-  return <ApiSettingsContent initial={initial} />
+  return <ApiSettingsContent initial={initial} serverOrigin={await requestOrigin()} />
+}
+
+/**
+ * bokföring.ai: the address this page was asked for (behind the proxy:
+ * x-forwarded-host and -proto), so the connect link is ready in the server's
+ * picture; null when the host does not look like one.
+ */
+async function requestOrigin(): Promise<string | null> {
+  const store = await headers()
+  const host = store.get('x-forwarded-host') ?? store.get('host') ?? ''
+  const proto = store.get('x-forwarded-proto') === 'http' ? 'http' : 'https'
+  return /^[a-z0-9.-]+(:\d{1,5})?$/i.test(host) ? `${proto}://${host}` : null
 }
 
 async function readApiKeysSeed(): Promise<ApiKeysSeed | null> {

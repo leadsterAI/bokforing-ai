@@ -18,7 +18,14 @@ import { cn } from '@/lib/utils'
  * them. Opened from the byrå cockpit (?ctx=byra) the list is the person's own
  * connections across every client, not the open company's.
  */
-export function ApiSettingsContent({ initial = null }: { initial?: ApiKeysSeed | null } = {}) {
+export function ApiSettingsContent({
+  initial = null,
+  serverOrigin = null,
+}: {
+  initial?: ApiKeysSeed | null
+  /** bokföring.ai: the address the request came to (McpConnectionsPanel). */
+  serverOrigin?: string | null
+} = {}) {
   const tNav = useTranslations('settings_nav')
   const tIntro = useTranslations('settings_intro')
   const t = useTranslations('settings_api_keys')
@@ -37,6 +44,7 @@ export function ApiSettingsContent({ initial = null }: { initial?: ApiKeysSeed |
         onRetry={refetch}
         onRevoke={revoke}
         onKeysChanged={refetch}
+        serverOrigin={serverOrigin}
       />
 
       {/* After the connections: how long they are is not known until they are

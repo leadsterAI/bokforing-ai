@@ -45,7 +45,7 @@ const branding = getBranding()
 // The origin never changes while the page is open: nothing to subscribe to.
 const noopSubscribe = () => () => {}
 const clientOrigin = () => window.location.origin
-const serverOrigin = () => ''
+const noServerOrigin = () => ''
 
 const LOGO: Partial<Record<ConnectionKind | ConnectTarget, string>> = {
   claude: AI_CLIENTS.find((c) => c.id === 'claude')?.logo,
@@ -287,6 +287,7 @@ export function McpConnectionsPanel({
   onRetry,
   onRevoke,
   onKeysChanged,
+  serverOrigin = null,
 }: {
   keys: ApiKeyRow[]
   /** The caller's companies (useApiKeys): with two or more, each row shows and edits its company reach. */
@@ -298,6 +299,13 @@ export function McpConnectionsPanel({
   onRevoke: (id: string, toastTitle: string) => Promise<void>
   /** Re-read the keys after a row's companies were edited. */
   onKeysChanged?: () => void
+  /**
+   * bokföring.ai: the address the page was asked for, read by the server
+   * (settings/api/page.tsx), so the connect link is ready in the server's
+   * picture: drawn disabled until hydration, "Anslut till Claude" turned
+   * from grey to dark on every visit.
+   */
+  serverOrigin?: string | null
 }) {
   const t = useTranslations('settings_api_keys')
   const tCommon = useTranslations('common')
@@ -328,7 +336,8 @@ export function McpConnectionsPanel({
   // relative URL in the first paint, and a click on the install link in that
   // window would hand claude.ai a connectorUrl it cannot resolve. Resolve the
   // origin after mount and withhold the link's href until it is known.
-  const origin = useSyncExternalStore(noopSubscribe, clientOrigin, serverOrigin)
+  // bokföring.ai: the server's own picture uses the address the request came to, when the page knows it.
+  const origin = useSyncExternalStore(noopSubscribe, clientOrigin, () => serverOrigin ?? noServerOrigin())
 
   const now = new Date()
   const stale = keys.filter((k) => isStaleConnection(k, now))

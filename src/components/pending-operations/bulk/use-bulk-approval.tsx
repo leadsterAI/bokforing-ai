@@ -52,6 +52,12 @@ export interface BulkApprovalOptions {
   onSettled: () => void
   /** What a run left undone, per proposal, so its row says why. */
   onUndone: (failures: Array<{ id: string; failure: ApprovalFailure }>) => void
+  /**
+   * The proposals a run approved, as soon as its answer is in: the list lets
+   * them go at once, before it is read again (a cold read left approved rows
+   * standing, with live buttons, for half a minute).
+   */
+  onCommitted?: (ids: string[]) => void
   /** The outcome's way to the first proposal the run left out on purpose. Defaults to its full review. */
   reviewOne?: (id: string) => void
   /** A bulk rejection went through. Defaults to `onSettled`. */
@@ -258,6 +264,7 @@ export function useBulkApproval(options: BulkApprovalOptions): BulkApproval {
     refreshChartAfter(allOps.filter((op) => approved.has(op.id)))
 
     const outcome = bulkOutcome({ results, ops: allOps, t, invoiceDraftsCtaUseful })
+    options.onCommitted?.(results.filter((result) => result.status === 'committed').map((result) => result.id))
     onUndone(outcome.failures)
     const cta = outcome.cta
     const action =

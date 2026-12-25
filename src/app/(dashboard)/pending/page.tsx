@@ -1277,6 +1277,8 @@ export default function PendingOperationsPage() {
     setSpotCheck,
     onSettled: afterResolve,
     onUndone: (failures) => setApprovalResults((prev) => recordFailures(prev, failures)),
+    // Approved together: each leaves the list on the run's answer, as one approved on its row does.
+    onCommitted: (ids) => ids.forEach(dropFromList),
     onRejected: afterRejected,
     rejectFailure,
   })

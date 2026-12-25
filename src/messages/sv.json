@@ -29610,6 +29610,7 @@
     "progress_line_vat_none": "Momsen deklareras när varje period är slut.",
     "progress_line_matched": "{left, plural, one {Ett konto ska kontrolleras mot banken.} other {# konton ska kontrolleras mot banken.}}",
     "progress_line_matched_wait": "Allt är klart så här långt. Kontrollen mot banken görs när året är slut, {date}.",
+    "progress_line_matched_year": "Nu ska bokföringen jämföras med banken, till och med {date}.",
     "progress_line_year_end": "Året är slut och allt stämmer. Nu görs bokslutet.",
     "progress_line_year_end_wait": "Allt är klart så här långt. Bokslutet görs när året är slut, {date}.",
     "progress_line_annual_report": "Bokslutet är klart. Årsredovisningen ska in senast {date}.",

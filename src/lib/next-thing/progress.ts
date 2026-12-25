@@ -38,8 +38,10 @@ export interface ProgressFacts {
   receiptsMissing: number
   /** The year's VAT returns: how many there are and how many are filed; null when the company has no VAT. */
   vat: { filed: number; total: number; nextDue: string | null } | null
-  /** Accounts to check against the bank or the tax account. */
+  /** Accounts to check against the bank or the tax account: through the year's last day once it has ended. */
   toMatch: number
+  /** Some account has ever been signed off against the bank here; with none, nothing has been checked. Absent: not read. */
+  matchAdopted?: boolean
   /** The annual report and the return: filed or not; null when the company files none (not a limited company). */
   annualReport: { filed: boolean; due: string | null } | null
   /** Today in Stockholm, YYYY-MM-DD. */
@@ -100,7 +102,9 @@ export function booksProgress(facts: ProgressFacts): BooksProgress {
       }),
     )
   }
-  steps.push(step('matched', closed || (ended && facts.toMatch === 0), { left: facts.toMatch }))
+  // Checked against the bank: the year has ended, everything is booked and every account is signed off through its
+  // last day. A company that has never signed off an account has checked nothing, whatever the count of what is due says.
+  steps.push(step('matched', closed || (ended && facts.toBook === 0 && facts.matchAdopted === true && facts.toMatch === 0), { left: facts.toMatch }))
   steps.push(step('year_end', closed, { date: facts.year.end }))
   if (facts.annualReport) steps.push(step('annual_report', facts.annualReport.filed, { date: facts.annualReport.due }))
 

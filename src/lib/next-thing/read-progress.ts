@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { hasEnded, todayIsoStockholm } from '@/lib/dates/iso'
 import { getWorklistCounts } from '@/lib/worklist'
+import { listReconciliationDue } from '@/lib/worklist/categories'
 import type { WorklistCounts } from '@/lib/worklist/types'
 import type { ProgressFacts } from './progress'
 import { readVatStanding } from './vat-standing'
@@ -70,7 +71,9 @@ export async function readProgressFacts(
   const entityType = settings.data?.entity_type
   const filesAnnualReport = isEntityType(entityType) && preparesArsredovisning(entityType)
 
-  const [worklist, booked, bankRows, vat, annual, vatStanding] = await Promise.all([
+  // Once the year has ended, the bank check is of its last day: the accounts not signed off through it.
+  const yearEnded = hasEnded(end, today)
+  const [worklist, booked, bankRows, vat, annual, vatStanding, matchDue, signoffs] = await Promise.all([
     input.worklist ?? getWorklistCounts(supabase, companyId),
     supabase
       .from('journal_entries')
@@ -115,6 +118,9 @@ export async function readProgressFacts(
           fiscalYearStartMonth: settings.data.fiscal_year_start_month ?? null,
         })
       : null,
+    // Asked as on the 15th of the month after the year: due through the end of the month before, the year's last day.
+    yearEnded ? listReconciliationDue(supabase, companyId, new Date(`${addDays(end, 15)}T12:00:00Z`)).catch(() => null) : null, // safe: an unread check is never drawn as done
+    supabase.from('account_reconciliations').select('id', { count: 'exact', head: true }).eq('company_id', companyId).is('reopened_at', null),
   ])
   if (booked.error || bankRows.error || vat?.error || annual?.error) return null
 
@@ -135,7 +141,8 @@ export async function readProgressFacts(
           nextDue: vatRows.filter((row) => !row.is_completed).map((row) => row.due_date).sort()[0] ?? null,
         }
       : null,
-    toMatch: counts.reconciliation_due ?? 0,
+    toMatch: yearEnded ? (matchDue ? matchDue.account_keys.length : 1) : (counts.reconciliation_due ?? 0),
+    matchAdopted: signoffs.error ? false : (signoffs.count ?? 0) > 0,
     annualReport:
       filesAnnualReport
         ? {

@@ -57,9 +57,16 @@ describe('booksProgress', () => {
   it('waits for the year to end before the bank check and the year-end', () => {
     const before = booksProgress(facts({ booked: 40 }))
     expect(before.current).toBe('matched')
-    const after = booksProgress(facts({ booked: 40, today: '2027-01-10' }))
+    const after = booksProgress(facts({ booked: 40, today: '2027-01-10', matchAdopted: true }))
     expect(after.steps.find((s) => s.kind === 'matched')?.state).toBe('done')
     expect(after.current).toBe('year_end')
+  })
+
+  it('has not checked against the bank a year nobody signed off, nor one with rows still to book', () => {
+    const never = booksProgress(facts({ booked: 40, today: '2027-01-10', matchAdopted: false }))
+    expect(never.current).toBe('matched')
+    const rowsLeft = booksProgress(facts({ booked: 40, toBook: 86, today: '2027-01-10', matchAdopted: true }))
+    expect(rowsLeft.steps.find((s) => s.kind === 'matched')?.state).not.toBe('done')
   })
 
   it('is through once the year is closed and the report filed', () => {

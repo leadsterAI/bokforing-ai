@@ -29610,6 +29610,7 @@
     "progress_line_vat_none": "VAT is declared when each period is over.",
     "progress_line_matched": "{left, plural, one {One account is to be checked against the bank.} other {# accounts are to be checked against the bank.}}",
     "progress_line_matched_wait": "Everything is done so far. The check against the bank is made when the year is over, {date}.",
+    "progress_line_matched_year": "Now the books are checked against the bank, through {date}.",
     "progress_line_year_end": "The year is over and everything matches. Now the year-end.",
     "progress_line_year_end_wait": "Everything is done so far. The year-end is made when the year is over, {date}.",
     "progress_line_annual_report": "The year-end is done. The annual report is due by {date}.",

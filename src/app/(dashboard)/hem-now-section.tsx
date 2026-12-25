@@ -230,7 +230,11 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
           : t('progress_line_vat_none')
         break
       case 'matched':
-        line = (current.left ?? 0) > 0 ? then(t('progress_line_matched', { left: current.left ?? 0 })) : t('progress_line_matched_wait', { date: day(progress.year.end) })
+        line = (current.left ?? 0) > 0
+          ? then(t('progress_line_matched', { left: current.left ?? 0 }))
+          : ended
+            ? then(t('progress_line_matched_year', { date: day(progress.year.end) }))
+            : t('progress_line_matched_wait', { date: day(progress.year.end) })
         break
       case 'year_end':
         line = ended ? t('progress_line_year_end') : t('progress_line_year_end_wait', { date: day(progress.year.end) })

@@ -25,6 +25,15 @@ interface JournalEntryReviewContentProps {
   attachmentCount?: number
   showBalanceBadge?: boolean
   hideDate?: boolean
+  /**
+   * bokföring.ai: the names the form shows under each Konto (the company's
+   * chart, then BAS for an account not used yet), so the review names every
+   * account as the form above it did. Without them an account the company has
+   * not used yet fell back to a short label: the form said "4010 Inköp av
+   * handelsvaror i Sverige", the review "4010 Varuinköp", and the booked
+   * verifikat the form's name again.
+   */
+  accountNames?: Readonly<Record<string, string>>
 }
 
 export function JournalEntryReviewContent({
@@ -37,11 +46,16 @@ export function JournalEntryReviewContent({
   attachmentCount,
   showBalanceBadge = true,
   hideDate = false,
+  accountNames,
 }: JournalEntryReviewContentProps) {
   const t = useTranslations('journal_form')
   const activeLines = lines.filter(
     (l) => l.account_number && (l.debit_amount || l.credit_amount)
   )
+  const lineViews = voucherLineViews(activeLines).map((view) => {
+    const formName = accountNames?.[view.account_number]?.trim()
+    return view.account_name || !formName ? view : { ...view, account_name: formName }
+  })
 
   return (
     <div className="space-y-4">
@@ -98,7 +112,7 @@ export function JournalEntryReviewContent({
       {/* The rows to be posted, with their Summa (the voucher lines table
           every booking surface uses). */}
       <VoucherLinesTable
-        lines={voucherLineViews(activeLines)}
+        lines={lineViews}
         redundantTexts={[description]}
         showTotals
       />

@@ -2022,6 +2022,7 @@ export default function JournalEntryForm({
         attachmentCount={attachedUnderlagCount}
         showBalanceBadge
         hideDate={false}
+        accountNames={accountNameMap}
       />
 
       {noDocChoice}
@@ -2719,6 +2720,7 @@ export default function JournalEntryForm({
           attachmentCount={attachedUnderlagCount}
           showBalanceBadge={!embedded}
           hideDate={!!embedded}
+          accountNames={accountNameMap}
         />
         {noDocChoiceInReview && noDocChoice && <div className="mt-4">{noDocChoice}</div>}
       </ConfirmationDialog>

@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { BuildingLibraryIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, InboxIcon, LightBulbIcon } from '@/components/icons'
 import JournalEntryForm from '@/components/bookkeeping/JournalEntryForm'
 import { useVoucherRun } from '@/components/bookkeeping/use-voucher-run'
@@ -40,12 +40,12 @@ import { focusKeyAction, focusPosition, neighbour } from '@/lib/inkorg/focus'
 import { isEditableTarget, isOverlayBlocking } from '@/lib/hooks/detail-pager-guards'
 import { categorizeBodyFor, statedAtShare, templateBehind, type BookingProposal } from '@/lib/bookkeeping/proposal'
 import type { BookingTemplate } from '@/lib/bookkeeping/booking-templates'
-import { isLedgerCurrency, resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
+import { isKronorCurrency, isLedgerCurrency, resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import { rowProposal, type SuggestedTemplate } from '@/lib/transactions/category-suggestions'
-import { fetchProposalPreview } from '@/lib/hooks/use-proposal-preview'
+import { fetchProposalPreview, type ProposalPreviewRequest } from '@/lib/hooks/use-proposal-preview'
 import { proposalLinesToFormLines, type ProposalLine } from '@/lib/bookkeeping/proposal-lines'
 import { takePickedProposal } from '@/lib/bookkeeping/booking-screen-pick'
-import { suggestionToFill } from '@/lib/transactions/booking-screen-fill'
+import { fillsUnasked, suggestionToFill } from '@/lib/transactions/booking-screen-fill'
 import { useProposalWhy } from '@/components/transactions/proposal-why'
 import { useToBookRows } from './use-to-book-rows'
 import { useClaimNavRow } from '@/components/dashboard/nav-row-claim'
@@ -278,17 +278,86 @@ function useBookingWalk(transactionId: string | null, back: string | null, backH
  * /api/transactions/suggest-categories, picked by rowProposal), or null.
  */
 function useRowProposal(transactionId: string, enabled: boolean): BookingProposal | null {
-  const { data } = useSWR(enabled ? ['booking-screen:proposal', transactionId] : null, async () => {
-    const res = await fetch('/api/transactions/suggest-categories', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transaction_ids: [transactionId] }),
-    })
-    if (!res.ok) return null
-    const json = (await res.json()) as { template_suggestions?: Record<string, SuggestedTemplate[]> }
-    return rowProposal(json.template_suggestions?.[transactionId]) ?? null
-  })
+  const { data } = useSWR(enabled ? rowProposalKey(transactionId) : null, () => readRowProposal(transactionId))
   return data ?? null
+}
+
+/** The row's suggestion's place in the shared cache. */
+const rowProposalKey = (transactionId: string) => ['booking-screen:proposal', transactionId] as const
+
+async function readRowProposal(transactionId: string): Promise<BookingProposal | null> {
+  const res = await fetch('/api/transactions/suggest-categories', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transaction_ids: [transactionId] }),
+  })
+  if (!res.ok) return null
+  const json = (await res.json()) as { template_suggestions?: Record<string, SuggestedTemplate[]> }
+  return rowProposal(json.template_suggestions?.[transactionId]) ?? null
+}
+
+/** How long after a row opens the next row's suggestion is read ahead: behind the open row's own reads. */
+const READ_AHEAD_DELAY_MS = 1500
+
+/**
+ * bokföring.ai: the rows a suggestion fills, read ahead for the next row by
+ * their exact request (the body the next screen will send): a screen takes
+ * them only for the very request it would make, so they can never be another
+ * amount's or another suggestion's. A minute at most.
+ */
+const previewsAhead = new Map<string, { at: number; lines: Promise<ProposalLine[]> }>()
+const PREVIEW_AHEAD_TTL_MS = 60_000
+
+function readPreviewAhead(request: ProposalPreviewRequest) {
+  const now = Date.now()
+  for (const [key, entry] of previewsAhead) if (now - entry.at > PREVIEW_AHEAD_TTL_MS) previewsAhead.delete(key)
+  const key = JSON.stringify(request)
+  if (previewsAhead.has(key)) return
+  const lines = fetchProposalPreview(request, AbortSignal.timeout(PROPOSAL_FILL_TIMEOUT_MS))
+  // Read again by the screen when it fails (takePreviewAhead's caller).
+  lines.catch(() => [])
+  previewsAhead.set(key, { at: now, lines })
+}
+
+function takePreviewAhead(request: ProposalPreviewRequest): Promise<ProposalLine[]> | null {
+  const key = JSON.stringify(request)
+  const entry = previewsAhead.get(key)
+  previewsAhead.delete(key)
+  return entry && Date.now() - entry.at <= PREVIEW_AHEAD_TTL_MS ? entry.lines : null
+}
+
+/**
+ * bokföring.ai: the suggestion of the row Bokför opens next, read while this
+ * row is open and put in the shared cache, so the next screen has it from its
+ * first render (it read it only once open: the suggestion's line, then the
+ * rows, a moment after each step); for a row in kronor whose suggestion fills
+ * by itself, the rows it fills too. The next screen still reads the
+ * suggestion again itself.
+ */
+function useReadAheadProposal(next: ToBookRow | null) {
+  const { mutate } = useSWRConfig()
+  const nextTransactionId = next?.kind === 'bank' ? next.transactionId : null
+  const nextAmount = next?.amount ?? null
+  const nextCurrency = next?.currency ?? null
+  useEffect(() => {
+    if (!nextTransactionId) return
+    const timer = setTimeout(() => {
+      readRowProposal(nextTransactionId)
+        .then((proposal) => {
+          void mutate(rowProposalKey(nextTransactionId), proposal, { revalidate: false })
+          if (!proposal || !fillsUnasked(proposal) || nextAmount === null || !isKronorCurrency(nextCurrency)) return
+          // As applyProposal asks it: a row in kronor states its own amount.
+          readPreviewAhead({
+            transaction_id: nextTransactionId,
+            booking: categorizeBodyFor(statedAtShare(proposal, nextAmount, nextAmount)),
+          })
+        })
+        .catch(() => {
+          // A read ahead that fails leaves the next screen to read for itself, as before.
+        })
+    }, READ_AHEAD_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [nextTransactionId, nextAmount, nextCurrency, mutate])
 }
 
 /** The section label used on the screen: 12px/500 in the muted ink. */
@@ -425,6 +494,7 @@ function TransactionBooking({
   // review does): by itself when the screen opens (suggestionToFill), or on
   // Använd when it was not filled. The person still checks it and books.
   const proposal = useRowProposal(transaction.id, account === null)
+  useReadAheadProposal(nextUp)
   const whyFor = useProposalWhy()
   const [used, setUsed] = useState<{ proposal: BookingProposal; lines: ProposalLine[]; filled: boolean } | null>(null)
   // "Använd mall" replaced the rows the used suggestion filled: the line
@@ -472,12 +542,16 @@ function TransactionBooking({
     try {
       // A refund's share is stated on the row as it is now (statedAtShare).
       const sek = resolveSekAmountOrNull(transaction.amount, transaction.amount_sek, transaction.currency, transaction.exchange_rate)
-      const lines = await fetchProposalPreview(
-        { transaction_id: transaction.id, booking: categorizeBodyFor(statedAtShare(chosen, transaction.amount, sek)) },
-        // An answer that never comes (a dropped connection) gives up, so "Fyller i mallens rader"
-        // does not stay for good: the suggestion stays offered to use again.
-        AbortSignal.timeout(PROPOSAL_FILL_TIMEOUT_MS),
-      )
+      const request: ProposalPreviewRequest = {
+        transaction_id: transaction.id,
+        booking: categorizeBodyFor(statedAtShare(chosen, transaction.amount, sek)),
+      }
+      // An answer that never comes (a dropped connection) gives up, so "Fyller i mallens rader"
+      // does not stay for good: the suggestion stays offered to use again.
+      const readLines = () => fetchProposalPreview(request, AbortSignal.timeout(PROPOSAL_FILL_TIMEOUT_MS))
+      // bokföring.ai: rows read ahead on the screen before, for this very request.
+      const ahead = filled ? takePreviewAhead(request) : null
+      const lines = ahead ? await ahead.catch(readLines) : await readLines()
       // Begun while the lines were read: what the person did stays.
       if (filled && personStarted.current) return
       if (lines.length > 0) setUsed({ proposal: chosen, lines, filled })
@@ -539,7 +613,13 @@ function TransactionBooking({
 
   // The row's own suggestion, filled in once when it arrives, into the
   // kontering as it opened. After the pick above, which runs first.
+  // bokföring.ai: the suggestion the fill below has looked at. Until it has,
+  // one it will fill by itself stands as its fill's wait, not as an offer to
+  // press: read ahead, the suggestion is there from the first render, and
+  // "Använd" showed for a frame before the fill began.
+  const [fillConsidered, setFillConsidered] = useState<BookingProposal | null>(null)
   useEffect(() => {
+    if (!pickPending) setFillConsidered(proposal)
     const chosen = suggestionToFill({
       suggestion: proposal,
       personStarted: personStarted.current,
@@ -738,6 +818,8 @@ function TransactionBooking({
                 fillWait(fillingProposal)
               ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
+              ) : proposal && !appliedShown && !pickPending && fillConsidered !== proposal && fillsUnasked(proposal) ? (
+                fillWait(proposal)
               ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-control px-3 py-2 text-sm shadow-raised">

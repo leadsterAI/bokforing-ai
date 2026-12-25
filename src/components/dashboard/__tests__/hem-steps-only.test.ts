@@ -22,7 +22,10 @@ describe('Hem while a start step is left', () => {
   })
 
   it('shows the whole page once the steps close, and to a read-only member', () => {
-    expect(calm).toContain('const [stepsOpen, setStepsOpen] = useState(stepsOnlyAtFirst)')
+    expect(calm).toContain('const [stepsOpen] = useState(stepsOnlyAtFirst)')
+    // bokföring.ai: closing the steps reads Hem again (the one thing to do), never the old page.
+    expect(calm).toContain('router.refresh()')
+    expect(calm).toContain('if (stepsOpen && stepsClosedHere) return <HemNowSkeleton />')
     expect(calm).toContain("const viewer = useCompanyOptional()?.role === 'viewer'")
     const checklist = read('../../onboarding/NewUserChecklist.tsx')
     expect(checklist).toContain('if (closed) stepsClosed?.()')

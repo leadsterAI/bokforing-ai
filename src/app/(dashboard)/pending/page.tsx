@@ -364,6 +364,8 @@ export default function PendingOperationsPage() {
   // The seller groups the person has opened to see each proposal, and the one whose Avvisa asks its reason.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set())
   const [rejectGroup, setRejectGroup] = useState<{ ops: PendingOperation[]; title: string } | null>(null)
+  // Proposals being approved by a group's Godkänn: the group asks once, after the last of them.
+  const groupApprovingRef = useRef<Set<string>>(new Set())
   const [operations, setOperations] = useState<PendingOperation[]>([])
   const [isLoading, setIsLoading] = useState(true)
   // The last fetch failed: 'initial' when no rows of this tab are on screen
@@ -892,7 +894,7 @@ export default function PendingOperationsPage() {
       const plain = plainOf(op)
       setLastDone({ id: op.id, what: [plain.head, plain.amount].filter(Boolean).join(', '), ...approvalDone(op.operation_type, json.data) })
       // A bank row booked the same way a second time: ask once whether it should book by itself.
-      if (op.operation_type === 'categorize_transaction') void askOffer(op.id)
+      if (op.operation_type === 'categorize_transaction' && !groupApprovingRef.current.has(op.id)) void askOffer(op.id)
       return true
     } catch (err) {
       // The proposal still waits. What the server answered (or that no
@@ -946,7 +948,7 @@ export default function PendingOperationsPage() {
 
   // Whether to ask, now that this approval went through: the question and
   // the rule's proposal its yes approves (POST /api/grants/offer).
-  async function askOffer(approvedId: string) {
+  async function askOffer(approvedId: string, lineId: string = approvedId) {
     try {
       const res = await fetch('/api/grants/offer', {
         method: 'POST',
@@ -956,7 +958,7 @@ export default function PendingOperationsPage() {
       if (!res.ok) return
       const json = (await res.json()) as { data?: GrantOffer }
       const answer = json.data
-      if (answer?.ask) setOffer({ forId: approvedId, grantId: answer.operation_id, question: answer.question, state: 'asking' })
+      if (answer?.ask) setOffer({ forId: lineId, grantId: answer.operation_id, question: answer.question, state: 'asking' })
     } catch {
       // No answer: the question is simply not asked this time. The approval
       // itself went through, and the rule is still offered next time.
@@ -1337,16 +1339,21 @@ export default function PendingOperationsPage() {
   // Godkänn on a group: each of its proposals, one after the other as the
   // row's own Godkänn does, then one line for all of them.
   async function approveGroup(group: SellerGroup<PendingOperation>) {
+    for (const op of group.ops) groupApprovingRef.current.add(op.id)
     const results = await Promise.all(group.ops.map((op) => queueApproval(op)))
+    for (const op of group.ops) groupApprovingRef.current.delete(op.id)
     const approved = group.ops.filter((_, index) => results[index])
-    if (approved.length < 2) return
-    const sum = groupSum(approved)
-    const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: approved[0].operation_type }), sum !== null ? formatKronor(sum) : null]
-      .filter(Boolean)
-      .join(', ')
-    setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })
-    // The question, if any, belongs to the group's line now.
-    setOffer((was) => (was && approved.some((op) => op.id === was.forId) ? { ...was, forId: group.key } : was))
+    if (approved.length === 0) return
+    if (approved.length > 1) {
+      const sum = groupSum(approved)
+      const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: approved[0].operation_type }), sum !== null ? formatKronor(sum) : null]
+        .filter(Boolean)
+        .join(', ')
+      setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })
+    }
+    // Two alike in one press are the same booking approved twice: ask once, on the line that says it.
+    const last = approved[approved.length - 1]
+    if (last.operation_type === 'categorize_transaction') await askOffer(last.id, approved.length > 1 ? group.key : last.id)
   }
   // Avvisa on a group: one reason for all of them.
   async function rejectGroupWith(ops: readonly PendingOperation[], feedback: RejectFeedback) {
@@ -1571,8 +1578,10 @@ export default function PendingOperationsPage() {
           action={
             activeTab === 'pending' && filteredOperations.length > 0 ? (
               <span className="flex items-center gap-2">
-                {/* The walk through the queue, one proposal on the review template at a time. */}
-                <Button size="toolbar" variant="outline" asChild>
+                {/* The walk through the queue, one proposal on the review template at a time.
+                    On a phone the bar keeps one button, so the title has its line:
+                    the walk is a link under the headline there. */}
+                <Button size="toolbar" variant="outline" className="max-sm:hidden" asChild>
                   <Link href={proposalReviewHref(filteredOperations[0].id)}>{t('review_one_by_one')}</Link>
                 </Button>
                 {bulkEligible.length > 0 && (
@@ -1589,7 +1598,7 @@ export default function PendingOperationsPage() {
             ) : activeTab === 'pending' && isLoading && (pendingCount === null || waitingCount > 0) ? (
               // Where the two buttons will stand while the queue is read, so the bar does not fill in after it.
               <span className="flex items-center gap-2" aria-hidden="true">
-                <Skeleton className="animate-late h-8 w-[8.5rem] rounded-md" />
+                <Skeleton className="animate-late h-8 w-[8.5rem] rounded-md max-sm:hidden" />
                 <Skeleton className="animate-late h-8 w-[8.5rem] rounded-md" />
               </span>
             ) : undefined
@@ -1641,6 +1650,12 @@ export default function PendingOperationsPage() {
       {!spotCheckOpen && (activeTab !== 'pending' || (!isLoading && loadError !== 'initial')) && waitingCount > 0 && (
         <div>
           <h2 className="text-xl text-strong">{t(canWrite ? 'rutin_headline' : 'rutin_headline_plain', { count: waitingCount })}</h2>
+          {/* On a phone the walk through the queue lives here, out of the top bar. */}
+          {activeTab === 'pending' && filteredOperations.length > 0 && (
+            <Link href={proposalReviewHref(filteredOperations[0].id)} className={cn(QUIET_LINK_CLASS, 'mt-1 inline-flex min-h-10 items-center text-[13px] sm:hidden')}>
+              {t('review_one_by_one')}
+            </Link>
+          )}
           {/* Why the top bar's number is lower than the headline's. */}
           {bulkEligible.length > 0 && excludedFromBulk > 0 && (
             <p className="mt-1 text-[13px] text-muted-foreground">

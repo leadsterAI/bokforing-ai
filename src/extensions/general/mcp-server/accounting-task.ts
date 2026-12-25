@@ -302,7 +302,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const facts = { ...read, ai: { ...read.ai, connected: true, skipped: false } }
   const list = listNextThings(facts)
   const first = list[0] ?? pickNextThing(facts)
-  const job = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
+  // The AI's own next job. The year-end waits for everything before it: while
+  // something of the person's comes first (the old books, the bank, a yes on
+  // proposals), closing the year would run on books that are not all there.
+  const ownJob = list.find((thing) => thing.who === 'ai' && thing.task) ?? null
+  const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
   const scope: TaskScope = job?.kind === 'year_end' && job.periodId ? { fiscal_period_id: job.periodId } : {}
 
   const companyName = job ? null : await loadCompanyName(supabase, companyId)
@@ -311,7 +315,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     : {
         company_id: companyId,
         kind: 'next',
-        goal: `For ${companyName ?? 'this company'}: ${first.kind === 'done' ? 'nothing waits now. Say so in one line.' : 'the next thing is the person\'s. Tell them, and help as `next` and `person` say.'}`,
+        goal: `For ${companyName ?? 'this company'}: ${first.kind === 'done' ? 'nothing waits now. Say so in one line.' : 'the next thing is the person\'s. Tell them `next.say`, and help as `next` and `person` say; when they have already answered it in this chat, go on to the next one in `person`.'}`,
         scope: {},
         skills: [],
         instructions: [companyInstruction(companyName, companyId, unattended)],

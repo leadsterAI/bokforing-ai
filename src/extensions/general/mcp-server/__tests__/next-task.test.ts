@@ -139,6 +139,18 @@ describe('get_task kind "next"', () => {
     expect(task.job?.how[0]).toContain('"Rätt år", "Skatten" and "Titta igenom"')
   })
 
+  it('never starts the year-end while something of the person\'s comes first: an empty company starts with the old books and the bank', async () => {
+    const year = { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' }
+    const empty = await run(facts({ setup: { open: true, booksIn: false, bankIn: false }, yearToClose: year }))
+    expect(empty.next.kind).toBe('move_books')
+    expect(empty.job).toBeNull()
+    expect(empty.goal).toContain('go on to the next one in `person`')
+    expect(empty.person.map((p) => p.kind)).toEqual(['move_books', 'bank_file'])
+    const waiting = await run(facts({ counts: { pending_operations: 4 }, yearToClose: year }))
+    expect(waiting.next.kind).toBe('approve')
+    expect(waiting.job).toBeNull()
+  })
+
   it('runs the year-end on the year that ended, with its period in scope', async () => {
     const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'year_end', task: 'year-end' })

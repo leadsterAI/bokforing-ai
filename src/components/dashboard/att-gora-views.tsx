@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '@/components/icons'
 import { CountTile } from '@/components/ui/count-tile'
+import { HemNowSkeleton } from './HemSkeletons'
 import { cn, formatAmount, formatCurrency, formatDate, intlDateLocale } from '@/lib/utils'
 import { useClockValue } from '@/lib/hooks/use-clock-value'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
@@ -299,9 +300,17 @@ export function HemCalm({
   const urgentFirst = headline.urgent > 0 && first.length > 0
   // A read-only member gets no steps (NewUserChecklist), so their Hem is the whole page.
   const viewer = useCompanyOptional()?.role === 'viewer'
-  const [stepsOpen, setStepsOpen] = useState(stepsOnlyAtFirst)
-  const closeSteps = useCallback(() => setStepsOpen(false), [])
+  const [stepsOpen] = useState(stepsOnlyAtFirst)
+  // bokföring.ai: once the steps close (Dölj, or the last one done), Hem is read
+  // again, so it turns into the one thing to do (HemNowSection); its shape stands
+  // in until then, never the old page.
+  const [stepsClosedHere, setStepsClosedHere] = useState(false)
+  const closeSteps = useCallback(() => {
+    setStepsClosedHere(true)
+    router.refresh()
+  }, [router])
 
+  if (stepsOpen && stepsClosedHere) return <HemNowSkeleton />
   if (stepsOpen && afterHeadline && !viewer) {
     return (
       <div className="stagger-enter space-y-8">

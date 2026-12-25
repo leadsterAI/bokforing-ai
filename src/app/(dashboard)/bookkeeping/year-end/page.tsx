@@ -516,7 +516,7 @@ function StepIntro({ step, entityType }: { step: Step; entityType: ReportEntityT
   const form = entityType && isEntityType(entityType) ? entityType : null
   const filesNe = form !== null && filesIncomeReturn(form) === 'NE'
   return (
-    <div className="mx-auto -mt-3 w-full max-w-3xl space-y-0.5 px-1 text-[13px] leading-5">
+    <div className="mx-auto -mt-3 w-full max-w-3xl space-y-0.5 text-[13px] leading-5">
       {/* On a phone the rail shows the dots only: the step's name stands here. */}
       <p className="font-medium sm:hidden">{t(`step_${step}`)}</p>
       <p>{t(`means_${step}`)}</p>

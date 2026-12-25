@@ -162,8 +162,8 @@ function inboxUpload(labelKey: string): NavV3Create[] {
 }
 
 /**
- * bokföring.ai: the areas the rail always shows (Rasmus, 25 Dec: "för mycket
- * flikar"). What an owner who lets their AI keep the books opens: the one
+ * bokföring.ai: the areas the rail always shows (25 Dec: far fewer tabs).
+ * What an owner who lets their AI keep the books opens: the one
  * thing to do (Att göra), invoicing customers (Försäljning) and how the
  * company is doing (Rapporter). Every other area is one press away under the
  * rail's Mer, and shows on its own while it is the open one.

@@ -6,7 +6,7 @@ import {
   getDefaultAccountForCategory,
   getDefaultVatTreatmentForCategory,
 } from '@/lib/bookkeeping/category-mapping'
-import { getTemplateById, type BookingTemplate } from '@/lib/bookkeeping/booking-templates'
+import { getTemplateById } from '@/lib/bookkeeping/booking-templates'
 import { ASSISTANT_LIKELY } from '@/lib/transactions/direct-booking'
 import { vatTreatmentForRegistration } from '@/lib/bookkeeping/vat-registration'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
@@ -99,7 +99,7 @@ const CATEGORY_LABEL_SV: Record<TransactionCategory, string> = {
 const TRAVEL_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_travel:persontransport', template: 'travel_transport', label: 'Resor: biljett för persontransport (flyg, tåg, buss, taxi, båt)' },
   { id: 'cat:expense_travel:logi', template: 'travel_hotel', label: 'Resor: hotell och logi' },
-  // bokföring.ai: a hired car books at half its moms (PART_MOMS_TEMPLATES).
+  // bokföring.ai: a hired car books at half its moms (read-shape.ts partMomsTemplateOfRead).
   { id: 'cat:expense_travel:hyrbil', template: 'vehicle_rental', label: 'Resor: hyrbil (biluthyrning)' },
 ]
 
@@ -154,7 +154,8 @@ const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   // Interest and fines carry no moms, and a paper 6 %: "Övrig kostnad" deducted 25 % on each.
   { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: enbart räntekostnad på lån eller kredit, utan moms (inte amortering)' },
   { id: 'cat:expense_other:tidningar', template: 'newspapers_literature', label: 'Tidningar, tidskrifter och facklitteratur (prenumeration, tryckt eller digital)' },
-  { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och straffavgifter: parkeringsbot, kontrollavgift, förseningsavgift (ej avdragsgill, utan moms)' },
+  // An authority's fine or late fee only: a supplier's reminder fee or late interest is an ordinary cost.
+  { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och myndigheters avgifter: parkeringsbot, ordningsbot, förseningsavgift till Skatteverket eller Bolagsverket (ej avdragsgill, utan moms)' },
 ]
 /**
  * bokföring.ai: the car, split from "Bil & drivmedel" (5611 Drivmedel, 25 %)
@@ -163,7 +164,7 @@ const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
  * moms nobody charged, and a personbil's leasing with all its moms, where
  * half is what may be deducted (ML 2023:200 13 kap. 22 §). Leasing books
  * through its template, which keeps the other half in the cost
- * (PART_MOMS_TEMPLATES).
+ * (read-shape.ts partMomsTemplateOfRead).
  */
 const VEHICLE_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_vehicle:leasing', template: 'vehicle_leasing', label: 'Bil: leasingavgift för bil (leasingbolag, biltillverkarens finansbolag)' },
@@ -187,33 +188,6 @@ const CATEGORY_SPLITS: Partial<Record<TransactionCategory, Array<{ id: string; t
   expense_vehicle: VEHICLE_OPTIONS,
   expense_telecom: TELECOM_OPTIONS,
   expense_other: OTHER_OPTIONS,
-}
-
-/**
- * bokföring.ai: the option template behind a pick on `account` that deducts
- * only part of its moms (input_vat_share: half on a personbil's leasing or
- * hire), when the pick books that template's own moms. Such a pick books
- * through its template (read.ts assistantSuggestionFromRead): booked on the
- * account at the template's rate it deducted all of it. Undefined for any
- * other account, and for a pick abroad or with reverse charge, whose
- * treatment is not the template's.
- */
-export function partMomsTemplateOf(account: string, vatTreatment: VatTreatment | null): BookingTemplate | undefined {
-  for (const options of Object.values(CATEGORY_SPLITS)) {
-    for (const option of options ?? []) {
-      const template = getTemplateById(option.template)
-      if (
-        template &&
-        template.debit_account === account &&
-        template.input_vat_share !== undefined &&
-        template.input_vat_share < 1 &&
-        template.vat_treatment === vatTreatment
-      ) {
-        return template
-      }
-    }
-  }
-  return undefined
 }
 
 const NEEDS_REVIEW = 'needs_review'

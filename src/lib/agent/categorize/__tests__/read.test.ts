@@ -8,7 +8,7 @@ import {
   storeRead,
   type AssistantRead,
 } from '../read'
-import { ASSISTANT_CHOICES_CHANGED_AT, readLeavesMomsUnknown } from '../read-shape'
+import { ASSISTANT_CHOICES_CHANGED_AT, readIsCurrent, readLeavesMomsUnknown } from '../read-shape'
 import { buildMappingResultFromTemplate, getTemplateById } from '@/lib/bookkeeping/booking-templates'
 import type { SuggestedTemplate } from '@/lib/transactions/category-suggestions'
 import { categorizeBodyFor } from '@/lib/bookkeeping/proposal'
@@ -61,19 +61,24 @@ describe('readIsFresh', () => {
     expect(readIsFresh({ underlag_key: null }, { document_id: 'doc-1' })).toBe(false)
     expect(readIsFresh({ underlag_key: 'doc-1' }, { document_id: 'doc-2' })).toBe(false)
   })
-  // bokföring.ai: a read chosen from an older list of choices is read again.
-  it('goes stale when it was stored before the list of choices last changed', () => {
+})
+
+// bokföring.ai: a read chosen from an older list of choices still stands until a new one replaces it.
+describe('readIsCurrent', () => {
+  it('is current when stored at or after the list of choices last changed', () => {
     const changed = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
-    const before = new Date(changed - 60_000).toISOString()
-    const after = new Date(changed + 60_000).toISOString()
-    expect(readIsFresh({ underlag_key: null, updated_at: before }, { document_id: null })).toBe(false)
-    expect(readIsFresh({ underlag_key: null, updated_at: ASSISTANT_CHOICES_CHANGED_AT }, { document_id: null })).toBe(true)
-    expect(readIsFresh({ underlag_key: 'doc-1', updated_at: after }, { document_id: 'doc-1' })).toBe(true)
-    // As PostgREST answers it, with its zone.
-    expect(readIsFresh({ underlag_key: null, updated_at: '2026-12-25 10:41:49.123+00' }, { document_id: null })).toBe(false)
-    // Just made and not stored yet: no time of its own.
+    expect(readIsCurrent({ updated_at: new Date(changed - 60_000).toISOString() })).toBe(false)
+    expect(readIsCurrent({ updated_at: ASSISTANT_CHOICES_CHANGED_AT })).toBe(true)
+    expect(readIsCurrent({ updated_at: new Date(changed + 60_000).toISOString() })).toBe(true)
+    // As PostgREST answers it, with its zone and microseconds.
+    expect(readIsCurrent({ updated_at: '2026-12-25T11:59:57.931627+00:00' })).toBe(false)
+  })
+  it('takes a read without its time (just made, not stored yet) as current', () => {
+    expect(readIsCurrent({})).toBe(true)
+    expect(readIsCurrent({ updated_at: null })).toBe(true)
+  })
+  it('leaves freshness to the document alone: an older read still stands for its row', () => {
     expect(readIsFresh({ underlag_key: null }, { document_id: null })).toBe(true)
-    expect(readIsFresh({ underlag_key: null, updated_at: after }, { document_id: 'doc-1' })).toBe(false)
   })
 })
 

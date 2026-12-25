@@ -13,7 +13,7 @@ import {
   type AssistantReadBudget,
   type AssistantReadKind,
 } from './read-budget'
-import { readIsFresh } from './read-shape'
+import { readIsCurrent, readIsFresh } from './read-shape'
 
 /**
  * Which unbooked bank rows the assistant reads next, before anyone opens them.
@@ -26,6 +26,11 @@ import { readIsFresh } from './read-shape'
  * Money in without a read document is left to the person: the bank's text
  * seldom says what it is. Only rows dated today or earlier, in companies that
  * are live, not sandboxes, and have the AI capability.
+ *
+ * bokföring.ai: then, with what room is left, 3. the rows of both groups whose
+ * read stands but was chosen from an older list of choices (readIsCurrent),
+ * in the same order: read again last, so a change to the list never starves
+ * the day's new rows of their first read.
  *
  * This chooses; it grants nothing. Each read is reserved against the day's
  * ceiling when it is made (./read-budget.ts).
@@ -123,6 +128,12 @@ export async function planAssistantReads(supabase: SupabaseClient, opts: PlanOpt
     // A read made while the document was still waiting to be read carries its key and none of its text.
     return tx.amount !== 0 && !(read && readIsFresh(read, tx) && read.has_underlag)
   })
+  /** Group 3: rows whose read stands, made from an older list of choices, with the kind they would be read as. */
+  const outdated: Array<{ tx: Transaction; kind: AssistantReadKind }> = []
+  for (const tx of attached) {
+    const read = attachedReads.get(tx.id)
+    if (tx.amount !== 0 && read && readIsFresh(read, tx) && read.has_underlag && !readIsCurrent(read)) outdated.push({ tx, kind: 'document' })
+  }
   const documentRows = await rowsWithReadDocument(supabase, withoutUnderlag)
   await companies.load(documentRows.map((tx) => tx.company_id))
   for (const tx of documentRows) {
@@ -145,6 +156,10 @@ export async function planAssistantReads(supabase: SupabaseClient, opts: PlanOpt
       const read = reads.get(tx.id)
       return !taken.has(tx.id) && !(read && readIsFresh(read, tx))
     })
+    for (const tx of rows) {
+      const read = reads.get(tx.id)
+      if (!taken.has(tx.id) && read && readIsFresh(read, tx) && !readIsCurrent(read)) outdated.push({ tx, kind: read.has_underlag ? 'document' : 'bank_line' })
+    }
     // A row that came in since the last page pushes one already seen onto this one.
     for (const tx of unread) taken.add(tx.id)
     await companies.load(unread.map((tx) => tx.company_id))
@@ -166,6 +181,31 @@ export async function planAssistantReads(supabase: SupabaseClient, opts: PlanOpt
       if (!own.has(tx.id)) plan(tx, company, 'bank_line')
     }
     if (rows.length < PAGE_ROWS) break
+  }
+
+  // 3. Read again, with the room left: a read from an older list of choices.
+  // A row the company's own rule or counterpart answers is left to it, as in 2.
+  // Once each: a row can sit in both groups, or move onto the next page while the walk turns it.
+  const seen = new Set(planned.map((p) => p.tx.id))
+  const again = outdated.filter(({ tx }) => !seen.has(tx.id) && !!seen.add(tx.id))
+  await companies.load(again.map(({ tx }) => tx.company_id))
+  const ownAgain = new Map<string, Set<string>>()
+  for (const { tx, kind } of again) {
+    if (!isOpen(kind)) continue
+    const company = companies.get(tx.company_id)
+    if (!company || !hasRoom(tx.company_id)) continue
+    if (kind === 'bank_line') {
+      let own = ownAgain.get(tx.company_id)
+      if (!own) {
+        if (asked >= MAX_COMPANIES_ASKED) continue
+        asked++
+        const companyRows = again.filter((o) => o.kind === 'bank_line' && o.tx.company_id === tx.company_id).map((o) => o.tx)
+        own = await rowsWithOwnSuggestion(supabase, tx.company_id, company.entityType, companyRows)
+        ownAgain.set(tx.company_id, own)
+      }
+      if (own.has(tx.id)) continue
+    }
+    plan(tx, company, kind)
   }
   return planned
 }

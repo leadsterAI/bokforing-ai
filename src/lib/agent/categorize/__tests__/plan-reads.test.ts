@@ -10,6 +10,7 @@ import { createTableMockSupabase, makeTransaction } from '@/tests/helpers'
 import type { Transaction } from '@/types'
 import { planAssistantReads, type PlanOptions } from '../plan-reads'
 import { ASSISTANT_READS_PER_COMPANY_PER_DAY, ASSISTANT_READS_PER_DAY } from '../read-budget'
+import { ASSISTANT_CHOICES_CHANGED_AT } from '../read-shape'
 
 /** 18:00 in Stockholm: three quarters of the day has passed. */
 const NOW = new Date('2026-10-26T17:00:00Z')
@@ -136,6 +137,36 @@ describe('planAssistantReads', () => {
       ],
     })
     expect(ids.sort()).toEqual(['late-receipt', 'read-too-early'])
+  })
+
+  // bokföring.ai: a read chosen from an older list of choices is read again, after the new rows.
+  it('reads again, last and with the room left, a row whose read is from an older list of choices', async () => {
+    const changed = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
+    const before = new Date(changed - 3_600_000).toISOString()
+    const after = new Date(changed + 60_000).toISOString()
+    const w: World = {
+      transactions: [
+        open('new-line', { date: '2026-10-01' }),
+        open('old-read', { date: TODAY }),
+        open('current-read', { date: TODAY }),
+        open('old-doc', { date: '2026-10-02', document_id: 'd-1' }),
+        open('own-answered', { date: TODAY }),
+      ],
+      documents: [{ id: 'd-1', extracted_data: {} }],
+      reads: [
+        { transaction_id: 'old-read', underlag_key: null, has_underlag: false, updated_at: before },
+        { transaction_id: 'current-read', underlag_key: null, has_underlag: false, updated_at: after },
+        { transaction_id: 'old-doc', underlag_key: 'd-1', has_underlag: true, updated_at: before },
+        { transaction_id: 'own-answered', underlag_key: null, has_underlag: false, updated_at: before },
+      ],
+    }
+    ownSuggestion.mockImplementation(async (_db: unknown, _co: string, _form: string, rows: Transaction[]) =>
+      new Set(rows.filter((r) => r.id === 'own-answered').map((r) => r.id)))
+    const { ids, kinds } = await plan(w)
+    expect(ids).toEqual(['new-line', 'old-doc', 'old-read'])
+    expect(kinds).toEqual(['bank_line', 'document', 'bank_line'])
+    // No room left after the new row: the old reads wait for the next run.
+    expect((await plan(w, { perRun: 1 })).ids).toEqual(['new-line'])
   })
 
   it('reads money in only with a read document', async () => {

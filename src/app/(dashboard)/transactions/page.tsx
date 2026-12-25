@@ -148,7 +148,7 @@ import type { TransactionCategory, CreateTransactionInput, Invoice, Customer, Su
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 import { mutate as globalMutate } from 'swr'
 import { rowProposal, type SuggestedTemplate } from '@/lib/transactions/category-suggestions'
-import { readIsFresh, type AssistantRead } from '@/lib/agent/categorize/read-shape'
+import { readIsCurrent, readIsFresh, type AssistantRead } from '@/lib/agent/categorize/read-shape'
 import { reviewRequired, type DirectBookingSettings } from '@/lib/transactions/direct-booking'
 import {
   advanceSuggestionReach,
@@ -1701,7 +1701,8 @@ export default function TransactionsPage() {
           !tx.journal_entry_id &&
           !tx.is_ignored &&
           !warmed.has(tx.id) &&
-          !(assistantReadsRef.current[tx.id] && readIsFresh(assistantReadsRef.current[tx.id], tx)),
+          // bokföring.ai: a read from an older list of choices is read again too (readIsCurrent).
+          !(assistantReadsRef.current[tx.id] && readIsFresh(assistantReadsRef.current[tx.id], tx) && readIsCurrent(assistantReadsRef.current[tx.id])),
       )
       .slice(0, ASSISTANT_WARM_LIMIT)
       .map((tx) => tx.id)
@@ -5616,7 +5617,8 @@ export default function TransactionsPage() {
           onConfirm={handleQuickReviewConfirm}
           onChangeTemplate={handleChangeTemplate}
           carriedUnderlag={quickReview?.underlag ?? null}
-          assistantRead={quickReview ? (assistantReadsRef.current[quickReview.transaction.id] ?? null) : null}
+          // bokföring.ai: a read from an older list of choices is read again on open (readIsCurrent).
+          assistantRead={quickReview ? currentRead(assistantReadsRef.current[quickReview.transaction.id]) : null}
           onEditLines={handleEditProposedLines}
           onUnderlagChange={handleUnderlagChanged}
           onProposalChange={handleReviewProposalChange}
@@ -5889,4 +5891,9 @@ export default function TransactionsPage() {
 
     </div>
   )
+}
+
+/** bokföring.ai: the stored read, while it was chosen from today's list of choices (readIsCurrent). */
+function currentRead(read: AssistantRead | undefined): AssistantRead | null {
+  return read && readIsCurrent(read) ? read : null
 }

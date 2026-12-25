@@ -27,7 +27,7 @@ import { linkDocuments, formatFailedDocumentNames } from '@/lib/documents/link-d
 import { ChevronDownIcon } from '@/components/icons'
 import { resolveTemplateAccountsForEntity } from '@/lib/bookkeeping/proposal-lines'
 import type { ProposalLine } from '@/lib/bookkeeping/proposal-lines'
-import { accountProposal, keepingStatedVat, statedAtShare, withUnknownVat, booksSwedishInputVat, businessAccount, carriedCategory, categorizeBodyFor, inReverseChargeBox, PROPOSAL_REVERSE_CHARGE_KINDS, reverseChargeBoxDispute, reverseChargeBoxesOf, reverseChargeBoxNumber, reverseChargeKindOf, templateBehind, withAccount, withReverseChargeKind, type BookingProposal, type DisputedVat } from '@/lib/bookkeeping/proposal'
+import { accountProposal, keepingStatedVat, proposalFromTemplate, statedAtShare, withUnknownVat, booksSwedishInputVat, businessAccount, carriedCategory, categorizeBodyFor, inReverseChargeBox, PROPOSAL_REVERSE_CHARGE_KINDS, reverseChargeBoxDispute, reverseChargeBoxesOf, reverseChargeBoxNumber, reverseChargeKindOf, templateBehind, withAccount, withReverseChargeKind, type BookingProposal, type DisputedVat } from '@/lib/bookkeeping/proposal'
 import { booksReverseChargePurchase } from '@/lib/bookkeeping/category-mapping'
 import { DEFAULT_REVERSE_CHARGE_KIND, type ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 import { vatCodeRuleForAccount } from '@/lib/bookkeeping/voucher-line-vat-code'
@@ -35,6 +35,7 @@ import { useProposalPreview } from '@/lib/hooks/use-proposal-preview'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { useProposalWhy } from './proposal-why'
 import { resolveSekAmount, resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
+import { getTemplateById } from '@/lib/bookkeeping/booking-templates'
 import { vatWithinGrossCeiling } from '@/lib/bookkeeping/gross-split'
 import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
 import AccountCombobox from '@/components/bookkeeping/AccountCombobox'
@@ -361,6 +362,11 @@ export default function QuickReviewDialog({
   // account it named with its VAT. A pick that pre-filled on its own leaves
   // nothing to undo; one the person clicked, or one read off a document
   // they just attached, keeps the previous proposal so it can be undone.
+  // The row's amount as the refund's share is stated in (statedAtShare): primitives, so the pick's callback stays put.
+  const txAmount = transaction?.amount ?? null
+  const txAmountSek = transaction?.amount_sek ?? null
+  const txCurrency = transaction?.currency ?? null
+  const txRate = transaction?.exchange_rate ?? null
   const takeAssistantPick = useCallback((pick: AssistantPick, opts: { auto: boolean; fromDocument?: boolean }) => {
     setProposal((p) => {
       if (!opts.auto) setPrevious(p)
@@ -381,12 +387,32 @@ export default function QuickReviewDialog({
         amount: amountForLegs,
         has_underlag: opts.fromDocument || !!transaction?.document_id,
       })
+      // bokföring.ai: a pick that deducts only part of its moms (a
+      // personbil's leasing or hire) books through its catalog template on
+      // money out, as the list's proposal of it does (read.ts); a refund of
+      // it takes back the same share, stated for the row.
+      const partMoms = pick.partMomsTemplate ? getTemplateById(pick.partMomsTemplate) : undefined
+      if (partMoms?.input_vat_share !== undefined && !pick.vatUnknown) {
+        if (amountForLegs < 0) {
+          return {
+            ...proposalFromTemplate(partMoms, 'assistant', taken.confidence),
+            template_id: taken.template_id,
+            name_sv: pick.label,
+            name_en: pick.label,
+            has_underlag: taken.has_underlag,
+          }
+        }
+        if (taken.booking.kind === 'account' && txAmount != null) {
+          const sek = resolveSekAmountOrNull(txAmount, txAmountSek, txCurrency, txRate)
+          return statedAtShare({ ...taken, booking: { ...taken.booking, vat_share: partMoms.input_vat_share } }, amountForLegs, sek)
+        }
+      }
       // A pick whose moms is unknown stays the review of the underlag's moms;
       // on the account the proposal names, it keeps the moms the proposal
       // states (a refund of a personbil hire takes back the share).
       return pick.vatUnknown ? keepingStatedVat(p, withUnknownVat(taken)) : taken
     })
-  }, [amountForLegs, transaction?.id, transaction?.document_id])
+  }, [amountForLegs, transaction?.id, transaction?.document_id, txAmount, txAmountSek, txCurrency, txRate])
 
   // Read the row again with the underlag attached in this dialog, once its
   // extraction has landed. The pick replaces the proposal (undo stays

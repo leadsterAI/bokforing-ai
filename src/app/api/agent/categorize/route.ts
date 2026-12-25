@@ -6,7 +6,7 @@ import { guardSandbox } from '@/lib/sandbox/guard'
 import { requireCapability } from '@/lib/entitlements/has-capability'
 import { CAPABILITY } from '@/lib/entitlements/keys'
 import { getAiStatus } from '@/lib/ai'
-import { loadReads, readIsFresh, readTransaction, storeRead } from '@/lib/agent/categorize/read'
+import { loadReads, readIsCurrent, readIsFresh, readTransaction, storeRead } from '@/lib/agent/categorize/read'
 import { getErrorMessage as getUserErrorMessage } from '@/lib/errors/get-error-message'
 import { parseEntityType } from '@/lib/company/entity-type'
 import type { Transaction } from '@/types'
@@ -115,7 +115,8 @@ export const POST = withRouteContext(
       if (parsed.data.underlag == null && parsed.data.samples == null && !attachedDocumentId) {
         const stored = await loadReads(supabase, companyId, [transaction.id]).catch(() => new Map())
         const read = stored.get(transaction.id)
-        if (read && readIsFresh(read, transaction)) return NextResponse.json({ data: read })
+        // bokföring.ai: and while it was chosen from today's list (readIsCurrent).
+        if (read && readIsFresh(read, transaction) && readIsCurrent(read)) return NextResponse.json({ data: read })
       }
 
       const { read } = await readTransaction(supabase, companyId, transaction, {

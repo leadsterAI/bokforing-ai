@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { gatherCandidates } from './candidates'
 import { gatherUnderlag } from './underlag'
-import { partMomsTemplateOf, selectAccount, type AccountCandidate, type AccountSelection } from './select-account'
+import { selectAccount, type AccountCandidate, type AccountSelection } from './select-account'
 import { getAccountName } from '@/lib/bookkeeping/client-account-names'
 import { resolveSekAmountOrNull } from '@/lib/bookkeeping/currency-utils'
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/lib/bookkeeping/proposal'
 export { categoryForAccount }
 import type { EntityType, Transaction } from '@/types'
-import { firstSentence, readLeavesMomsUnknown, type AssistantRead } from './read-shape'
+import { firstSentence, partMomsTemplateOfRead, readLeavesMomsUnknown, type AssistantRead } from './read-shape'
 import { underlagKeyFor } from '@/lib/transactions/underlag-key'
 
 /**
@@ -29,7 +29,7 @@ import { underlagKeyFor } from '@/lib/transactions/underlag-key'
  */
 
 export type { AssistantRead } from './read-shape'
-export { readIsFresh, firstSentence } from './read-shape'
+export { readIsFresh, readIsCurrent, firstSentence } from './read-shape'
 
 export interface ReadOptions {
   entityType: EntityType
@@ -162,7 +162,7 @@ export function assistantSuggestionFromRead(
   // personbil's leasing or hire) books through its catalog template, which
   // keeps the other half in the cost; on the account at the rate it deducted
   // all of it. A candidate's pick books what the company's own history says.
-  const partMoms = read.from_candidate ? undefined : partMomsTemplateOf(account, read.vat_treatment)
+  const partMoms = partMomsTemplateOfRead(read)
   if (partMoms && tx.amount < 0) {
     return {
       ...proposalFromTemplate(partMoms, 'assistant', read.confidence),

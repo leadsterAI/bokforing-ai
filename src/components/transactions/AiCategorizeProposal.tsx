@@ -9,7 +9,7 @@ import AgentAvatar from '@/components/agent/AgentAvatar'
 import { useAgentSheet } from '@/components/agent/AgentSheetProvider'
 import { useAssistantReadsAvailable } from '@/contexts/CompanyContext'
 import { getAccountName } from '@/lib/bookkeeping/client-account-names'
-import { firstSentence, readLeavesMomsUnknown, type AssistantRead } from '@/lib/agent/categorize/read-shape'
+import { firstSentence, partMomsTemplateOfRead, readLeavesMomsUnknown, type AssistantRead } from '@/lib/agent/categorize/read-shape'
 import { readFitsBox, UNKNOWN_VAT_REVIEW_TREATMENT } from '@/lib/bookkeeping/proposal'
 import { groupForAccount } from '@/lib/bookkeeping/template-groups'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
@@ -41,6 +41,12 @@ export interface AssistantPick {
   label: string
   /** The pick is a candidate whose moms is unknown (readLeavesMomsUnknown): it books with the underlag's moms. */
   vatUnknown?: boolean
+  /**
+   * bokföring.ai: the catalog template the pick books through, when it
+   * deducts only part of its moms (a personbil's leasing or hire, half:
+   * partMomsTemplateOfRead).
+   */
+  partMomsTemplate?: string
 }
 
 type State =
@@ -82,10 +88,12 @@ export function pickFromRead(read: AssistantRead): AssistantPick | null {
   // Unknown moms is no reading of none: the pick keeps the rate its review
   // replaces with the underlag's moms.
   const vatUnknown = readLeavesMomsUnknown(read)
+  const partMoms = partMomsTemplateOfRead(read)
   return {
     account: read.account,
     vat: vatUnknown ? UNKNOWN_VAT_REVIEW_TREATMENT : (read.vat_treatment ?? 'none'),
     ...(vatUnknown ? { vatUnknown: true } : {}),
+    ...(partMoms ? { partMomsTemplate: partMoms.id } : {}),
     reverseChargeKind: read.reverse_charge_kind ?? null,
     category: read.category,
     label,

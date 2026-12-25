@@ -1,6 +1,7 @@
 import type { AccountCandidate } from './select-account'
 import type { ReverseChargeKind } from '@/lib/bookkeeping/vat-entries'
 import { underlagKeyFor } from '@/lib/transactions/underlag-key'
+import { BOOKING_TEMPLATES, type BookingTemplate } from '@/lib/bookkeeping/booking-templates'
 import type { Transaction, TransactionCategory, VatTreatment } from '@/types'
 
 /**
@@ -34,31 +35,57 @@ export interface AssistantRead {
   updated_at?: string
 }
 
+/** A read is fresh while the transaction still has the document it was read with. */
+export function readIsFresh(read: Pick<AssistantRead, 'underlag_key'>, tx: Pick<Transaction, 'document_id'>): boolean {
+  return (read.underlag_key ?? null) === underlagKeyFor(tx)
+}
+
 /**
  * bokföring.ai: when the assistant's closed list of choices last changed
  * (select-account.ts BUSINESS_CATEGORIES, CATEGORY_LABEL_SV and
- * CATEGORY_SPLITS). A read stored before it was chosen from a list that may
- * have lacked the option that fits the row (a landlord's rent read as office
- * supplies before the premises had theirs), and it stood for as long as the
- * row kept its document. Move it forward with each change to that list: a
- * row still unbooked is then read again, by the ten-minute sweep or when it
- * is opened.
+ * CATEGORY_SPLITS), set to a time the change already runs at. A read stored
+ * before it was chosen from a list that may have lacked the option that fits
+ * the row (a landlord's rent read as office supplies before the premises had
+ * theirs), and it stood for as long as the row kept its document. Move it
+ * forward with each change to that list.
  */
-export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:35:00Z'
+export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T13:20:00Z'
 const CHOICES_CHANGED_MS = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
 
 /**
- * A read is fresh while the transaction still has the document it was read
- * with, and (bokföring.ai) it was made from today's list of choices. A read
- * without its time (just made, not stored yet) is taken as made now.
+ * bokföring.ai: whether a read was chosen from the list of choices as it is
+ * now. One that was not still stands for its row (its proposal, and what it
+ * contests) until a new read takes its place: the ten-minute sweep reads it
+ * again once the day's newer rows are read (plan-reads.ts), and so does the
+ * list's read-ahead and an open that asks for a read. A read without its time
+ * (just made, not stored yet) is current.
  */
-export function readIsFresh(
-  read: Pick<AssistantRead, 'underlag_key'> & { updated_at?: string | null },
-  tx: Pick<Transaction, 'document_id'>,
-): boolean {
-  if ((read.underlag_key ?? null) !== underlagKeyFor(tx)) return false
+export function readIsCurrent(read: { updated_at?: string | null }): boolean {
   const madeAt = read.updated_at ? Date.parse(read.updated_at) : Number.NaN
   return Number.isNaN(madeAt) || madeAt >= CHOICES_CHANGED_MS
+}
+
+/**
+ * bokföring.ai: the catalog template behind a category pick that deducts
+ * only part of its moms (input_vat_share: half on a personbil's leasing or
+ * hire, select-account.ts), when the read books that template's own moms.
+ * Such a pick books through the template, which keeps the rest in the cost:
+ * booked on the account at the rate it deducted all of it. Undefined for a
+ * pick of the company's own history, a purchase abroad or with reverse
+ * charge (another treatment than the template's), and any other account.
+ */
+export function partMomsTemplateOfRead(
+  read: Pick<AssistantRead, 'account' | 'vat_treatment' | 'from_candidate'>,
+): BookingTemplate | undefined {
+  if (read.from_candidate || !read.account || read.vat_treatment == null) return undefined
+  return BOOKING_TEMPLATES.find(
+    (t) =>
+      t.direction === 'expense' &&
+      t.debit_account === read.account &&
+      t.input_vat_share !== undefined &&
+      t.input_vat_share < 1 &&
+      t.vat_treatment === read.vat_treatment,
+  )
 }
 
 /** The first sentence of the model's reasoning; the rest waits behind "Mer". */

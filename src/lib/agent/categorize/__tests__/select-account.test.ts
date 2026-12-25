@@ -10,7 +10,11 @@ import type { AccountCandidate, SelectAccountInput } from '../select-account'
 const generateStructured = vi.fn()
 vi.mock('@/lib/ai', () => ({ getAiService: () => ({ generateStructured }) }))
 
-import { accountsOnOffer, partMomsTemplateOf, selectAccount } from '../select-account'
+import { accountsOnOffer, selectAccount } from '../select-account'
+import { partMomsTemplateOfRead } from '../read-shape'
+
+const partMoms = (account: string | null, vat_treatment: string | null, from_candidate = false) =>
+  partMomsTemplateOfRead({ account, vat_treatment: vat_treatment as never, from_candidate })
 
 function pick(
   choice: string,
@@ -291,7 +295,7 @@ describe('selectAccount', () => {
       expect(res.account).toBe('5820')
       expect(res.vatTreatment).toBe('standard_25')
       expect(res.choice).toEqual({ kind: 'category', category: 'expense_travel', template: 'vehicle_rental' })
-      expect(partMomsTemplateOf(res.account!, res.vatTreatment)?.id).toBe('vehicle_rental')
+      expect(partMoms(res.account, res.vatTreatment, res.fromCandidate)?.id).toBe('vehicle_rental')
     })
   })
 
@@ -304,7 +308,7 @@ describe('selectAccount', () => {
       const res = await selectAccount(input({ candidates: [], transaction: { description: 'ALD AUTOMOTIVE AB', amount: -4375, currency: 'SEK' } }))
       expect(res.account).toBe('5615')
       expect(res.vatTreatment).toBe('standard_25')
-      expect(partMomsTemplateOf('5615', res.vatTreatment)?.input_vat_share).toBe(0.5)
+      expect(partMoms('5615', res.vatTreatment, res.fromCandidate)?.input_vat_share).toBe(0.5)
     })
 
     it('books the vehicle tax on 5612 without moms, not fuel with 25 %', async () => {
@@ -326,11 +330,13 @@ describe('selectAccount', () => {
       expect(await selectAccount(input({ candidates: [] }))).toMatchObject({ account: '5611', vatTreatment: 'standard_25' })
     })
 
-    it('takes no half for a hire abroad, nor for an account no option books at a share', () => {
-      expect(partMomsTemplateOf('5615', 'exempt')).toBeUndefined()
-      expect(partMomsTemplateOf('5615', 'reverse_charge')).toBeUndefined()
-      expect(partMomsTemplateOf('5611', 'standard_25')).toBeUndefined()
-      expect(partMomsTemplateOf('6110', 'standard_25')).toBeUndefined()
+    it('takes no half for a hire abroad, a pick of the company\'s own history, nor an account no option books at a share', () => {
+      expect(partMoms('5615', 'exempt')).toBeUndefined()
+      expect(partMoms('5615', 'reverse_charge')).toBeUndefined()
+      expect(partMoms('5615', 'standard_25', true)).toBeUndefined()
+      expect(partMoms('5611', 'standard_25')).toBeUndefined()
+      expect(partMoms('6110', 'standard_25')).toBeUndefined()
+      expect(partMoms(null, 'standard_25')).toBeUndefined()
     })
 
     it('lists the car options right after the plain one, and offers their accounts', async () => {

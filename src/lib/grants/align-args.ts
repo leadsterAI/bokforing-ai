@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { grantCounterpartyKey } from '@/lib/booking-review/match'
+import { grantCounterpartyKey, grantSellerKey } from '@/lib/booking-review/match'
 import { createLogger } from '@/lib/logger'
 
 const log = createLogger('grants/align-args')
@@ -80,5 +80,11 @@ export function grantForRow(
 ): ActiveCategorizeGrant | undefined {
   if (grants.size === 0) return undefined
   const key = grantCounterpartyKey(tx.merchant_name, tx.original_description, tx.description)
-  return key ? grants.get(key) : undefined
+  if (!key) return undefined
+  // Its own key first, else the same seller's rule from another shop, as claim_company_grant looks it up.
+  const own = grants.get(key)
+  if (own) return own
+  const seller = grantSellerKey(key)
+  for (const [grantKey, grant] of grants) if (grantSellerKey(grantKey) === seller) return grant
+  return undefined
 }

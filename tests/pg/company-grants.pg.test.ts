@@ -390,6 +390,22 @@ describe('claim_company_grant: exact match only', () => {
     await expectRefused(await stageCategorize(w, await insertTx(w, { amount: 119 })), w.apiKeyId, 'pattern_mismatch')
   })
 
+  it('a rule learned at one shop books the same seller at another shop, never another seller (20261225203000)', async () => {
+    const w = await seedWorld()
+    const learnedAt = 'Kortköp 241220 CLAS OHLSON 112 GÖTEBORG KUNGSGATAN'
+    const { rows: key } = await getPool().query(`SELECT public.grant_counterparty_key(NULL, NULL, $1) AS k`, [learnedAt])
+    expect(key[0].k).toBe('clas ohlson 112 göteborg kungsgatan')
+    const grant = await createGrant(w, { key: key[0].k })
+    const otherShop = await insertTx(w, { merchant: null, description: 'Kortköp 241223 CLAS OHLSON 405 STOCKHOLM DROTTNINGG' })
+    expect(await claim(await stageCategorize(w, otherShop), w.apiKeyId)).toMatchObject({ matched: true, grant_id: grant.grant_id })
+    const otherSeller = await insertTx(w, { merchant: null, description: 'Kortköp 241220 JULA 112 GÖTEBORG KUNGSGATAN' })
+    await expectRefused(await stageCategorize(w, otherSeller), w.apiKeyId, 'no_grant_for_counterparty')
+    const { rows: seller } = await getPool().query(
+      `SELECT public.grant_seller_key('clas ohlson 405 stockholm drottningg') AS a, public.grant_seller_key('k 12 x') AS b, public.grant_seller_key('uber') AS c`,
+    )
+    expect(seller[0]).toEqual({ a: 'clas ohlson', b: 'k 12 x', c: 'uber' })
+  })
+
   it('an amount above the limit stays pending', async () => {
     const w = await seedWorld()
     await createGrant(w, { limit: 100 })

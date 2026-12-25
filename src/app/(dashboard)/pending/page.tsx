@@ -1185,6 +1185,22 @@ export default function PendingOperationsPage() {
   const heldIds = heldArrivals(operations, activeTab === 'pending' && seenOps?.viewKey === viewKey ? seenOps.ids : null, leavingIds)
   const showArrived = () => setSeenOps((was) => (was ? { viewKey: was.viewKey, ids: new Set([...was.ids, ...heldIds]) } : was))
 
+  // Staged by an agent, a schedule or the system, not by a person in the app.
+  const isFromAgent = (op: PendingOperation) =>
+    op.actor_type === 'api_key' ||
+    op.actor_type === 'mcp_oauth' ||
+    op.actor_type === 'service_account' ||
+    op.actor_type === 'cron' ||
+    op.actor_type === 'agent_chat' ||
+    op.actor_type === 'system'
+  // The source picker only where it would change the list: on Väntar, while
+  // every proposal came from an agent and each can be undone, Från agent and
+  // Kan inte ångras show what Alla shows, and on a phone it took a line of its own.
+  const sourceFilterMatters =
+    activeTab !== 'pending' ||
+    sourceFilter !== 'all' ||
+    operations.some((op) => !isFromAgent(op) || cannotBeUndone(op.operation_type, op.risk_level))
+
   const matchingOperations = operations.filter((op) => {
     // Approved on the click: gone until the server says otherwise.
     if (approvingIds.has(op.id)) return false
@@ -1197,14 +1213,7 @@ export default function PendingOperationsPage() {
     }
     switch (sourceFilter) {
       case 'agent':
-        return (
-          op.actor_type === 'api_key' ||
-          op.actor_type === 'mcp_oauth' ||
-          op.actor_type === 'service_account' ||
-          op.actor_type === 'cron' ||
-          op.actor_type === 'agent_chat' ||
-          op.actor_type === 'system'
-        )
+        return isFromAgent(op)
       case 'final':
         return cannotBeUndone(op.operation_type, op.risk_level)
       case 'all':
@@ -1753,14 +1762,16 @@ export default function PendingOperationsPage() {
             aria-label={approvingIds.size > 0 ? t('approving_count', { count: approvingIds.size }) : t('refreshing')}
           />
         )}
-        <div className="ml-auto">
-          <ContextPicker
-            value={sourceFilter}
-            onChange={(id) => setSourceFilter(id as SourceFilter)}
-            triggerLabel={sourceFilters[sourceFilter]}
-            items={Object.entries(sourceFilters).map(([id, label]) => ({ id, label }))}
-          />
-        </div>
+        {sourceFilterMatters && (
+          <div className="ml-auto">
+            <ContextPicker
+              value={sourceFilter}
+              onChange={(id) => setSourceFilter(id as SourceFilter)}
+              triggerLabel={sourceFilters[sourceFilter]}
+              items={Object.entries(sourceFilters).map(([id, label]) => ({ id, label }))}
+            />
+          </div>
+        )}
       </div>
 
       {/* Room at the foot for the floating bar after Godkänn, so the last row can stand above it; it adds below the rows only. */}

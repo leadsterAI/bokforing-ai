@@ -3,6 +3,7 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createLogger } from '@/lib/logger'
 import { plainFactsOf } from '@/components/pending-operations/plain-facts'
+import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
 
 /**
  * What the person's own AI is doing in the books, or has just done, for Hem's
@@ -66,7 +67,9 @@ export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNo
   const seen = new Set<string>()
   for (const row of rows) {
     if (todayIsoStockholm(new Date(row.created_at)) !== day) continue
-    const facts = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], row.title ?? '')
+    // The title as the approve page shows it (useProposalTitle): a categorisation's without its raw amount.
+    const title = row.operation_type === 'categorize_transaction' ? categorizeTitleShown(row.title ?? '') : (row.title ?? '')
+    const facts = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], title)
     const who = facts.who?.trim()
     if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
     seen.add(who.toLocaleLowerCase('sv'))

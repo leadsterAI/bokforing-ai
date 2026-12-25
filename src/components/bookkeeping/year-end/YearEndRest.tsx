@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { EntityType, FiscalPeriod } from '@/types'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CalendarIcon, CheckCircleIcon } from '@/components/icons'
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { hasEnded, todayIsoStockholm } from '@/lib/dates/iso'
 import { closedFiscalPeriods } from '@/lib/reference-data/fiscal-scope'
 import { yearDocumentHref, yearDocumentReports } from '@/lib/reports/year-documents'
 import { intlDateLocale } from '@/lib/utils'
@@ -43,7 +43,7 @@ export function YearEndRest({ periods, entityType }: { periods: readonly FiscalP
       new Date(`${iso}T00:00:00Z`),
     )
   const running = periods
-    .filter((p) => !p.is_closed && !p.closing_entry_id && p.period_end >= today)
+    .filter((p) => !p.is_closed && !p.closing_entry_id && !hasEnded(p.period_end, today))
     .sort((a, b) => a.period_end.localeCompare(b.period_end))[0]
   const closed = closedFiscalPeriods(periods)[0]
 

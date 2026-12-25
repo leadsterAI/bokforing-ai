@@ -183,6 +183,29 @@ export function grantCounterpartyKey(
   return key
 }
 
+/**
+ * A key's seller (mirror of public.grant_seller_key, migration
+ * 20261225203000): its words before its first number of one to three digits
+ * that follows a word, the shop's number on a card row: "clas ohlson 112
+ * göteborg kungsgatan" is "clas ohlson", as is "clas ohlson 405 stockholm
+ * drottningg". A key without such a number, or whose seller would be shorter
+ * than three letters, is itself. A rule (grant) is looked up by its own key
+ * first, then by this, so a rule learned at one shop books the same seller at
+ * every shop.
+ */
+export function grantSellerKey(key: string): string {
+  const tokens = key.trim().split(/\s+/).filter(Boolean)
+  let seen = false
+  for (let i = 0; i < tokens.length; i++) {
+    if (seen && /^[0-9]{1,3}$/.test(tokens[i])) {
+      const cut = tokens.slice(0, i).join(' ')
+      return cut.length >= 3 ? cut : key.trim()
+    }
+    if (/\p{L}/u.test(tokens[i])) seen = true
+  }
+  return key.trim()
+}
+
 /** A bank row as a rule judges it. */
 export function bankRowFacts(tx: {
   merchant_name?: string | null

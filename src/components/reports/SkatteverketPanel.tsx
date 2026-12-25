@@ -763,7 +763,7 @@ function SkatteverketPanelInner({
           {actions}
           {help}
         </ActionRow>
-        <LaunchNote>{tLaunch('skatteverket')}</LaunchNote>
+        <LaunchNote>{tLaunch('skatteverket_vat')}</LaunchNote>
       </section>
     )
   }

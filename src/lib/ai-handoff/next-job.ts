@@ -204,6 +204,17 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     ],
     person: ['Val som flyttar skatt mellan åren, till exempel periodiseringsfond.', 'Ja till att stänga året.'],
   },
+  annual_report: {
+    say: (t) => `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`,
+    how: [
+      'For fiscal_period_id in scope: gnubok_get_arsredovisning_status first, then do its next step, in its order. Ask the person once, first, whether it was already filed with Bolagsverket some other way; if so, say where they mark it done (the deadline) and stop.',
+      'Write what the report needs in plain words with the person (gnubok_update_arsredovisning_narrative), then gnubok_validate_arsredovisning and gnubok_preview_arsredovisning, and show them the preview.',
+    ],
+    check: [
+      'gnubok_validate_arsredovisning shows nothing that stops it, and the result and the balance sheet in the preview are the closed year\'s own.',
+    ],
+    person: ['Vem som skriver under, och underskriften.', 'Att skicka in den till Bolagsverket.'],
+  },
   done: {
     say: (t) => (t.date ? `Allt är gjort just nu. Nästa sak är ${t.title ?? 'en frist'}, senast ${spokenDate(t.date)}.` : 'Allt är gjort just nu.'),
     how: ['Say so in one line. Do not go looking for work the list does not name.'],

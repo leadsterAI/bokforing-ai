@@ -180,8 +180,30 @@ describe('a proposal that names no one says what it is about', () => {
       preview_data: { through_date: '2025-12-31', unexplained_difference: 0, external_balance: 128018.2 },
     })
     const withName = { ...signoff, title_i18n: { key: 'reconciliation_signoff', values: ['Företagskonto (SEK) (1930)', '2025-12-31'] } }
-    expect(plainFactsOf(withName, 'x').subject).toEqual({ kind: 'account_checked', account: 'Företagskonto', through: '2025-12-31', difference: 0 })
-    expect(plainFactsOf(signoff, 'x').subject).toEqual({ kind: 'account_checked', account: null, through: '2025-12-31', difference: 0 })
+    expect(plainFactsOf(withName, 'x').subject).toEqual({ kind: 'account_checked', account: 'Företagskonto', accountKind: null, through: '2025-12-31', difference: 0 })
+    expect(plainFactsOf(signoff, 'x').subject).toEqual({ kind: 'account_checked', account: null, accountKind: null, through: '2025-12-31', difference: 0 })
+    // The tax account is named by words of ours in its title: it is said as the tax account, never "Kontot".
+    const tax = {
+      ...op({ operation_type: 'reconciliation_signoff', preview_data: { through_date: '2025-12-31', account_key: 'skattekonto' } }),
+      title_i18n: { key: 'reconciliation_signoff', values: [{ key: 'skattekonto_account', values: ['1630'] }, '2025-12-31'] },
+    }
+    expect(plainFactsOf(tax, 'x').subject).toMatchObject({ account: null, accountKind: 'tax' })
+  })
+
+  it('a VAT return filed, the tax account booked, rows matched, bookings that need no receipt', () => {
+    const filed = op({
+      operation_type: 'mark_vat_period_filed',
+      preview_data: { would_mark: { period_start: '2025-01-01', period_end: '2025-03-31', filed_on: '2026-02-12' } },
+    })
+    expect(plainFactsOf(filed, 'x').subject).toEqual({ kind: 'vat_filed', start: '2025-01-01', end: '2025-03-31', filedOn: '2026-02-12' })
+    expect(plainFactsOf(op({ operation_type: 'book_skattekonto_rows', preview_data: { row_count: 3, total_amount: -1200 } }), 'x').subject).toEqual({ kind: 'tax_rows', count: 3 })
+    const matched = {
+      ...op({ operation_type: 'reconciliation_match', preview_data: { pair_count: 3, account_key: 'skattekonto' } }),
+      title_i18n: { key: 'reconciliation_match', values: [{ key: 'row_count', values: ['3'] }, { key: 'skattekonto_account', values: ['1630'] }] },
+    }
+    expect(plainFactsOf(matched, 'x').subject).toEqual({ kind: 'rows_matched', account: null, accountKind: 'tax', count: 3 })
+    const exempt = op({ operation_type: 'mark_no_document_required', preview_data: { would_exempt: 2, reason: 'Bokslutsposter.' } })
+    expect(plainFactsOf(exempt, 'x').subject).toEqual({ kind: 'no_receipt', count: 2, reason: 'Bokslutsposter.' })
   })
 
   it("the VAT of a period with what is to pay, a year's close with its result", () => {

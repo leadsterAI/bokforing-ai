@@ -1,0 +1,76 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { ACTIVE_SUBMISSION_STATUSES, ARSREDOVISNING_HANDLING_TYPES } from '@/lib/bokslut/arsredovisning/bolagsverket-submissions'
+import { isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
+import { filterOpenDeadlines } from '@/lib/deadlines/open'
+
+/**
+ * The annual report of a year closed here: after the year-end it is the
+ * next thing, until it is handed in (next-thing.ts, Hem's bar). Server only.
+ */
+
+/** The annual report deadlines (deadlines.tax_deadline_type), of both forms that file one. */
+const ANNUAL_REPORT_DEADLINES = ['arsredovisning', 'arsredovisning_ekonomisk_forening']
+
+/** Handed in: Bolagsverket holds the filing open (bolagsverket-submissions.ts), or has registered it. */
+const HANDED_IN: ReadonlySet<string> = new Set<string>([...ACTIVE_SUBMISSION_STATUSES, 'registrerad'])
+
+/** The days after a year's end its annual report deadline falls within. */
+const DUE_WITHIN_DAYS = 400
+
+const addDays = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export interface YearToFile {
+  periodId: string
+  start: string
+  end: string
+  /** The last day to file it: its deadline's due date. */
+  due: string
+}
+
+/**
+ * The newest year closed by its year-end here (not one closed in the books it
+ * came from) whose annual report is still to hand in: the company's form files
+ * one, its deadline is open (not marked done, nor as not applying), and no
+ * filing of it is with Bolagsverket. A year without a deadline row is never
+ * named, since nothing here could then say it is filed elsewhere. Null when
+ * there is none, and on a failed read.
+ */
+export async function readYearToFile(
+  supabase: SupabaseClient,
+  input: { companyId: string; today: string; entityType: unknown },
+): Promise<YearToFile | null> {
+  const { companyId, today, entityType } = input
+  if (!isEntityType(entityType) || !preparesArsredovisning(entityType)) return null
+  const year = await supabase
+    .from('fiscal_periods')
+    .select('id, period_start, period_end, closed_externally')
+    .eq('company_id', companyId)
+    .eq('is_closed', true)
+    .lt('period_end', today)
+    .order('period_end', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (year.error || !year.data || year.data.closed_externally === true) return null
+  const { id, period_start: start, period_end: end } = year.data as { id: string; period_start: string; period_end: string }
+  const [deadlines, submissions] = await Promise.all([
+    filterOpenDeadlines(
+      supabase.from('deadlines').select('due_date').eq('company_id', companyId).in('tax_deadline_type', ANNUAL_REPORT_DEADLINES),
+    )
+      .gt('due_date', end)
+      .lte('due_date', addDays(end, DUE_WITHIN_DAYS))
+      .order('due_date', { ascending: true })
+      .limit(1),
+    supabase.from('arsredovisning_submissions').select('status, handling_typ').eq('company_id', companyId).eq('fiscal_period_id', id),
+  ])
+  if (deadlines.error || submissions.error) return null
+  const due = (deadlines.data ?? [])[0]?.due_date as string | undefined
+  if (!due) return null
+  const handedIn = ((submissions.data ?? []) as { status: string; handling_typ: string }[]).some(
+    (row) => (ARSREDOVISNING_HANDLING_TYPES as readonly string[]).includes(row.handling_typ) && HANDED_IN.has(row.status),
+  )
+  return handedIn ? null : { periodId: id, start, end, due }
+}

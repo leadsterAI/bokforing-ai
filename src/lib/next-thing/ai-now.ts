@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { createLogger } from '@/lib/logger'
 import { plainFactsOf } from '@/components/pending-operations/plain-facts'
 import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 
 /**
  * What the person's own AI is doing in the books, or has just done, for Hem's
@@ -73,7 +74,7 @@ export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNo
     const who = facts.who?.trim()
     if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
     seen.add(who.toLocaleLowerCase('sv'))
-    out.push({ who, paid: facts.paid && facts.paid.currency === 'SEK' ? facts.paid.value : null })
+    out.push({ who, paid: facts.paid && isLedgerCurrency(facts.paid.currency) ? facts.paid.value : null })
     if (out.length === NAMES_SHOWN) break
   }
   return out

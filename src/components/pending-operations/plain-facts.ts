@@ -53,9 +53,20 @@ export interface PlainMoney {
  * month's salary or its employer declaration, a year's depreciation. Dates
  * are yyyy-mm-dd, months yyyy-mm.
  */
+/** Whose account a proposal names when the books give it no name of its own: the tax account, a bank account. */
+export type PlainAccountKind = 'tax' | 'bank' | null
+
 export type PlainSubject =
   /** An account marked as matching its bank or its paper through a day. `account` is its name as the books call it. */
-  | { kind: 'account_checked'; account: string | null; through: string; difference: number }
+  | { kind: 'account_checked'; account: string | null; accountKind: PlainAccountKind; through: string; difference: number }
+  /** A VAT return marked as filed with Skatteverket, outside the app. */
+  | { kind: 'vat_filed'; start: string; end: string; filedOn: string | null }
+  /** Rows of the tax account booked. */
+  | { kind: 'tax_rows'; count: number }
+  /** Rows of an account matched to the bookings already there. */
+  | { kind: 'rows_matched'; account: string | null; accountKind: PlainAccountKind; count: number }
+  /** Posted verifikat marked as needing no receipt (a year-end posting, a fee with only the statement). */
+  | { kind: 'no_receipt'; count: number; reason: string | null }
   /** The VAT of a period booked over to the account it is paid from; `net` is to pay (+) or to get back (-). */
   | { kind: 'vat'; start: string; end: string; net: number | null }
   /** The year closed: its result, + profit or - loss, where the proposal says it. */
@@ -270,13 +281,36 @@ function moneyOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data'>):
 
 const YEAR_OF_PERIOD_NAME = /\b(\d{4})(?:\/(\d{2,4}))?\b/
 
-/** The account a sign-off's title names, without its currency and number: "Företagskonto (SEK) (1930)" is "Företagskonto". */
-function checkedAccountName(titleI18n: unknown): string | null {
+// The title messages that name an account by words of ours, not by the books' own name (reconciliation-titles.ts).
+const TAX_ACCOUNT_TITLES = new Set(['skattekonto', 'skattekonto_account'])
+const BANK_ACCOUNT_TITLES = new Set(['the_bank_account', 'bank_account_number'])
+
+/**
+ * The account a reconciliation title names, without its currency and number:
+ * "Företagskonto (SEK) (1930)" is "Företagskonto". A title that names it by
+ * our own words ("Skattekonto (1630)", "bankkontot") gives its kind instead.
+ */
+function titledAccount(titleI18n: unknown, key: string): { account: string | null; accountKind: PlainAccountKind } {
   const message = record(titleI18n)
-  const first = Array.isArray(message.values) ? message.values[0] : null
-  if (message.key !== 'reconciliation_signoff' || typeof first !== 'string') return null
-  const name = first.replace(/\s*\((?:[A-Z]{3}|\d{4})\)/g, '').trim()
-  return name === '' ? null : name
+  if (message.key !== key || !Array.isArray(message.values)) return { account: null, accountKind: null }
+  for (const value of message.values) {
+    if (typeof value === 'string') {
+      // A value of ours beside it, as the match title's row count, is not the account.
+      if (key === 'reconciliation_match') continue
+      const name = value.replace(/\s*\((?:[A-Z]{3}|\d{4})\)/g, '').trim()
+      return { account: name === '' ? null : name, accountKind: null }
+    }
+    const nested = text(record(value).key)
+    if (nested && TAX_ACCOUNT_TITLES.has(nested)) return { account: null, accountKind: 'tax' }
+    if (nested && BANK_ACCOUNT_TITLES.has(nested)) return { account: null, accountKind: 'bank' }
+  }
+  return { account: null, accountKind: null }
+}
+
+/** The account's kind as the proposal's account_key says it, where its title gave none. */
+function keyedAccountKind(accountKey: unknown): PlainAccountKind {
+  if (accountKey === 'skattekonto') return 'tax'
+  return typeof accountKey === 'string' && accountKey.startsWith('bank:') ? 'bank' : null
 }
 
 function subjectOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params'> & { title_i18n?: unknown }): PlainSubject | null {
@@ -293,7 +327,35 @@ function subjectOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' 
     case 'reconciliation_signoff': {
       const through = day(data.through_date) ?? day(record(op.params).through_date)
       if (!through) return null
-      return { kind: 'account_checked', account: checkedAccountName(op.title_i18n), through, difference: finite(data.unexplained_difference) ?? 0 }
+      const named = titledAccount(op.title_i18n, 'reconciliation_signoff')
+      return {
+        kind: 'account_checked',
+        account: named.account,
+        accountKind: named.accountKind ?? keyedAccountKind(data.account_key),
+        through,
+        difference: finite(data.unexplained_difference) ?? 0,
+      }
+    }
+    case 'reconciliation_match': {
+      const count = finite(data.pair_count)
+      if (count === null || count <= 0) return null
+      const named = titledAccount(op.title_i18n, 'reconciliation_match')
+      return { kind: 'rows_matched', account: named.account, accountKind: named.accountKind ?? keyedAccountKind(data.account_key), count }
+    }
+    case 'mark_vat_period_filed': {
+      const marked = record(data.would_mark)
+      const start = day(marked.period_start)
+      const end = day(marked.period_end)
+      return start && end ? { kind: 'vat_filed', start, end, filedOn: day(marked.filed_on) ?? day(record(op.params).filed_on) } : null
+    }
+    case 'book_skattekonto_rows': {
+      const count = finite(data.row_count)
+      return count !== null && count > 0 ? { kind: 'tax_rows', count } : null
+    }
+    case 'mark_no_document_required': {
+      const ids = record(op.params).journal_entry_ids
+      const count = finite(data.would_exempt) ?? (Array.isArray(ids) ? ids.length : null)
+      return count !== null && count > 0 ? { kind: 'no_receipt', count, reason: text(data.reason) ?? text(record(op.params).reason) } : null
     }
     case 'book_vat_settlement': {
       const period = record(data.period)

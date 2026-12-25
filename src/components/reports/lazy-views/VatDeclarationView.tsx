@@ -379,7 +379,8 @@ function VatBookingCard({
 
   return (
     <div className="space-y-4">
-        <p className="text-[13px] leading-6 text-muted-foreground">{tVat('booking_intro')}</p>
+        {/* About the proposal: an empty period has none, and says so below. */}
+        {!proposal?.is_empty && <p className="text-[13px] leading-6 text-muted-foreground">{tVat('booking_intro')}</p>}
 
         {booked && proposal?.partly_settled && (
           // The posted momsredovisning no longer clears the period (a

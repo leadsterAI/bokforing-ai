@@ -15,6 +15,7 @@ import { createLogger } from '@/lib/logger'
 import type { UserUiState } from '@/types'
 import type { NextThingFacts } from './next-thing'
 import { readVatStanding } from './vat-standing'
+import { readYearToFile } from './annual-standing'
 
 const log = createLogger('next-thing')
 
@@ -49,7 +50,7 @@ export async function readNextThingFacts(
     }),
     supabase
       .from('company_settings')
-      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path, vat_registered, moms_period, fiscal_year_start_month')
+      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path, vat_registered, moms_period, fiscal_year_start_month, entity_type')
       .eq('company_id', companyId)
       .maybeSingle(),
     supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
@@ -81,24 +82,28 @@ export async function readNextThingFacts(
   const bankIn = !!rows.error || (rows.count ?? 0) > 0
 
   // The open years' VAT, from the books: an ended period with no filed return is the person's or the AI's to settle.
-  const openYears = settings.data?.vat_registered
-    ? await supabase
-        .from('fiscal_periods')
-        .select('period_start, period_end')
-        .eq('company_id', companyId)
-        .eq('is_closed', false)
-        .lte('period_start', today)
-    : null
-  const vat =
-    openYears && !openYears.error && settings.data?.vat_registered
-      ? await readVatStanding(supabase, {
-          companyId,
-          years: (openYears.data ?? []) as { period_start: string; period_end: string }[],
-          today,
-          momsPeriod: (settings.data.moms_period ?? null) as 'monthly' | 'quarterly' | 'yearly' | null,
-          fiscalYearStartMonth: settings.data.fiscal_year_start_month ?? null,
-        })
-      : null
+  const readVat = async () => {
+    if (!settings.data?.vat_registered) return null
+    const openYears = await supabase
+      .from('fiscal_periods')
+      .select('period_start, period_end')
+      .eq('company_id', companyId)
+      .eq('is_closed', false)
+      .lte('period_start', today)
+    if (openYears.error) return null
+    return readVatStanding(supabase, {
+      companyId,
+      years: (openYears.data ?? []) as { period_start: string; period_end: string }[],
+      today,
+      momsPeriod: (settings.data.moms_period ?? null) as 'monthly' | 'quarterly' | 'yearly' | null,
+      fiscalYearStartMonth: settings.data.fiscal_year_start_month ?? null,
+    })
+  }
+  // Beside it, the newest year closed here while its annual report is still to hand in.
+  const [vat, yearToFile] = await Promise.all([
+    readVat(),
+    settings.error ? null : readYearToFile(supabase, { companyId, today, entityType: settings.data?.entity_type }),
+  ])
 
   const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
   return {
@@ -124,5 +129,6 @@ export async function readNextThingFacts(
     canWrite: roleMayWrite(role),
     today,
     vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,
+    yearToFile,
   }
 }

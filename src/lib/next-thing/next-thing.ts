@@ -52,6 +52,8 @@ export const NEXT_THING_ORDER = [
   'reconcile',
   /** A finished financial year that is not closed. */
   'year_end',
+  /** A year closed here whose annual report is still to hand in (a form that files one). */
+  'annual_report',
   /** Nothing waits. */
   'done',
   /** Nothing found, but a count could not be read: never said to be done. */
@@ -93,6 +95,8 @@ export interface NextThingFacts {
   nextDeadline: { title: string; dueDate: string; vat: boolean } | null
   /** The oldest financial year that has ended and is not closed. */
   yearToClose: { periodId: string; start: string; end: string } | null
+  /** The newest year closed here whose annual report is still to hand in, and its last day (annual-standing.ts). Absent: not read. */
+  yearToFile?: { periodId: string; start: string; end: string; due: string } | null
   /**
    * VAT periods of the open years that have ended with no return on record as
    * filed (vat-standing.ts), and the oldest one's last day. Absent: not read.
@@ -202,6 +206,12 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   const year = facts.yearToClose
   if (year) {
     out.push(byAi('year_end', `/bookkeeping/year-end?period=${encodeURIComponent(year.periodId)}`, 'year-end', { date: year.end, periodId: year.periodId }))
+  }
+
+  // After the year-end, its annual report: the AI prepares it, the person signs and hands it in.
+  const filing = facts.yearToFile
+  if (filing) {
+    out.push(byAi('annual_report', `/bookkeeping/year-end/arsredovisning?period=${encodeURIComponent(filing.periodId)}`, 'year-end', { date: filing.due, periodId: filing.periodId }))
   }
 
   return out

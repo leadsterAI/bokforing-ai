@@ -5,6 +5,7 @@ import { getWorklistCounts } from '@/lib/worklist'
 import type { WorklistCounts } from '@/lib/worklist/types'
 import type { ProgressFacts } from './progress'
 import { readVatStanding } from './vat-standing'
+import { readYearToFile } from './annual-standing'
 
 const VAT_TYPES = ['moms_monthly', 'moms_quarterly', 'moms_yearly']
 /** The filings after the year-end: the annual report and the income tax return, of every form. */
@@ -28,7 +29,8 @@ const addDays = (iso: string, days: number): string => {
 /**
  * Reads how far one financial year's books are (progress.ts), counted from
  * the books: the year the person works in is the oldest one that has ended
- * and is not closed, else the one today falls in. Null when the company has
+ * and is not closed, else a year closed here whose annual report is still to
+ * hand in (annual-standing.ts), else the one today falls in. Null when the company has
  * no such year, or a read fails: the bar is never drawn from a guess.
  * Server only. `worklist` lets a page that already reads the counts share them.
  */
@@ -59,7 +61,9 @@ export async function readProgressFacts(
     supabase.from('company_settings').select('vat_registered, entity_type, moms_period, fiscal_year_start_month').eq('company_id', companyId).maybeSingle(),
   ])
   if (ended.error || current.error || settings.error) return null
-  const period = ended.data ?? current.data
+  // With no ended year open, a year closed here stays the bar's year until its annual report is handed in.
+  const filing = ended.data ? null : await readYearToFile(supabase, { companyId, today, entityType: settings.data?.entity_type })
+  const period = ended.data ?? (filing ? { id: filing.periodId, period_start: filing.start, period_end: filing.end, is_closed: true } : null) ?? current.data
   if (!period) return null
   const { period_start: start, period_end: end } = period
   // The annual report step is there for a form that files one (lib/company/entity-type.ts).

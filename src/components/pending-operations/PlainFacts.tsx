@@ -7,7 +7,7 @@ import { cn, formatCurrency, formatKronor } from '@/lib/utils'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import type { PendingOperation } from '@/types'
 import { AccountNamesContext } from './OperationPreview'
-import { plainFactsOf, spokenDate, titleName, type PlainMoney, type PlainSubject } from './plain-facts'
+import { plainFactsOf, spokenDate, titleName, type PlainAccountKind, type PlainMoney, type PlainSubject } from './plain-facts'
 import { spokenMonth, spokenPeriod } from '@/lib/dates/spoken'
 import { useProposalTitle } from './proposal-title'
 import { operationLabel } from './vocabulary'
@@ -71,13 +71,19 @@ const PLAIN_WHAT_TYPES = new Set([
  */
 type SubjectTranslator = (key: string, values?: Record<string, string | number>) => string
 
+/** An account the books gave no name, by whose it is: "Skattekontot", "Bankkontot", else "Kontot". */
+function accountWords(kind: PlainAccountKind, t: SubjectTranslator): string {
+  if (kind === 'tax') return t('plain_subject.tax_account')
+  return kind === 'bank' ? t('plain_subject.bank_account') : t('plain_subject.the_account')
+}
+
 /** A proposal that names no one, said by what it is about: its head and its line (plain-facts.ts PlainSubject). */
 function saySubject(subject: PlainSubject, t: SubjectTranslator, locale: string): { head: string; line: string } {
   const day = (date: string) => spokenDate(date, locale)
   switch (subject.kind) {
     case 'account_checked':
       return {
-        head: subject.account ?? t('plain_subject.the_account'),
+        head: subject.account ?? accountWords(subject.accountKind, t),
         line:
           Math.abs(subject.difference) >= 0.005
             ? t('plain_subject.account_differs', { difference: formatKronor(Math.abs(subject.difference)), date: day(subject.through) })
@@ -108,6 +114,17 @@ function saySubject(subject: PlainSubject, t: SubjectTranslator, locale: string)
       }
     case 'agi':
       return { head: t('plain_subject.agi', { period: spokenMonth(subject.month, locale) }), line: subject.paidOn ? t('plain_subject.agi_line', { date: day(subject.paidOn) }) : '' }
+    case 'vat_filed':
+      return {
+        head: t('plain_subject.vat_filed', { period: spokenPeriod(subject.start, subject.end, locale) }),
+        line: subject.filedOn ? t('plain_subject.vat_filed_line', { date: day(subject.filedOn) }) : '',
+      }
+    case 'tax_rows':
+      return { head: t('plain_subject.tax_account'), line: t('plain_subject.tax_rows_line', { count: subject.count }) }
+    case 'rows_matched':
+      return { head: subject.account ?? accountWords(subject.accountKind, t), line: t('plain_subject.rows_matched_line', { count: subject.count }) }
+    case 'no_receipt':
+      return { head: t('plain_subject.no_receipt', { count: subject.count }), line: subject.reason ?? '' }
     case 'depreciation': {
       const period = subject.start && subject.end ? spokenPeriod(subject.start, subject.end, locale) : (subject.year ?? '')
       return {

@@ -88,6 +88,17 @@ describe('pickNextThing', () => {
     expect(kinds).toEqual(['book', 'receipts', 'year_end'])
   })
 
+  it('names a closed year\'s annual report after the year-end, with its last day, for the AI to prepare', () => {
+    const yearToFile = { periodId: 'p25', start: '2025-01-01', end: '2025-12-31', due: '2026-07-31' }
+    expect(pickNextThing(facts({ today: '2026-03-02', yearToFile }))).toMatchObject({
+      kind: 'annual_report', who: 'ai', task: 'year-end', date: '2026-07-31', periodId: 'p25',
+      href: '/bookkeeping/year-end/arsredovisning?period=p25',
+    })
+    const year = { periodId: 'p26', start: '2026-01-01', end: '2026-12-31' }
+    const kinds = listNextThings(facts({ today: '2027-03-02', yearToClose: year, yearToFile })).map((t) => t.kind)
+    expect(kinds).toEqual(['year_end', 'annual_report'])
+  })
+
   it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {
     const empty = (open: boolean) => facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
     expect(listNextThings(empty(true)).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])

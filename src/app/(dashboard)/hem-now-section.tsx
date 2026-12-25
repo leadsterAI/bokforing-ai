@@ -125,6 +125,14 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
         ? { kicker, title: t('year_end_title', { year }), body: t('year_end_body_ai'), action: copy(t('year_end_prompt', { year })), byHand }
         : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('open')), byHand: null }
     }
+    case 'annual_report': {
+      const filing = facts.yearToFile
+      const year = filing ? yearLabel(filing.start, filing.end) : ''
+      const date = dayLabel(next.date ?? facts.today, facts.today, locale)
+      return next.who === 'ai'
+        ? { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
+        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('open')), byHand: null }
+    }
     case 'not_read':
       return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: null, byHand: null }
     case 'done': {

@@ -129,7 +129,13 @@ const PREMISES_OPTIONS: Array<{ id: string; template: string; label: string }> =
  * which it is (a fresh review, 25 Dec: filled without moms, a landlord who
  * charges it would cost the 25 % deduction unseen).
  */
-const MOMS_ON_INVOICE_TEMPLATES: ReadonlySet<string> = new Set(['premises_rent', 'premises_rent_vat'])
+const MOMS_ON_INVOICE_TEMPLATES: ReadonlySet<string> = new Set([
+  'premises_rent',
+  'premises_rent_vat',
+  // The same for interest: a payment to a lender is mostly interest and
+  // amortering together, and only the lender's statement tells them apart.
+  'bank_interest_expense',
+])
 const OFFERED_ONLY_CONFIDENCE = roundOre(ASSISTANT_LIKELY - 0.01)
 
 /**
@@ -146,7 +152,7 @@ const SERVICE_OPTIONS: Array<{ id: string; template: string; label: string }> = 
 const OTHER_OPTIONS: Array<{ id: string; template: string; label: string }> = [
   { id: 'cat:expense_other:forsakring', template: 'insurance_business', label: 'Försäkring: företagets försäkringspremie (försäkringsbolag)' },
   // Interest and fines carry no moms, and a paper 6 %: "Övrig kostnad" deducted 25 % on each.
-  { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: räntekostnad på lån eller kredit, utan moms' },
+  { id: 'cat:expense_other:ranta', template: 'bank_interest_expense', label: 'Ränta: enbart räntekostnad på lån eller kredit, utan moms (inte amortering)' },
   { id: 'cat:expense_other:tidningar', template: 'newspapers_literature', label: 'Tidningar, tidskrifter och facklitteratur (prenumeration, tryckt eller digital)' },
   { id: 'cat:expense_other:boter', template: 'non_deductible_fees', label: 'Böter och straffavgifter: parkeringsbot, kontrollavgift, förseningsavgift (ej avdragsgill, utan moms)' },
 ]

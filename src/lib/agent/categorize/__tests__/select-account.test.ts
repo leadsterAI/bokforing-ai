@@ -358,9 +358,17 @@ describe('selectAccount', () => {
 
     it('books interest on 8410 without moms, not Övrig kostnad with 25 %', async () => {
       generateStructured.mockResolvedValue(pick('cat:expense_other:ranta'))
-      const res = await selectAccount(input({ candidates: [], transaction: { description: 'ALMI FORETAGSPARTNER', amount: -3245, currency: 'SEK' } }))
+      const res = await selectAccount(input({ candidates: [], underlag: 'Avisering: ränta 3 245 kr', transaction: { description: 'ALMI FORETAGSPARTNER', amount: -3245, currency: 'SEK' } }))
       expect(res.account).toBe('8410')
       expect(res.vatTreatment).toBeNull()
+      expect(res.confidence).toBeGreaterThanOrEqual(ASSISTANT_LIKELY)
+    })
+
+    it('offers interest read without an underlag, never fills it: a lender\'s payment is mostly interest and amortering', async () => {
+      generateStructured.mockResolvedValue(pick('cat:expense_other:ranta'))
+      const res = await selectAccount(input({ candidates: [], transaction: { description: 'ALMI FORETAGSPARTNER', amount: -3245, currency: 'SEK' } }))
+      expect(res.account).toBe('8410')
+      expect(res.confidence).toBeLessThan(ASSISTANT_LIKELY)
     })
 
     it('books a newspaper at 6 % on 6970', async () => {

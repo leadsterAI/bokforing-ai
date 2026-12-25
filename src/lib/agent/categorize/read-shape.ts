@@ -44,7 +44,7 @@ export interface AssistantRead {
  * row still unbooked is then read again, by the ten-minute sweep or when it
  * is opened.
  */
-export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:20:00Z'
+export const ASSISTANT_CHOICES_CHANGED_AT = '2026-12-25T12:35:00Z'
 const CHOICES_CHANGED_MS = Date.parse(ASSISTANT_CHOICES_CHANGED_AT)
 
 /**

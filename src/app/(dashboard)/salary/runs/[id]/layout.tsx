@@ -41,15 +41,29 @@ export default async function SalaryRunLayout({
   if (!user) return children
   // Side by side: the run, its Kontroll and its verifikat preview (the last
   // two answer a refusal for a run that cannot have them: not seeded then).
+  // The two extras wait EXTRA_WAIT_MS at most: past it the page reads them itself.
   const [run, review, preview] = await Promise.all([
     readRunPart(readSalaryRunRoute, id, ''),
-    readRunPart(readRunReviewRoute, id, '/kontroll'),
-    readRunPart(readRunPreviewRoute, id, '/preview'),
+    withinExtraWait(readRunPart(readRunReviewRoute, id, '/kontroll')),
+    withinExtraWait(readRunPart(readRunPreviewRoute, id, '/preview')),
   ])
   return <RunSeedProvider seed={run ? { id, run, review, preview } : null}>{children}</RunSeedProvider>
 }
 
 type RunRoute = (request: Request, context: { params: Promise<{ id: string }> }) => Promise<Response>
+
+/** The longest the page's first picture waits for the run's Kontroll and preview (the preview plans the booking). */
+const EXTRA_WAIT_MS = 1500
+
+function withinExtraWait(read: Promise<unknown | null>): Promise<unknown | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    read,
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), EXTRA_WAIT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
 
 /** One of the run's GET routes, its handler called in this request; its data, or null. */
 async function readRunPart(route: RunRoute, id: string, path: string): Promise<unknown | null> {

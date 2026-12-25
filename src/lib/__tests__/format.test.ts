@@ -82,6 +82,24 @@ describe('formatDateTime', () => {
   })
 })
 
+describe('a stored instant (a time that names its zone)', () => {
+  // bokföring.ai: shown at Stockholm's wall time wherever the code runs, so
+  // the server's picture and the browser's agree (no hydration mismatch).
+  it('is shown at its time and day in Stockholm, winter and summer', () => {
+    expect(formatDateTime('2026-12-24T23:30:00Z')).toBe('2026-12-25 00:30')
+    expect(formatDateTime('2026-06-01T12:00:00+00:00')).toBe('2026-06-01 14:00')
+    expect(formatTime('2026-06-01T12:00:00.123456+00:00')).toBe('14:00')
+    expect(formatDate('2026-12-24T23:30:00Z')).toBe('2026-12-25')
+    expect(formatDate('2026-12-24T22:59:59+00:00')).toBe('2026-12-24')
+  })
+
+  it('leaves a bare date, a time without a zone and a Date as they are', () => {
+    expect(formatDate('2026-12-24')).toBe('2026-12-24')
+    expect(formatDateTime('2026-05-11T14:30:00')).toBe('2026-05-11 14:30')
+    expect(formatDateTime(new Date(2026, 0, 2, 9, 5))).toBe('2026-01-02 09:05')
+  })
+})
+
 describe('formatTime', () => {
   it('renders a 24-hour time in both UI languages', () => {
     expect(formatTime('2026-05-11T14:30:00')).toBe('14:30')

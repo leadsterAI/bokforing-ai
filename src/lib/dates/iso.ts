@@ -74,6 +74,35 @@ export function todayIsoStockholm(now: Date = new Date()): string {
   return STOCKHOLM_DATE.format(now)
 }
 
+const STOCKHOLM_WALL = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Stockholm',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+  hourCycle: 'h23',
+})
+
+/** bokföring.ai: a time string that names its zone ("…T22:15:03+00:00", "…Z"): a stored instant. */
+export const ZONED_INSTANT_RE = /\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)$/i
+
+/**
+ * bokföring.ai: the instant as a Date whose own (local) fields are its wall
+ * time in Europe/Stockholm, for formatting with local-time tools (date-fns
+ * format, toLocaleDateString): the server (UTC) that draws a page first and
+ * the browser after it then print the same day and time. Only for
+ * formatting: as an instant the result is off by the zone difference.
+ */
+export function stockholmWallClock(at: Date): Date {
+  const parts: Record<string, number> = {}
+  for (const part of STOCKHOLM_WALL.formatToParts(at)) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value)
+  }
+  return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, at.getMilliseconds())
+}
+
 const STOCKHOLM_TIME = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' })
 
 /**

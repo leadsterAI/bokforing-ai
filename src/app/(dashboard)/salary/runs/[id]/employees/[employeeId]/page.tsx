@@ -146,7 +146,8 @@ export default function SalaryRunEmployeeDetailPage({
       ? { run: seededRun, runEmployee: seededRunEmployee as DetailResponse['runEmployee'] }
       : null,
   )
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !(seededRun && seededRunEmployee))
+  const seededAtMount = useRef(Boolean(seededRun && seededRunEmployee))
   const [error, setError] = useState<string | null>(null)
   // A 404 is not a failed read: the run, or this employee in it, is gone.
   const [notFound, setNotFound] = useState<'run' | 'employee' | null>(null)
@@ -167,9 +168,11 @@ export default function SalaryRunEmployeeDetailPage({
   // newest request may write state, or an older response lands last.
   const loadSeq = useRef(0)
 
-  const load = async () => {
+  const load = async ({ behindSeed = false }: { behindSeed?: boolean } = {}) => {
     const seq = ++loadSeq.current
-    setLoading(true)
+    // bokföring.ai: the read behind the server's picture is quiet: no spinner
+    // in the bar for what already stands.
+    if (!behindSeed) setLoading(true)
     setError(null)
     setNotFound(null)
     try {
@@ -206,12 +209,17 @@ export default function SalaryRunEmployeeDetailPage({
       if (seq !== loadSeq.current) return
       setError(e instanceof Error ? getUserErrorMessage(e) : t('unknown_error'))
     } finally {
-      if (seq === loadSeq.current) setLoading(false)
+      if (seq === loadSeq.current) {
+        setLoading(false)
+        // Read once behind the seed (React's second effect run in development
+        // reads quietly too); every later read shows the spinner, as before.
+        seededAtMount.current = false
+      }
     }
   }
 
   useEffect(() => {
-    load()
+    load({ behindSeed: seededAtMount.current })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, employeeId])
 

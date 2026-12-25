@@ -140,9 +140,16 @@ export default function SalaryRunPage({ params }: { params: Promise<{ id: string
   // Registered utlägg (#2331): fetched only while the run is a draft, the
   // one status in which they can be put on a payslip.
   const [openClaims, setOpenClaims] = useState<OpenClaimRow[]>([])
-  // bokföring.ai: the verifikat preview as the layout read it on the server.
+  // bokföring.ai: the verifikat preview as the layout read it on the server,
+  // drawn only where the page draws one: a run whose calculation is current.
   const seededPreview = useRunPreviewSeed(id)
-  const [preview, setPreview] = useState<PreviewData | null>(seededPreview)
+  const [preview, setPreview] = useState<PreviewData | null>(() =>
+    seededPreview &&
+    seededRun &&
+    runCalculationState(seededRun, (seededRun.employees ?? []) as SalaryRunEmployee[]) === 'current'
+      ? seededPreview
+      : null,
+  )
   const [loading, setLoading] = useState(seededRun === null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [foraOpen, setForaOpen] = useState(false)

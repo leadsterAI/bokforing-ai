@@ -3,7 +3,7 @@ import { twMerge } from "tailwind-merge"
 import { format as formatDateFns, parseISO, isValid } from "date-fns"
 import { roundOre } from "@/lib/money"
 import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils"
-import { todayIsoStockholm } from '@/lib/dates/iso'
+import { stockholmWallClock, todayIsoStockholm, ZONED_INSTANT_RE } from '@/lib/dates/iso'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -100,12 +100,26 @@ export function formatKronor(amount: number): string {
     : formatCurrency(ore, 'SEK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/**
+ * bokföring.ai: the Date a formatter shows. A string that names its zone is
+ * a stored instant and is shown at its wall time in Europe/Stockholm, the
+ * same on the server (UTC), which draws many pages first now, and in the
+ * browser: a created_at near midnight read as two days, a time two hours
+ * apart, and React redrew the page (a hydration mismatch). A bare date, a
+ * time without a zone and a Date are shown as they are, as before.
+ */
+function shownDate(date: Date | string): Date {
+  if (typeof date !== 'string') return date
+  const d = parseISO(date)
+  return isValid(d) && ZONED_INSTANT_RE.test(date) ? stockholmWallClock(d) : d
+}
+
 export function formatDate(date: Date | string): string {
   // parseISO interprets bare 'yyyy-MM-dd' as local midnight, not UTC midnight.
   // Using new Date() would shift the displayed day by one in timezones west of
   // UTC for bare date strings: that's an off-by-one we don't want for
   // accounting data.
-  const d = typeof date === 'string' ? parseISO(date) : date
+  const d = shownDate(date)
   // A malformed value (e.g. a 6-digit year fat-fingered into a native
   // <input type="date">, stored by Postgres as year 202403) yields an Invalid
   // Date, and date-fns `format` THROWS a RangeError on that. One bad row must
@@ -138,7 +152,7 @@ export { isSaneDateString } from '@/lib/invariants/iso-date'
  * dates use `formatDateLong`.
  */
 export function formatDateTime(date: Date | string): string {
-  const d = typeof date === 'string' ? parseISO(date) : date
+  const d = shownDate(date)
   if (!isValid(d)) return INVALID_DATE_PLACEHOLDER
   return formatDateFns(d, 'yyyy-MM-dd HH:mm')
 }
@@ -149,7 +163,7 @@ export function formatDateTime(date: Date | string): string {
  * alike in both UI languages ("checked at 14:30", a list of today's events).
  */
 export function formatTime(date: Date | string): string {
-  const d = typeof date === 'string' ? parseISO(date) : date
+  const d = shownDate(date)
   if (!isValid(d)) return INVALID_DATE_PLACEHOLDER
   return formatDateFns(d, 'HH:mm')
 }
@@ -279,7 +293,7 @@ export function formatFileSize(bytes: number, locale: string = 'sv'): string {
  * the useFormat() hook which pulls the active locale from next-intl.
  */
 export function formatDateLong(date: Date | string, locale: string = 'sv'): string {
-  const d = typeof date === 'string' ? parseISO(date) : date
+  const d = shownDate(date)
   if (!isValid(d)) return INVALID_DATE_PLACEHOLDER
   return d.toLocaleDateString(intlDateLocale(locale), {
     day: 'numeric',

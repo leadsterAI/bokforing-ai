@@ -639,11 +639,11 @@ describe('the counterparty identity', () => {
 })
 
 describe('company_grant_candidate: the detector input', () => {
-  async function approvedBooking(w: World, opts: { account?: string; amount?: number; date?: string } = {}) {
+  async function approvedBooking(w: World, opts: { account?: string; amount?: number; date?: string; description?: string } = {}) {
     const amount = opts.amount ?? 119
     const account = opts.account ?? '6540'
     const date = opts.date ?? '2026-05-01'
-    const tx = await insertTx(w, { amount: -amount, date })
+    const tx = await insertTx(w, { amount: -amount, date, ...(opts.description ? { description: opts.description, merchant: null } : {}) })
     const lines = linesFor(amount, account)
     const op = await stageCategorize(w, tx, { debitAccount: account, lines, date })
     // Posted after the operation was staged, on the database clock.
@@ -661,8 +661,8 @@ describe('company_grant_candidate: the detector input', () => {
     return tx
   }
 
-  async function candidate(w: World, tx: string) {
-    const { rows } = await getPool().query(`SELECT public.company_grant_candidate($1, $2, 5) AS r`, [w.companyId, tx])
+  async function candidate(w: World, tx: string, min = 5) {
+    const { rows } = await getPool().query(`SELECT public.company_grant_candidate($1, $2, $3) AS r`, [w.companyId, tx, min])
     return rows[0].r as Record<string, unknown>
   }
 
@@ -682,6 +682,19 @@ describe('company_grant_candidate: the detector input', () => {
       max_amount_sek: 139,
       last_booked: '2026-05-03',
     })
+  })
+
+  it('counts the seller at every shop, and proposes the seller\'s rule (20261225220000)', async () => {
+    const w = await seedWorld()
+    await approvedBooking(w, { date: '2026-04-03', description: 'Kortköp 260401 CLAS OHLSON 112 GÖTEBORG KUNGSGATAN' })
+    const last = await approvedBooking(w, { date: '2026-05-03', description: 'Kortköp 260501 CLAS OHLSON 405 STOCKHOLM DROTTNINGG' })
+    expect(await candidate(w, last, 2)).toMatchObject({ candidate: true, counterparty_key: 'clas ohlson', booking_count: 2 })
+    // Another seller is counted by itself.
+    const jula = await approvedBooking(w, { date: '2026-05-04', description: 'Kortköp 260502 JULA 112 GÖTEBORG' })
+    expect(await candidate(w, jula, 2)).toMatchObject({ candidate: false, reason: 'not_enough', booking_count: 1 })
+    // A rule for the seller at one shop is the seller's rule.
+    await createGrant(w, { key: 'clas ohlson 112 göteborg kungsgatan' })
+    expect(await candidate(w, last, 2)).toMatchObject({ candidate: false, reason: 'has_grant' })
   })
 
   it('does not propose with four, with one booked another way, with an active grant, or while paused', async () => {

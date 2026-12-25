@@ -4,6 +4,7 @@ import { HelpPopover } from '@/components/ui/help-popover'
 import RulesList, { BelowRules } from '@/components/rules/RulesList'
 import BookingBlocks from '@/components/rules/BookingBlocks'
 import AutoBookingRules from '@/components/rules/AutoBookingRules'
+import LearnedRulesFold from '@/components/rules/LearnedRulesFold'
 import HandWrittenRules from '@/components/rules/HandWrittenRules'
 import { isAgentPictureEnabled } from '@/lib/env/agent-picture-switch'
 import { readWrittenRules, type ExplicitRule } from '@/lib/agent-context/ledger-context'
@@ -50,7 +51,8 @@ export default async function RulesPage() {
       <div className="space-y-8">
         {/* bokföring.ai: what books without asking comes first, each easy to turn off. */}
         <AutoBookingRules />
-        {list}
+        {/* The rules learned from earlier bookings, in a bookkeeper's terms: one press away. */}
+        <LearnedRulesFold>{list}</LearnedRulesFold>
         <BelowRules>
           {rules.length > 0 && <HandWrittenRules rules={rules} />}
           <BookingBlocks />

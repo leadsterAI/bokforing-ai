@@ -65,6 +65,38 @@ function AddressCopy({ address }: { address: string }) {
   )
 }
 
+/**
+ * bokföring.ai: what to say first, once the AI is connected, with its copy:
+ * the one sentence that is enough (the MCP answer tells the AI the next job),
+ * and then "gör nästa", again and again.
+ */
+function FirstWords({ name }: { name: string }) {
+  const t = useTranslations('connect_ai')
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const sentence = t('first_prompt')
+  async function copy() {
+    const result = await copyToClipboard(sentence)
+    setState(result === 'copied' ? 'copied' : 'failed')
+    if (result === 'copied') window.setTimeout(() => setState('idle'), 2000)
+  }
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-medium text-strong">{t('first_label', { name })}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <q className="min-w-0 rounded-md bg-muted px-3 py-2 text-sm text-strong">{sentence}</q>
+        <Button type="button" variant="outline" onClick={() => void copy()}>
+          {state === 'copied' ? <CheckIcon className="h-3.5 w-3.5" /> : null}
+          {t(state === 'copied' ? 'first_copied' : 'first_copy')}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('first_note')}</p>
+      <p role="status" className="text-xs text-destructive">
+        {state === 'failed' ? t('first_copy_failed') : ''}
+      </p>
+    </div>
+  )
+}
+
 function isAiClient(value: string | null): value is AiClient {
   return AI_CLIENTS.some((client) => client.id === value)
 }
@@ -190,6 +222,8 @@ export function ConnectAiPage({ origin, connected }: { origin: string | null; co
               {/* ChatGPT's and Grok's steps say where it goes; Claude's link fills it in. */}
               {client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('claude_address_note')}</p>}
             </div>
+
+            <FirstWords name={client.name} />
 
             <div className="space-y-0.5 text-xs text-muted-foreground">
               {client.id === 'claude' && <p>{t('claude_warnings')}</p>}

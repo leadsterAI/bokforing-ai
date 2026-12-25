@@ -39,12 +39,12 @@ const LADDER: RuleMode[] = ['proposed', 'propose', 'auto', 'paused']
 type Filter = 'all' | RuleMode
 const COLUMNS = 6
 
-interface RulesPayload {
+export interface RulesPayload {
   rules: RuleRow[]
   directBooking: DirectBookingSettings
 }
 
-async function fetchRules(url: string): Promise<RulesPayload> {
+export async function fetchRules(url: string): Promise<RulesPayload> {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`${url} ${res.status}`)
   const json = (await res.json()) as { data?: RuleRow[]; direct_booking?: DirectBookingSettings }

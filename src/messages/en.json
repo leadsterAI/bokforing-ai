@@ -15984,6 +15984,11 @@
     "retry": "Try again"
   },
   "rules": {
+    "learned_title": "What the books remember",
+    "learned_lead": "How you booked a counterparty before. Next time the same is proposed, and you say yes.",
+    "learned_show": "Show the rules",
+    "learned_show_count": "{count, plural, one {Show # rule} other {Show # rules}}",
+    "learned_hide": "Hide the rules",
       "title": "Bookkeeping rules",
       "help": "A rule is a sentence: when a transaction looks like this, do this. Rules come from your approvals and corrections, and from history you imported. A rule categorises every hit. Once the counterparty has been booked the same way three times, the next hit books with one click, without a review, and can be undone right after. A rule from imported history is reviewed once here before it can book with one click. Turn off One click on a rule and it is always reviewed, or turn off one-click booking for the whole company in Settings under Bookkeeping. A correction counts in the Corrected column and starts the count over. A paused rule matches nothing. Booking entirely on its own, without a click, comes with autopilot. Blocks: a booking a block matches is never booked with one click, in a bulk booking, by a rule for automatic booking or by an agent; a person books it from its review. Owners and administrators add and archive blocks.",
     "profile_line": "The company {parts}.",
@@ -31604,6 +31609,12 @@
     "copy": "Copy the address",
     "copied": "Copied",
     "copy_failed": "Could not copy. Select the address and copy it yourself.",
+    "first_label": "Then write this in {name}:",
+    "first_prompt": "What should we do now in Bokföring.ai?",
+    "first_copy": "Copy the sentence",
+    "first_copied": "Copied",
+    "first_copy_failed": "Copying did not work. Write the sentence yourself.",
+    "first_note": "Bokföring.ai says what needs doing, and your AI does it. After that it is enough to write: do the next one.",
     "done_hint": "Once you have signed in, {name} shows as connected here and on Hem."
   }
 }

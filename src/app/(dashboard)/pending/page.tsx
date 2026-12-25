@@ -1360,12 +1360,20 @@ export default function PendingOperationsPage() {
     const paid = ops.map((op) => plainFactsOf(op, proposalTitle(op)).paid)
     return paid.every((money) => money && isLedgerCurrency(money.currency)) ? paid.reduce((sum, money) => sum + (money?.value ?? 0), 0) : null
   }
+  /** What a group's count counts: trips where every one is a trip ("14 resor"), else what its kind books. */
+  const groupCountKind = (ops: readonly PendingOperation[]): string => {
+    const trips = ops.every((op) => {
+      const what = plainFactsOf(op, proposalTitle(op)).what
+      return what.kind === 'category' && what.category === 'expense_travel'
+    })
+    return trips ? 'expense_travel' : ops[0].operation_type
+  }
   /** What a group is, in plain words: "2 betalningar · Utrustning, Kontor · 21–22 december". */
   const groupLine = (ops: readonly PendingOperation[]): string => {
     const plains = ops.map((op) => plainOf(op))
     const whats = [...new Set(plains.map((plain) => plain.what).filter((what): what is string => !!what))]
     const days = ops.map((op) => plainFactsOf(op, proposalTitle(op)).date).filter((date): date is string => !!date)
-    return [t('group_count', { count: ops.length, kind: ops[0].operation_type }), whats.join(', '), spokenDateRange(days, locale)].filter(Boolean).join(' · ')
+    return [t('group_count', { count: ops.length, kind: groupCountKind(ops) }), whats.join(', '), spokenDateRange(days, locale)].filter(Boolean).join(' · ')
   }
   const toggleGroup = (key: string) =>
     setOpenGroups((was) => {
@@ -1384,7 +1392,7 @@ export default function PendingOperationsPage() {
     if (approved.length === 0) return
     if (approved.length > 1) {
       const sum = groupSum(approved)
-      const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: approved[0].operation_type }), sum !== null ? formatKronor(sum) : null]
+      const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: groupCountKind(approved) }), sum !== null ? formatKronor(sum) : null]
         .filter(Boolean)
         .join(', ')
       setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })

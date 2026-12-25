@@ -270,7 +270,7 @@ describe('the tree', () => {
       return create ? `${nav[create.labelKey]} ${create.action ?? create.href}` : null
     }
     expect(label('todo')).toBe('Ladda upp kvitto upload-inbox')
-    expect(label('money')).toBe('Ny transaktion /transactions?new')
+    expect(label('money')).toBe('Ny bankrad /transactions?new')
     expect(label('sales')).toBe('Ny faktura /invoices/new')
     expect(label('purchases')).toBe('Registrera faktura /supplier-invoices?new=1')
     expect(label('documents')).toBe('Ladda upp upload-inbox')

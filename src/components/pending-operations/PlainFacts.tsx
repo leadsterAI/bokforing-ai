@@ -18,6 +18,8 @@ export interface PlainFactsText {
   head: string
   /** Whether `head` is a who (a name), not the title. */
   named: boolean
+  /** Whether `head` says what a proposal that names no one is about ("Momsen för juli–september"), not its title. */
+  subject: boolean
   /** What and when, as one line: "Programvara · 12 mars". */
   line: string
   /** What alone ("Programvara"), and when alone ("12 mars"); null where the proposal says none. */
@@ -141,12 +143,13 @@ export function usePlainFacts(names?: Readonly<Record<string, string>>): (op: Pe
     // A proposal that names no one, said by what it is about ("Momsen för juli–september"). Never grouped by seller.
     if (facts.who === null && facts.subject) {
       const said = saySubject(facts.subject, tSubject, locale)
-      return { head: said.head, named: false, line: said.line, what: null, when, amount, foreign }
+      return { head: said.head, named: false, subject: true, line: said.line, what: null, when, amount, foreign }
     }
     const named = facts.who !== null
     return {
       head: facts.who ?? title,
       named,
+      subject: false,
       // With no name the title says the kind itself: the line then says when only.
       line: (named ? [what, when] : [when]).filter(Boolean).join(' · '),
       what: named ? what : null,

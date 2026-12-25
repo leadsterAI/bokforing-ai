@@ -229,7 +229,7 @@ describe('the list', () => {
     expect(LIST).toContain("const ROW_FRAME_CLASS = 'group flex items-center border-b-hairline transition-colors duration-150 hover:bg-secondary/35'")
     expect(LIST).toContain('<BrandMark name={face.counterpart.name} variant="mark" size={22} logoUrl={face.counterpart.logoUrl}')
     expect(LIST).toContain('<SkatteverketMark size={22} />')
-    expect(LIST).toContain('const face = rowFace(row, faceSources)')
+    expect(LIST).toContain('const face = plainFace(row, rowFace(row, faceSources))')
     expect(LIST).not.toMatch(/<Card\b/)
   })
 

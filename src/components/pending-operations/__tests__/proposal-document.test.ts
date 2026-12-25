@@ -179,8 +179,13 @@ describe('ReviewUnderlag: the heading never stands alone (crm#1977)', () => {
   })
 
   it('the full page says so where a proposal has no underlag, under the heading', () => {
-    const html = render({ operation_type: 'create_customer', params: {}, preview_data: { name: 'A' } }, true)
+    const html = render({ operation_type: 'create_voucher', params: {}, preview_data: { description: 'A', lines: [] } }, true)
     expect(html).toMatch(/<h3[^>]*>review_receipt_heading<\/h3><p[^>]*>review_no_underlag<\/p>/)
+  })
+
+  it('leaves the place out where no receipt can belong: a new customer, an account checked', () => {
+    expect(render({ operation_type: 'create_customer', params: {}, preview_data: { name: 'A' } }, true)).toBe('')
+    expect(render({ operation_type: 'reconciliation_signoff', params: {}, preview_data: { through_date: '2025-12-31' } }, true)).toBe('')
   })
 })
 

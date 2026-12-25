@@ -41,7 +41,10 @@ import type { BulkSelection } from '@/lib/hooks/use-bulk-selection'
 import type { IntakeSourceId } from '@/lib/intake/sources'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { useMatchWhat } from './match-words'
-import { rowFace, rowKindWord, sharedAsk, type RowAsk, type RowFaceSources } from './row-face'
+import { rowFace, rowKindWord, sharedAsk, type RowAsk, type RowFace, type RowFaceSources } from './row-face'
+import type { PendingOperation } from '@/types'
+import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
+import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import { SkatteverketMark } from './SkatteverketMark'
 import { HelpPopover } from '@/components/ui/help-popover'
 
@@ -324,8 +327,24 @@ export function DecisionList({
     }
     onSearch('')
   }
+  // A proposal says what it is, as Att godkänna's row does (PlainFacts): "Ny kund", "Programvaror · 15 december",
+  // "Stämmer till och med 30 november". Not "Godkänn 460 kr" beside the 460 the row already shows: the group
+  // above it is Godkänn.
+  const plainOf = usePlainFacts(useAccountNamesSource())
+  const plainFace = (row: NextStepRow, face: RowFace): RowFace => {
+    // The Inkorg's read holds each proposal whole (useNextStepRows); a source that holds less keeps the row as it is.
+    const found = row.subject.kind === 'proposal' ? faceSources.proposals.get(row.subject.operationId) : undefined
+    const op = found && typeof (found as Partial<PendingOperation>).title === 'string' ? (found as PendingOperation) : undefined
+    if (!op || face.ask?.kind !== 'approve') return face
+    const plain = plainOf(op)
+    return {
+      ...face,
+      title: plain.subject ? plain.head : face.title,
+      ask: plain.line ? { kind: 'text', text: plain.line } : face.ask,
+    }
+  }
   const faces = rows.map((row) => {
-    const face = rowFace(row, faceSources)
+    const face = plainFace(row, rowFace(row, faceSources))
     return { row, face, ask: face.ask ? askText(face.ask) : null }
   })
   const shared = sharedAsk(faces.map((entry) => entry.ask))
@@ -441,7 +460,7 @@ export function DecisionList({
           ? { href: fold.url, label: t('fold_portal_action'), external: true }
           : null
     const members = open ? fold.members.map((member: NextStepRow) => {
-      const memberFace = rowFace(member, faceSources)
+      const memberFace = plainFace(member, rowFace(member, faceSources))
       return { row: member, face: memberFace, ask: memberFace.ask ? askText(memberFace.ask) : null }
     }) : []
     // Under the sentence on a narrow list, its first letter under the sentence's (the row's padding, the

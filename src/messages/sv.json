@@ -3448,14 +3448,17 @@
       "customer": "Kunden är tillagd: {what}.",
       "supplier": "Leverantören är tillagd: {what}.",
       "employee": "Den anställda är tillagd: {what}.",
-      "approved": "Godkänt: {what}."
+      "approved": "Godkänt: {what}.",
+      "rule": "Klart: det bokförs av sig självt från och med nu.",
+      "never": "Okej, frågan kommer inte igen."
     },
     "done_show": {
       "entry": "Visa i bokföringen",
       "invoice": "Visa fakturan",
       "customer": "Visa kunden",
       "supplier": "Visa leverantören",
-      "employee": "Visa den anställda"
+      "employee": "Visa den anställda",
+      "rules": "Ändra eller stäng av"
     },
     "done_left": "{count, plural, one {# förslag väntar.} other {# förslag väntar.}}",
     "review_receipt_heading": "Kvitto eller faktura",

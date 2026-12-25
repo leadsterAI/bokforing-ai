@@ -49,6 +49,7 @@ import {
   type SupplierInvoiceGrantPattern,
 } from '@/lib/grants/types'
 import { stagedTitle } from '@/lib/pending-operations/staged-title'
+import { readableBankName } from '@/components/pending-operations/plain-facts'
 import { SUGGESTION_RANKS } from '../package-proposals'
 import type { Detector, DetectorContext, SuggestionProposal } from '../types'
 
@@ -307,7 +308,8 @@ export async function readGrantCandidate(ctx: DetectorContext, transactionId: st
   if (!pattern.success || !Number.isFinite(maxAmount) || maxAmount <= 0) return null
   return {
     counterpartyKey: row.counterparty_key,
-    counterpartyLabel: (row.counterparty_label ?? row.counterparty_key).trim().slice(0, 120) || row.counterparty_key,
+    // The name a person knows ("Clas Ohlson"), never the bank's raw text ("Kortköp 241220 CLAS OHLSON 112 ...").
+    counterpartyLabel: readableBankName(row.counterparty_label ?? row.counterparty_key).slice(0, 120) || row.counterparty_key,
     pattern: pattern.data,
     bookingCount: Number(row.booking_count ?? 0),
     maxAmountSek: maxAmount,

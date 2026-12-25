@@ -71,7 +71,7 @@ import {
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
-import { approvalDone, type ApprovalDone } from '@/components/pending-operations/approval-done'
+import { approvalDone, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
 import { sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import type { GrantOffer } from '@/lib/grants/offer'
@@ -961,6 +961,30 @@ export default function PendingOperationsPage() {
       // No answer: the question is simply not asked this time. The approval
       // itself went through, and the rule is still offered next time.
     }
+  }
+
+  // Nej on a "bokföras av sig själv?" row: rejected with the reason that
+  // keeps the question from coming again, and said on the line.
+  async function declineQuestion(op: PendingOperation) {
+    setSingleRejecting(true)
+    rejectFailure.clear()
+    try {
+      const res = await fetch(`/api/pending-operations/${encodeURIComponent(op.id)}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rejection_category: 'other', rejection_reason: NEVER_ASK_AGAIN }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(getErrorMessage(json, { statusCode: res.status }))
+      }
+      dropFromList(op.id)
+      setLastDone({ id: op.id, what: '', words: 'never', link: null })
+    } catch (err) {
+      rejectFailure.fail(op.id, `${t('reject_failed')}: ${err instanceof Error ? getErrorMessage(err) : tCommon('unknown_error')}`)
+    }
+    setSingleRejecting(false)
+    afterResolve()
   }
 
   // Ja approves the rule's proposal as any proposal is approved; Nej rejects
@@ -1928,6 +1952,8 @@ export default function PendingOperationsPage() {
                     : undefined)
               const approveDisabled = !canWrite || periodLocked || rowMissing.length > 0 || bulk.committing
               const plain = plainOf(op)
+              // "Ska ... bokföras av sig själv från och med nu?": asked with Ja and Nej.
+              const question = isBookByItselfQuestion(op)
               // A proposal of a seller group: the group's row stands in the
               // first one's place; each shows under it once it is opened.
               const group = groupOf.get(op.id) ?? null
@@ -2136,7 +2162,10 @@ export default function PendingOperationsPage() {
                         onClick={(e) => {
                           e.stopPropagation()
                           if (periodLocked || rowMissing.length > 0) return
-                          if (batchType) {
+                          if (question) {
+                            // The row's own question is its consent: Ja is the approval.
+                            void queueApproval(op)
+                          } else if (batchType) {
                             setBatchReview({ id: op.id, type: batchType })
                           } else if (approvesInReview(op) || rowConsent) {
                             // One that cannot be taken back or changes a
@@ -2151,7 +2180,7 @@ export default function PendingOperationsPage() {
                           }
                         }}
                       >
-                        {approveLabel}
+                        {question ? t('offer_yes') : approveLabel}
                       </Button>
                       <Button
                         variant="outline"
@@ -2159,10 +2188,12 @@ export default function PendingOperationsPage() {
                         disabled={!canWrite || isRejecting}
                         onClick={(e) => {
                           e.stopPropagation()
-                          openReasons(op)
+                          // Nej to the question needs no reason: it is never asked again.
+                          if (question) void declineQuestion(op)
+                          else openReasons(op)
                         }}
                       >
-                        {t('reject')}
+                        {question ? t('offer_no') : t('reject')}
                       </Button>
                     </span>
                   </span>

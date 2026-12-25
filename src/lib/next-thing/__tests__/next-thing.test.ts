@@ -7,7 +7,7 @@ function facts(over: Partial<NextThingFacts> = {}): NextThingFacts {
     incomplete: false,
     openQuestions: 0,
     ai: { connected: true, client: 'claude', skipped: false },
-    setup: { open: false, booksIn: true, bankIn: true },
+    setup: { open: false, booksIn: true, fresh: false, bankIn: true },
     nextDeadline: null,
     yearToClose: null,
     canWrite: true,
@@ -72,8 +72,15 @@ describe('pickNextThing', () => {
     expect(kinds).toEqual(['book', 'receipts', 'year_end'])
   })
 
-  it('runs the getting-started steps in their order while they are open', () => {
-    const empty = facts({ ai: { connected: false, client: null, skipped: false }, setup: { open: true, booksIn: false, bankIn: false } })
-    expect(listNextThings(empty).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
+  it('runs the getting-started steps in their order, also once Kom igång is closed', () => {
+    for (const open of [true, false]) {
+      const empty = facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
+      expect(listNextThings(empty).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
+    }
+  })
+
+  it('never says all is done for a company whose bank has not come in', () => {
+    const fresh = facts({ setup: { open: false, booksIn: false, fresh: true, bankIn: false } })
+    expect(pickNextThing(fresh).kind).toBe('bank_file')
   })
 })

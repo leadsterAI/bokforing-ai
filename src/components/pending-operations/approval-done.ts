@@ -19,11 +19,11 @@ function id(value: unknown): string | null {
 }
 
 /** The words of the line: a message key in pending.done (sv, en). */
-export type DoneWords = 'booked' | 'invoice' | 'customer' | 'supplier' | 'employee' | 'approved'
+export type DoneWords = 'booked' | 'invoice' | 'customer' | 'supplier' | 'employee' | 'approved' | 'rule' | 'never'
 
 /** Where the line leads: a message key in pending.done_show, and the address. */
 export interface DoneLink {
-  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'employee'
+  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'employee' | 'rules'
   href: string
 }
 
@@ -67,6 +67,9 @@ export function approvalDone(operationType: string, data: unknown): ApprovalDone
       const supplier = id(answer.supplier_id)
       return { words: 'supplier', link: supplier ? { label: 'supplier', href: `/suppliers/${encodeURIComponent(supplier)}` } : null }
     }
+    case 'create_grant':
+      // A yes to "Ska ... bokföras av sig själv?": the rule, and where it is turned off.
+      return { words: 'rule', link: { label: 'rules', href: '/rules' } }
     case 'create_employee': {
       const employee = id(answer.employee_id)
       return { words: 'employee', link: employee ? { label: 'employee', href: `/salary/employees/${encodeURIComponent(employee)}` } : null }
@@ -74,4 +77,13 @@ export function approvalDone(operationType: string, data: unknown): ApprovalDone
     default:
       return { words: BOOKS.has(operationType) || entry ? 'booked' : 'approved', link: entryLink }
   }
+}
+
+/**
+ * A suggestion that the same booking should book by itself from now on
+ * (lib/grants/offer.ts, staged by the suggestions): its row asks it as a
+ * question with Ja and Nej, and Nej keeps it from being asked again.
+ */
+export function isBookByItselfQuestion(op: { operation_type: string; params?: Record<string, unknown> | null }): boolean {
+  return op.operation_type === 'create_grant' && op.params?.source === 'suggestion'
 }

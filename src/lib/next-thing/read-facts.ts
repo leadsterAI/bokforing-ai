@@ -48,7 +48,7 @@ export async function readNextThingFacts(
     }),
     supabase
       .from('company_settings')
-      .select('initial_setup_completed_at, initial_setup_dismissed_at')
+      .select('initial_setup_completed_at, initial_setup_dismissed_at, initial_setup_path')
       .eq('company_id', companyId)
       .maybeSingle(),
     supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
@@ -70,18 +70,14 @@ export async function readNextThingFacts(
 
   const setupOpen =
     !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
-  // Books and bank are asked only while the getting-started steps are open: after that they decide nothing.
-  let booksIn = true
-  let bankIn = true
-  if (setupOpen) {
-    const [own, imports, rows] = await Promise.all([
-      hasOwnEntry(supabase, companyId).catch(() => true),
-      whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
-      supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    ])
-    booksIn = own || !!imports.error || (imports.count ?? 0) > 0
-    bankIn = !!rows.error || (rows.count ?? 0) > 0
-  }
+  // Whether the books and the bank have come in: a failed read counts as in, so a running company is never sent back to the start.
+  const [own, imports, rows] = await Promise.all([
+    hasOwnEntry(supabase, companyId).catch(() => true), // safe: answers "booked", the direction that asks nothing of the person
+    whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
+    supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+  ])
+  const booksIn = own || !!imports.error || (imports.count ?? 0) > 0
+  const bankIn = !!rows.error || (rows.count ?? 0) > 0
 
   const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
   return {
@@ -93,7 +89,7 @@ export async function readNextThingFacts(
       client: ai ? pickConnectedAiClient(ai.clients) : null,
       skipped: skippedSetupSteps(uiState, companyId).includes('claude'),
     },
-    setup: { open: setupOpen, booksIn, bankIn },
+    setup: { open: setupOpen, booksIn, bankIn, fresh: settings.data?.initial_setup_path === 'fresh' },
     nextDeadline:
       deadline.data && !deadline.error
         ? {

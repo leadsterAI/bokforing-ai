@@ -15,6 +15,7 @@ import {
   grantProposal,
   grantSuggestionKey,
   grantSuggestionsEnabled,
+  readGrantCandidate,
   describeSupplierInvoiceGrantPattern,
   suggestedGrantLimit,
   supplierGrantSuggestionKey,
@@ -139,6 +140,13 @@ describe('the proposal', () => {
 })
 
 describe('grantCandidateDetector', () => {
+  it('names the counterparty as a person knows it, never by the bank\'s raw text', async () => {
+    const { ctx } = context({ data: { ...CANDIDATE_ROW, counterparty_key: 'clas ohlson 112 göteborg kungsgatan', counterparty_label: 'Kortköp 241220 CLAS OHLSON 112 GÖTEBORG KUNGSGATAN' } })
+    const found = await readGrantCandidate(ctx, TX)
+    expect(found?.counterpartyLabel).toBe('Clas Ohlson')
+    expect(grantProposal(found!).title.text).toBe('Ska Clas Ohlson bokföras av sig själv från och med nu, upp till 200 kr?')
+  })
+
   it('stages the suggestion when the candidate holds', async () => {
     vi.stubEnv('GRANT_SUGGESTIONS', 'true')
     const { mock, ctx } = context({ data: CANDIDATE_ROW })

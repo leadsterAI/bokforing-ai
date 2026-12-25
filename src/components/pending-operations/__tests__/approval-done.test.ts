@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approvalDone } from '../approval-done'
+import { approvalDone, isBookByItselfQuestion } from '../approval-done'
 
 describe('approvalDone: what an approval did, and the way to it', () => {
   it('a booking leads to its verifikat', () => {
@@ -28,5 +28,17 @@ describe('approvalDone: what an approval did, and the way to it', () => {
 
   it('a verifikat named in the answer is booked whatever the kind', () => {
     expect(approvalDone('run_currency_revaluation', { journal_entry_id: 'je-3' })).toEqual({ words: 'booked', link: { label: 'entry', href: '/bookkeeping/je-3' } })
+  })
+})
+
+describe('a rule said yes to', () => {
+  it('leads to the rules, where it is turned off', () => {
+    expect(approvalDone('create_grant', { grant_id: 'g-1' })).toEqual({ words: 'rule', link: { label: 'rules', href: '/rules' } })
+  })
+
+  it('is asked as a question only when the suggestions staged it', () => {
+    expect(isBookByItselfQuestion({ operation_type: 'create_grant', params: { source: 'suggestion' } })).toBe(true)
+    expect(isBookByItselfQuestion({ operation_type: 'create_grant', params: { operation_type: 'create_supplier_invoice_from_inbox' } })).toBe(false)
+    expect(isBookByItselfQuestion({ operation_type: 'categorize_transaction', params: { source: 'suggestion' } })).toBe(false)
   })
 })

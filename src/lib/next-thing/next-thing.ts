@@ -32,11 +32,11 @@ export const NEXT_THING_ORDER = [
   'approve',
   /** A question only the person can answer. */
   'answer',
-  /** Work the AI would do, and no AI connected. */
+  /** No AI connected, and the person has not chosen to go on without one. */
   'connect_ai',
-  /** Nothing booked here and no books moved in (while the getting-started steps are open). */
+  /** Nothing booked here and no books moved in, for a company that did not start afresh. */
   'move_books',
-  /** No bank row has ever come in (while the getting-started steps are open). */
+  /** No bank row has ever come in. */
   'bank_file',
   /** Bank rows, tax account events and uploaded documents to book. */
   'book',
@@ -84,6 +84,8 @@ export interface NextThingFacts {
     open: boolean
     /** Something is booked here, or books were moved in. */
     booksIn: boolean
+    /** The company said it starts afresh (Kom igång's "Det här är ny verksamhet"): there are no old books to move. Absent: not said. */
+    fresh?: boolean
     /** A bank row has come in, or a bank is connected. */
     bankIn: boolean
   }
@@ -157,14 +159,14 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
 
   const toBook = n(facts, 'book_transaction', 'book_skattekonto', 'inbox_document')
   const receipts = n(facts, 'verifikat_missing_document')
-  const aiWork = toBook + receipts + n(facts, 'reconciliation_due') + (facts.yearToClose ? 1 : 0)
-  if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite && (aiWork > 0 || facts.setup.open)) {
+  // Connecting the AI comes first (Rasmus, 25 Dec: "Connecting your AI should be the first thing to do").
+  if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite) {
     // byHand: where the work the AI would do can be done without one.
     out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? '/bookkeeping?missingUnderlag=true' : null }))
   }
 
-  if (facts.setup.open && !facts.setup.booksIn) out.push(thing('move_books', 'you', '/import?mode=sie'))
-  if (facts.setup.open && !facts.setup.bankIn) out.push(thing('bank_file', 'you', '/import?mode=bank'))
+  if (!facts.setup.booksIn && !facts.setup.fresh) out.push(thing('move_books', 'you', '/import?mode=sie'))
+  if (!facts.setup.bankIn) out.push(thing('bank_file', 'you', '/import?mode=bank'))
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
   if (receipts > 0) out.push(byAi('receipts', '/bookkeeping?missingUnderlag=true', 'agent:kvittojakten', { count: receipts }))

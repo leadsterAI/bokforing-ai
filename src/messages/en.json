@@ -3448,14 +3448,17 @@
       "customer": "The customer is added: {what}.",
       "supplier": "The supplier is added: {what}.",
       "employee": "The employee is added: {what}.",
-      "approved": "Approved: {what}."
+      "approved": "Approved: {what}.",
+      "rule": "Done: it is booked by itself from now on.",
+      "never": "Fine, the question will not come again."
     },
     "done_show": {
       "entry": "Show in the bookkeeping",
       "invoice": "Show the invoice",
       "customer": "Show the customer",
       "supplier": "Show the supplier",
-      "employee": "Show the employee"
+      "employee": "Show the employee",
+      "rules": "Change or turn off"
     },
     "done_left": "{count, plural, one {# proposal waits.} other {# proposals wait.}}",
     "review_receipt_heading": "Receipt or invoice",

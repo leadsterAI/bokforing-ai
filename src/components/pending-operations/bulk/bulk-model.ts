@@ -72,6 +72,8 @@ export function countByActionKey(ops: readonly PendingOperation[]): Array<[strin
 const BULK_LINE_KEYS: Readonly<Record<string, string>> = {
   create_transaction: 'bulk_line_create_transaction',
   create_customer: 'bulk_line_create_customer',
+  create_supplier: 'bulk_line_create_supplier',
+  reconciliation_signoff: 'bulk_line_reconciliation_signoff',
   create_invoice: 'bulk_line_create_invoice',
   categorize_transaction: 'bulk_line_categorize_transaction',
   match_transaction_invoice: 'bulk_line_match_transaction_invoice',

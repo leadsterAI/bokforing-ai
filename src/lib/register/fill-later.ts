@@ -7,9 +7,9 @@ import type { RegisterCompany, RegisterProvider } from './types'
 
 /**
  * bokföring.ai: a company made while the register could not answer is filled
- * in from it once it answers, by the app (Rasmus, 25 Dec: his Leadster AB was
- * made by hand while the register refused the key: "Vårt system ska ju klara
- * ut de här grejerna utan att man behöver fylla i det själv").
+ * in from it once it answers, by the app: a company made by hand while the
+ * register refused the key gets its registered details without anyone
+ * typing them.
  *
  * Such a company has no register snapshot (companies.tic_snapshot), which
  * the way in stores whenever the register answered. A scheduled run

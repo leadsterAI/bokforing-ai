@@ -113,7 +113,7 @@ describe('createLeadsterProvider', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
-  // bokföring.ai: a refused key is the register failing as set up here (Rasmus, 25 Dec), never "no register".
+  // bokföring.ai: a refused key is the register failing as set up here, never "no register".
   it('says why the register gave no answer', async () => {
     for (const [status, reason] of [[401, 'error'], [403, 'error'], [429, 'rate_limited'], [500, 'error']] as const) {
       const provider = createLeadsterProvider({ apiKey: 'k', fetch: (async () => answer({ error: 'x' }, status)) as unknown as typeof fetch })

@@ -152,8 +152,8 @@ function rowsOf(body: unknown): unknown[] {
 function failure(status: number): RegisterUnavailable {
   // bokföring.ai: a refused key (401 "Unknown, revoked or expired API key.",
   // 403) is the register failing as it is set up here, never "no register":
-  // the way in then says the register is not answering (Rasmus, 25 Dec, whose
-  // number read as unknown while the key was refused).
+  // the way in then says the register is not answering (a number read as
+  // unknown while the key was refused).
   if (status === 429) return 'rate_limited'
   return 'error'
 }

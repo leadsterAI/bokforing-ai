@@ -507,7 +507,7 @@ type ReportEntityType = BokslutReadinessReport['entityType']
 
 /**
  * bokföring.ai: each step in plain words, for an owner who has never kept
- * books (Rasmus, 25 Dec: "one step at a time, what it means, who does it"):
+ * books, one step at a time, what it means and who does it:
  * one line on what the step is, one on who does it, their AI or they. The
  * bookkeeper's words stay behind the ? beside the title.
  */

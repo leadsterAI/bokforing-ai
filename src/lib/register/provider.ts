@@ -13,7 +13,7 @@ import type { RegisterLookup, RegisterProvider, RegisterSearch } from './types'
  * (SCB_API_CERT_PFX_BASE64, lib/parties/scb: no räkenskapsår, no enskild
  * firma). bokföring.ai: with both, Leadster is asked first and SCB when
  * Leadster has no company to give (not found, refused, timed out, any
- * error), the name search the same way (Rasmus, 25 Dec). Bolagsverket can be
+ * error), the name search the same way. Bolagsverket can be
  * added here beside them later.
  */
 export function registerProvider(env: NodeJS.ProcessEnv = process.env): RegisterProvider | null {

@@ -77,42 +77,42 @@ function saySubject(subject: PlainSubject, t: SubjectTranslator, locale: string)
   switch (subject.kind) {
     case 'account_checked':
       return {
-        head: subject.account ?? t('the_account'),
+        head: subject.account ?? t('plain_subject.the_account'),
         line:
           Math.abs(subject.difference) >= 0.005
-            ? t('account_differs', { difference: formatKronor(Math.abs(subject.difference)), date: day(subject.through) })
-            : t('account_checked', { date: day(subject.through) }),
+            ? t('plain_subject.account_differs', { difference: formatKronor(Math.abs(subject.difference)), date: day(subject.through) })
+            : t('plain_subject.account_checked', { date: day(subject.through) }),
       }
     case 'vat':
       return {
-        head: t('vat', { period: spokenPeriod(subject.start, subject.end, locale) }),
-        line: subject.net === null ? '' : subject.net > 0 ? t('vat_to_pay') : subject.net < 0 ? t('vat_to_get') : t('vat_none'),
+        head: t('plain_subject.vat', { period: spokenPeriod(subject.start, subject.end, locale) }),
+        line: subject.net === null ? '' : subject.net > 0 ? t('plain_subject.vat_to_pay') : subject.net < 0 ? t('plain_subject.vat_to_get') : t('plain_subject.vat_none'),
       }
     case 'year_end': {
       const period = subject.start ? spokenPeriod(subject.start, subject.end, locale) : subject.end.slice(0, 4)
       const result =
         subject.result === null || subject.result === 0
           ? null
-          : t(subject.result > 0 ? 'year_end_profit' : 'year_end_loss', { amount: formatKronor(Math.abs(subject.result)) })
-      return { head: t('year_end', { period }), line: [t('year_end_closes'), result].filter(Boolean).join(' · ') }
+          : t(subject.result > 0 ? 'plain_subject.year_end_profit' : 'plain_subject.year_end_loss', { amount: formatKronor(Math.abs(subject.result)) })
+      return { head: t('plain_subject.year_end', { period }), line: [t('plain_subject.year_end_closes'), result].filter(Boolean).join(' · ') }
     }
     case 'salary':
       return {
-        head: t('salary', { period: spokenMonth(subject.month, locale) }),
+        head: t('plain_subject.salary', { period: spokenMonth(subject.month, locale) }),
         line:
           subject.employees !== null && subject.paidOn
-            ? t('salary_line', { count: subject.employees, date: day(subject.paidOn) })
+            ? t('plain_subject.salary_line', { count: subject.employees, date: day(subject.paidOn) })
             : subject.paidOn
               ? day(subject.paidOn)
               : '',
       }
     case 'agi':
-      return { head: t('agi', { period: spokenMonth(subject.month, locale) }), line: subject.paidOn ? t('agi_line', { date: day(subject.paidOn) }) : '' }
+      return { head: t('plain_subject.agi', { period: spokenMonth(subject.month, locale) }), line: subject.paidOn ? t('plain_subject.agi_line', { date: day(subject.paidOn) }) : '' }
     case 'depreciation': {
       const period = subject.start && subject.end ? spokenPeriod(subject.start, subject.end, locale) : (subject.year ?? '')
       return {
-        head: t('depreciation', { period }),
-        line: subject.count !== null ? t('depreciation_line', { count: subject.count }) : '',
+        head: t('plain_subject.depreciation', { period }),
+        line: subject.count !== null ? t('plain_subject.depreciation_line', { count: subject.count }) : '',
       }
     }
   }
@@ -120,7 +120,6 @@ function saySubject(subject: PlainSubject, t: SubjectTranslator, locale: string)
 
 export function usePlainFacts(names?: Readonly<Record<string, string>>): (op: PendingOperation) => PlainFactsText {
   const t = useTranslations('pending')
-  const tSubject = useTranslations('pending.plain_subject') as unknown as SubjectTranslator
   const tCategory = useTranslations('tx_categories')
   const locale = useLocale()
   const titleOf = useProposalTitle()
@@ -142,7 +141,7 @@ export function usePlainFacts(names?: Readonly<Record<string, string>>): (op: Pe
     const foreign = facts.foreign ? plainMoney(facts.foreign) : null
     // A proposal that names no one, said by what it is about ("Momsen för juli–september"). Never grouped by seller.
     if (facts.who === null && facts.subject) {
-      const said = saySubject(facts.subject, tSubject, locale)
+      const said = saySubject(facts.subject, t as unknown as SubjectTranslator, locale)
       return { head: said.head, named: false, subject: true, line: said.line, what: null, when, amount, foreign }
     }
     const named = facts.who !== null

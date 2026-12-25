@@ -7,18 +7,18 @@ import type { RegisterCompany, RegisterLookup, RegisterProvider } from '../types
 
 /*
  * bokföring.ai: a company made while the register could not answer is filled
- * in from it once it answers (Rasmus, 25 Dec: Leadster AB, typed by hand as
- * "leadster ab" while the register refused the key).
+ * in from it once it answers (a company typed by hand in small letters while
+ * the register refused the key).
  */
-const LEADSTER: RegisterCompany = {
-  orgNumber: '5593021131',
-  name: 'Leadster AB',
+const REGISTERED: RegisterCompany = {
+  orgNumber: '5560000001',
+  name: 'Exempelbolaget AB',
   entityType: 'aktiebolag',
   legalFormName: 'Övriga aktiebolag',
   active: true,
-  address: { street: 'KOMMENDÖRSGATAN 5', postalCode: '414 59', city: 'GÖTEBORG' },
-  municipality: 'Göteborg',
-  registrationDate: '2021-02-22',
+  address: { street: 'STORGATAN 1', postalCode: '111 22', city: 'STOCKHOLM' },
+  municipality: 'Stockholm',
+  registrationDate: '2019-05-14',
   startDate: null,
   industries: [],
   registrations: { vat: true, fTax: true, employer: true },
@@ -30,7 +30,7 @@ const LEADSTER: RegisterCompany = {
 
 /** What the way in stores when the register did not answer and the person typed only the name. */
 const TYPED: StoredCompanySettings = {
-  company_name: 'leadster ab',
+  company_name: 'exempelbolaget ab',
   address_line1: null,
   postal_code: null,
   city: null,
@@ -42,43 +42,43 @@ const TYPED: StoredCompanySettings = {
   pays_salaries: false,
   employer_registered: null,
   website: null,
-  org_number: '5593021131',
+  org_number: '5560000001',
 }
 
 describe('what the register fills', () => {
   it('fills his company: the registered name, address, säte, moms and the employer', () => {
-    expect(fillPatch(TYPED, LEADSTER, '2026-12-25')).toEqual({
-      company_name: 'Leadster AB',
-      address_line1: 'Kommendörsgatan 5',
-      postal_code: '414 59',
-      city: 'Göteborg',
-      registered_office: 'Göteborg',
+    expect(fillPatch(TYPED, REGISTERED, '2026-12-25')).toEqual({
+      company_name: 'Exempelbolaget AB',
+      address_line1: 'Storgatan 1',
+      postal_code: '111 22',
+      city: 'Stockholm',
+      registered_office: 'Stockholm',
       vat_registered: true,
       moms_period: 'quarterly',
-      vat_number: 'SE559302113101',
+      vat_number: 'SE556000000101',
       employer_registered: true,
       pays_salaries: true,
     })
   })
 
   it('keeps a name of the person\'s own and an address they gave', () => {
-    const own = { ...TYPED, company_name: 'Leadster Labs', address_line1: 'Box 12', postal_code: '411 01', city: 'Göteborg' }
-    const patch = fillPatch(own, LEADSTER, '2026-12-25')
+    const own = { ...TYPED, company_name: 'Leadster Labs', address_line1: 'Box 12', postal_code: '411 01', city: 'Stockholm' }
+    const patch = fillPatch(own, REGISTERED, '2026-12-25')
     expect(patch.company_name).toBeUndefined()
     expect(patch.address_line1).toBeUndefined()
     expect(patch.city).toBeUndefined()
   })
 
   it('reads one name in its case, spacing and form suffix', () => {
-    expect(nameKey('leadster ab')).toBe(nameKey('Leadster AB'))
-    expect(nameKey('Leadster')).toBe(nameKey('Leadster AB'))
+    expect(nameKey('exempelbolaget ab')).toBe(nameKey('Exempelbolaget AB'))
+    expect(nameKey('Exempelbolaget')).toBe(nameKey('Exempelbolaget AB'))
     expect(nameKey(' Lövdals  Snickeri AB ')).toBe(nameKey('LÖVDALS SNICKERI AKTIEBOLAG'))
-    expect(nameKey('Leadster Labs')).not.toBe(nameKey('Leadster AB'))
+    expect(nameKey('Exempelbolaget Labs')).not.toBe(nameKey('Exempelbolaget AB'))
   })
 
   it('changes nothing the register agrees with', () => {
-    const done = { ...TYPED, company_name: 'Leadster AB', address_line1: 'Kommendörsgatan 5', postal_code: '414 59', city: 'Göteborg', registered_office: 'Göteborg', vat_registered: true, moms_period: 'monthly', vat_number: 'SE559302113101', employer_registered: true, pays_salaries: true }
-    expect(fillPatch(done, LEADSTER, '2026-12-25')).toEqual({})
+    const done = { ...TYPED, company_name: 'Exempelbolaget AB', address_line1: 'Storgatan 1', postal_code: '111 22', city: 'Stockholm', registered_office: 'Stockholm', vat_registered: true, moms_period: 'monthly', vat_number: 'SE556000000101', employer_registered: true, pays_salaries: true }
+    expect(fillPatch(done, REGISTERED, '2026-12-25')).toEqual({})
   })
 })
 
@@ -123,17 +123,17 @@ function provider(answer: RegisterLookup): RegisterProvider & { asked: number } 
 }
 
 const ROW = { company_id: 'c1', ...TYPED, register_fill_tried_at: null, register_fill_attempts: 0, register_filled_at: null }
-const COMPANY = { id: 'c1', name: 'leadster ab', org_number: '5593021131', created_at: '2026-12-25T14:05:00Z' }
+const COMPANY = { id: 'c1', name: 'exempelbolaget ab', org_number: '5560000001', created_at: '2026-12-25T14:05:00Z' }
 
 describe('a run', () => {
   it('fills the company, stores the snapshot and takes the registered name for the menu too', async () => {
     const { service, writes } = fakeService([COMPANY], [ROW])
-    const run = await fillCompaniesFromRegister(service, provider({ status: 'found', company: LEADSTER }), { now: new Date('2026-12-25T15:30:00Z') })
+    const run = await fillCompaniesFromRegister(service, provider({ status: 'found', company: REGISTERED }), { now: new Date('2026-12-25T15:30:00Z') })
     expect(run).toEqual({ asked: 1, filled: 1, notKnown: 0, otherName: 0, unanswered: 0, failed: 0 })
     const settingsWrite = writes.find((w) => w.table === 'company_settings')!
-    expect(settingsWrite.values).toMatchObject({ company_name: 'Leadster AB', city: 'Göteborg', register_filled_at: '2026-12-25T15:30:00.000Z' })
+    expect(settingsWrite.values).toMatchObject({ company_name: 'Exempelbolaget AB', city: 'Stockholm', register_filled_at: '2026-12-25T15:30:00.000Z' })
     const companyWrite = writes.find((w) => w.table === 'companies')!
-    expect(companyWrite.values).toMatchObject({ name: 'Leadster AB' })
+    expect(companyWrite.values).toMatchObject({ name: 'Exempelbolaget AB' })
     expect(companyWrite.values.tic_snapshot).toBeTruthy()
   })
 
@@ -148,7 +148,7 @@ describe('a run', () => {
 
   it('fills nothing when the register holds the number under another name, and never asks again', async () => {
     const { service, writes } = fakeService([{ ...COMPANY, name: 'Sextiofyra Test AB' }], [{ ...ROW, company_name: 'Sextiofyra Test AB' }])
-    const run = await fillCompaniesFromRegister(service, provider({ status: 'found', company: LEADSTER }), { now: new Date('2026-12-25T15:30:00Z') })
+    const run = await fillCompaniesFromRegister(service, provider({ status: 'found', company: REGISTERED }), { now: new Date('2026-12-25T15:30:00Z') })
     expect(run).toMatchObject({ asked: 1, filled: 0, otherName: 1 })
     expect(writes).toEqual([
       { table: 'company_settings', id: 'c1', values: { register_fill_tried_at: '2026-12-25T15:30:00.000Z', register_fill_attempts: FILL_MAX_TRIES } },
@@ -162,7 +162,7 @@ describe('a run', () => {
       { ...ROW, register_fill_attempts: FILL_MAX_TRIES },
     ]) {
       const { service } = fakeService([COMPANY], [row])
-      const p = provider({ status: 'found', company: LEADSTER })
+      const p = provider({ status: 'found', company: REGISTERED })
       expect(await fillCompaniesFromRegister(service, p, { now: new Date('2026-12-25T15:30:00Z') })).toMatchObject({ asked: 0 })
       expect(p.asked).toBe(0)
     }

@@ -463,6 +463,26 @@ export const REJECTION_CATEGORIES: readonly PendingOperationRejectionCategory[] 
   'other',
 ]
 
+// Kinds that book no amount and no period: a reason about either says nothing to the agent.
+const NO_AMOUNT_KINDS: ReadonlySet<string> = new Set([
+  'create_customer',
+  'update_customer',
+  'create_supplier',
+  'update_supplier',
+  'create_article',
+  'update_article',
+  'create_employee',
+  'update_employee',
+  'create_grant',
+  'revoke_grant',
+  'update_company_settings',
+])
+
+/** The reasons a person is offered for rejecting one proposal of a kind; every reason where the kind is not known. */
+export function rejectionCategoriesFor(operationType?: string | null): readonly PendingOperationRejectionCategory[] {
+  return operationType && NO_AMOUNT_KINDS.has(operationType) ? ['duplicate', 'other'] : REJECTION_CATEGORIES
+}
+
 /**
  * The pending.* message key that names a rejection category: a person's (the
  * list above) or one nobody made (expired, superseded, failed: shown on a

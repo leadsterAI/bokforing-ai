@@ -56,7 +56,7 @@ import {
   type UnderlagState,
 } from './review-model'
 import { useRowsUnderlag } from './use-rows-underlag'
-import { REJECTION_CATEGORIES, rejectionCategoryKey } from './vocabulary'
+import { rejectionCategoriesFor, rejectionCategoryKey } from './vocabulary'
 import { useProposalTitle } from './proposal-title'
 import { ShowBookkeeping, usePlainFacts } from './PlainFacts'
 import { BuiltBookkeeping } from './BuiltBookkeeping'
@@ -590,7 +590,6 @@ export function useReviewGate(op: PendingOperation | null, consequence: string) 
 export type RejectFeedback = { rejection_category: PendingOperationRejectionCategory; rejection_reason?: string }
 
 /** The reasons a person picks from, in the order the chips and the number keys follow. */
-const REJECT_CATEGORIES = REJECTION_CATEGORIES
 
 /**
  * The second press of a proposal that cannot be undone
@@ -716,15 +715,19 @@ export function ReviewRejectChips({
   preset,
   busy,
   keyboard = false,
+  operationType,
   onReject,
   onCancel,
 }: {
   preset: PendingOperationRejectionCategory | null
   busy: boolean
   keyboard?: boolean
+  /** The proposal's kind: a new customer or supplier is not offered Fel belopp or Fel period. */
+  operationType?: string | null
   onReject: (feedback: RejectFeedback) => void
   onCancel: () => void
 }) {
+  const categories = rejectionCategoriesFor(operationType)
   const t = useTranslations('pending')
   const tCommon = useTranslations('common')
   const [noteOpen, setNoteOpen] = useState(preset !== null)
@@ -737,9 +740,9 @@ export function ReviewRejectChips({
     },
     [busy, note, onReject],
   )
-  const keys = useRef({ send, onCancel })
+  const keys = useRef({ send, onCancel, categories })
   useEffect(() => {
-    keys.current = { send, onCancel }
+    keys.current = { send, onCancel, categories }
   })
   useEffect(() => {
     if (!keyboard) return
@@ -755,9 +758,9 @@ export function ReviewRejectChips({
       }
       if (typing) return
       const index = Number(event.key) - 1
-      if (Number.isInteger(index) && index >= 0 && index < REJECT_CATEGORIES.length) {
+      if (Number.isInteger(index) && index >= 0 && index < keys.current.categories.length) {
         event.preventDefault()
-        keys.current.send(REJECT_CATEGORIES[index])
+        keys.current.send(keys.current.categories[index])
       }
     }
     // Capture: the reasons answer the keys before the walk does.
@@ -769,7 +772,7 @@ export function ReviewRejectChips({
     <div className="flex w-full min-w-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs text-muted-foreground">{t('reject_why')}</span>
-        {REJECT_CATEGORIES.map((category, index) => (
+        {categories.map((category, index) => (
           <Button
             key={category}
             variant="outline"
@@ -1296,6 +1299,7 @@ export function ReviewWalk({
               preset={rejecting.preset}
               busy={rejectDisabled ?? false}
               keyboard
+              operationType={op.operation_type}
               onReject={(feedback) => {
                 setRejecting(null)
                 onReject(feedback)

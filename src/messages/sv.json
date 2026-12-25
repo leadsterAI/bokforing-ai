@@ -2332,7 +2332,7 @@
     "rejection_failed": "Misslyckades vid godkännandet",
     "reject_note_label": "Notering (valfritt)",
     "reject_note_placeholder": "T.ex. fel kund matchades, beloppet stämmer inte med fakturan…",
-    "reject_note_help": "Agenten ser anledningen och noteringen nästa gång och kan rätta nästa förslag efter dem.",
+    "reject_note_help": "Din AI ser anledningen och noteringen nästa gång och rättar nästa förslag efter dem.",
     "select_all_aria": "Markera alla",
     "select_operation_aria": "Välj förslaget",
     "selected_count": "{count} valda",

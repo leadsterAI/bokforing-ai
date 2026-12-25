@@ -237,7 +237,14 @@ export default function ProposalStage({ operationId, ctx }: { operationId: strin
         }
       >
         {rejecting ? (
-          <ReviewRejectChips key={op.id} preset={null} busy={busy} onReject={(feedback) => void reject(feedback)} onCancel={() => showReasons(false)} />
+          <ReviewRejectChips
+            key={op.id}
+            preset={null}
+            busy={busy}
+            operationType={op.operation_type}
+            onReject={(feedback) => void reject(feedback)}
+            onCancel={() => showReasons(false)}
+          />
         ) : (
           gated.primary && (
             // Godkänn first, Avvisa quiet after it, as the answers stand in Inkommande.

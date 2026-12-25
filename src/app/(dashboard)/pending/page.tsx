@@ -2411,6 +2411,7 @@ export default function PendingOperationsPage() {
                         key={`${detailRejecting.opId}:${detailRejecting.preset ?? ''}`}
                         preset={detailRejecting.preset}
                         busy={isRejecting}
+                        operationType={detailPending.operation_type}
                         onReject={(feedback) => void rejectWith(detailPending, feedback)}
                         onCancel={() => setDrawerReject(null)}
                       />

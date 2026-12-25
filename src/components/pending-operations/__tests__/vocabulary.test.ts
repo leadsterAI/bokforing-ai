@@ -640,3 +640,13 @@ describe("consent sentences in the user's language (crm#1356)", () => {
     }
   })
 })
+
+describe('rejectionCategoriesFor: the reasons that fit the kind', () => {
+  it('offers a new customer or supplier no amount or period to be wrong about', async () => {
+    const { rejectionCategoriesFor, REJECTION_CATEGORIES } = await import('../vocabulary')
+    expect(rejectionCategoriesFor('create_customer')).toEqual(['duplicate', 'other'])
+    expect(rejectionCategoriesFor('create_supplier')).toEqual(['duplicate', 'other'])
+    expect(rejectionCategoriesFor('categorize_transaction')).toBe(REJECTION_CATEGORIES)
+    expect(rejectionCategoriesFor(undefined)).toBe(REJECTION_CATEGORIES)
+  })
+})

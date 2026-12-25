@@ -31,10 +31,21 @@ describe('detail and list segments have a route-level loading state', () => {
   }
 })
 
+// bokföring.ai: a page may sit in a route group of its segment, beside a
+// layout that reads its data on the server (invoices/[id]/edit/(form)).
+function pageFile(segment: string): string {
+  const direct = path.join(APP, segment, 'page.tsx')
+  if (fs.existsSync(direct)) return direct
+  const group = fs
+    .readdirSync(path.join(APP, segment))
+    .find((name) => /^\(.+\)$/.test(name) && fs.existsSync(path.join(APP, segment, name, 'page.tsx')))
+  return group ? path.join(APP, segment, group, 'page.tsx') : direct
+}
+
 describe('detail pages do not gate on the bare centred spinner', () => {
   for (const segment of DETAIL_SEGMENTS) {
     it(`${segment}/page.tsx uses the shared skeleton, not h-64 + SpinnerIcon`, () => {
-      const source = fs.readFileSync(path.join(APP, segment, 'page.tsx'), 'utf8')
+      const source = fs.readFileSync(pageFile(segment), 'utf8')
       expect(source).not.toMatch(/justify-center h-64">\s*<SpinnerIcon/)
     })
   }

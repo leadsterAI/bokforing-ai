@@ -11,6 +11,8 @@ import { isEditableInvoiceDraft } from '@/lib/invoices/is-editable-draft'
 import type { InvoiceItem } from '@/types'
 import { useViewerRedirect } from '@/components/ui/viewer-lock'
 import { InvoiceEditorShellSkeleton } from '@/components/invoices/editor/InvoiceEditorShellSkeleton'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
+import { useEditInvoiceSeed } from './edit-seed'
 
 /**
  * Edit an existing DRAFT invoice. Loads the invoice + items, guards that it is
@@ -29,8 +31,16 @@ export default function EditInvoicePage({ params }: { params: Promise<{ id: stri
   const tCommon = useTranslations('common')
   const canWrite = useViewerRedirect(`/invoices/${id}`)
 
-  const [invoice, setInvoice] = useState<InvoiceForEdit | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // bokföring.ai: on a full load (a reload, an opened address) the draft the
+  // layout read on the server is the page's first picture (./edit-seed.tsx).
+  // A page drawn in the browser, after a move in the app, reads it as
+  // before: the router may hand back an older read of this page there.
+  const serverMarkup = useServerMarkup()
+  const seed = useEditInvoiceSeed(id)
+  const [invoice, setInvoice] = useState<InvoiceForEdit | null>(() => (serverMarkup ? seed?.invoice ?? null : null))
+  const [isLoading, setIsLoading] = useState(() => !(serverMarkup && seed))
+  // The next number the seeded draft gets, for the editor's first picture only.
+  const [numberPeek] = useState(() => (serverMarkup ? seed?.numberPeek ?? undefined : undefined))
   // The read failed: the page says so with "Försök igen" (bumps reloadKey).
   const [loadFailed, setLoadFailed] = useState(false)
   // No invoice under this id: not a failure to retry.
@@ -113,5 +123,5 @@ export default function EditInvoicePage({ params }: { params: Promise<{ id: stri
     return <InvoiceEditorShellSkeleton />
   }
 
-  return <InvoiceEditor mode="edit" initial={invoice} />
+  return <InvoiceEditor mode="edit" initial={invoice} initialNumberPeek={numberPeek} />
 }

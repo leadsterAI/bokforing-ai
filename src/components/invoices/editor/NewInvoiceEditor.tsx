@@ -47,6 +47,8 @@ interface Props {
   documentType: InvoiceDocumentType | null
   /** The customer a new document is for (a customer card's Ny faktura); an id from the address. */
   customerId?: string | null
+  /** bokföring.ai: the page's server read of the next number (InvoiceEditor's initialNumberPeek). */
+  numberPeek?: { documentType: InvoiceDocumentType; answer: unknown } | null
 }
 
 /**
@@ -54,7 +56,7 @@ interface Props {
  * from another invoice. It replaced the list's "Ny faktura" dialog; the copy
  * source is loaded here before the editor mounts with it.
  */
-export default function NewInvoiceEditor({ copyFromId, selfBilled, inboxItemId, documentType, customerId = null }: Props) {
+export default function NewInvoiceEditor({ copyFromId, selfBilled, inboxItemId, documentType, customerId = null, numberPeek = null }: Props) {
   const t = useTranslations('invoice_editor')
   const { company } = useCompany()
   const canWrite = useViewerRedirect(documentType === 'quote' ? '/quotes' : '/invoices')
@@ -241,6 +243,7 @@ export default function NewInvoiceEditor({ copyFromId, selfBilled, inboxItemId, 
       initialSelfBilled={selfBilled}
       initialDocumentType={documentType ?? undefined}
       initialCustomerId={customerId ?? undefined}
+      initialNumberPeek={numberPeek ?? undefined}
     />
   )
 }

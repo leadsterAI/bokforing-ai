@@ -76,6 +76,8 @@ import { roundOre } from '@/lib/money'
 import type { Invoice, InvoiceItem } from '@/types'
 import type { InvoiceWithRelations } from '@/components/invoices/types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
+import { useServerMarkup } from '@/lib/hooks/use-server-markup'
+import { useCreditNoteSeed } from './credit-seed'
 import { invoiceRowStatus } from '@/lib/invoices/status-display'
 import { postalPlaceLine } from '@/lib/invoices/postal-address'
 import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
@@ -121,6 +123,17 @@ const DEDUCTION_NOTICE_KEYS = {
   generated: 'deduction_payout_not_uploaded',
 } as const satisfies Record<CreditDeductionState, string>
 
+/** Each row starts at what is left of it to credit, by row id (text rows have none). */
+function startingQuantities(invoice: InvoiceWithRelations, notes: EarlierCreditNote[]): Record<string, number> {
+  const credited = creditedByRow(notes.filter(isActiveCreditNote))
+  const start: Record<string, number> = {}
+  for (const item of (invoice.items ?? []) as InvoiceItem[]) {
+    if (item.line_type === 'text') continue
+    start[item.id] = quantityLeftToCredit(item, credited)
+  }
+  return start
+}
+
 export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const router = useRouter()
   const { toast } = useToast()
@@ -140,17 +153,29 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const supabase = useMemo(() => createClient(), [])
   const isCompanyAdmin = role === 'owner' || role === 'admin'
 
-  const [invoice, setInvoice] = useState<InvoiceWithRelations | null>(null)
+  // bokföring.ai: on a full load (a reload, an opened address) the invoice
+  // the layout read on the server is the editor's first picture
+  // (credit-seed.tsx), and it is not read again: it was read for this
+  // request. Drawn in the browser after a move in the app, the editor reads
+  // it as before (the router may hand back an older read of the page there).
+  const serverMarkup = useServerMarkup()
+  const creditSeed = useCreditNoteSeed(invoiceId)
+  const [seeded] = useState(() => (serverMarkup ? creditSeed : null))
+  const [invoice, setInvoice] = useState<InvoiceWithRelations | null>(seeded?.invoice ?? null)
   // The read failed: the page says so with "Försök igen" (bumps reloadKey).
   const [loadFailed, setLoadFailed] = useState(false)
   // No invoice under this id: not a failure to retry.
   const [notFound, setNotFound] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(() =>
+    seeded ? t('reason_default', { number: creditNoteOriginalReference(seeded.invoice) ?? '' }) : '',
+  )
   // The credit notes the invoice already has, and the quantity to credit of
   // each row (by row id; NaN while the field holds no number).
-  const [earlierCreditNotes, setEarlierCreditNotes] = useState<EarlierCreditNote[]>([])
-  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [earlierCreditNotes, setEarlierCreditNotes] = useState<EarlierCreditNote[]>(seeded?.earlierCreditNotes ?? [])
+  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
+    seeded ? startingQuantities(seeded.invoice, seeded.earlierCreditNotes) : {},
+  )
   const [channelChoice, setChannelChoice] = useState<EditorChannel | null>(null)
   const [emailOverride, setEmailOverride] = useState<EmailTextOverride | null>(null)
   const [extraCcText, setExtraCcText] = useState('')
@@ -177,6 +202,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
   const deductionNotice = invoice && deductionState?.invoiceId === invoice.id ? deductionState.state : null
 
   useEffect(() => {
+    // The server's read of this request (seeded above); a retry reads.
+    if (seeded && reloadKey === 0) return
     let cancelled = false
     async function load() {
       const { data, error } = await supabase
@@ -213,15 +240,8 @@ export function CreditNoteEditor({ invoiceId }: { invoiceId: string }) {
         return
       }
       if (cancelled) return
-      // Each row starts at what is left of it.
-      const credited = creditedByRow(notes.filter(isActiveCreditNote))
-      const start: Record<string, number> = {}
-      for (const item of (data.items ?? []) as InvoiceItem[]) {
-        if (item.line_type === 'text') continue
-        start[item.id] = quantityLeftToCredit(item, credited)
-      }
       setEarlierCreditNotes(notes)
-      setQuantities(start)
+      setQuantities(startingQuantities(data as InvoiceWithRelations, notes))
       setInvoice(data as InvoiceWithRelations)
       setReason(t('reason_default', { number: creditNoteOriginalReference(data) ?? '' }))
     }

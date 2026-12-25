@@ -1584,7 +1584,7 @@ input[type="number"] {
      shown once the slot has measured itself. Shown before it they stood there
      for a moment and then jumped into "more". */
   [data-topbar-actions]:not([data-topbar-ready]):not(:has([class*="bg-primary"])):has(
-      :is(button, a) ~ :is(button, a)
+      :is(button, a):not([data-topbar-more]) ~ :is(button, a):not([data-topbar-more])
     ) {
     visibility: hidden;
   }
@@ -1696,11 +1696,23 @@ input[type="number"] {
    and only that (a status still in the bar is not said twice). A run's
    "Utbetalning 2027-09-25 · 3 anställda" was shown nowhere at 985. */
 @media (min-width: 768px) {
-  .page-header:has(.page-header-lead [data-topbar-gone]) + .page-header-below {
+  /* What left is read from the slot's own marks (measureTopBar): before
+     hydration the boot script keeps only the slot's (page-header-actions.tsx,
+     which never copies a rule that reads a mark inside :has()). The marks on
+     what left are read too, for the copies of pages kept before the slot had
+     marks of its own (lib/kept-page keeps one 14 days). */
+  .page-header:has(.page-header-lead [data-topbar-gone]) + .page-header-below,
+  .page-header:has([data-topbar-actions][data-topbar-gone-lead]) + .page-header-below {
     display: flex;
   }
-  .page-header:not(:has(.page-header-meta[data-topbar-gone])) + .page-header-below > [data-below-facts],
-  .page-header:not(:has(.page-header-lead [data-topbar-gone]:not(.page-header-meta))) + .page-header-below > [data-below-status] {
+  .page-header:not(:has(.page-header-meta[data-topbar-gone])):not(:has([data-topbar-actions][data-topbar-gone-meta]))
+    + .page-header-below
+    > [data-below-facts],
+  .page-header:not(:has(.page-header-lead [data-topbar-gone]:not(.page-header-meta))):not(
+      :has([data-topbar-actions][data-topbar-gone-status])
+    )
+    + .page-header-below
+    > [data-below-status] {
     display: none;
   }
 }
@@ -1743,6 +1755,13 @@ input[type="number"] {
 /* A folded menu button: unseen at the bar's end, where its menu opens. */
 [data-topbar-actions] {
   position: relative;
+}
+/* The slot's own "more" button is always in the markup (so a bar the boot
+   script folded shows it from the first paint), and shows only once the
+   slot's measure folded something into it. A page kept before the slot drew
+   it always (no data-topbar-own-more) has it only where it showed. */
+[data-topbar-actions][data-topbar-own-more]:not([data-topbar-more-on]) > [data-topbar-more] {
+  display: none;
 }
 [data-topbar-folded="anchor"] {
   position: absolute !important;

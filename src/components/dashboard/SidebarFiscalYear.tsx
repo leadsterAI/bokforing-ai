@@ -42,7 +42,11 @@ export function SidebarFiscalYear({ placement = 'row' }: { placement?: 'row' | '
       value={choice ?? ALL_YEARS_VALUE}
       onChange={(id) => setChoice(id === ALL_YEARS_VALUE ? null : id)}
       triggerLabel={short}
-      disabled={!ready}
+      // bokföring.ai, our rule (a reload changes nothing on the screen): never
+      // drawn disabled while the pick is restored. The server's markup and
+      // every full load drew the year at 40 % until the browser had read the
+      // stored pick, then at full strength, on every page. A pick made before
+      // the restore is the person's pick: the restore then leaves it alone.
       ariaLabel={t('sidebar_aria', { year: short })}
     />
   )

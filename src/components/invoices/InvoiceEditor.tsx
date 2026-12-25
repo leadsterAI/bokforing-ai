@@ -13,7 +13,6 @@ import { SortableRow } from '@/components/ui/sortable-row'
 import { AutoGrowTextarea } from '@/components/invoices/AutoGrowTextarea'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { format } from 'date-fns'
 import { POPOVER_SURFACE_CLASS, POPOVER_ENTER_CLASS } from '@/components/ui/popover-surface'
 import { Input } from '@/components/ui/input'
 import { RowNumberInput } from '@/components/invoices/RowNumberInput'
@@ -27,7 +26,7 @@ import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/components/ui/use-toast'
 import { useHeaderFailure } from '@/components/ui/row-failure'
 import { Button } from '@/components/ui/button'
-import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatDateTime, formatTime } from '@/lib/utils'
 import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import {
   deriveInvoiceVatHeader,
@@ -335,6 +334,12 @@ export type InvoiceEditorProps = (
   /** Open with this document type preselected (the "Ny offert" entry in the
    *  invoice list's split button). Create mode only. */
   initialDocumentType?: InvoiceDocumentType
+  /** bokföring.ai: the next-number read the page made on the server (the
+   *  body of GET /api/invoices/next-number for this document type), so the
+   *  bar's "får nummer 004 när den skickas" is in the first picture instead
+   *  of coming a moment after it. Read again behind it. A new document, or a
+   *  draft saved without a number. */
+  initialNumberPeek?: { documentType: InvoiceDocumentType; answer: unknown }
   /** A received självfaktura registered from an Inkorg document (PH 325):
    *  the form opens filled in from its reading, and the document is put on
    *  the registration's verifikat. Create mode with initialSelfBilled only. */
@@ -838,6 +843,14 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // the first paint and the form under them does not move when the list comes.
   const initialCustomer = initial?.customer ?? null
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(initialCustomer)
+  // bokföring.ai: the draft's own customer stands in the picker until the
+  // register is read, so the field names it from the first picture (an edit
+  // page is drawn by the server on a full load, and the picker named nothing,
+  // "Sök kund", until the list came).
+  const pickerCustomers = useMemo(
+    () => (initialCustomer && !customers.some((c) => c.id === initialCustomer.id) ? [...customers, initialCustomer] : customers),
+    [customers, initialCustomer],
+  )
   // Omvänd betalningsskyldighet for construction services (crm#1007): a
   // statement about this invoice, ticked by hand, never derived from the
   // customer. A draft that states it, or a copy of one, starts ticked.
@@ -938,10 +951,25 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   // for a company whose setting says it is not VAT-registered, so the status
   // line can say when the two disagree. The stored snapshot only: no registry call.
   const [registryVat, setRegistryVat] = useState<boolean | null>(null)
-  const [numberPreview, setNumberPreview] = useState<string | null>(null)
+  // bokföring.ai: the page's own read of the next number, for the type the
+  // editor opens with: a new document's, or a draft's saved without a number
+  // (a copy or a självfaktura has none).
+  const numberSeedType: InvoiceDocumentType | null = isCopyMode || mode !== 'invoice'
+    ? null
+    : isEditMode
+      ? initial && !initial.invoice_number ? initial.document_type : null
+      : createDocumentType
+  const [numberSeed] = useState(() =>
+    numberSeedType && props.initialNumberPeek?.documentType === numberSeedType
+      ? readNextNumberPreview(props.initialNumberPeek.answer)
+      : null,
+  )
+  /** The type the seed is for, until the type changes: a read behind it that fails leaves it standing. */
+  const numberSeedTypeRef = useRef<InvoiceDocumentType | null>(numberSeed ? numberSeedType : null)
+  const [numberPreview, setNumberPreview] = useState<string | null>(numberSeed?.preview ?? null)
   // Set when the series already has a higher number (an import): the confirm
   // continues the series on this number instead.
-  const [seriesContinuation, setSeriesContinuation] = useState<SeriesContinuation | null>(null)
+  const [seriesContinuation, setSeriesContinuation] = useState<SeriesContinuation | null>(numberSeed?.continuation ?? null)
   const [isContinuingSeries, setIsContinuingSeries] = useState(false)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   // Artikelregister: active articles for the line picker + which line is mid quick-create.
@@ -1217,6 +1245,16 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
           items: fromInbox ? fromInbox.values.rows.map(selfBilledReadingFormItem) : [],
         },
   })
+
+  // bokföring.ai: a field register() fills is filled by its ref, in the
+  // browser only. An edit page is drawn by the server on a full load, so the
+  // field carries its value in the markup too (a defaultValue, which React
+  // writes on the server and leaves to the ref after): a draft's row texts
+  // stood empty, as their placeholders, until hydration.
+  const drawnValue = (name: Parameters<typeof register>[0]): { defaultValue: string | number } => {
+    const value = getValues(name) as unknown
+    return { defaultValue: typeof value === 'number' || typeof value === 'string' ? value : '' }
+  }
 
   // The goods' destination is kept beside the form, so its answer counts too.
   useUnsavedChanges(isDirty || goodsDestination !== null)
@@ -2050,9 +2088,12 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       setSeriesContinuation(null)
       return
     }
+    // bokföring.ai: a seed stands only for the type it was read for.
+    if (numberSeedTypeRef.current !== watchDocumentType) numberSeedTypeRef.current = null
+    const seeded = numberSeedTypeRef.current !== null
     let cancelled = false
     fetch(`/api/invoices/next-number?document_type=${encodeURIComponent(watchDocumentType)}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`next-number ${r.status}`))))
       .then((res) => {
         if (cancelled) return
         const read = readNextNumberPreview(res)
@@ -2060,7 +2101,8 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
         setSeriesContinuation(read.continuation)
       })
       .catch(() => {
-        if (cancelled) return
+        // The page's own read stays when the one behind it fails.
+        if (cancelled || seeded) return
         setNumberPreview(null)
         setSeriesContinuation(null)
       })
@@ -4192,7 +4234,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
           inputMode="url"
           placeholder={t('payment_link_placeholder')}
           className="text-[13px]"
-          {...register('payment_link_url')}
+          {...register('payment_link_url')} {...drawnValue('payment_link_url')}
         />
         {errors.payment_link_url ? (
           <p className="text-sm text-destructive">{errors.payment_link_url.message}</p>
@@ -4570,11 +4612,16 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
   const metaText = resolveTopBarMeta({
     selfBilled: isSelfBilled,
     copyOf: isCopyMode && copyInitial ? copyInitial.source_invoice_number : null,
+    // bokföring.ai: the stored instant at Stockholm's wall time (the shared
+    // formatters), the same on the server as in the browser: an edit page is
+    // drawn by the server on a full load, which runs in UTC, and a time
+    // written in the running zone ("18:17" there, "19:17" here) threw the
+    // whole page away at hydration.
     savedAt:
-      isEditMode && updatedAt && !Number.isNaN(updatedAt.getTime())
+      isEditMode && initial?.updated_at && updatedAt && !Number.isNaN(updatedAt.getTime())
         ? todayIsoStockholm(updatedAt) === todayIsoStockholm()
-          ? format(updatedAt, 'HH:mm')
-          : format(updatedAt, 'yyyy-MM-dd HH:mm')
+          ? formatTime(initial.updated_at)
+          : formatDateTime(initial.updated_at)
         : null,
     documentType: watchDocumentType,
     preliminaryNumber,
@@ -4733,7 +4780,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
               render={({ field }) => (
                 <CustomerCombobox
                   value={field.value}
-                  customers={customers}
+                  customers={pickerCustomers}
                   keepId={keepCustomerId}
                   onChange={field.onChange}
                   inputRef={customerTriggerRef}
@@ -4921,7 +4968,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                       maxLength={200}
                       placeholder={t('invoice_marking_placeholder')}
                       className="text-[13px]"
-                      {...register('invoice_marking')}
+                      {...register('invoice_marking')} {...drawnValue('invoice_marking')}
                     />
                   </div>
                 )}
@@ -4943,7 +4990,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                           id="delivery_address_name"
                           maxLength={DELIVERY_ADDRESS_MAX_LENGTH.name}
                           className="text-[13px]"
-                          {...register('delivery_address.name')}
+                          {...register('delivery_address.name')} {...drawnValue('delivery_address.name')}
                         />
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
@@ -4955,7 +5002,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             id="delivery_address_line1"
                             maxLength={DELIVERY_ADDRESS_MAX_LENGTH.address_line1}
                             className="text-[13px]"
-                            {...register('delivery_address.address_line1')}
+                            {...register('delivery_address.address_line1')} {...drawnValue('delivery_address.address_line1')}
                           />
                         </div>
                         <div className="min-w-0 space-y-2">
@@ -4966,7 +5013,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             id="delivery_address_line2"
                             maxLength={DELIVERY_ADDRESS_MAX_LENGTH.address_line2}
                             className="text-[13px]"
-                            {...register('delivery_address.address_line2')}
+                            {...register('delivery_address.address_line2')} {...drawnValue('delivery_address.address_line2')}
                           />
                         </div>
                       </div>
@@ -4979,7 +5026,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             id="delivery_address_postal_code"
                             maxLength={DELIVERY_ADDRESS_MAX_LENGTH.postal_code}
                             className="text-[13px] tabular-nums"
-                            {...register('delivery_address.postal_code')}
+                            {...register('delivery_address.postal_code')} {...drawnValue('delivery_address.postal_code')}
                           />
                         </div>
                         <div className="min-w-0 space-y-2">
@@ -4990,7 +5037,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             id="delivery_address_city"
                             maxLength={DELIVERY_ADDRESS_MAX_LENGTH.city}
                             className="text-[13px]"
-                            {...register('delivery_address.city')}
+                            {...register('delivery_address.city')} {...drawnValue('delivery_address.city')}
                           />
                         </div>
                         <div className="min-w-0 space-y-2">
@@ -5080,14 +5127,14 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="self-billing-external-number">{ts('external_number_label')}</Label>
-                  <Input id="self-billing-external-number" placeholder={ts('external_number_placeholder')} {...register('external_invoice_number')} />
+                  <Input id="self-billing-external-number" placeholder={ts('external_number_placeholder')} {...register('external_invoice_number')} {...drawnValue('external_invoice_number')} />
                   {errors.external_invoice_number && (
                     <p className="text-sm text-destructive">{errors.external_invoice_number.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="self-billing-agreement-ref">{ts('agreement_ref_label')}</Label>
-                  <Input id="self-billing-agreement-ref" placeholder={ts('agreement_ref_placeholder')} {...register('self_billing_agreement_ref')} />
+                  <Input id="self-billing-agreement-ref" placeholder={ts('agreement_ref_placeholder')} {...register('self_billing_agreement_ref')} {...drawnValue('self_billing_agreement_ref')} />
                 </div>
                 {/* The counterparty's issue date, the due date and our received
                     date are mandatory transcription fields, not defaults: keep
@@ -5100,7 +5147,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="self-billing-invoice-date"
                       type="date"
-                      {...register('invoice_date')}
+                      {...register('invoice_date')} {...drawnValue('invoice_date')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5113,7 +5160,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="due_date"
                       type="date"
-                      {...register('due_date')}
+                      {...register('due_date')} {...drawnValue('due_date')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5128,7 +5175,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="self-billing-received-date"
                       type="date"
-                      {...register('received_date')}
+                      {...register('received_date')} {...drawnValue('received_date')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5154,7 +5201,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="invoice_date"
                       type="date"
-                      {...register('invoice_date')}
+                      {...register('invoice_date')} {...drawnValue('invoice_date')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5177,7 +5224,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="valid_until"
                       type="date"
-                      {...register('valid_until')}
+                      {...register('valid_until')} {...drawnValue('valid_until')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5195,7 +5242,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="due_date"
                       type="date"
-                      {...register('due_date')}
+                      {...register('due_date')} {...drawnValue('due_date')}
                       aria-required="true"
                       className="tabular-nums"
                     />
@@ -5259,7 +5306,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Label htmlFor="delivery_date" className={FIELD_LABEL_CLASS}>
                       {t('delivery_date_label')}
                     </Label>
-                    <Input id="delivery_date" type="date" {...register('delivery_date')} className="tabular-nums" />
+                    <Input id="delivery_date" type="date" {...register('delivery_date')} {...drawnValue('delivery_date')} className="tabular-nums" />
                     <p className={FIELD_HINT_CLASS}>{tForm('delivery_hint')}</p>
                   </div>
                 )}
@@ -5371,7 +5418,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             >
                               <div className="flex items-center gap-1 py-1">
                                 <AutoGrowTextarea
-                                  {...register(`items.${index}.description`)}
+                                  {...register(`items.${index}.description`)} {...drawnValue(`items.${index}.description`)}
                                   placeholder={t('text_row_placeholder')}
                                   aria-label={t('text_row_label')}
                                   className={cn(CELL_INPUT_CLASS, 'w-full italic text-muted-foreground')}
@@ -5507,7 +5554,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                             <div className={cn(rowGridClass, 'py-1')}>
                               <div className={cn('min-w-0', ROW_CELL_DESCRIPTION_CLASS)}>
                                 <AutoGrowTextarea
-                                  {...register(`items.${index}.description`)}
+                                  {...register(`items.${index}.description`)} {...drawnValue(`items.${index}.description`)}
                                   placeholder={t('description_placeholder')}
                                   aria-label={t('description_label')}
                                   aria-invalid={rowErrors?.description ? true : undefined}
@@ -5882,6 +5929,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                                           return Number.isFinite(n) ? n : null
                                         },
                                       })}
+                                      {...drawnValue(`items.${index}.discount_percent`)}
                                     />
                                     <span className="text-xs text-muted-foreground">%</span>
                                   </div>
@@ -6326,7 +6374,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     id="deduction_personnummer"
                     placeholder={customerMaskedPersonalNumber ?? t('deduction_personnummer_placeholder')}
                     autoComplete="off"
-                    {...register('deduction_personnummer')}
+                    {...register('deduction_personnummer')} {...drawnValue('deduction_personnummer')}
                   />
                   <p className={FIELD_HINT_CLASS}>
                     {/* Stored pn exists only as ciphertext: an empty field on
@@ -6350,7 +6398,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                     <Input
                       id="deduction_housing_designation"
                       placeholder={t('deduction_housing_placeholder')}
-                      {...register('deduction_housing_designation')}
+                      {...register('deduction_housing_designation')} {...drawnValue('deduction_housing_designation')}
                     />
                   </div>
                 )}
@@ -6435,6 +6483,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
                               if (id) autoHoursRef.current.delete(id)
                             },
                           })}
+                          {...drawnValue(`items.${index}.labor_hours`)}
                         />
                         {hoursFromQuantity && <p className={FIELD_HINT_CLASS}>{tForm('hours_from_quantity')}</p>}
                       </div>
@@ -6469,7 +6518,7 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
             aside={isQuoteDoc ? tForm('note_aside_quote') : tForm('note_aside')}
           >
             <AutoGrowTextarea
-              {...register('notes')}
+              {...register('notes')} {...drawnValue('notes')}
               placeholder={tForm('note_placeholder')}
               aria-label={tForm('note_title')}
               className={NOTE_INPUT_CLASS}

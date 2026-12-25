@@ -11,6 +11,14 @@ import { cn } from '@/lib/utils'
  * column ran out. This keeps the dense one-row look of the editor grid while
  * letting Enter insert a newline, and re-measures on every render so a
  * prefilled multi-line description (edit flow) opens at the right height.
+ *
+ * bokföring.ai: where the browser sizes a field to its content by itself
+ * (field-sizing: content), it does so from the first paint, also in the
+ * server's markup of an edit page, which is drawn before any script runs:
+ * a three-line row stood one line high until hydration and the rows under it
+ * moved. There the script leaves the height alone; elsewhere it measures the
+ * same box, borders included (scrollHeight alone left the last line's box
+ * 2 px short, under the overflow).
  */
 export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function AutoGrowTextarea({ className, onInput, ...props }, ref) {
@@ -38,14 +46,20 @@ export const AutoGrowTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttr
           resize(e.currentTarget)
           onInput?.(e)
         }}
-        className={cn('block resize-none overflow-hidden leading-5', className)}
+        className={cn('block resize-none overflow-hidden leading-5 [field-sizing:content]', className)}
       />
     )
   },
 )
 
+let sizesItself: boolean | null = null
+
 function resize(el: HTMLTextAreaElement | null) {
   if (!el) return
+  sizesItself ??= typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content')
+  if (sizesItself) return
   el.style.height = 'auto'
-  el.style.height = `${el.scrollHeight}px`
+  const style = getComputedStyle(el)
+  const borders = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0)
+  el.style.height = `${el.scrollHeight + borders}px`
 }

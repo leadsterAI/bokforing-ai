@@ -3587,7 +3587,7 @@
     "refused_row": "Nekades: {message}",
     "refused_show": "Visa förslaget",
     "refused_marker_network": "Inte skickat",
-    "rutin_bulk_split": "{together, plural, one {# kan godkännas tillsammans} other {# kan godkännas tillsammans}}, {apart, plural, one {# granskas för sig} other {# granskas var för sig}}.",
+    "rutin_bulk_split": "{together, plural, one {# kan godkännas direkt} other {# kan godkännas tillsammans}}, {apart, plural, one {# granskas för sig} other {# granskas var för sig}}.",
     "warning_decide_absence_request": "Genom att klicka godkänn fattar du beslutet om den anställdas frånvaro: godkänd frånvaro läggs in i lönekalendern och räknas med i lönen, avslagen frånvaro läggs inte in. Den anställda ser beslutet på sin sida.",
     "warning_decide_worked_hours_report": "Genom att klicka godkänn fattar du beslutet om den anställdas timmar: godkända timmar läggs in i lönekalendern och räknas med i lönen, avslagna läggs inte in. Den anställda ser beslutet på sin sida.",
     "type_decide_absence_request": "Beslut om rapporterad frånvaro",

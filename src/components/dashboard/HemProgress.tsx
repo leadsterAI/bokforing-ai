@@ -19,6 +19,9 @@ export interface HemProgressProps {
   label: string
 }
 
+/** The most of its part a step that is not done fills, so the gap left shows it is not. */
+const NOT_DONE_MAX = 0.92
+
 export function HemProgress({ title, line, where, steps, label }: HemProgressProps) {
   // The names show under the bar from this width of its own room; below it only the words say the step.
   const namesFrom = steps.length <= 4 ? '@[18rem]' : '@[32rem]'
@@ -33,7 +36,8 @@ export function HemProgress({ title, line, where, steps, label }: HemProgressPro
             <span aria-hidden className={cn('block h-2 overflow-hidden rounded-full', step.state === 'now' ? 'bg-foreground/[0.16]' : 'bg-foreground/[0.08]')}>
               <span
                 className={cn('block h-full rounded-full', step.state === 'done' || step.share > 0 ? 'bg-success' : 'bg-transparent')}
-                style={{ width: `${Math.round(Math.max(0, Math.min(1, step.share)) * 1000) / 10}%` }}
+                // A step not done never draws full: 2 844 of 2 855 would look finished.
+                style={{ width: `${Math.round(Math.max(0, Math.min(step.state === 'done' ? 1 : NOT_DONE_MAX, step.share)) * 1000) / 10}%` }}
               />
             </span>
             {/* The step's name under its part where there is room for every name (four short ones fit a phone); else only the line below says it. */}

@@ -1633,7 +1633,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                 and its period; only the basis counts are new here. They
                 count verifikat, not invoices: a paid invoice is two (its
                 booking and its payment), so the label says verifikat. */}
-            <p className="px-1 text-xs tabular-nums text-muted-foreground">
+            <p className="text-xs tabular-nums text-muted-foreground">
               {[
                 // Supplier invoices and the rest count too: a building firm's
                 // basis is mostly the two kinds of invoice (walk 85).

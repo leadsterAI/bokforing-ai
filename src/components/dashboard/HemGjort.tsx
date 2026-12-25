@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { ClipboardDocumentCheckIcon } from '@/components/icons'
-import { ProposalNumber } from '@/components/pending-operations/ProposalNumber'
-import { useProposalTitle } from '@/components/pending-operations/proposal-title'
+import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
+import type { PendingOperation } from '@/types'
 import { useAttribution } from '@/lib/attribution/use-attribution'
 import { shortDate } from '@/lib/inkorg/dates'
 import type { GjortRow } from '@/lib/worklist/gjort'
@@ -105,7 +105,8 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
   // The door's name as Vägar in and Inkommande's rows give it (Gmail, Inkorgsadress, Peppol).
   const doorName = useDoorName()
   const locale = useLocale()
-  const proposalTitle = useProposalTitle()
+  // A decided proposal in Att godkänna's own plain words: who, what and the kronor, never "Kategorisera: ... −2 265 kr".
+  const plainFacts = usePlainFacts()
   const { format } = useAttribution()
 
   const who = row.actor ? format({ actorType: row.actor.type, actorLabel: row.actor.label, userId: row.actor.user_id }, { inline: true }) : null
@@ -189,16 +190,18 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
   }
   const undoable = (row.outcome.kind === 'linked' || row.outcome.kind === 'handled') && canWrite
 
-  const name =
-    row.proposal ? proposalTitle(row.proposal) : (row.name ?? (row.kind === 'booking' ? t('gjort_unnamed_booking') : t('gjort_unnamed')))
-  const meta = [row.doc_kind ? tKind(row.doc_kind) : null, door()].filter((part): part is string => !!part).join(' · ')
+  // plainFactsOf reads only the proposal's kind, title and what it carried, all of which the row has.
+  const facts = row.proposal ? plainFacts(row.proposal as unknown as PendingOperation) : null
+  const name = facts ? facts.head : (row.name ?? (row.kind === 'booking' ? t('gjort_unnamed_booking') : t('gjort_unnamed')))
+  const meta = facts ? facts.line : [row.doc_kind ? tKind(row.doc_kind) : null, door()].filter((part): part is string => !!part).join(' · ')
 
   const line = (
     <>
       <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">{timeOf(row.at)}</span>
-      {row.proposal && <ProposalNumber op={row.proposal} className="text-xs" />}
       <span className="min-w-0 flex-1 whitespace-normal text-[13px] [overflow-wrap:anywhere]" data-ph-mask="">
         <span className="text-strong">{name}</span>
+        {/* What was paid, at every width: the proposal's number waits in Att godkänna, where it is opened. */}
+        {facts?.amount && <span className="whitespace-nowrap tabular-nums text-muted-foreground">{` · ${facts.amount}`}</span>}
         {/* On a phone the name and what it became get the row: the kind and the door wait for a wider screen. */}
         {meta && <span className="hidden text-muted-foreground sm:inline">{` · ${meta}`}</span>}
       </span>

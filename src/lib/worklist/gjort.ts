@@ -111,6 +111,10 @@ export interface GjortProposal {
   operation_number: number | null
   title: string
   title_i18n: unknown
+  /** Its kind and what it carried, for its plain words as Att godkänna says them (PlainFacts.tsx). */
+  operation_type: string
+  preview_data: unknown
+  params: unknown
 }
 
 export interface GjortRow {
@@ -681,6 +685,9 @@ interface ProposalOpRow {
   operation_number: number | null
   title: string
   title_i18n: unknown
+  operation_type: string
+  preview_data: unknown
+  params: unknown
   status: string
   resolved_at: string
   result_data: unknown
@@ -707,7 +714,15 @@ export function proposalRow(op: ProposalOpRow): { row: GjortRow; entryIds: strin
       outcome: { kind: 'decided', status },
       actor: null,
       href: entryIds.length === 1 ? verifikatHref(entryIds[0]) : null,
-      proposal: { id: op.id, operation_number: op.operation_number, title: op.title, title_i18n: op.title_i18n },
+      proposal: {
+        id: op.id,
+        operation_number: op.operation_number,
+        title: op.title,
+        title_i18n: op.title_i18n,
+        operation_type: op.operation_type,
+        preview_data: op.preview_data,
+        params: op.params,
+      },
     },
   }
 }
@@ -715,7 +730,7 @@ export function proposalRow(op: ProposalOpRow): { row: GjortRow; entryIds: strin
 async function readProposals(ctx: ReadContext): Promise<KindRead & { entryIdsByRow: Map<string, string[]> }> {
   const query = ctx.supabase
     .from('pending_operations')
-    .select('id, operation_number, title, title_i18n, status, resolved_at, result_data')
+    .select('id, operation_number, title, title_i18n, operation_type, preview_data, params, status, resolved_at, result_data')
     .eq('company_id', ctx.companyId)
     .in('status', [...DECIDED])
     .not('resolved_at', 'is', null)

@@ -154,6 +154,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'Oldest first, one proposal per row, as the bookkeep skill says: from the receipt or invoice when there is one, else from how this company booked the same seller before (ledger_context in gnubok_get_agent_briefing).',
       'Rows from the tax account (Skattekonto) are not bank rows: they have their own tool, gnubok_book_skattekonto_rows (through gnubok_stage_tool). A payment in that the bank row already booked is matched to it, never booked twice.',
       'A row you are unsure of, a large amount or a row without a receipt: leave it, and ask the person one plain question about it (what it was for, who was paid).',
+      'A salary paid from the bank is never booked as the net pay alone: the tax and the employer\'s fee belong to it. Do as the proposal\'s `hint` says (a salary run), and ask the person in plain words who was paid and the pay before tax.',
       'Give each proposal a `reason`: the person reads it before saying yes. One plain sentence on who was paid, for what and why it is booked so, with no account numbers, law sections or terms such as omvänd skattskyldighet.',
     ],
     check: [

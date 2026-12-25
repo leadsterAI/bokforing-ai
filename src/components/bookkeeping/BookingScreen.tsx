@@ -34,6 +34,8 @@ import { useCashAccounts } from '@/lib/reference-data/hooks'
 import { cn, formatCurrency, formatDate, formatKronor } from '@/lib/utils'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { spokenDate } from '@/lib/dates/spoken'
+import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
+import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
 import { checkFigures, figureRegion, underlagFigures } from '@/lib/documents/extract/booking-figures'
 import { bookingChecks } from '@/lib/documents/extract/booking-checks'
 import { BOOKING_SCREEN_PATH, bookingScreenHref, bookingScreenOrigin } from '@/lib/bookkeeping/booking-screen'
@@ -95,6 +97,9 @@ export interface BookingScreenProps {
    */
   formSeed?: BookingFormSeed
 }
+
+// Suggestions learned from how the seller was booked before: named by the seller, not by what they book.
+const SELLER_LEARNED: ReadonlySet<BookingProposal['source']> = new Set(['counterparty', 'recent', 'precedent', 'memory'])
 
 export function BookingScreen({ transaction, account, found, foundFailed = false, picked = false, back, formSeed }: BookingScreenProps) {
   const t = useTranslations('booking_screen')
@@ -437,6 +442,15 @@ function TransactionBooking({
   const usedShown = used && usedReplaced?.proposal !== used.proposal ? used : null
   // Visa bokföringen under a suggestion in use: closed until the person asks.
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // What a suggestion books as, in words: one learned from the seller is named
+  // by the seller ("Bauhaus Göteborg"), which the row already says, so it is
+  // named by the account it books the cost or the income on.
+  const accountNames = useAccountNamesSource()
+  const bookedAs = (proposal: BookingProposal): string => {
+    if (!SELLER_LEARNED.has(proposal.source)) return proposal.name_sv
+    const business = isCashLedger(proposal.debit_account) ? proposal.credit_account : proposal.debit_account
+    return accountNames[business] ?? proposal.name_sv
+  }
   // The used template's own rules, one line under it, as the quick review
   // shows them (QuickReviewDialog's ruleLine): what the bank text cannot
   // know, such as a representation's participants and its moms cap per
@@ -744,7 +758,7 @@ function TransactionBooking({
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="flex min-w-0 items-start gap-2">
                       <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                      <span className="text-foreground/80">{t('offer_used', { name: usedShown.proposal.name_sv })}</span>
+                      <span className="text-foreground/80">{t('offer_used', { name: bookedAs(usedShown.proposal) })}</span>
                     </span>
                     {/* Filled without a press: the why the offer showed stays beside it. */}
                     {usedShown.filled && <span className="text-xs text-muted-foreground">{whyFor(usedShown.proposal)}</span>}
@@ -869,7 +883,7 @@ function TransactionBooking({
                               <p className="font-medium text-strong">{readableBankName(transaction.description)}</p>
                               <p className="text-muted-foreground">
                                 {[
-                                  usedShown.proposal.name_sv,
+                                  bookedAs(usedShown.proposal),
                                   spokenDate(transaction.date, locale),
                                   isLedgerCurrency(transaction.currency)
                                     ? formatKronor(Math.abs(transaction.amount))

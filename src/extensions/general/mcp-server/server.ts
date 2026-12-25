@@ -799,6 +799,7 @@ import {
   findSalaryRunPayouts,
   salaryPayoutLinkProposal,
   SALARY_RUN_MISSING_HINT,
+  SALARY_EMPLOYEE_MISSING_HINT,
   type SalaryRunPayout,
 } from '@/lib/transactions/salary-run-payouts'
 import { isManagedPaymentsRow, readWithManagedPayments } from '@/lib/transactions/managed-payments'
@@ -15846,15 +15847,23 @@ export const tools: McpTool[] = [
         ),
       )
       const payouts = await findSalaryRunPayouts(supabase, companyId, transactions as Transaction[], netSalaryRows).catch(
-        () => ({ links: new Map<string, SalaryRunPayout>(), without_run: new Set<string>() }),
+        () => ({ links: new Map<string, SalaryRunPayout>(), without_run: new Set<string>(), no_employee: undefined as Set<string> | undefined }),
       )
       for (const tx of transactions as Transaction[]) {
         const payout = payouts.links.get(tx.id)
         const link = payout ? salaryPayoutLinkProposal(tx, payout) : null
         if (link) proposals[tx.id] = [link, ...(proposals[tx.id] ?? [])]
-        if (payouts.without_run.has(tx.id)) {
+        // bokföring.ai: no run near the row, with or without an employee here:
+        // the net pay alone is never the booking, so the proposal carries the
+        // way and no arguments that would book it alone.
+        const salaryHint = payouts.without_run.has(tx.id)
+          ? SALARY_RUN_MISSING_HINT
+          : payouts.no_employee?.has(tx.id)
+            ? SALARY_EMPLOYEE_MISSING_HINT
+            : null
+        if (salaryHint) {
           proposals[tx.id] = (proposals[tx.id] ?? []).map((p) =>
-            (p as { id?: string }).id === 'personnel_salary' ? { ...(p as object), hint: SALARY_RUN_MISSING_HINT } : p,
+            (p as { id?: string }).id === 'personnel_salary' ? { ...(p as object), hint: salaryHint, categorize_args: null } : p,
           )
         }
       }

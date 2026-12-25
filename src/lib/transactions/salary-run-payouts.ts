@@ -106,6 +106,13 @@ export interface SalaryRunPayouts {
    * salary there should wait for the run.
    */
   without_run: Set<string>
+  /**
+   * bokföring.ai: the same rows in a company with no active employee here:
+   * the pay was never run in the app, so a net-salary booking would leave
+   * out the tax and the employer's fee. Only for the rows `withoutRunFor`
+   * names; absent when none.
+   */
+  no_employee?: Set<string>
 }
 
 interface RunRow {
@@ -158,6 +165,7 @@ export async function findSalaryRunPayouts(
   withoutRunFor: ReadonlySet<string> = new Set(),
 ): Promise<SalaryRunPayouts> {
   const without_run = new Set<string>()
+  let no_employee: Set<string> | undefined
   const asked = transactions.filter(isOpenPayoutCandidate)
   if (asked.length === 0) return { links: new Map(), to_book: new Map(), without_run }
 
@@ -188,6 +196,7 @@ export async function findSalaryRunPayouts(
       .eq('is_active', true)
     if (error) throw error
     if ((count ?? 0) > 0) for (const tx of lonely) without_run.add(tx.id)
+    else no_employee = new Set(lonely.map((tx) => tx.id))
   }
 
   // A row Att göra tells of as a payment leaving the account twice pays out no run.
@@ -201,7 +210,7 @@ export async function findSalaryRunPayouts(
       return new Map<string, SalaryRunToBook>()
     },
   )
-  return { links, to_book, without_run }
+  return { links, to_book, without_run, ...(no_employee ? { no_employee } : {}) }
 }
 
 /** The extra rows of the payments that left the account twice. None when they cannot be read: the closest row stands. */
@@ -514,6 +523,15 @@ export async function countSalaryPayoutRows(
   const payouts = await findSalaryRunPayouts(supabase, companyId, open)
   return payouts.links.size + payouts.to_book.size
 }
+
+/**
+ * bokföring.ai: the hint on a net-salary proposal in a company with no
+ * employee here (MCP, Swedish like `why`): the pay before tax, the tax and the
+ * employer's fee are booked by a salary run, or by the payroll list of the
+ * system that ran it, never by the net pay alone.
+ */
+export const SALARY_EMPLOYEE_MISSING_HINT =
+  'Ingen anställd finns i lönerna här, och ingen lönekörning betalas ut nära radens datum. Bokför inte nettolönen ensam: då saknas skatten och arbetsgivaravgiften. Fråga vem lönen gick till och vad lönen var före skatt, lägg till den anställda (gnubok_create_employee) och skapa och bokför lönekörningen för månaden (gnubok_create_salary_run). Görs lönerna i ett annat lönesystem: bokför dess lönelista i stället. Koppla sedan raden till verifikatet.'
 
 /** The hint on a net-salary proposal for a row no salary run is paid near (MCP, Swedish like `why`). */
 export const SALARY_RUN_MISSING_HINT =

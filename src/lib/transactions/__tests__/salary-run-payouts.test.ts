@@ -9,6 +9,7 @@ import {
   salaryPayoutLinkProposal,
   salaryRunHref,
   SALARY_RUN_MISSING_HINT,
+  SALARY_EMPLOYEE_MISSING_HINT,
   type SalaryRunPayout,
 } from '../salary-run-payouts'
 
@@ -151,6 +152,21 @@ describe('findSalaryRunPayouts', () => {
     mock.enqueueMany([{ data: [] }, { count: 0 }])
     const { without_run } = await findSalaryRunPayouts(supabase, COMPANY, [payout()], new Set(['tx-pay']))
     expect(without_run.size).toBe(0)
+  })
+
+  it('names that row as one with no employee here, so the AI is told the net pay alone is not the booking', async () => {
+    mock.enqueueMany([{ data: [] }, { count: 0 }])
+    const { no_employee } = await findSalaryRunPayouts(supabase, COMPANY, [payout()], new Set(['tx-pay']))
+    expect([...(no_employee ?? [])]).toEqual(['tx-pay'])
+    expect(SALARY_EMPLOYEE_MISSING_HINT).toContain('gnubok_create_employee')
+    expect(SALARY_EMPLOYEE_MISSING_HINT).toContain('gnubok_create_salary_run')
+  })
+
+  it('names no row so when the company has employees, or none was asked about', async () => {
+    mock.enqueueMany([{ data: [] }, { count: 2 }])
+    expect((await findSalaryRunPayouts(supabase, COMPANY, [payout()], new Set(['tx-pay']))).no_employee).toBeUndefined()
+    mock.enqueueMany([{ data: [] }])
+    expect((await findSalaryRunPayouts(supabase, COMPANY, [payout()])).no_employee).toBeUndefined()
   })
 
   it('does not flag a row when an unbooked run is paid nearby', async () => {

@@ -87,3 +87,12 @@ export function approvalDone(operationType: string, data: unknown): ApprovalDone
 export function isBookByItselfQuestion(op: { operation_type: string; params?: Record<string, unknown> | null }): boolean {
   return op.operation_type === 'create_grant' && op.params?.source === 'suggestion'
 }
+
+/**
+ * Booked by itself: approved under the company's own rule for this
+ * counterparty (the grant the approval names), not by a person. Historik
+ * says so, so the owner sees the difference.
+ */
+export function bookedByRule(op: { status: string; result_data?: unknown }): boolean {
+  return op.status === 'committed' && Object.keys(record(record(op.result_data).grant)).length > 0
+}

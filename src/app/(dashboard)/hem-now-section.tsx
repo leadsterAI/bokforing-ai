@@ -72,7 +72,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
     case 'sign':
       return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('open')), byHand: null }
     case 'approve':
-      return { kicker, title: t('approve_title', { count }), body: t('approve_body'), action: open(t('approve_button', { count })), byHand: null }
+      return { kicker, title: t('approve_title', { count }), body: t('approve_body', { count }), action: open(t('approve_button', { count })), byHand: null }
     case 'answer':
       return { kicker, title: t('answer_title', { count }), body: t('answer_body'), action: open(t('answer_button')), byHand: null }
     case 'connect_ai':

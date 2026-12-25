@@ -202,9 +202,9 @@ export default function BankFilePreviewStep({
               <TableBody>
                 {transactions.slice(0, 50).map((tx, i) => (
                   <TableRow key={i}>
-                    <TableCell className="hidden whitespace-nowrap font-mono text-sm @[34rem]:table-cell">{tx.date}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap tabular-nums text-sm @[34rem]:table-cell">{tx.date}</TableCell>
                     <TableCell className="text-sm">
-                      <span className="block whitespace-nowrap font-mono text-xs text-muted-foreground @[34rem]:hidden">{tx.date}</span>
+                      <span className="block whitespace-nowrap tabular-nums text-xs text-muted-foreground @[34rem]:hidden">{tx.date}</span>
                       {tx.description}
                       {duplicateRowSet.has(i) && (
                         <Badge variant="secondary" className="ml-2">
@@ -214,12 +214,12 @@ export default function BankFilePreviewStep({
                       {/* Said once: a bank that puts the reference in the text too (Revolut) needs no second line. */}
                       {tx.reference && !tx.description.includes(tx.reference) && (
                         <span className="block text-xs text-muted-foreground @[42rem]:hidden">
-                          {t('bank_file_preview_reference')} <span className="font-mono">{tx.reference}</span>
+                          {t('bank_file_preview_reference')} <span className="tabular-nums">{tx.reference}</span>
                         </span>
                       )}
                     </TableCell>
                     <TableCell
-                      className={cn('text-right font-mono text-sm', tx.amount > 0 && 'text-success')}
+                      className={cn('text-right tabular-nums text-sm', tx.amount > 0 && 'text-success')}
                     >
                       {formatRowAmount(tx.amount, tx.currency || unstatedCurrency || 'SEK')}
                       {tx.balance != null && (
@@ -229,12 +229,12 @@ export default function BankFilePreviewStep({
                       )}
                     </TableCell>
                     {hasBalance && (
-                      <TableCell className="hidden text-right font-mono text-sm text-muted-foreground @[34rem]:table-cell">
+                      <TableCell className="hidden text-right tabular-nums text-sm text-muted-foreground @[34rem]:table-cell">
                         {tx.balance != null ? formatRowAmount(tx.balance, tx.currency || unstatedCurrency || 'SEK') : '-'}
                       </TableCell>
                     )}
                     {hasReference && (
-                      <TableCell className="hidden font-mono text-sm text-muted-foreground @[42rem]:table-cell">
+                      <TableCell className="hidden tabular-nums text-sm text-muted-foreground @[42rem]:table-cell">
                         {tx.reference ? tx.reference : '-'}
                       </TableCell>
                     )}

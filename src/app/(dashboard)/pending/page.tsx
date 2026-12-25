@@ -71,7 +71,7 @@ import {
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
-import { approvalDone, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
+import { approvalDone, bookedByRule, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
 import { sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import type { GrantOffer } from '@/lib/grants/offer'
@@ -1849,18 +1849,11 @@ export default function PendingOperationsPage() {
 
               if (op.status !== 'pending') {
                 // Historik row (concept k-row): status chip + text + sub line.
-                const resolvedAt = op.resolved_at ?? op.created_at
-                // Who and what, in the same plain words as Väntar; then when it was decided and who proposed it.
+                // Who, then what, the day and how much, in the same plain words as
+                // Väntar. Its number, who proposed it and when it was decided are in
+                // the review it opens.
                 const done = plainOf(op)
-                const sub = [
-                  done.line,
-                  done.amount,
-                  formatRelativeTime(resolvedAt, t),
-                  proposalNumberLabel(op, t),
-                  originLabel(op, t, attribute),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
+                const sub = [done.line, done.amount].filter(Boolean).join(' · ')
                 return (
                   <div
                     key={op.id}
@@ -1885,7 +1878,8 @@ export default function PendingOperationsPage() {
                       // Approved but locked at Skatteverket until signed (crm#1478).
                       <Badge variant="warning" className="mt-0.5 shrink-0 font-normal">{tSigning('sent_badge')}</Badge>
                     ) : op.status === 'committed' && !isAutoExpired(op) ? (
-                      <span className="mt-0.5 shrink-0 text-xs text-muted-foreground">{t('badge_approved')}</span>
+                      // Booked by the company's own rule is not approved by anyone: said apart.
+                      <span className="mt-0.5 shrink-0 text-xs text-muted-foreground">{t(bookedByRule(op) ? 'badge_by_rule' : 'badge_approved')}</span>
                     ) : isHandledElsewhere(op) ? (
                       // Closed by the system, nobody's verdict: muted text like the normal outcome.
                       <span className="mt-0.5 shrink-0 text-xs text-muted-foreground">
@@ -1917,12 +1911,8 @@ export default function PendingOperationsPage() {
                       {/* break-words: titles carry file names with no space to
                           wrap at, which ran out of the row (crm#1003). */}
                       <div className="break-words text-[13px] leading-snug">{done.head}</div>
-                      <div className="mt-0.5 break-words text-xs text-muted-foreground">
-                        {sub}
-                        {op.status === 'rejected' && op.rejection_reason
-                          ? ` · ${t('history_reason', { reason: op.rejection_reason })}`
-                          : ''}
-                      </div>
+                      {/* Why it was rejected is in the review it opens. */}
+                      {sub && <div className="mt-0.5 break-words text-xs text-muted-foreground">{sub}</div>}
                       {op.status === 'failed_partial' && (
                         <p className="mt-1 text-xs text-muted-foreground">
                           {failedPartialText(op, t)}

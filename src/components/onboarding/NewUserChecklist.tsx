@@ -61,6 +61,8 @@ interface NewUserChecklistProps {
    *  signal that means "connected to Claude"; the in-app AI-profile flag
    *  used to tick this step and never corresponded to it (issue #2133). */
   hasMcpKey?: boolean
+  /** bokföring.ai: proposals that wait for a yes; they come before the step (lib/next-thing's order). */
+  proposalsWaiting?: number
   /** Steps this user skipped for this company (ui_state.setup_skipped). A
    *  skipped step counts as done for the thread and for completion. */
   skippedSteps?: SkippableSetupStep[]
@@ -114,6 +116,7 @@ export default function NewUserChecklist({
   skvOmbudWaiting = false,
   hasInboxItems = false,
   hasMcpKey = false,
+  proposalsWaiting = 0,
   skippedSteps = [],
   vatLine = null,
   sieSweep = null,
@@ -402,7 +405,19 @@ export default function NewUserChecklist({
     ) : null
 
   const view: { title: string; body: ReactNode; action: ReactNode; second: ReactNode } | null =
-    now === 'claude'
+    proposalsWaiting > 0 && now !== null
+      ? {
+          // Prepared work first, as Hem's one thing and the AI's answer have it; the steps wait in the bar below.
+          title: tNow('approve_title', { count: proposalsWaiting }),
+          body: <SentenceLines text={tNow('approve_body', { count: proposalsWaiting })} />,
+          action: (
+            <Button size="lg" wrap asChild>
+              <Link href="/pending">{tNow('approve_button', { count: proposalsWaiting })}</Link>
+            </Button>
+          ),
+          second: null,
+        }
+      : now === 'claude'
       ? {
           title: t('now_ai_title'),
           body: <SentenceLines text={t('now_ai_body')} />,

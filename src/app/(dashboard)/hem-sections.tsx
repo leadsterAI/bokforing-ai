@@ -49,6 +49,7 @@ import {
 } from '@/lib/worklist'
 import { listResumeItems } from '@/lib/worklist/resume'
 import { listMissingUnderlagSample } from '@/lib/worklist/missing-underlag'
+import { countPendingOperations } from '@/lib/worklist/categories'
 import { countPreparedBankRows } from '@/lib/worklist/agent-preparation'
 import { readNextStepFacts as readSharedNextStepFacts } from '@/lib/worklist/next-step-facts'
 import { isBookingScreenEnabled } from '@/lib/env/booking-screen-switch'
@@ -210,6 +211,7 @@ export async function HemChecklistSection({
     skvOmbudEnabled,
     skvOmbudAppointment,
     aiConnection,
+    proposalsWaiting,
   ] = await Promise.all([
     supabase.from('customers').select('*', { count: 'exact', head: true }).eq('company_id', companyId),
     supabase.from('invoices').select('*', { count: 'exact', head: true }).eq('company_id', companyId),
@@ -276,6 +278,8 @@ export async function HemChecklistSection({
     getSkatteverketOmbudAppointment(companyId),
     // The connect step: done once an agent is connected.
     readHemAiConnection(userId),
+    // bokföring.ai: prepared work that waits for a yes comes before a getting-started step (lib/next-thing).
+    countPendingOperations(supabase, companyId).catch(() => 0), // safe: without the count Kom igång shows its own step, as before
   ])
 
   const { active: connections, state: bankState } = bankOf(bankConnectionsRes, now)
@@ -316,6 +320,7 @@ export async function HemChecklistSection({
       skvOmbudWaiting={skvOmbudAppointment.state === 'waiting'}
       hasInboxItems={onboardingProgress.hasInboxItems}
       hasMcpKey={aiConnection.connected}
+      proposalsWaiting={proposalsWaiting}
       skippedSteps={skippedSetupSteps(userPreferences?.ui_state as UserUiState | null, companyId)}
       vatLine={vatLine}
       unfinishedMove={unfinishedMove({

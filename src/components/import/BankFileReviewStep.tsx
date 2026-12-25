@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RowFailure } from '@/components/ui/row-failure'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ArrowLeftIcon } from '@/components/icons'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { currenciesWithoutAccount, needsAccountPerCurrency } from '@/lib/import/bank-file/currency-accounts'
@@ -14,6 +15,12 @@ import type { BankFileParseResult, BankFileDuplicateInfo } from '@/lib/import/ba
 import { fileAccountLabel, type FileAccountMatch } from '@/lib/cash-accounts/file-account'
 import AddCurrencyAccountDialog from '@/components/accounts/AddCurrencyAccountDialog'
 import BankFilePreviewStep from '@/components/import/BankFilePreviewStep'
+
+/** The bank accounts an owner knows by name, in the order they are asked. */
+const SIMPLE_BANK_ACCOUNTS = [
+  { value: 'business', number: '1930' },
+  { value: 'savings', number: '1940' },
+] as const
 
 /** The select value that opens the new account dialog instead of picking a ledger. */
 const NEW_ACCOUNT = 'new'
@@ -77,6 +84,10 @@ export default function BankFileReviewStep({
   const duplicateCount = Math.min(Math.max(duplicateInfo?.duplicate_count ?? 0, 0), stats.parsed_rows)
 
   const [selectedAccount, setSelectedAccount] = useState(card?.ledger_account ?? accountMatch?.ledger_account ?? '1930')
+  // bokföring.ai: "Vilket konto är det här?" in words an owner knows (the lead,
+  // 25 Dec): Företagskonto or Sparkonto, the number small beside it, and every
+  // other bank account behind Annat konto.
+  const [otherOpen, setOtherOpen] = useState(false)
   // Active 19xx accounts from the session-cached chart (lib/reference-data):
   // the account select is populated on the first paint. A file whose bank
   // account is already a cash account offers only that account's ledger(s).
@@ -172,7 +183,7 @@ export default function BankFileReviewStep({
                       <SelectItem value={NEW_ACCOUNT}>{t('import_currency_target_new', { currency })}</SelectItem>
                       {chartBankAccounts.map((account) => (
                         <SelectItem key={account.account_number} value={account.account_number}>
-                          <span className="font-mono">{account.account_number}</span>
+                          <span className="tabular-nums">{account.account_number}</span>
                           {' '}
                           {account.account_name}
                         </SelectItem>
@@ -198,17 +209,56 @@ export default function BankFileReviewStep({
           )}
 
           {/* Bank account selector */}
-          {(!perCurrency || hasUnstated) && bankAccounts.length > 1 && (
+          {(!perCurrency || hasUnstated) && bankAccounts.length > 1 && (() => {
+            const simple = SIMPLE_BANK_ACCOUNTS.filter((c) => bankAccounts.some((a) => a.account_number === c.number))
+            const picked = simple.find((c) => c.number === selectedAccount)
+            const choice = otherOpen || !picked ? 'other' : picked.value
+            return (
             <div className="space-y-2">
-              <Label htmlFor="bank-file-account">{t('import_target_label')}</Label>
-              {/* bokföring.ai: the file names a bank account none of the company's accounts holds
-                  yet (a savings account's first statement, or the very first file):
-                  say which, so it is not booked on the default 1930 unread. */}
-              {!accountMatch && parseResult.account && (
-                <p className="text-xs text-muted-foreground">
-                  {t('import_file_account_unknown', { account: fileAccountLabel(parseResult.account) })}
-                </p>
+              {simple.length > 0 ? (
+                <>
+                  <p id="bank-file-account-question" className="text-[13px] font-medium">{t('import_account_question')}</p>
+                  {/* The file names a bank account none of the company's accounts holds yet: say which. */}
+                  {!accountMatch && parseResult.account && (
+                    <p className="text-xs text-muted-foreground">{t('import_account_from', { account: fileAccountLabel(parseResult.account) })}</p>
+                  )}
+                  <SegmentedControl<'business' | 'savings' | 'other'>
+                    aria-label={t('import_account_question')}
+                    value={choice}
+                    onChange={(value) => {
+                      if (value === 'other') {
+                        setOtherOpen(true)
+                        return
+                      }
+                      setOtherOpen(false)
+                      const number = simple.find((c) => c.value === value)?.number
+                      if (number) setSelectedAccount(number)
+                    }}
+                    options={[
+                      ...simple.map((c) => ({
+                        value: c.value,
+                        label: (
+                          <>
+                            {t(`import_account_${c.value}`)}
+                            <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{c.number}</span>
+                          </>
+                        ),
+                      })),
+                      { value: 'other' as const, label: t('import_account_other') },
+                    ]}
+                  />
+                </>
+              ) : (
+                <>
+                  <Label htmlFor="bank-file-account">{t('import_target_label')}</Label>
+                  {!accountMatch && parseResult.account && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('import_file_account_unknown', { account: fileAccountLabel(parseResult.account) })}
+                    </p>
+                  )}
+                </>
               )}
+              {(simple.length === 0 || choice === 'other') && (
               <Select value={selectedAccount} onValueChange={setSelectedAccount} disabled={isLoading}>
                 <SelectTrigger id="bank-file-account" className="w-full sm:w-72">
                   <SelectValue />
@@ -216,22 +266,24 @@ export default function BankFileReviewStep({
                 <SelectContent>
                   {bankAccounts.map((account) => (
                     <SelectItem key={account.account_number} value={account.account_number}>
-                      <span className="font-mono">{account.account_number}</span>
+                      <span className="tabular-nums">{account.account_number}</span>
                       {' '}
                       {account.account_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              )}
             </div>
-          )}
+            )
+          })()}
 
           {/* The file's own bank account is already a cash account here */}
           {accountMatch && parseResult.account && matchedAccount && (
             <div className="space-y-1">
               {bankAccounts.length <= 1 && (
                 <p className="text-sm font-medium">
-                  <span className="font-mono">{matchedAccount.account_number}</span> {matchedAccount.account_name}
+                  <span className="tabular-nums">{matchedAccount.account_number}</span> {matchedAccount.account_name}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approvalDone, isBookByItselfQuestion } from '../approval-done'
+import { approvalDone, bookedByRule, isBookByItselfQuestion } from '../approval-done'
 
 describe('approvalDone: what an approval did, and the way to it', () => {
   it('a booking leads to its verifikat', () => {
@@ -40,5 +40,14 @@ describe('a rule said yes to', () => {
     expect(isBookByItselfQuestion({ operation_type: 'create_grant', params: { source: 'suggestion' } })).toBe(true)
     expect(isBookByItselfQuestion({ operation_type: 'create_grant', params: { operation_type: 'create_supplier_invoice_from_inbox' } })).toBe(false)
     expect(isBookByItselfQuestion({ operation_type: 'categorize_transaction', params: { source: 'suggestion' } })).toBe(false)
+  })
+})
+
+describe('bookedByRule', () => {
+  it('a booking the rule made, not a person', () => {
+    expect(bookedByRule({ status: 'committed', result_data: { grant: { grant_id: 'g-1', grant_version: 1 }, journal_entry_id: 'je' } })).toBe(true)
+    expect(bookedByRule({ status: 'committed', result_data: { approver: { actor_type: 'user' }, journal_entry_id: 'je' } })).toBe(false)
+    expect(bookedByRule({ status: 'rejected', result_data: { grant: { grant_id: 'g-1' } } })).toBe(false)
+    expect(bookedByRule({ status: 'committed', result_data: null })).toBe(false)
   })
 })

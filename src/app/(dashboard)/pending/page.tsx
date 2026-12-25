@@ -1836,7 +1836,7 @@ export default function PendingOperationsPage() {
             type="button"
             onClick={() => setLastDone(null)}
             aria-label={tCommon('close')}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:size-10"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary/60 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:size-10"
           >
             <XMarkIcon className="h-3.5 w-3.5" aria-hidden />
           </button>

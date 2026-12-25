@@ -620,6 +620,25 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
     const current = area.id === activeAreaId
     const panelId = `phone-area-${area.id}`
     const createPage = areaCreatePage(area)
+    // An area of one page (Att göra, which is Hem) opens it in one tap: no fold with a single row in it.
+    const rows = areaItems(area).filter((item) => !HEM_HOLDS.has(item.href))
+    if (rows.length === 1 && !createPage) {
+      const only = rows[0]
+      const enabled = isItemEnabled(only.href) && !only.comingSoon
+      return (
+        <PhoneNavRow
+          key={area.id}
+          enabled={enabled}
+          href={only.href}
+          onClick={closeMobileMenu}
+          aria-current={current ? 'page' : undefined}
+          className={cn(sheetRowClass(enabled, current), current ? undefined : 'text-foreground')}
+        >
+          <AreaIcon className={cn('h-[18px] w-[18px] flex-shrink-0', current ? 'text-strong' : 'text-muted-foreground')} />
+          <span className="text-sm flex-1">{tNav(area.labelKey as never)}</span>
+        </PhoneNavRow>
+      )
+    }
     return (
       <div key={area.id}>
         <button
@@ -641,7 +660,7 @@ export default function DashboardNav({ navGate, isSandbox = false, extensionNavI
         {open && (
           <div id={panelId} className="mb-1 ml-[21px] space-y-0.5 border-l-hairline pl-2.5">
             {/* The phone has no create button: the page an area's create opens (Koppla en agent) is listed last. */}
-            {[...areaItems(area).filter((item) => !HEM_HOLDS.has(item.href)), ...(createPage ? [createPage] : [])].map((item) => {
+            {[...rows, ...(createPage ? [createPage] : [])].map((item) => {
               const active = isActive(item.href) || (item === createPage && current && pathname === hrefPath(item.href))
               const enabled = isItemEnabled(item.href) && !item.comingSoon
               return (

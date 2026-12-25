@@ -10,6 +10,7 @@
 import type { PendingOperation } from '@/types'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
+import { withoutBookWords } from '@/lib/pending-operations/book-words'
 import { roundOre } from '@/lib/money'
 import { spokenDate } from '@/lib/dates/spoken'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
@@ -125,25 +126,8 @@ const HAND_MADE_TYPES = new Set(['create_voucher', 'post_draft_entry'])
 // The two legs a basis for the moms is booked on beside the cost: never the cost itself.
 const BASIS_LEGS: ReadonlySet<string> = new Set([...reverseChargeBasisAccounts(), ...importBasisAccounts()])
 
-// A bookkeeper's word for who pays the moms on a purchase from abroad, as an agent writes it into a text.
-const REVERSE_CHARGE_WORDS = String.raw`omvänd (?:skatt|betal|betalnings)skyldighet|reverse charge`
-const BOOK_WORDS_IN_BRACKETS = new RegExp(String.raw`\s*\([^()]*\b(?:${REVERSE_CHARGE_WORDS})\b[^()]*\)`, 'giu')
-const BOOK_WORDS_PART = new RegExp(String.raw`^(?:${REVERSE_CHARGE_WORDS})(?: enligt fakturan)?\.?$`, 'iu')
-
-/**
- * A text an agent wrote, without the bookkeeper's words a person cannot read
- * ("Serverhall Europa GmbH, serverhyra december (omvänd skattskyldighet)"
- * reads "Serverhall Europa GmbH, serverhyra december"). The words stay in the
- * bookkeeping behind Visa bokföringen; what is booked does not change.
- */
-export function withoutBookWords(value: string): string {
-  const stripped = value.replace(BOOK_WORDS_IN_BRACKETS, '')
-  // Parts as a text lists them ("…, omvänd skattskyldighet"); "1,30 EUR" has no space and stays whole.
-  const parts = stripped.split(', ')
-  const kept = parts.filter((part) => !BOOK_WORDS_PART.test(part.trim()))
-  const plain = (kept.length === parts.length ? stripped : kept.join(', ')).trim()
-  return plain === '' ? value : plain
-}
+// An agent's text without the words a person cannot read: lib/pending-operations/book-words.ts.
+export { withoutBookWords }
 
 /** The account a hand-made verifikat books its cost or its income on: the largest such line, never a basis leg. */
 function handMadeAccount(data: Data): string | null {

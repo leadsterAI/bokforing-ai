@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moneyLinesAmount, plainFactsOf, readableBankName, spokenDate, titleName } from '../plain-facts'
+import { moneyLinesAmount, plainFactsOf, readableBankName, spokenDate, titleName, withoutBookWords } from '../plain-facts'
 import { headlineAmount, movedAmount } from '../review-model'
 
 type Op = Parameters<typeof plainFactsOf>[0]
@@ -134,6 +134,37 @@ describe('plainFactsOf: who, what, when and how much', () => {
     })
   })
 
+  it('a verifikat made by hand: its own text without the moms words, the cost it books, its day, what was paid', () => {
+    const facts = plainFactsOf(
+      op({
+        operation_type: 'create_voucher',
+        preview_data: {
+          description: 'Serverhall Europa GmbH, serverhyra december (omvänd skattskyldighet)',
+          entry_date: '2026-12-15',
+          lines: REVERSE_CHARGE_LINES,
+          total_debit: 103.5,
+          total_credit: 103.5,
+        },
+      }),
+      'Manuellt verifikat: Serverhall Europa GmbH, serverhyra december (omvänd skattskyldighet)',
+    )
+    expect(facts).toEqual({
+      who: 'Serverhall Europa GmbH, serverhyra december',
+      what: { kind: 'account', number: '5420' },
+      date: '2026-12-15',
+      paid: { value: 46, currency: 'SEK' },
+      foreign: null,
+    })
+  })
+
+  it('a verifikat made by hand with no cost or income: what kind of proposal it is', () => {
+    const lines = [
+      { account_number: '1930', debit_amount: 0, credit_amount: 500 },
+      { account_number: '1940', debit_amount: 500, credit_amount: 0 },
+    ]
+    expect(plainFactsOf(op({ operation_type: 'create_voucher', preview_data: { description: 'Till sparkontot', lines } }), 'x').what).toEqual({ kind: 'type' })
+  })
+
   it('a proposal that names no one leaves who empty', () => {
     expect(plainFactsOf(op({ operation_type: 'run_year_end', preview_data: { period_end: '2025-12-31' } }), 'Bokslut 2025').who).toBeNull()
   })
@@ -180,6 +211,19 @@ describe('the amount is what was paid, never a debit and credit sum', () => {
   it('the kronor a bank line moves, for a row in another currency', () => {
     expect(moneyLinesAmount(REVERSE_CHARGE_LINES)).toBe(46)
     expect(moneyLinesAmount([{ account_number: '5420', debit_amount: 10, credit_amount: 0 }])).toBeNull()
+  })
+})
+
+describe('withoutBookWords: an agent\'s text without the words a person cannot read', () => {
+  it('takes out the reverse charge in brackets or as its own part', () => {
+    expect(withoutBookWords('Serverhall Europa GmbH, serverhyra december (omvänd skattskyldighet)')).toBe('Serverhall Europa GmbH, serverhyra december')
+    expect(withoutBookWords('Serverhall Europa GmbH, 4,00 EUR, 2 dec, omvänd skattskyldighet enligt fakturan.')).toBe('Serverhall Europa GmbH, 4,00 EUR, 2 dec')
+    expect(withoutBookWords('Molntjänst (reverse charge, EU)')).toBe('Molntjänst')
+  })
+
+  it('leaves every other text as it stands, decimal commas too', () => {
+    expect(withoutBookWords('Bauhaus Göteborg, skruv 1,30 kr')).toBe('Bauhaus Göteborg, skruv 1,30 kr')
+    expect(withoutBookWords('Omvänd skattskyldighet')).toBe('Omvänd skattskyldighet')
   })
 })
 

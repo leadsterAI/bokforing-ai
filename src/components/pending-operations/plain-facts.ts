@@ -13,7 +13,8 @@ import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { roundOre } from '@/lib/money'
 import { spokenDate } from '@/lib/dates/spoken'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
-import { isDeclarationVatAccount } from '@/lib/vat/moms-box-mapping'
+import { importBasisAccounts, isBasisOffsetAccount, isDeclarationVatAccount, reverseChargeBasisAccounts } from '@/lib/vat/moms-box-mapping'
+import { isBasResultAccount } from '@/lib/bookkeeping/result-account-ranges'
 import { headlineAmount, movedAmount, stagedPostingLines } from './review-model'
 
 type Data = Record<string, unknown>
@@ -97,6 +98,43 @@ const NAMED_BY_NAME = new Set(['create_customer', 'update_customer', 'create_sup
 // A bank's text as a name a person reads: lib/bookkeeping/readable-bank-name.ts.
 export { readableBankName }
 
+// A verifikat made by hand: named by its own text, its what by the account it books the cost or the income on.
+const HAND_MADE_TYPES = new Set(['create_voucher', 'post_draft_entry'])
+
+// The two legs a basis for the moms is booked on beside the cost: never the cost itself.
+const BASIS_LEGS: ReadonlySet<string> = new Set([...reverseChargeBasisAccounts(), ...importBasisAccounts()])
+
+// A bookkeeper's word for who pays the moms on a purchase from abroad, as an agent writes it into a text.
+const REVERSE_CHARGE_WORDS = String.raw`omvänd (?:skatt|betal|betalnings)skyldighet|reverse charge`
+const BOOK_WORDS_IN_BRACKETS = new RegExp(String.raw`\s*\([^()]*\b(?:${REVERSE_CHARGE_WORDS})\b[^()]*\)`, 'giu')
+const BOOK_WORDS_PART = new RegExp(String.raw`^(?:${REVERSE_CHARGE_WORDS})(?: enligt fakturan)?\.?$`, 'iu')
+
+/**
+ * A text an agent wrote, without the bookkeeper's words a person cannot read
+ * ("Serverhall Europa GmbH, serverhyra december (omvänd skattskyldighet)"
+ * reads "Serverhall Europa GmbH, serverhyra december"). The words stay in the
+ * bookkeeping behind Visa bokföringen; what is booked does not change.
+ */
+export function withoutBookWords(value: string): string {
+  const stripped = value.replace(BOOK_WORDS_IN_BRACKETS, '')
+  // Parts as a text lists them ("…, omvänd skattskyldighet"); "1,30 EUR" has no space and stays whole.
+  const parts = stripped.split(', ')
+  const kept = parts.filter((part) => !BOOK_WORDS_PART.test(part.trim()))
+  const plain = (kept.length === parts.length ? stripped : kept.join(', ')).trim()
+  return plain === '' ? value : plain
+}
+
+/** The account a hand-made verifikat books its cost or its income on: the largest such line, never a basis leg. */
+function handMadeAccount(data: Data): string | null {
+  let best: { account: string; amount: number } | null = null
+  for (const line of stagedPostingLines(data).map(postingOf)) {
+    if (!isBasResultAccount(line.account) || BASIS_LEGS.has(line.account) || isBasisOffsetAccount(line.account)) continue
+    const amount = Math.abs(line.debit - line.credit)
+    if (amount > 0 && (best === null || amount > best.amount)) best = { account: line.account, amount }
+  }
+  return best?.account ?? null
+}
+
 /** The part of a rendered title after its leading kind ("Kategorisera: "), or the whole title. */
 export function titleName(title: string): string {
   const cut = title.indexOf(': ')
@@ -133,7 +171,10 @@ function whoOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'p
   }
   if (NAMED_BY_NAME.has(op.operation_type)) return text(data.name) ?? text(params.name)
   // A verifikat made by hand is named by its own text ("Serverhall Europa GmbH, serverhyra december").
-  if (op.operation_type === 'create_voucher' || op.operation_type === 'post_draft_entry') return text(data.description) ?? text(params.description)
+  if (HAND_MADE_TYPES.has(op.operation_type)) {
+    const named = text(data.description) ?? text(params.description)
+    return named ? withoutBookWords(named) : null
+  }
   for (const key of WHO_KEYS) {
     const value = text(data[key])
     if (value) return value
@@ -163,6 +204,10 @@ function whatOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | '
       null
     if (own) return { kind: 'account', number: own }
     if (category) return { kind: 'category', category }
+  }
+  if (HAND_MADE_TYPES.has(op.operation_type)) {
+    const account = handMadeAccount(data)
+    if (account) return { kind: 'account', number: account }
   }
   return { kind: 'type' }
 }

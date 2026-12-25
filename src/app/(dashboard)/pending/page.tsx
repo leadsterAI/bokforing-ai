@@ -74,6 +74,7 @@ import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRow
 import { approvalDone, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
 import { sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
+import type { GrantOffer } from '@/lib/grants/offer'
 import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
@@ -203,6 +204,9 @@ function periodLockRowText(
 // The queue's order as the person last chose it. A new key: oldest first is
 // everyone's default now, also where newest first was saved under the old one.
 const SORT_ORDER_STORAGE_KEY = 'pending.sortOrder.v2'
+// A no to "Ska ... bokföras av sig själv?" is kept for good under this reason
+// (lib/grants/offer.ts NEVER_ASK_AGAIN_REASON; the type says they are one).
+const NEVER_ASK_AGAIN: typeof import('@/lib/grants/offer').NEVER_ASK_AGAIN_REASON = 'Visa aldrig'
 const APPROVAL_RESULTS_STORAGE_KEY = 'pending.approvalResults'
 const SHOW_PROPOSAL_EVENT = 'pending:show-proposal'
 // Operations per page of a status stream, and the most the list API returns
@@ -349,6 +353,14 @@ export default function PendingOperationsPage() {
   const plainOf = usePlainFacts(accountNames)
   // What the last approval did, said over the list until the next one (approval-done.ts).
   const [lastDone, setLastDone] = useState<(ApprovalDone & { id: string; what: string }) | null>(null)
+  // After an approval: whether that booking should be done by itself from now
+  // on (lib/grants/offer.ts), asked once on the line that says what happened.
+  const [offer, setOffer] = useState<{
+    forId: string
+    grantId: string
+    question: string
+    state: 'asking' | 'saving' | 'saved' | 'declined' | 'failed'
+  } | null>(null)
   // The seller groups the person has opened to see each proposal, and the one whose Avvisa asks its reason.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set())
   const [rejectGroup, setRejectGroup] = useState<{ ops: PendingOperation[]; title: string } | null>(null)
@@ -879,6 +891,8 @@ export default function PendingOperationsPage() {
       // Said over the list: what happened, and the way to it.
       const plain = plainOf(op)
       setLastDone({ id: op.id, what: [plain.head, plain.amount].filter(Boolean).join(', '), ...approvalDone(op.operation_type, json.data) })
+      // A bank row booked the same way a second time: ask once whether it should book by itself.
+      if (op.operation_type === 'categorize_transaction') void askOffer(op.id)
       return true
     } catch (err) {
       // The proposal still waits. What the server answered (or that no
@@ -928,6 +942,44 @@ export default function PendingOperationsPage() {
       })
     approvalChain.current = run
     return run
+  }
+
+  // Whether to ask, now that this approval went through: the question and
+  // the rule's proposal its yes approves (POST /api/grants/offer).
+  async function askOffer(approvedId: string) {
+    try {
+      const res = await fetch('/api/grants/offer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operation_id: approvedId }),
+      })
+      if (!res.ok) return
+      const json = (await res.json()) as { data?: GrantOffer }
+      const answer = json.data
+      if (answer?.ask) setOffer({ forId: approvedId, grantId: answer.operation_id, question: answer.question, state: 'asking' })
+    } catch {
+      // No answer: the question is simply not asked this time. The approval
+      // itself went through, and the rule is still offered next time.
+    }
+  }
+
+  // Ja approves the rule's proposal as any proposal is approved; Nej rejects
+  // it with the reason that keeps the question from coming again.
+  async function answerOffer(yes: boolean) {
+    if (!offer || offer.state !== 'asking') return
+    const asked = offer
+    setOffer({ ...asked, state: 'saving' })
+    try {
+      const res = await fetch(`/api/pending-operations/${encodeURIComponent(asked.grantId)}/${yes ? 'commit' : 'reject'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(yes ? {} : { rejection_category: 'other', rejection_reason: NEVER_ASK_AGAIN }),
+      })
+      setOffer({ ...asked, state: res.ok ? (yes ? 'saved' : 'declined') : 'failed' })
+    } catch {
+      setOffer({ ...asked, state: 'failed' })
+    }
+    afterResolve()
   }
 
   const voucherConfirm = voucherConfirms[0] ?? null
@@ -1074,12 +1126,17 @@ export default function PendingOperationsPage() {
   // Proposals staged since this view's list landed: held behind the "N nya"
   // line while the person still has others in view (with none left, they
   // simply show).
-  const heldIds = heldArrivals(operations, activeTab === 'pending' && seenOps?.viewKey === viewKey ? seenOps.ids : null, approvingIds)
+  // The rule's proposal the line asks about is the line's, not a row of the list.
+  const askedOnLine = offer && offer.state !== 'failed' ? offer.grantId : null
+  const leavingIds: ReadonlySet<string> = askedOnLine ? new Set([...approvingIds, askedOnLine]) : approvingIds
+  const heldIds = heldArrivals(operations, activeTab === 'pending' && seenOps?.viewKey === viewKey ? seenOps.ids : null, leavingIds)
   const showArrived = () => setSeenOps((was) => (was ? { viewKey: was.viewKey, ids: new Set([...was.ids, ...heldIds]) } : was))
 
   const matchingOperations = operations.filter((op) => {
     // Approved on the click: gone until the server says otherwise.
     if (approvingIds.has(op.id)) return false
+    // The rule's proposal the line under "Bokfört" asks about.
+    if (op.id === askedOnLine) return false
     // Staged while the person looks: behind the "N nya" line.
     if (heldIds.has(op.id)) return false
     if (conversationFilter && op.agent_metadata?.conversation_id !== conversationFilter) {
@@ -1264,6 +1321,8 @@ export default function PendingOperationsPage() {
       .filter(Boolean)
       .join(', ')
     setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })
+    // The question, if any, belongs to the group's line now.
+    setOffer((was) => (was && approved.some((op) => op.id === was.forId) ? { ...was, forId: group.key } : was))
   }
   // Avvisa on a group: one reason for all of them.
   async function rejectGroupWith(ops: readonly PendingOperation[], feedback: RejectFeedback) {
@@ -1649,13 +1708,49 @@ export default function PendingOperationsPage() {
             buttons (crm#1618). */}
         {lastDone && activeTab === 'pending' && (
           // A div, not a p: the icon draws a div of its own.
-          <div role="status" className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-strong" data-ph-mask="">
-            <CheckIcon className="h-3.5 w-3.5 shrink-0 self-center text-success" aria-hidden />
-            <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t(`done.${lastDone.words}`, { what: lastDone.what })}</span>
-            {lastDone.link && (
-              <Link href={lastDone.link.href} className={QUIET_LINK_CLASS}>
-                {t(`done_show.${lastDone.link.label}`)}
-              </Link>
+          <div role="status" className="mb-3 space-y-2 text-[13px] text-strong" data-ph-mask="">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <CheckIcon className="h-3.5 w-3.5 shrink-0 self-center text-success" aria-hidden />
+              <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t(`done.${lastDone.words}`, { what: lastDone.what })}</span>
+              {lastDone.link && (
+                <Link href={lastDone.link.href} className={QUIET_LINK_CLASS}>
+                  {t(`done_show.${lastDone.link.label}`)}
+                </Link>
+              )}
+            </div>
+            {/* The second time the same booking was approved: once, should it book by itself from now on? */}
+            {offer && offer.forId === lastDone.id && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-[1.375rem]">
+                {offer.state === 'saved' ? (
+                  <>
+                    <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{t('offer_saved')}</span>
+                    <Link href="/rules" className={QUIET_LINK_CLASS}>
+                      {t('offer_saved_link')}
+                    </Link>
+                  </>
+                ) : offer.state === 'declined' ? (
+                  <span className="text-muted-foreground">{t('offer_declined')}</span>
+                ) : offer.state === 'failed' ? (
+                  <>
+                    <span className="text-attn">{t('offer_failed')}</span>
+                    <Link href={proposalReviewHref(offer.grantId)} className={QUIET_LINK_CLASS}>
+                      {t('offer_open')}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <span className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{offer.question}</span>
+                    <span className="flex items-center gap-2">
+                      <Button disabled={!canWrite || offer.state === 'saving'} loading={offer.state === 'saving'} onClick={() => void answerOffer(true)}>
+                        {t('offer_yes')}
+                      </Button>
+                      <Button variant="outline" disabled={!canWrite || offer.state === 'saving'} onClick={() => void answerOffer(false)}>
+                        {t('offer_no')}
+                      </Button>
+                    </span>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}

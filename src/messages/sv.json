@@ -3465,6 +3465,13 @@
     "group_count": "{kind, select, categorize_transaction {{count} betalningar} create_invoice {{count} fakturor} create_voucher {{count} bokföringar} match_transaction_invoice {{count} betalningar} other {{count} förslag}}",
     "group_approve": "{count, plural, =2 {Godkänn båda} other {Godkänn alla #}}",
     "group_rejected": "{count, plural, one {Ett förslag avvisat} other {# förslag avvisade}}",
+    "offer_yes": "Ja",
+    "offer_no": "Nej",
+    "offer_saved": "Klart: det bokförs av sig självt från och med nu.",
+    "offer_saved_link": "Ändra eller stäng av",
+    "offer_declined": "Okej, frågan kommer inte igen.",
+    "offer_failed": "Det gick inte att spara.",
+    "offer_open": "Öppna förslaget",
     "plain_show_bookkeeping": "Visa bokföringen",
     "plain_hide_bookkeeping": "Dölj bokföringen",
     "plain_what": {

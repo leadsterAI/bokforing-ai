@@ -66,9 +66,9 @@ describe('the question after an approval', () => {
       ask: true,
       operation_id: 'grant-op',
       question: 'Ska Uber bokföras av sig själv från och med nu, upp till 500 kr?',
-      reason: expect.stringMatching(/^Du har sagt ja till Uber bokfört likadant två gånger \(konto 5800, moms 6 %\)\. Säger du ja bokför din AI nästa köp från Uber på samma sätt utan att fråga, upp till 500 kr\./),
+      reason: expect.stringMatching(/^Du har sagt ja till Uber bokfört likadant två gånger \(konto 5800, moms 6\u00a0%\)\. Säger du ja bokför din AI nästa köp från Uber på samma sätt utan att fråga, upp till 500 kr\./),
       counterparty: 'Uber',
-      booking: 'konto 5800, moms 6 %',
+      booking: 'konto 5800, moms 6\u00a0%',
       limit_sek: 500,
       times: 2,
     })

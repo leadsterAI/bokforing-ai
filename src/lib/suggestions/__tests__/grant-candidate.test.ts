@@ -116,7 +116,7 @@ describe('the proposal', () => {
         text: 'Ska Spotify AB bokföras av sig själv från och med nu, upp till 200 kr?',
         message: { key: 'suggest_grant', values: ['Spotify AB', '200 kr'] },
       }),
-      reason: expect.stringMatching(/^Du har sagt ja till Spotify AB bokfört likadant fem gånger \(konto 5420, moms 25 %\)\. /),
+      reason: expect.stringMatching(/^Du har sagt ja till Spotify AB bokfört likadant fem gånger \(konto 5420, moms 25\u00a0%\)\. /),
       rank: 15,
     })
     expect(proposal.key).toMatch(/^create_grant:cp-[0-9a-f]{16}$/)
@@ -214,7 +214,7 @@ describe('the supplier-invoice suggestion (slice 2)', () => {
         text: 'Ska Telia Sverige AB bokföras av sig själv från och med nu, upp till 1\u00a0500 kr?',
         message: { key: 'suggest_grant', values: ['Telia Sverige AB', '1\u00a0500 kr'] },
       }),
-      reason: expect.stringMatching(/^Du har sagt ja till fakturor från Telia Sverige AB bokförda likadant fem gånger \(konto 6212, moms 25 %\)\. .*med moms/),
+      reason: expect.stringMatching(/^Du har sagt ja till fakturor från Telia Sverige AB bokförda likadant fem gånger \(konto 6212, moms 25\u00a0%\)\. .*med moms/),
       rank: 15,
     })
     expect(proposal.key).toBe(supplierGrantSuggestionKey(SUPPLIER.toUpperCase()))
@@ -231,9 +231,9 @@ describe('the supplier-invoice suggestion (slice 2)', () => {
   })
 
   it('says the lines plainly', () => {
-    expect(describeSupplierInvoiceGrantPattern({ item_lines: ['6212:25'], vat_treatment: 'standard_25' })).toBe('konto 6212, moms 25 %')
+    expect(describeSupplierInvoiceGrantPattern({ item_lines: ['6212:25'], vat_treatment: 'standard_25' })).toBe('konto 6212, moms 25\u00a0%')
     expect(describeSupplierInvoiceGrantPattern({ item_lines: ['3740:0', '6211:25', '6212:25'], vat_treatment: 'standard_25' })).toBe(
-      'konton 3740, 6211 och 6212, moms 25 %',
+      'konton 3740, 6211 och 6212, moms 25\u00a0%',
     )
     expect(describeSupplierInvoiceGrantPattern({ item_lines: ['6540:0'], vat_treatment: 'reverse_charge' })).toBe('konto 6540, omvänd betalningsskyldighet')
   })

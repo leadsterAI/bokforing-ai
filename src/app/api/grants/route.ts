@@ -33,11 +33,26 @@ export const GET = withRouteContext('grant.list', async (_request, { supabase, c
     .order('accepted_at', { ascending: false })
     .limit(200)
   if (error) throw dbError(error, 'company_grants read failed')
-  const rules: AutoBookingRule[] = (data ?? []).map((row) => {
+  const grants = data ?? []
+  // The account's own name says what it books ("Resekostnader"): a number alone means nothing to an owner.
+  const numbers = [...new Set(grants.map((row) => row.account_number as string | null).filter((n): n is string => !!n))]
+  const names = new Map<string, string>()
+  if (numbers.length > 0) {
+    const { data: accounts, error: accountsError } = await supabase
+      .from('chart_of_accounts')
+      .select('account_number, account_name')
+      .eq('company_id', companyId)
+      .in('account_number', numbers)
+    if (accountsError) throw dbError(accountsError, 'chart_of_accounts read failed')
+    for (const a of accounts ?? []) if (a.account_name) names.set(String(a.account_number), String(a.account_name))
+  }
+  const rules: AutoBookingRule[] = grants.map((row) => {
     const supplier = row.operation_type === 'create_supplier_invoice_from_inbox'
+    const account = String(row.account_number ?? '')
+    const named = names.get(account)
     const booking = supplier
       ? describeSupplierInvoiceGrantPattern({ item_lines: (row.item_lines as string[] | null) ?? [], vat_treatment: row.vat_treatment as never })
-      : describeGrantPattern({ account_number: String(row.account_number ?? ''), vat_treatment: (row.vat_treatment as never) ?? null })
+      : describeGrantPattern({ account_number: account, vat_treatment: (row.vat_treatment as never) ?? null }).replace(`konto ${account}`, named ? `${named} (konto\u00a0${account})` : `konto\u00a0${account}`)
     return {
       grant_id: row.id as string,
       counterparty: (row.counterparty_label as string | null) ?? '',

@@ -3465,6 +3465,13 @@
     "group_count": "{kind, select, categorize_transaction {{count} payments} create_invoice {{count} invoices} create_voucher {{count} bookings} match_transaction_invoice {{count} payments} other {{count} proposals}}",
     "group_approve": "{count, plural, =2 {Approve both} other {Approve all #}}",
     "group_rejected": "{count, plural, one {One proposal rejected} other {# proposals rejected}}",
+    "offer_yes": "Yes",
+    "offer_no": "No",
+    "offer_saved": "Done: it is booked by itself from now on.",
+    "offer_saved_link": "Change or turn off",
+    "offer_declined": "Fine, the question will not come again.",
+    "offer_failed": "It could not be saved.",
+    "offer_open": "Open the proposal",
     "plain_show_bookkeeping": "Show the bookkeeping",
     "plain_hide_bookkeeping": "Hide the bookkeeping",
     "plain_what": {

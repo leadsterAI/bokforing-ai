@@ -136,10 +136,11 @@ export function formatKronor(amount: number): string {
   return `${new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }).format(Math.round(amount))} kr`
 }
 
+// The rate and its % held together (no break between them on a phone).
 const VAT_PHRASES: Record<string, string> = {
-  standard_25: 'moms 25 %',
-  reduced_12: 'moms 12 %',
-  reduced_6: 'moms 6 %',
+  standard_25: 'moms 25\u00a0%',
+  reduced_12: 'moms 12\u00a0%',
+  reduced_6: 'moms 6\u00a0%',
   reverse_charge: 'omvänd betalningsskyldighet',
   exempt: 'ingen moms',
   export: 'export utan moms',

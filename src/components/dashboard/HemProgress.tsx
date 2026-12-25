@@ -25,17 +25,19 @@ export function HemProgress({ title, line, steps, label }: HemProgressProps) {
         {steps.map((step) => (
           <li key={step.key} className="min-w-0">
             <span className="sr-only">{step.spoken}</span>
-            <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-foreground/[0.08]">
+            {/* The step in progress has a darker track, so the bar says where things are before any of it is filled. */}
+            <span aria-hidden className={cn('block h-2 overflow-hidden rounded-full', step.state === 'now' ? 'bg-foreground/[0.16]' : 'bg-foreground/[0.08]')}>
               <span
                 className={cn('block h-full rounded-full', step.state === 'done' || step.share > 0 ? 'bg-success' : 'bg-transparent')}
                 style={{ width: `${Math.round(Math.max(0, Math.min(1, step.share)) * 1000) / 10}%` }}
               />
             </span>
-            {/* The step's name under its part where there is room for every name; else only the line below says it. */}
+            {/* The step's name under its part where there is room for every name (four short ones fit a phone); else only the line below says it. */}
             <span
               aria-hidden
               className={cn(
-                'mt-1.5 hidden text-xs leading-tight hyphens-auto break-words @[32rem]:block',
+                'mt-1.5 hidden text-xs leading-tight hyphens-auto break-words',
+                steps.length <= 4 ? '@[18rem]:block' : '@[32rem]:block',
                 step.state === 'now' ? 'font-medium text-strong' : step.state === 'done' ? 'text-foreground/70' : 'text-muted-foreground',
               )}
             >

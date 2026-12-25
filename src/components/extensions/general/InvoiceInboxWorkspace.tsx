@@ -4203,7 +4203,7 @@ function FieldsRail({
             <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
             {payer === 'company' ? (
               <Button variant="default" className="w-full" onClick={onMatchTransaction}>
-                Matcha mot transaktion
+                {t('match_picker_title')}
               </Button>
             ) : payer === 'unpaid' ? (
               <Button variant="default" className="w-full" onClick={onCreateSupplierInvoice}>
@@ -4385,7 +4385,7 @@ interface FieldDef {
 const FIELD_DEFS: FieldDef[] = [
   { key: 'supplier.name', label: 'Leverantör', type: 'text' },
   { key: 'supplier.orgNumber', label: 'Org.nr', type: 'text' },
-  { key: 'supplier.vatNumber', label: 'VAT-nr', type: 'text' },
+  { key: 'supplier.vatNumber', label: 'Momsnummer', type: 'text' },
   { key: 'invoice.currency', label: 'Valuta', type: 'text' },
   { key: 'totals.total', label: 'Totalt', type: 'number', inputMode: 'decimal' },
   { key: 'totals.vatAmount', label: 'Moms', type: 'number', inputMode: 'decimal' },

@@ -34,7 +34,7 @@ export const NEXT_THING_ORDER = [
   'answer',
   /** No AI connected, and the person has not chosen to go on without one. */
   'connect_ai',
-  /** Nothing booked here and no books moved in, for a company that did not start afresh. */
+  /** Nothing booked here and no books moved in, while Kom igång is open, for a company that did not start afresh. */
   'move_books',
   /** No bank row has ever come in. */
   'bank_file',
@@ -165,7 +165,8 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
     out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? '/bookkeeping?missingUnderlag=true' : null }))
   }
 
-  if (!facts.setup.booksIn && !facts.setup.fresh) out.push(thing('move_books', 'you', '/import?mode=sie'))
+  // Moving the old books is offered while Kom igång is open: closing it is the person's answer (no old books, or later).
+  if (facts.setup.open && !facts.setup.booksIn && !facts.setup.fresh) out.push(thing('move_books', 'you', '/import?mode=sie'))
   if (!facts.setup.bankIn) out.push(thing('bank_file', 'you', '/import?mode=bank'))
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))

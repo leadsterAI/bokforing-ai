@@ -72,11 +72,10 @@ describe('pickNextThing', () => {
     expect(kinds).toEqual(['book', 'receipts', 'year_end'])
   })
 
-  it('runs the getting-started steps in their order, also once Kom igång is closed', () => {
-    for (const open of [true, false]) {
-      const empty = facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
-      expect(listNextThings(empty).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
-    }
+  it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {
+    const empty = (open: boolean) => facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
+    expect(listNextThings(empty(true)).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])
+    expect(listNextThings(empty(false)).map((t) => t.kind)).toEqual(['connect_ai', 'bank_file'])
   })
 
   it('never says all is done for a company whose bank has not come in', () => {

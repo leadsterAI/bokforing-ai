@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useDocumentReading } from '@/lib/launch/use-document-reading'
+import { WaitText } from '@/components/ui/wait-line'
 
 /**
  * Underlag as a flow (UI v2 PR 7): Saknas → Inkommet → Tolkat → Matchat →
@@ -28,7 +29,8 @@ export function InboxPipeline({
   active,
   onSelect,
 }: {
-  counts: Record<InboxPipeStage, number>
+  /** bokföring.ai: null while a count is on its way and none is kept (a bar the size of a count). */
+  counts: Record<InboxPipeStage, number | null>
   active: InboxPipeStage | null
   onSelect: (stage: InboxPipeStage) => void
 }) {
@@ -70,11 +72,11 @@ export function InboxPipeline({
             <span className="whitespace-nowrap">{t(`pipe_${s}`)}</span>
             {auto.has(s) && <span className="sr-only text-xs text-muted-foreground xl:not-sr-only xl:inline">{t('pipe_auto')}</span>}
             <span
-              className={cn('font-medium tabular-nums', s === 'missing' && counts[s] > 0 ? 'text-warning' : 'text-foreground')}
+              className={cn('font-medium tabular-nums', s === 'missing' && (counts[s] ?? 0) > 0 ? 'text-warning' : 'text-foreground')}
               data-ph-mask
             >
               {/* Zero reads 0, as in every other tab strip's count: a lone "-" stood for nothing. */}
-              {counts[s]}
+              {counts[s] ?? <WaitText>0</WaitText>}
             </span>
           </button>
         )

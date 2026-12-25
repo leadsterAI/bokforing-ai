@@ -872,6 +872,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // and a null status through every consumer of that type.
   const [purchases, setPurchases] = useState<PurchaseWithoutUnderlag[]>([])
   const [purchasesLoadFailed, setPurchasesLoadFailed] = useState(false)
+  // bokföring.ai: whether the purchases have been read once on this visit. Until
+  // then the Saknas count is the one this browser last saw for the company
+  // (keptMissingCount), else a bar: a 0 there said nothing was missing while
+  // the read was on its way (2, 0, 2 on a reload at 390).
+  const [purchasesRead, setPurchasesRead] = useState(false)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null)
 
   // Where underlag come from. Three routes in, and the page should say so:
@@ -957,6 +962,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       reads.shown = read
       setPurchases(rows)
       setPurchasesLoadFailed(false)
+      setPurchasesRead(true)
     } else if (!rows && read === reads.started) {
       setPurchasesLoadFailed(true)
     }
@@ -1003,6 +1009,12 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   const portalPurchases = useMemo(() => purchases.filter((p) => p.portal), [purchases])
   const otherPurchases = useMemo(() => purchases.filter((p) => !p.portal), [purchases])
+  const keptMissing = useMemo(() => keptMissingCount(companyId), [companyId])
+  useEffect(() => {
+    if (purchasesRead) keepMissingCount(companyId, purchases.length)
+  }, [companyId, purchasesRead, purchases.length])
+  // A failed read ends the wait: the kept count, else 0 as before.
+  const missingShown = purchasesRead ? portalPurchases.length + otherPurchases.length : purchasesLoadFailed ? (keptMissing ?? 0) : keptMissing
 
   // Per-status counts for the filter pills. Computed once over the full list.
   const statusCounts = useMemo(() => {
@@ -1023,13 +1035,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // follows booking.
   const pipeCounts = useMemo(
     () => ({
-      missing: portalPurchases.length + otherPurchases.length,
+      missing: missingShown,
       incoming: items.length,
       parsed: items.filter((it) => it.extracted_data && it.status !== 'processing' && it.status !== 'error' && !nothingRead(it.extracted_data)).length,
       matched: statusCounts.linked + statusCounts.booked,
       booked: statusCounts.booked,
     }),
-    [items, statusCounts, portalPurchases.length, otherPurchases.length],
+    [items, statusCounts, missingShown],
   )
   // An open row nothing has read: the opening list ('todo') is then marked
   // Inkommet, where that row stands.
@@ -2889,6 +2901,30 @@ function InboxRow({
 
 // ── Document preview pane ────────────────────────────────────
 // (placed below the row so editors can fold the row cleanly)
+
+/** bokföring.ai: the company's Saknas count as this browser last saw it (cleared at sign-out with the rest). */
+const KEPT_MISSING_PREFIX = 'bokforing:inbox-missing:v1:'
+
+function keptMissingCount(companyId: string | null): number | null {
+  if (!companyId || typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(KEPT_MISSING_PREFIX + companyId)
+    const n = raw === null ? Number.NaN : Number(raw)
+    return Number.isInteger(n) && n >= 0 ? n : null
+  } catch {
+    // Storage switched off: the count waits for its read.
+    return null
+  }
+}
+
+function keepMissingCount(companyId: string | null, count: number) {
+  if (!companyId) return
+  try {
+    window.localStorage.setItem(KEPT_MISSING_PREFIX + companyId, String(count))
+  } catch {
+    // Storage full or switched off: the next visit waits for the read.
+  }
+}
 
 /** bokföring.ai: an uploaded photo or PDF drawn from the person's own file (an object URL, and the file for a PDF the page draws). */
 export interface LocalUploadPreview {

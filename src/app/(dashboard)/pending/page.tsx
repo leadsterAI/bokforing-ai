@@ -1395,6 +1395,12 @@ export default function PendingOperationsPage() {
                   />
                 )}
               </span>
+            ) : activeTab === 'pending' && isLoading && (pendingCount === null || waitingCount > 0) ? (
+              // Where the two buttons will stand while the queue is read, so the bar does not fill in after it.
+              <span className="flex items-center gap-2" aria-hidden="true">
+                <Skeleton className="animate-late h-8 w-[8.5rem] rounded-md" />
+                <Skeleton className="animate-late h-8 w-[8.5rem] rounded-md" />
+              </span>
             ) : undefined
           }
         />

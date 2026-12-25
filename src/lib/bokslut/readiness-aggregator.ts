@@ -28,7 +28,8 @@ import { fiscalPeriodNotFound, fiscalPeriodOrNull } from '@/lib/bookkeeping/fisc
 /** 2025-12-31 as "31 december 2025": a day said the way a person says it (bokföring.ai, plain words). */
 function spokenDay(iso: string): string {
   const day = new Date(`${iso}T00:00:00Z`)
-  return Number.isNaN(day.getTime()) ? iso : new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day)
+  // Held together on one line: "31 december 2025" never breaks after the day.
+  return Number.isNaN(day.getTime()) ? iso : new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day).replace(/ /g, '\u00a0')
 }
 
 const log = createLogger('bokslut-readiness')

@@ -21235,7 +21235,7 @@
     "too_large_title": "Filen är för stor"
   },
   "year_end_preflight": {
-    "ready": "Redo för bokslut",
+    "ready": "Inget stoppar bokslutet",
     "not_ready": "Inte redo",
     "blockers_title": "Måste åtgärdas innan bokslut",
     "warnings_title": "Varningar",

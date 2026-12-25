@@ -3,12 +3,19 @@ import { Skeleton } from '@/components/ui/skeleton'
 /**
  * Att godkänna's rows while the list loads, in the shape a row has once it
  * is drawn: who and the plain line under it, the amount, Godkänn and
- * Avvisa; under the text where the row is narrow, as the real row wraps.
- * So the list does not grow when the proposals land.
+ * Avvisa; under the text where the row is narrow, as the real row wraps;
+ * and the band of the run over them. So the list does not grow when the
+ * proposals land.
  */
 export function ProposalRowsLoading({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-live="polite">
+      {/* The run's band over the first row: who proposed them, the day, how many. */}
+      <div className="border-b-hairline px-1 pb-1.5">
+        <span className="flex h-4 items-center">
+          <Skeleton className="h-3 w-72 max-w-full" />
+        </span>
+      </div>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-start gap-3 border-b-hairline px-1 py-3">
           <span className="w-[18px] shrink-0" />

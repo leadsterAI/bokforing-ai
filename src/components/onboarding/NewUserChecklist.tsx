@@ -581,7 +581,16 @@ export default function NewUserChecklist({
         steps={order.map((key) => {
           const state = doneOf[key] ? 'done' : key === now ? 'now' : 'later'
           const label = t(`bar_${key}`)
-          return { key, label, state, share: doneOf[key] ? 1 : 0, spoken: tNow(`progress_spoken_${state}`, { step: label }) }
+          // A step passed over (Hoppa över) is not done: grey on the bar, and said so.
+          const passedOver = (key === 'claude' && claudeSkipped) || (key === 'receipts' && receiptsSkipped) || (key === 'skv' && skvSkipped)
+          return {
+            key,
+            label,
+            state,
+            share: doneOf[key] ? 1 : 0,
+            skipped: passedOver,
+            spoken: passedOver ? tNow('progress_spoken_skipped', { step: label }) : tNow(`progress_spoken_${state}`, { step: label }),
+          }
         })}
       />
       {canRecord && (

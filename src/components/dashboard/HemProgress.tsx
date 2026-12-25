@@ -14,7 +14,16 @@ export interface HemProgressProps {
   line: string
   /** Which step it is, in words ("Steg 1 av 6: Bokföra"), for where the names under the bar do not fit (a phone). */
   where?: string
-  steps: { key: string; label: string; state: ProgressState; share: number; /** Read aloud: "Bokföra: klart". */ spoken: string }[]
+  steps: {
+    key: string
+    label: string
+    state: ProgressState
+    share: number
+    /** Read aloud: "Bokföra: klart". */
+    spoken: string
+    /** Passed over by the person (Kom igång's Hoppa över): drawn grey, never as done. */
+    skipped?: boolean
+  }[]
   /** The bar as one sentence for a screen reader. */
   label: string
 }
@@ -35,7 +44,7 @@ export function HemProgress({ title, line, where, steps, label }: HemProgressPro
             {/* The step in progress has a darker track, so the bar says where things are before any of it is filled. */}
             <span aria-hidden className={cn('block h-2 overflow-hidden rounded-full', step.state === 'now' ? 'bg-foreground/[0.16]' : 'bg-foreground/[0.08]')}>
               <span
-                className={cn('block h-full rounded-full', step.state === 'done' || step.share > 0 ? 'bg-success' : 'bg-transparent')}
+                className={cn('block h-full rounded-full', step.skipped ? 'bg-foreground/25' : step.state === 'done' || step.share > 0 ? 'bg-success' : 'bg-transparent')}
                 // A step not done never draws full: 2 844 of 2 855 would look finished.
                 style={{ width: `${Math.round(Math.max(0, Math.min(step.state === 'done' ? 1 : NOT_DONE_MAX, step.share)) * 1000) / 10}%` }}
               />
@@ -46,7 +55,7 @@ export function HemProgress({ title, line, where, steps, label }: HemProgressPro
               className={cn(
                 'mt-1.5 hidden text-xs leading-tight hyphens-auto break-words',
                 namesFrom === '@[18rem]' ? '@[18rem]:block' : '@[32rem]:block',
-                step.state === 'now' ? 'font-medium text-strong' : step.state === 'done' ? 'text-foreground/70' : 'text-muted-foreground',
+                step.state === 'now' ? 'font-medium text-strong' : step.state === 'done' && !step.skipped ? 'text-foreground/70' : 'text-muted-foreground',
               )}
             >
               {step.label}

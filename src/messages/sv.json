@@ -29608,6 +29608,7 @@
     "progress_spoken_done": "{step}: klart",
     "progress_spoken_now": "{step}: pågår nu",
     "progress_spoken_later": "{step}: senare",
+    "progress_spoken_skipped": "{step}: hoppat över",
     "progress_next_booked": "bokföringen",
     "progress_next_receipts": "kvittona",
     "progress_next_vat": "momsen",

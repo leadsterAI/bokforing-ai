@@ -29608,6 +29608,7 @@
     "progress_spoken_done": "{step}: done",
     "progress_spoken_now": "{step}: in progress",
     "progress_spoken_later": "{step}: later",
+    "progress_spoken_skipped": "{step}: skipped",
     "progress_next_booked": "the booking",
     "progress_next_receipts": "the receipts",
     "progress_next_vat": "the VAT",

@@ -87,7 +87,11 @@ async function readLedgerAnswers(
       ? undefined
       : partialCreditLedgerRefusal(supabase, companyId, invoice, { booksOriginalFirst }).then(
           (refusal) => refusal?.details.reason ?? null,
-          () => undefined,
+          (err: unknown) => {
+            // Left to the editor's own read, which decides the same way.
+            log.warn('partial credit ledger read for the credit page failed', err as Error)
+            return undefined
+          },
         ),
     books
       ? creditPreviewIssueOre(
@@ -101,7 +105,11 @@ async function readLedgerAnswers(
           },
           booksOriginalFirst,
           settings,
-        ).catch(() => undefined)
+        ).catch((err: unknown) => {
+          // Left to the editor's own read, which decides the same way.
+          log.warn('credit issue rounding read for the credit page failed', err as Error)
+          return undefined
+        })
       : undefined,
   ])
   return { ledgerRefusal, issueOre }

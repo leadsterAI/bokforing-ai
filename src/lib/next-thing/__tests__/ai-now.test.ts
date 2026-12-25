@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({}) }))
 
-const { summarizeAiWork } = await import('../ai-now')
+const { summarizeAiWork, namedLatest } = await import('../ai-now')
 
 describe('summarizeAiWork', () => {
   it('is nothing when the AI has made no proposal', () => {
@@ -17,5 +17,32 @@ describe('summarizeAiWork', () => {
       { status: 'committed', created_at: '2026-12-24T18:00:00Z' },
     ]
     expect(summarizeAiWork(rows)).toEqual({ prepared: 3, approved: 1, rejected: 1, newestAt: '2026-12-25T16:40:00Z', day: '2026-12-25' })
+  })
+})
+
+describe('namedLatest', () => {
+  const row = (who: string, created_at: string, amount = 218) => ({
+    operation_type: 'categorize_transaction',
+    preview_data: { merchant_name: who, amount: -amount, currency: 'SEK' },
+    params: {},
+    title: `Kategorisera: ${who}`,
+    created_at,
+  })
+
+  it("names the day's newest proposals by who they concern, each name once, at most three", () => {
+    const rows = [
+      row('Clas Ohlson', '2026-12-25T16:40:00Z'),
+      row('Clas Ohlson', '2026-12-25T16:39:00Z'),
+      row('Hetzner', '2026-12-25T15:00:00Z'),
+      row('Jula', '2026-12-25T14:00:00Z'),
+      row('Bauhaus', '2026-12-25T13:00:00Z'),
+      row('Uber', '2026-12-24T10:00:00Z'),
+    ]
+    expect(namedLatest(rows, '2026-12-25').map((one) => one.who)).toEqual(['Clas Ohlson', 'Hetzner', 'Jula'])
+  })
+
+  it('leaves out the proposals of another day, and names nothing without a day', () => {
+    expect(namedLatest([row('Uber', '2026-12-24T10:00:00Z')], '2026-12-25')).toEqual([])
+    expect(namedLatest([row('Uber', '2026-12-25T10:00:00Z')], null)).toEqual([])
   })
 })

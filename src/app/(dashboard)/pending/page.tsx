@@ -2056,15 +2056,15 @@ export default function PendingOperationsPage() {
                     <span className={cn('font-medium', WRAP_WHOLE_CLASS)} data-ph-mask="">
                       {breakableText(runWho(op))}
                     </span>
-                    {/* A plain space before the day and the count, outside
-                        their span: the line may break there. .date-figures
-                        keeps "· 2026-12-21 · 2 förslag" on one line. */}
-                    {' '}
+                    {/* The dot stays with who (a no-break space before it),
+                        then a plain space where the line may break:
+                        .date-figures keeps "25 december · 2 förslag" on one
+                        line, and a wrapped band never opens a line with "·". */}
+                    {'\u00a0· '}
                     <span className="date-figures">
                       {[stagedDay(op) ? spokenDate(stagedDay(op), locale) : null, t('run_count', { count: run.ops.length })]
                         .filter(Boolean)
-                        .map((part) => `· ${part}`)
-                        .join(' ')}
+                        .join(' · ')}
                     </span>
                   </p>
                 )}

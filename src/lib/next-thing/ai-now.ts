@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createLogger } from '@/lib/logger'
+import { plainFactsOf } from '@/components/pending-operations/plain-facts'
 
 /**
  * What the person's own AI is doing in the books, or has just done, for Hem's
@@ -21,6 +22,10 @@ export const IDLE_DAYS = 28
 const AI_ACTORS = ['mcp_oauth', 'api_key']
 
 const PROPOSALS_READ = 300
+
+/** The newest proposals read for their names, and how many names the line says. */
+const NAMES_READ = 12
+const NAMES_SHOWN = 3
 
 const log = createLogger('ai-now')
 
@@ -42,9 +47,34 @@ export interface AiNow {
   day: string | null
   /** The AI's proposals that wait for the person, of any age. */
   waiting: number
+  /**
+   * The newest of that day's proposals by who they concern, as the approve page
+   * names them (plain-facts.ts): newest first, each name once, at most three,
+   * with the kronor paid where the proposal says so.
+   */
+  latest: { who: string; paid: number | null }[]
 }
 
-const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0 }
+const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, prepared: 0, approved: 0, rejected: 0, newestAt: null, day: null, waiting: 0, latest: [] }
+
+type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
+
+/** The day's newest proposals by who they concern (each name once, at most three). Rows newest first. Pure. */
+export function namedLatest(rows: readonly NamedRow[], day: string | null): AiNow['latest'] {
+  const out: AiNow['latest'] = []
+  if (!day) return out
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (todayIsoStockholm(new Date(row.created_at)) !== day) continue
+    const facts = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], row.title ?? '')
+    const who = facts.who?.trim()
+    if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
+    seen.add(who.toLocaleLowerCase('sv'))
+    out.push({ who, paid: facts.paid && facts.paid.currency === 'SEK' ? facts.paid.value : null })
+    if (out.length === NAMES_SHOWN) break
+  }
+  return out
+}
 
 /** Sums the AI's proposals of its newest day (Stockholm): today when it worked today. Rows newest first. Pure. */
 export function summarizeAiWork(
@@ -72,7 +102,7 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   const idleFrom = new Date(now.getTime() - IDLE_DAYS * 86_400_000).toISOString()
   // Service role for the keys: a key minted before the company existed has no company_id,
   // and api_keys' policy hides it from the person's own client (hem-reads.ts readHemAiConnection).
-  const [keys, proposals, waiting] = await Promise.all([
+  const [keys, proposals, waiting, named] = await Promise.all([
     createServiceClient()
       .from('api_keys')
       .select('last_used_at, company_id')
@@ -93,6 +123,15 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
       .eq('company_id', companyId)
       .in('actor_type', AI_ACTORS)
       .eq('status', 'pending'),
+    // The newest few with what names them; a failed read only leaves the names out.
+    supabase
+      .from('pending_operations')
+      .select('operation_type, preview_data, params, title, created_at')
+      .eq('company_id', companyId)
+      .in('actor_type', AI_ACTORS)
+      .gte('created_at', idleFrom)
+      .order('created_at', { ascending: false })
+      .limit(NAMES_READ),
   ])
   if (keys.error || proposals.error || waiting.error) {
     log.warn('what the AI is doing could not be read', {
@@ -105,11 +144,13 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   if (keyRows.length === 0) return NOTHING
   const lastCallAt = keyRows.map((row) => row.last_used_at).filter((at): at is string => !!at).sort().at(-1) ?? null
   const working = !!lastCallAt && now.getTime() - Date.parse(lastCallAt) <= WORKING_MINUTES * 60_000
+  const work = summarizeAiWork((proposals.data ?? []) as { status: string; created_at: string }[])
   return {
     connected: true,
     working,
     lastCallAt,
-    ...summarizeAiWork((proposals.data ?? []) as { status: string; created_at: string }[]),
+    ...work,
     waiting: waiting.count ?? 0,
+    latest: named.error ? [] : namedLatest((named.data ?? []) as NamedRow[], work.day),
   }
 }

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import type { AiNow } from '@/lib/next-thing/ai-now'
-import { cn, intlDateLocale } from '@/lib/utils'
+import { cn, formatKronor, intlDateLocale } from '@/lib/utils'
 
 /** How often the line asks again: often while the AI works, calmly otherwise. */
 const POLL_WORKING_MS = 8_000
@@ -77,12 +77,25 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
     return day === today ? t('ai_when_today', { time: time(iso) }) : day === yesterday ? t('ai_when_yesterday', { time: time(iso) }) : t('ai_when_date', { date: date(iso) })
   }
 
+  // Who the newest of them concern, as the approve page names them: "Clas Ohlson, Hetzner och 4 till".
+  const latest = now.latest ?? []
+  const names = (() => {
+    if (latest.length === 0) return null
+    const only = latest[0]
+    if (now.prepared === 1 && latest.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
+    const rest = now.prepared - latest.length
+    const items = [...latest.map((one) => one.who), ...(rest > 0 ? [t('ai_names_more', { count: rest })] : [])]
+    return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(items)
+  })()
+
   const lines: string[] = []
   if (now.working) {
     lines.push(t('ai_working'))
-    if (now.prepared > 0 && now.day === today) lines.push(t('ai_working_prepared', { count: now.prepared }))
+    if (now.prepared > 0 && now.day === today) {
+      lines.push(names ? t('ai_working_prepared_named', { count: now.prepared, names }) : t('ai_working_prepared', { count: now.prepared }))
+    }
   } else if (now.prepared > 0 && now.newestAt) {
-    lines.push(t('ai_prepared', { count: now.prepared, when: when(now.newestAt) }))
+    lines.push(names ? t('ai_prepared_named', { count: now.prepared, when: when(now.newestAt), names }) : t('ai_prepared', { count: now.prepared, when: when(now.newestAt) }))
     if (now.approved > 0) lines.push(now.approved === now.prepared ? t('ai_all_approved') : t('ai_approved', { count: now.approved }))
     // It has been here since, on a later day, without preparing anything.
     if (now.lastCallAt && now.day && todayIsoStockholm(new Date(now.lastCallAt)) > now.day) lines.push(t('ai_visited_since', { when: when(now.lastCallAt) }))

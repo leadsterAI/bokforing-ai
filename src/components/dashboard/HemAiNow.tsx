@@ -11,8 +11,8 @@ import { cn, formatKronor, intlDateLocale } from '@/lib/utils'
 const POLL_WORKING_MS = 8_000
 const POLL_IDLE_MS = 30_000
 
-/** What changed in the books, so Hem's one thing and its bar are read again. */
-const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.byRule ?? 0}|${now.waiting}|${now.newestAt ?? ''}|${now.doing ?? ''}`
+/** What changed in the books, so Hem's one thing and its bar are read again. What the AI is doing only redraws this line. */
+const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}|${now.byRule ?? 0}|${now.waiting}|${now.newestAt ?? ''}`
 
 /**
  * Hem's live line: what the person's own AI is doing in the books now, or

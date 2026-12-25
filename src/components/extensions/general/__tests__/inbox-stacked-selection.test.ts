@@ -145,7 +145,8 @@ describe('inbox workspace, stacked below xl', () => {
     expect(upload).toContain('await handleSelect(storedId, read?.find((it) => it.id === storedId) ?? null)')
     // The placeholder is not taken out before the read: it leaves in the read's own update.
     expect(upload.indexOf('const read = await fetchItems(')).toBeLessThan(upload.indexOf('prev.filter((it) => it.id !== tempId)'))
-    expect(WORKSPACE).toContain('const pending = prev.filter((it) => it.isPlaceholder && it.id !== resolved?.placeholderId)')
+    expect(WORKSPACE).toContain('const pending = placeholdersBeside(prev, serverItems, resolved?.placeholderId)')
+    expect(upload).toContain('if (storedId) setItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, storedId } : it)))')
     expect(WORKSPACE).toContain('const listRow = seed ?? items.find((it) => it.id === id) ?? null')
   })
 

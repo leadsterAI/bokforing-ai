@@ -68,6 +68,7 @@ import { useReceiptHunt } from '@/components/extensions/general/use-receipt-hunt
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
 import { createClient } from '@/lib/supabase/client'
 import { subscribeAsUser } from '@/lib/supabase/realtime-subscribe'
+import { placeholdersBeside } from './inbox-placeholders'
 import { fetchWithTimeout } from '@/lib/http/fetch-with-timeout'
 import { copyInboxAddress, type AddressCopyState } from '@/components/extensions/general/inbox-address-copy'
 import { useAssistantAvailable, useAssistantChatEnabled, useBookingScreenEnabled, useCapability, useCompanyOptional } from '@/contexts/CompanyContext'
@@ -283,6 +284,8 @@ interface InboxItem {
   // real server-side row once the AI extraction completes.
   isPlaceholder?: boolean
   fileName?: string
+  /** bokföring.ai: on a placeholder, the stored row's id once the upload has answered (inbox-placeholders.ts). */
+  storedId?: string
   // The document's file name, from GET /items for an item no reading and no
   // subject names: the row is named by it once it is up, as it was while it went up.
   file_name?: string | null
@@ -681,7 +684,9 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // never collides with a real row, and uploadFile() removes its own
       // placeholder before its fetchItems(), so this never duplicates.
       setItems((prev) => {
-        const pending = prev.filter((it) => it.isPlaceholder && it.id !== resolved?.placeholderId)
+        // bokföring.ai: a placeholder whose stored row this read holds leaves
+        // with it, whichever read brings the row first (inbox-placeholders.ts).
+        const pending = placeholdersBeside(prev, serverItems, resolved?.placeholderId)
         return pending.length > 0 ? [...pending, ...serverItems] : serverItems
       })
       setItemsLoadFailed(false)
@@ -1326,6 +1331,9 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       // while the selection, holding the list from before, read the row
       // (production at 390, 25 Dec: about 0.5 s each).
       const storedId = json.data?.inbox_item_id as string | undefined
+      // Named on the placeholder, so a live update's read that brings the row
+      // first takes the placeholder away with it.
+      if (storedId) setItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, storedId } : it)))
       const read = await fetchItems({ placeholderId: tempId })
       // A list read that failed still takes the placeholder away.
       setItems((prev) => (prev.some((it) => it.id === tempId) ? prev.filter((it) => it.id !== tempId) : prev))

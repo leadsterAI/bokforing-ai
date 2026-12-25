@@ -688,7 +688,7 @@ function VatStepIntro({ step }: { step: number }) {
   const key = VAT_STEP_KEYS[step - 1]
   if (!key) return null
   return (
-    <div className="-mt-1 space-y-0.5 px-1 text-[13px] leading-5">
+    <div className="-mt-1 space-y-0.5 text-[13px] leading-5">
       <p>{tVat(`means_${key}`)}</p>
       <p className="text-muted-foreground">{tVat(`who_${key}`)}</p>
     </div>

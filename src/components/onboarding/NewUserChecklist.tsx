@@ -41,6 +41,7 @@ import type { InitialSetupPath, InitialSetupState } from '@/types'
 import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { useSiteHref } from '@/lib/legal/use-site-href'
 import { SentenceLines } from '@/components/ui/sentence-lines'
 
@@ -167,12 +168,14 @@ export default function NewUserChecklist({
   // Services this installation cannot run yet (lib/launch): the step says so
   // instead of leading into an error. Unknown (still loading) keeps the step as it was.
   const launch = useLaunchAvailability()
+  // bokföring.ai: the company's own reading too (its trial's `ai`), not only the installation's.
+  const documentReading = useDocumentReading()
   const skvOpen = launch?.skatteverket !== false
   const bankOpen = launch?.bank !== false
   // The receipts step names only the ways in this installation has: mailing in needs the
   // company's inbox address, WhatsApp its number, "tolkas" the document reading.
   const inboxMailOpen = launch?.inboxMail !== false
-  const readingOpen = launch?.documentReading !== false
+  const readingOpen = documentReading !== false
   const whatsAppOpen = launch?.whatsapp !== false
   const tClients = useTranslations('clients')
   // In a byrå's client the bank is the client's to sign for: the step offers the link beside its button

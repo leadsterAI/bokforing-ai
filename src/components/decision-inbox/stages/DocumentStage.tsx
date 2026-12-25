@@ -16,6 +16,7 @@ import { nothingRead } from '@/lib/inkorg/decision'
 import { companionOf, doorOf, itemHeadline, type InkorgItem } from '@/lib/inkorg/items'
 import { inboxItemHref } from '@/lib/inkorg/flag'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { formatCurrency } from '@/lib/utils'
 import { useAskText } from '../DecisionList'
 import { rowFace, shownTitle } from '../row-face'
@@ -86,9 +87,10 @@ function ElsewhereStage({ item, ctx }: { item: InkorgItem; ctx: StageContext }) 
   const askText = useAskText()
   const doorName = useDoorName()
   const launch = useLaunchAvailability()
+  const documentReading = useDocumentReading()
   const face = rowFace(ctx.row, { items: ctx.items, questions: ctx.read.questions, proposals: ctx.read.proposals, today: todayIsoStockholm() })
   const headline = itemHeadline(item)
-  const unread = launch?.documentReading === false && nothingRead(item.extracted_data)
+  const unread = documentReading === false && nothingRead(item.extracted_data)
   // Headed by the document itself, as Inkommande heads it, also where the row is the bank row it was
   // found for (that row's text is the bank's, not the document's): the supplier or subject, else the
   // sender, else the file, else what it is.

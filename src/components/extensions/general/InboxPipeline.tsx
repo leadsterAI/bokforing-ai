@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 
 /**
  * Underlag as a flow (UI v2 PR 7): Saknas → Inkommet → Tolkat → Matchat →
@@ -33,7 +33,7 @@ export function InboxPipeline({
   onSelect: (stage: InboxPipeStage) => void
 }) {
   const t = useTranslations('inbox_workspace')
-  const unread = useLaunchAvailability()?.documentReading === false
+  const unread = useDocumentReading() === false
   const auto = unread ? NONE_AUTO : AUTO
   // Whichever cell is chosen is in view, also where the strip scrolls.
   const activeRef = useRef<HTMLButtonElement | null>(null)

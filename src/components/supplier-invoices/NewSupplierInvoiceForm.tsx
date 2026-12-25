@@ -143,7 +143,7 @@ import { todayIsoStockholm, invoiceDueDate } from '@/lib/dates/iso'
 import { fiscalYearOpenedBy } from '@/lib/bookkeeping/suggest-fiscal-period'
 import { fiscalYearLockedToCalendar } from '@/lib/company/entity-type'
 import { isIsoDateShaped } from '@/lib/invariants/iso-date'
-import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { formatOrgNumberDisplay } from '@/lib/invariants/org-number'
 
 // The form's line/field shapes live in lib/supplier-invoices/form-payload.ts
@@ -301,7 +301,7 @@ export default function NewSupplierInvoiceForm({
   const t = useTranslations('supplier_invoice_editor')
   const locale = useLocale()
   // Without an AI provider (lib/launch) nothing reads the dropped invoice.
-  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const readingClosed = useDocumentReading() === false
   // Loads the BAS chart chunk after mount and re-renders once names and
   // descriptions for non-hardcoded accounts are available.
   useBasReference()

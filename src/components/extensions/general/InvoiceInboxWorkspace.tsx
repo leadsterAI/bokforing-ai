@@ -131,6 +131,7 @@ import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
 import { parseAmountInput } from '@/lib/money'
 import { lineBalance } from '@/lib/bookkeeping/line-balance'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { creditSetoffHref } from '@/lib/invoices/supplier-credit-setoff/href'
 import { displayEmailsIn } from '@/lib/email/display'
 
@@ -515,7 +516,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     : undefined
   // Without an AI provider (lib/launch) the start card must not promise that
   // the amount is read off the underlag.
-  const readingClosedForCard = useLaunchAvailability()?.documentReading === false
+  const readingClosedForCard = useDocumentReading() === false
   const locale = useLocale()
   const companyContext = useCompanyOptional()
   const companyId = companyContext?.company?.id ?? null
@@ -3280,7 +3281,7 @@ function FieldsRail({
   const hasAi = useCapability(CAPABILITY.ai)
   // No AI provider on this installation (lib/launch): nothing reads the
   // underlag, so no re-run is offered and the hint says what to do instead.
-  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const readingClosed = useDocumentReading() === false
   const { appName } = useBranding()
   const data = item.extracted_data
   const resolvedKind = resolveInboxKind(item)

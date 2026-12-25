@@ -64,7 +64,7 @@ import { isInboxItemUnbooked } from '@/lib/documents/inbox-item-state'
 import { isGeneratedVatAccount, isReverseChargeBasisLeg } from '@/lib/bookkeeping/vat-entries'
 import { PINNED_JURISDICTION, resolveAccountRole } from '@/lib/bookkeeping/account-roles'
 import { useCapability, useCompanyOptional } from '@/contexts/CompanyContext'
-import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { useBasReference } from '@/lib/bookkeeping/use-bas-reference'
 import { getBasLoadedByNumber } from '@/lib/bookkeeping/bas-lazy'
 import { CAPABILITY } from '@/lib/entitlements/keys'
@@ -244,7 +244,7 @@ export default function ExpenseClaimsPage() {
   // capability; the receipt is then stored through the plain documents upload.
   // So is an installation with no AI provider (lib/launch): nothing would read
   // the receipt, and the form must not say it was read.
-  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const readingClosed = useDocumentReading() === false
   const hasAiCapability = useCapability(CAPABILITY.ai)
   const receiptRoute = underlagUploadRoute({ hasAiCapability: hasAiCapability && !readingClosed })
   const tTpl = useTranslations('settings_booking_templates')

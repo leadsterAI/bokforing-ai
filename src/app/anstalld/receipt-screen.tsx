@@ -11,7 +11,7 @@ import { parseDecimalInput } from '@/lib/money'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { BottomBar, PHONE_BUTTON, PHONE_FIELD, PHONE_LEAD, PHONE_TEXT, PhoneNotice, QuietRow } from './phone'
 import { todayIsoStockholm } from '@/lib/dates/iso'
-import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
+import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { dayInWords } from './days'
 import { answerReceipt, claimMoneyWords, paidByCompanyCard, readingNow, shownAmount, withdrawReceipt, type ExpenseReport } from './receipts'
 
@@ -103,7 +103,7 @@ export function ReceiptScreen({
   }, [file])
 
   // Without the document reading here (lib/launch) nothing reads the receipt: it is never said to be read.
-  const readingClosed = useLaunchAvailability()?.documentReading === false
+  const readingClosed = useDocumentReading() === false
   const reading = report !== null && readingNow(report) && !readingClosed
   /** The receipt was shown as being read on this screen: its "sent" has been said. */
   const sawReading = useRef(false)

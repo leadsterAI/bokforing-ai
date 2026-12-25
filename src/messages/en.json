@@ -3460,6 +3460,8 @@
     "done_left": "{count, plural, one {# proposal waits.} other {# proposals wait.}}",
     "review_receipt_heading": "Receipt or invoice",
     "review_receipt_missing": "Receipt missing",
+    "arrived_count": "{count, plural, one {# new proposal has arrived.} other {# new proposals have arrived.}}",
+    "arrived_show": "{count, plural, one {Show it} other {Show them}}",
     "plain_show_bookkeeping": "Show the bookkeeping",
     "plain_hide_bookkeeping": "Hide the bookkeeping",
     "plain_what": {

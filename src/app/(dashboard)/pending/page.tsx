@@ -73,6 +73,7 @@ import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
 import { approvalDone, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { spokenDate } from '@/components/pending-operations/plain-facts'
+import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
 import { SalaryPayeeList, stagedSalaryPayees } from '@/components/salary/SalaryPayeeList'
 import {
@@ -197,7 +198,9 @@ function periodLockRowText(
   return period.lock_date ? t('period_row_locked_through', { date: formatDate(period.lock_date) }) : t('period_row_locked')
 }
 
-const SORT_ORDER_STORAGE_KEY = 'pending.sortOrder'
+// The queue's order as the person last chose it. A new key: oldest first is
+// everyone's default now, also where newest first was saved under the old one.
+const SORT_ORDER_STORAGE_KEY = 'pending.sortOrder.v2'
 const APPROVAL_RESULTS_STORAGE_KEY = 'pending.approvalResults'
 const SHOW_PROPOSAL_EVENT = 'pending:show-proposal'
 // Operations per page of a status stream, and the most the list API returns
@@ -352,9 +355,10 @@ export default function PendingOperationsPage() {
   const [loadError, setLoadError] = useState<'initial' | 'refresh' | null>(null)
   const [activeTab, setActiveTab] = useState<ViewTab>('pending')
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
-  // Queue order. Newest first by default; a bokslut batch is approved oldest
-  // first, so the choice is remembered per browser.
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
+  // Queue order. Oldest first by default, so the list stands still while the
+  // AI adds to it: what arrives goes to the end, behind the "N nya" line
+  // (heldIds). Newest first stays a choice, remembered per browser.
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(SORT_ORDER_STORAGE_KEY)
@@ -365,7 +369,7 @@ export default function PendingOperationsPage() {
   }, [])
   const toggleSortOrder = () => {
     setSortOrder((prev) => {
-      const next = prev === 'desc' ? 'asc' : 'desc'
+      const next = prev === 'asc' ? 'desc' : 'asc'
       try {
         window.localStorage.setItem(SORT_ORDER_STORAGE_KEY, next)
       } catch {
@@ -599,6 +603,11 @@ export default function PendingOperationsPage() {
   // never collapses back to the first page. A new tab or sort order starts
   // from one page again: the window belongs to the view it was grown in.
   const viewKey = `${activeTab}:${sortOrder}`
+  // The proposals the person has had in view in this view of Väntar. One the
+  // AI stages while they look waits behind the "N nya" line at the foot of
+  // the list instead of moving what they are reading, and is never in an
+  // approve-all until shown. Null until the view's first list has landed.
+  const [seenOps, setSeenOps] = useState<{ viewKey: string; ids: ReadonlySet<string> } | null>(null)
   const [listWindow, setListWindow] = useState({ viewKey, size: LIST_PAGE_SIZE })
   const windowSize = listWindow.viewKey === viewKey ? listWindow.size : LIST_PAGE_SIZE
   const [hasMore, setHasMore] = useState(false)
@@ -646,6 +655,9 @@ export default function PendingOperationsPage() {
         const pending = await loadStream('pending', sortOrder)
         if (!isCurrent()) return
         setOperations(pending.data)
+        // The view's first list is what the person has in view; later arrivals wait (heldIds).
+        const firstOfView = `pending:${sortOrder}`
+        setSeenOps((was) => (was?.viewKey === firstOfView ? was : { viewKey: firstOfView, ids: new Set(pending.data.map((op) => op.id)) }))
         setPendingCount(pending.count ?? pending.data.length)
         setHasMore(moreThanLoaded(pending))
         loadedTabRef.current = 'pending'
@@ -1050,9 +1062,17 @@ export default function PendingOperationsPage() {
     afterResolve()
   }
 
+  // Proposals staged since this view's list landed: held behind the "N nya"
+  // line while the person still has others in view (with none left, they
+  // simply show).
+  const heldIds = heldArrivals(operations, activeTab === 'pending' && seenOps?.viewKey === viewKey ? seenOps.ids : null, approvingIds)
+  const showArrived = () => setSeenOps((was) => (was ? { viewKey: was.viewKey, ids: new Set([...was.ids, ...heldIds]) } : was))
+
   const matchingOperations = operations.filter((op) => {
     // Approved on the click: gone until the server says otherwise.
     if (approvingIds.has(op.id)) return false
+    // Staged while the person looks: behind the "N nya" line.
+    if (heldIds.has(op.id)) return false
     if (conversationFilter && op.agent_metadata?.conversation_id !== conversationFilter) {
       return false
     }
@@ -1896,6 +1916,17 @@ export default function PendingOperationsPage() {
                 </Fragment>
               )
             })}
+          </div>
+        )}
+
+        {/* What the AI staged while the person looked, at the foot of the
+            list where it will stand: counted, and shown on a press. */}
+        {activeTab === 'pending' && heldIds.size > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-hairline px-1 py-3 text-[13px]">
+            <span className="text-strong">{t('arrived_count', { count: heldIds.size })}</span>
+            <Button variant="outline" onClick={showArrived}>
+              {t('arrived_show', { count: heldIds.size })}
+            </Button>
           </div>
         )}
 

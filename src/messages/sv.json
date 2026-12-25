@@ -3460,6 +3460,8 @@
     "done_left": "{count, plural, one {# förslag väntar.} other {# förslag väntar.}}",
     "review_receipt_heading": "Kvitto eller faktura",
     "review_receipt_missing": "Kvitto saknas",
+    "arrived_count": "{count, plural, one {# nytt förslag har kommit.} other {# nya förslag har kommit.}}",
+    "arrived_show": "{count, plural, one {Visa det} other {Visa dem}}",
     "plain_show_bookkeeping": "Visa bokföringen",
     "plain_hide_bookkeeping": "Dölj bokföringen",
     "plain_what": {

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 /**
@@ -70,10 +71,12 @@ export function DefRow({
 }
 
 /**
- * Muted placeholder for a value that matters but is not filled in: the same
- * hyphen every list and table renders for an empty value (and formatDate for
- * an unreadable date), so an empty field reads alike everywhere.
+ * Muted placeholder for a value that matters but is not filled in. A detail
+ * page reads label and value as a sentence, so it says Saknas ("E-post
+ * Saknas"), as the panels' empty rows do; a list's or a table's cell keeps
+ * the hyphen.
  */
 export function DefEmpty() {
-  return <span className="text-muted-foreground">{'-'}</span>
+  const t = useTranslations('common')
+  return <span className="text-muted-foreground">{t('missing_value')}</span>
 }

@@ -192,7 +192,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Om momsen redan är inlämnad i ett annat program, och vilken dag.', 'Att skicka in deklarationen, med BankID.'],
   },
   reconcile: {
-    say: (t) => `${count(t, 'Ett konto', 'konton')} ska stämmas av: bokföringen och banken ska visa samma saldo. Jag gör det.`,
+    say: (t) => `Jag kontrollerar att bokföringen stämmer med banken, för ${count(t, 'ett konto', 'konton')}: båda ska visa samma saldo.`,
     how: ['Follow the month-end-close skill: gnubok_get_reconciliation_status, then each account in gnubok_list_reconciliation_items.'],
     check: [
       'Second pass: each account\'s balance in the books equals the bank\'s or the tax account\'s on the same day.',
@@ -201,7 +201,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Ja till rättelser, och skillnader som bara de kan förklara.'],
   },
   year_end: {
-    say: (t) => `Räkenskapsåret som slutade ${spokenDate(t.date)} är inte stängt. Jag gör bokslutet steg för steg, och du säger ja till varje steg.`,
+    say: (t) => `Året som slutade ${spokenDate(t.date)} är inte stängt än. Jag gör bokslutet steg för steg, och du säger ja till varje steg.`,
     how: [
       'Follow the year-end-close skill step by step for fiscal_period_id in scope. Start with gnubok_year_end_readiness and do what blocks the close first, in its order; run it again after each fix.',
       'Then what the year still needs: accruals (gnubok_propose_accruals), depreciation (gnubok_propose_annual_depreciation), the owner\'s choices (gnubok_propose_dispositioner), the tax last.',

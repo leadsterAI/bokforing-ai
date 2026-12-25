@@ -128,6 +128,15 @@ export const useInboxCountHere = inboxCounts.useCountHere
 export const HemPrimaryTaken = createContext(false)
 
 /**
+ * bokföring.ai: while a Kom igång step is left Hem is only the steps (our
+ * rule, Rasmus 25 Dec: "all this page should be about, if you haven't done a
+ * certain step, is to do that step"). The steps call this once they are
+ * closed (Dölj, or the last step done and its verdict played), and Hem shows
+ * the rest at once. Null outside Hem.
+ */
+export const HemStepsClosed = createContext<(() => void) | null>(null)
+
+/**
  * Börja: where a step's table (StepItems, loaded with the step) tells the
  * step what it read, so the step's fields can say the earliest date and the
  * sum. Null outside a step.

@@ -1402,6 +1402,8 @@ export default function AttGoraSection({
           resume={resume}
           connections={connections}
           incomplete={countsIncomplete}
+          // bokföring.ai: while a Kom igång step is left, Hem is only the steps.
+          stepsOnly={view === 'hem' && !showKopplingar && !!afterHeadline}
         />
       )}
 

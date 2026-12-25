@@ -50,57 +50,29 @@ describe('vatDeadlineLine', () => {
 })
 
 describe('checklistNumbers', () => {
-  it('numbers all five steps when both extensions are on', () => {
+  // bokföring.ai: the AI step is first where it renders (Rasmus, 25 Dec).
+  it('numbers all five steps, the AI first, when every step renders', () => {
     expect(checklistNumbers({ hasSkatteverket: true, hasInbox: true, hasAssistant: true })).toEqual({
       count: 5,
-      skv: 3,
-      receipts: 4,
-      assistant: 5,
+      assistant: 1,
+      books: 2,
+      bank: 3,
+      skv: 4,
+      receipts: 5,
     })
   })
 
   it('collapses to four steps without the inbox extension', () => {
-    expect(checklistNumbers({ hasSkatteverket: true, hasInbox: false, hasAssistant: true })).toEqual({
-      count: 4,
-      skv: 3,
-      receipts: 4,
-      assistant: 4,
-    })
+    expect(checklistNumbers({ hasSkatteverket: true, hasInbox: false, hasAssistant: true })).toMatchObject({ count: 4, books: 2, bank: 3, skv: 4 })
   })
 
-  it('collapses to four steps without the skatteverket extension', () => {
-    expect(checklistNumbers({ hasSkatteverket: false, hasInbox: true, hasAssistant: true })).toEqual({
-      count: 4,
-      skv: 3,
-      receipts: 3,
-      assistant: 4,
-    })
+  it('numbers the receipts step straight after the bank without Skatteverket', () => {
+    expect(checklistNumbers({ hasSkatteverket: false, hasInbox: true, hasAssistant: true })).toMatchObject({ count: 4, books: 2, bank: 3, receipts: 4 })
   })
 
-  it('collapses to three steps with neither extension', () => {
-    expect(checklistNumbers({ hasSkatteverket: false, hasInbox: false, hasAssistant: true })).toEqual({
-      count: 3,
-      skv: 3,
-      receipts: 3,
-      assistant: 3,
-    })
-  })
-
-  // A deployment that cannot run the assistant (#2204) drops the Claude step:
-  // the title counts one step fewer, the other ordinals stay put.
-  it('drops the assistant step from the count without moving the other ordinals', () => {
-    expect(checklistNumbers({ hasSkatteverket: true, hasInbox: true, hasAssistant: false })).toEqual({
-      count: 4,
-      skv: 3,
-      receipts: 4,
-      assistant: 5,
-    })
-    expect(checklistNumbers({ hasSkatteverket: false, hasInbox: false, hasAssistant: false })).toEqual({
-      count: 2,
-      skv: 3,
-      receipts: 3,
-      assistant: 3,
-    })
+  it('starts with the books where the AI step does not render', () => {
+    expect(checklistNumbers({ hasSkatteverket: true, hasInbox: true, hasAssistant: false })).toMatchObject({ count: 4, books: 1, bank: 2, skv: 3, receipts: 4 })
+    expect(checklistNumbers({ hasSkatteverket: false, hasInbox: false, hasAssistant: false })).toMatchObject({ count: 2, books: 1, bank: 2 })
   })
 })
 
@@ -118,18 +90,13 @@ describe('completionPatchBody', () => {
   })
 })
 
+// bokföring.ai: every client gets the short address, /mcp on the page's own
+// host; the proxy fills in the tool names and the eager sign-in the long
+// address's query said (lib/mcp/short-address.ts, its own tests).
 describe('mcpServerUrl', () => {
-  it('builds the namespaced URL with the client marker and no auth flag by default', () => {
-    expect(mcpServerUrl({ origin: 'https://app.testbrand.example', client: 'cursor' })).toBe(
-      'https://app.testbrand.example/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=cursor',
-    )
-  })
-
-  it('appends auth=required when eagerAuth is set', () => {
-    const url = new URL(mcpServerUrl({ origin: 'http://localhost:3000', client: 'grok', eagerAuth: true }))
-    expect(url.searchParams.get('tool_namespace')).toBe('bokforing')
-    expect(url.searchParams.get('client')).toBe('grok')
-    expect(url.searchParams.get('auth')).toBe('required')
+  it('hands every client the short address on the page origin, with no query', () => {
+    expect(mcpServerUrl({ origin: 'https://app.testbrand.example', client: 'cursor' })).toBe('https://app.testbrand.example/mcp')
+    expect(mcpServerUrl({ origin: 'http://localhost:3000', client: 'grok', eagerAuth: true })).toBe('http://localhost:3000/mcp')
   })
 })
 
@@ -138,42 +105,29 @@ describe('sideDoorServerUrl', () => {
     expect(SIDE_DOORS).toEqual(['chatgpt', 'grok'])
   })
 
-  it('gives Grok the eager-auth flag: its dialog reads a 200 probe as "no auth" and never starts OAuth', () => {
-    const url = new URL(sideDoorServerUrl({ origin: 'https://app.testbrand.example', door: 'grok' }))
-    expect(url.searchParams.get('client')).toBe('grok')
-    expect(url.searchParams.get('auth')).toBe('required')
-  })
-
-  it('keeps ChatGPT on the lazy URL', () => {
-    const url = new URL(sideDoorServerUrl({ origin: 'https://app.testbrand.example', door: 'chatgpt' }))
-    expect(url.searchParams.get('client')).toBe('chatgpt')
-    expect(url.searchParams.get('auth')).toBeNull()
+  it('gives ChatGPT and Grok the same short address', () => {
+    expect(sideDoorServerUrl({ origin: 'https://app.testbrand.example', door: 'grok' })).toBe('https://app.testbrand.example/mcp')
+    expect(sideDoorServerUrl({ origin: 'https://app.testbrand.example', door: 'chatgpt' })).toBe('https://app.testbrand.example/mcp')
   })
 })
 
 describe('claudeConnectorLink', () => {
-  it('builds the claude.ai deep link with namespace, client marker and eager-auth flag, from the page origin', () => {
+  it('builds the claude.ai deep link with the short address, from the page origin', () => {
     const link = claudeConnectorLink({ origin: 'https://app.testbrand.example', appName: 'Testbrand' })
     expect(link).toBe(
       'https://claude.ai/customize/connectors?modal=add-custom-connector' +
         '&connectorName=Testbrand' +
-        '&connectorUrl=https%3A%2F%2Fapp.testbrand.example%2Fapi%2Fextensions%2Fext%2Fmcp-server%2Fmcp%3Ftool_namespace%3Dbokforing%26client%3Dclaude-connector%26auth%3Drequired',
+        '&connectorUrl=https%3A%2F%2Fapp.testbrand.example%2Fmcp',
     )
   })
 
-  it('matches the Settings → API & MCP button shape (tool_namespace + client=claude-connector + auth=required)', () => {
-    const link = claudeConnectorLink({ origin: 'http://localhost:3000', appName: 'Bokföring AB' })
-    const url = new URL(link)
+  it('names the app and points at /mcp', () => {
+    const url = new URL(claudeConnectorLink({ origin: 'http://localhost:3000', appName: 'Bokföring AB' }))
     expect(url.searchParams.get('connectorName')).toBe('Bokföring AB')
     const server = new URL(url.searchParams.get('connectorUrl') ?? '')
     expect(server.origin).toBe('http://localhost:3000')
-    expect(server.pathname).toBe('/api/extensions/ext/mcp-server/mcp')
-    expect(server.searchParams.get('tool_namespace')).toBe('bokforing')
-    expect(server.searchParams.get('client')).toBe('claude-connector')
-    // Without this flag claude.ai's Add-custom-connector dialog pre-fills
-    // Authentication "None" (the lazy handshake answers 200) and the sign-in
-    // never opens.
-    expect(server.searchParams.get('auth')).toBe('required')
+    expect(server.pathname).toBe('/mcp')
+    expect(server.search).toBe('')
   })
 })
 

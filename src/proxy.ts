@@ -9,6 +9,7 @@ import {
   proxyOwnsContentSecurityPolicy,
 } from '@/lib/security/csp'
 import { updateSession } from '@/lib/supabase/middleware'
+import { isShortMcpPath } from '@/lib/mcp/short-address'
 
 const log = createLogger('proxy')
 
@@ -109,6 +110,13 @@ export async function proxy(request: NextRequest) {
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
+  // bokföring.ai: the MCP server's short address (/mcp, src/app/mcp) is a
+  // Bearer surface that answers for itself, as the long address is (the
+  // session work below passes that through), so it goes to its route as it
+  // came. A rewrite here was proxied out to https://localhost behind Caddy's
+  // forwarded https and failed.
+  if (isShortMcpPath(request.nextUrl.pathname)) return NextResponse.next()
+
   // Ahead of everything, because everything below needs a Supabase client.
   // updateSession builds one with non-null assertions and @supabase/ssr throws
   // synchronously when either value is falsy: that throw escapes the Web

@@ -23,7 +23,8 @@ export async function GET(_request: Request) {
     docs_url: `${base}/docs/api`,
     // The address the app hands out (onboarding/checklist.ts): its tools
     // are bokforing_*, as the summaries below name them.
-    mcp_endpoint: `${base}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing`,
+    // bokföring.ai: the short address (lib/mcp/short-address.ts).
+    mcp_endpoint: `${base}/mcp`,
     skills: skills.map((s) => ({
       slug: s.slug,
       name: publicToolNames(s.name),

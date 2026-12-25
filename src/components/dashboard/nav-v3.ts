@@ -452,7 +452,8 @@ export const NAV_V3_AREAS: NavV3Area[] = [
     // it lighting Agenter, and areaCreatePage lists it where there is no
     // button (the phone menu, the command palette, the assistant's UI map).
     create: [{ href: '/settings/api', module: 'agent', labelKey: 'v3_connect_agent', requiresMcpExtension: true }],
-    owns: ['/settings/api'],
+    // bokföring.ai: Koppla din AI (/connect-ai), where Hem's first step leads, is Agenter's too.
+    owns: ['/settings/api', '/connect-ai'],
     groups: [
       {
         // Where the agent picture is on (AGENT_PICTURE_COMPANY_IDS) the area

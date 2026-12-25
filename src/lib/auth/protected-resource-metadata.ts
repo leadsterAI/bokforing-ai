@@ -2,9 +2,16 @@ import {
   authorizationServerForDiscoveryBase,
   resolveDiscoveryBaseUrl,
 } from '@/lib/api/v1/base-url'
+import { SHORT_MCP_PATH } from '@/lib/mcp/short-address'
 
 /** Path of the one protected resource this server advertises: the MCP endpoint. */
 export const MCP_RESOURCE_PATH = '/api/extensions/ext/mcp-server/mcp'
+
+/**
+ * bokföring.ai: the same endpoint's short address (lib/mcp/short-address.ts),
+ * the one the app hands out. Its discovery names it as the resource.
+ */
+export { SHORT_MCP_PATH }
 
 /**
  * The tool namespaces an MCP URL may name with `tool_namespace` (served by
@@ -34,12 +41,23 @@ const REFLECTABLE_TOOL_NAMESPACES = ['bokforing', 'accounted', 'gnubok'] as cons
  * The one exception is the authorization server on the legacy host, which is
  * the canonical one (see authorizationServerForDiscoveryBase).
  */
-export async function buildProtectedResourceMetadata(request: Request): Promise<{
+export async function buildProtectedResourceMetadata(
+  request: Request,
+  /** bokföring.ai: SHORT_MCP_PATH for the short address: the resource is /mcp, with no query to reflect. */
+  resourcePath: typeof MCP_RESOURCE_PATH | typeof SHORT_MCP_PATH = MCP_RESOURCE_PATH,
+): Promise<{
   resource: string
   authorization_servers: string[]
   scopes_supported: string[]
 }> {
   const appUrl = await resolveDiscoveryBaseUrl(request)
+  if (resourcePath === SHORT_MCP_PATH) {
+    return {
+      resource: new URL(SHORT_MCP_PATH, appUrl).toString(),
+      authorization_servers: [authorizationServerForDiscoveryBase(appUrl)],
+      scopes_supported: ['mcp'],
+    }
+  }
   const resource = new URL(MCP_RESOURCE_PATH, appUrl)
   // REFLECTABLE_TOOL_NAMESPACES is the COMPLETE allow-list of reflectable
   // namespaces. We never echo the inbound parameter value: on an exact match

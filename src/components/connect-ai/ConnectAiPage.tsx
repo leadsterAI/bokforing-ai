@@ -1,0 +1,203 @@
+'use client'
+
+import { Fragment, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { ArrowUpRightIcon, CheckIcon } from '@/components/icons'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { copyToClipboard } from '@/lib/browser/copy-to-clipboard'
+import { useBranding } from '@/lib/branding/brand-context'
+import { AI_CLIENTS, type AiClient } from '@/lib/onboarding/ai-clients'
+import { claudeConnectorLink, mcpServerUrl } from '@/lib/onboarding/checklist'
+import { cn } from '@/lib/utils'
+
+/** Each AI's numbered steps (settings_api_keys steps_<set>_<n>, with a note each), as Koppla en agent's dialog has them. */
+const STEPS: Record<AiClient, { set: string; count: number }> = {
+  claude: { set: 'claude_signin', count: 3 },
+  chatgpt: { set: 'chatgpt', count: 3 },
+  grok: { set: 'grok', count: 3 },
+}
+
+/** The line under each AI's name on its tile, as on Koppla en agent. */
+const TILE_SUB: Record<AiClient, string> = {
+  claude: 'tile_claude_sub',
+  chatgpt: 'tile_chatgpt_sub',
+  grok: 'tile_grok_sub',
+}
+
+/** The address may break after a dot or a slash on a narrow screen, never inside a word. */
+function breakableAddress(address: string) {
+  return address.split(/(?<=[./])/).map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      <wbr />
+    </Fragment>
+  ))
+}
+
+/**
+ * Our address, with a button that says what it does: the copy is this
+ * page's one task for ChatGPT and Grok, so it is never a hover-only icon.
+ */
+function AddressCopy({ address }: { address: string }) {
+  const t = useTranslations('connect_ai')
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  async function copy() {
+    // The write is the first await, so the click's user activation still holds.
+    const result = await copyToClipboard(address)
+    setState(result === 'copied' ? 'copied' : 'failed')
+    if (result === 'copied') window.setTimeout(() => setState('idle'), 2000)
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="min-w-0 select-all rounded-md bg-muted px-3 py-2 font-mono text-xs">{breakableAddress(address)}</code>
+        <Button type="button" variant="outline" onClick={() => void copy()}>
+          {state === 'copied' ? <CheckIcon className="h-3.5 w-3.5" /> : null}
+          {t(state === 'copied' ? 'copied' : 'copy')}
+        </Button>
+      </div>
+      <p role="status" className="text-xs text-destructive">
+        {state === 'failed' ? t('copy_failed') : ''}
+      </p>
+    </div>
+  )
+}
+
+function isAiClient(value: string | null): value is AiClient {
+  return AI_CLIENTS.some((client) => client.id === value)
+}
+
+/**
+ * bokföring.ai: Koppla din AI (Rasmus, 25 Dec: "it's not about just Claude.
+ * It's any of the AIs", and never straight into another site's box). The
+ * person picks Claude, ChatGPT or Grok, then reads that AI's few steps with
+ * our address to copy and a button to that AI's own page. The pick is in the
+ * address (?ai=), so a reload keeps it. What is connected was read on the
+ * server, so the first picture is the page.
+ */
+export function ConnectAiPage({ origin, connected }: { origin: string | null; connected: AiClient[] }) {
+  const t = useTranslations('connect_ai')
+  const tKeys = useTranslations('settings_api_keys')
+  const { appName } = useBranding()
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const fromAddress = params.get('ai')
+  const [picked, setPicked] = useState<AiClient | null>(isAiClient(fromAddress) ? fromAddress : null)
+  const base = origin ?? (typeof window === 'undefined' ? '' : window.location.origin)
+  const address = base ? mcpServerUrl({ origin: base, client: picked ?? 'other' }) : ''
+  const client = AI_CLIENTS.find((c) => c.id === picked) ?? null
+
+  function pick(id: AiClient) {
+    setPicked(id)
+    const next = new URLSearchParams(params.toString())
+    next.set('ai', id)
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false })
+  }
+
+  // Claude has a link that opens its Add custom connector box with the address
+  // filled in; ChatGPT and Grok open their own connector pages.
+  const openHref = !client || !base ? null : client.id === 'claude' ? claudeConnectorLink({ origin: base, appName }) : client.home
+
+  return (
+    <div className="space-y-8">
+      <PageHeader title={t('title')} />
+
+      <section className="max-w-[720px] space-y-4">
+        {/* One sentence a line (our rule). */}
+        <div className="space-y-0.5 text-[13px] text-muted-foreground">
+          <p>{t('lead_pick')}</p>
+          <p>{t('lead_does')}</p>
+        </div>
+
+        <div className="@container">
+          <div role="group" aria-label={t('pick_aria')} className="grid grid-cols-1 gap-2 @[30rem]:grid-cols-3">
+            {AI_CLIENTS.map((c) => {
+              const isPicked = picked === c.id
+              const isConnected = connected.includes(c.id)
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={isPicked}
+                  onClick={() => pick(c.id)}
+                  className={cn(
+                    'flex min-h-[60px] items-center gap-3 rounded-lg p-3 text-left transition-[background-color,box-shadow] duration-150 bg-control shadow-raised hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    isPicked && 'ring-2 ring-foreground/80',
+                  )}
+                >
+                  <span aria-hidden className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-background">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={c.logo} alt="" className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium">{c.name}</span>
+                    <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                      {isConnected ? (
+                        <span className="inline-flex items-center gap-1 text-foreground">
+                          <CheckIcon className="h-3 w-3" />
+                          {t('connected')}
+                        </span>
+                      ) : (
+                        tKeys(TILE_SUB[c.id])
+                      )}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-[720px]" aria-live="polite">
+        {!client ? (
+          <p className="text-[13px] text-muted-foreground">{t('pick_first')}</p>
+        ) : (
+          <div className="space-y-4 rounded-lg p-5 bg-control shadow-raised">
+            <h2 className="text-[15px] font-medium text-strong">{t('steps_title', { name: client.name })}</h2>
+            <ol className="space-y-2">
+              {Array.from({ length: STEPS[client.id].count }, (_, i) => i + 1).map((n) => (
+                <li key={n} className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-3 text-[13px]">
+                  <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-xs tabular-nums text-muted-foreground">
+                    {n}
+                  </span>
+                  <span>
+                    {tKeys(`steps_${STEPS[client.id].set}_${n}`, { appName })}
+                    <span className="text-muted-foreground">
+                      {' · '}
+                      {tKeys(`steps_${STEPS[client.id].set}_${n}_note`, { appName })}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            {openHref && (
+              <Button asChild>
+                <a href={openHref} target="_blank" rel="noopener noreferrer">
+                  {tKeys('connect_open', { name: client.name })}
+                  <ArrowUpRightIcon className="h-4 w-4" />
+                </a>
+              </Button>
+            )}
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-strong">{t('address_label')}</p>
+              {address && <AddressCopy address={address} />}
+              {/* ChatGPT's and Grok's steps say where it goes; Claude's link fills it in. */}
+              {client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('claude_address_note')}</p>}
+            </div>
+
+            <div className="space-y-0.5 text-xs text-muted-foreground">
+              {client.id === 'claude' && <p>{t('claude_warnings')}</p>}
+              <p>{t('done_hint', { name: client.name })}</p>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -143,8 +143,11 @@ describe('the invoicer allowlist', () => {
 
   it('names only pages that exist', () => {
     for (const page of INVOICER_PAGES) {
-      const file = join(ROOT, 'src/app/(dashboard)', page, 'page.tsx')
-      expect(existsSync(file), page).toBe(true)
+      const dir = join(ROOT, 'src/app/(dashboard)', page)
+      // bokföring.ai: a page may sit in a route group of its segment, beside a
+      // layout that reads its data on the server (invoices/[id]/edit/(form)).
+      const inGroup = existsSync(dir) && readdirSync(dir).some((name) => /^\(.+\)$/.test(name) && existsSync(join(dir, name, 'page.tsx')))
+      expect(existsSync(join(dir, 'page.tsx')) || inGroup, page).toBe(true)
     }
   })
 })

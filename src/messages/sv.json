@@ -4770,6 +4770,9 @@
     "step_receipts_channels_wa_upload": "WhatsApp · uppladdning",
     "step_receipts_channels_upload": "Uppladdning",
     "step_claude_title": "Anslut till Claude",
+    "step_ai_title": "Koppla din AI",
+    "step_ai_action": "Välj din AI",
+    "step_ai_description": "Claude, ChatGPT eller Grok förbereder bokföringen åt dig. Du godkänner sedan.",
     "step_skip": "Hoppa över",
     "step_skipped": "Överhoppat",
     "step_claude_description": "Bokför via chatten: släpp kvitton och SIE-filer, stäm av skattekontot och ställ frågor om siffrorna. Allt är redan kopplat.",
@@ -31387,5 +31390,21 @@
     "title": "Matcha mot befintligt verifikat",
     "failed_unreachable": "Kunde inte koppla: Ett fel uppstod. Försök igen.",
     "failed_match": "Kunde inte matcha"
+  },
+  "connect_ai": {
+    "title": "Koppla din AI",
+    "lead_pick": "Välj den AI du använder.",
+    "lead_does": "Den förbereder bokföringen åt dig, och du godkänner sedan.",
+    "pick_aria": "Välj AI",
+    "connected": "Ansluten",
+    "steps_title": "Så kopplar du {name}",
+    "address_label": "Adressen till bokföringen",
+    "claude_address_note": "Länken fyller i adressen åt dig.",
+    "claude_warnings": "Claude visar två varningar för varje egen koppling, inte bara vår.",
+    "pick_first": "Välj en AI ovan, så visas stegen här.",
+    "copy": "Kopiera adressen",
+    "copied": "Kopierad",
+    "copy_failed": "Det gick inte att kopiera. Markera adressen och kopiera den själv.",
+    "done_hint": "När du har loggat in står {name} som ansluten här och på Hem."
   }
 }

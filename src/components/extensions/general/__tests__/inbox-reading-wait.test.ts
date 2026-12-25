@@ -37,7 +37,12 @@ describe('the rail while a document is read', () => {
 
   it('has no spinner line and keeps every block in its place', () => {
     expect(rail).not.toContain('Tolkar dokument med AI')
-    expect(rail).toContain('{awaitsReading && <ReadingKindWait receipt={expectedKind === \'receipt\'} />}')
+    // One Typ block: a kind the sender named shows in the real one.
+    expect(rail).toContain('{awaitsReading && !resolvedKind && <ReadingKindWait receipt={expectedKind === \'receipt\'} />}')
+    expect(rail).toContain(": expectedReadKind(item.fileName, docMime)")
+    // A stored row in 'processing' is read whatever the browser knows; only an upload on its way is an unread save.
+    expect(rail).toContain("const awaitsReading = isExtracting || (!!item.isPlaceholder && documentReading !== false)")
+    expect(rail).toContain("const savingUnread = !!item.isPlaceholder && documentReading === false")
     expect(rail).toContain('{awaitsReading && <CategoryWait />}')
     expect(rail).toContain("{awaitsReading && <span className=\"normal-case tracking-normal\">{t('reading_status')}</span>}")
     // The fields stand with their labels, inert, shimmering past 300 ms.
@@ -46,7 +51,11 @@ describe('the rail while a document is read', () => {
     // Momsfördelning has its place inside the list, as the read one.
     expect(src).toContain('{readingWait && vatRows.length === 0 && <VatSplitWait />}')
     // The actions are there from the start and take no press until the reading lands.
-    expect(rail).toContain('<fieldset disabled={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">')
+    // inert too: a disabled fieldset neither stops a link nor Radix's pointerdown (the payer menu opened).
+    expect(rail).toContain('<fieldset disabled={inFlight || undefined} inert={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">')
+    expect(rail).toContain('<PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />')
+    // Every action dims while it waits, the text buttons too.
+    expect(rail.match(/hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40/g)?.length).toBe(3)
     expect(rail).not.toContain('{!inFlight && (\n      <div className="border-t-hairline px-4 py-3 space-y-2">')
   })
 

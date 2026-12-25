@@ -181,7 +181,8 @@ export default async function DashboardPage({
           isAttGoraListEnabled(companyId) ? <HemGjortLazy /> : <HemDone />
         ) : (
           <Suspense fallback={<PanesSkeleton view={vy} />}>
-            {vy === 'hem' ? noticesSection : null}
+            {/* bokföring.ai: while a Kom igång step is left, Hem is only the steps. */}
+            {vy === 'hem' && !setupOpen ? noticesSection : null}
             <HemPanesSection
               view={vy}
               initialStep={initialStep}
@@ -210,13 +211,13 @@ export default async function DashboardPage({
       parent={vy === 'borja' ? { label: tHem('title'), href: HEM_HREF } : undefined}
       help={vy === 'hem' ? <HelpPopover>{tHem('help')}</HelpPopover> : undefined}
       meta={
-        vy === 'hem' ? (
+        vy === 'hem' && !setupOpen ? (
           <Suspense fallback={null}>
             <HemLeftAfterKnownSection companyId={companyId} now={now} />
           </Suspense>
         ) : undefined
       }
-      reserveMeta={vy === 'hem'}
+      reserveMeta={vy === 'hem' && !setupOpen}
       action={
         vy === 'gjort' ? undefined : (
           <>

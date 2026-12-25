@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckIcon } from '@/components/icons'
 import { SendClientLink, useOffersClientLink } from '@/components/client-link/SendClientLink'
-import { HemPrimaryTaken } from '@/components/dashboard/need-count'
+import { HemPrimaryTaken, HemStepsClosed } from '@/components/dashboard/need-count'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import JourneyOrb from '@/components/onboarding/journey/JourneyOrb'
@@ -22,17 +22,13 @@ import { captureAnalyticsEvent } from '@/lib/analytics/client'
 import {
   canRecordInitialSetup,
   checklistNumbers,
-  claudeConnectorLink,
   completionPatchBody,
-  SIDE_DOORS,
-  sideDoorServerUrl,
-  type SideDoor,
   type SkippableSetupStep,
   type VatDeadlineLine,
 } from '@/lib/onboarding/checklist'
 import { persistUiState } from '@/lib/ui-state/client'
 import { ENABLED_EXTENSION_IDS } from '@/lib/extensions/_generated/enabled-extensions'
-import { useAssistantAvailable, useCompanyOptional, useInboxHref } from '@/contexts/CompanyContext'
+import { useCompanyOptional, useInboxHref } from '@/contexts/CompanyContext'
 import { ADD_COMPANY_HREF } from '@/components/settings/company-deletion'
 import { PROVIDER_DISPLAY_NAMES } from '@/lib/providers/unfinished-connect'
 import type { UnfinishedMove } from '@/lib/onboarding-books/move-stop'
@@ -42,7 +38,7 @@ import { useBranding } from '@/lib/branding/brand-context'
 import { useOmbudAppointWithToasts } from '@/components/skatteverket/ombud-appoint'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useDocumentReading } from '@/lib/launch/use-document-reading'
-import { useSiteHref } from '@/lib/legal/use-site-href'
+import { AI_CLIENTS } from '@/lib/onboarding/ai-clients'
 import { SentenceLines } from '@/components/ui/sentence-lines'
 
 interface NewUserChecklistProps {
@@ -128,15 +124,12 @@ export default function NewUserChecklist({
   unfinishedMove = null,
 }: NewUserChecklistProps) {
   const t = useTranslations('initial_setup')
-  // The website's guide (bokföring.ai/docs/api/connect-claude), where the website runs today.
-  const claudeGuideHref = useSiteHref('/docs/api/connect-claude')
   const tBankState = useTranslations('bank_state')
   const locale = useLocale()
   const { appName } = useBranding()
   const router = useRouter()
   const showError = useErrorToast()
   const { formatDateLong } = useFormat()
-  const assistantAvailable = useAssistantAvailable()
   // Only owner/admin can record the setup state (company_settings RLS). A
   // member still gets every step as plain navigation: see
   // canRecordInitialSetup.
@@ -159,10 +152,6 @@ export default function NewUserChecklist({
   // effect and re-raised the error toast forever. The next visit tries once
   // more from server truth.
   const completeRejectedRef = useRef(false)
-  // The ChatGPT and Grok side doors on the Claude step: collapsed by default
-  // so the one-click Claude path stays the visual primary; at most one open.
-  const [sideDoor, setSideDoor] = useState<SideDoor | null>(null)
-  const [serverUrlCopied, setServerUrlCopied] = useState(false)
   const tOmbud = useTranslations('skatteverket_ombud')
   const tLaunch = useTranslations('launch')
   // Services this installation cannot run yet (lib/launch): the step says so
@@ -195,15 +184,18 @@ export default function NewUserChecklist({
   // (getAiStatus().assistantAvailable false, #2204), where steering every new
   // user to claude.ai contradicts the operator's own choice. Settings → API &
   // MCP keeps the connector for anyone who wants it anyway.
-  const hasClaudeStep = assistantAvailable && ENABLED_EXTENSION_IDS.has('mcp-server')
-  // Which step closes the thread (carries no spine below it).
-  const lastStep = hasClaudeStep
-    ? 'assistant'
-    : hasInbox
-      ? 'receipts'
-      : hasSkatteverket
-        ? 'skv'
-        : 'bank'
+  // bokföring.ai: the step is any AI's (Claude, ChatGPT or Grok, over our MCP
+  // server), and it comes first (Rasmus, 25 Dec: "Connecting your AI should be
+  // the first thing to do"). It needs the MCP server only: the person's own AI
+  // does the work, so whether this installation runs an AI of its own does not
+  // matter.
+  const hasClaudeStep = ENABLED_EXTENSION_IDS.has('mcp-server')
+  // Which step closes the thread (carries no spine below it): the AI step is first.
+  const lastStep = hasInbox
+    ? 'receipts'
+    : hasSkatteverket
+      ? 'skv'
+      : 'bank'
 
   const persist = async (
     body: Record<string, unknown>,
@@ -287,6 +279,21 @@ export default function NewUserChecklist({
   const numbers = checklistNumbers({ hasSkatteverket, hasInbox, hasAssistant: hasClaudeStep })
   const stepCount = numbers.count
 
+  // bokföring.ai: Hem is only these steps while one is left; once the block
+  // is gone (Dölj, the last step's verdict played, nothing left to offer)
+  // Hem shows the rest of the page at once.
+  const allStepsDone = step1Done && step2Done && step3Done && step4Done && step5Done
+  const closed =
+    companyContext?.role === 'viewer' ||
+    !!state.dismissedAt ||
+    retiring === 'done' ||
+    (!!state.completedAt && !retiring) ||
+    (!canRecord && allStepsDone)
+  const stepsClosed = useContext(HemStepsClosed)
+  useEffect(() => {
+    if (closed) stepsClosed?.()
+  }, [closed, stepsClosed])
+
   // A read-only member can do none of the steps (connect, import, start): not offered.
   if (companyContext?.role === 'viewer') return null
   if (state.dismissedAt) return null
@@ -350,41 +357,10 @@ export default function NewUserChecklist({
     captureSetup('onboarding_setup_step_started', { step: 'receipts' })
     router.push(inboxPageHref)
   }
-  // Product call 2026-08-27: the closing CTA is "Anslut till Claude".
-  // A user who finishes the hosted onboarding lands in Claude with everything
-  // already connected, where the MCP onboarding skill opens with findings and
-  // the Att göra-list instead of setup. The connector URL is built from the
-  // page origin so self-hosted and white-label domains link to themselves.
-  const goClaude = () => {
-    captureSetup('onboarding_setup_step_started', { step: 'claude' })
-    window.open(
-      claudeConnectorLink({ origin: window.location.origin, appName }),
-      '_blank',
-      'noopener',
-    )
-  }
-  /**
-   * Open one side door (closing any other) or close it when it is already
-   * open. Neither ChatGPT nor Grok has an add-connector deep link (the user
-   * pastes the server URL into the client manually), so the side doors copy
-   * the URL instead. Telemetry fires once per open, never on close.
-   */
-  const toggleSideDoor = (door: SideDoor) => {
-    setSideDoor((open) => {
-      if (open !== door) captureSetup('onboarding_setup_step_started', { step: door })
-      return open === door ? null : door
-    })
-  }
-  const copyServerUrl = async (door: SideDoor) => {
-    const serverUrl = sideDoorServerUrl({ origin: window.location.origin, door })
-    try {
-      await navigator.clipboard.writeText(serverUrl)
-      setServerUrlCopied(true)
-      window.setTimeout(() => setServerUrlCopied(false), 2000)
-    } catch {
-      // Clipboard access can be denied; the button simply stays on "Kopiera".
-    }
-  }
+  // bokföring.ai: the AI step leads to our own page, where the person picks
+  // Claude, ChatGPT or Grok and reads its steps with our address (never
+  // straight into another site's box, Rasmus 25 Dec).
+  const aiStarted = () => captureSetup('onboarding_setup_step_started', { step: 'claude' })
   // Skipping is the user's own preference (ui_state), so any member may.
   // Without a company id (outside a CompanyProvider) there is nothing to key
   // it on and the step offers no skip.
@@ -412,7 +388,8 @@ export default function NewUserChecklist({
       if (updated) captureSetup('onboarding_setup_dismissed', {})
     })
 
-  const activeStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : !step4Done ? 4 : 5
+  // The AI step (5) comes first, then the books, the bank, Skatteverket and the receipts.
+  const activeStep = !step5Done ? 5 : !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : !step4Done ? 4 : 5
 
   return (
     <section className={className} aria-label={t('title', { count: stepCount })}>
@@ -432,8 +409,38 @@ export default function NewUserChecklist({
       </div>
 
       <ol className="mt-3" role="list">
+        {hasClaudeStep && (
         <Step
-          number={1}
+          number={numbers.assistant}
+          done={step5Done}
+          active={activeStep === 5}
+          title={t('step_ai_title')}
+          wideText
+          onSkip={skipStep && (() => skipStep('claude'))}
+          skipLabel={t('step_skip')}
+          doneNote={claudeSkipped ? skippedNote : undefined}
+          action={(variant) => (
+            <Button variant={variant} asChild>
+              <Link href="/connect-ai" onClick={aiStarted}>
+                {t('step_ai_action')}
+              </Link>
+            </Button>
+          )}
+          marks={
+            <>
+              {AI_CLIENTS.map((client) => (
+                <LogoMark key={client.id} src={client.logo} name={client.name} />
+              ))}
+            </>
+          }
+        >
+          {/* One sentence a line (our rule). */}
+          <SentenceLines text={t('step_ai_description')} />
+        </Step>
+        )}
+
+        <Step
+          number={numbers.books}
           done={step1Done}
           active={activeStep === 1}
           title={t('step_books_title')}
@@ -496,7 +503,7 @@ export default function NewUserChecklist({
         </Step>
 
         <Step
-          number={2}
+          number={numbers.bank}
           done={step2Done}
           active={activeStep === 2}
           title={t('step_bank_title')}
@@ -676,72 +683,6 @@ export default function NewUserChecklist({
           </Step>
         )}
 
-        {hasClaudeStep && (
-        <Step
-          number={numbers.assistant}
-          done={step5Done}
-          active={activeStep === 5}
-          title={t('step_claude_title')}
-          last
-          onSkip={skipStep && (() => skipStep('claude'))}
-          skipLabel={t('step_skip')}
-          doneNote={claudeSkipped ? skippedNote : undefined}
-          action={(variant) => (
-            <Button variant={variant} onClick={goClaude}>
-              {t('step_claude_action')}
-            </Button>
-          )}
-          marks={<LogoMark src="/logos/claude.webp" name="Claude" />}
-          footnote={
-            <div className="mt-2">
-              {/* What the click leads to on Claude's side: the link carries
-                  auth=required, so adding the connector opens the sign-in,
-                  and the connection then waits for a first question in a new
-                  chat (the sign-in ends on Claude's settings page). The guide
-                  carries the full sequence, on the website where it runs
-                  today (useSiteHref). */}
-              <p className="mb-2 max-w-prose text-xs leading-5 text-muted-foreground">
-                {t('step_claude_expectation')}{' '}
-                <a
-                  href={claudeGuideHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
-                >
-                  {t('step_claude_guide_link')}
-                </a>
-              </p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {SIDE_DOORS.map((door) => (
-                  <button
-                    key={door}
-                    type="button"
-                    onClick={() => toggleSideDoor(door)}
-                    aria-expanded={sideDoor === door}
-                    className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground"
-                  >
-                    {t(`step_claude_${door}_link`)}
-                  </button>
-                ))}
-              </div>
-              {sideDoor && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <p className="max-w-prose text-xs leading-5 text-muted-foreground">
-                    {t(`step_claude_${sideDoor}_steps`, { appName })}
-                  </p>
-                  <Button variant="outline" onClick={() => void copyServerUrl(sideDoor)}>
-                    {serverUrlCopied
-                      ? t('step_claude_chatgpt_copied')
-                      : t('step_claude_chatgpt_copy')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          }
-        >
-          {t('step_claude_description')}
-        </Step>
-        )}
       </ol>
       <OtherCompaniesLine />
     </section>

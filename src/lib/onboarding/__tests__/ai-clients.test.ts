@@ -179,17 +179,18 @@ describe('aiConnectAction', () => {
   it('Claude gets the prefilled add-connector deep link and nothing to copy', () => {
     const a = aiConnectAction('claude', input)
     expect(a.open).toContain('https://claude.ai/customize/connectors?modal=add-custom-connector')
-    expect(a.open).toContain(encodeURIComponent('https://app.testbrand.example/api/extensions/ext/mcp-server/mcp'))
+    expect(a.open).toContain(encodeURIComponent('https://app.testbrand.example/mcp'))
     expect(a.copy).toBeNull()
   })
 
   it('ChatGPT and Grok copy the server URL and open their connector page (Grok: grok.com/connectors, where New Connector lives)', () => {
     const chatgpt = aiConnectAction('chatgpt', input)
     expect(chatgpt.open).toBe('https://chatgpt.com/#settings/Connectors')
-    expect(chatgpt.copy).toContain('/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=chatgpt')
+    // bokföring.ai: the short address, the proxy fills in the rest (lib/mcp/short-address.ts).
+    expect(chatgpt.copy).toBe('https://app.testbrand.example/mcp')
     const grok = aiConnectAction('grok', input)
     expect(grok.open).toBe('https://grok.com/connectors')
-    expect(grok.copy).toContain('client=grok&auth=required')
+    expect(grok.copy).toBe('https://app.testbrand.example/mcp')
   })
 })
 

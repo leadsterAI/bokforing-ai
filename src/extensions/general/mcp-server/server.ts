@@ -58,6 +58,7 @@ import {
 } from '@/lib/auth/api-keys'
 import { checkRateLimit, type RateLimitResult } from '@/lib/auth/rate-limit-http'
 import { getCanonicalBaseUrl, resolveDiscoveryBaseUrl } from '@/lib/api/v1/base-url'
+import { SHORT_MCP_PATH, cameByShortMcpAddress } from '@/lib/mcp/short-address'
 import { createCompanyCore } from '@/lib/company/create-company'
 import { ORG_NUMBER_REFUSALS } from '@/lib/company/org-number-refusals'
 import { defaultTeamForNewCompany } from '@/lib/company/default-team'
@@ -33505,7 +33506,10 @@ async function handleMcpMessage(request: Request, parsed: ParsedMcpBody): Promis
   // the resource it advertises matches the URL the client was configured
   // with (protected-resource-metadata.ts reflects the same literals).
   const namedNamespace = requestedToolNamespace(request)
-  if (namedNamespace) {
+  if (cameByShortMcpAddress(request)) {
+    // bokföring.ai: reached by the short address (/mcp): its own document, which names /mcp as the resource.
+    resourceMetadataUrl.pathname = `/.well-known/oauth-protected-resource${SHORT_MCP_PATH}`
+  } else if (namedNamespace) {
     resourceMetadataUrl.searchParams.set('tool_namespace', namedNamespace)
   }
   const wwwAuth = `Bearer resource_metadata="${resourceMetadataUrl.toString()}"`

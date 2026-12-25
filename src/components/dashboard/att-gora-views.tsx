@@ -15,11 +15,12 @@ import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '@/components/icons
 import { CountTile } from '@/components/ui/count-tile'
 import { cn, formatAmount, formatCurrency, formatDate, intlDateLocale } from '@/lib/utils'
 import { useClockValue } from '@/lib/hooks/use-clock-value'
+import { useCompanyOptional } from '@/contexts/CompanyContext'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import type { HemStep } from '@/lib/worklist/hem-step'
 import { HEM_ACTION_SLOT_ID } from './hem-slot'
 import { HemNextStep, clientOf, startPreparation, useRefreshOnReturn, useWeeklyRun } from './HemNextStep'
-import { HemPrimaryTaken, StepSummarySink } from './need-count'
+import { HemPrimaryTaken, HemStepsClosed, StepSummarySink } from './need-count'
 import {
   countThings,
   countUrgentThings,
@@ -236,7 +237,14 @@ export function HemCalm({
   incomplete = false,
   step = null,
   approveHref = '/pending',
+  stepsOnly: stepsOnlyAtFirst = false,
 }: {
+  /**
+   * bokföring.ai: a Kom igång step is left, so Hem is only the steps: no
+   * date, headline, deadline, list or button beside them (our rule, Rasmus
+   * 25 Dec). The rest shows once the steps close (HemStepsClosed).
+   */
+  stepsOnly?: boolean
   /** The next step of the work where Hem names it (lib/worklist/hem-step.ts); null keeps Hem's own button. */
   step?: HemStep | null
   /** Where the approve step leads (HemNextStepFacts.approveHref). */
@@ -289,6 +297,21 @@ export function HemCalm({
   // it follows.
   const setup = afterHeadline ? <HemPrimaryTaken.Provider value={primary !== null}>{afterHeadline}</HemPrimaryTaken.Provider> : null
   const urgentFirst = headline.urgent > 0 && first.length > 0
+  // A read-only member gets no steps (NewUserChecklist), so their Hem is the whole page.
+  const viewer = useCompanyOptional()?.role === 'viewer'
+  const [stepsOpen, setStepsOpen] = useState(stepsOnlyAtFirst)
+  const closeSteps = useCallback(() => setStepsOpen(false), [])
+
+  if (stepsOpen && afterHeadline && !viewer) {
+    return (
+      <div className="stagger-enter space-y-8">
+        {/* No button in the top bar beside the steps: the open step's own action is the page's filled one. */}
+        <HemStepsClosed.Provider value={closeSteps}>
+          <HemPrimaryTaken.Provider value={false}>{afterHeadline}</HemPrimaryTaken.Provider>
+        </HemStepsClosed.Provider>
+      </div>
+    )
+  }
 
   return (
     <div className="stagger-enter space-y-8">

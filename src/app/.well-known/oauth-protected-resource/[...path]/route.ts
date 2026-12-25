@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import {
   MCP_RESOURCE_PATH,
+  SHORT_MCP_PATH,
   buildProtectedResourceMetadata,
 } from '@/lib/auth/protected-resource-metadata'
 
@@ -20,6 +21,10 @@ export async function GET(
 ) {
   const { path } = await context.params
   const resourcePath = '/' + (path ?? []).join('/')
+  // bokföring.ai: the short address /mcp is the same resource under the name the app hands out.
+  if (resourcePath === SHORT_MCP_PATH) {
+    return NextResponse.json(await buildProtectedResourceMetadata(request, SHORT_MCP_PATH))
+  }
   if (resourcePath !== MCP_RESOURCE_PATH) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 })
   }

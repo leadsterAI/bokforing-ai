@@ -4770,6 +4770,9 @@
     "step_receipts_channels_wa_upload": "WhatsApp · upload",
     "step_receipts_channels_upload": "Upload",
     "step_claude_title": "Connect to Claude",
+    "step_ai_title": "Connect your AI",
+    "step_ai_action": "Pick your AI",
+    "step_ai_description": "Claude, ChatGPT or Grok prepares the bookkeeping for you. You approve it.",
     "step_skip": "Skip for now",
     "step_skipped": "Skipped",
     "step_claude_description": "Do your bookkeeping from the chat: drop receipts and SIE files, reconcile the tax account and ask about your numbers. Everything is already connected.",
@@ -31387,5 +31390,21 @@
     "title": "Match against an existing voucher",
     "failed_unreachable": "Could not link: something went wrong. Try again.",
     "failed_match": "Could not match"
+  },
+  "connect_ai": {
+    "title": "Connect your AI",
+    "lead_pick": "Pick the AI you use.",
+    "lead_does": "It prepares the bookkeeping for you, and you approve it.",
+    "pick_aria": "Pick an AI",
+    "connected": "Connected",
+    "steps_title": "How to connect {name}",
+    "address_label": "The address of your books",
+    "claude_address_note": "The link fills in the address for you.",
+    "claude_warnings": "Claude shows two warnings for every custom connector, not only ours.",
+    "pick_first": "Pick an AI above and its steps show here.",
+    "copy": "Copy the address",
+    "copied": "Copied",
+    "copy_failed": "Could not copy. Select the address and copy it yourself.",
+    "done_hint": "Once you have signed in, {name} shows as connected here and on Hem."
   }
 }

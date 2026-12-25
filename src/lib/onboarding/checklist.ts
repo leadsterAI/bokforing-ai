@@ -1,4 +1,5 @@
 import type { DocumentUploadSource, InitialSetupPath, MomsPeriod, UserUiState } from '@/types'
+import { SHORT_MCP_PATH } from '@/lib/mcp/short-address'
 
 /**
  * What the Skatteverket checklist step should say about VAT deadlines.
@@ -75,9 +76,10 @@ export function booksVerdict(input: { bookedHere: boolean; hasBankFeed: boolean 
 /**
  * Display ordinals for the setup checklist steps. Books and bank are always
  * present; Skatteverket and the receipts/inbox step render only when their
- * extensions are enabled; the assistant (Claude) step renders only where the
- * deployment can run the assistant and, when it does, is last. `count` drives
- * the "{count} steg så är bokföringen igång" title.
+ * extensions are enabled. bokföring.ai: the AI step (any AI over our MCP
+ * server) renders where the MCP server runs and, when it does, is first
+ * (Rasmus, 25 Dec: "Connecting your AI should be the first thing to do").
+ * `count` drives the "{count} steg så är bokföringen igång" title.
  */
 export function checklistNumbers(gates: {
   hasSkatteverket: boolean
@@ -85,17 +87,19 @@ export function checklistNumbers(gates: {
   hasAssistant: boolean
 }): {
   count: number
+  assistant: number
+  books: number
+  bank: number
   skv: number
   receipts: number
-  assistant: number
 } {
-  const skv = 3
-  const receipts = 3 + (gates.hasSkatteverket ? 1 : 0)
-  const assistant = receipts + (gates.hasInbox ? 1 : 0)
-  // Without the assistant step the thread ends one step earlier; the other
-  // ordinals do not move.
-  const count = gates.hasAssistant ? assistant : assistant - 1
-  return { count, skv, receipts, assistant }
+  const ai = gates.hasAssistant ? 1 : 0
+  const books = ai + 1
+  const bank = books + 1
+  const skv = bank + 1
+  const receipts = skv + (gates.hasSkatteverket ? 1 : 0)
+  const count = bank + (gates.hasSkatteverket ? 1 : 0) + (gates.hasInbox ? 1 : 0)
+  return { count, assistant: 1, books, bank, skv, receipts }
 }
 
 /**
@@ -145,8 +149,13 @@ export function canRecordInitialSetup(role: string | null | undefined): boolean 
  * keep the lazy URL.
  */
 export function mcpServerUrl(input: { origin: string; client: string; eagerAuth?: boolean }): string {
-  const eager = input.eagerAuth ? '&auth=required' : ''
-  return `${input.origin}/api/extensions/ext/mcp-server/mcp?tool_namespace=bokforing&client=${input.client}${eager}`
+  // bokföring.ai: the short address, /mcp on our own host, for every client
+  // (Rasmus, 25 Dec: short and clean, no query string). The proxy fills in
+  // what this query said (lib/mcp/short-address.ts): our tool names and the
+  // eager sign-in, which every client follows. `client` and `eagerAuth` stay
+  // in the signature for the callers; the long address keeps working for
+  // connections made with it.
+  return `${input.origin}${SHORT_MCP_PATH}`
 }
 
 /**

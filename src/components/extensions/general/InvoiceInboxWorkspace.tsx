@@ -3526,9 +3526,19 @@ function FieldsRail({
   // pressable. A photo waits as a receipt, a PDF as an invoice. An upload
   // nothing will read (no reading here, or not on the plan) waits in the
   // shape it is stored in: the Typ choice, the note and the empty fields.
-  const awaitsReading = inFlight && documentReading !== false
-  const savingUnread = inFlight && documentReading === false
-  const expectedKind = awaitsReading ? expectedReadKind(item.fileName, docMime) : null
+  // A stored row in 'processing' is being read whatever this browser knows of
+  // the plan; only an upload on its way can be one nothing will read.
+  const awaitsReading = isExtracting || (!!item.isPlaceholder && documentReading !== false)
+  const savingUnread = !!item.isPlaceholder && documentReading === false
+  // A kind the sender named (+lev, the API's kind_hint) is the reading's
+  // shape; else the file's: a photo waits as a receipt, a PDF as an invoice.
+  const expectedKind = !awaitsReading
+    ? null
+    : resolvedKind
+      ? resolvedKind === 'receipt'
+        ? 'receipt'
+        : null
+      : expectedReadKind(item.fileName, docMime)
   const waitingData = useMemo(
     () => ({ ...emptyExtraction(), documentKind: expectedKind }) as InvoiceExtractionResult,
     [expectedKind],
@@ -3746,7 +3756,7 @@ function FieldsRail({
       {/* AI classification: what kind of document this is and how it was
           paid. Read-only context above the editable fields; absent for
           extractions from before the fields existed. */}
-      {awaitsReading && <ReadingKindWait receipt={expectedKind === 'receipt'} />}
+      {awaitsReading && !resolvedKind && <ReadingKindWait receipt={expectedKind === 'receipt'} />}
       {showsKindChoice && (
         // Nothing read the document (no AI provider here), so the person says
         // what it is: a credit note printed with plus amounts and typed as
@@ -3977,7 +3987,12 @@ function FieldsRail({
             {/* bokföring.ai: what is happening, where the count comes; no spinner. */}
             {awaitsReading && <span className="normal-case tracking-normal">{t('reading_status')}</span>}
             {inFlight && (hasAi || awaitsReading) && (
-              <span aria-hidden="true" className="p-1 -m-1">
+              <span
+                aria-hidden="true"
+                className="p-1 -m-1"
+                // Where the read rail's expand control will be: a click there neither folds the list nor opens anything yet.
+                onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
+              >
                 <ArrowsPointingOutIcon className="h-3.5 w-3.5" />
               </span>
             )}
@@ -4055,7 +4070,7 @@ function FieldsRail({
           stand in their places from the start, not pressable until the
           document is stored and read (a disabled fieldset): nothing books
           from empty fields, and nothing moves when the reading lands. */}
-      <fieldset disabled={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">
+      <fieldset disabled={inFlight || undefined} inert={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">
         {isProcessed && item.created_supplier_invoice_id ? (
           <Link href={`/supplier-invoices/${item.created_supplier_invoice_id}`} className="block">
             <Button variant="default" className="w-full">
@@ -4143,7 +4158,7 @@ function FieldsRail({
                 }
               }}
               disabled={isUnmatchingTx}
-              className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+              className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40"
             >
               {isUnmatchingTx ? 'Avbryter…' : 'Avbryt matchning'}
             </button>
@@ -4184,7 +4199,7 @@ function FieldsRail({
                 <Link href={newEditorHref({ type: 'self_billed', inboxItemId: item.id })}>{t('register_self_billed')}</Link>
               </Button>
             )}
-            <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} />
+            <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
             {payer === 'company' ? (
               <Button variant="default" className="w-full" onClick={onMatchTransaction}>
                 Matcha mot transaktion
@@ -4209,7 +4224,7 @@ function FieldsRail({
               <button
                 type="button"
                 onClick={() => void markOwnInvoice()}
-                className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+                className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40"
               >
                 {tInkorg('action_mark_own_invoice')}
               </button>

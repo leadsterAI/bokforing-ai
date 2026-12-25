@@ -35,6 +35,7 @@ import { isSelfHosted } from '@/lib/env/public-flags'
 import { UPGRADE_REASONS, type UpgradeReason } from '@/lib/entitlements/upgrade-reason'
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import type { LaunchAvailability } from '@/lib/launch/types'
+import { planServicesHere } from '@/lib/launch/plan-services'
 import type { BillingStatusBody } from '@/lib/billing/status'
 import { stockholmDayOf } from '@/lib/dates/stockholm-day'
 
@@ -443,6 +444,17 @@ function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null;
   // The paid list marks what this installation cannot run yet (lib/launch).
   const launch = useLaunchAvailability()
   const tLaunch = useTranslations('launch')
+  // bokföring.ai: what the paid plan runs here, named in the notes on what
+  // the trial's end pauses and what a subscription is (lib/launch/plan-services).
+  // The original's notes name the bank, Skatteverket and payments, which may
+  // not run here at all, and leave out the AI reading of underlag, which may.
+  const services = launch ? planServicesHere(launch) : null
+  const included = FREE_EMAILS_PER_MONTH
+  const serviceList = (names: string[]) => new Intl.ListFormat(errorLocale, { type: 'conjunction' }).format(names)
+  const pausedHere = services && serviceList(services.map((service) => t(`paused_${service}`, { included })))
+  const unlocksHere = services && serviceList(services.map((service) => (service === 'mail' ? t('unlock_mail_here') : t(`paused_${service}`, { included }))))
+  const pauseNote = (here: 'trial_end_free_note' | 'trial_ended' | 'without_note') =>
+    pausedHere === null ? t(here, { included }) : pausedHere ? t(`${here}_here`, { paused: pausedHere }) : t(`${here}_none`)
 
   useEffect(() => {
     let active = true
@@ -718,8 +730,10 @@ function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null;
         <p className="mt-4 text-xs text-muted-foreground">{t('status_demo_note', { appName })}</p>
       )}
       <p className="mt-4 text-xs text-muted-foreground">
-        {t('without_note')}{' '}
-        <HelpPopover className="ml-1 align-middle">{t('unlock_help')}</HelpPopover>
+        {pauseNote('without_note')}{' '}
+        <HelpPopover className="ml-1 align-middle">
+          {unlocksHere === null ? t('unlock_help') : unlocksHere ? t('unlock_help_here', { unlocks: unlocksHere }) : t('unlock_help_none')}
+        </HelpPopover>
       </p>
     </div>
   )
@@ -791,12 +805,12 @@ function BillingCoreContent({ reason, initial }: { reason: UpgradeReason | null;
             : t('byra_request_note', { teamName: view.byraRequest.teamName })}
         </p>
       )}
-      {selling && daysLeft === 0 && <AttnLine className="mt-3">{t('trial_ended')}</AttnLine>}
+      {selling && daysLeft === 0 && <AttnLine className="mt-3">{pauseNote('trial_ended')}</AttnLine>}
       {/* A running trial: say plainly what happens when it ends (crm#1502).
           The trial is a capability grant, not a Stripe subscription, so
           nothing renews: only a checkout the owner starts creates one. */}
       {selling && daysLeft !== null && daysLeft > 0 && (
-        <p className="mt-3 text-[13px] text-muted-foreground">{t('trial_end_free_note', { included: FREE_EMAILS_PER_MONTH })}</p>
+        <p className="mt-3 text-[13px] text-muted-foreground">{pauseNote('trial_end_free_note')}</p>
       )}
 
       <SegmentedControl<BillingTab>

@@ -66,6 +66,8 @@ export async function launchAvailability(env: Env = process.env): Promise<Launch
     gmail: !!(env.GOOGLE_MAIL_CLIENT_ID && env.GOOGLE_MAIL_CLIENT_SECRET),
     stripe: !!(env.STRIPE_SECRET_KEY && env.STRIPE_CONNECT_CLIENT_ID),
     zettle: !!(env.ZETTLE_CLIENT_ID && env.ZETTLE_CLIENT_SECRET && env.ZETTLE_CREDENTIALS_ENCRYPTION_KEY),
+    // The same tests the shops make (shopify/woocommerce lib/credentials.ts isConfigured).
+    webshops: !!(env.SHOPIFY_CREDENTIALS_ENCRYPTION_KEY || env.WOOCOMMERCE_CREDENTIALS_ENCRYPTION_KEY),
     // The same test the POS service answers with (isPosConnectConfigured).
     pos: getConnectorConfig() !== null,
     // The same test the spend service answers with (isSpendConnectConfigured).

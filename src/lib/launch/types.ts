@@ -68,6 +68,13 @@ export interface LaunchAvailability {
   /** Zettle card sales: an OAuth client and its credential key (extensions/general/zettle/lib/credentials.ts). */
   zettle: boolean
   /**
+   * bokföring.ai: the webshops a company connects with its own shop's keys
+   * (Shopify, WooCommerce): the deployment's key for storing them, the test
+   * their isShopifyConfigured / isWooCommerceConfigured make. Optional: read
+   * where a page names what the paid plan runs here (lib/launch/plan-services.ts).
+   */
+  webshops?: boolean
+  /**
    * Kassasystem: the POS connections run through the connector service
    * (lib/pos-sales/connect-client.ts isPosConnectConfigured), so they need its config.
    */

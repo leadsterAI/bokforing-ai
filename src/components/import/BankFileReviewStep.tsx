@@ -91,7 +91,7 @@ export default function BankFileReviewStep({
   // Active 19xx accounts from the session-cached chart (lib/reference-data):
   // the account select is populated on the first paint. A file whose bank
   // account is already a cash account offers only that account's ledger(s).
-  const { accounts } = useAccounts()
+  const { accounts, isLoading: accountsLoading } = useAccounts()
   const chartBankAccounts = useMemo<BankAccount[]>(() => accounts
     .filter((a) => a.account_number >= '1900' && a.account_number <= '1999')
     .sort((a, b) => a.account_number.localeCompare(b.account_number))
@@ -209,8 +209,12 @@ export default function BankFileReviewStep({
           )}
 
           {/* Bank account selector */}
-          {(!perCurrency || hasUnstated) && bankAccounts.length > 1 && (() => {
-            const simple = SIMPLE_BANK_ACCOUNTS.filter((c) => bankAccounts.some((a) => a.account_number === c.number))
+          {/* The question stands from the first paint: while the chart loads, both owner's
+              accounts are offered (every BAS chart holds them); the rest waits behind Annat konto. */}
+          {(!perCurrency || hasUnstated) && (bankAccounts.length > 1 || (accountsLoading && !accountMatch)) && (() => {
+            const simple = accountsLoading && bankAccounts.length === 0
+              ? SIMPLE_BANK_ACCOUNTS
+              : SIMPLE_BANK_ACCOUNTS.filter((c) => bankAccounts.some((a) => a.account_number === c.number))
             const picked = simple.find((c) => c.number === selectedAccount)
             const choice = otherOpen || !picked ? 'other' : picked.value
             return (
@@ -240,7 +244,8 @@ export default function BankFileReviewStep({
                         label: (
                           <>
                             {t(`import_account_${c.value}`)}
-                            <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{c.number}</span>
+                            {/* On a narrow phone the three names alone fit one line; the numbers stand behind Annat. */}
+                            <span className="ml-1.5 text-xs tabular-nums text-muted-foreground max-[420px]:hidden">{c.number}</span>
                           </>
                         ),
                       })),

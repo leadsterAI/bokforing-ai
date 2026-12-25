@@ -29537,6 +29537,8 @@
     "done_title": "Allt är gjort just nu.",
     "done_body": "Det kommer nytt när banken har nya rader eller du laddar upp något.",
     "done_body_deadline": "Nästa: {title}, senast {date}.",
+    "done_check_body": "Vill du kan din AI dubbelkolla det som är bokfört.",
+    "done_check_prompt": "Dubbelkolla bokföringen i Bokföring.ai: anropa get_task med kind \"check\" och följ det du får tillbaka. Säg vad som ser fel ut och föreslå hur det rättas, men ändra inget utan att jag godkänner.",
     "progress_title": "Året {year}",
     "progress_label": "Så långt har bokföringen för {year} kommit",
     "progress_step_booked": "Bokföra",

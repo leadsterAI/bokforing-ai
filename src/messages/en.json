@@ -29537,6 +29537,8 @@
     "done_title": "Everything is done for now.",
     "done_body": "New things come when the bank has new rows or you upload something.",
     "done_body_deadline": "Next: {title}, by {date}.",
+    "done_check_body": "If you like, your AI can double-check what is booked.",
+    "done_check_prompt": "Double-check the books in Bokföring.ai: call get_task with kind \"check\" and follow what it returns. Say what looks wrong and propose how to correct it, but change nothing without my approval.",
     "progress_title": "The year {year}",
     "progress_label": "How far the books for {year} have come",
     "progress_step_booked": "Booking",

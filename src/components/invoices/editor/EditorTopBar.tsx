@@ -195,11 +195,11 @@ export function EditorTopBar({
         </div>
       </PageHeaderActions>
     </header>
-    {/* bokföring.ai: the facts line under the bar, from md where the bar's
-        measure took it out (globals.css; at 985 beside both menus "Utkast ·
-        sparat … · får nummer 004 när den skickas" was shown nowhere). Never on
-        a phone, which never shows it (above). Full-bleed, so with the bar's
-        own side padding. */}
+    {/* bokföring.ai: the facts line under the bar, from 640 px (where the
+        bar shows it) when the bar's measure took it out (globals.css; at 985
+        beside both menus "Utkast · sparat … · får nummer 004 när den skickas"
+        was shown nowhere). Never below that, where the bar never shows it
+        (above). Full-bleed, so with the bar's own side padding. */}
     {meta && (
       <PageHeaderBelow className="hidden px-4 pt-3 md:px-6">
         <p data-ph-mask="" data-below-facts="" className="text-pretty">

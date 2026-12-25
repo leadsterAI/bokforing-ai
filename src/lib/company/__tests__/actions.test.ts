@@ -66,6 +66,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { headers } from 'next/headers'
 import { setActiveCompany } from '@/lib/company/context'
 import { createCompanyFromOnboarding } from '../actions'
+import { isNextRedirect } from '@/lib/navigation/next-redirect'
 
 const mockCreateClient = vi.mocked(createClient)
 const mockSetActiveCompany = vi.mocked(setActiveCompany)
@@ -1041,5 +1042,60 @@ describe('createCompanyFromOnboarding: the räkenskapsår is checked on the serv
     const { result, periodWrite } = await create(firstYear, '2026-11-20', '2026-12-31')
     expect(result.error).toBeUndefined()
     expect(periodWrite).toMatchObject({ period_start: '2026-11-20', period_end: '2026-12-31' })
+  })
+})
+
+describe('createCompanyFromOnboarding: going on into Hem in the same answer (goHome, bokföring.ai)', () => {
+  const params = {
+    teamId: 'personal-team',
+    settings: { entity_type: 'aktiebolag' as const, company_name: 'Ny AB' },
+    fiscalPeriod: { startDate: '2026-01-01', endDate: '2026-12-31', name: 'Räkenskapsår 2026' },
+    goHome: true,
+  }
+
+  function personalTeam(rpcResults: Record<string, { data?: unknown; error?: unknown }> = { create_company_with_owner: { data: 'new-company-id' } }) {
+    const built = buildSupabase({
+      user: { id: 'user-1' },
+      results: { teams: { maybeSingle: { data: { kind: 'personal' } } } },
+      rpcResults,
+    })
+    mockCreateClient.mockResolvedValue(built.supabase as never)
+    return built
+  }
+
+  it('ends in a redirect to Hem once the company is made and set active', async () => {
+    personalTeam()
+
+    const thrown = await createCompanyFromOnboarding(params).then(() => null, (err: unknown) => err)
+
+    expect(isNextRedirect(thrown)).toBe(true)
+    expect((thrown as { digest: string }).digest.split(';')[2]).toBe('/')
+    expect(mockSetActiveCompany).toHaveBeenCalledWith(expect.anything(), 'user-1', 'new-company-id')
+  })
+
+  it('answers with the byrå question instead, which is asked before Hem', async () => {
+    personalTeam()
+    byraMocks.byraForNewCompany.mockResolvedValue({ teamId: 'byra-1', teamName: 'Byrån AB' })
+
+    const result = await createCompanyFromOnboarding(params)
+
+    expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null, byraQuestion: { byraName: 'Byrån AB' } })
+  })
+
+  it('answers with the refusal when nothing was made', async () => {
+    personalTeam({ create_company_with_owner: { error: { message: 'boom' } } })
+
+    const result = await createCompanyFromOnboarding(params)
+
+    expect(result.companyId).toBeUndefined()
+    expect(result.error).toBeTruthy()
+  })
+
+  it('answers with the company, as before, when the caller does not ask for it', async () => {
+    personalTeam()
+
+    const result = await createCompanyFromOnboarding({ ...params, goHome: undefined })
+
+    expect(result).toEqual({ companyId: 'new-company-id', registeredOffice: null })
   })
 })

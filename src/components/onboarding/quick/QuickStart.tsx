@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { createCompanyFromOnboarding } from '@/lib/company/actions'
+import { isNextRedirect } from '@/lib/navigation/next-redirect'
 import { computeFiscalPeriod } from '@/lib/company/compute-fiscal-period'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { companyLaw, creatableEntityTypes, fiscalYearLockedToCalendar, usesPersonnummerAsOrgNumber } from '@/lib/company/entity-type'
@@ -940,6 +941,8 @@ export default function QuickStart({
         ticLookup: company ? registerSnapshot(company) : null,
         skipBooksGate: true,
         besideCompanyIds: dupAck ? dupBeside : [],
+        // Made: Hem comes back in this answer (the action's redirect).
+        goHome: true,
       })
       // The person already has it, made since the number was checked (another
       // tab, a first press whose answer was lost) or after a reload: the
@@ -979,8 +982,15 @@ export default function QuickStart({
       // Into the app without reloading it. The action set the new company
       // active; the dashboard is not mounted on this page, so Hem is drawn
       // fresh from the server once (a refresh beside it asked for it twice).
+      // Only reached if the action answered without going on to Hem itself.
       router.push('/')
     } catch (err) {
+      // The company is made and the action went on into Hem: the router is
+      // drawing Hem from the action's own answer.
+      if (isNextRedirect(err)) {
+        forget()
+        return
+      }
       setSubmitError(getErrorMessage(err, { fallback: t('err_generic') }))
       setSubmitting(false)
     }

@@ -1,6 +1,7 @@
 'use server'
 
 import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import {
   BOOKS_GATE_COOKIE,
@@ -70,9 +71,19 @@ export async function createCompanyFromOnboarding(params: {
   // The companies the user already has under this org number, was shown and
   // chose a separate copy beside. Any other one answers `company_exists`.
   besideCompanyIds?: string[]
+  // bokföring.ai: go on into Hem in this answer once the company is made
+  // (and no byrå question waits). The action's redirect makes Next draw Hem
+  // in the same response, where returning had it draw the caller's page
+  // again (the cookies set here) only to be thrown away, and the caller's
+  // router.push raced the refresh those cookies ask for: Hem was drawn
+  // twice side by side (production, 25 Dec: two 2.1 s renders). The
+  // caller's promise then rejects with Next's redirect (handled by the
+  // router).
+  goHome?: boolean
 }): Promise<CreateCompanyFromOnboardingResult> {
+  let result: CreateCompanyFromOnboardingResult
   try {
-    return await createCompanyFromOnboardingImpl(params)
+    result = await createCompanyFromOnboardingImpl(params)
   } catch (err) {
     // Defensive top-level catch: a thrown error escapes to the client as
     // an opaque Next.js server-action exception with no message in dev
@@ -81,6 +92,9 @@ export async function createCompanyFromOnboarding(params: {
     console.error('[createCompanyFromOnboarding] unexpected error', err)
     return { error: getErrorMessage(err, { context: 'settings' }) }
   }
+  // Outside the try: redirect() throws Next's own control-flow error.
+  if (params.goHome && result.companyId && !result.error && !result.byraQuestion) redirect('/')
+  return result
 }
 
 async function createCompanyFromOnboardingImpl(params: {

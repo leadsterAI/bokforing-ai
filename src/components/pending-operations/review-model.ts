@@ -13,6 +13,7 @@
  */
 
 import type { PendingOperation } from '@/types'
+import { withoutBookWords } from '@/lib/pending-operations/book-words'
 import { formatCurrency } from '@/lib/utils'
 import { roundOre } from '@/lib/money'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
@@ -883,12 +884,14 @@ export function reviewReason(
   op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params' | 'agent_reason'>,
 ): ReviewReason {
   const warning = complianceWarningOf(op)
-  const stated = text(op.agent_reason)
+  // The agent's why in plain words: the reverse charge is said in the bookkeeping behind Visa bokföringen.
+  const said = text(op.agent_reason)
+  const stated = said ? withoutBookWords(said) : null
   const note = text(record(op.params).notes)
   return {
     attention: warning && warning.kind !== 'vat' ? warning : null,
     reason: stated ?? note,
-    note: stated && note && note !== stated ? note : null,
+    note: said && note && note !== said ? note : null,
   }
 }
 

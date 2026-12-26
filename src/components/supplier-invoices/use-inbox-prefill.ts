@@ -314,6 +314,27 @@ export function readingRowsForNewTreatment(
 }
 
 /**
+ * The card a reading names when the inbox matched none on arrival: the one
+ * supplier whose name is the read name (spaces and case aside), on a reading
+ * with no organisationsnummer or with that card's own. An invoice read before
+ * its seller was added (or from a seller whose invoices carry no number)
+ * offered "Skapa & välj" again and made a second card. Two cards of the name,
+ * or another number, pick none.
+ */
+function supplierNamed<T extends { id: string; name: string; org_number?: string | null }>(
+  suppliers: readonly T[],
+  read: { name: string | null; orgNumber: string | null } | null | undefined,
+): T | undefined {
+  const name = read?.name?.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!name) return undefined
+  const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '')
+  const named = suppliers.filter((s) => s.name.trim().toLowerCase().replace(/\s+/g, ' ') === name)
+  if (named.length !== 1) return undefined
+  const readOrg = digits(read?.orgNumber)
+  return !readOrg || digits(named[0].org_number) === readOrg ? named[0] : undefined
+}
+
+/**
  * The AI-extraction prefill for the supplier-invoice editor. Owns the
  * extraction state (extractedData/originalExtracted, matched supplier flag,
  * loading + one-shot guards) and the effect that loads an inbox item when the
@@ -413,7 +434,7 @@ export function useInboxPrefill({
       const supplierBefore = getValues('supplier_id')
       const matched = item.matched_supplier_id
         ? suppliersRef.current.find((s) => s.id === item.matched_supplier_id)
-        : undefined
+        : supplierNamed(suppliersRef.current, extracted.supplier)
       if (matched) {
         setValue('supplier_id', matched.id)
         setHasMatchedSupplier(true)

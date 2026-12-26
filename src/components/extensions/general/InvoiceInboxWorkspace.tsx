@@ -1783,8 +1783,23 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
       return
     }
-    void handleSelect(id).then(() => revealDetails())
+    void handleSelect(id).then(() => {
+      revealDetails()
+      revealAfterListRef.current = true
+    })
   }, [isLoading, items, handleSelect, revealDetails])
+  // Opened by a link (a toast's Registrera after an upload), the item stays in view while the
+  // purchases above it arrive: measured before they did, the reveal left it 2 000 px down the page.
+  const revealAfterListRef = useRef(false)
+  useEffect(() => {
+    if (!purchasesRead || !revealAfterListRef.current) return
+    revealAfterListRef.current = false
+    if (!window.matchMedia(STACKED_QUERY).matches) return
+    requestAnimationFrame(() => {
+      const preview = previewTopRef.current
+      if (preview) goTo(preview, 'start')
+    })
+  }, [purchasesRead])
 
   // The address names the document that is open, so a reload opens what is
   // on the screen (our rule: a reload changes nothing), never one opened

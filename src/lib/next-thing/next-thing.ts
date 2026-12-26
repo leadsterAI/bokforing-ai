@@ -64,6 +64,9 @@ export const NEXT_THING_ORDER = [
 
 export type NextThingKind = (typeof NEXT_THING_ORDER)[number]
 
+/** Kvitton, the menu's receipts page for every company: what misses its receipt stands first, with one place to upload. */
+export const RECEIPTS_HREF = '/e/general/invoice-inbox'
+
 /** A deadline closer than this is the thing to do now; a later one is only named once all is done. */
 export const DEADLINE_SOON_DAYS = 14
 
@@ -190,7 +193,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   // Connecting the AI comes first: the rest of the work is the AI's.
   if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite) {
     // byHand: where the work the AI would do can be done without one.
-    out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? '/bookkeeping?missingUnderlag=true' : null }))
+    out.push(thing('connect_ai', 'you', '/connect-ai', { byHand: toBook > 0 ? '/att-bokfora' : receipts > 0 ? RECEIPTS_HREF : null }))
   }
 
   // Moving the old books is offered while Kom igång is open: closing it is the person's answer (no old books, or later).
@@ -207,7 +210,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   }
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
-  if (receipts > 0) out.push(byAi('receipts', '/bookkeeping?missingUnderlag=true', 'agent:kvittojakten', { count: receipts }))
+  if (receipts > 0) out.push(byAi('receipts', RECEIPTS_HREF, 'agent:kvittojakten', { count: receipts }))
 
   const toPay = n(facts, 'attested_to_pay', 'supplier_invoice_approval', 'expense_payout', 'skattekonto_payment_due')
   if (toPay > 0) out.push(thing('pay', 'you', '/supplier-invoices?tab=to_pay', { count: toPay }))

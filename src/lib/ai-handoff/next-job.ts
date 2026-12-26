@@ -220,7 +220,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Ja till rättelser, och skillnader som bara de kan förklara.'],
   },
   year_end: {
-    say: (t) => `Året som slutade ${spokenDate(t.date)} är inte stängt än. Jag gör bokslutet steg för steg, och du säger ja till varje steg.`,
+    say: (t) => `Året som slutade ${spokenDate(t.date)} är inte stängt än. Jag dubbelkollar årets bokföringar och gör bokslutet steg för steg, och du säger ja till varje steg.`,
     how: [
       'Follow the year-end-close skill step by step for fiscal_period_id in scope. Start with gnubok_year_end_readiness and do what blocks the close first, in its order; run it again after each fix.',
       'Then what the year still needs: accruals (gnubok_propose_accruals), depreciation (gnubok_propose_annual_depreciation), the owner\'s choices (gnubok_propose_dispositioner), the tax last.',

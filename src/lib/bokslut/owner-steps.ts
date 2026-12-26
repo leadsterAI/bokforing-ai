@@ -47,6 +47,7 @@ export const OWNER_STEP_ITEMS: Record<OwnerStep, readonly string[]> = {
 export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check: readonly string[] }> = {
   preflight: {
     how: [
+      'First, once (not again if you did it in this chat): double-check the year\'s bookings, read only, as the person asks ("dubbelkolla dem"). gnubok_get_income_statement for the year, then gnubok_query_journal for each cost and income account. Look for: a seller on an account that does not fit what it sells; VAT that does not fit the seller (a service from abroad without reverse charge, Swedish VAT claimed on rent, insurance, bank fees or salary, more VAT than the receipt shows); a purchase over half the year\'s prisbasbelopp (29 400 kr in 2025, 29 600 kr in 2026) booked as a cost, which may be a machine or computer kept for years; the same seller, amount and day twice; a cost that looks private; money in booked as sales that was the owner\'s own (a loan, the share capital). Tell the person in one line how many bookings you checked and how many need their answer, then ask those one at a time; a fix is a correction staged for their yes.',
       'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
       'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
       'A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN, nothing to fetch): once every event of the file is booked or linked, sign it off with force and a note that says the file\'s closing balance and its date.',
@@ -54,6 +55,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
       'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
     ],
     check: [
+      'The double check is said: how many bookings, what was wrong, what the person answered and what was corrected.',
       'Second pass: gnubok_year_end_readiness for the year shows no blocker. It does not check the VAT or the bank: you do.',
       'gnubok_get_reconciliation_status for the whole year shows no difference on its last day.',
       'Every VAT period of the year is declared and settled: gnubok_vat_close_check for each shows nothing open, and the VAT accounts (2611 to 2650) stand at what the last return said is to pay or get back.',

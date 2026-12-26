@@ -508,7 +508,9 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
     ...(facts.vatUnfiled?.span ? { vatSpan: facts.vatUnfiled.span } : {}),
     ...(annualReportState ? { annualReportState } : {}),
-    ...(reconcileDue && reconcileDue.account_keys.length > 0 ? { reconcileDue: { through: reconcileDue.through, accountKeys: reconcileDue.account_keys } } : {}),
+    ...(reconcileDue && reconcileDue.account_keys.length > 0
+      ? { reconcileDue: { through: reconcileDue.through, accountKeys: reconcileDue.account_keys, ...(reconcileDue.banks !== undefined ? { banks: reconcileDue.banks } : {}) } }
+      : {}),
   }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
@@ -575,10 +577,26 @@ function annualReportStateOf(supabase: SupabaseClient, companyId: string, period
   return readAnnualReportState(supabase, companyId, periodId)
 }
 
-/** The accounts the list's account check counts and their day (listReconciliationDue); a failed read says nothing more. */
-async function reconciliationDueOf(supabase: SupabaseClient, companyId: string): Promise<{ through: string; account_keys: string[] } | null> {
+/**
+ * The accounts the list's account check counts and their day (listReconciliationDue), with how many of
+ * the money accounts are bank accounts (BAS 1920-1979, not a till, a card or a payment provider's
+ * balance), read as Hem reads it; a failed read says nothing more.
+ */
+async function reconciliationDueOf(supabase: SupabaseClient, companyId: string): Promise<{ through: string; account_keys: string[]; banks?: number } | null> {
   try {
-    return await listReconciliationDue(supabase, companyId)
+    const due = await listReconciliationDue(supabase, companyId)
+    const ids = due.account_keys.filter((key) => key.startsWith('bank:')).map((key) => key.slice('bank:'.length))
+    if (ids.length === 0) return { ...due, banks: 0 }
+    const { data, error } = await supabase.from('cash_accounts').select('id, kind, ledger_account').eq('company_id', companyId).in('id', ids)
+    if (error) {
+      log.warn('money accounts unreadable for the next thing: they are said as konton', { companyId, error: error.message })
+      return due
+    }
+    const asked = new Set(ids)
+    const banks = ((data ?? []) as { id: string; kind: string | null; ledger_account: string | null }[]).filter(
+      (row) => asked.has(row.id) && row.kind === 'bank' && Number(row.ledger_account) >= 1920 && Number(row.ledger_account) <= 1979,
+    ).length
+    return { ...due, banks }
   } catch (err) {
     log.warn('accounts due for a check unavailable for the next thing: the job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
     return null

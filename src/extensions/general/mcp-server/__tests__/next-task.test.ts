@@ -62,6 +62,9 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
       }
       if (table === 'imported_entries')
         chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, count: importedRows, error: null })
+      // The money accounts a check names: the company's bank account.
+      if (table === 'cash_accounts')
+        chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [{ id: 'b1', kind: 'bank', ledger_account: '1930' }], error: null })
       if (table === 'sie_imports')
         chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, count: importedFiles, error: null })
       // The proposals waiting for the person's yes, with the bank rows they name in their params.
@@ -515,6 +518,8 @@ describe('what the AI is told about each thing', () => {
     expect(task.job?.say).toBe('Jag kontrollerar att bokföringen stämmer med banken och skattekontot till och med 30 november 2026, och du säger ja.')
     expect(task.job?.how[0]).toBe('The accounts to sign off now: bank:b1, skattekonto, each through 2026-11-30 (the last day of last month), so the list moves on.')
     expect(task.job?.how.join(' ')).toContain('force and a note')
+    // A till or a card among them is no bank: they are "konton".
+    expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 3 }), undefined, { reconcileDue: { through: '2026-11-30', accountKeys: ['bank:b1', 'bank:k1', 'skattekonto'], banks: 1 } })).toBe('Jag kontrollerar att bokföringen stämmer med 2 konton och skattekontot till och med 30 november 2026, och du säger ja.')
     // Without the accounts read, the words stay general and never say "båda" of more than two.
     expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 3 }))).toBe('Jag kontrollerar att bokföringen stämmer med banken, för 3 konton: de ska visa samma saldo.')
   })

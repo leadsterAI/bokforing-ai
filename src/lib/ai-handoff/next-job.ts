@@ -31,7 +31,7 @@ export interface NextJobHere {
    * bokföring.ai: the accounts the list's account check is about, and the day each is signed off through
    * (the last day of last month: lib/worklist/categories.ts listReconciliationDue).
    */
-  reconcileDue?: { through: string; accountKeys: readonly string[] } | null
+  reconcileDue?: { through: string; accountKeys: readonly string[]; /** Of the bank:<id> keys, the bank accounts (BAS 1920-1979): the rest are tills, cards or a payment provider's balance. */ banks?: number } | null
   /**
    * bokföring.ai: how far the annual report of the year in scope has come, by its newest version
    * (annual_report_versions.status): locked and waiting for the board's signatures, signed, or sent in (the
@@ -311,10 +311,12 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     say: (t, _counts, here) => {
       const due = here?.reconcileDue
       if (due && due.accountKeys.length > 0) {
-        const banks = due.accountKeys.filter((key) => key.startsWith('bank:')).length
+        // Every money account is keyed bank:<id>, a till, a card or a Stripe balance too: only bank accounts
+        // are called that, and any other among them makes them "konton" (as Hem says it).
+        const money = due.accountKeys.filter((key) => key.startsWith('bank:')).length
         const tax = due.accountKeys.includes('skattekonto')
-        const bankWords = banks === 1 ? 'banken' : `${banks} bankkonton`
-        const where = banks > 0 && tax ? `${bankWords} och skattekontot` : tax ? 'skattekontot' : bankWords
+        const moneyWords = due.banks === money ? (money === 1 ? 'banken' : `${money} bankkonton`) : money === 1 ? 'kontot' : `${money} konton`
+        const where = money > 0 && tax ? `${moneyWords} och skattekontot` : tax ? 'skattekontot' : moneyWords
         return `Jag kontrollerar att bokföringen stämmer med ${where} till och med ${spokenDate(due.through)}, och du säger ja.`
       }
       return `Jag kontrollerar att bokföringen stämmer med banken, för ${count(t, 'ett konto', 'konton')}: de ska visa samma saldo.`

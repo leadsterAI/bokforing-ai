@@ -682,6 +682,9 @@ export default function NewSupplierInvoiceForm({
     const active = document.activeElement
     const passedOver = !active || active === document.body || (!form.contains(active) && !!active.closest('[role=dialog]'))
     if (!passedOver) return
+    // Not on a touch screen: a field focused by itself raised the phone's keyboard and opened the
+    // supplier list over the form the reading had just filled (Enter, the reason for the move, is a keyboard's).
+    if (window.matchMedia('(pointer: coarse)').matches) return
     const first = [...form.querySelectorAll<HTMLElement>('input, button, select, textarea, a[href], [tabindex]')].find(
       (el) => el.tabIndex >= 0 && !(el as HTMLInputElement).disabled && (el as HTMLInputElement).type !== 'hidden' && el.getClientRects().length > 0,
     )

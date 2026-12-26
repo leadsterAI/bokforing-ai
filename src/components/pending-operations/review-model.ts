@@ -32,6 +32,7 @@ import { batchInOneCurrency } from '@/lib/payments/orders/batch-currency'
 import { currencyForField } from './preview-facts'
 import { bankRowDocumentRef, proposalDocumentRef, type DocumentFileRef, type ProposalDocumentRef } from './proposal-document'
 import { complianceWarningOf, type ComplianceWarning } from './vocabulary'
+import { MATCH_RESTATING_WORDS } from '@/lib/pending-operations/match-restating-words'
 
 type Data = Record<string, unknown>
 
@@ -746,11 +747,6 @@ export function paidInvoiceOf(op: Pick<PendingOperation, 'operation_type' | 'pre
 /** Within this the payment and the invoice it pays read as one affair; further apart the review says so (ProposalReview). */
 export const MATCH_DRIFT_MS = 31 * 24 * 60 * 60 * 1000
 
-// The words a reason restating a match is made of besides the facts the two sides show.
-const MATCH_RESTATING_WORDS = new Set([
-  'betalade', 'betalat', 'betalning', 'betalningen', 'av', 'faktura', 'fakturan', 'nr', 'på', 'kr', 'sek', 'för', 'med',
-  'matchar', 'stämmer', 'beloppet', 'belopp', 'samma', 'och',
-])
 
 const wordsOf = (text: string | null | undefined): string[] => (text ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 

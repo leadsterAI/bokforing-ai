@@ -10,6 +10,7 @@
  *
  * Pure: text in, facts out.
  */
+import { roundOre } from '@/lib/money'
 
 export interface ReceiptTextFacts {
   /** What the text says it is: an invoice to pay, or a receipt for a purchase made. Null when it says neither. */
@@ -195,7 +196,7 @@ export function receiptTextFacts(text: string): ReceiptTextFacts {
   const vatAmount = summed
     ? lastOf(summed)
     : perRate.length > 0
-      ? Math.round(perRate.reduce((sum, v) => sum + lastOf(v), 0) * 100) / 100
+      ? roundOre(perRate.reduce((sum, v) => sum + lastOf(v), 0))
       : plain.length === 1
         ? plain[0]
         : null

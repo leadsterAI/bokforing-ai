@@ -12,6 +12,7 @@ import { useBranding } from '@/lib/branding/brand-context'
 import { AI_CLIENTS, type AiClient } from '@/lib/onboarding/ai-clients'
 import { claudeConnectorLink, mcpServerUrl } from '@/lib/onboarding/checklist'
 import { cn } from '@/lib/utils'
+import { OTHER_AIS_ANCHOR } from '@/components/settings/agent-anchors'
 
 /** Each AI's numbered steps (settings_api_keys steps_<set>_<n>, with a note each), as Koppla en agent's dialog has them. */
 const STEPS: Record<AiClient, { set: string; count: number }> = {
@@ -255,7 +256,7 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
 
       {/* Other clients (Gemini, Copilot, Claude Code, Cursor, any MCP client) and API keys: the developer page, one click away. */}
       <p className="max-w-[720px] text-xs text-muted-foreground">
-        <Link href="/settings/api" className="underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground">
+        <Link href={`/settings/api#${OTHER_AIS_ANCHOR}`} className="underline decoration-foreground/25 underline-offset-[3px] hover:text-foreground">
           {t('other_ways')}
         </Link>
       </p>

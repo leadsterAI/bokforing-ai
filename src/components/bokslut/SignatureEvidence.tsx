@@ -16,6 +16,7 @@ import {
   orderEvidenceCandidates,
 } from '@/lib/bokslut/arsredovisning/signature-evidence'
 import { postDocumentForm } from '@/lib/documents/direct-upload'
+import { cn } from '@/lib/utils'
 import { DOCUMENT_UPLOAD_ACCEPT } from '@/lib/documents/upload-types'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 
@@ -180,6 +181,11 @@ export function SignatureEvidencePicker({
   const id = React.useId()
   const fileInput = React.useRef<HTMLInputElement>(null)
   const { documents, failed, uploading, pickedDocumentId } = evidence
+  // bokföring.ai: a reference typed by hand ("archive:…") is a bookkeeper's way: one press away,
+  // open by itself while one is typed.
+  const typedReference = !pickedDocumentId && evidence.reference.trim().length > 0
+  const [referenceOpen, setReferenceOpen] = React.useState(typedReference)
+  const showReference = referenceOpen || typedReference
 
   return (
     <div className="space-y-2">
@@ -245,18 +251,26 @@ export function SignatureEvidencePicker({
         </p>
       )}
       <p className="text-xs leading-5 text-muted-foreground">{tSteps('signature_document_help')}</p>
-      <Label htmlFor={`${id}-reference`} className="text-xs text-muted-foreground">
-        {tSteps('signature_reference_label')}
-      </Label>
-      {/* A picked document shows in the picker; this field is for a reference of one's own. */}
-      <Input
-        id={`${id}-reference`}
-        value={pickedDocumentId ? '' : evidence.reference}
-        onChange={(event) => evidence.setReference(event.target.value)}
-        placeholder="archive:AR-2026-001"
-        maxLength={128}
-        autoComplete="off"
-      />
+      {showReference ? (
+        <>
+          <Label htmlFor={`${id}-reference`} className="text-xs text-muted-foreground">
+            {tSteps('signature_reference_label')}
+          </Label>
+          {/* A picked document shows in the picker; this field is for a reference of one's own. */}
+          <Input
+            id={`${id}-reference`}
+            value={pickedDocumentId ? '' : evidence.reference}
+            onChange={(event) => evidence.setReference(event.target.value)}
+            placeholder="archive:AR-2026-001"
+            maxLength={128}
+            autoComplete="off"
+          />
+        </>
+      ) : (
+        <button type="button" className={cn(TEXT_LINK_CLASS, 'text-xs')} onClick={() => setReferenceOpen(true)}>
+          {tSteps('signature_reference_open')}
+        </button>
+      )}
     </div>
   )
 }

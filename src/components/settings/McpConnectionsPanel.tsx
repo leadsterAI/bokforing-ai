@@ -39,6 +39,8 @@ import { STALE_AFTER_DAYS, connectionKind, isStaleConnection, sharedNames, type 
 import { cn, formatCurrency, formatDateLong } from '@/lib/utils'
 import { TAP_AREA_CLASS } from '@/components/ui/dry-table-classes'
 import { useSiteHref } from '@/lib/legal/use-site-href'
+import { OTHER_AIS_ANCHOR } from './agent-anchors'
+
 
 const branding = getBranding()
 
@@ -794,9 +796,13 @@ export function McpConnectionsPanel({
           )}
         </SettingsGroup>
       )}
-      <SettingsGroup wide label={t(hasOwnConnection ? 'add_connection' : 'something_else')}>
-        {tiles(hasOwnConnection ? undefined : 'claude')}
-      </SettingsGroup>
+      {/* The other AIs and the keys: where Koppla din AI's "Andra AI:er, kodverktyg och API-nycklar" lands (OTHER_AIS_ANCHOR),
+          past the Claude steps that page has just shown. */}
+      <div id={OTHER_AIS_ANCHOR}>
+        <SettingsGroup wide label={t(hasOwnConnection ? 'add_connection' : 'something_else')}>
+          {tiles(hasOwnConnection ? undefined : 'claude')}
+        </SettingsGroup>
+      </div>
 
       <ConnectClientDialog target={target} origin={origin} initialSet={dialogSet} onClose={() => setTarget(null)} />
       {editingCompanies && (

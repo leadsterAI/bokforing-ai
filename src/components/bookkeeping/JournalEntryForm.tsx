@@ -211,6 +211,11 @@ interface Props {
    *  until the person picks a series. The standalone form reads its own
    *  uploads instead. */
   underlagDocumentIds?: readonly string[]
+  /**
+   * The bank row being booked holds a receipt of its own (pinned, or linked from Kvitton): the booking anchors
+   * it on the verifikat, so the review counts it and never says "utan kvitto".
+   */
+  rowHoldsUnderlag?: boolean
   /** Offer "Inget underlag krävs" in the review step while no underlag is
    *  attached (the bank row's booking screen: a fee or interest has only the
    *  statement); the host's endpoint must take no_document_required. */
@@ -332,6 +337,7 @@ export default function JournalEntryForm({
   seriesPicker,
   cashAccountId,
   underlagDocumentIds,
+  rowHoldsUnderlag = false,
   noDocChoiceInReview = false,
   onDuplicateMatched,
   onHasContentChange,
@@ -487,7 +493,7 @@ export default function JournalEntryForm({
   const sendNoDocRequired = offerNoDocChoice && noDocRequired
   // What the verifikat gets as underlag: this form's own files and picks, and the host's held ones (the bank
   // row's booking screen holds the receipt linked from Kvitton). The review says "utan kvitto" only without any.
-  const verifikatUnderlagCount = attachedUnderlagCount + (underlagDocumentIds?.length ?? 0)
+  const verifikatUnderlagCount = attachedUnderlagCount + (underlagDocumentIds?.length ?? 0) + (rowHoldsUnderlag ? 1 : 0)
   // The receipts series (Inställningar > Bokföring, Kvitton;
   // lib/bookkeeping/receipt-voucher-series.ts): until the person picks a
   // series, an underlag that is a receipt moves the default to it. What the

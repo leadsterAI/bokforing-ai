@@ -851,6 +851,7 @@ function TransactionBooking({
                   numberSeed={numberSeed}
                   cashAccountId={transaction.cash_account_id ?? null}
                   underlagDocumentIds={attachments.documentIds}
+                  rowHoldsUnderlag={!!underlag.documentId && !attachments.documentIds.includes(underlag.documentId)}
                   // A fee or interest has only the statement: the review offers "Inget underlag krävs",
                   // never while the screen shows a document (the row's own from before included).
                   noDocChoiceInReview={attachments.shown.documentId === null && !attachments.ownFromBefore}

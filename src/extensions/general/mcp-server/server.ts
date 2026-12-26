@@ -6,7 +6,7 @@ import { isImportId, listRecentSIEImports, readSIEImportStatus, SIE_IMPORT_STATU
 import { MIGRATION_PROVIDER_IDS } from '@/lib/providers/catalog'
 import { allowedUnattended, isAnyUnattended, markUnattended, unattendedMarks, unattendedScopes } from './unattended'
 import { UUID_RE } from '@/lib/invariants/uuid'
-import { ACCOUNTING_TASK_INPUT_SCHEMA, getAccountingTask } from './accounting-task'
+import { ACCOUNTING_TASK_INPUT_SCHEMA, getAccountingTask, type GuideToolReach } from './accounting-task'
 import { activeCategorizeGrants, alignToGrant, grantForRow, hasFallbackCategory } from '@/lib/grants/align-args'
 import {
   ENTITY_TYPES,
@@ -8716,6 +8716,7 @@ export const tools: McpTool[] = [
       // `client`) and lets an own item run in the company that owns it.
       const task = await getAccountingTask(args, companyId, supabase, {
         userId,
+        toolReach: guideToolReach,
         apiKeyId: actor?.type === 'api_key' ? actor.id : undefined,
         // A pinned or allowlisted connection only runs own items in its own
         // companies: the pin alone, else the key allowlist.
@@ -32915,6 +32916,19 @@ const BRIDGE_TOOL_BY_VIA: Readonly<Record<'call_tool' | 'stage_tool', McpTool>> 
  * DIRECT_BRIDGE_NOTES it may make (the mail to its own user, under a read
  * scope) is then reached through gnubok_call_tool, which carries the same.
  */
+/**
+ * bokföring.ai: how get_task's "next" guides reach a tool that is not in
+ * tools/list (accounting-task.ts withBridges): a read through gnubok_call_tool,
+ * a staging write through gnubok_stage_tool. Null for a listed tool, an
+ * unknown name and a write neither bridge carries.
+ */
+export function guideToolReach(name: string): GuideToolReach | null {
+  const tool = findModelTool(name)
+  if (!tool || isDefaultCatalogTool(tool)) return null
+  const via = toolCallableVia(tool, { listed: false, stages: ridesStageBridge(tool) })
+  return via === 'call_tool' || via === 'stage_tool' ? via : null
+}
+
 export function callableViaFor(t: McpTool, viewer: CatalogViewer): ToolCallableVia {
   const via = toolCallableVia(t, { listed: isListedFor(t, viewer), stages: ridesStageBridge(t) })
   if (via === 'stage_tool' && DIRECT_BRIDGE_NOTES.has(t.name) && !isListedFor(BRIDGE_TOOL_BY_VIA.stage_tool, viewer)) {

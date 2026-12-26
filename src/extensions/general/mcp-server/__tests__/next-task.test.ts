@@ -17,8 +17,8 @@ import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bund
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
-import { getAccountingTask, type NextTask } from '../accounting-task'
-import { tools } from '../server'
+import { getAccountingTask, withBridges, type NextTask } from '../accounting-task'
+import { guideToolReach, isDefaultCatalogTool, tools } from '../server'
 
 /*
  * bokföring.ai: "Vad ska vi göra nu?" and "gör nästa". One
@@ -373,6 +373,42 @@ describe('what the AI is told about each thing', () => {
       // Plain words, whole: never cut, never the bookkeeper's terms.
       expect(say, kind).not.toMatch(/…|\.\.\.|verifikat|kontera|underlag|pending/i)
     }
+  })
+
+  it('names every tool that is not in tools/list with the bridge that reaches it, once a line', () => {
+    const reach = (name: string) => (name === 'gnubok_mark_vat_period_filed' ? 'stage_tool' : name === 'gnubok_list_vat_filings' ? 'call_tool' : null)
+    expect(
+      withBridges(
+        [
+          'Record it with gnubok_mark_vat_period_filed, then gnubok_list_vat_filings shows it; gnubok_mark_vat_period_filed again for the next.',
+          'Stage gnubok_mark_vat_period_filed for the period, through gnubok_stage_tool.',
+          'Read gnubok_get_vat_report.',
+        ],
+        reach,
+      ),
+    ).toEqual([
+      'Record it with gnubok_mark_vat_period_filed (through gnubok_stage_tool), then gnubok_list_vat_filings (through gnubok_call_tool) shows it; gnubok_mark_vat_period_filed again for the next.',
+      'Stage gnubok_mark_vat_period_filed for the period, through gnubok_stage_tool.',
+      'Read gnubok_get_vat_report.',
+    ])
+  })
+
+  it('reaches every tool the guides name: listed, or through a bridge', () => {
+    const byName = new Map(tools.map((t) => [t.name, t]))
+    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + JSON.stringify(CLOSED_ELSEWHERE_GUIDE)
+    const unlisted = [...new Set(text.match(/gnubok_[a-z_]+/g))].filter((name) => !isDefaultCatalogTool(byName.get(name)!))
+    expect(unlisted).toContain('gnubok_mark_vat_period_filed')
+    expect(unlisted.filter((name) => guideToolReach(name) === null)).toEqual([])
+    expect(guideToolReach('gnubok_mark_vat_period_filed')).toBe('stage_tool')
+    expect(guideToolReach('gnubok_list_vat_filings')).toBe('call_tool')
+    expect(guideToolReach('gnubok_get_vat_report')).toBeNull()
+  })
+
+  it('names the bridges in the answer itself, where get_task passes the reach', async () => {
+    vi.mocked(readNextThingFacts).mockResolvedValue(facts({ vatUnfiled: { count: 2, oldestEnd: '2026-06-30' } } as never))
+    const task = (await getAccountingTask({ kind: 'next' }, COMPANY, db() as never, { userId: USER, toolReach: guideToolReach })) as NextTask
+    expect(task.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+    expect(task.job?.how.join(' ')).toContain('gnubok_mark_vat_period_filed (through gnubok_stage_tool)')
   })
 
   it('names only tools that exist', () => {

@@ -148,6 +148,42 @@ export interface TaskCaller {
    * outside it is not run there.
    */
   allowedCompanyIds?: string[] | null
+  /**
+   * bokföring.ai: how a tool that is not in tools/list is reached (server.ts guideToolReach), so
+   * the "next" answer names each one with its bridge (withBridges). Absent: named as they are.
+   */
+  toolReach?: (tool: string) => GuideToolReach | null
+}
+
+/** How a tool a guide names is reached when it is not in tools/list: through one of the two bridges. */
+export type GuideToolReach = 'call_tool' | 'stage_tool'
+
+const BRIDGE_WORDS: Record<GuideToolReach, string> = {
+  call_tool: 'through gnubok_call_tool',
+  stage_tool: 'through gnubok_stage_tool',
+}
+
+/**
+ * bokföring.ai: each tool a line names that is not in tools/list is named with
+ * its bridge, once a line ("gnubok_mark_vat_period_filed (through
+ * gnubok_stage_tool)"). claude.ai, ChatGPT and Grok cannot call a tool they
+ * were never shown, and searching for it is the looking around this answer
+ * exists to spare the AI. A line that already says it ("..., through
+ * gnubok_stage_tool") is left as it is.
+ */
+export function withBridges(lines: readonly string[], reachOf: (tool: string) => GuideToolReach | null): string[] {
+  return lines.map((line) => {
+    const named = new Set<string>()
+    return line.replace(/gnubok_[a-z_]+/g, (name: string, offset: number) => {
+      if (named.has(name)) return name
+      named.add(name)
+      const reach = reachOf(name)
+      if (!reach) return name
+      const rest = line.slice(offset + name.length)
+      if (/^[^.]{0,80}?through gnubok_(stage|call)_tool/.test(rest)) return name
+      return `${name} (${BRIDGE_WORDS[reach]})`
+    })
+  })
 }
 
 interface TaskBase {
@@ -436,6 +472,12 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   }
   // The job is the list's: its objective is known, so a skill's or an agent's
   // "Clarify the objective" would only have the AI ask what to do.
+  // Every tool the guides name that is not in tools/list, with the bridge that reaches it.
+  const bridged = (lines: readonly string[]): string[] => (caller.toolReach ? withBridges(lines, caller.toolReach) : [...lines])
+  const guided = (thing: NextThing): { how: string[]; check: string[] } => {
+    const guide = guideFor(thing)
+    return { how: bridged(guide.how), check: bridged(guide.check) }
+  }
   const here: NextJobHere = {
     ...(await hereRead),
     ...(waitingRows !== null ? { waitingRows } : {}),
@@ -448,13 +490,13 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(first, facts.counts, here),
-    job: job ? { ...nextItem(job, facts.counts, here), ...guideFor(job) } : null,
-    then: then ? { ...nextItem(then, facts.counts, here), scope: scopeOf(then), ...guideFor(then) } : null,
-    later: later.map((thing) => ({ ...nextItem(thing, facts.counts, here), scope: scopeOf(thing), ...guideFor(thing) })),
+    job: job ? { ...nextItem(job, facts.counts, here), ...guided(job) } : null,
+    then: then ? { ...nextItem(then, facts.counts, here), scope: scopeOf(then), ...guided(then) } : null,
+    later: later.map((thing) => ({ ...nextItem(thing, facts.counts, here), scope: scopeOf(thing), ...guided(thing) })),
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing, facts.counts, here)),
     person: list
       .filter((thing) => thing.who === 'you')
-      .map((thing) => ({ ...nextItem(thing, facts.counts, here), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
+      .map((thing) => ({ ...nextItem(thing, facts.counts, here), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: bridged(NEXT_JOB_GUIDES[thing.kind].how) })),
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }

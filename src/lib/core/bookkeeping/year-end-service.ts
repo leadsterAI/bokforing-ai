@@ -758,12 +758,10 @@ export async function validateYearEndReadiness(
       // next year that cannot take it stops the close here, before anything is
       // posted (nextYearRefusal). Only while there is a close to run.
       const refusal = period.is_closed || period.closing_entry_id ? null : nextYearRefusal(nextPeriod)
-      if (refusal) {
-        blockers.push({ code: refusal.blocker, message: refusal.sv })
-      } else {
-        // bokföring.ai: in plain words, for the owner and their AI alike.
-        warnings.push('Året efter finns redan. Det börjar med det här årets belopp när året stängs.')
-      }
+      // bokföring.ai: a next year that can take the opening balances is how it
+      // should be, and says nothing the owner must do: no warning (it stood
+      // under Varningar on the Bokslut page and read as if something were wrong).
+      if (refusal) blockers.push({ code: refusal.blocker, message: refusal.sv })
       // Not while an import fills the next year: its figures are half there.
       if (!period.is_closed && !period.closing_entry_id && !nextPeriod.is_closed && !nextPeriod.import_hold) {
         const blocker = await nextYearResultBlocker(supabase, companyId, userId, fiscalPeriodId, nextPeriod.id)

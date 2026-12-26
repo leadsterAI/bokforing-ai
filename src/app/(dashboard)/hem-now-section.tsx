@@ -73,6 +73,7 @@ function wordsOf(
   pin: string,
   named: AiNow['latest'] = [],
   bank: { names: AiNow['latest']; total: number } | null = null,
+  question: string | null = null,
 ): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
@@ -104,7 +105,14 @@ function wordsOf(
       return { kicker, title: t('approve_title', { count }), body, action: open(t('approve_button', { count })), byHand: null }
     }
     case 'answer':
-      return { kicker, title: t('answer_title', { count }), body: t('answer_body'), action: open(t('answer_button')), byHand: null }
+      // The oldest open question in its own words, when it could be read: what only the person knows.
+      return {
+        kicker,
+        title: t('answer_title', { count }),
+        body: question ? t('answer_first', { question: question.replace(/\s+/g, ' ').trim() }) : t('answer_body'),
+        action: open(t('answer_button')),
+        byHand: null,
+      }
     case 'connect_ai':
       return {
         kicker,
@@ -284,6 +292,20 @@ export async function readMissingReceiptNames(supabase: SupabaseClient, companyI
   return namesInOrder(largestFirst.map((row) => (row.description ? readableBankName(row.description) : '')))
 }
 
+/** The oldest open question to the company (company_questions), its text only; null when there is none or the read failed. */
+export async function readFirstQuestion(supabase: SupabaseClient, companyId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('company_questions')
+    .select('question')
+    .eq('company_id', companyId)
+    .eq('status', 'open')
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  const text = !error && data ? String((data as { question?: unknown }).question ?? '').trim() : ''
+  return text || null
+}
+
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
     getDashboardAuthContext(),
@@ -299,7 +321,8 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   // Read only when the thing is about them: the oldest waiting proposals, or the purchases missing their receipt, for their names.
   const named = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : next.kind === 'receipts' ? await readMissingReceiptNames(supabase, companyId) : []
   const bank = next.kind === 'book' && (facts.counts.book_transaction ?? 0) > 0 ? await readOpenBankNames(supabase, companyId) : null
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, bank)} />
+  const question = next.kind === 'answer' ? await readFirstQuestion(supabase, companyId) : null
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, bank, question)} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

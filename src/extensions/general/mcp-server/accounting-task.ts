@@ -415,13 +415,15 @@ async function yearProgress(supabase: SupabaseClient, companyId: string, now: Da
 async function yearEndSteps(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<NonNullable<NextTask['year_end']> | null> {
   try {
     // The accounts are read once, for the checklist and for naming the ones a sign-off waits for.
-    const { data: period } = await supabase
+    const { data: period, error: periodError } = await supabase
       .from('fiscal_periods')
       .select('period_start, period_end')
       .eq('id', periodId)
       .eq('company_id', companyId)
       .maybeSingle()
-    const dates = period as { period_start: string; period_end: string } | null
+    // A failed read of the dates leaves the checklist to read the accounts itself, as before.
+    if (periodError) log.warn('year-end dates unavailable: the accounts are not named', { companyId, periodId, error: periodError.message })
+    const dates = periodError ? null : (period as { period_start: string; period_end: string } | null)
     const accountsRead = dates
       ? listReconciliationAccounts(supabase, companyId, { today: dates.period_end, windowFrom: dates.period_start, windowTo: dates.period_end })
       : undefined
@@ -431,7 +433,14 @@ async function yearEndSteps(supabase: SupabaseClient, companyId: string, userId:
     const { steps: plain, now } = ownerSteps(checklist)
     // A failed read of the accounts leaves the items unnamed, as before: the checklist said so already.
     const accounts = plain.some((s) => s.system_open.some((o) => namesAccounts(o.key))) && accountsRead
-      ? await accountsRead.catch(() => null)
+      ? await accountsRead.catch((err: unknown) => {
+          log.warn('year-end accounts unavailable: the sign-off items are not named', {
+            companyId,
+            periodId,
+            error: err instanceof Error ? err.message : String(err),
+          })
+          return null
+        })
       : null
     const steps = accounts ? withAccountsToSign(plain, accounts, checklist.period.period_end) : plain
     return { period: { id: checklist.period.id, start: checklist.period.period_start, end: checklist.period.period_end }, now, steps }

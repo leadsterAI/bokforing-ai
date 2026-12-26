@@ -29596,6 +29596,7 @@
     "approve_button": "Go through it",
     "answer_title": "{count, plural, one {Answer a question.} other {Answer a few questions.}}",
     "answer_body": "Things only you know, such as what a purchase was for.",
+    "answer_first": "The first: {question}",
     "answer_button": "Answer",
     "connect_ai_title": "Connect your AI.",
     "connect_ai_body": "Claude, ChatGPT or Grok does the bookkeeping for you. You approve what it has done.",

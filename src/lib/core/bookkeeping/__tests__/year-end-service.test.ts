@@ -1252,7 +1252,7 @@ describe('validateYearEndReadiness', () => {
     expect(result.sequenceMismatches).toHaveLength(1)
   })
 
-  it('warns (not errors) when next period already exists without IB', async () => {
+  it('neither warns nor stops when the next period exists without IB', async () => {
     const period = makeFiscalPeriod({ id: 'fp-1', is_closed: false, closing_entry_id: null })
     results = noGapResults(period)
 
@@ -1272,10 +1272,8 @@ describe('validateYearEndReadiness', () => {
     const supabase = makeClient()
     const result = await validateYearEndReadiness(supabase as never, 'company-1', 'user-1', 'fp-1')
     expect(result.ready).toBe(true)
-    // Period name intentionally not interpolated into the warning: see
-    // year-end-service for rationale. We assert on the stable English
-    // substring instead.
-    expect(result.warnings.some((w: string) => w.includes('Året efter finns redan'))).toBe(true)
+    // bokföring.ai: a next year that can take the opening balances is no warning.
+    expect(result.warnings.some((w: string) => w.includes('Året efter'))).toBe(false)
   })
 
   // This year's result booked straight off the result account in the next year
@@ -1438,7 +1436,9 @@ describe('validateYearEndReadiness', () => {
     }
     const readiness = (...args: Parameters<typeof books>) => validateYearEndReadiness(books(...args), 'company-1', 'user-1', 'fp-1')
     const codes = (result: { blockers: Array<{ code: string }> }) => result.blockers.map((b) => b.code)
-    const willBook = (result: { warnings: string[] }) => result.warnings.some((w) => w.includes('börjar med det här årets belopp'))
+    // bokföring.ai: the close books the opening balances there when nothing about the next year stops it
+    // (no warning says so any more: it is how it should be).
+    const willBook = (result: { blockers: Array<{ code: string }> }) => !result.blockers.some((b) => b.code.startsWith('NEXT_PERIOD_'))
 
     afterEach(() => {
       vi.mocked(findNextPeriod).mockResolvedValue(null as never)

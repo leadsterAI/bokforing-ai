@@ -29596,6 +29596,7 @@
     "approve_button": "Gå igenom det",
     "answer_title": "{count, plural, one {Svara på en fråga.} other {Svara på några frågor.}}",
     "answer_body": "Det är sådant bara du vet, till exempel vad ett köp var till.",
+    "answer_first": "Den första: {question}",
     "answer_button": "Svara",
     "connect_ai_title": "Koppla din AI.",
     "connect_ai_body": "Claude, ChatGPT eller Grok gör bokföringen åt dig. Du godkänner det den har gjort.",

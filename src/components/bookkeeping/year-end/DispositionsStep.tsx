@@ -495,7 +495,9 @@ export function DispositionsStep({
           <CardHeader>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <CardTitle className="text-base">{completed.label}</CardTitle>
+                <CardTitle className="text-base">
+                  {PLAIN_CARD_KINDS.has(completed.kind) ? t('card_title', { kind: completed.kind }) : completed.label}
+                </CardTitle>
                 {completed.description && (
                   <p className="text-sm text-muted-foreground mt-1">{completed.description}</p>
                 )}
@@ -530,7 +532,7 @@ export function DispositionsStep({
                   // A 12 px line: the touch area reaches 14 px above and below, about 40 px on a phone.
                   className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'pointer-coarse:after:-inset-y-3.5')}
                 >
-                  {t('show_booking_on_account', { account: completed.account })}
+                  {t('show_booking')}
                 </Link>
               )}
               {completed.reversibleVoucher && (

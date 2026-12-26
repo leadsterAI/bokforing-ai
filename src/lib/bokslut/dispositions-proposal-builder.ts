@@ -914,10 +914,10 @@ function bookedTaxMismatchWarning(bookedTax: number, basis: BolagsskattBasis): s
   const skippable = !basis.pending.some((p) => p.kind === 'periodiseringsfond_ateforing')
   const basisText = basis.pending.length === 0
     ? `bokföringen som den ser ut nu ger ${kr(basis.taxWithProposals)}`
-    : `skatten blir ${kr(basis.taxWithProposals)} om de föreslagna dispositionerna bokförs: ${dispositionList(basis.pending)}`
+    : `skatten blir ${kr(basis.taxWithProposals)} om det som föreslås här bokförs: ${dispositionList(basis.pending)}`
       + (skippable ? `. Utan dem blir skatten ${kr(basis.taxAsBooked)}` : '')
   return `Bokförd skatt är ${kr(bookedTax)}, men ${basisText}. `
-    + 'Storna verifikationen med den bokförda skatten och bokför skatten här i stället, så räknas den på de dispositioner du väljer.'
+    + 'Rätta den bokförda skatten, så bokförs rätt skatt här på det du väljer.'
 }
 
 /** The 0 kr bolagsskatt card: which proposals zero it, the tax without them, and how to pay tax this year instead. */
@@ -928,7 +928,7 @@ function zeroedByProposalsDescription(basis: BolagsskattBasis): string | null {
     + (zeroed.taxWithout !== null ? ` Utan dem blir skatten ${kr(zeroed.taxWithout)}.` : '')
     + (zeroed.canSkip
       ? ' Överavskrivning och avsättning till periodiseringsfond är frivilliga. Vill du hellre betala skatt i år, '
-        + 'avmarkera dem (Hoppa över), så räknas skatten om på det som bokförs.'
+        + 'ta bort bocken vid dem, så räknas skatten om på det som bokförs.'
       : '')
 }
 

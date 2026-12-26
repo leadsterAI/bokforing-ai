@@ -611,7 +611,7 @@ describe('buildDispositionsProposal: a 0 kr bolagsskatt the proposals cause', ()
     // skipping the överavskrivning gives: no figure, but the överavskrivning
     // can still be skipped.
     expect(tax?.description).not.toContain('Utan dem')
-    expect(tax?.description).toContain('avmarkera dem')
+    expect(tax?.description).toContain('ta bort bocken vid dem')
   })
 
   it('offers no skip when only a tax owed (SLP) zeroes it', async () => {
@@ -652,7 +652,7 @@ describe('buildDispositionsProposal: a 0 kr bolagsskatt the proposals cause', ()
     expect(tax?.description).toContain('Förändring av överavskrivningar (-10 959 kr)')
     // The tax the ledger carries without it: the amount the 0 kr hides.
     expect(tax?.description).toMatch(/Utan dem blir skatten 1\s975\skr\./)
-    expect(tax?.description).toContain('avmarkera dem')
+    expect(tax?.description).toContain('ta bort bocken vid dem')
     expect(tax?.description).not.toMatch(/[\u2013\u2014]/)
     // The tax math is unchanged: the card's computation is the preview's.
     expect(tax?.computation).toEqual(expect.objectContaining({ taxAmount: 0 }))
@@ -668,10 +668,10 @@ describe('buildDispositionsProposal: a 0 kr bolagsskatt the proposals cause', ()
     expect(booked).toEqual(expect.objectContaining({ kind: 'bolagsskatt', status: 'needs_correction' }))
     const warning = booked.warnings[0]
     expect(warning).toContain('Bokförd skatt är 2 431 kr')
-    expect(warning).toContain('skatten blir 0 kr om de föreslagna dispositionerna bokförs')
+    expect(warning).toContain('skatten blir 0 kr om det som föreslås här bokförs')
     expect(warning).toContain('Förändring av överavskrivningar (-10 959 kr)')
     expect(warning).toContain('Utan dem blir skatten 1 975 kr')
-    expect(warning).toContain('Storna verifikationen med den bokförda skatten')
+    expect(warning).toContain('Rätta den bokförda skatten, så bokförs rätt skatt här')
     expect(warning).not.toMatch(/[–—]/)
   })
 

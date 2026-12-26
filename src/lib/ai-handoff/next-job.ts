@@ -207,6 +207,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'The sales and VAT in the declaration agree with the income statement for the same months (gnubok_get_income_statement).',
       'Say what is to pay or to get back in kronor, in one plain sentence.',
       'Periods that were over: gnubok_list_vat_filings has each one on record as filed before you say the VAT is done.',
+      'A period filed elsewhere, once the tax account is in: what Skatteverket charged for it there ("Moms 202503") equals the VAT to pay in the books for it. A difference means the books or the filed return are wrong: find which, and say it to the person in kronor; a wrong return is corrected on skatteverket.se.',
     ],
     person: ['Om momsen redan är inlämnad i ett annat program, och vilken dag.', 'Att skicka in deklarationen, med BankID.'],
   },

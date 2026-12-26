@@ -283,6 +283,9 @@ describe('what the AI is told about each thing', () => {
   it('says one and many, and a date as a person says it', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
+    // bokföring.ai: a deadline whose day has passed is said as late.
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { who: 'ai', count: null, date: '2020-02-12' }))).toBe('Momsen skulle ha varit inne 12 februari 2020, så den är sen. Jag gör i ordning momsdeklarationen nu, och du skickar in den.')
+    expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { count: null, date: '2020-02-12', title: 'Arbetsgivardeklaration januari' }))).toBe('Arbetsgivardeklaration januari skulle ha varit klar 12 februari 2020, så den är sen.')
     // bokföring.ai: a bank that cannot be connected here is never offered.
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }), undefined, { bank: false })).toBe('Inga bankrader har kommit in än. Ladda upp en fil med kontoutdraget från internetbanken.')
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-29' }), undefined, { bank: false })).toBe('Här finns banken bara till och med 28 januari 2026. Ladda upp kontoutdraget från banken från 29 januari 2026.')

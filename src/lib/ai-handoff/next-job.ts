@@ -207,8 +207,15 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     say: (t) => {
       // A count: VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts), `date` the oldest one's last day.
       if ((t.count ?? 0) > 0) return unfiledVatSay(t)
-      return t.who === 'ai'
-        ? `Momsen ska vara inne senast ${spokenDate(t.date)}. Jag gör i ordning momsdeklarationen, och du skickar in den.`
+      // A day gone by is said as late, never "ska vara inne senast" a past day.
+      const late = !!t.date && t.date < todayIsoStockholm()
+      if (t.who === 'ai') {
+        return late
+          ? `Momsen skulle ha varit inne ${spokenDate(t.date)}, så den är sen. Jag gör i ordning momsdeklarationen nu, och du skickar in den.`
+          : `Momsen ska vara inne senast ${spokenDate(t.date)}. Jag gör i ordning momsdeklarationen, och du skickar in den.`
+      }
+      return late
+        ? `${t.title ?? 'Nästa sak till Skatteverket'} skulle ha varit klar ${spokenDate(t.date)}, så den är sen.`
         : `${t.title ?? 'Nästa sak till Skatteverket'} ska vara klar senast ${spokenDate(t.date)}.`
     },
     how: [

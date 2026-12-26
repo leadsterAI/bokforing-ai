@@ -118,7 +118,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     say: () => 'Ingenting är bokfört här än. Har företaget bokföring sedan tidigare, i ett annat program? Då flyttar vi in den först.',
     how: [
       'Ask the person whether the company kept books before, in another program or on paper.',
-      'Yes: load the onboarding skill with gnubok_load_skill and follow its move step (a file from the old program, gnubok_create_sie_upload). No: the books start here, so go on to the next thing; never send them to the app to say it. The question goes away by itself once the first booking here is approved; until then, do not ask it again in this chat.',
+      'Yes: load the onboarding skill with gnubok_load_skill and follow its move step (a file from the old program, gnubok_create_sie_upload; a client that shows no drop card and cannot send the file\'s bytes gives the person app_url, where they upload it themselves). No: the books start here, so go on to the next thing; never send them to the app to say it. The question goes away by itself once the first booking here is approved; until then, do not ask it again in this chat.',
     ],
     check: ['After a move: the opening balances of the first year here equal the old program\'s closing balances (gnubok_get_balance_sheet).'],
     person: ['Om det finns bokföring sedan tidigare, och filen från det gamla programmet.'],

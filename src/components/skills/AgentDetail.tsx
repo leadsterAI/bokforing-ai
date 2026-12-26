@@ -30,6 +30,7 @@ import { AI_CLIENTS, aiConnectAction, openAiConnector, pickConnectedAiClient, ty
 import { formatDateLong } from '@/lib/utils'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
+import { WaitText } from '@/components/ui/wait-line'
 import { LoadError, NotFoundState } from '@/components/ui/empty-state'
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogConsequence } from '@/components/ui/dialog'
@@ -108,6 +109,9 @@ function Detail({ companyId, companyName, agentId, backHref }: { companyId: stri
   const usage = useSWR(['/api/skills/usage', companyId], ([url]) => readUsage(url))
   const own = curated ? null : (catalog.data ?? []).find((s): s is Own => s.slug === agentId && !!s.installations[0]) ?? null
   const overview = curated ? agents.data?.agents.find((a) => a.id === curated) : undefined
+  // bokföring.ai: while the agents are read, a row waits in its own shape: never "Behöver inga
+  // kopplingar" or "Använder ingen svensk regelkunskap" for a flow that has them.
+  const waiting = agents.data === undefined && !agents.error
   const bodySlug = curated ? registrySkillSlug(curated, client) : agentId
   const body = useSWR(curated || own ? ['/api/skills', companyId, bodySlug] : null, ([url, , s]) => readBody(`${url}?slug=${encodeURIComponent(s)}`))
   // A routine chosen in Skriv själv arrives as ?rutin=… and opens its panel filled in.
@@ -303,11 +307,11 @@ function Detail({ companyId, companyName, agentId, backHref }: { companyId: stri
               <div className={styles.rows}>
                 {curated && (
                   <Row label={t('section_connections')}>
-                    {connections.length === 0 ? <span className={styles.muted}>{t('connections_none')}</span> : <Capped items={connections.map((c) => <ConnectionChip key={c.kind} connection={c} />)} />}
+                    {waiting ? <WaitText>{t('conn_skatteverket')} {t('conn_connected')}</WaitText> : connections.length === 0 ? <span className={styles.muted}>{t('connections_none')}</span> : <Capped items={connections.map((c) => <ConnectionChip key={c.kind} connection={c} />)} />}
                   </Row>
                 )}
                 <Row label={t('section_knowledge')} onAdd={canEdit ? () => setView('knowledge') : undefined} addLabel={t('knowledge_add')}>
-                  {knowledge.length === 0 ? <span className={styles.muted}>{t(own ? 'knowledge_own' : 'knowledge_none')}</span> : <Capped items={knowledge.map((k) => (
+                  {waiting ? <WaitText>{t('knowledge_none')}</WaitText> : knowledge.length === 0 ? <span className={styles.muted}>{t(own ? 'knowledge_own' : 'knowledge_none')}</span> : <Capped items={knowledge.map((k) => (
                     <KnowledgeChip key={k.id} knowledge={k} href={knowledgeHref(backHref, k.id)} canEdit={canEdit} onRemove={() => changeKnowledge('remove', k.id)} />
                   ))} />}
                 </Row>
@@ -318,10 +322,10 @@ function Detail({ companyId, companyName, agentId, backHref }: { companyId: stri
                   </Row>
                 )}
                 <Row label={t('section_company')} onOpen={() => setView('company')}>
-                  <span className={styles.muted}>{[
+                  {waiting ? <WaitText>{t('company_none')}</WaitText> : <span className={styles.muted}>{[
                     overview && overview.facts_known > 0 ? t('company_facts_known', { known: overview.facts_known, total: AGENTS[curated!].facts.length }) : null,
                     (agents.data?.documents ?? 0) > 0 ? t('company_documents', { count: agents.data!.documents }) : null,
-                  ].filter(Boolean).join(' · ') || t('company_none')}</span>
+                  ].filter(Boolean).join(' · ') || t('company_none')}</span>}
                 </Row>
                 <Row label={t('section_advanced')} onOpen={() => setView('advanced')} />
               </div>

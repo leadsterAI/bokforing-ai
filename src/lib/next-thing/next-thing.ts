@@ -91,9 +91,10 @@ export interface NextThingFacts {
   /** Open questions put to the company. */
   openQuestions: number
   /**
-   * The app's own questions waiting on Att godkänna ("Ska Uber bokföras av sig
-   * själv?", staged by the app), as many as the page lists. Absent: not read;
-   * the worklist's 'suggestion' count, which stops at three, stands in.
+   * The app's own rule questions waiting on Att godkänna ("Ska Uber bokföras
+   * av sig själv?", staged by the app), as many as the page lists. The
+   * worklist's 'suggestion' count holds them too, with the app's other offers,
+   * but stops at three: the larger of the two counts. Absent: not read.
    */
   appQuestions?: number
   ai: {
@@ -201,7 +202,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   }
 
   // The app's own questions ("Ska Uber bokföras av sig själv?") wait on the same page as the AI's proposals.
-  const proposals = n(facts, 'pending_operations') + Math.max(0, facts.appQuestions ?? n(facts, 'suggestion'))
+  const proposals = n(facts, 'pending_operations') + Math.max(0, facts.appQuestions ?? 0, n(facts, 'suggestion'))
   if (proposals > 0) out.push(thing('approve', 'you', '/pending', { count: proposals }))
 
   if (facts.openQuestions > 0) out.push(thing('answer', 'you', '/questions', { count: facts.openQuestions }))

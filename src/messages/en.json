@@ -8120,7 +8120,7 @@
   "decision_inbox": {
     "title": "Inbox",
     "back_to_group": "Back to {group}",
-    "help": "Everything waiting for you, from imported bank statements, uploads and the agents' proposals, one row per transaction and ordered by what to do next. Open a row to see the underlag and the next step. What you do leaves the list, shows under Handled, and the next row opens. J and K browse, Esc goes back to the list.",
+    "help": "Everything waiting for you, from imported bank statements, uploads and the agents' proposals, one row per transaction and ordered by what to do next. Open a row to see the underlag and the next step. What you do leaves the list, shows under What is done, and the next row opens. J and K browse, Esc goes back to the list.",
     "overdue": "Overdue",
     "row_gone": "This is no longer waiting for you.",
     "open_in_incoming": "Open in the Inbox",
@@ -29970,7 +29970,7 @@
     "move_close": "Close",
     "move_close_failed": "Could not save. Try again.",
     "foot_label": "More in To do",
-    "foot_done": "Handled",
+    "foot_done": "What is done",
     "start_with": "Start with {name}",
     "col_what": "What",
     "col_when": "When",

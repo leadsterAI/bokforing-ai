@@ -91,28 +91,24 @@ export async function readNextThingFacts(
   const setupOpen =
     !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
   // Whether the books and the bank have come in: a failed read counts as in, so a running company is never sent back to the start.
-  const [own, imports, rows, newestRow, newestFile, live, appQuestions] = await Promise.all([
+  const [own, imports, rows, newestRow, live, appQuestions] = await Promise.all([
     hasOwnEntry(supabase, companyId).catch(() => true), // safe: answers "booked", the direction that asks nothing of the person
     whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
     supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    // How far the books' bank reaches: its newest row, or the last day a bank file covers when no row fell on it,
-    // and whether a bank sends its rows by itself.
+    // How far the books' bank reaches, and whether a bank sends its rows by itself. A bank file's own date_to is
+    // no help: it is its newest row's day, and ahead of the books only when its last rows never came in.
     supabase.from('transactions').select('date').eq('company_id', companyId).order('date', { ascending: false }).limit(1).maybeSingle(),
-    supabase
-      .from('bank_file_imports')
-      .select('date_to')
-      .eq('company_id', companyId)
-      .eq('status', 'completed')
-      .not('date_to', 'is', null)
-      .order('date_to', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
     supabase.from('bank_connections').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active'),
-    // The app's own questions on Att godkänna (staged by the app), as many as the page lists: the worklist counts at most three.
-    supabase.from('pending_operations').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'pending').eq('actor_type', 'system'),
+    // The app's own rule questions on Att godkänna ("Ska Uber bokföras av sig själv?", staged by the app), as many as the
+    // page lists: the worklist's suggestion count stops at three.
+    supabase
+      .from('pending_operations')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .eq('status', 'pending')
+      .eq('actor_type', 'system')
+      .eq('operation_type', 'create_grant'),
   ])
-  const rowThrough = newestRow.error ? null : ((newestRow.data as { date?: string } | null)?.date ?? null)
-  const fileThrough = newestFile.error ? null : ((newestFile.data as { date_to?: string } | null)?.date_to ?? null)
   const booksIn = own || !!imports.error || (imports.count ?? 0) > 0
   const bankIn = !!rows.error || (rows.count ?? 0) > 0
 
@@ -171,8 +167,7 @@ export async function readNextThingFacts(
       bankIn,
       fresh: settings.data?.initial_setup_path === 'fresh',
       // A failed read says nothing is behind (null), or that a bank is connected: never asks for a statement from a guess.
-      // A file's own last day counts as far as its rows: a year's file with no row on 31 December covers the 31st.
-      bankThrough: newestRow.error ? null : rowThrough && fileThrough && fileThrough > rowThrough ? fileThrough : rowThrough,
+      bankThrough: newestRow.error ? null : ((newestRow.data as { date?: string } | null)?.date ?? null),
       bankLive: !!live.error || (live.count ?? 0) > 0,
     },
     nextDeadline:

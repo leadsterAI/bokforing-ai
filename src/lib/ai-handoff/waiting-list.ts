@@ -36,6 +36,8 @@ export type WaitingRow = {
   id: string
   operation_type: string
   title: string | null
+  /** The title's key and values: names the account a sign-off is about ("Aktiekapital"). */
+  title_i18n?: unknown
   preview_data: unknown
   params: unknown
   risk_level: string | null
@@ -220,7 +222,7 @@ export function waitingLines(rows: readonly WaitingRow[], now: Date = new Date()
 export async function readWaitingList(supabase: SupabaseClient, companyId: string, now: Date = new Date()): Promise<WaitingList | null> {
   const { data, count, error } = await supabase
     .from('pending_operations')
-    .select('id, operation_type, title, preview_data, params, risk_level, actor_type, created_at', { count: 'exact' })
+    .select('id, operation_type, title, title_i18n, preview_data, params, risk_level, actor_type, created_at', { count: 'exact' })
     .eq('company_id', companyId)
     .eq('status', 'pending')
     .order('created_at', { ascending: true })

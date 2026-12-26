@@ -90,6 +90,17 @@ describe('waitingLines: the one list a "gör nästa" ends with', () => {
       created_at: '2026-12-26T12:00:00Z',
     }
     expect(said([mark]).map((line) => line.say)).toEqual(['Inget kvitto behövs för 13 bokningar (Kontoutdraget)'])
+    // A sign-off names its account by the title's values.
+    const signoff: WaitingRow = {
+      ...mark,
+      id: 'sign-1',
+      operation_type: 'reconciliation_signoff',
+      title: 'Markera Aktiekapital (2081) som avstämt t.o.m. 2025-12-31',
+      title_i18n: { key: 'reconciliation_signoff', values: ['Aktiekapital (2081)', '2025-12-31'] },
+      preview_data: { account_key: 'manual:2081', through_date: '2025-12-31', unexplained_difference: 0 },
+      params: { account_key: 'manual:2081', through_date: '2025-12-31' },
+    }
+    expect(said([signoff]).map((line) => line.say)).toEqual(['Aktiekapital, stämmer till och med 31 december 2025'])
     const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
     expect(plain(subjectLine({ kind: 'vat', start: '2025-01-01', end: '2025-03-31', net: 4250 }, NOW))).toMatch(/^Momsen för .+, 4 250 kr att betala till Skatteverket$/)
     expect(plain(subjectLine({ kind: 'year_end', start: '2025-01-01', end: '2025-12-31', result: 120000 }, NOW))).toMatch(/^Bokslut för .+, året stängs, vinst 120 000 kr$/)

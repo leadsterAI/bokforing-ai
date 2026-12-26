@@ -38,6 +38,18 @@ describe('readableBankName: a bank text as a name a person reads', () => {
     expect(readableBankName('Svea Material AB')).toBe('Svea Material AB')
   })
 
+  it('names the seller of a card text with a star, and leaves out a long reference number', () => {
+    expect(readableBankName('Kortköp UBER *TRIP')).toBe('Uber')
+    expect(readableBankName('Kortköp 251220 UBER*EATS')).toBe('Uber')
+    expect(readableBankName('Kortköp PAYPAL *SPOTIFY')).toBe('Spotify')
+    expect(readableBankName('Skatteverket 16 5599900056')).toBe('Skatteverket')
+    expect(readableBankName('BG KUNDBETALNING RINGVÄG BYGG AB')).toBe('Ringväg Bygg AB')
+    expect(readableBankName('Bg Kundbetalning Ringväg Bygg AB')).toBe('Ringväg Bygg AB')
+    // A short number is part of the name.
+    expect(readableBankName('Kanal 5')).toBe('Kanal 5')
+    expect(readableBankName('Kortköp 241220 LAGER 157')).toBe('Lager 157')
+  })
+
   it('never answers with nothing: a text with no name stays as it is', () => {
     expect(readableBankName('Överföring via internet')).toBe('Överföring via internet')
     expect(readableBankName('')).toBe('')

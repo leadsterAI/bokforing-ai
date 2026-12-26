@@ -16,12 +16,13 @@ export function readableBankName(raw: string): string {
     // "BG-BET.VIA INTERNET": the leading giro word and the punctuation the stored names drop.
     .replace(/^(bg|pg)[-\s]+/u, '')
     .replace(/(\p{L})\.(\p{L})/gu, '$1$2')
-    // "Autogiro TELIA SVERIGE AB": how it was paid, not who.
-    .replace(/^autogiro\s+(?=\S)/u, '')
+    // "Autogiro TELIA SVERIGE AB", "BG KUNDBETALNING RINGVÄG BYGG AB": how it was paid, not who.
+    .replace(/^(autogiro|kundbetalning|leverantörsbetalning)\s+(?=\S)/u, '')
   // Payment words, then any number groups before the name (a date, a bankgiro number), then payment words again.
   let rest = withoutMethodWords(lower)
   rest = rest.replace(/^[\d\s\-/.:]+(?=\p{L})/u, '').trim()
   rest = withoutMethodWords(rest)
+  rest = withoutReferenceNumbers(cardSeller(rest))
   const named = shownCounterpartyName(rest)
   if (!/\p{L}/u.test(named)) return original
   // Mixed case as the bank wrote it: keep its letters for the part that names.
@@ -33,6 +34,37 @@ export function readableBankName(raw: string): string {
     return keepShortCapitals(formatCounterpartyKey(named), segment)
   }
   return formatCounterpartyKey(named)
+}
+
+// Card payment services that write the shop after the star: "PAYPAL *SPOTIFY" is Spotify.
+const SERVICE_BEFORE_STAR: ReadonlySet<string> = new Set(['paypal', 'sq', 'sumup', 'iz', 'izettle', 'zettle', 'payson', 'klarna'])
+
+/**
+ * The seller of a card text with a star: "uber *trip" is Uber (what was
+ * bought follows the star), "paypal *spotify" is Spotify (a payment service
+ * writes the shop after it). A text with no star stays as it is.
+ */
+function cardSeller(text: string): string {
+  const star = text.indexOf('*')
+  if (star < 0) return text
+  const before = text.slice(0, star).trim()
+  const after = text.slice(star + 1).trim()
+  const seller = before === '' || SERVICE_BEFORE_STAR.has(before) ? after : before
+  return /\p{L}/u.test(seller) ? seller : text
+}
+
+/**
+ * A name without the reference the bank wrote after it, when that is a long
+ * number: "skatteverket 16 5599900056" (the tax account's OCR) is
+ * Skatteverket, "telia 88123456789" Telia. A short number is part of the
+ * name ("kanal 5", "lager 157") and stays.
+ */
+function withoutReferenceNumbers(text: string): string {
+  const tail = /(?:\s+[\d][\d\-/.]*)+$/u.exec(text)
+  if (!tail) return text
+  const digits = tail[0].replace(/\D/g, '')
+  const rest = text.slice(0, tail.index).trim()
+  return digits.length >= 6 && /\p{L}/u.test(rest) ? rest : text
 }
 
 // Three-letter names a bank writes in capitals that are written so (ICA, not Ica); other three-letter words are words.

@@ -18,10 +18,18 @@ const state = vi.hoisted(() => ({
   next: null as unknown,
   facts: null as unknown,
   closable: vi.fn(),
+  /** The year's verifikat moved in from the old program (journal_entries, source_type import). */
+  moved: [] as unknown[],
 }))
 
+/** Just enough of a client for the one read of the year's moved-in verifikat. */
+const supabase = vi.hoisted(() => {
+  const chain = { select: () => chain, not: () => chain, eq: () => chain, limit: async () => ({ data: state.moved, error: null }) }
+  return { from: () => chain }
+})
+
 vi.mock('../request-context', () => ({
-  getDashboardAuthContext: async () => ({ supabase: {} }),
+  getDashboardAuthContext: async () => ({ supabase }),
   getDashboardCompanyRole: async () => 'owner',
   getDashboardSettings: async () => ({ data: { company_name: 'Testbolaget AB' }, error: null }),
 }))
@@ -71,6 +79,7 @@ async function hem(): Promise<HemNowProps> {
 
 beforeEach(() => {
   state.closable.mockReset()
+  state.moved = [{ id: 'verifikat-1' }]
   state.facts = {
     ai: { connected: true, client: 'claude' },
     canWrite: true,
@@ -115,9 +124,25 @@ describe('the year-end of a year closed in the old program', () => {
     expect((await hem()).title).toBe('Gör bokslutet för 2025.')
   })
 
+  it('never says a year with nothing moved in was closed in the old program (a first year never used)', async () => {
+    state.next = yearEnd('ai')
+    state.closable.mockResolvedValue({ ok: true, yearIds: [YEAR] })
+    state.moved = []
+    expect((await hem()).title).toBe('Gör bokslutet för 2025.')
+  })
+
   it('asks nothing of the old program when the next thing is not the year-end', async () => {
     state.next = { ...yearEnd('ai'), kind: 'reconcile', periodId: null, task: 'reconcile' }
     await hem()
     expect(state.closable).not.toHaveBeenCalled()
+  })
+})
+
+describe('a deadline of the person\'s own', () => {
+  it('says a title that ends in a full stop with one full stop, late or not', async () => {
+    state.next = { ...yearEnd('you'), kind: 'deadline', task: null, periodId: null, title: 'Betala hyran.', date: '2026-12-19', href: '/deadlines' }
+    expect((await hem()).title).toBe('Betala hyran.')
+    state.next = { ...yearEnd('you'), kind: 'deadline', task: null, periodId: null, title: 'Betala hyran.', date: '2027-01-12', href: '/deadlines' }
+    expect((await hem()).title).toMatch(/^Betala hyran, senast /)
   })
 })

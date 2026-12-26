@@ -21,6 +21,7 @@ import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, typ
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
+import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
 import { createLogger } from '@/lib/logger'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
 
@@ -244,7 +245,8 @@ function wordsOf(
       // an order, so "<title> skulle ha varit klar" read wrong).
       const late = !!next.date && isPastDue(next.date, facts.today)
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
-      const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: next.title ?? '', date })
+      // A title of the person's own may end in a full stop ("Betala hyran."): said once, as the AI says it.
+      const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: (next.title ?? '').trim().replace(/\.+$/, ''), date })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
         : { kicker, title, body: late ? t('deadline_body_late', { date }) : t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
@@ -405,15 +407,19 @@ export async function readFirstQuestion(supabase: SupabaseClient, companyId: str
  * Whether the year had its bokslut in the old program: the same answer the AI's 'next' reads
  * (lib/onboarding/close-earlier-year.ts). A read that fails says no, and the year-end reads as before.
  */
-async function readClosedInOldProgram(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<boolean> {
+const readClosedInOldProgram = cache(async function readClosedInOldProgram(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<boolean> {
   try {
     const answer = await yearsClosableTogether({ supabase, companyId, userId, log }, periodId)
-    return answer.ok && answer.yearIds.includes(periodId)
+    if (!answer.ok || !answer.yearIds.includes(periodId)) return false
+    // An earlier year joins that answer by its date alone: one with nothing moved in (a first year never used)
+    // was not closed in any old program, so it is not said to be.
+    const moved = await previousSystemEntries(supabase, 'id').eq('company_id', companyId).eq('fiscal_period_id', periodId).limit(1)
+    return !moved.error && (moved.data ?? []).length > 0
   } catch (err) { // safe: the year-end step reads as before
     log.warn('whether the year was closed in the old program could not be read', { companyId, error: err instanceof Error ? err.message : String(err) })
     return false
   }
-}
+})
 
 async function readStepNames(supabase: SupabaseClient, companyId: string, userId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
   const yearId = facts.yearToClose?.periodId ?? null

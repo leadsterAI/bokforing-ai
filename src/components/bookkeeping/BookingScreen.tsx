@@ -39,7 +39,7 @@ import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
 import { checkFigures, figureRegion, underlagFigures } from '@/lib/documents/extract/booking-figures'
 import { bookingChecks } from '@/lib/documents/extract/booking-checks'
 import { BOOKING_SCREEN_PATH, bookingScreenHref, bookingScreenOrigin } from '@/lib/bookkeeping/booking-screen'
-import { bookingWalk, bookingWalkOfBack, bookingWalkRows, toBookAmountLabel, toBookScreenSubject, type ToBookRow } from '@/lib/bookkeeping/to-book'
+import { bookingWalk, bookingWalkOfBack, bookingWalkRows, toBookIsMoneyIn, toBookScreenSubject, type ToBookRow } from '@/lib/bookkeeping/to-book'
 import { focusKeyAction, focusPosition, neighbour } from '@/lib/inkorg/focus'
 import { isEditableTarget, isOverlayBlocking } from '@/lib/hooks/detail-pager-guards'
 import { categorizeBodyFor, statedAtShare, templateBehind, type BookingProposal } from '@/lib/bookkeeping/proposal'
@@ -298,6 +298,14 @@ function useRowProposal(transactionId: string, enabled: boolean): BookingProposa
   return data ?? null
 }
 
+/** The next row's sum as its line says it: in kronor without a minus, a plus for money in, as the bank row pickers say it. */
+function nextUpAmount(row: ToBookRow): string {
+  if (row.amount == null) return ''
+  const abs = Math.abs(row.amount)
+  const sum = isLedgerCurrency(row.currency) ? formatKronor(abs) : formatCurrency(abs, row.currency)
+  return toBookIsMoneyIn(row) ? `+${sum}` : sum
+}
+
 /** The section label used on the screen: 12px/500 in the muted ink. */
 function SectionLabel({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
@@ -520,16 +528,19 @@ function TransactionBooking({
   // as, in its shape (its name and why are known); never a "Fyller i…" line
   // (our rule). The words for a screen reader.
   const fillingProposal = filling ? (pendingProposal ?? proposal) : null
-  const fillWait = (chosen: BookingProposal) => (
-    <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+  // `filled`: a fill nobody pressed for, whose line keeps the why under the name.
+  const fillWait = (chosen: BookingProposal, filled: boolean) => (
+    <div role="status" className="flex items-center gap-2 text-sm">
       <span className="sr-only">{t('offer_applying')}</span>
       <span aria-hidden="true" className="flex min-w-0 items-start gap-2">
         <span className="mt-0.5 h-4 w-4 shrink-0" />
-        <WaitText className="text-foreground/80">{t('offer_used', { name: chosen.name_sv })}</WaitText>
+        <span className="flex min-w-0 flex-col">
+          <WaitText className="text-foreground/80">{t('offer_used', { name: chosen.name_sv })}</WaitText>
+          {filled && <WaitText className="text-xs">{whyFor(chosen)}</WaitText>}
+        </span>
       </span>
-      <WaitText className="text-xs">{whyFor(chosen)}</WaitText>
       {/* Ångra's place, so the line is as tall as the one that replaces it. */}
-      <Button variant="ghost" aria-hidden="true" tabIndex={-1} className="invisible">
+      <Button variant="ghost" aria-hidden="true" tabIndex={-1} className="invisible shrink-0">
         {t('offer_undo')}
       </Button>
     </div>
@@ -756,15 +767,18 @@ function TransactionBooking({
             >
               {usedShown ? (
                 <>
-                  {/* The tick and its words are one piece: a long name wraps beside the tick, never leaving it alone on a line (390 px). */}
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                  {/* The tick and its words are one piece: a long name wraps beside the tick, never leaving it alone on a line (390 px).
+                      Filled without a press, the why the offer showed stands under the name, and Ångra beside the name:
+                      wrapped onto the why's line on a phone, "Bokförd så en gång tidigare  Ångra" read as undoing that booking. */}
+                  <div className="flex items-center gap-2 text-sm">
                     <span className="flex min-w-0 items-start gap-2">
                       <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                      <span className="text-foreground/80">{t('offer_used', { name: bookedAs(usedShown.proposal) })}</span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-foreground/80">{t('offer_used', { name: bookedAs(usedShown.proposal) })}</span>
+                        {usedShown.filled && <span className="text-xs text-muted-foreground">{whyFor(usedShown.proposal)}</span>}
+                      </span>
                     </span>
-                    {/* Filled without a press: the why the offer showed stays beside it. */}
-                    {usedShown.filled && <span className="text-xs text-muted-foreground">{whyFor(usedShown.proposal)}</span>}
-                    <Button variant="ghost" onClick={() => setUsed(null)}>
+                    <Button variant="ghost" className="shrink-0" onClick={() => setUsed(null)}>
                       {t('offer_undo')}
                     </Button>
                   </div>
@@ -777,11 +791,11 @@ function TransactionBooking({
                   )}
                 </>
               ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : fillingProposal ? (
-                fillWait(fillingProposal)
+                fillWait(fillingProposal, true)
               ) : filling ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : fillOnArrival ? (
-                fillWait(fillOnArrival)
+                fillWait(fillOnArrival, true)
               ) : /* Nor once the person picked a template of their own. */ proposal && !appliedShown ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-control px-3 py-2 text-sm shadow-raised">
@@ -797,7 +811,7 @@ function TransactionBooking({
                   {applyError && <p className="text-xs text-destructive">{applyError}</p>}
                 </div>
               ) : applying && pendingProposal ? (
-                fillWait(pendingProposal)
+                fillWait(pendingProposal, false)
               ) : applying ? (
                 <p className="text-sm text-muted-foreground">{t('offer_applying')}</p>
               ) : applyError ? (
@@ -916,10 +930,11 @@ function TransactionBooking({
               )}
               {nextUp && (
                 <p className="text-xs text-muted-foreground" data-ph-mask="">
+                  {/* Said as the confirm says the row: who was paid (not the bank's text), the day in words, the sum in kronor. */}
                   {t('walk_next_up', {
-                    name: nextUp.name,
-                    date: nextUp.date ? formatDate(nextUp.date) : '',
-                    amount: toBookAmountLabel(nextUp),
+                    name: nextUp.kind === 'bank' ? readableBankName(nextUp.name) : nextUp.name,
+                    date: nextUp.date ? spokenDate(nextUp.date, locale) : '',
+                    amount: nextUpAmount(nextUp),
                   })}
                 </p>
               )}

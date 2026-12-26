@@ -149,13 +149,16 @@ describe('gnubok_create_company', () => {
     }
   })
 
-  it('refuses a VAT-registered company without a moms period before touching the database', async () => {
+  it('sets a VAT-registered company given no moms period to declare each quarter, and says so in the readback', async () => {
     const supabase = supabaseWithTeam(TEAM_ID)
-    await expect(
-      tool.execute({ ...setup, moms_period: undefined, confirm: true }, '', 'user-1', supabase as never)
-    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR', message: expect.stringContaining('moms_period') })
-    expect(supabase.rpc).not.toHaveBeenCalled()
+    const result = (await tool.execute({ ...setup, moms_period: undefined }, '', 'user-1', supabase as never)) as Record<string, unknown>
+    expect(result.preview).toMatchObject({ moms_period: 'quarterly', moms_period_defaulted: true, moms_period_note: expect.stringContaining('varje kvartal') })
+    expect(result.message).toContain('moms_period_defaulted')
     expect(mocks.createCompanyCore).not.toHaveBeenCalled()
+    // One given is kept as given, and not called a default.
+    const given = (await tool.execute({ ...setup, moms_period: 'monthly' }, '', 'user-1', supabase as never)) as Record<string, unknown>
+    expect(given.preview).toMatchObject({ moms_period: 'monthly' })
+    expect((given.preview as Record<string, unknown>).moms_period_defaulted).toBeUndefined()
   })
 
   it('defaults the team to the user PERSONAL team only (WL-08)', async () => {

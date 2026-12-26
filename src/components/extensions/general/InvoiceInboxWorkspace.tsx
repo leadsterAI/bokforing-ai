@@ -61,6 +61,8 @@ import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
 import { GoogleMark, MicrosoftMark } from '@/components/ui/provider-marks'
 import EditKonteringDialog from '@/components/extensions/general/EditKonteringDialog'
 import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
+import { QuickRegisterCard } from '@/components/extensions/general/QuickRegisterCard'
+import { quickRegisterFacts, type QuickRegisterFacts } from '@/lib/supplier-invoices/quick-register'
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
 import { InboxMailDoor } from '@/components/extensions/general/InboxMailDoor'
 import { InboxArrivalProvenance, ProvenanceWait } from '@/components/extensions/general/InboxArrivalProvenance'
@@ -3617,6 +3619,33 @@ function readSummaryLine(
   return [who, formatCurrency(total, data.invoice?.currency || 'SEK'), spokenDate(day, locale)].join(' · ')
 }
 
+/**
+ * The one-yes card where it can stand, else Skapa leverantörsfaktura: the card shows only once the
+ * account is known (the supplier's own or its last invoice's), so the button stands meanwhile and stays
+ * when none is.
+ */
+function QuickRegisterGate(props: {
+  inboxItemId: string
+  facts: QuickRegisterFacts
+  supplierId: string | null
+  onRegistered: () => void
+  onEdit: () => void
+}) {
+  const tPalette = useTranslations('command_palette')
+  // The card stands from the start (its account is being read): the button only once it says it will not.
+  const [shown, setShown] = useState(true)
+  return (
+    <>
+      <QuickRegisterCard {...props} onShown={setShown} />
+      {!shown && (
+        <Button variant="default" className="w-full" onClick={props.onEdit}>
+          {tPalette('action_new_supplier_invoice')}
+        </Button>
+      )}
+    </>
+  )
+}
+
 function FieldsRail({
   item,
   docMime,
@@ -3681,6 +3710,8 @@ function FieldsRail({
   const { appName } = useBranding()
   const data = item.extracted_data
   const resolvedKind = resolveInboxKind(item)
+  // A supplier invoice read whole: registered with one yes (QuickRegisterCard), not the form.
+  const quickFacts = resolvedKind === 'supplier_invoice' ? quickRegisterFacts(data) : null
   // A document nothing read: its kind is the person's to say (CHOOSABLE_KINDS).
   const [choosingKind, setChoosingKind] = useState(false)
   const chooseKind = async (kind: InboxDocumentKind) => {
@@ -4511,6 +4542,15 @@ function FieldsRail({
               <Button variant="default" className="w-full" onClick={onMatchTransaction}>
                 {t('match_picker_title')}
               </Button>
+            ) : payer === 'unpaid' && quickFacts ? (
+              // Read whole: one yes registers it (the card stands back for the form when no account is known).
+              <QuickRegisterGate
+                inboxItemId={item.id}
+                facts={quickFacts}
+                supplierId={item.matched_supplier_id}
+                onRegistered={() => onBookedLocally?.()}
+                onEdit={onCreateSupplierInvoice}
+              />
             ) : payer === 'unpaid' ? (
               <Button variant="default" className="w-full" onClick={onCreateSupplierInvoice}>
                 Skapa leverantörsfaktura

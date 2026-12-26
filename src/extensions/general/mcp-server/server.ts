@@ -91,6 +91,7 @@ import {
   resolveCreateAccounts,
 } from '@/lib/bokslut/assets/asset-api'
 import { CompanySetupSchema, planCompanySetup } from '@/lib/company/onboarding-input'
+import { DEFAULT_MOMS_PERIOD, MOMS_PERIOD_DEFAULT_NOTE } from '@/lib/company/moms-period-default'
 import { REGISTER_BUSY_MESSAGE, lookupCompanyForAgent } from '@/lib/register/agent-lookup'
 import { MOVED_IN_NO_SIGNAL_NOTE, hasMovedInBooks } from './moved-in-note'
 import { TICAPIError } from '@/extensions/general/tic/lib/tic-types'
@@ -8035,8 +8036,8 @@ export const tools: McpTool[] = [
         )
       }
       if (!vatIsFact) stillToAsk.push('vat_registered (the registry shows no VAT registration; confirm with the user)')
-      if (vatIsFact) stillToAsk.push('moms_period (monthly, quarterly or yearly; never guess)')
-      else stillToAsk.push('moms_period IF vat_registered turns out true')
+      // bokföring.ai: the moms period is no question of its own (as the web way in, lib/register/answers.ts):
+      // gnubok_create_company sets each quarter when none is given and its readback names it, changeable there.
       // accounting_method is deliberately NOT in this list: gnubok_create_company
       // defaults it by form (AB accrual, EF cash) and flags the default in the
       // preview, where the user confirms or overrides it in the same "ja".
@@ -8078,7 +8079,7 @@ export const tools: McpTool[] = [
         entity_type: entityType ?? undefined,
         org_number: normalized,
         f_skatt: lookup.registration.fTax,
-        ...(vatIsFact ? { vat_registered: true } : {}),
+        ...(vatIsFact ? { vat_registered: true, moms_period: DEFAULT_MOMS_PERIOD } : {}),
         ...(lookup.address?.street ? { address_line1: lookup.address.street } : {}),
         ...(lookup.address?.postalCode ? { postal_code: lookup.address.postalCode } : {}),
         ...(lookup.address?.city ? { city: lookup.address.city } : {}),
@@ -8124,7 +8125,7 @@ export const tools: McpTool[] = [
         entity_type: { type: 'string', enum: [...ENTITY_TYPES] },
         org_number: { type: 'string', description: '10 digits; required when VAT-registered' },
         vat_registered: { type: 'boolean' },
-        moms_period: { type: 'string', enum: ['monthly', 'quarterly', 'yearly'], description: 'Required when vat_registered' },
+        moms_period: { type: 'string', enum: ['monthly', 'quarterly', 'yearly'], description: 'When vat_registered; quarterly when not given' },
         accounting_method: { type: 'string', enum: ['accrual', 'cash'], description: 'Omit to default by form: aktiebolag accrual, enskild firma cash; the preview flags the default' },
         f_skatt: { type: 'boolean' },
         fiscal_year_start_month: { type: 'integer', minimum: 1, maximum: 12 },
@@ -8156,7 +8157,11 @@ export const tools: McpTool[] = [
     },
     annotations: ANNOTATIONS_IDEMPOTENT_WRITE,
     async execute(args, _companyId, userId, supabase, actor) {
-      const { confirm, ...setup } = args
+      const { confirm, ...given } = args
+      // bokföring.ai: a VAT-registered company given no moms period declares each quarter, as the web way in
+      // sets it when the register cannot tell: named in the readback (moms_period_note), never a question.
+      const momsPeriodDefaulted = given.vat_registered === true && (given.moms_period === undefined || given.moms_period === null)
+      const setup = momsPeriodDefaulted ? { ...given, moms_period: DEFAULT_MOMS_PERIOD } : given
       const parsed = CompanySetupSchema.safeParse(setup)
       if (!parsed.success) {
         const detail = parsed.error.issues
@@ -8178,6 +8183,7 @@ export const tools: McpTool[] = [
         vat_registered: parsed.data.vat_registered,
         vat_number: (plan.input.settings.vat_number as string | null) ?? null,
         moms_period: parsed.data.vat_registered ? parsed.data.moms_period ?? null : null,
+        ...(momsPeriodDefaulted ? { moms_period_defaulted: true, moms_period_note: MOMS_PERIOD_DEFAULT_NOTE } : {}),
         accounting_method: plan.resolved.accountingMethod,
         // Present, never silent: the readback must name the defaulted method
         // so the user can override it before confirm. The cash default also
@@ -8201,7 +8207,7 @@ export const tools: McpTool[] = [
           requires_confirmation: true,
           preview,
           message:
-            'Nothing was created. Read the preview back to the user (especially the fiscal period dates, the VAT setup, and the accounting method when accounting_method_defaulted is true: name the default and let them override), then call gnubok_create_company again with the same arguments and confirm=true.',
+            'Nothing was created. Read the preview back to the user (especially the fiscal period dates, the VAT setup, and the accounting method when accounting_method_defaulted is true: name the default and let them override; the moms period when moms_period_defaulted is true, in the words of moms_period_note), then call gnubok_create_company again with the same arguments and confirm=true.',
         }
       }
 

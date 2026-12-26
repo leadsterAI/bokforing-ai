@@ -162,6 +162,8 @@ describe('get_task kind "next"', () => {
     vi.mocked(loadAgentBundle).mockResolvedValue(bundle)
     const task = await run(facts({ counts: { verifikat_missing_document: 86 }, yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'receipts', task: 'agent:kvittojakten' })
+    // bokföring.ai: the list's job is known, so the agent's "Clarify the objective" never reaches the goal.
+    expect(task.goal).not.toContain('Clarify the objective')
     expect(task.then).toMatchObject({ kind: 'year_end', task: 'year-end' })
     expect(task.later).toEqual([])
     expect(task.then?.how.join(' ')).toContain('year-end-close')

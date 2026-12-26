@@ -366,10 +366,13 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     }
     return { how, check }
   }
+  // The job is the list's: its objective is known, so a skill's or an agent's
+  // "Clarify the objective" would only have the AI ask what to do.
+  const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
     ...base,
     kind: 'next',
-    goal: personFirst ? `First tell the person what only they can do (next). Then: ${base.goal}` : base.goal,
+    goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(first, facts.counts),
     job: job ? { ...nextItem(job, facts.counts), ...guideFor(job) } : null,

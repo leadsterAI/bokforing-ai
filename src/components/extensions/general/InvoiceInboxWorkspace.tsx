@@ -46,6 +46,7 @@ import {
   InboxIcon,
   LinkIcon,
   MagnifyingGlassIcon,
+  PhotoIcon,
   QuestionMarkCircleIcon,
   SparklesIcon,
   SpinnerIcon,
@@ -541,7 +542,6 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const tArkiv = useTranslations('arkiv')
   const tNav = useTranslations('nav')
   const tCommon = useTranslations('common')
-  const tLaunch = useTranslations('launch')
   const launchAvailability = useLaunchAvailability()
   const inboxMailClosed = launchAvailability?.inboxMail === false
   const locale = useLocale()
@@ -550,6 +550,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // Senast borttagna is offered to whoever may remove: useCanWrite's rule, which the routes enforce.
   const canRestore = !companyContext || (companyContext.role !== null && companyContext.role !== 'viewer')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  // On a phone the camera opens first: a receipt is a photo taken there and then.
+  const cameraInputRef = useRef<HTMLInputElement | null>(null)
   // Its own input: sharing the header's would upload without the purchase.
   const purchaseFileInputRef = useRef<HTMLInputElement | null>(null)
   const { openAgentSheet, identity } = useAgentSheet()
@@ -981,12 +983,14 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     openRef.current = { itemId: selectedId, purchaseId: selectedPurchase?.id ?? null }
   }, [selectedId, selectedPurchase])
 
-  const portalPurchases = useMemo(() => purchases.filter((p) => p.portal), [purchases])
-  const otherPurchases = useMemo(() => purchases.filter((p) => !p.portal), [purchases])
+  const portalPurchases = useMemo(() => purchases.filter((p) => p.portal && !p.receipt_waits), [purchases])
+  const otherPurchases = useMemo(() => purchases.filter((p) => !p.portal && !p.receipt_waits), [purchases])
+  // Their receipt has come in a proposal: they miss none, they wait for a yes (their own group, counted there).
+  const waitingPurchases = useMemo(() => purchases.filter((p) => !!p.receipt_waits), [purchases])
   const keptMissing = useMemo(() => keptMissingCount(companyId), [companyId])
   useEffect(() => {
-    if (purchasesRead) keepMissingCount(companyId, purchases.length)
-  }, [companyId, purchasesRead, purchases.length])
+    if (purchasesRead) keepMissingCount(companyId, portalPurchases.length + otherPurchases.length)
+  }, [companyId, purchasesRead, portalPurchases.length, otherPurchases.length])
   // A failed read ends the wait: the kept count, else 0 as before.
   const missingShown = purchasesRead ? portalPurchases.length + otherPurchases.length : purchasesLoadFailed ? (keptMissing ?? 0) : keptMissing
 
@@ -1047,6 +1051,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
 
   // The default view puts what misses a receipt first (no search: a search narrows the receipts).
   const missingFirst = filter === 'todo' && searchTerm.trim() === '' ? [...portalPurchases, ...otherPurchases] : []
+  const waitingFirst = filter === 'todo' && searchTerm.trim() === '' ? waitingPurchases : []
 
   const filteredPurchases = useMemo(() => {
     // The flow bar has one Saknas cell, so the portal purchases lead the
@@ -1774,11 +1779,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   : t('sources_many', { count: sourceCount })}
               <ChevronDownIcon className="h-3 w-3 opacity-60" />
             </Button>
-          ) : inboxMailClosed ? (
-            <div role="status" className="min-w-0">
-              <AttnLine tone="info">{tLaunch('inbox_mail_short')}</AttnLine>
-            </div>
-          ) : addressLoadFailed ? (
+          ) : inboxMailClosed ? null : addressLoadFailed ? (
             // We do not know whether an address exists, so we offer a retry
             // rather than an activate button that would rotate a live address.
             <div role="status" aria-live="polite" className="min-w-0">
@@ -1812,23 +1813,44 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             className="hidden"
             onChange={handleFileInputChange}
           />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleFileInputChange}
+          />
           {agentHandoff && (agentHandoff.count > 0 || purchases.length > 0) && (
             <KvittojaktenButton clients={agentHandoff.clients} />
           )}
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            loading={isUploading}
-          >
-            {!isUploading && <ArrowUpTrayIcon className="h-3.5 w-3.5" />}
-            {uploadWaitSec !== null
-              ? t('upload_waiting', { seconds: uploadWaitSec })
-              : uploadQueue
-              ? t('uploading_count', { done: Math.min(uploadQueue.done + 1, uploadQueue.total), total: uploadQueue.total })
-              : isUploading
-                ? t('uploading')
-                : 'Ladda upp'}
-          </Button>
+          {/* A phone: the one thing to do here is to photograph the receipt, the main button;
+              a file (a PDF from the mail) beside it. */}
+          {!isUploading && (
+            <Button className="hidden pointer-coarse:inline-flex" onClick={() => cameraInputRef.current?.click()}>
+              <PhotoIcon className="h-3.5 w-3.5" />
+              {t('take_photo')}
+            </Button>
+          )}
+          {/* With a mouse Ladda upp is the main button; on a phone it is the file way beside the photo. */}
+          {(['default', 'outline'] as const).map((variant) => (
+            <Button
+              key={variant}
+              variant={variant}
+              className={variant === 'default' ? 'pointer-coarse:hidden' : 'hidden pointer-coarse:inline-flex'}
+              onClick={() => fileInputRef.current?.click()}
+              loading={isUploading}
+            >
+              {!isUploading && <ArrowUpTrayIcon className="h-3.5 w-3.5" />}
+              {uploadWaitSec !== null
+                ? t('upload_waiting', { seconds: uploadWaitSec })
+                : uploadQueue
+                ? t('uploading_count', { done: Math.min(uploadQueue.done + 1, uploadQueue.total), total: uploadQueue.total })
+                : isUploading
+                  ? t('uploading')
+                  : 'Ladda upp'}
+            </Button>
+          ))}
         </div>
       </header>
 
@@ -2050,6 +2072,32 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                 </Button>
               </div>
             </div>
+          )}
+          {/* Receipts that have come in a proposal first: they wait for a yes, on Att godkänna. */}
+          {waitingFirst.length > 0 && (
+            <section aria-labelledby="kvitton-waiting">
+              <div className="flex items-baseline justify-between gap-3 px-3 pb-1 pt-3">
+                <h2 id="kvitton-waiting" className="text-[13px] font-medium text-strong">
+                  {t('waiting_heading')} <span className="tabular-nums text-muted-foreground">{waitingFirst.length}</span>
+                </h2>
+              </div>
+              <p className="px-3 pb-2 text-xs text-muted-foreground">{t('waiting_hint')}</p>
+              <ul className="border-t-hairline">
+                {waitingFirst.map((p) => (
+                  <PurchaseRow
+                    key={p.id}
+                    purchase={p}
+                    inWaitingGroup
+                    selected={p.id === selectedPurchaseId}
+                    onClick={() => {
+                      setSelectedPurchaseId(p.id)
+                      revealDetails()
+                    }}
+                  />
+                ))}
+              </ul>
+              {missingFirst.length === 0 && <h2 className="px-3 pb-1 pt-5 text-[13px] font-medium text-strong">{t('receipts_heading')}</h2>}
+            </section>
           )}
           {/* What misses a receipt first (the default view, no search): the
               purchases with no receipt or invoice, then the receipts. */}
@@ -3129,10 +3177,13 @@ function PurchaseRow({
   purchase,
   selected,
   onClick,
+  inWaitingGroup = false,
 }: {
   purchase: PurchaseWithoutUnderlag
   selected: boolean
   onClick: () => void
+  /** Under Väntar på ditt ja: the group's heading says it, the row needs no chip. */
+  inWaitingGroup?: boolean
 }) {
   const t = useTranslations('inbox_workspace')
   const locale = useLocale()
@@ -3162,9 +3213,11 @@ function PurchaseRow({
           {/* A chip only when the row deviates: the receipt has come and waits for a
               yes, or we can tell the user where to go ("Hämta hos Telia"). */}
           {purchase.receipt_waits ? (
-            <Badge variant="outline" className="text-xs font-normal">
-              {t('purchase_receipt_waits_chip')}
-            </Badge>
+            inWaitingGroup ? null : (
+              <Badge variant="outline" className="text-xs font-normal">
+                {t('purchase_receipt_waits_chip')}
+              </Badge>
+            )
           ) : purchase.portal && (
             <Badge data-ph-mask="" variant="outline" className="text-xs font-normal">
               {t('portal_chip', { vendor: purchase.portal.vendor })}

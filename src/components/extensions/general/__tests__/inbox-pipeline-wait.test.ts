@@ -32,7 +32,7 @@ describe('the inbox flow bar while a count is on its way', () => {
   it('takes the kept count before the first read, ends the wait on a failed one, and keeps each answer', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../InvoiceInboxWorkspace.tsx'), 'utf8')
     expect(src).toContain('const missingShown = purchasesRead ? portalPurchases.length + otherPurchases.length : purchasesLoadFailed ? (keptMissing ?? 0) : keptMissing')
-    expect(src).toContain('if (purchasesRead) keepMissingCount(companyId, purchases.length)')
+    expect(src).toContain('if (purchasesRead) keepMissingCount(companyId, portalPurchases.length + otherPurchases.length)')
     expect(src).toContain("const KEPT_MISSING_PREFIX = 'bokforing:inbox-missing:v1:'")
     // A read that never answers fails, so the wait ends.
     expect(src).toContain("fetch('/api/extensions/ext/invoice-inbox/purchases', { signal: AbortSignal.timeout(PURCHASES_READ_TIMEOUT_MS) })")

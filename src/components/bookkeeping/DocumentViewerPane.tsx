@@ -1,5 +1,6 @@
 'use client'
 
+import { PaperPicture } from '@/components/documents/PaperPicture'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -84,6 +85,12 @@ interface DocumentViewerPaneProps {
   highlight?: FigureRegion | null
   /** Offer "own window"; off inside that window itself. */
   ownWindow?: boolean
+  /**
+   * bokföring.ai: below lg a small picture, not the viewer: a photo cut to its paper (PaperPicture),
+   * a PDF from its top, no name or tools over it (the file's row says its name), and a press opens
+   * the file full size in its own tab. On a phone the viewer stood as a brown table under six tools.
+   */
+  compactBelowLg?: boolean
 }
 
 interface ViewState {
@@ -145,6 +152,7 @@ export default function DocumentViewerPane({
   className,
   highlight = null,
   ownWindow = true,
+  compactBelowLg = false,
 }: DocumentViewerPaneProps) {
   const t = useTranslations('document_viewer')
   const root = useRef<HTMLDivElement>(null)
@@ -305,7 +313,7 @@ export default function DocumentViewerPane({
   return (
     <div
       ref={root}
-      className={cn('@container flex h-full w-full flex-col overflow-hidden', fullscreen && 'bg-background', className)}
+      className={cn('@container relative flex h-full w-full flex-col overflow-hidden', fullscreen && 'bg-background', className)}
       onPointerEnter={() => setPointerInside(true)}
       onPointerLeave={() => setPointerInside(false)}
       onFocus={() => setFocusInside(true)}
@@ -317,7 +325,11 @@ export default function DocumentViewerPane({
           12rem is left for it there (two of them on a phone); in a pane too narrow for that (seven
           tools in the split booking screen squeezed it to five lines of a word or two) it takes its
           own line and the tools keep theirs under it, at the right. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-0.5 gap-y-0.5 border-b-hairline py-1 pl-3 pr-1">
+      {compactBelowLg && viewable && !loadingMeta && (
+        // The small picture: the whole file a press away, full size in its own tab.
+        <a href={newTabHref} target="_blank" rel="noopener noreferrer" aria-label={t('open_in_new_tab')} className="absolute inset-0 z-10 lg:hidden" />
+      )}
+      <div className={cn('flex shrink-0 flex-wrap items-center justify-end gap-x-0.5 gap-y-0.5 border-b-hairline py-1 pl-3 pr-1', compactBelowLg && 'max-lg:hidden')}>
         <span className="mr-auto min-w-0 flex-[1_1_12rem] py-1 [overflow-wrap:anywhere] text-xs text-muted-foreground" data-ph-mask="">
           {label}
         </span>
@@ -390,6 +402,27 @@ export default function DocumentViewerPane({
           <LateReveal className="p-3">
             <Skeleton className="h-full min-h-[40vh] w-full" />
           </LateReveal>
+        ) : viewable && compactBelowLg && kind === 'image' ? (
+          <>
+            <div className="flex h-full w-full items-start justify-center p-2 lg:hidden">
+              <PaperPicture src={inlineSrc} alt={label} className="max-h-full" />
+            </div>
+            <div className="h-full w-full max-lg:hidden">
+              <DocumentPreview
+                src={inlineSrc}
+                kind={kind}
+                label={label}
+                className="h-full w-full"
+                fallback={notDrawn}
+                view={{
+                  zoom: current.zoom,
+                  rotation: current.rotation,
+                  initialPage: page,
+                  overlay: (pages) => <FigureHighlight pages={pages} region={highlight} rotation={current.rotation} />,
+                }}
+              />
+            </div>
+          </>
         ) : viewable ? (
           // PDFs are drawn by the page and images turned in place, so the
           // tools and the marks work alike on every browser.

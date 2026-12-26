@@ -372,7 +372,7 @@ function SectionLabel({ id, children }: { id?: string; children: React.ReactNode
  * marks where the underlag's record read it (BookingFigures.tsx), and the
  * line over Bokför holds what is about to be booked against that record.
  */
-const VIEWER_CLASS = 'h-[35vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1'
+const VIEWER_CLASS = 'h-[28vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1'
 
 /**
  * The two-column body: the underlag on the left, sticky on a wide screen while
@@ -408,14 +408,15 @@ function BookingColumns({
       {split ? (
         <section
           aria-labelledby="booking-screen-underlag"
-          className="relative flex min-w-0 flex-col gap-3 lg:sticky lg:top-16 lg:h-[calc(100dvh-11rem)] lg:self-start"
+          // On a phone under what is booked: the answer and Granska och bokför stand in the first screen.
+          className="relative flex min-w-0 flex-col gap-3 max-lg:order-2 lg:sticky lg:top-16 lg:h-[calc(100dvh-11rem)] lg:self-start"
         >
           <SectionLabel id="booking-screen-underlag">{t('underlag_label')}</SectionLabel>
           {underlag}
           <DocumentSplitDivider split={documentSplit} from="lg" gap={8} />
         </section>
       ) : null}
-      <section aria-labelledby="booking-screen-kontering" className="min-w-0 space-y-3">
+      <section aria-labelledby="booking-screen-kontering" className="min-w-0 space-y-3 max-lg:order-1">
         <SectionLabel id="booking-screen-kontering">{t('kontering_label')}</SectionLabel>
         {kontering}
       </section>
@@ -815,6 +816,7 @@ function TransactionBooking({
                 fileName={viewer.fileName}
                 className={VIEWER_CLASS}
                 highlight={figureRegion(record, pointing.figure)}
+                compactBelowLg
               />
               {/* Booked: the document stays in view, without ways to add or take off. */}
               {!booked && (

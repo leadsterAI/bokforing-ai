@@ -50,6 +50,8 @@ import { legacyListEditorHref, newEditorHref } from '@/lib/invoices/editor/new-e
 import { formatDate, formatRowAmount, listMixesCurrencies, intlDateLocale } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import { invoiceDisplayNumber } from '@/lib/invoices/display'
+import { invoiceAgainRows } from '@/lib/invoices/invoice-again'
+import { InvoiceAgain } from '@/components/invoices/InvoiceAgain'
 import { getDisplayTotal } from '@/lib/bookkeeping/invoice-rounding'
 import { invoiceBookingMoment } from '@/lib/bookkeeping/booking-mode'
 import { invoiceAwaitsBooking } from '@/lib/invoices/awaits-booking'
@@ -635,7 +637,7 @@ export default function InvoicesPage() {
         const query = supabase
           .from('invoices')
           .select(
-            'id, customer_id, invoice_number, external_invoice_number, is_self_billed, document_type, status, quote_status, invoice_date, due_date, valid_until, subtotal, total, total_sek, currency, ore_rounding, credited_invoice_id, credit_undone_at, remaining_amount, paid_at, deduction_total, journal_entry_id, invoice_marking, customer:customers(name)',
+            'id, customer_id, invoice_number, external_invoice_number, is_self_billed, document_type, status, quote_status, invoice_date, due_date, valid_until, subtotal, total, total_sek, currency, ore_rounding, credited_invoice_id, credit_undone_at, remaining_amount, paid_at, deduction_total, journal_entry_id, invoice_marking, is_late_interest_invoice, vat_treatment_override, customer:customers(name)',
           )
           .eq('company_id', company.id)
         // /quotes asks the database for quotes only instead of paging
@@ -837,6 +839,7 @@ export default function InvoicesPage() {
         : searchScopedInvoices.filter((invoice) => matchesRotRutListFilter(invoice, rotRutFilter)),
     [rotRutFilter, searchScopedInvoices],
   )
+  const againRows = useMemo(() => invoiceAgainRows(invoices), [invoices])
   const filteredInvoices = useMemo(
     () => scopedInvoices.filter((invoice) => matchesTab(invoice, activeTab)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- matchesTab only varies with isQuotesList, the collection ids, today and booksLater
@@ -1607,6 +1610,9 @@ export default function InvoicesPage() {
           </Link>
         </div>
       )}
+
+      {/* With the rows, from the same read, so nothing moves when it comes: the customers invoiced last, one press to the same invoice again. */}
+      {!isLoading && !isQuotesList && canWrite && activeTab === 'all' && !searchTerm && <InvoiceAgain rows={againRows} />}
 
       {isLoading ? (
         <TableSkeleton

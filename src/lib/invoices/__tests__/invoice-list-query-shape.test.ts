@@ -21,10 +21,11 @@ describe('invoice list query shape', () => {
   // invoice against 0.56 kB, 54 MB against 18 MB for the largest register
   // in production (2026-11-12). The märkning is the one free-text column it
   // carries: short (the API caps it at 200 characters), shown under the
-  // customer and searched.
+  // customer and searched. is_late_interest_invoice and vat_treatment_override
+  // are two small facts Fakturera igen needs to offer only what can be copied.
   it('selects the columns the list reads, never the whole invoice', () => {
     expect(source).toContain(
-      "'id, customer_id, invoice_number, external_invoice_number, is_self_billed, document_type, status, quote_status, invoice_date, due_date, valid_until, subtotal, total, total_sek, currency, ore_rounding, credited_invoice_id, credit_undone_at, remaining_amount, paid_at, deduction_total, journal_entry_id, invoice_marking, customer:customers(name)'",
+      "'id, customer_id, invoice_number, external_invoice_number, is_self_billed, document_type, status, quote_status, invoice_date, due_date, valid_until, subtotal, total, total_sek, currency, ore_rounding, credited_invoice_id, credit_undone_at, remaining_amount, paid_at, deduction_total, journal_entry_id, invoice_marking, is_late_interest_invoice, vat_treatment_override, customer:customers(name)'",
     )
     expect(source).not.toMatch(/\.from\('invoices'\)\s*\.select\(\s*'\*/)
   })

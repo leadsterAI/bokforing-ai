@@ -111,9 +111,10 @@ describe('Reconciliation pairs on a phone', () => {
  * on a phone, so the form under it was hard to reach. Desktop keeps lg:.
  */
 describe('Stacked receipt viewers on a phone', () => {
-  it('are 35vh below lg and keep their desktop height', () => {
+  it('are a small picture below lg (28vh on the booking screen, 35vh in the dialogs) and keep their desktop height', () => {
+    // The booking screen's is a picture of the receipt, cut to its paper, under what is booked (boss 26 Dec 20:38).
     expect(BOOKING_SCREEN).toContain(
-      "const VIEWER_CLASS = 'h-[35vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1'",
+      "const VIEWER_CLASS = 'h-[28vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1'",
     )
     expect(BOOKING_SCREEN.match(/className=\{VIEWER_CLASS\}/g)).toHaveLength(2)
     expect(BOOKING_DIALOG).toContain(

@@ -921,6 +921,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
         over40m: settings?.vat_taxable_base_over_40m === true,
         fiscalYearEndMonth: runningYearEndMonth,
         isFiled: (cadence, y, p) => filings.byPeriod.has(vatFilingKey(cadence, y, p)),
+        openYears: fiscalPeriods.filter((fp) => !fp.is_closed),
       })
     setPeriodType(initial.periodType)
     setYear(initial.year)

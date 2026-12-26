@@ -15985,6 +15985,8 @@
     "inbox_link_failed_description": "The self-billing invoice is registered, but the document could not be put on the voucher. Add it from the voucher with Choose an existing document."
   },
   "invoices": {
+    "again_title": "Invoice again",
+    "again_body": "The same lines as the last invoice, with today’s dates.",
     "rot_rut_payout_action": "Request payout",
     "late_interest_action": "Late interest",
     "rot_rut_payout_title": "Request a tax reduction payout",

@@ -15985,6 +15985,8 @@
     "inbox_link_failed_description": "Självfakturan är registrerad, men underlaget kunde inte läggas på verifikatet. Lägg till det från verifikatet med Välj befintligt underlag."
   },
   "invoices": {
+    "again_title": "Fakturera igen",
+    "again_body": "Samma rader som förra fakturan, med dagens datum.",
     "rot_rut_payout_action": "Begär utbetalning",
     "late_interest_action": "Dröjsmålsränta",
     "rot_rut_payout_title": "Begär utbetalning av skattereduktion",

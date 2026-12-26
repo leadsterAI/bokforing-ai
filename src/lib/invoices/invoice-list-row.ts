@@ -42,6 +42,8 @@ export type InvoiceListRow = Pick<
   | 'deduction_total'
   | 'journal_entry_id'
   | 'invoice_marking'
+  | 'is_late_interest_invoice'
+  | 'vat_treatment_override'
 > & {
   customer: { name: string } | null
 } & InvoiceDeductionFacts

@@ -28,6 +28,34 @@ describe('resolveInitialVatPeriodSelection with filed periods', () => {
     ).toEqual({ periodType: 'quarterly', year: 2026, period: 3 })
   })
 
+  it('opens on the oldest ended quarter of the open years with no return filed, the one Hem names first (bokföring.ai)', () => {
+    // 2026-12-26: 2025 closed and filed; 2026 open, Q1 to Q3 ended and none filed.
+    const years = [{ period_start: '2026-01-01', period_end: '2026-12-31' }]
+    expect(
+      resolveInitialVatPeriodSelection({
+        momsPeriod: 'quarterly',
+        over40m: false,
+        today: new Date(2026, 11, 26),
+        isFiled: filedSet(['quarterly:2025:1', 'quarterly:2025:2', 'quarterly:2025:3', 'quarterly:2025:4']),
+        openYears: years,
+      }),
+    ).toEqual({ periodType: 'quarterly', year: 2026, period: 1 })
+    // Q1 filed: Q2 next.
+    expect(
+      resolveInitialVatPeriodSelection({ momsPeriod: 'quarterly', over40m: false, today: new Date(2026, 11, 26), isFiled: filedSet(['quarterly:2026:1']), openYears: years }),
+    ).toEqual({ periodType: 'quarterly', year: 2026, period: 2 })
+    // Every ended one filed: as before, the running one.
+    expect(
+      resolveInitialVatPeriodSelection({
+        momsPeriod: 'quarterly',
+        over40m: false,
+        today: new Date(2026, 11, 26),
+        isFiled: filedSet(['quarterly:2026:1', 'quarterly:2026:2', 'quarterly:2026:3']),
+        openYears: years,
+      }),
+    ).toEqual({ periodType: 'quarterly', year: 2026, period: 4 })
+  })
+
   it('stays on the ended quarter while it is not filed', () => {
     expect(
       resolveInitialVatPeriodSelection({

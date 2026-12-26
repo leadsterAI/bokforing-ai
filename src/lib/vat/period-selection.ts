@@ -24,7 +24,7 @@ import {
   mostRecentEndedVatPeriod,
   nextVatPeriod,
 } from './period-defaults'
-import { vatFilingPeriodFromTaxPeriod } from './filing-record'
+import { vatFilingPeriodFromTaxPeriod, vatPeriodsOfBooks } from './filing-record'
 import type { MomsPeriod, VatPeriodType } from '@/types'
 
 export interface VatPeriodSelection {
@@ -70,6 +70,12 @@ export function resolveInitialVatPeriodSelection(opts: {
   fiscalYearEndMonth?: number
   today?: Date
   isFiled?: (periodType: VatPeriodType, year: number, period: number) => boolean
+  /**
+   * bokföring.ai: the räkenskapsår that are not closed. With `isFiled`, the page opens on the oldest
+   * period of theirs that has ended with no return filed, the one Hem and the AI name first ("Lämna in
+   * momsen för januari till september" opened on juli–september); else as below.
+   */
+  openYears?: ReadonlyArray<{ period_start: string; period_end: string }>
 }): VatPeriodSelection {
   const { momsPeriod, over40m, fiscalYearEndMonth, isFiled } = opts
   const today = opts.today ?? new Date()
@@ -80,6 +86,11 @@ export function resolveInitialVatPeriodSelection(opts: {
   const cadence = momsPeriod ?? 'quarterly'
 
   let selected = mostRecentEndedVatPeriod(cadence, today, { over40m, fiscalYearEndMonth })
+  if (isFiled && opts.openYears && opts.openYears.length > 0 && cadence !== 'yearly') {
+    // Calendar months and quarters only: a yearly period is placed by the räkenskapsår, as below.
+    const oldest = vatPeriodsOfBooks(cadence, opts.openYears, selected).find((p) => !isFiled(cadence, p.year, p.period))
+    if (oldest && compareVatPeriods(oldest, selected) < 0) return { periodType: cadence, year: oldest.year, period: oldest.period }
+  }
   if (isFiled) {
     const current = currentVatPeriod(cadence, today, { fiscalYearEndMonth })
     while (

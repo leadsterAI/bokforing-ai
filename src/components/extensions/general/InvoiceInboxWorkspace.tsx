@@ -62,6 +62,7 @@ import { GoogleMark, MicrosoftMark } from '@/components/ui/provider-marks'
 import EditKonteringDialog from '@/components/extensions/general/EditKonteringDialog'
 import InvoiceInboxSkeleton from '@/components/extensions/general/InvoiceInboxSkeleton'
 import { QuickRegisterCard } from '@/components/extensions/general/QuickRegisterCard'
+import { PaperPicture } from '@/components/documents/PaperPicture'
 import { quickRegisterFacts, type QuickRegisterFacts } from '@/lib/supplier-invoices/quick-register'
 import { WhatsAppMark } from '@/components/extensions/general/WhatsAppMark'
 import { InboxMailDoor } from '@/components/extensions/general/InboxMailDoor'
@@ -3183,6 +3184,7 @@ export function DocumentPreview({
   onRetry?: () => void
 }) {
   const t = useTranslations('inbox_workspace')
+  const tViewer = useTranslations('document_viewer')
   const state: DocumentLoadState = loadState ?? (docUrl ? 'ready' : 'none')
   // bokföring.ai: where nothing will read the file it is only being saved.
   const documentReading = useDocumentReading()
@@ -3253,9 +3255,17 @@ export function DocumentPreview({
         <a href={docUrl} target="_blank" rel="noopener noreferrer" aria-label={t('open_in_new_tab')} className="absolute inset-0 z-10 xl:hidden" />
       )}
       {kind === 'image' ? (
-        // Image: frame hugs the image, capped at the parent's visible box.
+        // Image: frame hugs the image, capped at the parent's visible box. Stacked (a phone), a photo
+        // is cut to its paper (PaperPicture): the receipt, not the table it was photographed on.
         <div className="max-h-full max-w-3xl overflow-hidden flex">
-          {preview('', 'block max-h-[calc(100vh-9rem)] max-xl:max-h-[calc(34vh-1.5rem)] max-w-full w-auto h-auto object-contain')}
+          {tapToOpen && (
+            <div className="flex max-h-full xl:hidden">
+              <PaperPicture src={docUrl} alt={tViewer('header_label')} className="max-h-[calc(34vh-1.5rem)]" />
+            </div>
+          )}
+          <div className={cn('flex max-h-full', tapToOpen && 'max-xl:hidden')}>
+            {preview('', 'block max-h-[calc(100vh-9rem)] max-xl:max-h-[calc(34vh-1.5rem)] max-w-full w-auto h-auto object-contain')}
+          </div>
         </div>
       ) : documentId && (docMime === 'application/xml' || docMime === 'text/xml') ? (
         // A received e-invoice with no PDF: its XML drawn as the invoice, as in

@@ -1,6 +1,8 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { PageBarSkeleton } from '@/components/common/ListPageSkeleton'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,10 +19,12 @@ import { TableSkeleton } from '@/components/ui/table-skeleton'
  */
 export default function InkorgLoading() {
   const pathname = usePathname()
+  const tHem = useTranslations('hem')
   if (pathname !== '/att-gora') return <PageBarSkeleton />
   return (
     <div className="animate-late space-y-4" aria-busy="true" aria-live="polite">
-      <PageHeader title={<Skeleton className="h-4 w-40" />} />
+      {/* The way back to Hem from the first paint, as the page's own bar has it. */}
+      <PageHeader title={<Skeleton className="h-4 w-40" />} parent={{ label: tHem('title'), href: HEM_HREF }} />
       <TableSkeleton rows={6} />
     </div>
   )

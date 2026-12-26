@@ -30,6 +30,32 @@ export function readableBankName(raw: string): string {
     const segment = original.slice(at, at + named.length)
     const shouting = segment === segment.toUpperCase() && /\p{Lu}.*\p{Lu}/u.test(segment)
     if (!shouting && segment !== segment.toLowerCase()) return segment
+    return keepShortCapitals(formatCounterpartyKey(named), segment)
   }
   return formatCounterpartyKey(named)
+}
+
+// Three-letter names a bank writes in capitals that are written so (ICA, not Ica); other three-letter words are words.
+const CAPITAL_NAMES: ReadonlySet<string> = new Set(['ICA', 'SAS', 'SEB', 'OBS', 'SVT', 'SKF', 'ABB', 'AMF', 'SPP', 'KPA', 'MAX', 'TV4', 'DHL', 'UPS', 'GLS', 'LKAB'])
+
+/**
+ * A name read out of a bank text in capitals, cased as a person reads it, but
+ * with the short capital names kept as they are written: "SJ AB", not "Sj
+ * AB"; "ICA", "OKQ8", "H&M". A two-letter word, one with a digit or an &, and
+ * the known three-letter names stay as the bank wrote them.
+ */
+function keepShortCapitals(cased: string, written: string): string {
+  const writtenWords = written.split(' ')
+  const casedWords = cased.split(' ')
+  if (writtenWords.length !== casedWords.length) return cased
+  return casedWords
+    .map((word, index) => {
+      const asWritten = writtenWords[index]
+      // A small word the casing wrote small ("i", "och", "på") stays small.
+      if (word === word.toLowerCase()) return word
+      const short = /^\p{Lu}{2}$/u.test(asWritten)
+      const marked = /^[\p{Lu}\d&]{2,6}$/u.test(asWritten) && /[\d&]/u.test(asWritten)
+      return short || marked || CAPITAL_NAMES.has(asWritten) ? asWritten : word
+    })
+    .join(' ')
 }

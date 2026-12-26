@@ -25,6 +25,14 @@ describe('readableBankName: a bank text as a name a person reads', () => {
     expect(readableBankName('Autogiro TELIA SVERIGE AB AVTALSNUMMER 88123456789')).toBe('Telia Sverige AB')
   })
 
+  it('keeps the short capital names as they are written, and small words small', () => {
+    expect(readableBankName('Kortköp 241220 SJ AB')).toBe('SJ AB')
+    expect(readableBankName('Kortköp 241220 ICA SUPERMARKET GÖTEBORG')).toBe('ICA Supermarket Göteborg')
+    expect(readableBankName('Kortköp 241220 OKQ8 KUNGSBACKA')).toBe('OKQ8 Kungsbacka')
+    expect(readableBankName('Kortköp 241220 H&M GÖTEBORG')).toBe('H&M Göteborg')
+    expect(readableBankName('Kortköp 241220 JULA GÖTEBORG')).toBe('Jula Göteborg')
+  })
+
   it("keeps a name the bank wrote in mixed case as it stands", () => {
     expect(readableBankName('Serverhall Europa GmbH')).toBe('Serverhall Europa GmbH')
     expect(readableBankName('Svea Material AB')).toBe('Svea Material AB')

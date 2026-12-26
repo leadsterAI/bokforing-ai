@@ -485,6 +485,9 @@ export default function JournalEntryForm({
     attachedUnderlagCount === 0 &&
     (underlagDocumentIds?.length ?? 0) === 0
   const sendNoDocRequired = offerNoDocChoice && noDocRequired
+  // What the verifikat gets as underlag: this form's own files and picks, and the host's held ones (the bank
+  // row's booking screen holds the receipt linked from Kvitton). The review says "utan kvitto" only without any.
+  const verifikatUnderlagCount = attachedUnderlagCount + (underlagDocumentIds?.length ?? 0)
   // The receipts series (Inställningar > Bokföring, Kvitton;
   // lib/bookkeeping/receipt-voucher-series.ts): until the person picks a
   // series, an underlag that is a receipt moves the default to it. What the
@@ -2775,7 +2778,7 @@ export default function JournalEntryForm({
         // Plain where the screen folds the bookkeeping: what the press does, with or without a receipt.
         confirmLabel={
           detailsFold
-            ? attachedUnderlagCount > 0 || sendNoDocRequired
+            ? verifikatUnderlagCount > 0 || sendNoDocRequired
               ? t('plain_review_confirm')
               : t('plain_review_confirm_no_doc')
             : undefined
@@ -2795,7 +2798,7 @@ export default function JournalEntryForm({
             notes={notes || undefined}
             voucherSeries={!embedded ? voucherSeries : undefined}
             lines={bookedLines}
-            attachmentCount={attachedUnderlagCount}
+            attachmentCount={verifikatUnderlagCount}
             showBalanceBadge={!embedded}
             hideDate={!!embedded}
             accountNames={accountNameMap}

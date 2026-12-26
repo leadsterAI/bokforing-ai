@@ -583,8 +583,10 @@ export default function NewUserChecklist({
       <HemProgress
         title={barLabel}
         label={barLabel}
-        // Which step this is, said in words: on a phone the bar is narrow (boss, 25 Dec: "1 av 4: AI").
-        line={now ? t('bar_now', { n: order.indexOf(now) + 1, count: order.length, step: t(`bar_${now}`) }) : ''}
+        // Which step this is, said in words where the names under the bar do not fit (boss, 25 Dec: "1 av 4: AI").
+        // Where they fit (four names fit a phone) it is not said again: the bold name under the bar says it.
+        where={now ? t('bar_now', { n: order.indexOf(now) + 1, count: order.length, step: t(`bar_${now}`) }) : undefined}
+        line=""
         steps={order.map((key) => {
           const state = doneOf[key] ? 'done' : key === now ? 'now' : 'later'
           const label = t(`bar_${key}`)

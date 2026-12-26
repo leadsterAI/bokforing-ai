@@ -18116,7 +18116,7 @@ export const tools: McpTool[] = [
           'INBOX_BOOK_NOTHING_BOOKABLE',
           `Inga av de ${itemIds.length} valda underlagen kan bokföras: ${notMatched} saknar matchad banktransaktion, ` +
           `${alreadyBooked} är redan bokförda, ${notFound} hittades inte. Matcha underlagen mot en banktransaktion först ` +
-          `(gnubok_match_transaction_to_invoice eller "Matcha mot transaktion" i Inkorgen).`,
+          `(gnubok_match_transaction_to_invoice, eller "Koppla till en betalning" under Kvitton i Bokföring.ai).`,
         )
       }
 

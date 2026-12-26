@@ -181,6 +181,12 @@ function wordsOf(
     case 'approve': {
       // What is prepared, by name, the oldest first as Att godkänna lists them: never a count such as 554.
       const names = sayNames(named, count, t, locale)
+      // Only the app's own questions wait ("Ska Hetzner bokföras av sig själv?"): asked as questions, as the AI says them.
+      const questions = Math.max(0, facts.appQuestions ?? 0, facts.counts.suggestion ?? 0)
+      if ((facts.counts.pending_operations ?? 0) === 0 && questions > 0) {
+        const asked = names ? `${t('approve_questions_named', { names, count: questions })} ${t('approve_questions_body', { count: questions })}` : t('approve_questions_body', { count: questions })
+        return { kicker, title: t('approve_questions_title', { count: questions }), body: asked, action: open(t('approve_button', { count })), byHand: null }
+      }
       const body = names ? `${t('approve_named', { names })} ${t('approve_body', { count })}` : t('approve_body', { count })
       return { kicker, title: t('approve_title', { count }), body, action: open(t('approve_button', { count })), byHand: null }
     }

@@ -319,3 +319,21 @@ describe('the account check', () => {
     expect(await reconcileTitle({ through: '2026-11-30', account_keys: [] })).toBe('Kontrollera att bokföringen stämmer med banken.')
   })
 })
+
+describe('what waits for a yes', () => {
+  async function approveTitle(counts: Record<string, number>, appQuestions: number): Promise<string> {
+    state.facts = { ...(state.facts as object), counts, appQuestions }
+    state.next = { ...yearEnd('you'), kind: 'approve', task: null, periodId: null, date: null, count: 3, href: '/pending' }
+    return (await hem()).title
+  }
+
+  it('asks the app\'s own questions as questions when only they wait', async () => {
+    expect(await approveTitle({ pending_operations: 0, suggestion: 0 }, 3)).toBe('Svara på frågorna från Bokföring.ai.')
+    expect(await approveTitle({ pending_operations: 0, suggestion: 1 }, 0)).toBe('Svara på en fråga från Bokföring.ai.')
+  })
+
+  it('asks for a yes on what is prepared when proposals wait, with or without questions', async () => {
+    expect(await approveTitle({ pending_operations: 2, suggestion: 0 }, 1)).toBe('Godkänn det som är förberett åt dig.')
+    expect(await approveTitle({ pending_operations: 3, suggestion: 0 }, 0)).toBe('Godkänn det som är förberett åt dig.')
+  })
+})

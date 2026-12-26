@@ -26,6 +26,11 @@ const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
 /** The annual report's filing to Bolagsverket, of both forms that file one. */
 const ANNUAL_REPORT_DEADLINES = new Set(['arsredovisning', 'arsredovisning_ekonomisk_forening'])
 
+/** The later of two days (YYYY-MM-DD); either may be missing. */
+function laterDay(a: string | null, b: string | null): string | null {
+  return a && b ? (a > b ? a : b) : (a ?? b)
+}
+
 /** The oldest open deadline past its day that is not VAT (the books count VAT themselves); null when none or unread. */
 function overdueOf(read: { data: unknown; error: unknown }): NextThingFacts['overdueDeadline'] {
   if (read.error) return null
@@ -91,13 +96,24 @@ export async function readNextThingFacts(
   const setupOpen =
     !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
   // Whether the books and the bank have come in: a failed read counts as in, so a running company is never sent back to the start.
-  const [own, imports, rows, newestRow, live, appQuestions] = await Promise.all([
+  const [own, imports, rows, newestRow, signedThrough, live, appQuestions] = await Promise.all([
     hasOwnEntry(supabase, companyId).catch(() => true), // safe: answers "booked", the direction that asks nothing of the person
     whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
     supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     // How far the books' bank reaches, and whether a bank sends its rows by itself. A bank file's own date_to is
     // no help: it is its newest row's day, and ahead of the books only when its last rows never came in.
     supabase.from('transactions').select('date').eq('company_id', companyId).order('date', { ascending: false }).limit(1).maybeSingle(),
+    // A bank account signed off against the bank through a day (Stäm av), and not opened again: nothing is
+    // missing before it, also on an account where nothing happened (no file can say that).
+    supabase
+      .from('account_reconciliations')
+      .select('through_date')
+      .eq('company_id', companyId)
+      .like('account_key', 'bank:%')
+      .is('reopened_at', null)
+      .order('through_date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     supabase.from('bank_connections').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active'),
     // The app's own rule questions on Att godkänna ("Ska Uber bokföras av sig själv?", staged by the app), as many as the
     // page lists: the worklist's suggestion count stops at three.
@@ -167,7 +183,7 @@ export async function readNextThingFacts(
       bankIn,
       fresh: settings.data?.initial_setup_path === 'fresh',
       // A failed read says nothing is behind (null), or that a bank is connected: never asks for a statement from a guess.
-      bankThrough: newestRow.error ? null : ((newestRow.data as { date?: string } | null)?.date ?? null),
+      bankThrough: newestRow.error ? null : laterDay((newestRow.data as { date?: string } | null)?.date ?? null, signedThrough.error ? null : ((signedThrough.data as { through_date?: string } | null)?.through_date ?? null)),
       bankLive: !!live.error || (live.count ?? 0) > 0,
     },
     nextDeadline:

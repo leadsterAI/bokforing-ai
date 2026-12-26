@@ -29717,6 +29717,7 @@
     "move_books_button": "Move the books",
     "bank_file_title": "Read in a bank statement.",
     "bank_file_body": "Then what happened on the account shows, and your AI can book it.",
+    "bank_quiet": "Nothing happened on the account since? Check it against the bank",
     "bank_file_body_self": "Then what happened on the account shows here, and you can book it.",
     "bank_file_button": "Read in a statement",
     "bank_behind_title": "Bring in the bank statement from {date}.",

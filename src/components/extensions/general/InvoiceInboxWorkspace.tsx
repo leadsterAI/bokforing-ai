@@ -354,6 +354,42 @@ type DocumentLoadState = 'none' | 'loading' | 'ready' | 'error'
 // still ending the spinner instead of leaving it turning forever.
 const DOCUMENT_FETCH_TIMEOUT_MS = 15_000
 
+/**
+ * One document read for a preview of its own (a purchase's waiting receipt):
+ * the inline address and its type, as the pane's own read gives them, with a
+ * retry. A newer id drops an older answer.
+ */
+function useInlineDocument(documentId: string | null): { url: string | null; mime: string | null; state: DocumentLoadState; retry: () => void } {
+  const [read, setRead] = useState<{ id: string; mime: string | null; state: DocumentLoadState } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!documentId) return
+    let current = true
+    setRead({ id: documentId, mime: null, state: 'loading' })
+    fetchWithTimeout(`/api/documents/${documentId}`, { method: 'GET' }, { timeoutMs: DOCUMENT_FETCH_TIMEOUT_MS, description: `document ${documentId}` })
+      .then(async (res) => {
+        if (!current) return
+        if (!res.ok) return setRead({ id: documentId, mime: null, state: 'error' })
+        const { data } = await res.json()
+        if (current) setRead({ id: documentId, mime: data?.mime_type ?? null, state: 'ready' })
+      })
+      .catch(() => {
+        // Timeout or offline: the preview says it could not show the file, with Försök igen.
+        if (current) setRead({ id: documentId, mime: null, state: 'error' })
+      })
+    return () => {
+      current = false
+    }
+  }, [documentId, attempt])
+  const mine = read && read.id === documentId ? read : null
+  return {
+    url: mine?.state === 'ready' && documentId ? `/api/documents/${documentId}/inline` : null,
+    mime: mine?.mime ?? null,
+    state: documentId ? (mine?.state ?? 'loading') : 'none',
+    retry: () => setAttempt((n) => n + 1),
+  }
+}
+
 // ── Helpers ──────────────────────────────────────────────────
 
 function timeAgo(iso: string): string {
@@ -1004,8 +1040,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // Also a document outside the list: opened from the mail log, or the last
   // one, which left it.
   const hasOpenDetail = selected !== null || selectedPurchase !== null
-  // A purchase whose receipt waits in a proposal shows that receipt where it is opened.
+  // A purchase whose receipt waits in a proposal shows that receipt where it is opened, read into
+  // its own state: never the open item's, which the pane shows again once the purchase closes.
   const waitingReceipt = selectedPurchase?.receipt_waits ? (selectedPurchase.receipt_document ?? null) : null
+  const waitingDoc = useInlineDocument(waitingReceipt)
 
   // The default view puts what misses a receipt first (no search: a search narrows the receipts).
   const missingFirst = filter === 'todo' && searchTerm.trim() === '' ? [...portalPurchases, ...otherPurchases] : []
@@ -1097,10 +1135,6 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     }
   }, [])
 
-  // Opening a purchase whose receipt waits reads that file for the pane (an item opened after it reads its own).
-  useEffect(() => {
-    if (waitingReceipt) void loadDocument(waitingReceipt)
-  }, [waitingReceipt, loadDocument])
 
   /**
    * Resolves to whether the document was read and is still the selected one.
@@ -2175,12 +2209,12 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             // The receipt has come in a proposal: the pane shows it; what to do with it (say yes there,
             // never upload it again) stands once, in the rail beside it.
             <DocumentPreview
-              docUrl={docUrl}
-              docMime={docMime}
+              docUrl={waitingDoc.url}
+              docMime={waitingDoc.mime}
               documentId={selectedPurchase.receipt_document}
               isProcessing={false}
-              loadState={docState}
-              onRetry={() => { void loadDocument(selectedPurchase.receipt_document ?? null) }}
+              loadState={waitingDoc.state}
+              onRetry={waitingDoc.retry}
             />
           ) : selectedPurchase ? (
             // There is no file to show, so the pane says why and then offers

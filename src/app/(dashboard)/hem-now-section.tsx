@@ -157,7 +157,8 @@ function wordsOf(
           title: t('bank_behind_title', { date: dayLabel(next.date, facts.today, locale) }),
           body: t('bank_behind_body', { date: dayLabel(through, facts.today, locale) }),
           action: open(t('bank_file_button')),
-          byHand: null,
+          // Nothing happened on the account since: checking it against the bank (Stäm av) says so, and the step ends.
+          byHand: facts.canWrite ? { label: t('bank_quiet'), href: '/reconciliation' } : null,
         }
       }
       // With no AI to book the rows, the person is told they book them.

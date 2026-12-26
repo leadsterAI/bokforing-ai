@@ -18,7 +18,7 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { AttnLine } from '@/components/ui/attn-line'
 import { ContextPicker } from '@/components/common/ContextPicker'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { HOVER_REVEAL_CLASS, QUIET_LINK_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { breakableText } from '@/components/ui/breakable-address'
 import { KeepDates } from '@/components/ui/keep-dates'
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes'
@@ -1853,7 +1853,8 @@ export default function PendingOperationsPage() {
             {/* The mark keeps to the first line; the words and the way to them wrap beside it. */}
             <div className="flex items-start gap-x-2">
               <CheckIcon className="mt-[3px] h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
-              <span className={cn('min-w-0 flex-1', WRAP_WHOLE_CLASS)}>
+              {/* Words break between words: the line names a company ("Fastig-hetsservice" read badly). */}
+              <span className={cn('min-w-0 flex-1', WRAP_WORDS_CLASS)}>
                 {t(`done.${lastDone.words}`, { what: lastDone.what })}
                 {lastDone.link && (
                   <>
@@ -2186,7 +2187,7 @@ export default function PendingOperationsPage() {
                       </span>
                       <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
                         <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
-                          <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WHOLE_CLASS)}>{plain.head}</span>
+                          <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WORDS_CLASS)}>{plain.head}</span>
                           <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>{line}</span>
                           {receiptsMissing > 0 && (
                             <span className="flex min-w-0 items-start gap-1 text-xs text-attn">
@@ -2283,7 +2284,7 @@ export default function PendingOperationsPage() {
                       bookkeeping behind Visa bokföringen. */}
                   <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
                     <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
-                      <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WHOLE_CLASS)}>
+                      <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WORDS_CLASS)}>
                         {runRow?.title ?? plain.head}
                       </span>
                       {(runRow ? runRow.detail : plain.line) && (

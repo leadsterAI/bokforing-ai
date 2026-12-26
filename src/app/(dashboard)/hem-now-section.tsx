@@ -197,7 +197,8 @@ function wordsOf(
         : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: letAi }
     }
     case 'not_read':
-      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: null, byHand: null }
+      // One press reads Hem again; what waits is kept meanwhile.
+      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: '/' }, byHand: null }
     case 'done': {
       const said = next.title && next.date ? t('done_body_deadline', { title: next.title, date: dayLabel(next.date, facts.today, locale) }) : t('done_body')
       // With an AI at hand, the quiet time is for a second look at what is booked.

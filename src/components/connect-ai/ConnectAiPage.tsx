@@ -90,7 +90,16 @@ function FirstWords({ name, menu = false }: { name: string; /** The AI shows our
           {t(state === 'copied' ? 'first_copied' : 'first_copy')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{t('first_note')}</p>
+      {/* One sentence a line: what Bokföring.ai and the AI do, then that "gör nästa" is enough. */}
+      <p className="text-xs text-muted-foreground text-pretty">
+        {t('first_note')
+          .split(/(?<=[.!?])\s+/)
+          .map((sentence, index) => (
+            <span key={index} className="block">
+              {sentence}
+            </span>
+          ))}
+      </p>
       {/* Claude lists the same words in its own menu, + › Bokföring.ai (our MCP server's prompts). */}
       {menu && <p className="text-xs text-muted-foreground">{t('first_menu', { name })}</p>}
       <p role="status" className="text-xs text-destructive">

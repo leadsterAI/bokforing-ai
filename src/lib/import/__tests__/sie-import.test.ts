@@ -671,6 +671,26 @@ describe('ensureFiscalPeriod validation', () => {
     ])
   })
 
+  it('gives the successor named as the company\'s first year its plain name, once an earlier year is moved in', async () => {
+    const { supabase, enqueueMany, findCalls } = createQueuedMockSupabase()
+    enqueueMany([
+      { data: null, error: null },
+      { data: [], error: null },
+      NO_OTHER_YEARS,
+      AKTIEBOLAG,
+      { data: null, error: null }, // no predecessor
+      { data: { id: 'fp-2425' }, error: null },
+      { data: [{ id: 'fp-2526', period_start: '2025-09-01', period_end: '2026-08-31', name: 'Första räkenskapsåret 2025/2026' }], error: null },
+      { data: null, error: null },
+    ])
+
+    await ensureFiscalPeriod(supabase as unknown as Supabase, 'company-id', '2024-09-01', '2025-08-31')
+
+    expect(findCalls('fiscal_periods', 'update')).toContainEqual([
+      { previous_period_id: 'fp-2425', name: 'Räkenskapsår 2025/2026' },
+    ])
+  })
+
   // previous_period_id means "the räkenskapsår immediately before". Linking
   // the NEAREST period across a gap of missing years made year-end seed a
   // company's opening balances two years forward (feedback seq 249297): the

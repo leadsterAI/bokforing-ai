@@ -1,4 +1,5 @@
 import type { BokslutChecklist, ChecklistItem } from './checklist'
+import type { ReconciliationAccount } from '@/lib/reconciliation/schemas'
 
 /**
  * bokföring.ai: the year-end as the owner sees it on the Bokslut page, one
@@ -48,7 +49,8 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
     how: [
       'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
       'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
-      'Every other balance account is checked against its paper on the last day and signed off with gnubok_reconcile_signoff (account_key manual:<account>, external_balance from the paper): the VAT accounts against the year\'s last VAT return, the share capital against the registration, a loan against the lender\'s statement. Ask the person for a paper only they have.',
+      'A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN, nothing to fetch): once every event of the file is booked or linked, sign it off with force and a note that says the file\'s closing balance and its date.',
+      'Every other balance account (the step names them in `accounts`) is checked against its paper on the last day and signed off with gnubok_reconcile_signoff (its account_key, external_balance from the paper): the VAT accounts against the year\'s last VAT return, the share capital against the registration, a loan against the lender\'s statement. Ask the person for a paper only they have.',
       'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
     ],
     check: [
@@ -110,8 +112,11 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
 export interface OwnerStepState {
   step: OwnerStep
   name: string
-  /** What the system itself judges open in it (drafts, gaps, sign-offs, tie-outs, the trial balance). */
-  system_open: Array<{ key: string; label: string }>
+  /**
+   * What the system itself judges open in it (drafts, gaps, sign-offs, tie-outs, the trial balance).
+   * A sign-off item names the accounts it waits for (withAccountsToSign), so the AI need not look for them.
+   */
+  system_open: Array<{ key: string; label: string; accounts?: AccountToSign[] }>
   /** What waits for a person's tick on the Bokslut page: the bookkeeper's label. Ticks never stop the close. */
   to_tick: Array<{ key: string; label: string }>
 }
@@ -127,6 +132,52 @@ const named = (item: ChecklistItem) => ({ key: item.key, label: item.label_sv })
  * by its own tools, which say what is left, so asking again never loops on a
  * tick the AI cannot make.
  */
+/** An account a sign-off item waits for: its reconciliation key and name ("manual:2081", "Aktiekapital"). */
+export interface AccountToSign {
+  account_key: string
+  name: string
+}
+
+/** The account kind each sign-off item of the checklist counts (checklist.ts computeAutoStates). */
+const SIGNOFF_KINDS: Readonly<Record<string, ReconciliationAccount['kind']>> = {
+  bank_signed: 'bank',
+  skattekonto_signed: 'skattekonto',
+  balance_accounts_signed: 'manual',
+}
+
+/** Whether an open item is a sign-off that names its accounts. */
+export const namesAccounts = (key: string): boolean => key in SIGNOFF_KINDS
+
+/**
+ * The steps with each open sign-off item naming the accounts it waits for:
+ * those of its kind not signed off through the year's last day, as the
+ * checklist counts them (a superseded bank account is left out). Pure.
+ */
+export function withAccountsToSign(
+  steps: readonly OwnerStepState[],
+  accounts: readonly ReconciliationAccount[],
+  periodEnd: string,
+): OwnerStepState[] {
+  const unsigned = accounts.filter(
+    (a) => !(a.signed_off_through != null && a.signed_off_through >= periodEnd) && !(a.kind === 'bank' && a.superseded_by),
+  )
+  return steps.map((step) => ({
+    ...step,
+    system_open: step.system_open.map((item) => {
+      const kind = SIGNOFF_KINDS[item.key]
+      if (!kind) return item
+      const named = unsigned.filter((a) => a.kind === kind).map((a) => ({ account_key: a.account_key, name: a.name }))
+      return named.length > 0 ? { ...item, accounts: named } : item
+    }),
+  }))
+}
+
+/** An open item as one line for the AI: its label, and the accounts it waits for. */
+export function openItemLine(item: OwnerStepState['system_open'][number]): string {
+  if (!item.accounts?.length) return item.label
+  return `${item.label} (${item.accounts.map((a) => `${a.name}, ${a.account_key}`).join('; ')})`
+}
+
 export function ownerSteps(checklist: BokslutChecklist): { steps: OwnerStepState[]; now: OwnerStep | null } {
   const byKey = new Map(checklist.items.map((item) => [item.key, item]))
   const steps: OwnerStepState[] = OWNER_STEPS.map((step) => {

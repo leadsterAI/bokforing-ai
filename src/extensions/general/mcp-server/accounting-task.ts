@@ -19,7 +19,8 @@ import { appUrl } from './file-links'
 import { buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { readLiveMembership } from '@/lib/company/company-access'
 import { createLogger } from '@/lib/logger'
-import { OWNER_STEP_GUIDE, ownerSteps, type OwnerStep, type OwnerStepState } from '@/lib/bokslut/owner-steps'
+import { OWNER_STEP_GUIDE, namesAccounts, openItemLine, ownerSteps, withAccountsToSign, type OwnerStep, type OwnerStepState } from '@/lib/bokslut/owner-steps'
+import { listReconciliationAccounts } from '@/lib/reconciliation/service'
 
 const log = createLogger('mcp/accounting-task')
 
@@ -347,7 +348,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       const ticks = yearEnd.steps.flatMap((s) => s.to_tick.map((t) => t.label))
       if (now) {
         how.unshift(
-          `The step to do now is "${now.name}" (year_end.now), step ${yearEnd.steps.indexOf(now) + 1} of ${yearEnd.steps.length} on the Bokslut page. The system finds open: ${now.system_open.map((o) => o.label).join('; ')}.`,
+          `The step to do now is "${now.name}" (year_end.now), step ${yearEnd.steps.indexOf(now) + 1} of ${yearEnd.steps.length} on the Bokslut page. The system finds open: ${now.system_open.map(openItemLine).join('; ')}.`,
           ...OWNER_STEP_GUIDE[now.step].how,
         )
         check.unshift(...OWNER_STEP_GUIDE[now.step].check)
@@ -413,9 +414,26 @@ async function yearProgress(supabase: SupabaseClient, companyId: string, now: Da
 /** The year-end's steps from the checklist; a failed read leaves them out, and the job's general way stands. */
 async function yearEndSteps(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<NonNullable<NextTask['year_end']> | null> {
   try {
-    const checklist = await buildBokslutChecklist(supabase, companyId, userId, periodId)
+    // The accounts are read once, for the checklist and for naming the ones a sign-off waits for.
+    const { data: period } = await supabase
+      .from('fiscal_periods')
+      .select('period_start, period_end')
+      .eq('id', periodId)
+      .eq('company_id', companyId)
+      .maybeSingle()
+    const dates = period as { period_start: string; period_end: string } | null
+    const accountsRead = dates
+      ? listReconciliationAccounts(supabase, companyId, { today: dates.period_end, windowFrom: dates.period_start, windowTo: dates.period_end })
+      : undefined
+    accountsRead?.catch(() => undefined) // awaited below; this only keeps an early failure from counting as unhandled
+    const checklist = await buildBokslutChecklist(supabase, companyId, userId, periodId, accountsRead ? { accounts: accountsRead } : {})
     if (!checklist) return null
-    const { steps, now } = ownerSteps(checklist)
+    const { steps: plain, now } = ownerSteps(checklist)
+    // A failed read of the accounts leaves the items unnamed, as before: the checklist said so already.
+    const accounts = plain.some((s) => s.system_open.some((o) => namesAccounts(o.key))) && accountsRead
+      ? await accountsRead.catch(() => null)
+      : null
+    const steps = accounts ? withAccountsToSign(plain, accounts, checklist.period.period_end) : plain
     return { period: { id: checklist.period.id, start: checklist.period.period_start, end: checklist.period.period_end }, now, steps }
   } catch (err) {
     log.warn('year-end steps unavailable for the next thing', { companyId, periodId, error: err instanceof Error ? err.message : String(err) })

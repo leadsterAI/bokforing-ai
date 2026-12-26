@@ -20,6 +20,7 @@ import {
 import { useSigningAvailability } from '@/components/signing/use-signing-availability'
 import { AttnLine } from '@/components/ui/attn-line'
 import { Button } from '@/components/ui/button'
+import { WaitText } from '@/components/ui/wait-line'
 import { RowFailure, useRowFailure } from '@/components/ui/row-failure'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
@@ -799,12 +800,21 @@ export function SignaturesStep() {
           <FlowOkLine>{t('signatures.all_signed')}</FlowOkLine>
         ) : (
           <div className="space-y-2">
-            <div className="text-[13px] text-foreground">
-              {t(byHand ? 'signatures.progress_paper' : 'signatures.progress', {
-                signed: signedCount,
-                total,
-                date: formatDateLong(sentOn),
-              })}
+            {/* bokföring.ai: while the roster or the way of signing is on its way the line waits in its own shape, never "0 av 0" nor "Skickad" for paper; a failed read ends the wait (its retry line stands below). */}
+            <div className="text-[13px] text-foreground" aria-busy={(slots === null || way === null) && !slotsFailed ? true : undefined}>
+              {slots === null || way === null ? (
+                slotsFailed ? null : (
+                  <WaitText>
+                    {t(byHand ? 'signatures.progress_paper' : 'signatures.progress', { signed: 0, total: 1, date: formatDateLong(sentOn) })}
+                  </WaitText>
+                )
+              ) : (
+                t(byHand ? 'signatures.progress_paper' : 'signatures.progress', {
+                  signed: signedCount,
+                  total,
+                  date: formatDateLong(sentOn),
+                })
+              )}
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
               <div

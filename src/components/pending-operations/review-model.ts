@@ -743,6 +743,32 @@ export function paidInvoiceOf(op: Pick<PendingOperation, 'operation_type' | 'pre
   }
 }
 
+/** Within this the payment and the invoice it pays read as one affair; further apart the review says so (ProposalReview). */
+export const MATCH_DRIFT_MS = 31 * 24 * 60 * 60 * 1000
+
+/**
+ * A matched payment whose bank row and invoice agree (the same sum, within a
+ * month) shows all that a one-sentence reason naming the invoice says
+ * ("Nordljus Media betalade faktura 002 på 4 000 kr."): the review does not
+ * say it a second time over the two. A reason of more sentences, or one
+ * beside sides that differ (a part payment, a late one), explains something
+ * and stays.
+ */
+export function reasonRestatesMatch(
+  op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params' | 'status'>,
+  reason: string,
+): boolean {
+  const paid = paidInvoiceOf(op)
+  const bankRow = underlagOf(op)?.bankRow ?? null
+  if (!paid?.number || paid.amount === null || bankRow?.amount == null) return false
+  if (Math.abs(Math.abs(bankRow.amount) - Math.abs(paid.amount)) >= 0.005) return false
+  if (paid.date && bankRow.date && Math.abs(Date.parse(paid.date) - Date.parse(bankRow.date)) > MATCH_DRIFT_MS) return false
+  const whole = reason.trim()
+  // One sentence: no terminator followed by more text.
+  if (/[.!?]\s+\S/.test(whole)) return false
+  return whole.length <= 120 && whole.includes(paid.number)
+}
+
 /**
  * Proposals no receipt or invoice ever belongs to: an account checked, the
  * VAT or the year closed, a salary run and its declaration, a new customer or

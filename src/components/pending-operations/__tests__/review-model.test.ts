@@ -18,6 +18,7 @@ import {
   missingFields,
   postedVerifikat,
   paidInvoiceOf,
+  reasonRestatesMatch,
   proposalFacts,
   reviewHistory,
   reviewReason,
@@ -979,5 +980,36 @@ describe('paidInvoiceOf: the invoice a matched payment pays', () => {
     expect(paidInvoiceOf({ operation_type: 'categorize_transaction', preview_data: { invoice_number: '002' } } as never)).toBeNull()
     expect(ROW_FILE_RARE.has('match_transaction_invoice')).toBe(true)
     expect(ROW_FILE_RARE.has('categorize_transaction')).toBe(false)
+  })
+})
+
+describe('reasonRestatesMatch: a match whose two sides agree says its short reason itself', () => {
+  const match = (over: Record<string, unknown> = {}) =>
+    ({
+      operation_type: 'match_transaction_invoice',
+      status: 'pending',
+      params: {},
+      preview_data: {
+        invoice_number: '002',
+        invoice_date: '2026-12-22',
+        invoice_total: 4000,
+        transaction_date: '2026-12-26',
+        transaction_description: 'BG KUNDBETALNING PROVKUND ÄNG AB',
+        transaction_amount: 4000,
+        transaction_currency: 'SEK',
+        ...over,
+      },
+    }) as never
+
+  it('one sentence naming the invoice, beside the same sum within a month: said once, by the sides', () => {
+    expect(reasonRestatesMatch(match(), 'Provkund Äng betalade faktura 002 på 4 000 kr.')).toBe(true)
+  })
+
+  it('keeps a reason that says more, or one beside sides that differ', () => {
+    expect(reasonRestatesMatch(match(), 'Provkund Äng betalade faktura 002. Påminnelseavgiften är inte betald.')).toBe(false)
+    expect(reasonRestatesMatch(match({ transaction_amount: 3500 }), 'Delbetalning av faktura 002.')).toBe(false)
+    expect(reasonRestatesMatch(match({ transaction_date: '2027-03-01' }), 'Provkund Äng betalade faktura 002 sent.')).toBe(false)
+    expect(reasonRestatesMatch(match(), 'Samma belopp och kund som fakturan.')).toBe(false)
+    expect(reasonRestatesMatch({ ...(match() as object), operation_type: 'categorize_transaction' } as never, 'Faktura 002.')).toBe(false)
   })
 })

@@ -77,7 +77,20 @@ function cleanSignatory(raw: string | null | undefined): string[] {
     .filter((s) => s.length > 0)
 }
 
-export function CompanyProfileView({ snapshot }: { snapshot: SnapshotShape | null }) {
+/** An address as the register and the form both write it, for comparing: case, spaces and the postcode's space aside. */
+function addressKey(address: { street?: string | null; postalCode?: string | null; city?: string | null }): string {
+  const plain = (value: string | null | undefined) => (value ?? '').toLocaleLowerCase('sv').replace(/\s+/g, ' ').trim()
+  return [plain(address.street), plain(address.postalCode).replace(/ /g, ''), plain(address.city)].join('|')
+}
+
+export function CompanyProfileView({
+  snapshot,
+  savedAddress = null,
+}: {
+  snapshot: SnapshotShape | null
+  /** The address the form above holds: the register's own is shown only where it says something else. */
+  savedAddress?: { street?: string | null; postalCode?: string | null; city?: string | null } | null
+}) {
   const t = useTranslations('settings_company')
   const numberLocale = intlDateLocale(useLocale())
   if (!snapshot) {
@@ -143,7 +156,8 @@ export function CompanyProfileView({ snapshot }: { snapshot: SnapshotShape | nul
         )}
       </SettingsRow>
 
-      {snapshot.address && (
+      {/* The register's address, unless it is the one the form above already shows. */}
+      {snapshot.address && !(savedAddress && addressKey(savedAddress) === addressKey(snapshot.address)) && (
         <SettingsRow label={t('profile_row_address')}>
           <span className="text-muted-foreground">
             {[

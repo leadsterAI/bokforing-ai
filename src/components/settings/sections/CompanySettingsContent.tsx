@@ -146,7 +146,7 @@ export function CompanySettingsContent() {
 
       {/* Hämta writes the company's snapshot: locked for a read-only member. */}
       <SettingsViewerScope>
-        <CompanyProfileSection />
+        <CompanyProfileSection savedAddress={{ street: settings.address_line1, postalCode: settings.postal_code, city: settings.city }} />
       </SettingsViewerScope>
 
       <div ref={arriveAtDangerZone}>

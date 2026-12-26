@@ -46,8 +46,10 @@ import { BesideSlotContext, Fact, FactList, MissingLabelsContext, MissingMark, P
 import {
   missingFields,
   NEVER_ON_A_RECEIPT,
+  MATCH_DRIFT_MS,
   paidInvoiceOf,
   postedVerifikat,
+  reasonRestatesMatch,
   proposalFacts,
   ROW_FILE_RARE,
   reviewHistory,
@@ -492,7 +494,9 @@ export function ReviewProposal({
   // Closed again for the next proposal: each is opened on its own.
   const [openFor, setOpenFor] = useState<string | null>(bookkeepingOpen ? op.id : null)
   const open = bookkeepingOpen || openFor === op.id
-  const { reason, note } = reviewReason(op)
+  const { reason: staged, note } = reviewReason(op)
+  // A match whose two sides agree says all its one-sentence reason does: said once, by the sides.
+  const reason = staged && reasonRestatesMatch(op, staged) ? null : staged
   // The reason's first sentence stands; its rest goes with the bookkeeping.
   const foldsInto = books || builtAtApproval
   const { first: whyFirst, rest: whyRest } = reason && foldsInto ? foldReason(reason, STACKED_TEXT) : { first: '', rest: '' }
@@ -1129,7 +1133,6 @@ const SLOT_HISTORY_CLASS = 'order-3 min-w-0 @[700px]:order-none @[700px]:col-sta
 const SLOT_SAYS_ALL: ReadonlySet<string> = new Set(['attach_document_to_transaction', 'match_transaction_invoice'])
 
 /** A payment and the invoice it pays more than a month apart: the slot says so under the two. */
-const MATCH_DRIFT_MS = 31 * 24 * 60 * 60 * 1000
 
 /** The words of the key legend, by what the keys do. */
 const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {

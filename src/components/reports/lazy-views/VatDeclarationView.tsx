@@ -691,7 +691,7 @@ function VatStepIntro({ step, runningUntil }: { step: number; runningUntil?: str
   return (
     <div className="-mt-1 space-y-0.5 text-[13px] leading-5">
       {/* bokföring.ai: a period still running (the page opens on it once the last one is filed) says so first. */}
-      {runningUntil && <p className="text-attn">{tVat('period_running', { end: formatDayMonth(runningUntil, locale, { withYear: true }) })}</p>}
+      {runningUntil && <p className="pb-1.5 text-attn">{tVat('period_running', { end: formatDayMonth(runningUntil, locale, { withYear: true }) })}</p>}
       <p>{tVat(`means_${key}`)}</p>
       <p className="text-muted-foreground">{tVat(`who_${key}`)}</p>
     </div>

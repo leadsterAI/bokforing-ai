@@ -51,7 +51,12 @@ const RULE_ERROR_KEYS: Record<string, string> = {
 // the read to the user's own company. The trailing "Hämta" row lets the user
 // (re)fetch live when the snapshot is missing or wrong: the recovery path for
 // an enskild firma whose personnummer previously resolved to the wrong entity.
-export function CompanyProfileSection() {
+export function CompanyProfileSection({
+  savedAddress = null,
+}: {
+  /** The address in the form above (company_settings): the register's is not shown again when it is the same. */
+  savedAddress?: { street?: string | null; postalCode?: string | null; city?: string | null } | null
+} = {}) {
   const { company } = useCompany()
   const t = useTranslations('settings_company')
   const tLaunch = useTranslations('launch')
@@ -130,7 +135,7 @@ export function CompanyProfileSection() {
 
   return (
     <SettingsGroup label="Bolagsuppgifter">
-      <CompanyProfileView snapshot={snapshot} />
+      <CompanyProfileView snapshot={snapshot} savedAddress={savedAddress} />
 
       {missingLabels.length > 0 && (
         <p className="border-b-hairline px-1 py-3 text-sm text-muted-foreground">

@@ -801,7 +801,9 @@ import {
   salaryPayoutLinkProposal,
   SALARY_RUN_MISSING_HINT,
   SALARY_EMPLOYEE_MISSING_HINT,
+  salaryRunDiffersHint,
   type SalaryRunPayout,
+  type SalaryRunNearby,
 } from '@/lib/transactions/salary-run-payouts'
 import { isManagedPaymentsRow, readWithManagedPayments } from '@/lib/transactions/managed-payments'
 import { PAID_TWICE_PROPOSAL } from '@/lib/worklist/paid-twice'
@@ -15858,7 +15860,12 @@ export const tools: McpTool[] = [
         Object.entries(proposals).flatMap(([txId, list]) => (list.some(booksAsPay) ? [txId] : [])),
       )
       const payouts = await findSalaryRunPayouts(supabase, companyId, transactions as Transaction[], netSalaryRows).catch(
-        () => ({ links: new Map<string, SalaryRunPayout>(), without_run: new Set<string>(), no_employee: undefined as Set<string> | undefined }),
+        () => ({
+          links: new Map<string, SalaryRunPayout>(),
+          without_run: new Set<string>(),
+          no_employee: undefined as Set<string> | undefined,
+          near_run: undefined as Map<string, SalaryRunNearby> | undefined,
+        }),
       )
       for (const tx of transactions as Transaction[]) {
         const payout = payouts.links.get(tx.id)
@@ -15867,11 +15874,14 @@ export const tools: McpTool[] = [
         // bokföring.ai: no run near the row, with or without an employee here:
         // the net pay alone is never the booking, so the proposal carries the
         // way and no arguments that would book it alone.
+        const nearRun = payouts.near_run?.get(tx.id)
         const salaryHint = payouts.without_run.has(tx.id)
           ? SALARY_RUN_MISSING_HINT
           : payouts.no_employee?.has(tx.id)
             ? SALARY_EMPLOYEE_MISSING_HINT
-            : null
+            : nearRun
+              ? salaryRunDiffersHint(nearRun, Number(tx.amount))
+              : null
         if (salaryHint) {
           // Every proposal that would book the pay alone loses its arguments, whichever source made it.
           proposals[tx.id] = (proposals[tx.id] ?? []).map((p) =>

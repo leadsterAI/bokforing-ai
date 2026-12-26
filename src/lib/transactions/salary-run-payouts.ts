@@ -113,6 +113,24 @@ export interface SalaryRunPayouts {
    * names; absent when none.
    */
   no_employee?: Set<string>
+  /**
+   * bokföring.ai: net-salary rows (the ones `withoutRunFor` names) with a run
+   * paid near them that neither pays it out (another amount) nor is its
+   * payment to book: the run books the pay, so the row is never booked as pay.
+   */
+  near_run?: Map<string, SalaryRunNearby>
+}
+
+/** The run paid nearest a net-salary row whose amount it does not pay out. */
+export interface SalaryRunNearby {
+  salary_run_id: string
+  /** "2026-01" */
+  period: string
+  payment_date: string
+  /** The run's net pay, when it is calculated. */
+  net: number | null
+  /** The run is booked: its verifikat already holds the pay. */
+  booked: boolean
 }
 
 interface RunRow {
@@ -122,6 +140,7 @@ interface RunRow {
   period_month: number
   payment_date: string
   salary_entry_id: string | null
+  total_net?: number | string | null
 }
 
 function periodOf(run: Pick<RunRow, 'period_year' | 'period_month'>): string {
@@ -175,7 +194,7 @@ export async function findSalaryRunPayouts(
 
   const { data: runRows, error: runError } = await supabase
     .from('salary_runs')
-    .select('id, status, period_year, period_month, payment_date, salary_entry_id')
+    .select('id, status, period_year, period_month, payment_date, salary_entry_id, total_net')
     .eq('company_id', companyId)
     .gte('payment_date', from)
     .lte('payment_date', to)
@@ -211,7 +230,39 @@ export async function findSalaryRunPayouts(
       return new Map<string, SalaryRunToBook>()
     },
   )
-  return { links, to_book, without_run, ...(no_employee ? { no_employee } : {}) }
+  // bokföring.ai: a net-salary row a run is paid near, with another amount: booked as pay it would
+  // count the salary twice. The run paid nearest is named, so the difference can be asked about.
+  const near_run = new Map<string, SalaryRunNearby>()
+  for (const tx of payouts) {
+    if (!withoutRunFor.has(tx.id) || links.has(tx.id) || to_book.has(tx.id)) continue
+    const nearest = runs
+      .filter((r) => dayDistance(r.payment_date, tx.date) <= SALARY_PAYOUT_WINDOW_DAYS)
+      .sort((a, b) => dayDistance(a.payment_date, tx.date) - dayDistance(b.payment_date, tx.date))[0]
+    if (!nearest) continue
+    const net = nearest.total_net === null || nearest.total_net === undefined ? null : Number(nearest.total_net)
+    near_run.set(tx.id, {
+      salary_run_id: nearest.id,
+      period: periodOf(nearest),
+      payment_date: nearest.payment_date,
+      net: Number.isFinite(net) ? net : null,
+      booked: !!nearest.salary_entry_id,
+    })
+  }
+  return { links, to_book, without_run, ...(no_employee ? { no_employee } : {}), ...(near_run.size > 0 ? { near_run } : {}) }
+}
+
+/**
+ * The hint on a net-salary proposal for a row a run is paid near with
+ * another amount (MCP, Swedish like `why`): never the pay booked again, the
+ * difference asked about.
+ */
+export function salaryRunDiffersHint(near: SalaryRunNearby, rowAmount: number): string {
+  const what = near.net !== null ? `ger ${formatCurrency(near.net)} i nettolön` : 'finns'
+  return (
+    `Lönekörningen för ${near.period} (utbetalning ${near.payment_date}) ${what}, men raden är ${formatCurrency(Math.abs(rowAmount))}. ` +
+    `Bokför inte raden som lön: lönekörningen ${near.booked ? 'har redan bokfört lönen' : 'bokför lönen'}, så den skulle räknas två gånger. ` +
+    'Fråga vad skillnaden är (en annan lön, ett avdrag, två utbetalningar) och rätta lönekörningen, eller koppla raden med gnubok_reconcile_match när beloppen stämmer.'
+  )
 }
 
 /** The extra rows of the payments that left the account twice. None when they cannot be read: the closest row stands. */

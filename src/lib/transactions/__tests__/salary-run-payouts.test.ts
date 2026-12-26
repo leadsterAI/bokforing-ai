@@ -10,6 +10,7 @@ import {
   salaryRunHref,
   SALARY_RUN_MISSING_HINT,
   SALARY_EMPLOYEE_MISSING_HINT,
+  salaryRunDiffersHint,
   type SalaryRunPayout,
 } from '../salary-run-payouts'
 
@@ -439,5 +440,25 @@ describe('mergeSalaryRunPayouts', () => {
     const other = { ...hint, journal_entry_id: 'je-other' }
     const merged = mergeSalaryRunPayouts({ 'tx-gone': hint, 'tx-far': other }, { 'tx-near': hint }, rowOf)
     expect(Object.keys(merged).sort()).toEqual(['tx-far', 'tx-gone', 'tx-near'])
+  })
+})
+
+describe('a net-salary row a run is paid near with another amount', () => {
+  it('names the run and its net pay, so the row is never booked as pay a second time', async () => {
+    const mock = createQueuedMockSupabase()
+    mock.enqueueMany([
+      { data: [{ ...run, total_net: 59696 }] }, // salary_runs
+      { data: [entry] }, // journal_entries
+      { data: [netLeg] }, // journal_entry_lines
+      { data: [] }, // transactions already on the verifikat
+      { data: [] }, // transaction_voucher_links
+      { data: [{ id: 'ca-1930', ledger_account: '1930' }] }, // cash_accounts
+    ])
+    const { links, near_run } = await findSalaryRunPayouts(mock.supabase as unknown as SupabaseClient, COMPANY, [payout({ amount: -59000 })], new Set(['tx-pay']))
+    expect(links.size).toBe(0)
+    expect(near_run?.get('tx-pay')).toEqual({ salary_run_id: 'run-10', period: '2026-10', payment_date: '2026-10-25', net: 59696, booked: true })
+    const hint = salaryRunDiffersHint(near_run!.get('tx-pay')!, -59000)
+    expect(hint.replace(/\u00a0/g, ' ')).toContain('Lönekörningen för 2026-10 (utbetalning 2026-10-25) ger 59 696')
+    expect(hint).toContain('Bokför inte raden som lön')
   })
 })

@@ -76,6 +76,7 @@ import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRow
 import { approvalDone, bookedByRule, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
 import { inGroupOrder, sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
+import { receiptMissingOnRow } from '@/components/pending-operations/receipt-missing'
 import type { GrantOffer } from '@/lib/grants/offer'
 import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
@@ -591,6 +592,26 @@ export default function PendingOperationsPage() {
   const [filingWarningsChecked, setFilingWarningsChecked] = useState(false)
   const { toast } = useToast()
   const companyId = useCompanyOptional()?.company?.id ?? null
+  // The bank rows Kvitton lists as missing their receipt (the receipt page's
+  // own answer), so a proposal for one says so on its row. Read again when
+  // the waiting count moves; until it answers, no row says it.
+  const [rowsWithoutReceipt, setRowsWithoutReceipt] = useState<ReadonlySet<string> | null>(null)
+  useEffect(() => {
+    if (!companyId || activeTab !== 'pending') return
+    let gone = false
+    fetch('/api/extensions/ext/invoice-inbox/purchases')
+      .then(async (res) => {
+        if (!res.ok) return
+        const body = (await res.json()) as { data?: { purchases?: Array<{ id: string }> } }
+        if (!gone) setRowsWithoutReceipt(new Set((body.data?.purchases ?? []).map((row) => row.id)))
+      })
+      .catch(() => {
+        // Safe to drop: without the answer a row says nothing of its receipt, as before it.
+      })
+    return () => {
+      gone = true
+    }
+  }, [companyId, activeTab, pendingCount])
   // What the person approved and rejected, newest last, for this company:
   // the walk's streak reads it (lib/pending-operations/walk-streak.ts). In
   // memory for the tab only (walk-decisions-store.ts), shared by every mount.
@@ -2072,8 +2093,15 @@ export default function PendingOperationsPage() {
                     : isRun
                       ? null
                       : complianceWarning
-                        ? { text: complianceWarningText(complianceWarning), attention: true }
-                        : null
+                        ? {
+                            // A missing receipt in two words on the row, as many rows may say it: where it
+                            // goes stands once, in the opened proposal's receipt place, with Kvitton as a link.
+                            text: complianceWarning.kind === 'missing_underlag' ? t('review_receipt_missing') : complianceWarningText(complianceWarning),
+                            attention: true,
+                          }
+                        : receiptMissingOnRow(op, rowsWithoutReceipt)
+                          ? { text: t('review_receipt_missing'), attention: true }
+                          : null
               // The first proposal of a run carries the run's band: who
               // staged them, which day, and how many.
               const run = runStarts.get(op.id)
@@ -2103,6 +2131,8 @@ export default function PendingOperationsPage() {
                 {groupHead && group && (() => {
                   const sum = groupSum(group.ops)
                   const line = groupLine(group.ops)
+                  // Why the group needs a look, said once for all of it: how many of its receipts have not come.
+                  const receiptsMissing = group.ops.filter((member) => receiptMissingOnRow(member, rowsWithoutReceipt)).length
                   return (
                     // The group's row: who, how many and what, the sum, and
                     // one Godkänn and one Avvisa for all of them. Pressing
@@ -2129,6 +2159,14 @@ export default function PendingOperationsPage() {
                         <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
                           <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WHOLE_CLASS)}>{plain.head}</span>
                           <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>{line}</span>
+                          {receiptsMissing > 0 && (
+                            <span className="flex min-w-0 items-start gap-1 text-xs text-attn">
+                              <ExclamationTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+                              <span className={cn('min-w-0 text-pretty', WRAP_WHOLE_CLASS)}>
+                                {t('group_receipts_missing', { count: receiptsMissing })}
+                              </span>
+                            </span>
+                          )}
                         </span>
                         {sum !== null && (
                           <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-strong" data-ph-mask="">

@@ -3087,6 +3087,7 @@
     "recon_preview_settled_heading": "Verifikat som kopplas mot varandra",
     "recon_preview_settled_heading_account": "Verifikat som kopplas mot varandra på konto {account}",
     "warning_missing_underlag": "Kvitto saknas: ladda upp kvittot eller fakturan under Kvitton om du har den.",
+    "group_receipts_missing": "{count, plural, one {Ett kvitto saknas} other {# kvitton saknas}}",
     "bulk_warning_note": "{count, plural, one {Ett av förslagen har en varning: läs den i listan innan du godkänner.} other {# av förslagen har en varning: läs dem i listan innan du godkänner.}}",
     "preview_link_voucher_heading": "Verifikat",
     "preview_link_document_heading": "Underlag",

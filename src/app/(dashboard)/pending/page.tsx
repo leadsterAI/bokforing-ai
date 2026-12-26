@@ -625,12 +625,14 @@ export default function PendingOperationsPage() {
     window.addEventListener('Accounted:transaction-document-linked', onLinked)
     return () => window.removeEventListener('Accounted:transaction-document-linked', onLinked)
   }, [])
-  /** A booking that leaves its receipt to come: a bank row Kvitton lists, or a verifikat staged without one. */
-  const receiptStillMissing = (op: PendingOperation): boolean => {
+  /** The proposal's bank row was given its receipt here since the list was read. */
+  const receiptGivenHere = (op: PendingOperation): boolean => {
     const rowId = op.operation_type === 'categorize_transaction' ? (op.params as { transaction_id?: unknown } | null)?.transaction_id : null
-    if (typeof rowId === 'string' && rowsGivenReceipt.has(rowId)) return false
-    return receiptMissingOnRow(op, rowsWithoutReceipt) || complianceWarningOf(op)?.kind === 'missing_underlag'
+    return typeof rowId === 'string' && rowsGivenReceipt.has(rowId)
   }
+  /** A booking that leaves its receipt to come: a bank row Kvitton lists, or a verifikat staged without one. */
+  const receiptStillMissing = (op: PendingOperation): boolean =>
+    !receiptGivenHere(op) && (receiptMissingOnRow(op, rowsWithoutReceipt) || complianceWarningOf(op)?.kind === 'missing_underlag')
   // What the person approved and rejected, newest last, for this company:
   // the walk's streak reads it (lib/pending-operations/walk-streak.ts). In
   // memory for the tab only (walk-decisions-store.ts), shared by every mount.
@@ -2017,7 +2019,9 @@ export default function PendingOperationsPage() {
               // already-booked invoice (it cannot be undone): the consent
               // sentence its review shows beside the approval.
               const rowConsent = rowConsentSentence(op, t)
-              const complianceWarning = complianceWarningOf(op)
+              // A missing receipt the row got since (receiptGivenHere) is no longer said.
+              const staged = complianceWarningOf(op)
+              const complianceWarning = staged?.kind === 'missing_underlag' && receiptGivenHere(op) ? null : staged
 
               if (op.status !== 'pending') {
                 // Historik row (concept k-row): status chip + text + sub line.
@@ -2168,7 +2172,7 @@ export default function PendingOperationsPage() {
                             text: complianceWarning.kind === 'missing_underlag' ? t('review_receipt_missing') : complianceWarningText(complianceWarning),
                             attention: true,
                           }
-                        : receiptMissingOnRow(op, rowsWithoutReceipt)
+                        : receiptMissingOnRow(op, rowsWithoutReceipt) && !receiptGivenHere(op)
                           ? { text: t('review_receipt_missing'), attention: true }
                           : null
               // The first proposal of a run carries the run's band: who
@@ -2202,7 +2206,7 @@ export default function PendingOperationsPage() {
                   const line = groupLine(group.ops, group.byKind)
                   const head = groupName(group)
                   // Why the group needs a look, said once for all of it: how many of its receipts have not come.
-                  const receiptsMissing = group.ops.filter((member) => receiptMissingOnRow(member, rowsWithoutReceipt)).length
+                  const receiptsMissing = group.ops.filter((member) => receiptMissingOnRow(member, rowsWithoutReceipt) && !receiptGivenHere(member)).length
                   return (
                     // The group's row: who, how many and what, the sum, and
                     // one Godkänn and one Avvisa for all of them. Pressing

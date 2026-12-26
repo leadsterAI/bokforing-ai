@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bankRowTitle } from '../row-title'
+import { bankRowName, bankRowTitle } from '../row-title'
 import { customerPhoneMatches } from '@/lib/invoices/invoice-matching'
 
 describe('bankRowTitle', () => {
@@ -56,5 +56,23 @@ describe('bankRowTitle', () => {
     bankRowTitle(row)
     expect(row.description).toBe('+46701234567    1234567890123456')
     expect(customerPhoneMatches('070-123 45 67', row)).toBe(true)
+  })
+})
+
+describe('bankRowName: who first, the bank text under it where it says more', () => {
+  it('names the seller and keeps the bank text', () => {
+    expect(bankRowName({ description: 'Kortköp 261226 UBER *TRIP' })).toEqual({ name: 'Uber', bankText: 'Kortköp 261226 UBER *TRIP' })
+    expect(bankRowName({ description: 'Autogiro TELIA SVERIGE AB' })).toEqual({ name: 'Telia Sverige AB', bankText: 'Autogiro TELIA SVERIGE AB' })
+  })
+
+  it('shows one line where the name is the bank text', () => {
+    expect(bankRowName({ description: 'Serverhall Europa GmbH' })).toEqual({ name: 'Serverhall Europa GmbH', bankText: null })
+    expect(bankRowName({ description: 'Insättning' })).toEqual({ name: 'Insättning', bankText: null })
+  })
+
+  it('keeps a title the person typed whole, and names a text without letters by the name the bank sent', () => {
+    expect(bankRowName({ description: 'Taxi till kunden', title_edited_at: '2026-12-01T10:00:00Z' })).toEqual({ name: 'Taxi till kunden', bankText: null })
+    expect(bankRowName({ description: '16501234567890', merchant_name: 'Skatteverket' })).toEqual({ name: 'Skatteverket', bankText: '16501234567890' })
+    expect(bankRowName({ description: '46701234567', merchant_name: null })).toEqual({ name: '46701234567', bankText: null })
   })
 })

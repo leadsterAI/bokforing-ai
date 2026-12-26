@@ -38,7 +38,7 @@ import {
   TrashIcon,
 } from '@/components/icons'
 import { TransactionAttachmentIndicator } from './TransactionAttachmentIndicator'
-import { BUTTON_LABEL_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
+import { BANK_TEXT_CLASS, BUTTON_LABEL_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
 import { suggestedMatchDialog } from './potential-matches'
 import { WithCorrection } from '@/components/bookkeeping/WithCorrection'
 import { VoucherPeekLink } from '@/components/bookkeeping/VoucherPeekLink'
@@ -47,7 +47,7 @@ import { canDetachDocument } from './detach-underlag'
 import type { JeUnderlagStatus } from '@/lib/transactions/underlag-status'
 import type { TransactionWithInvoice, HistoryFilter, SourceFilter } from './transaction-types'
 import type { GiroCounterparty } from '@/lib/transactions/giro-counterparty'
-import { bankRowTitle } from '@/lib/transactions/row-title'
+import { bankRowName } from '@/lib/transactions/row-title'
 import { compareTxRows, type TxSort, type TxSortColumn } from '@/lib/lists/list-sort'
 import { useGiroText } from './use-giro-text'
 import type {
@@ -464,6 +464,7 @@ function BankHistoryRow({
   // line under the text (a narrow list) keeps the word.
   // A missing or earlier-system underlag says so in words: it asks for something.
   const markerSaysWords = missingUnderlag || underlagInEarlierSystem
+  const rowName = bankRowName(transaction)
   const underlagMarkerFor = (labelClassName?: string) => (
     <TransactionAttachmentIndicator
       documentId={transaction.document_id}
@@ -499,8 +500,8 @@ function BankHistoryRow({
       <td className={DESCRIPTION_CELL_CLASS}>
         <span className={ROW_TEXT_CLASS}>
           <span className={ROW_LEAD_CLASS}>
-            {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
-            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+            {/* Who, whole and wrapped, never cut with "…" (Safari pops its own box over a cut text); the bank's own text follows. */}
+            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{rowName.name}</span>
             {markerSaysWords ? (
               <span className="hidden @[62rem]:contents">{underlagMarkerFor()}</span>
             ) : (
@@ -527,6 +528,10 @@ function BankHistoryRow({
               <DocumentTextIcon className="h-3 w-3 shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">{matchText}</span>
             </Badge>
+          )}
+          {/* The bank's own text, unchanged, on a line of its own under who. */}
+          {rowName.bankText && (
+            <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WHOLE_CLASS)}>{rowName.bankText}</span>
           )}
         </span>
         <span className={NARROW_LINE_CLASS}>

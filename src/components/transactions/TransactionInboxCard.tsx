@@ -62,14 +62,14 @@ const HAS_AI_EXTRACTION = ENABLED_EXTENSION_IDS.has('document-extraction')
 import { TransactionAttachmentIndicator } from './TransactionAttachmentIndicator'
 import { canDetachDocument } from './detach-underlag'
 import { AccountName } from './AccountName'
-import { BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
+import { BANK_TEXT_CLASS, BUTTON_LABEL_CLASS, COLUMN_SHOWN_CLASS, NARROW_LINE_CLASS, ROW_BADGE_CLASS, ROW_LEAD_CLASS, ROW_NOTE_CLASS, ROW_TEXT_CLASS } from './list-widths'
 import type { TransactionWithInvoice, CategorizeHandler } from './transaction-types'
 import type { BatchAllocationPrefill } from '@/lib/transactions/parts-read'
 import type { CashAccount } from '@/types'
 import type { TxColumnId } from '@/lib/transactions/columns-v2'
 import type { GiroCounterparty } from '@/lib/transactions/giro-counterparty'
 import type { SalaryRunToBook } from '@/lib/transactions/salary-run-payouts'
-import { bankRowTitle } from '@/lib/transactions/row-title'
+import { bankRowName } from '@/lib/transactions/row-title'
 import { useGiroText } from './use-giro-text'
 
 interface TransactionInboxCardProps {
@@ -281,6 +281,7 @@ export default function TransactionInboxCard({
   const isTitleEditable =
     !transaction.journal_entry_id && !transaction.invoice_id && !transaction.supplier_invoice_id
   const originalName = transaction.original_description
+  const rowName = bankRowName(transaction)
 
   const skvCounterpartLabel = t('skv_counterpart')
 
@@ -486,8 +487,8 @@ export default function TransactionInboxCard({
         <td className={cn(TD_CLASS, 'max-w-0 w-full overflow-hidden')}>
           <span className={ROW_TEXT_CLASS}>
             <span className={ROW_LEAD_CLASS}>
-              {/* The bank's whole text, wrapped, never cut with "…" (Safari pops its own box over a cut text). */}
-              <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{bankRowTitle(transaction)}</span>
+              {/* Who, whole and wrapped, never cut with "…" (Safari pops its own box over a cut text); the bank's own text follows. */}
+              <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{rowName.name}</span>
               {/* In a narrow list the marker is on the line below, with the date:
                   beside the title it left only a few letters of the description. */}
               <span className="hidden @xl:contents">
@@ -541,6 +542,10 @@ export default function TransactionInboxCard({
               <span className={ROW_NOTE_CLASS} title={t('managed_payments_title')}>
                 {t('managed_payments_marker')}
               </span>
+            )}
+            {/* The bank's own text, unchanged, on a line of its own under who. */}
+            {rowName.bankText && (
+              <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WHOLE_CLASS)}>{rowName.bankText}</span>
             )}
           </span>
           {/* A narrow list has no Datum column: the date and the underlag marker are

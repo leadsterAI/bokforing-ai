@@ -69,3 +69,9 @@ export const ROW_TEXT_CLASS = 'row-collapsible row-collapsible-text flex min-w-0
  * after them go on the next line when the line has none.
  */
 export const ROW_LEAD_CLASS = 'flex min-w-0 items-center gap-2'
+
+/**
+ * The bank's own text under the row's name (bankRowName): a line of its own
+ * at every width, quiet, so who reads first and the bank's words stay.
+ */
+export const BANK_TEXT_CLASS = 'min-w-0 basis-full text-xs text-muted-foreground'

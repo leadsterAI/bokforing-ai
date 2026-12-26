@@ -17,6 +17,8 @@
  * Pure and client-safe.
  */
 
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
+
 export interface RowTitleInput {
   description?: string | null
   merchant_name?: string | null
@@ -32,4 +34,29 @@ export function bankRowTitle(row: RowTitleInput): string {
   const name = (row.merchant_name ?? '').trim()
   if (!name || !LETTER.test(name) || LETTER.test(text)) return row.description ?? ''
   return text ? `${name} (${text})` : name
+}
+
+/** A bank row as a list names it: who first, then the bank's own text where that says more. */
+export interface BankRowName {
+  name: string
+  bankText: string | null
+}
+
+/**
+ * A bank row as a person reads it in a list (our own design, item 7): the
+ * name first, "Uber" or "Telia Sverige AB" (readableBankName: no payment
+ * words, card date, shop number or reference), then the bank's own text
+ * under it, "Kortköp 261226 UBER *TRIP", only where it says more than the
+ * name. A title the person typed is theirs, whole; a text with no letters is
+ * named by the name the bank sent beside it (bankRowTitle). Display only:
+ * the stored text, search and every matcher are unchanged.
+ */
+export function bankRowName(row: RowTitleInput): BankRowName {
+  const text = (row.description ?? '').trim().replace(/\s+/g, ' ')
+  if (row.title_edited_at) return { name: row.description ?? '', bankText: null }
+  const merchant = (row.merchant_name ?? '').trim()
+  if (merchant && LETTER.test(merchant) && !LETTER.test(text)) return { name: merchant, bankText: text || null }
+  const name = readableBankName(text) || text
+  const same = name.toLocaleLowerCase('sv-SE') === text.toLocaleLowerCase('sv-SE')
+  return { name, bankText: same || text === '' ? null : text }
 }

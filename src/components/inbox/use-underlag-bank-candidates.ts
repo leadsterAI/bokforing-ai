@@ -17,6 +17,9 @@ import {
 /** Pause after the last keystroke before a search goes to the database. */
 const SEARCH_DEBOUNCE_MS = 300
 
+/** How many of the newest purchases an underlag with nothing to compare is offered. */
+const LATEST_PURCHASES_SHOWN = 25
+
 export interface UnderlagBankCandidates {
   /** What the underlag says about its payment (total, currency, date, supplier). */
   facts: UnderlagPaymentFacts
@@ -26,6 +29,13 @@ export interface UnderlagBankCandidates {
   ranked: RankedBankRow[]
   /** Loaded rows left out of the suggestions for want of evidence; 0 for a search. */
   notSuggested: number
+  /**
+   * The newest purchases in the bank, offered when the underlag says nothing to
+   * compare (not read: no total, no supplier) and nothing is searched: the
+   * person picks the one it belongs to instead of typing a search first. Not
+   * suggestions: nothing ranks them but the date.
+   */
+  latestPurchases: RankedBankRow[]
   /** Every row loaded since the dialog opened, by id: a picked row stays
    *  readable after a search stops listing it. */
   rowById: ReadonlyMap<string, UnbookedBankRow>
@@ -151,11 +161,23 @@ export function useUnderlagBankCandidates({
 
   const allRanked = useMemo(() => rankBankRowsForUnderlag(rows, facts, fxRate), [rows, facts, fxRate])
   const ranked = useMemo(() => offeredBankRows(allRanked, rowsSearched), [allRanked, rowsSearched])
+  const nothingToCompare = facts.total == null && !facts.supplier && facts.prominentAmounts.length === 0
+  const latestPurchases = useMemo(
+    () =>
+      rowsSearched || !nothingToCompare
+        ? []
+        : allRanked
+            .filter((r) => r.row.amount < 0)
+            .sort((a, b) => b.row.date.localeCompare(a.row.date))
+            .slice(0, LATEST_PURCHASES_SHOWN),
+    [allRanked, rowsSearched, nothingToCompare],
+  )
   const totalSek = underlagTotalSek(facts, fxRate)
   return {
     facts,
     ranked,
     notSuggested: allRanked.length - ranked.length,
+    latestPurchases,
     rowById,
     loading,
     error,

@@ -92,6 +92,7 @@ export default function TransactionMatchPicker({
     retry: retryLoad,
     totalSek: receiptSek,
     amountMatchUnavailable,
+    latestPurchases,
   } = useUnderlagBankCandidates({ open, extractedData, search })
   const { total, currency: receiptCurrency, supplier, prominentAmounts } = facts
   // Here no document is read: an underlag with nothing typed in says why nothing is suggested.
@@ -104,9 +105,11 @@ export default function TransactionMatchPicker({
     if (open) setSearch('')
   }, [open])
 
+  // A receipt with nothing to compare (not read) is offered the newest purchases to pick from, not nothing.
+  const showingLatest = ranked.length === 0 && latestPurchases.length > 0
   const candidates = useMemo<CandidateTransaction[]>(
     () =>
-      ranked.map((r) => ({
+      (showingLatest ? latestPurchases : ranked).map((r) => ({
         id: r.row.id,
         date: r.row.date,
         description: r.row.description ?? null,
@@ -117,7 +120,7 @@ export default function TransactionMatchPicker({
         confidence: r.confidence,
         reasons: r.reasons,
       })),
-    [ranked],
+    [ranked, latestPurchases, showingLatest],
   )
 
   // Instant client-side narrowing while the debounced server query catches up.
@@ -222,8 +225,12 @@ export default function TransactionMatchPicker({
           </p>
         )}
 
+        {showingLatest && !hasSearchText && unread && (
+          <p className="px-1 text-[13px] text-muted-foreground">{tInbox('bank_rows_unread_pick')}</p>
+        )}
+
         <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
-          <span>{hasSearchText ? tInbox('match_picker_results') : tInbox('match_picker_suggested')}</span>
+          <span>{hasSearchText ? tInbox('match_picker_results') : tInbox(showingLatest ? 'match_picker_latest' : 'match_picker_suggested')}</span>
           {!loading && <span className="tabular-nums">{tInbox('match_picker_count', { count: filtered.length })}</span>}
         </div>
 
@@ -284,7 +291,7 @@ export default function TransactionMatchPicker({
                       <span className={cn('min-w-0 text-sm font-medium', WRAP_WORDS_CLASS)}>
                         {c.merchant_name ?? c.description ?? tInbox('match_picker_unknown')}
                       </span>
-                      {tier ? (
+                      {showingLatest && !hasSearchText ? null : tier ? (
                         <Badge variant={tier} className="shrink-0 text-xs">
                           {tierLabel}
                         </Badge>

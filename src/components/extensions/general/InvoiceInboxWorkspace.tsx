@@ -3958,8 +3958,11 @@ function FieldsRail({
         )}
 
         {/* A reading that says who, how much and when stands as one plain line on
-            the fold, and the fields fold behind it: open them to check or correct. */}
-        <details className="group" open={!isLinkedToTransaction && !readLine}>
+            the fold, and the fields fold behind it: open them to check or correct.
+            Nothing read at all (no reading here, or it found nothing): the empty
+            fields fold too, so what to do and the receipt come first (on a phone
+            they stood after fifteen empty fields). */}
+        <details className="group" open={!isLinkedToTransaction && !readLine && (awaitsReading || inFlight || hasAnyExtractedField(data))}>
           <summary className="flex flex-wrap items-center gap-1.5 cursor-pointer list-none text-xs text-muted-foreground font-medium hover:text-foreground">
             <ChevronRightIcon className="h-3 w-3 transition-transform group-open:rotate-90" />
             <span className="flex-1">{t('fields_summary')}</span>

@@ -3766,7 +3766,9 @@ const INVOICE: Record<string, StructuredErrorEntry> = {
     message_sv: 'Fakturan saknar betalningsuppgifter för sin valuta: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor. Lägg till dem under Inställningar → Försäljning och inköp → Fakturor innan du skapar PDF-filen eller skickar fakturan.',
     message_en: 'The invoice has no payment details for its currency: bankgiro, plusgiro, Swish or a bank account for SEK, an IBAN for other currencies. Add them under Inställningar → Försäljning och inköp → Fakturor (Settings → Sales and purchases → Invoices) before generating the PDF or sending the invoice.',
     remediation: {
-      description: 'Lägg till betalningsuppgifter för fakturans valuta under Inställningar → Försäljning och inköp → Fakturor: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor.',
+      // bokföring.ai: an AI can stage them too, so the person is not sent to Settings for a number they can just say.
+      description: 'Lägg till betalningsuppgifter för fakturans valuta under Inställningar → Försäljning och inköp → Fakturor: bankgiro, plusgiro, Swish eller bankkonto för SEK, IBAN för andra valutor. En AI frågar användaren vilket nummer kunderna betalar till och stagar det med gnubok_update_company_settings (bankgiro, plusgiro, swish, eller clearing_number och account_number; iban och bic för andra valutor); användaren godkänner, sedan skickas fakturan.',
+      tool: 'gnubok_update_company_settings',
     },
   },
   INVOICE_SEND_VAT_NUMBER_MISSING: {

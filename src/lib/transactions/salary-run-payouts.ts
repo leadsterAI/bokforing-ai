@@ -131,6 +131,8 @@ export interface SalaryRunNearby {
   net: number | null
   /** The run is booked: its verifikat already holds the pay. */
   booked: boolean
+  /** The row is the run's whole net pay, or one employee's: the same pay, not linked yet. */
+  same_amount: boolean
 }
 
 interface RunRow {
@@ -230,22 +232,44 @@ export async function findSalaryRunPayouts(
       return new Map<string, SalaryRunToBook>()
     },
   )
-  // bokföring.ai: a net-salary row a run is paid near, with another amount: booked as pay it would
-  // count the salary twice. The run paid nearest is named, so the difference can be asked about.
+  // bokföring.ai: a net-salary row a run is paid near that neither pays it out nor is its payment to
+  // book: booked as pay it would count the salary twice. The run paid nearest is named. Whether the
+  // amounts differ is told apart from one that is the run's pay all the same (a run not booked yet, a
+  // pay paid by hand), never guessed: a run whose total or one employee's pay equals the row is "the same".
   const near_run = new Map<string, SalaryRunNearby>()
-  for (const tx of payouts) {
-    if (!withoutRunFor.has(tx.id) || links.has(tx.id) || to_book.has(tx.id)) continue
-    const nearest = runs
+  const candidates = payouts.filter((tx) => withoutRunFor.has(tx.id) && !links.has(tx.id) && !to_book.has(tx.id))
+  const nearestOf = (tx: AskedRow) =>
+    runs
       .filter((r) => dayDistance(r.payment_date, tx.date) <= SALARY_PAYOUT_WINDOW_DAYS)
       .sort((a, b) => dayDistance(a.payment_date, tx.date) - dayDistance(b.payment_date, tx.date))[0]
+  const nearRuns = [...new Set(candidates.map(nearestOf).filter((r): r is RunRow => !!r).map((r) => r.id))]
+  // Each such run's pays per employee, one read: a run paid person by person pays one of them per row.
+  const employeeNets = new Map<string, number[]>()
+  if (nearRuns.length > 0) {
+    const { data: lines, error: linesError } = await supabase
+      .from('salary_run_employees')
+      .select('salary_run_id, net_salary')
+      .in('salary_run_id', nearRuns)
+    if (linesError) throw linesError
+    for (const line of (lines ?? []) as { salary_run_id: string; net_salary: number | string | null }[]) {
+      const list = employeeNets.get(line.salary_run_id) ?? []
+      list.push(ore(line.net_salary))
+      employeeNets.set(line.salary_run_id, list)
+    }
+  }
+  for (const tx of candidates) {
+    const nearest = nearestOf(tx)
     if (!nearest) continue
     const net = nearest.total_net === null || nearest.total_net === undefined ? null : Number(nearest.total_net)
+    const paid = Math.abs(ore(tx.amount))
+    const same = (net !== null && Number.isFinite(net) && ore(net) === paid) || (employeeNets.get(nearest.id) ?? []).includes(paid)
     near_run.set(tx.id, {
       salary_run_id: nearest.id,
       period: periodOf(nearest),
       payment_date: nearest.payment_date,
-      net: Number.isFinite(net) ? net : null,
+      net: net !== null && Number.isFinite(net) ? net : null,
       booked: !!nearest.salary_entry_id,
+      same_amount: same,
     })
   }
   return { links, to_book, without_run, ...(no_employee ? { no_employee } : {}), ...(near_run.size > 0 ? { near_run } : {}) }
@@ -257,6 +281,14 @@ export async function findSalaryRunPayouts(
  * difference asked about.
  */
 export function salaryRunDiffersHint(near: SalaryRunNearby, rowAmount: number): string {
+  if (near.same_amount) {
+    return (
+      `Raden ser ut att vara lönen från lönekörningen för ${near.period} (utbetalning ${near.payment_date}). Bokför inte raden som lön: lönekörningen bokför lönen. ` +
+      (near.booked
+        ? 'Koppla raden till lönekörningens verifikat med gnubok_reconcile_match.'
+        : 'Bokför lönekörningen först (gnubok_book_salary_run), och koppla sedan raden till dess verifikat med gnubok_reconcile_match.')
+    )
+  }
   const what = near.net !== null ? `ger ${formatCurrency(near.net)} i nettolön` : 'finns'
   return (
     `Lönekörningen för ${near.period} (utbetalning ${near.payment_date}) ${what}, men raden är ${formatCurrency(Math.abs(rowAmount))}. ` +

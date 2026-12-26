@@ -1808,7 +1808,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     mcc_codes: [5045, 5065, 5200, 5251, 5261, 5072, 5712, 5021, 5732],
     // bokföring.ai: the electronics and IT shops a card statement names
     // ("Kortköp DUSTIN AB", "KJELL & COMPANY") were no proposal at all.
-    keywords: ['tangentbord', 'mus', 'headset', 'adapter', 'monitor', 'skärm', 'dator', 'laptop', 'macbook', 'möbler', 'stol', 'skrivbord', 'ikea', 'verktyg', 'maskin', 'biltema', 'jula', 'bauhaus', 'mobil', 'telefon', 'iphone', 'dustin ab', 'dustin.se', 'dustinhome', 'kjell & company', 'kjell&company', 'elgiganten', 'netonnet', 'webhallen', 'mediamarkt', 'media markt', '=komplett'],
+    keywords: ['tangentbord', 'mus', 'headset', 'adapter', 'monitor', 'skärm', 'dator', 'laptop', 'macbook', 'möbler', 'stol', 'skrivbord', 'ikea', 'verktyg', 'maskin', 'biltema', 'jula', 'bauhaus', 'mobil', 'telefon', 'iphone', '=dustin ab', 'dustin.se', 'dustinhome', 'kjell & company', 'kjell&company', 'elgiganten', 'netonnet', 'webhallen', 'mediamarkt', 'media markt', 'komplett.se', '=komplett ab'],
     risk_level: 'LOW',
     requires_review: false,
     impact_score: 7,

@@ -453,12 +453,22 @@ describe('a net-salary row a run is paid near with another amount', () => {
       { data: [] }, // transactions already on the verifikat
       { data: [] }, // transaction_voucher_links
       { data: [{ id: 'ca-1930', ledger_account: '1930' }] }, // cash_accounts
+      { data: [{ salary_run_id: 'run-10', net_salary: 59696 }] }, // salary_run_employees
     ])
     const { links, near_run } = await findSalaryRunPayouts(mock.supabase as unknown as SupabaseClient, COMPANY, [payout({ amount: -59000 })], new Set(['tx-pay']))
     expect(links.size).toBe(0)
-    expect(near_run?.get('tx-pay')).toEqual({ salary_run_id: 'run-10', period: '2026-10', payment_date: '2026-10-25', net: 59696, booked: true })
+    expect(near_run?.get('tx-pay')).toEqual({ salary_run_id: 'run-10', period: '2026-10', payment_date: '2026-10-25', net: 59696, booked: true, same_amount: false })
     const hint = salaryRunDiffersHint(near_run!.get('tx-pay')!, -59000)
     expect(hint.replace(/\u00a0/g, ' ')).toContain('Lönekörningen för 2026-10 (utbetalning 2026-10-25) ger 59 696')
     expect(hint).toContain('Bokför inte raden som lön')
+  })
+})
+
+describe('a net-salary row with the run\'s own pay that is not linked yet', () => {
+  it('says so, never that the amounts differ: one employee\'s pay of a run paid person by person', () => {
+    const hint = salaryRunDiffersHint({ salary_run_id: 'run-10', period: '2026-10', payment_date: '2026-10-25', net: 90000, booked: false, same_amount: true }, -30000)
+    expect(hint).toContain('Raden ser ut att vara lönen från lönekörningen för 2026-10')
+    expect(hint).toContain('Bokför lönekörningen först')
+    expect(hint).not.toContain('men raden är')
   })
 })

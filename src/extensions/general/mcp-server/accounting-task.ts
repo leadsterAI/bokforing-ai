@@ -1,6 +1,5 @@
 import { dbError } from '@/lib/errors/db-error'
-import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { settledTransactionIds } from '@/lib/pending-operations/claimed-rows'
+import { countPreparedBankRows } from '@/lib/worklist/agent-preparation'
 import { z } from 'zod'
 import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, CHECK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
 import { codedError, resolveMcpCompanyContext } from './company-routing'
@@ -318,7 +317,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     },
   )
   // Bank rows the AI has prepared that wait for the person's yes: the book job says so and prepares only the rest.
-  const waitingRead = waitingBankRows(supabase, companyId).catch((err: unknown) => {
+  const waitingRead = countPreparedBankRows(supabase, companyId, { untriagedOnly: true }).catch((err: unknown) => {
     log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
     return null
   })
@@ -347,17 +346,13 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // bokföring.ai: the first day the bank's rows have not come in for. A VAT return for a period that
   // ends on or after it would declare a quarter whose rows are still missing: only earlier periods are
   // declared, and a VAT job with none of those waits for the person's bank file.
-  // The VAT job is told this day whenever it is known (from the bank's newest row; a bank that sends its
-  // rows by itself has none). It is held only while the person is asked for the bank's file (bank_file on
-  // the list), so it never waits without a word; and only the unfiled periods are held, the one kind
-  // whose date is a period's end (a VAT deadline carries its due day).
+  // The VAT job is told the day the bank's rows stop whenever it is known (from the bank's newest row; a
+  // bank that sends its rows by itself has none), and asks for the bank's file for a later period. It is
+  // never held for it: a quiet account has months with no rows, and its zero return is still due.
   const through = facts.setup.bankThrough ?? null
   const bankMissingFrom = through && facts.setup.bankLive !== true ? dayAfterIso(through) : null
-  const askedFrom = list.find((thing) => thing.kind === 'bank_file' && !!thing.date)?.date ?? null
-  const vatAfterBank = (thing: NextThing) =>
-    thing.task === 'vat' && thing.count !== null && !!askedFrom && !!thing.date && thing.date >= askedFrom
   const waits = (thing: NextThing) =>
-    (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing) || vatAfterBank(thing)
+    (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
@@ -369,7 +364,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing) && !vatAfterBank(thing)) : []
+  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing)) : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)
@@ -447,37 +442,6 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
 /** The day after an ISO day: the first day the bank's rows have not come in for. */
 function dayAfterIso(iso: string): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
-}
-
-/**
- * How many bank rows have a proposal waiting for the person's yes (a
- * categorize, a match, a bulk booking: any pending operation that names its
- * rows). Null on a failed read: the book job then reads as before.
- */
-async function waitingBankRows(supabase: SupabaseClient, companyId: string): Promise<number | null> {
-  // Every waiting proposal, paged: a year booked at once leaves hundreds.
-  let ops: Array<{ operation_type: string; params: unknown }>
-  try {
-    ops = await fetchAllRows<{ operation_type: string; params: unknown }>(({ from, to }) =>
-      supabase
-        .from('pending_operations')
-        .select('id, operation_type, params')
-        .eq('company_id', companyId)
-        .eq('status', 'pending')
-        .order('id', { ascending: true })
-        .range(from, to),
-    )
-  } catch (err) {
-    log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
-    return null
-  }
-  // The rows each operation would take off the list to book, read as the
-  // list itself reads them (claimed-rows.ts): a categorize's row, a bulk
-  // booking's tx_ids, the pairs of ready supplier payments, a match's row.
-  // A receipt attached to a booked row names no row to book.
-  const rows = new Set<string>()
-  for (const op of ops) for (const id of settledTransactionIds(op.operation_type, (op.params ?? null) as Record<string, unknown> | null)) rows.add(id)
-  return rows.size
 }
 
 /** The AI's jobs that read what is booked: they wait until the books and the bank have come in. */

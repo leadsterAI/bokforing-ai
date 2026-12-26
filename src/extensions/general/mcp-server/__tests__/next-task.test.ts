@@ -37,10 +37,19 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
       chain.limit = () => chain
       chain.order = () => chain
       chain.range = () => chain
+      let named: string[] = []
+      chain.in = (_column: string, values: string[]) => {
+        named = values
+        return chain
+      }
       // The proposals waiting for the person's yes, with the bank rows they name in their params.
       if (table === 'pending_operations')
         chain.then = (resolve: (value: unknown) => unknown) =>
           resolve({ data: waiting.map((op, i) => ({ id: `op-${i}`, ...op })), error: null })
+      // Which of those rows are still open to book: every row a test names, unless it says booked.
+      if (table === 'open_bank_rows')
+        chain.then = (resolve: (value: unknown) => unknown) =>
+          resolve({ data: null, count: named.filter((id) => !id.startsWith('booked')).length, error: null })
       chain.maybeSingle = async () => ({
         data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
         error: null,
@@ -109,8 +118,9 @@ describe('get_task kind "next"', () => {
     const task = await run(facts({ counts: { pending_operations: 3, book_transaction: 5 } }), [
       { operation_type: 'categorize_transaction', params: { transaction_id: 't1' } },
       { operation_type: 'bulk_book_transactions', params: { tx_ids: ['t2', 't3'] } },
-      // A receipt attached to a booked row names no row to book.
+      // A receipt attached to a booked row names no row to book, nor does a proposal for a row booked since.
       { operation_type: 'attach_document_to_transaction', params: { transaction_id: 'booked-1' } },
+      { operation_type: 'categorize_transaction', params: { transaction_id: 'booked-2' } },
     ])
     expect(task.job).toMatchObject({ kind: 'book' })
     expect(task.job?.say).toBe('5 rader från banken ska bokföras. 3 av dem har förslag som väntar på ditt ja, och jag förbereder resten.')
@@ -136,15 +146,15 @@ describe('get_task kind "next"', () => {
     expect(task.books).toContain('2 rader från banken ska bokföras, och alla har förslag som väntar på ditt ja.')
   })
 
-  it('declares VAT only for periods the bank\'s rows cover, and waits when none are', async () => {
+  it('tells the VAT job the day the bank\'s rows stop, and never holds it (a quiet account still files)', async () => {
     const behind = { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-30' }
     const some = await run(facts({ setup: behind, vatUnfiled: { count: 7, oldestEnd: '2025-03-31' } }))
     expect(some.next).toMatchObject({ kind: 'bank_file', date: '2025-12-31' })
     expect(some.job).toMatchObject({ kind: 'deadline', task: 'vat' })
     expect(some.job?.how[0]).toContain('Declare the periods that ended before it')
-    const none = await run(facts({ setup: behind, vatUnfiled: { count: 3, oldestEnd: '2026-03-31' } }))
-    expect(none.job).toBeNull()
-    expect(none.next).toMatchObject({ kind: 'bank_file' })
+    const later = await run(facts({ setup: behind, vatUnfiled: { count: 3, oldestEnd: '2026-03-31' } }))
+    expect(later.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+    expect(later.job?.how[0]).toContain('ask the person once for the bank\'s file from that day')
     // A bank a few days behind asks for no file: the VAT job goes on, told the bank's last day.
     const recent = await run(facts({ setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2026-12-20' }, vatUnfiled: { count: 1, oldestEnd: '2026-12-31' } }))
     expect(recent.job).toMatchObject({ kind: 'deadline', task: 'vat' })

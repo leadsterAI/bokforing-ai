@@ -1401,7 +1401,7 @@ describe('the electronics and IT shops on a card statement', () => {
       const matches = findMatchingTemplates(makeTransaction({ amount: -1899, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
       expect(matches[0]?.template.id).toBe('equipment_small')
     }
-    for (const description of ['Lön Kjell Andersson', 'Lön Dustin Berg', 'Komplettering moms']) {
+    for (const description of ['Lön Kjell Andersson', 'Lön Dustin Berg', 'Lön Dustin Abrahamsson', 'Komplettering moms', 'Komplett betalning']) {
       const other = findMatchingTemplates(makeTransaction({ amount: -21400, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
       expect(other.map((m) => m.template.id)).not.toContain('equipment_small')
     }

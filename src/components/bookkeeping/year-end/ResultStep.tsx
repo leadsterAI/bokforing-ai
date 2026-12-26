@@ -371,16 +371,21 @@ function BookkeeperRows({ needsLook, children }: { needsLook: boolean; children:
     })
   return (
     <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="bokslut-result-booking"
-        onClick={toggle}
-        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'ml-1 inline-flex items-center gap-1 text-xs')}
-      >
-        {t(open ? 'hide_booking' : 'show_booking')}
-        <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
-      </button>
+      {needsLook ? (
+        // Held open while something in it needs a look: a heading, no fold to press.
+        <p className="ml-1 text-xs text-muted-foreground">{t('booking_title')}</p>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="bokslut-result-booking"
+          onClick={toggle}
+          className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'ml-1 inline-flex items-center gap-1 text-xs')}
+        >
+          {t(open ? 'hide_booking' : 'show_booking')}
+          <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        </button>
+      )}
       <div id="bokslut-result-booking" hidden={!open} className="space-y-6 pt-4">
         {children}
       </div>

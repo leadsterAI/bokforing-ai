@@ -33,9 +33,11 @@ export function StatementReconciliationPanel({ periodId, onAttention }: Statemen
   const t = useTranslations('statement_reconciliation')
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const needsLook = state.kind === 'error' || (state.kind === 'ready' && !state.data.isReconciled)
+  // Said once a read has answered: a retry's loading keeps the last answer, so the panel stays in view over it.
   useEffect(() => {
+    if (state.kind === 'loading') return
     onAttention?.(needsLook)
-  }, [onAttention, needsLook])
+  }, [onAttention, needsLook, state.kind])
   // Bumped by "Försök igen" to fetch the same period again.
   const [attempt, setAttempt] = useState(0)
 

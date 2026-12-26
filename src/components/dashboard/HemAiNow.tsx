@@ -80,7 +80,9 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
   // Who the newest of them concern, as the approve page names them: "Clas Ohlson, Hetzner och 4 till".
   const latest = now.latest ?? []
   const names = (() => {
-    if (latest.length === 0) return null
+    // While its proposals wait for a yes, Hem's step above names them ("Godkänn det som är förberett åt dig. Det är …"):
+    // this line says how many, never the same names twice.
+    if (latest.length === 0 || now.waiting > 0) return null
     const only = latest[0]
     if (now.prepared === 1 && latest.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
     // The proposals no shown name stands for: two from Clas Ohlson are one name, never "och 1 till".

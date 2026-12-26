@@ -396,6 +396,24 @@ describe('buildBokslutReadinessReport', () => {
     expect(report.ready).toBe(true)
   })
 
+  it('says unbooked bank rows once: no "not linked" reminder while their blocker stands, a difference still reminded of', async () => {
+    const unbooked = { code: 'UNBOOKED_TRANSACTIONS' as const, message: '7 transaktioner i perioden saknar bokföring: bokför dem eller markera dem som privata innan bokslut' }
+    vi.mocked(validateYearEndReadiness).mockResolvedValue(baseValidation({ ready: false, blockers: [unbooked], errors: [unbooked.message], unbookedTransactionCount: 7 }))
+    const supabase = () =>
+      makeSupabase({
+        period: { data: PERIOD, error: null },
+        settings: { data: { entity_type: 'aktiebolag' }, error: null },
+      })
+
+    vi.mocked(getReconciliationStatus).mockResolvedValue({ ...RECON_CLEAN, is_reconciled: false, unmatched_transaction_count: 7, difference: 1234.56 } as never)
+    const rows = await buildBokslutReadinessReport(supabase(), 'co-1', 'user-1', 'fp-1')
+    expect(rows.reminders.find((r) => r.code === 'bank_reconciliation_incomplete')).toBeUndefined()
+
+    vi.mocked(getReconciliationStatus).mockResolvedValue({ ...RECON_CLEAN, is_reconciled: false, unmatched_transaction_count: 0, difference: 1234.56 } as never)
+    const difference = await buildBokslutReadinessReport(supabase(), 'co-1', 'user-1', 'fp-1')
+    expect(difference.reminders.find((r) => r.code === 'bank_reconciliation_incomplete')?.message).toContain('skiljer sig')
+  })
+
   it('does not break when reconciliation lookup throws', async () => {
     vi.mocked(validateYearEndReadiness).mockResolvedValue(baseValidation())
     vi.mocked(getReconciliationStatus).mockRejectedValue(new Error('boom'))

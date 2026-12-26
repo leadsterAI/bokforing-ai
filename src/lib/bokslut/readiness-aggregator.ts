@@ -479,7 +479,11 @@ export async function buildBokslutReadinessReport(
   const k3DeferredTaxReminder = await k3DeferredTaxReminderRead
   if (k3DeferredTaxReminder) reminders.push(k3DeferredTaxReminder)
 
-  if (reconciliation && !reconciliation.is_reconciled) {
+  // bokföring.ai: bank rows not yet booked are said once, by their blocker
+  // (UNBOOKED_TRANSACTIONS); the same rows as "not linked" here would say it
+  // again. A difference left once they are booked is still reminded of.
+  const unbookedSaid = validation.blockers.some((blocker) => blocker.code === 'UNBOOKED_TRANSACTIONS')
+  if (reconciliation && !reconciliation.is_reconciled && !(unbookedSaid && reconciliation.unmatched_transaction_count > 0)) {
     reminders.push({
       code: 'bank_reconciliation_incomplete',
       severity: 'warning',

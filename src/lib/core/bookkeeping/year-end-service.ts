@@ -616,10 +616,9 @@ export async function validateYearEndReadiness(
     .eq('company_id', companyId)
     .eq('fiscal_period_id', fiscalPeriodId)
     .eq('status', 'posted')
-
-  if ((entryCount ?? 0) === 0) {
-    warnings.push('Inga bokförda verifikationer i perioden')
-  }
+  // Said below, once the unbooked bank rows are counted: while they stand,
+  // their blocker already says nothing is booked.
+  const noPostedEntries = (entryCount ?? 0) === 0
 
   // Check: foreign-currency items open on balansdagen (ÅRL 4 kap. 13 §).
   //
@@ -873,6 +872,9 @@ export async function validateYearEndReadiness(
       code: 'UNBOOKED_CHECK_FAILED',
       message: 'Kontrollen av obokförda transaktioner kunde inte genomföras: försök igen',
     })
+  }
+  if (noPostedEntries && unbookedTransactionCount === 0) {
+    warnings.push('Inga bokförda verifikationer i perioden')
   }
 
   // Check: the previous program's underlag are in. The close locks the year in

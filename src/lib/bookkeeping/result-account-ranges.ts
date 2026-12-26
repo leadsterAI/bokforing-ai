@@ -75,6 +75,13 @@ export function isBasPersonnelCostAccount(account: string): boolean {
   return PERSONNEL_COST_ACCOUNT.test(account)
 }
 
+const SALARY_ACCOUNT = /^7[0-2]\d{2}$/
+
+/** Löner och arvoden, 70xx to 72xx: a bank row booked here is a salary paid, which a salary run should pay. */
+export function isBasSalaryAccount(account: string): boolean {
+  return SALARY_ACCOUNT.test(account)
+}
+
 /** Where a limited company and an owner settle up: what the owner owes it, and what it owes the owner for an utlägg. */
 export const OWNER_SETTLEMENT_ACCOUNT = '2893'
 const CLAIM_ACCOUNT = new RegExp(`^(?:15|16(?!30)|${OWNER_SETTLEMENT_ACCOUNT})`)

@@ -98,6 +98,7 @@ export function PreflightStep({ report, isLoading, error, onRetry, onContinue, o
             <BlockerRow
               key={`${blocker.code ?? 'blocker'}-${i}`}
               blocker={blocker}
+              unbookedCount={report.rawValidation.unbookedTransactionCount}
               periodId={report.period.id}
               action={
                 i === cutoffActionIndex ? (
@@ -178,10 +179,13 @@ export function PreflightStep({ report, isLoading, error, onRetry, onContinue, o
  */
 function BlockerRow({
   blocker,
+  unbookedCount,
   periodId,
   action,
 }: {
   blocker: DisplayBlocker
+  /** How many bank rows of the year are not booked (absent in an answer kept from before). */
+  unbookedCount: number | undefined
   periodId: string
   /** The row's own way to settle it: a button that stages the proposal. */
   action: React.ReactNode
@@ -189,6 +193,13 @@ function BlockerRow({
   const t = useTranslations('year_end_preflight')
   let href: string | null = null
   let actionLabel: string | null = null
+  // bokföring.ai: the rows not booked yet in the words Hem and the AI use
+  // ("128 rader från banken"); an answer kept from before has no count and
+  // keeps the service's sentence.
+  const message =
+    blocker.code === 'UNBOOKED_TRANSACTIONS' && typeof unbookedCount === 'number' && unbookedCount > 0
+      ? t('unbooked_rows', { count: unbookedCount })
+      : blocker.message
 
   if (blocker.code === 'DRAFT_ENTRIES') {
     // The verifikat list's Utkast view, which lists the drafts of every year.
@@ -198,7 +209,7 @@ function BlockerRow({
     // Transaktionslistan is where an unbooked transaction is either booked or
     // marked private, the two remedies the message names.
     href = '/transactions'
-    actionLabel = t('show_transactions')
+    actionLabel = t('show_rows')
   } else if (blocker.code === 'TRIAL_BALANCE_UNBALANCED') {
     href = '/reports/trial-balance'
     actionLabel = t('open_trial_balance')
@@ -226,7 +237,7 @@ function BlockerRow({
   if (action) {
     return (
       <div className="border-b-hairline px-1 py-3 text-[13px] leading-5 last:border-b-0">
-        <p>{blocker.message}</p>
+        <p>{message}</p>
         {action}
       </div>
     )
@@ -234,7 +245,7 @@ function BlockerRow({
 
   return (
     <div className="flex items-baseline justify-between gap-3 border-b-hairline px-1 py-3 text-[13px] leading-5 last:border-b-0">
-      <p className="flex-1">{blocker.message}</p>
+      <p className="flex-1">{message}</p>
       {href && actionLabel && (
         <FiscalYearLink periodId={periodId} href={href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
           {actionLabel}

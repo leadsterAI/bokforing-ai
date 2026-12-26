@@ -221,6 +221,7 @@ import { invoicePayableRefusal } from '@/lib/invoices/invoice-payable'
 import { unlinkedPaymentRefusal } from '@/lib/invoices/unlinked-payment'
 import { resolveInvoicePaymentAccount, resolveInvoiceSettlementAccount } from '@/lib/invoices/invoice-payee'
 import { isCashLedger } from '@/lib/bookkeeping/bank-leg'
+import { isBasSalaryAccount } from '@/lib/bookkeeping/result-account-ranges'
 import { paidAtIssueAccountRefusal } from '@/lib/invoices/paid-at-issue-accounts'
 import { learnedReverseChargeKind } from '@/lib/bookkeeping/learned-reverse-charge-box'
 import { supplierInvoiceReference } from '@/lib/bookkeeping/supplier-invoice-description'
@@ -15846,7 +15847,7 @@ export const tools: McpTool[] = [
       // pay (the catalog's, a learned counterparty's or an account pick on a
       // 70xx-72xx salary account), not only when the catalog's is among them.
       const booksAsPay = (p: unknown) =>
-        (p as { id?: string }).id === 'personnel_salary' || /^7[0-2]\d\d$/.test(String((p as { account?: unknown }).account ?? ''))
+        (p as { id?: string }).id === 'personnel_salary' || isBasSalaryAccount(String((p as { account?: unknown }).account ?? ''))
       const netSalaryRows = new Set(
         Object.entries(proposals).flatMap(([txId, list]) => (list.some(booksAsPay) ? [txId] : [])),
       )

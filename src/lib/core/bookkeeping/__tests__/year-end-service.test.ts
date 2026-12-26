@@ -902,6 +902,24 @@ describe('validateYearEndReadiness', () => {
     expect(result.errors).toEqual(result.blockers.map((b) => b.message))
   })
 
+  it('says an empty year once: no "no posted entries" warning while its bank rows stand unbooked', async () => {
+    const period = makeFiscalPeriod({ id: 'fp-1', is_closed: false, closing_entry_id: null })
+    vi.mocked(generateTrialBalance).mockResolvedValue({ rows: [], isBalanced: true, totalDebit: 0, totalCredit: 0 } as never)
+
+    results = noGapResults(period, { postedCount: 0 })
+    vi.mocked(countUnbookedInPeriod).mockResolvedValueOnce({ untriaged: 128, businessUnbooked: 0 })
+    const withRows = await validateYearEndReadiness(makeClient() as never, 'company-1', 'user-1', 'fp-1')
+    expect(withRows.blockers.some((b) => b.code === 'UNBOOKED_TRANSACTIONS')).toBe(true)
+    expect(withRows.warnings).not.toContain('Inga bokförda verifikationer i perioden')
+
+    // A year with no bank rows and nothing booked still says so.
+    resultIdx = 0
+    results = noGapResults(period, { postedCount: 0 })
+    vi.mocked(countUnbookedInPeriod).mockResolvedValueOnce({ untriaged: 0, businessUnbooked: 0 })
+    const empty = await validateYearEndReadiness(makeClient() as never, 'company-1', 'user-1', 'fp-1')
+    expect(empty.warnings).toContain('Inga bokförda verifikationer i perioden')
+  })
+
   it('fails closed when the unbooked-transaction check cannot run', async () => {
     const period = makeFiscalPeriod({ id: 'fp-1', is_closed: false, closing_entry_id: null })
     results = noGapResults(period)

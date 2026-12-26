@@ -3582,18 +3582,15 @@ export default function NewSupplierInvoiceForm({
             isSubmitting={isSubmitting}
             failure={reviewFailure}
             title={t('review_dialog_title')}
-            // One attention sentence: a reference to acknowledge takes its
-            // place, right above the button that acknowledges it.
+            // An attention sentence only for what needs one: a reference to acknowledge,
+            // right above the button that acknowledges it. No warning that a verifikat is
+            // booked and cannot be edited (the review shows what is booked, and when).
             warningText={
               reuseToAcknowledge ? (
                 <span data-ph-mask="">
                   <ReusedReferenceSentence reuse={reuseToAcknowledge} />
                 </span>
-              ) : effectiveBookingMoment === 'issue'
-                ? t('review_dialog_warning')
-                : effectiveBookingMoment === 'payment'
-                  ? t('review_dialog_warning_cash')
-                  : t('review_dialog_warning_deferred')
+              ) : undefined
             }
             confirmLabel={reuseToAcknowledge ? t('review_dialog_confirm_anyway') : t('review_dialog_confirm')}
           >

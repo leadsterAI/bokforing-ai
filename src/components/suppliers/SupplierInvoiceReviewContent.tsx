@@ -11,7 +11,8 @@ import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { ShowBookkeeping } from '@/components/pending-operations/ShowBookkeeping'
 import { BookingBlockNotice } from '@/components/rules/BookingBlockNotice'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
-import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
+import { cn, formatAmount, formatCurrency } from '@/lib/utils'
+import { spokenDate } from '@/lib/dates/spoken'
 import type { ChartVatTreatments } from '@/lib/bookkeeping/vat-entries'
 import { buildSupplierDescription } from '@/lib/bookkeeping/supplier-invoice-description'
 import {
@@ -227,20 +228,20 @@ export function SupplierInvoiceReviewContent({
         </div>
       </div>
 
-      {/* Dates */}
+      {/* Dates, in words ("22 december"), as the rest of the app says a day */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 text-sm">
         <div>
           <span className="text-muted-foreground">{t('invoice_date_label')}</span>
-          <p className="font-medium">{formatDate(invoiceDate)}</p>
+          <p className="font-medium">{spokenDate(invoiceDate, locale)}</p>
         </div>
         <div>
           <span className="text-muted-foreground">{t('due_date_label')}</span>
-          <p className="font-medium">{formatDate(dueDate)}</p>
+          <p className="font-medium">{spokenDate(dueDate, locale)}</p>
         </div>
         {deliveryDate && (
           <div>
             <span className="text-muted-foreground">{t('delivery_date_label')}</span>
-            <p className="font-medium">{formatDate(deliveryDate)}</p>
+            <p className="font-medium">{spokenDate(deliveryDate, locale)}</p>
           </div>
         )}
       </div>

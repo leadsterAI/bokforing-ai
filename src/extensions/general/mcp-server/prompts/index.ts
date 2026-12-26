@@ -14,9 +14,9 @@ export const prompts: McpPrompt[] = [
     name: 'gor_nasta',
     description: 'Vad ska vi göra nu? Gör nästa sak i bokföringen',
     text:
-      'Vad ska vi göra nu? Anropa gnubok_get_task med kind "next" och gör det jobb du får, steg för steg. ' +
-      'Säg först i en eller två meningar vad som står på tur, och vad som är mitt att göra. ' +
-      'Fråga mig bara det som bara jag kan svara på. När jobbet är klart: anropa gnubok_get_task med kind "next" igen.',
+      'Vad ska vi göra nu? Anropa gnubok_get_task med kind "next" och gör alla jobb du kan, ett efter ett, utan att stanna emellan. ' +
+      'Fråga mig bara det som bara jag kan svara på, och spara frågorna till slutet. ' +
+      'Avsluta med ett enda meddelande: det som bara jag kan göra, en lista med det som väntar på mitt ja, och frågorna numrerade.',
   },
   {
     name: 'dubbelkolla',

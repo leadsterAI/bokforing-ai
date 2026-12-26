@@ -210,7 +210,7 @@ describe('get_task kind "next"', () => {
     const task = await run(facts({ counts: { pending_operations: 3, book_transaction: 2 } }))
     expect(task.next).toMatchObject({ kind: 'approve', who: 'you', count: 3 })
     expect(task.job).toMatchObject({ kind: 'book' })
-    expect(task.goal.startsWith('First tell the person')).toBe(true)
+    expect(task.goal).toContain('End with one message that starts with what only the person can do (next).')
     expect(task.instructions).toContain(PERSON_FIRST_INSTRUCTION)
     expect(task.person.map((p) => p.kind)).toEqual(['approve'])
     expect(task.person[0].decides).toEqual(['Ja eller nej till varje förslag.'])

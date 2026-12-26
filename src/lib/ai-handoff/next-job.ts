@@ -177,9 +177,9 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       return `${count(t, 'Ett förslag', 'förslag')} väntar på ditt ja. Inget bokförs förrän du säger ja.`
     },
     how: [
-      'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say each in plain words: who, what, when and how much was paid.',
-      'Approve only the ones the person says yes to, as the approval rules of this connection say. If you cannot approve here, give them app_url.',
-      'An approval\'s answer may carry `rule_question` (the same seller booked the same way twice): ask it right then, in one line, as its `how` says. Never ask it again after an answer.',
+      'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say them as one list in plain words: who, what, when and how much was paid, the same seller booked the same way as one line ("Telia, 12 räkningar, 4 788 kr").',
+      'Approve only the ones the person says yes to, as the approval rules of this connection say: a yes to all of them in one call (operation_ids), one with risk_level high by itself with confirmed. If you cannot approve here, give them app_url.',
+      'An approval\'s answer may carry `rule_question` (the same seller booked the same way twice): once the approvals are done, ask each in one line, as its `how` says. Never ask one again after an answer.',
       'The app\'s own questions on the list (create_grant, "Ska Telia bokföras av sig själv från och med nu?"): ask each in one line with yes or no. A yes is the person\'s own press on Att godkänna (app_url): only a person accepts a rule. A no you answer with gnubok_reject_pending_operation and reason "Visa aldrig", and it is never asked again.',
     ],
     check: [`After the approvals, ${AGAIN}: what was approved is gone from the list.`],
@@ -187,7 +187,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   },
   answer: {
     say: (t) => `${count(t, 'En fråga', 'frågor')} väntar på ditt svar.`,
-    how: ['Read them with gnubok_list_questions. Ask the person one at a time, in plain words, and record each answer as that tool says.'],
+    how: ['Read them with gnubok_list_questions. Ask them all at once, numbered and in plain words, so the person answers in one message, and record each answer as that tool says.'],
     check: [],
     person: ['Svaren på frågorna.'],
   },
@@ -252,7 +252,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'Oldest first, one proposal per row, as the bookkeep skill says: from the receipt or invoice when there is one, else from how this company booked the same seller before (ledger_context in gnubok_get_agent_briefing).',
       'A row that already has a proposal waiting (gnubok_list_pending_operations) is prepared: never stage it again. Prepare only the rest, and say how many wait for the person\'s yes.',
       'Rows from the tax account (Skattekonto) are not bank rows: they have their own tool, gnubok_book_skattekonto_rows (through gnubok_stage_tool). A payment in that the bank row already booked is matched to it, never booked twice.',
-      'A row you are unsure of, a large amount or a row without a receipt: leave it, and ask the person one plain question about it (what it was for, who was paid).',
+      'A row you are unsure of, a large amount or a row without a receipt: leave it, and put one plain question about it in your list at the end (what it was for, who was paid).',
       'A salary paid from the bank is never booked as the net pay alone: the tax and the employer\'s fee belong to it. Do as the proposal\'s `hint` says (a salary run), and ask the person in plain words who was paid and the pay before tax.',
       'Give each proposal a `reason`: the person reads it before saying yes. One plain sentence on who was paid, for what and why it is booked so, with no account numbers, law sections or terms such as omvänd skattskyldighet.',
     ],
@@ -414,15 +414,23 @@ export const PROGRESS_STEP_NAMES_SV: Record<ProgressStepKind, string> = {
   annual_report: 'Årsredovisning',
 }
 
-/** The one instruction that makes "gör nästa" enough: first, before the job's own. */
+/**
+ * The one instruction that makes "gör nästa" enough: first, before the job's own. One "gör nästa" does
+ * every job of the AI's it can in one go and ends with one message, one list to say yes to (lead, 26 Dec:
+ * "not one job per message").
+ */
 export const NEXT_LIST_INSTRUCTION =
-  'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says what is open and `person` what only the person decides; `progress` is the bar on Hem, how far the year\'s books are. Do `job` now as its instructions and skills say, then its second pass (`job.check`). When it is done, or the person says "gör nästa", "vad ska vi göra nu" or the like, ' +
-  `${AGAIN}. Never look around for work yourself. Speak to the person in their language, in a few short sentences: what you do now, and what only they can do. Never read the whole list or the bar aloud unless they ask, and never a bookkeeping word where an everyday word does.`
+  'This answer is the one list Bokföring.ai shows the person on Hem, in the same order: `next` is what comes first, `job` is the first thing that is yours to do, `books` says what is open and `person` what only the person decides; `progress` is the bar on Hem, how far the year\'s books are. ' +
+  'One "gör nästa" does as much as it can in one go: do `job` as its instructions and skills say, with its second pass (`job.check`), then your jobs after it, without a message in between. ' +
+  'Where a job needs what only the person has (an answer, a receipt, a file, a choice), even where its own words say to ask first, never stop the run for it: note the question, do the rest of that job, and go on to the next; a job that cannot start without the answer waits for it. ' +
+  `When your last job is done, ${AGAIN} once, and do any job of yours in it that you have not done in this run. ` +
+  'Then end with one message, in this order: what only the person can do (`next` first, with its app_url); one list to say yes to, all that waits for their yes, the same seller booked the same way as one line ("Telia, 12 räkningar, 4 788 kr"), with the address of Att godkänna; the questions, numbered, so they answer all in one message; and what you did, one short line a job. ' +
+  `On their answers, or when they say "gör nästa", "vad ska vi göra nu" or the like, ${AGAIN}. Never look around for work yourself. Speak to the person in their language, in short sentences. Never read the whole list or the bar aloud unless they ask, and never a bookkeeping word where an everyday word does.`
 
-/** The job after this one: so a job that ends with what only the person can do never holds the rest of the list. */
+/** The jobs after this one: so a job that ends with what only the person can do never holds the rest of the list. */
 export const THEN_INSTRUCTION =
-  '`then` is your job after `job`, and `later` the ones after it, in order. When a job is done as far as you can take it (what is left waits for the person: a receipt or a bank statement only they have, a yes), say what is left in one line and go on with the next in the same run: call gnubok_get_task with kind `task` and scope `scope` of that one (one with no `task` is done as its `how` says), and do it as its `how` and its second pass `check` say. A job that waits for the person never holds the ones after it.'
+  '`then` is your job after `job`, and `later` the ones after it, in order: do each in this run, as far as you can take it, with gnubok_get_task with kind `task` and scope `scope` of that one (one with no `task` is done as its `how` says), as its `how` and its second pass `check` say. A job that waits for the person (a receipt or a bank statement only they have, a yes) never holds the ones after it: what is left of it goes in your list at the end.'
 
-/** When the first thing is the person's: say it before your own job. */
+/** When the first thing is the person's: it leads the list the run ends with, and never holds the AI's jobs. */
 export const PERSON_FIRST_INSTRUCTION =
-  'The first thing is the person\'s (`next`): tell them `next.say` in one or two sentences with `next.app_url`, before anything else. Then do `job`, unless they want to do theirs first.'
+  'The first thing is the person\'s (`next`). It does not hold your jobs: do them, and put `next.say` first in your message at the end, with `next.app_url`. When they say they want to do theirs first, help with it instead.'

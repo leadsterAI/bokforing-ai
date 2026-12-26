@@ -444,7 +444,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     : {
         company_id: companyId,
         kind: 'next',
-        goal: `For ${companyName ?? 'this company'}: ${first.kind === 'done' ? 'nothing waits now. Say so in one line.' : 'the next thing is the person\'s. Tell them `next.say`, and help as `next` and `person` say; when they have already answered it in this chat, go on to the next one in `person`.'}`,
+        goal: `For ${companyName ?? 'this company'}: ${first.kind === 'done' ? 'nothing waits now. Say so in one line.' : 'the next things are the person\'s. Tell them in one message, in the order of `person` (`next` first, with its app_url), the questions numbered, and help as `person` says; when they have already answered one in this chat, go on to the next one in `person`.'}`,
         scope: {},
         skills: [],
         instructions: [companyInstruction(companyName, companyId, unattended)],
@@ -517,7 +517,8 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   return {
     ...base,
     kind: 'next',
-    goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
+    // bokföring.ai: one "gör nästa" does the AI's jobs in one go and ends with one message (NEXT_LIST_INSTRUCTION).
+    goal: `${jobGoal}${then ? ' Then your jobs after it (then, later), in the same run.' : ''}${personFirst ? ' End with one message that starts with what only the person can do (next).' : ''}`,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(asListed(first), facts.counts, here),
     job: job ? { ...nextItem(asListed(job), facts.counts, here), ...guided(job) } : null,

@@ -158,15 +158,19 @@ function factValueNode(value: FactValue, t: T): ReactNode {
   }
 }
 
+/** The fields that name who a proposal is about: the review's title says that already. */
+const NAMED_IN_TITLE: ReadonlySet<string> = new Set(['name', 'customer_name', 'supplier_name'])
+
 /** The typed fields of review-model's proposalFacts, one FactList per group. */
 export function FactRows({ groups: given, totalsFrom = 1 }: { groups: FactRow[][]; totalsFrom?: number }) {
   const t = useTranslations('pending')
   const template = useIsTemplate()
-  // A name the review's title already says (a new customer or supplier) is not said again under it.
+  // A name the review's title already says ("Ny leverantör: Kontorsmästarna AB", headed by the
+  // name itself) is not said again under it.
   const title = useContext(ReviewTitleContext)?.trim().toLowerCase() ?? null
-  const groups = title
-    ? given.map((rows) => rows.filter((fact) => !(fact.id === 'name' && fact.value.kind === 'text' && fact.value.text.trim().toLowerCase() === title)))
-    : given
+  const said = (fact: FactRow) =>
+    NAMED_IN_TITLE.has(fact.id) && fact.value.kind === 'text' && fact.value.text.trim() !== '' && title !== null && title.includes(fact.value.text.trim().toLowerCase())
+  const groups = title ? given.map((rows) => rows.filter((fact) => !said(fact))) : given
   return (
     <>
       {groups.map((rows, index) =>

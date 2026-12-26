@@ -24,6 +24,7 @@ vi.mock('next-intl', async () => {
 })
 
 const { OperationPreview } = await import('../OperationPreview')
+const { ReviewTitleContext } = await import('../preview-parts')
 
 const render = (operation_type: string, preview_data: Record<string, unknown>, template: boolean) =>
   renderToStaticMarkup(createElement(OperationPreview, { op: { operation_type, preview_data }, detail: template, template }))
@@ -55,6 +56,22 @@ describe('the review template sets every preview in the same parts', () => {
     expect(render('create_customer', { name: 'A', customer_type: 'swedish_business' }, true)).not.toContain('swedish_business')
     // A code without a word shows as staged, never as a blank.
     expect(render('create_customer', { name: 'A', customer_type: 'martian' }, true)).toContain('martian')
+  })
+
+  it('a name the review title already says is not said again under it', () => {
+    const titled = (title: string, operation_type: string, preview_data: Record<string, unknown>) =>
+      renderToStaticMarkup(
+        createElement(ReviewTitleContext.Provider, { value: title }, createElement(OperationPreview, { op: { operation_type, preview_data }, detail: true, template: true })),
+      )
+    const supplier = titled('Ny leverantör: Provleverantör Sjö AB', 'create_supplier', { name: 'Provleverantör Sjö AB', supplier_type: 'swedish_business' })
+    expect(supplier).not.toContain('Provleverantör Sjö AB')
+    expect(supplier).toContain('Svenskt företag eller organisation')
+    const invoice = titled('Ny faktura: Provkund Äng AB, 1 250,00 SEK', 'create_invoice', {
+      customer_name: 'Provkund Äng AB', invoice_date: '2026-12-01', due_date: '2026-12-31', subtotal: 1000, vat_amount: 250, total: 1250, currency: 'SEK', lines: [],
+    })
+    expect(invoice).not.toContain('Provkund Äng AB')
+    // Another name stays.
+    expect(titled('Ny kund: Något annat AB', 'create_customer', { name: 'Provkund Äng AB', customer_type: 'swedish_business' })).toContain('Provkund Äng AB')
   })
 
   it('a new supplier says its kind in words, never its stored codes or defaults', () => {

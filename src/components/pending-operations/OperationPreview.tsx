@@ -272,12 +272,15 @@ function isPreviewInvoiceLines(value: unknown): value is PreviewInvoiceLine[] {
 
 function InvoiceLineRows({ items, currency }: { items: PreviewInvoiceLine[]; currency: string }) {
   const t = useTranslations('pending')
+  // In the review of one proposal a line is a row like the fields around it: the same size,
+  // hairline and figures (Geist Mono is for account numbers).
+  const template = useIsTemplate()
   return (
-    <div className="space-y-1">
+    <div className={template ? 'text-[13px]' : 'space-y-1'}>
       {items.map((item, i) => (
         <Fragment key={i}>
-          <div className="flex justify-between text-xs">
-            <span className="min-w-0 mr-4 break-words">
+          <div className={template ? 'flex min-h-9 items-baseline justify-between gap-4 border-b-hairline py-2 last:border-b-0' : 'flex justify-between text-xs'}>
+            <span className={cn('min-w-0 break-words', template ? 'text-strong' : 'mr-4')}>
               {item.description}
               {item.line_type === 'text' ? null : ` (${item.quantity} ${item.unit})`}
               {typeof item.vat_rate === 'number' && item.line_type !== 'text' && (
@@ -297,7 +300,7 @@ function InvoiceLineRows({ items, currency }: { items: PreviewInvoiceLine[]; cur
               )}
               {item.accrue_to_period && <span className="text-muted-foreground"> · {t('preview_line_accrue_to_period')}</span>}
             </span>
-            <span className="font-mono tabular-nums whitespace-nowrap">
+            <span className={cn('tabular-nums whitespace-nowrap', !template && 'font-mono')}>
               {item.line_type === 'text' ? '' : money(item.line_total, currency)}
             </span>
           </div>

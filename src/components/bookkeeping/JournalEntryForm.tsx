@@ -470,6 +470,8 @@ export default function JournalEntryForm({
   // submit), never as standing chrome on an empty form. The buttons stay
   // enabled so the attempt can happen; the handlers gate on validity.
   const [showValidationHints, setShowValidationHints] = useState(false)
+  // Opens the pickFirst question's picker (Välj vad det är), set by its button.
+  const pickOpenRef = useRef<(() => void) | null>(null)
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
   // Underlag already in the inbox, picked instead of uploaded again (the same
   // choice a bank-row booking offers): held until the verifikat exists, then
@@ -1466,7 +1468,16 @@ export default function JournalEntryForm({
 
   const handleReview = () => {
     if (!selectedPeriod || !description || !isBalanced || periodMismatch || hasVatCodeConflict || purchaseVatPending) {
+      // Nothing chosen yet, the bookkeeping folded (pickFirst): the press leads to the question it skipped,
+      // Välj vad det är opens; no hint about rows the person never saw.
+      if (pickFirst && detailsFold && !detailsFold.open && pickOpenRef.current) {
+        pickOpenRef.current()
+        return
+      }
       setShowValidationHints(true)
+      // The rows the hints speak of ("Alla rader med belopp måste ha ett konto") come into view: behind
+      // a closed Visa bokföringen the hint named rows the person could not see.
+      if (detailsFold && !detailsFold.open) detailsFold.onOpenChange(true)
       return
     }
     setShowValidationHints(false)
@@ -2113,6 +2124,7 @@ export default function JournalEntryForm({
             defaultAmount={templateDefaultAmount}
             label={pickFirst.label}
             primary
+            openRef={pickOpenRef}
           />
         </div>
       )}
@@ -2662,7 +2674,9 @@ export default function JournalEntryForm({
                   {t('save_draft')}
                 </Button>
               )}
+              {/* While the screen asks what it is first (pickFirst), its Välj vad det är is the one main button. */}
               <Button
+                variant={pickFirst && detailsFold && !detailsFold.open ? 'outline' : 'default'}
                 onClick={handleReview}
                 disabled={isSubmitting || isSavingDraft || isUploading || !canWrite}
                 title={!canWrite ? t('read_only_tooltip') : undefined}

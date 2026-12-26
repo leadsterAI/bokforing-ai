@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { BookOpenIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,8 @@ interface Props {
   label?: string
   /** The screen's one way forward: drawn as its main button. */
   primary?: boolean
+  /** Set to a function that opens the picker, for a form whose other button leads here first. */
+  openRef?: React.MutableRefObject<(() => void) | null>
 }
 
 type Picked = { kind: 'library'; raw: BookingTemplateLibrary } | { kind: 'static'; template: BookingTemplate }
@@ -50,7 +52,7 @@ function parseAmount(raw: string): number {
  * the total field takes focus. A per-line template needs no total: a click
  * puts its lines in the form without amounts, to be typed line by line.
  */
-export default function TemplateApplyButton({ onApply, entityType, defaultAmount, disabled, label, primary = false }: Props) {
+export default function TemplateApplyButton({ onApply, entityType, defaultAmount, disabled, label, primary = false, openRef }: Props) {
   const t = useTranslations('tx_template_picker')
   const { company } = useCompany()
   const { toast } = useToast()
@@ -75,6 +77,16 @@ export default function TemplateApplyButton({ onApply, entityType, defaultAmount
     setAmount(defaultAmount != null && defaultAmount > 0 ? formatAmountInput(defaultAmount) : '')
     setAnchor(button)
   }
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!openRef) return
+    openRef.current = () => {
+      if (buttonRef.current && !disabled) open(buttonRef.current)
+    }
+    return () => {
+      openRef.current = null
+    }
+  })
 
   const apply = useCallback(
     async (choice: Picked, total: number) => {
@@ -124,6 +136,7 @@ export default function TemplateApplyButton({ onApply, entityType, defaultAmount
   return (
     <>
       <Button
+        ref={buttonRef}
         type="button"
         variant={primary ? 'default' : 'outline'}
         disabled={disabled}

@@ -27,7 +27,7 @@ export const prompts: McpPrompt[] = [
   },
   {
     name: 'whats_overdue',
-    description: 'Visa förfallna kundfakturor',
+    description: 'Kunder som inte har betalat i tid',
     text:
       'Lista mina förfallna kundfakturor. Anropa gnubok_list_invoices med status="overdue" ' +
       'och svara på svenska med en kort lista: kundnamn, belopp, antal dagar förfallen. ' +
@@ -58,7 +58,7 @@ export const prompts: McpPrompt[] = [
   },
   {
     name: 'vat_due',
-    description: 'Moms att betala / återfå',
+    description: 'Moms att betala eller få tillbaka',
     text:
       'Vad är min momsskuld eller momsfordran för innevarande momsperiod? Anropa gnubok_get_vat_report ' +
       'och rapportera enbart ruta 49 (att betala / att få tillbaka) samt deadline för deklarationen. ' +
@@ -66,7 +66,7 @@ export const prompts: McpPrompt[] = [
   },
   {
     name: 'uncategorized_count',
-    description: 'Okontrerade transaktioner',
+    description: 'Bankrader som väntar på att bokföras',
     text:
       'Hur många banktransaktioner är okontrerade? Anropa gnubok_list_uncategorized_transactions ' +
       'och svara på svenska med tre uppgifter: antal, datum för äldsta transaktion, totalbelopp. ' +
@@ -74,7 +74,7 @@ export const prompts: McpPrompt[] = [
   },
   {
     name: 'kvittojakten',
-    description: 'Kvittojakten: hitta underlag som saknas',
+    description: 'Hitta kvitton som saknas',
     text:
       'Kör Kvittojakten. Anropa gnubok_load_skill med slug "kvittojakten" och följ instruktionen: ' +
       'hitta underlagen som saknas i min mejl, lägg in dem i Bokföring.ai och föreslå kopplingar som jag får godkänna.',

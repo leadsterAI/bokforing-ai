@@ -94,6 +94,12 @@ const count = (thing: NextThing, one: string, many: string): string =>
 
 const AGAIN = 'call gnubok_get_task with kind "next" again'
 
+/**
+ * A deadline's title as a sentence of its own, as Hem says it: titles are often orders ("Anmäl verklig
+ * huvudman till Bolagsverket"), and "<title> skulle ha varit klar" read wrong after one.
+ */
+const asSentence = (title: string): string => `${title.trim().replace(/\.$/, '')}.`
+
 /** bokföring.ai: an account with nothing since its last row ends the bank job by its balance (Hem's bank_quiet, read-facts.ts bankThrough). */
 const QUIET_ACCOUNT = 'Har inget hänt på kontot sedan dess? Säg hur mycket som finns på kontot i banken i dag, så jämför jag med bokföringen.'
 
@@ -249,8 +255,8 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
           : `Momsen ska vara inne senast ${spokenDate(t.date)}. Jag gör i ordning momsdeklarationen, och du skickar in den.`
       }
       return late
-        ? `${t.title ?? 'Nästa sak till Skatteverket'} skulle ha varit klar ${spokenDate(t.date)}, så den är sen.`
-        : `${t.title ?? 'Nästa sak till Skatteverket'} ska vara klar senast ${spokenDate(t.date)}.`
+        ? `${asSentence(t.title ?? 'Nästa sak till Skatteverket')} Det skulle ha varit gjort ${spokenDate(t.date)}.`
+        : `${asSentence(t.title ?? 'Nästa sak till Skatteverket')} Det ska vara gjort senast ${spokenDate(t.date)}.`
     },
     how: [
       'VAT periods that are over with no return filed here (`count` periods, the oldest ending on `date`): ask the person once, first, whether they were filed in another program or on skatteverket.se. Books that show a period settled (its VAT moved to 2650) most likely were. On their yes, record each period with gnubok_mark_vat_period_filed and the day they say it was filed: nothing is sent to Skatteverket. When they do not know the days, never guess them: give them app_url with ?mark_earlier_filed=1, where one press marks every earlier period as filed. Not filed: one period at a time, oldest first, as for a deadline.',
@@ -311,7 +317,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Vem som skriver under, och underskriften.', 'Att skicka in den till Bolagsverket.'],
   },
   done: {
-    say: (t) => (t.date ? `Allt är gjort just nu. Nästa sak är ${t.title ?? 'en frist'}, senast ${spokenDate(t.date)}.` : 'Allt är gjort just nu.'),
+    say: (t) => (t.date ? `Allt är gjort just nu. Nästa sak: ${(t.title ?? 'en frist').replace(/\.$/, '')}, senast ${spokenDate(t.date)}.` : 'Allt är gjort just nu.'),
     how: ['Say so in one line. Do not go looking for work the list does not name.'],
     check: [],
     person: [],

@@ -319,6 +319,9 @@ export const POST = withApiV1<{ params: Promise<{ companyId: string; id: string 
         return v1ErrorResponseFromCode(refused.code, ctx.log, {
           requestId: ctx.requestId,
           details: refused.details,
+          // Several details missing: one answer that names them all.
+          messageSv: refused.messageSv,
+          messageEn: refused.messageEn,
         })
       }
       // A verifikat already posted for it refuses the commit, so the preview too.

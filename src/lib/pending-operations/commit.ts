@@ -3018,6 +3018,8 @@ function creditNoteSendRefusal(invoice: Pick<Invoice, 'status' | 'credited_invoi
 
 /** A refused issue as the executors answer it. */
 function issueRefusalResult(refusal: IssueRefusal, currency: Invoice['currency']): ExecutorResult {
+  // Several details missing: one sentence that names them all (lib/invoices/issuable.ts).
+  if (refusal.messageSv) return { error: refusal.messageSv, errorCode: refusal.code, status: 400 }
   if (refusal.code === 'INVOICE_SEND_PAYMENT_ACCOUNT_MISSING') {
     return { error: describeMissingInvoicePaymentAccount(currency).sv, errorCode: refusal.code, status: 400 }
   }

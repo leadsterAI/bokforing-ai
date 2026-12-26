@@ -192,6 +192,17 @@ describe('issuable: seller and buyer name and address', () => {
     expect(issuable(draft({ total: 1000 }), makeCompanySettings({ ...settings, ...noAddress }))).toBeNull()
   })
 
+  it('names every missing detail in one answer: the first one\'s code, the others in also_missing', () => {
+    const bare = makeCompanySettings({ ...settings, ...noAddress, bankgiro: null, plusgiro: null, iban: null, bank_name: null, clearing_number: null, account_number: null })
+    const refused = issuable(draft({ currency: 'SEK' }), bare)
+    expect(refused?.code).toBe('INVOICE_SEND_PAYMENT_ACCOUNT_MISSING')
+    expect(refused?.details).toEqual({ currency: 'SEK', also_missing: ['INVOICE_SEND_SELLER_ADDRESS_MISSING'] })
+    expect(refused?.messageSv).toBe(
+      'Fakturan kan inte skickas än. Det här saknas: betalningsuppgifter för fakturans valuta (bankgiro, plusgiro, Swish eller bankkonto, IBAN för andra valutor), under Inställningar → Försäljning och inköp → Fakturor; företagets namn och adress, under Inställningar → Företagsuppgifter.',
+    )
+    expect(refused?.messageEn).toContain("the company's name and address")
+  })
+
   it('refuses a buyer without an address over 4 000 kr including moms', () => {
     expect(issuable(draft({ customer: makeCustomer(noAddress) }), settings)).toEqual({
       code: 'INVOICE_SEND_BUYER_ADDRESS_MISSING',

@@ -217,7 +217,8 @@ export const POST = withRouteContext(
     ;(invoice as Invoice).payment_details = payeeSnapshot.payee
     // A linked credit note takes its own issue step below.
     const refused = isCreditNote ? null : issuable(invoice as Invoice, company as CompanySettings)
-    if (refused) return errorResponseFromCode(refused.code, opLog, { requestId, details: refused.details })
+    // Several details missing: one answer that names them all.
+    if (refused) return errorResponseFromCode(refused.code, opLog, { requestId, details: refused.details, messageSv: refused.messageSv, messageEn: refused.messageEn })
     const paymentAccountRequired = invoiceRequiresPaymentAccount(invoice as Invoice)
 
     const hasAdditionalRecipients =

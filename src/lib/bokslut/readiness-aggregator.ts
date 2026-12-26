@@ -18,6 +18,7 @@ import { listReconciliationAccounts } from '@/lib/reconciliation/service'
 import type { YearEndBlocker, YearEndValidation } from '@/types'
 import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
+import { yearsWithOwnResult } from '@/lib/onboarding/closed-in-previous-system'
 import { frameworkForYear } from '@/lib/bokslut/framework-for-year'
 import { loadK3FirstYearTransition } from '@/lib/bokslut/arsredovisning/k3-first-year'
 import { loadK3DeferredTaxRefusals } from '@/lib/bokslut/arsredovisning/k3-deferred-tax'
@@ -84,8 +85,9 @@ export interface BokslutReadinessReport {
   /** Entity type drives which dispositions apply (e.g. bolagsskatt only for AB). */
   entityType: EntityType | 'handelsbolag' | 'kommanditbolag'
   /** The period holds history imported from a previous bookkeeping system
-   *  (an imported verifikat or a completed SIE import for the year). The
-   *  wizard asks "bokslutet redan gjort i ett tidigare program?" only then. */
+   *  (an imported verifikat or a completed SIE import for the year), and none
+   *  of its result was booked here. The wizard asks "bokslutet redan gjort i
+   *  ett tidigare program?" only then. */
   holdsImportedHistory: boolean
   /** The full raw validation, for callers that want every field. */
   rawValidation: YearEndValidation
@@ -396,6 +398,11 @@ async function startPeriodChecks(
  * prompts for Klarmarkera only then; the action itself stays reachable for
  * every eligible year. Advisory: a failed read answers false and costs only
  * the prompt.
+ *
+ * bokföring.ai: a year moved in part way, whose last months were booked here
+ * on result accounts (yearsWithOwnResult), was not closed elsewhere: its
+ * Klarmarkera is refused (FISCAL_PERIOD_CLOSE_EXTERNAL_NATIVE_BOOKKEEPING),
+ * so the owner is not asked a question whose yes fails.
  */
 async function periodHoldsImportedHistory(
   supabase: SupabaseClient,
@@ -403,7 +410,7 @@ async function periodHoldsImportedHistory(
   fiscalPeriodId: string,
 ): Promise<boolean> {
   try {
-    const [entries, imports] = await Promise.all([
+    const [entries, imports, ownResult] = await Promise.all([
       previousSystemEntries(supabase, 'id')
         .eq('company_id', companyId)
         .eq('fiscal_period_id', fiscalPeriodId)
@@ -415,11 +422,13 @@ async function periodHoldsImportedHistory(
           .eq('company_id', companyId)
           .eq('fiscal_period_id', fiscalPeriodId),
       ).limit(1),
+      yearsWithOwnResult(supabase, companyId, [fiscalPeriodId]),
     ])
     for (const failed of [entries.error, imports.error]) {
       if (failed) log.warn('imported history read failed', { companyId, fiscalPeriodId, error: failed.message })
     }
-    return (entries.data?.length ?? 0) > 0 || (imports.data?.length ?? 0) > 0
+    const imported = (entries.data?.length ?? 0) > 0 || (imports.data?.length ?? 0) > 0
+    return imported && !ownResult.has(fiscalPeriodId)
   } catch (err) {
     log.warn('imported history check failed', { companyId, fiscalPeriodId, error: err instanceof Error ? err.message : String(err) })
     return false

@@ -4,6 +4,8 @@ import type { YearEndValidation } from '@/types'
 // Mock both sources the aggregator composes from. Tests focus on composition
 // (reminders by entity, reconciliation surfacing, error tolerance): the
 // underlying validateYearEndReadiness already has its own coverage.
+const ownResultMock = vi.hoisted(() => vi.fn(async () => new Set<string>()))
+vi.mock('@/lib/onboarding/closed-in-previous-system', () => ({ yearsWithOwnResult: ownResultMock }))
 vi.mock('@/lib/core/bookkeeping/year-end-service', () => ({
   validateYearEndReadiness: vi.fn(),
 }))
@@ -704,6 +706,22 @@ describe('imported history (klarmarkera prompt)', () => {
     )
 
     expect(report.holdsImportedHistory).toBe(true)
+  })
+
+  it('is false for a year moved in part way whose last months were booked here: its close elsewhere would be refused', async () => {
+    ownResultMock.mockResolvedValueOnce(new Set(['fp-1']))
+    const report = await buildBokslutReadinessReport(
+      makeSupabase({
+        period: { data: PERIOD, error: null },
+        settings: ab,
+        sieImports: { data: [{ id: 'imp-1' }], error: null },
+      }),
+      'co-1',
+      'user-1',
+      'fp-1',
+    )
+    expect(report.holdsImportedHistory).toBe(false)
+    expect(ownResultMock).toHaveBeenCalledWith(expect.anything(), 'co-1', ['fp-1'])
   })
 
   it('is true for a balances-only SIE import with no verifikat', async () => {

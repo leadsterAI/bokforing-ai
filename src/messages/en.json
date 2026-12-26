@@ -31972,7 +31972,6 @@
     "pick_aria": "Pick an AI",
     "connected": "Connected",
     "steps_title": "How to connect {name}",
-    "address_label": "The address of your books",
     "address_fallback": "Address not filled in? Copy it here:",
     "claude_warnings": "Claude shows two warnings for every custom connector, not only ours.",
     "pick_first": "Pick an AI above and its steps show here.",

@@ -11,6 +11,20 @@ import { formatCounterpartyKey, shownCounterpartyName, withoutMethodWords } from
 export function readableBankName(raw: string): string {
   const original = raw.trim().replace(/\s+/g, ' ')
   if (original === '') return original
+  // bokföring.ai: "Namn - Rubrik", as Nordea's file writes a row (bank-file/formats/nordea-business.ts),
+  // read "SJ AB - Kortköp SJ AB" and "Skatteverket -". The part that names someone is the name: the one
+  // before the dash when the heading after it names no one else ("Kortköp SJ AB", "BG KUNDBETALNING",
+  // "Insättning", the tax account's OCR), the one after it when the part before names no one ("Kortköp -
+  // 241212 ICA SUPERMARKET"). Two different names ("Express Checkout - Spotify AB") are read as before.
+  const dash = original.indexOf(' - ')
+  if (dash > 0) {
+    const head = original.slice(0, dash)
+    const tail = original.slice(dash + 3)
+    const headNames = !namesNoOne(head)
+    const tailNames = !namesNoOne(tail)
+    if (!headNames && tailNames) return readableBankName(tail)
+    if (headNames && (!tailNames || firstWord(readableBankName(head)) === firstWord(readableBankName(tail)))) return readableBankName(head)
+  }
   const lower = original
     .toLowerCase()
     // "BG-BET.VIA INTERNET": the leading giro word and the punctuation the stored names drop.
@@ -38,6 +52,29 @@ export function readableBankName(raw: string): string {
     return keepShortCapitals(formatCounterpartyKey(named), segment)
   }
   return formatCounterpartyKey(named)
+}
+
+/**
+ * A bank text that names no one: only payment words, giro words and numbers
+ * ("Kortköp", "BG KUNDBETALNING", "Insättning", "165599911384").
+ */
+function namesNoOne(text: string): boolean {
+  const words = text
+    .toLowerCase()
+    .replace(/[\d\-/.:]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(bg|pg)(\s|$)/u, '')
+    .trim()
+    .replace(/^(autogiro|kundbetalning|leverantörsbetalning)(\s|$)/u, '')
+    .trim()
+  // withoutMethodWords keeps a text of method words alone whole: a mark after it shows what is left.
+  return words === '' || withoutMethodWords(`${words} ·`) === '·'
+}
+
+/** A name's first word, as it is compared: "Telia Sverige AB" and "Telia företag" are the same name. */
+function firstWord(name: string): string {
+  return name.toLowerCase().split(' ')[0] ?? ''
 }
 
 // Card payment services that write the shop after the star: "PAYPAL *SPOTIFY" is Spotify.

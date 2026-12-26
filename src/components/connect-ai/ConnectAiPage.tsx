@@ -172,7 +172,9 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
         )}
         {n === ADDRESS_STEP[client.id] && address && (
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-strong">{t(client.id === 'claude' ? 'address_fallback' : 'address_label')}</p>
+            {/* Claude's link fills the address in: there it is only for when it does not, said quietly. ChatGPT's and
+                Grok's step already says to paste the address below, so it stands under the step with no label. */}
+            {client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('address_fallback')}</p>}
             <AddressCopy address={address} />
           </div>
         )}

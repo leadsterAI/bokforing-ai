@@ -31972,7 +31972,6 @@
     "pick_aria": "Välj AI",
     "connected": "Ansluten",
     "steps_title": "Så kopplar du {name}",
-    "address_label": "Adressen till bokföringen",
     "address_fallback": "Står adressen inte ifylld? Kopiera den här:",
     "claude_warnings": "Claude visar två varningar för varje egen koppling, inte bara vår.",
     "pick_first": "Välj en AI ovan, så visas stegen här.",

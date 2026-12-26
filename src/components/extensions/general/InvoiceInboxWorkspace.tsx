@@ -436,16 +436,18 @@ function pickInvoiceDate(item: InboxItem): string | null {
 }
 
 /**
- * The same receipt twice: open items naming the same seller, day and total, the
- * later ones each a copy of the first that came in (two photos of one receipt,
- * or the photo and the PDF). By the copy's id. A file uploaded again is caught
+ * The same receipt twice: open items naming the same seller, day and total, each
+ * a copy of the one kept (the one that found its payment, else the first that
+ * came in: two photos of one receipt, or the photo and the PDF). By the copy's id. A file uploaded again is caught
  * on upload already (the same bytes); this is the same purchase in two files.
  */
 function receiptCopies(items: readonly InboxItem[]): Map<string, InboxItem> {
   const firstByKey = new Map<string, InboxItem>()
   const copies = new Map<string, InboxItem>()
   const open = items.filter((item) => !item.isPlaceholder && !item.created_journal_entry_id && !item.created_supplier_invoice_id)
-  for (const item of [...open].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+  // The one that found or has its payment is the one kept; else the first that came in.
+  const placed = (item: InboxItem) => (item.matched_transaction_id || item.bank_match_transaction_id ? 0 : 1)
+  for (const item of [...open].sort((a, b) => placed(a) - placed(b) || a.created_at.localeCompare(b.created_at))) {
     const name = pickSupplierName(item)?.trim().toLocaleLowerCase('sv-SE')
     const day = pickInvoiceDate(item)
     const amount = pickAmount(item)

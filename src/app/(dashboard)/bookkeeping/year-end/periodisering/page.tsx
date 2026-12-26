@@ -398,6 +398,7 @@ export default function PeriodiseringWizardPage() {
               onChange={setManualEntries}
               onBack={() => setStep('auto')}
               onNext={() => setStep('review')}
+              yearEnd={proposal?.fiscalPeriod.period_end ?? null}
             />
           )}
           {step === 'review' && (
@@ -660,11 +661,14 @@ function ManualStep({
   onChange,
   onBack,
   onNext,
+  yearEnd,
 }: {
   entries: ManualAccrualEntry[]
   onChange: (entries: ManualAccrualEntry[]) => void
   onBack: () => void
   onNext: () => void
+  /** The year's last day: the examples name its months. */
+  yearEnd?: string | null
 }) {
   const t = useTranslations('year_end_accruals')
   const tCommon = useTranslations('common')
@@ -676,7 +680,7 @@ function ManualStep({
           <p className="text-sm text-muted-foreground">{t('manual_description')}</p>
         </CardHeader>
         <CardContent>
-          <ManualAccrualsEditor entries={entries} onChange={onChange} yearEnd={proposal?.fiscalPeriod.period_end} />
+          <ManualAccrualsEditor entries={entries} onChange={onChange} yearEnd={yearEnd} />
         </CardContent>
       </Card>
       <StepBar>

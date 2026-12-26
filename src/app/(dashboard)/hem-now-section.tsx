@@ -76,6 +76,8 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
     prompt: `${prompt} ${pin}`,
   })
   const open = (label: string): HemNowProps['action'] => ({ kind: 'link', label, href: next.href })
+  // Done by hand only because no AI is connected (Kom igång's Hoppa över): the quiet way is to let one do it.
+  const letAi = facts.canWrite && !facts.ai.connected ? { label: t('let_ai'), href: '/connect-ai' } : null
   const count = next.count ?? 0
   const kicker = t('kicker')
 
@@ -123,7 +125,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const day = dayLabel(date, facts.today, locale)
       return next.who === 'ai'
         ? { kicker, title: t('payroll_title', { month }), body: t('payroll_body_ai', { count, date: day }), action: copy(t('payroll_prompt', { month })), byHand }
-        : { kicker, title: t('payroll_title', { month }), body: t('payroll_body_you', { count, date: day }), action: open(t('payroll_button')), byHand: null }
+        : { kicker, title: t('payroll_title', { month }), body: t('payroll_body_you', { count, date: day }), action: open(t('payroll_button')), byHand: letAi }
     }
     case 'book': {
       const parts = bookParts(facts, t, locale)
@@ -131,7 +133,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const what = parts.only ? '' : `${t('book_from', { parts: parts.list })} `
       return next.who === 'ai'
         ? { kicker, title, body: `${what}${t('ai_does_it')}`, action: copy(t('book_prompt')), byHand }
-        : { kicker, title, body: `${what}${t('book_body_you')}`, action: open(t('book_button')), byHand: null }
+        : { kicker, title, body: `${what}${t('book_body_you')}`, action: open(t('book_button')), byHand: letAi }
     }
     case 'receipts': {
       // Which purchases, by name, the largest first: "Det är köp från Bauhaus Göteborg, Clas Ohlson med flera."
@@ -140,7 +142,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const body = names ? t(ai ? 'receipts_named_ai' : 'receipts_named_you', { count, names }) : t(ai ? 'receipts_body_ai' : 'receipts_body_you')
       return ai
         ? { kicker, title: t('receipts_title', { count }), body, action: copy(t('receipts_prompt', { client: facts.ai.client ?? 'claude' })), byHand }
-        : { kicker, title: t('receipts_title', { count }), body, action: open(t('receipts_button')), byHand: null }
+        : { kicker, title: t('receipts_title', { count }), body, action: open(t('receipts_button')), byHand: letAi }
     }
     case 'pay':
       return { kicker, title: t('pay_title', { count }), body: t('pay_body'), action: open(t('pay_button')), byHand: null }
@@ -151,22 +153,22 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       if (next.count && next.count > 0) {
         return next.who === 'ai'
           ? { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_ai', { count }), action: copy(t('vat_unfiled_prompt')), byHand }
-          : { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_you', { count }), action: open(t('vat_button')), byHand: null }
+          : { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_you', { count }), action: open(t('vat_button')), byHand: letAi }
       }
       const title = t('deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
-        : { kicker, title, body: t('deadline_body_you'), action: open(t('deadline_button')), byHand: null }
+        : { kicker, title, body: t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
     }
     case 'reconcile':
       return next.who === 'ai'
         ? { kicker, title: t('reconcile_title'), body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
-        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: null }
+        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
     case 'year_end': {
       const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
       return next.who === 'ai'
         ? { kicker, title: t('year_end_title', { year }), body: t('year_end_body_ai'), action: copy(t('year_end_prompt', { year })), byHand }
-        : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('year_end_button')), byHand: null }
+        : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('year_end_button')), byHand: letAi }
     }
     case 'annual_report': {
       const filing = facts.yearToFile
@@ -174,7 +176,7 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
       return next.who === 'ai'
         ? { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
-        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: null }
+        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: letAi }
     }
     case 'not_read':
       return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: null, byHand: null }

@@ -23,6 +23,9 @@ const log = createLogger('next-thing')
 /** The tax deadlines a VAT review settles: the AI can prepare those. */
 const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
 
+/** The annual report's filing to Bolagsverket, of both forms that file one. */
+const ANNUAL_REPORT_DEADLINES = new Set(['arsredovisning', 'arsredovisning_ekonomisk_forening'])
+
 /**
  * Reads what the next thing is picked from (next-thing.ts), counted from the
  * books: the worklist's counts (the menu's own), the open questions, the
@@ -125,7 +128,8 @@ export async function readNextThingFacts(
   const uiState = (preferences.data?.ui_state as UserUiState | null | undefined) ?? null
   return {
     counts: worklist.counts,
-    incomplete: worklist.incomplete === true || !!deadline.error || !!year.error || payroll === undefined,
+    // A failed read of the salaries or of the year to file (undefined) is never read as nothing to do.
+    incomplete: worklist.incomplete === true || !!deadline.error || !!year.error || payroll === undefined || yearToFile === undefined,
     openQuestions,
     ai: {
       connected: ai ? ai.connected : true,
@@ -147,6 +151,7 @@ export async function readNextThingFacts(
             title: deadline.data.title,
             dueDate: deadline.data.due_date,
             vat: VAT_DEADLINES.has(String(deadline.data.tax_deadline_type ?? '')),
+            annualReport: ANNUAL_REPORT_DEADLINES.has(String(deadline.data.tax_deadline_type ?? '')),
           }
         : null,
     yearToClose:
@@ -154,7 +159,7 @@ export async function readNextThingFacts(
     canWrite: roleMayWrite(role),
     today,
     vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,
-    yearToFile,
+    yearToFile: yearToFile ?? null,
     payroll: payroll ?? null,
   }
 }

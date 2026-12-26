@@ -101,7 +101,7 @@ export interface NextThingFacts {
     bankLive?: boolean
   }
   /** The next open deadline from today on. */
-  nextDeadline: { title: string; dueDate: string; vat: boolean } | null
+  nextDeadline: { title: string; dueDate: string; vat: boolean; /** The annual report's filing to Bolagsverket. */ annualReport?: boolean } | null
   /** The oldest financial year that has ended and is not closed. */
   yearToClose: { periodId: string; start: string; end: string } | null
   /** The newest year closed here whose annual report is still to hand in, and its last day (annual-standing.ts). Absent: not read. */
@@ -223,7 +223,9 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   const deadline = facts.nextDeadline
   // A VAT return falls due after its period has ended, so the unfiled periods above already name it: never one period twice.
   const vatNamed = !!facts.vatUnfiled && facts.vatUnfiled.count > 0
-  if (deadline && !(deadline.vat && vatNamed) && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
+  // Nor the annual report's own deadline, while the year to file names it below with its last day.
+  const annualNamed = !!facts.yearToFile
+  if (deadline && !(deadline.vat && vatNamed) && !(deadline.annualReport && annualNamed) && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
     const rest = { date: deadline.dueDate, title: deadline.title }
     out.push(deadline.vat ? byAi('deadline', '/reports/vat-declaration', 'vat', rest) : thing('deadline', 'you', '/deadlines', rest))
   }

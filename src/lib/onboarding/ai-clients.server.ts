@@ -6,9 +6,12 @@ import { aiClientsBoundTo, aiConnection, firstTaskClient, NO_AI_CONNECTION, type
 const log = createLogger('onboarding-ai-clients')
 
 /**
- * bokföring.ai: a key of the person's own that has called within this many
- * days counts as their AI connected, so an owner whose AI reaches the books
- * with a key (Claude Desktop's bridge) is never asked to connect again.
+ * bokföring.ai: a key of the person's own that carries the agent's scope
+ * (agent:read, what an AI asks "what now" with) and has called within this
+ * many days counts as their AI connected, so an owner whose AI reaches the
+ * books with a key (Claude Desktop's bridge) is never asked to connect again.
+ * A key without that scope stays what ai-clients.ts says: maybe a REST
+ * integration, not an agent.
  */
 export const API_KEY_CONNECTED_DAYS = 30
 
@@ -35,6 +38,8 @@ export async function readAiConnection(supabase: SupabaseClient, userId: string)
       .neq('name', OAUTH_MCP_KEY_NAME)
       .is('revoked_at', null)
       .is('service_account_id', null)
+      // The agent's own scope: what an AI asks with ("what now", its briefing), never a plain REST integration's need.
+      .contains('scopes', ['agent:read'])
       .gte('last_used_at', usedSince),
   ])
   if (oauth.error) throw new Error(`Connected AI clients read failed: ${oauth.error.message}`)

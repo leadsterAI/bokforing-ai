@@ -63,7 +63,7 @@ export async function readProgressFacts(
   ])
   if (ended.error || current.error || settings.error) return null
   // With no ended year open, a year closed here stays the bar's year until its annual report is handed in.
-  const filing = ended.data ? null : await readYearToFile(supabase, { companyId, today, entityType: settings.data?.entity_type })
+  const filing = ended.data ? null : ((await readYearToFile(supabase, { companyId, today, entityType: settings.data?.entity_type })) ?? null)
   const period = ended.data ?? (filing ? { id: filing.periodId, period_start: filing.start, period_end: filing.end, is_closed: true } : null) ?? current.data
   if (!period) return null
   const { period_start: start, period_end: end } = period
@@ -123,6 +123,8 @@ export async function readProgressFacts(
     supabase.from('account_reconciliations').select('id', { count: 'exact', head: true }).eq('company_id', companyId).is('reopened_at', null),
   ])
   if (booked.error || bankRows.error || vat?.error || annual?.error) return null
+  // The bank check of an ended year, or the sign-offs, unread: no bar rather than a made-up count.
+  if ((yearEnded && matchDue === null) || signoffs.error) return null
 
   // A dismissed deadline is one the person said does not apply: it is neither filed nor waiting.
   const vatRows = (vat?.data ?? []).filter((row) => !row.dismissed_at)
@@ -141,8 +143,8 @@ export async function readProgressFacts(
           nextDue: vatRows.filter((row) => !row.is_completed).map((row) => row.due_date).sort()[0] ?? null,
         }
       : null,
-    toMatch: yearEnded ? (matchDue ? matchDue.account_keys.length : 1) : (counts.reconciliation_due ?? 0),
-    matchAdopted: signoffs.error ? false : (signoffs.count ?? 0) > 0,
+    toMatch: yearEnded && matchDue ? matchDue.account_keys.length : (counts.reconciliation_due ?? 0),
+    matchAdopted: (signoffs.count ?? 0) > 0,
     annualReport:
       filesAnnualReport
         ? {

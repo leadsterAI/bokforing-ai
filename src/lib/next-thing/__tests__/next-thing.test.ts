@@ -106,6 +106,16 @@ describe('pickNextThing', () => {
     expect(listNextThings(facts({ payroll: null })).map((t) => t.kind)).toEqual([])
   })
 
+  it('names the annual report once near its last day: as the year to file, not again as a deadline', () => {
+    const yearToFile = { periodId: 'p25', start: '2025-01-01', end: '2025-12-31', due: '2026-07-31' }
+    const things = listNextThings(facts({
+      today: '2026-07-20',
+      yearToFile,
+      nextDeadline: { title: 'Årsredovisning till Bolagsverket 2025', dueDate: '2026-07-31', vat: false, annualReport: true },
+    }))
+    expect(things.map((t) => t.kind)).toEqual(['annual_report'])
+  })
+
   it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {
     const empty = (open: boolean) => facts({ ai: { connected: false, client: null, skipped: false }, setup: { open, booksIn: false, fresh: false, bankIn: false } })
     expect(listNextThings(empty(true)).map((t) => t.kind)).toEqual(['connect_ai', 'move_books', 'bank_file'])

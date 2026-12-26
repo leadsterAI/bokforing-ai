@@ -58,7 +58,9 @@ export function sayNames(names: AiNow['latest'], count: number, t: T, locale: st
   if (names.length === 0) return null
   const only = names[0]
   if (count === 1 && names.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
-  if (count > names.length) return `${names.map((name) => name.who).join(', ')} ${t('names_more')}`
+  // "med flera" only for what no shown name stands for: three Uber trips are Uber, not "Uber med flera".
+  const covered = names.reduce((sum, name) => sum + (name.rows ?? 1), 0)
+  if (count > covered) return `${names.map((name) => name.who).join(', ')} ${t('names_more')}`
   return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(names.map((name) => name.who))
 }
 
@@ -209,18 +211,29 @@ export async function readWaitingNames(supabase: SupabaseClient, companyId: stri
   return error ? [] : namedProposals((data ?? []) as NamedRow[])
 }
 
-/** The purchases that miss their receipt, largest first (verifikat_without_documents), by the name a person reads. Empty on a failed read. */
+/**
+ * The purchases that miss their receipt, by the name a person reads: the
+ * largest of the newest page first (verifikat_without_documents lists newest
+ * first), each name once with how many rows carry it. Empty on a failed read.
+ */
 export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
-  const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 12, p_offset: 0 })
-  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null }[] } | null)?.verifikat ?? [])
+  const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
+  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null; gross_amount?: number | null }[] } | null)?.verifikat ?? [])
+  const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
   const out: AiNow['latest'] = []
-  const seen = new Set<string>()
-  for (const row of rows) {
+  const byName = new Map<string, AiNow['latest'][number]>()
+  for (const row of largestFirst) {
     const who = row.description ? readableBankName(row.description).trim() : ''
-    if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
-    seen.add(who.toLocaleLowerCase('sv'))
-    out.push({ who, paid: null })
-    if (out.length === 3) break
+    if (!who) continue
+    const kept = byName.get(who.toLocaleLowerCase('sv'))
+    if (kept) {
+      kept.rows += 1
+      continue
+    }
+    if (out.length === 3) continue
+    const named = { who, paid: null, rows: 1 }
+    byName.set(who.toLocaleLowerCase('sv'), named)
+    out.push(named)
   }
   return out
 }

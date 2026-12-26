@@ -50,18 +50,22 @@ const DOING_OF_TABLE: Readonly<Record<string, AiDoing>> = {
 /**
  * What the AI is doing now, while it works: its newest write in the last
  * DOING_MINUTES that says something, or a proposal it made then, whichever is
- * newer. With neither it has only read. Pure.
+ * newer. With no write at all it has only read; with writes that say nothing,
+ * null. Pure.
  */
 export function doingOf(
   writes: readonly { table_name: string; created_at: string }[],
   newestProposalAt: string | null,
   now: Date,
-): AiDoing {
+): AiDoing | null {
   const since = now.getTime() - DOING_MINUTES * 60_000
-  const write = writes.find((row) => DOING_OF_TABLE[row.table_name] && Date.parse(row.created_at) >= since)
+  const recent = writes.filter((row) => Date.parse(row.created_at) >= since)
+  const write = recent.find((row) => DOING_OF_TABLE[row.table_name])
   const proposalAt = newestProposalAt && Date.parse(newestProposalAt) >= since ? Date.parse(newestProposalAt) : null
   if (write && (proposalAt === null || Date.parse(write.created_at) >= proposalAt)) return DOING_OF_TABLE[write.table_name]
-  return proposalAt !== null ? 'preparing' : 'reading'
+  if (proposalAt !== null) return 'preparing'
+  // It writes, but nothing it writes says what (its settings, the chart): nothing said, rather than "it reads".
+  return recent.length > 0 ? null : 'reading'
 }
 
 /** The newest proposals read for their names, and how many names the line says. */
@@ -95,7 +99,7 @@ export interface AiNow {
    * names them (plain-facts.ts): newest first, each name once, at most three,
    * with the kronor paid where the proposal says so.
    */
-  latest: { who: string; paid: number | null }[]
+  latest: { who: string; paid: number | null; /** How many of the rows read carry this name. */ rows: number }[]
   /** What it is doing while it works (doingOf); null when it is not at work now. */
   doing: AiDoing | null
 }
@@ -104,19 +108,30 @@ const NOTHING: AiNow = { connected: false, working: false, lastCallAt: null, pre
 
 export type NamedRow = { operation_type: string; preview_data: unknown; params: unknown; title: string | null; created_at: string }
 
-/** Proposals by who they concern, as the approve page names them: in the rows' order, each name once, at most `max`. Pure. */
+/**
+ * Proposals by who they concern, as the approve page names them: in the rows'
+ * order, each name once, at most `max`, each with how many of the rows carry
+ * it, so "med flera" or "och 3 till" is said only for rows that are not named.
+ * Pure.
+ */
 export function namedProposals(rows: readonly NamedRow[], max: number = NAMES_SHOWN): AiNow['latest'] {
   const out: AiNow['latest'] = []
-  const seen = new Set<string>()
+  const byName = new Map<string, AiNow['latest'][number]>()
   for (const row of rows) {
     // The title as the approve page shows it (useProposalTitle): a categorisation's without its raw amount.
     const title = row.operation_type === 'categorize_transaction' ? categorizeTitleShown(row.title ?? '') : (row.title ?? '')
     const facts = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], title)
     const who = facts.who?.trim()
-    if (!who || seen.has(who.toLocaleLowerCase('sv'))) continue
-    seen.add(who.toLocaleLowerCase('sv'))
-    out.push({ who, paid: facts.paid && isLedgerCurrency(facts.paid.currency) ? facts.paid.value : null })
-    if (out.length === max) break
+    if (!who) continue
+    const kept = byName.get(who.toLocaleLowerCase('sv'))
+    if (kept) {
+      kept.rows += 1
+      continue
+    }
+    if (out.length === max) continue
+    const named = { who, paid: facts.paid && isLedgerCurrency(facts.paid.currency) ? facts.paid.value : null, rows: 1 }
+    byName.set(who.toLocaleLowerCase('sv'), named)
+    out.push(named)
   }
   return out
 }

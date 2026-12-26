@@ -83,7 +83,8 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
     if (latest.length === 0) return null
     const only = latest[0]
     if (now.prepared === 1 && latest.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
-    const rest = now.prepared - latest.length
+    // The proposals no shown name stands for: two from Clas Ohlson are one name, never "och 1 till".
+    const rest = now.prepared - latest.reduce((sum, one) => sum + (one.rows ?? 1), 0)
     const items = [...latest.map((one) => one.who), ...(rest > 0 ? [t('ai_names_more', { count: rest })] : [])]
     return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(items)
   })()

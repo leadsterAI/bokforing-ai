@@ -47,11 +47,13 @@ describe('namedLatest', () => {
       row('Uber', '2026-12-24T10:00:00Z'),
     ]
     expect(namedLatest(rows, '2026-12-25').map((one) => one.who)).toEqual(['Clas Ohlson', 'Hetzner', 'Jula'])
+    // Clas Ohlson stands for both of its rows, so only Bauhaus is left unnamed.
+    expect(namedLatest(rows, '2026-12-25').map((one) => one.rows)).toEqual([2, 1, 1])
   })
 
   it('names a categorisation by its title as the approve page shows it, without the raw amount', () => {
     const staged = { operation_type: 'categorize_transaction', preview_data: { amount: -2265, currency: 'SEK' }, params: {}, title: 'Kategorisera: Office Depot Svenska AB -2265 SEK', created_at: '2026-12-25T10:00:00Z' }
-    expect(namedLatest([staged], '2026-12-25')).toEqual([{ who: 'Office Depot Svenska AB', paid: 2265 }])
+    expect(namedLatest([staged], '2026-12-25')).toEqual([{ who: 'Office Depot Svenska AB', paid: 2265, rows: 1 }])
   })
 
   it('leaves out the proposals of another day, and names nothing without a day', () => {
@@ -76,5 +78,9 @@ describe('doingOf', () => {
     expect(doingOf([{ table_name: 'journal_entries', created_at: '2026-12-25T20:52:00Z' }], '2026-12-25T20:58:00Z', now)).toBe('preparing')
     expect(doingOf([{ table_name: 'journal_entries', created_at: '2026-12-25T20:40:00Z' }], '2026-12-25T20:30:00Z', now)).toBe('reading')
     expect(doingOf([], null, now)).toBe('reading')
+  })
+
+  it('says nothing when the AI writes only what names nothing, such as its settings', () => {
+    expect(doingOf([{ table_name: 'company_settings', created_at: '2026-12-25T20:58:00Z' }], null, now)).toBeNull()
   })
 })

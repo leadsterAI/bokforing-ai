@@ -635,6 +635,12 @@ describe('signOffAccount: the bank balance on the through-date', () => {
       code: 'OUTSIDE_UNKNOWN',
       message: expect.stringContaining('Inget räkenskapsår är öppet för den dagen'),
     })
+    // The file stops before the day too (NO_BANK_BALANCE): the booked side is unknown for the same reason.
+    enqueue({ data: null, error: null })
+    enqueue({ data: { bank_connection_id: null }, error: null })
+    statusMock.mockResolvedValue(bankStatus({ balance_check: null, balance_check_refusal: 'NO_BANK_BALANCE' }))
+    bookedOnDayMock.mockResolvedValue(null)
+    await expect(sign(supabase, true, { external_balance: 12000 })).rejects.toMatchObject({ message: expect.stringContaining('Inget räkenskapsår är öppet för den dagen') })
     expect(insertMock).not.toHaveBeenCalled()
   })
 

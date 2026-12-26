@@ -29550,6 +29550,8 @@
     "book_title_docs": "{count, plural, one {Bokför kvittot eller fakturan du har laddat upp.} other {Bokför kvittona och fakturorna du har laddat upp.}}",
     "book_title_mixed": "Bokför det som har kommit in.",
     "book_from": "Det är {parts}.",
+    "book_from_named": "Det är {names}.",
+    "book_from_named_mixed": "Det är {names} från banken, och {rest}.",
     "book_part_bank": "{count, plural, one {en rad från banken} other {rader från banken}}",
     "book_part_tax": "{count, plural, one {en händelse på skattekontot} other {händelser på skattekontot}}",
     "book_part_docs": "det du har laddat upp",

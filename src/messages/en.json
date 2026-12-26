@@ -29550,6 +29550,8 @@
     "book_title_docs": "{count, plural, one {Book the receipt or invoice you uploaded.} other {Book the receipts and invoices you uploaded.}}",
     "book_title_mixed": "Book what has come in.",
     "book_from": "That is {parts}.",
+    "book_from_named": "It is {names}.",
+    "book_from_named_mixed": "It is {names} from the bank, and {rest}.",
     "book_part_bank": "{count, plural, one {a row from the bank} other {rows from the bank}}",
     "book_part_tax": "{count, plural, one {an event on the tax account} other {events on the tax account}}",
     "book_part_docs": "what you uploaded",

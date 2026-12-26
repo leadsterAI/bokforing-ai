@@ -41,8 +41,8 @@ function dayLabel(iso: string, today: string, locale: string): string {
   }).format(new Date(`${iso}T00:00:00Z`))
 }
 
-/** "11 från banken, 2 från skattekontot och 3 kvitton och fakturor". */
-function bookParts(facts: NextThingFacts, t: T, locale: string): { only: 'bank' | 'tax' | 'docs' | null; list: string } {
+/** "11 från banken, 2 från skattekontot och 3 kvitton och fakturor", and the parts beside the bank's own. */
+function bookParts(facts: NextThingFacts, t: T, locale: string): { only: 'bank' | 'tax' | 'docs' | null; list: string; rest: string[] } {
   const parts = [
     { key: 'bank' as const, count: facts.counts.book_transaction ?? 0 },
     { key: 'tax' as const, count: facts.counts.book_skattekonto ?? 0 },
@@ -50,7 +50,8 @@ function bookParts(facts: NextThingFacts, t: T, locale: string): { only: 'bank' 
   ].filter((part) => part.count > 0)
   const words = parts.map((part) => t(`book_part_${part.key}`, { count: part.count }))
   const list = new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(words)
-  return { only: parts.length === 1 ? parts[0].key : null, list }
+  const rest = parts.filter((part) => part.key !== 'bank').map((part) => t(`book_part_${part.key}`, { count: part.count }))
+  return { only: parts.length === 1 ? parts[0].key : null, list, rest }
 }
 
 /** Who the waiting proposals concern: "Clas Ohlson, Hetzner, Jula med flera", or one with its kronor. */
@@ -64,7 +65,15 @@ export function sayNames(names: AiNow['latest'], count: number, t: T, locale: st
   return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(names.map((name) => name.who))
 }
 
-function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, pin: string, named: AiNow['latest'] = []): HemNowProps {
+function wordsOf(
+  next: NextThing,
+  facts: NextThingFacts,
+  t: T,
+  locale: string,
+  pin: string,
+  named: AiNow['latest'] = [],
+  bank: { names: AiNow['latest']; total: number } | null = null,
+): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -130,7 +139,14 @@ function wordsOf(next: NextThing, facts: NextThingFacts, t: T, locale: string, p
     case 'book': {
       const parts = bookParts(facts, t, locale)
       const title = parts.only ? t(`book_title_${parts.only}`, { count }) : t('book_title_mixed', { count })
-      const what = parts.only ? '' : `${t('book_from', { parts: parts.list })} `
+      // The bank's rows by name, the oldest first: "Det är Clas Ohlson, Hetzner, Jula med flera."
+      const bankNames = bank ? sayNames(bank.names, bank.total, t, locale) : null
+      const others = parts.rest.length > 0 ? new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(parts.rest) : null
+      const what = bankNames
+        ? `${others ? t('book_from_named_mixed', { names: bankNames, rest: others }) : t('book_from_named', { names: bankNames })} `
+        : parts.only
+          ? ''
+          : `${t('book_from', { parts: parts.list })} `
       return next.who === 'ai'
         ? { kicker, title, body: `${what}${t('ai_does_it')}`, action: copy(t('book_prompt')), byHand }
         : { kicker, title, body: `${what}${t('book_body_you')}`, action: open(t('book_button')), byHand: letAi }
@@ -213,19 +229,12 @@ export async function readWaitingNames(supabase: SupabaseClient, companyId: stri
   return error ? [] : namedProposals((data ?? []) as NamedRow[])
 }
 
-/**
- * The purchases that miss their receipt, by the name a person reads: the
- * largest of the newest page first (verifikat_without_documents lists newest
- * first), each name once with how many rows carry it. Empty on a failed read.
- */
-export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
-  const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
-  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null; gross_amount?: number | null }[] } | null)?.verifikat ?? [])
-  const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
+/** Names in order, each once with how many carry it, at most three shown; empty names are skipped. */
+function namesInOrder(raw: readonly string[]): AiNow['latest'] {
   const out: AiNow['latest'] = []
   const byName = new Map<string, AiNow['latest'][number]>()
-  for (const row of largestFirst) {
-    const who = row.description ? readableBankName(row.description).trim() : ''
+  for (const name of raw) {
+    const who = name.trim()
     if (!who) continue
     const kept = byName.get(who.toLocaleLowerCase('sv'))
     if (kept) {
@@ -238,6 +247,38 @@ export async function readMissingReceiptNames(supabase: SupabaseClient, companyI
     out.push(named)
   }
   return out
+}
+
+/**
+ * The bank rows still to book (open_bank_rows, the list Att bokföra reads), the
+ * oldest first, by the name a person reads, with how many open rows there are.
+ */
+export async function readOpenBankNames(supabase: SupabaseClient, companyId: string): Promise<{ names: AiNow['latest']; total: number }> {
+  const { data, error, count } = await supabase
+    .from('open_bank_rows')
+    .select('merchant_name, description', { count: 'exact' })
+    .eq('company_id', companyId)
+    .order('date', { ascending: true })
+    .limit(25)
+  if (error) return { names: [], total: 0 }
+  const rows = (data ?? []) as { merchant_name: string | null; description: string | null }[]
+  const raw = rows.map((row) => {
+    const text = row.merchant_name?.trim() || row.description?.trim() || ''
+    return text ? readableBankName(text) : ''
+  })
+  return { names: namesInOrder(raw), total: count ?? rows.length }
+}
+
+/**
+ * The purchases that miss their receipt, by the name a person reads: the
+ * largest of the newest page first (verifikat_without_documents lists newest
+ * first), each name once with how many rows carry it. Empty on a failed read.
+ */
+export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
+  const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
+  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null; gross_amount?: number | null }[] } | null)?.verifikat ?? [])
+  const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
+  return namesInOrder(largestFirst.map((row) => (row.description ? readableBankName(row.description) : '')))
 }
 
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
@@ -254,7 +295,8 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
   // Read only when the thing is about them: the oldest waiting proposals, or the purchases missing their receipt, for their names.
   const named = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : next.kind === 'receipts' ? await readMissingReceiptNames(supabase, companyId) : []
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, named)} />
+  const bank = next.kind === 'book' && (facts.counts.book_transaction ?? 0) > 0 ? await readOpenBankNames(supabase, companyId) : null
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, bank)} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

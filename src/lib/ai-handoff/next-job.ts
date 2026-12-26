@@ -269,8 +269,8 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'Follow the receipt-hunt workflow in this answer: look where you can reach, such as the person\'s e-mail if your client has it.',
       'A row whose `next_step` says no receipt comes (no purchase: money in, a deposit, a bank fee; the tax account, salary) is never asked of the person. Mark those in one proposal, gnubok_mark_no_document_required (through gnubok_stage_tool) with their journal_entry_ids and where the underlag is as `reason` ("Kontoutdraget", "Skattekontot", "Lönekörningen"), so they leave the list. Money in from a customer has its invoice: ask once where the invoices are, and name that place in the reason.',
       'A receipt you cannot find, the person uploads in Bokföring.ai, or says why there is none.',
-      'A receipt the person has lost: first ask them to ask the seller for a copy (a copy keeps the moms deduction). No copy: they write down today\'s date, what was bought, from whom, on which day, for how much, what it was for and why the receipt is gone, sign it, and upload it as the receipt (a photo is enough); link it to the verifikat (gnubok_link_document_to_voucher) before anything else. Never mark a missing receipt as needing none.',
-      'Then, outside the hunt and on their yes: without the receipt the moms on it cannot be deducted, so rebook that part onto the cost with gnubok_correct_entry. A locked or closed year has to be opened again first, and a VAT return already filed for the period is corrected on skatteverket.se.',
+      'A receipt the person has lost: first ask them to ask the seller for a copy (a copy keeps the moms deduction). No copy: they write down today\'s date, what was bought, from whom, on which day, for how much, what it was for and why the receipt is gone, sign it, and upload it as the receipt (a photo is enough). Link it before anything else: to the booked verifikat (gnubok_link_document_to_voucher), or, for a bank purchase not booked yet, to its bank row (gnubok_attach_document_to_transaction) and then book that row without the moms (no rättelse needed). Never mark a missing receipt as needing none.',
+      'Then, outside the hunt and on their yes, for a purchase already booked with its moms: without the receipt the moms cannot be deducted, so rebook that part onto the cost with gnubok_correct_entry. It lands in the first open period by itself and says which VAT period it belongs to; a VAT return already filed for that period is corrected on skatteverket.se. In a locked or closed year the link is refused (PERIOD_LOCKED): rebook first, then link the record to the correction.',
       'Once per chat: when you have hunted in this chat already and nothing new has come in, say in one line how many still miss a receipt, and go on to `then`.',
     ],
     check: [
@@ -324,7 +324,8 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   reconcile: {
     say: (t, _counts, here) => {
       const due = here?.reconcileDue
-      if (due && due.accountKeys.length > 0) {
+      // Without the money accounts read (banks unknown), the general words: never "kontot" of a plain bank.
+      if (due && due.accountKeys.length > 0 && due.banks !== undefined) {
         // Every money account is keyed bank:<id>, a till, a card or a Stripe balance too: only bank accounts
         // are called that, and any other among them makes them "konton" (as Hem says it).
         const money = due.accountKeys.filter((key) => key.startsWith('bank:')).length

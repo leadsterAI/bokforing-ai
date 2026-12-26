@@ -215,7 +215,7 @@ describe('Pending operations widget', () => {
       const html = findUiWidget('ui://pending-operations/app.html')!.html
       expect(html).toContain('canApprove = sc.can_approve !== false')
       expect(html).toContain(`if (!canApprove) return '<span class="status-note">I Bokföring.ai</span>'`)
-      expect(html).toContain('Att g\\u00f6ra \\u203a Att godk\\u00e4nna')
+      expect(html).toContain('Att godk\\u00e4nna (fr\\u00e5n Hem)')
     })
 
     it('the instructions send the user to Att godkänna (från Hem) instead of promising chat approval', async () => {

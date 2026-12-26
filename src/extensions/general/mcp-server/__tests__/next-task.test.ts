@@ -520,6 +520,8 @@ describe('what the AI is told about each thing', () => {
     expect(task.job?.how.join(' ')).toContain('force and a note')
     // A till or a card among them is no bank: they are "konton".
     expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 3 }), undefined, { reconcileDue: { through: '2026-11-30', accountKeys: ['bank:b1', 'bank:k1', 'skattekonto'], banks: 1 } })).toBe('Jag kontrollerar att bokföringen stämmer med 2 konton och skattekontot till och med 30 november 2026, och du säger ja.')
+    // The money accounts unread (banks unknown): the general words, never "kontot" of a plain bank.
+    expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 1 }), undefined, { reconcileDue: { through: '2026-11-30', accountKeys: ['bank:b1'] } })).toBe('Jag kontrollerar att bokföringen stämmer med banken, för ett konto: de ska visa samma saldo.')
     // Without the accounts read, the words stay general and never say "båda" of more than two.
     expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 3 }))).toBe('Jag kontrollerar att bokföringen stämmer med banken, för 3 konton: de ska visa samma saldo.')
   })

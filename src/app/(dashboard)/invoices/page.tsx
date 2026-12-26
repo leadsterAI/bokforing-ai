@@ -53,7 +53,7 @@ import { invoiceDisplayNumber } from '@/lib/invoices/display'
 import { invoiceAgainRows } from '@/lib/invoices/invoice-again'
 import { InvoiceAgain } from '@/components/invoices/InvoiceAgain'
 import { InvoicesFirst } from '@/components/invoices/InvoicesFirst'
-import { useAnyInvoiceSeed } from '@/components/invoices/invoices-seed'
+import { INVOICE_TOOLS_FROM, useInvoiceCountSeed } from '@/components/invoices/invoices-seed'
 import { getDisplayTotal } from '@/lib/bookkeeping/invoice-rounding'
 import { invoiceBookingMoment } from '@/lib/bookkeeping/booking-mode'
 import { invoiceAwaitsBooking } from '@/lib/invoices/awaits-booking'
@@ -347,7 +347,8 @@ export default function InvoicesPage() {
   // are left out for it instead of being refused on every visit (for #206).
   const isInvoicer = useIsInvoicer()
   const { canWrite } = useCanWrite()
-  const anyInvoiceSeed = useAnyInvoiceSeed()
+  const invoiceCountSeed = useInvoiceCountSeed()
+  const anyInvoiceSeed = invoiceCountSeed === null ? null : invoiceCountSeed > 0
   const router = useRouter()
   const searchParams = useSearchParams()
   const [invoices, setInvoices] = useState<ListInvoice[]>(() => lastRead?.invoices ?? [])
@@ -1240,6 +1241,16 @@ export default function InvoicesPage() {
     !isQuotesList &&
     anyInvoiceSeed !== true &&
     (isLoading ? anyInvoiceSeed === false : !loadFailed && invoices.length === 0 && !registerFacts?.anyRow)
+  // A handful of invoices: the rows say all, so no tabs, Status or Mer over them, from the first picture on
+  // (the server's count). A view or a search in the address keeps the toolbar that shows it.
+  const fewInvoices =
+    !isQuotesList &&
+    invoiceCountSeed !== null &&
+    invoiceCountSeed < INVOICE_TOOLS_FROM &&
+    invoices.length < INVOICE_TOOLS_FROM &&
+    activeTab === 'all' &&
+    !searchTerm &&
+    rotRutFilter === 'all'
 
   // The toolbar's views: segments first, the rest behind the Status picker.
   const segmentTabs: readonly ListTab[] = isQuotesList
@@ -1396,7 +1407,7 @@ export default function InvoicesPage() {
           Alla last), the remaining status views in the Status picker, then
           the filters; sök and Mer at the right end. The year is the
           sidebar's. A view has one door: segment or picker, never both. */}
-      <div className={cn('flex flex-wrap items-center gap-2', (noQuotesYet || registerEmpty) && 'hidden')}>
+      <div className={cn('flex flex-wrap items-center gap-2', (noQuotesYet || registerEmpty || fewInvoices) && 'hidden')}>
         {/* The segments scroll sideways on a phone instead of pushing the page wide. */}
         <div className="max-w-full overflow-x-auto rounded-lg">
           <SegmentedControl<ListTab>

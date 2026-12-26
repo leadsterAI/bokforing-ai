@@ -87,16 +87,14 @@ export function useReskontraTie(
 /**
  * bokföring.ai: the line's place while its read is out, once the list has
  * landed: the sentence it will most likely be, drawn as bars, from the
- * list's own open invoices and the company's method ("3 obetalda,
- * 12 500 kr, stämmer med Leverantörsskulder 2440" takes two lines at
- * 390 px, kontantmetoden's "3 obetalda, 12 500 kr" one). None open, the
+ * list's own open invoices ("3 obetalda, 12 500 kr", as the line says it
+ * when the list and the books agree). The ledger and the method are kept in
+ * the props for the callers; the shape no longer depends on them. None open, the
  * line says nothing (lib/reports/reskontra-tie.ts), so the wait draws
  * nothing either. While the list itself loads the line keeps its one
  * reserved line: what it will say is not known yet.
  */
 export function ReskontraTieWait({
-  ledger,
-  accountingMethod,
   count,
   total,
 }: {
@@ -107,10 +105,8 @@ export function ReskontraTieWait({
 }) {
   const t = useTranslations('reskontra_tie')
   if (count <= 0) return null
-  const open = t('open', { count, amount: formatCurrency(total, 'SEK') })
-  if (accountingMethod === 'cash') return <WaitText>{open}</WaitText>
-  const account = t(ledger === 'supplier' ? 'account_supplier' : 'account_customer', { account: reskontraAccount(ledger) })
-  return <WaitText>{t('ties', { open, account })}</WaitText>
+  // In the shape of the usual line: the count and the sum alone (a line that ties says no more).
+  return <WaitText>{t('open', { count, amount: formatCurrency(total, 'SEK') })}</WaitText>
 }
 
 /** The line itself: muted, with the account's figure linking to the reskontra when the two disagree. */
@@ -123,8 +119,9 @@ export function ReskontraTieSentence({ tie, ledger }: { tie: ReskontraTie; ledge
   // shows one thing, "men bokföringen visar" another.
   const account = tie.kind === 'register_only' ? '' : t(ledger === 'supplier' ? 'account_supplier' : 'account_customer', { account: tie.account })
   // data-ph-mask: counts and amounts are the company's data.
-  if (tie.kind === 'ties') return <span data-ph-mask="">{t('ties', { open, account })}</span>
-  if (tie.kind === 'register_only') return <span data-ph-mask="">{open}</span>
+  // Where the list and the books agree, the line is the count and the sum: "1 obetald, 8 125 kr" ("stämmer med
+  // Kundfordringar 1510" was the accountant's way to say nothing is wrong). A difference is still said, below.
+  if (tie.kind === 'ties' || tie.kind === 'register_only') return <span data-ph-mask="">{open}</span>
   return (
     <span data-ph-mask="">
       {t('differs_lead', { open })}{' '}

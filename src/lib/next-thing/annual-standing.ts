@@ -27,6 +27,14 @@ const addDays = (iso: string, days: number): string => {
   return d.toISOString().slice(0, 10)
 }
 
+/** The annual report's last day by law: seven months after the year's last day, at that month's end (2025-12-31 gives 2026-07-31). */
+export function legalAnnualReportDue(yearEnd: string): string {
+  const [y, m] = yearEnd.split('-').map(Number)
+  // Day 0 of the month after the seventh: the seventh month's last day.
+  const last = new Date(Date.UTC(y, m - 1 + 7 + 1, 0))
+  return last.toISOString().slice(0, 10)
+}
+
 export interface YearToFile {
   periodId: string
   start: string
@@ -39,8 +47,11 @@ export interface YearToFile {
  * The newest year closed by its year-end here (not one closed in the books it
  * came from) whose annual report is still to hand in: the company's form files
  * one, its deadline is open (not marked done, nor as not applying), and no
- * filing of it is with Bolagsverket. A year without a deadline row is never
- * named, since nothing here could then say it is filed elsewhere. Null when
+ * filing of it is with Bolagsverket. A year with no deadline row at all (a
+ * first year closed here after its last day had passed: the deadline
+ * generator never makes past rows) is named with the legal last day, seven
+ * months after the year's end (ÅRL 8 kap. 3 §), so "gör nästa" goes on to it
+ * after the close; a row marked done or not applying keeps it off. Null when
  * there is none; undefined when a read failed (never read as "nothing to file").
  */
 export async function readYearToFile(
@@ -61,7 +72,7 @@ export async function readYearToFile(
   if (year.error) return undefined
   if (!year.data || year.data.closed_externally === true) return null
   const { id, period_start: start, period_end: end } = year.data as { id: string; period_start: string; period_end: string }
-  const [deadlines, submissions] = await Promise.all([
+  const [deadlines, anyDeadline, submissions] = await Promise.all([
     filterOpenDeadlines(
       supabase.from('deadlines').select('due_date').eq('company_id', companyId).in('tax_deadline_type', ANNUAL_REPORT_DEADLINES),
     )
@@ -69,10 +80,18 @@ export async function readYearToFile(
       .lte('due_date', addDays(end, DUE_WITHIN_DAYS))
       .order('due_date', { ascending: true })
       .limit(1),
+    // Whether the year has a deadline row at all, open or not.
+    supabase
+      .from('deadlines')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .in('tax_deadline_type', ANNUAL_REPORT_DEADLINES)
+      .gt('due_date', end)
+      .lte('due_date', addDays(end, DUE_WITHIN_DAYS)),
     supabase.from('arsredovisning_submissions').select('status, handling_typ').eq('company_id', companyId).eq('fiscal_period_id', id),
   ])
-  if (deadlines.error || submissions.error) return undefined
-  const due = (deadlines.data ?? [])[0]?.due_date as string | undefined
+  if (deadlines.error || anyDeadline.error || submissions.error) return undefined
+  const due = ((deadlines.data ?? [])[0]?.due_date as string | undefined) ?? (anyDeadline.count === 0 ? legalAnnualReportDue(end) : undefined)
   if (!due) return null
   const handedIn = ((submissions.data ?? []) as { status: string; handling_typ: string }[]).some(
     (row) => (ARSREDOVISNING_HANDLING_TYPES as readonly string[]).includes(row.handling_typ) && HANDED_IN.has(row.status),

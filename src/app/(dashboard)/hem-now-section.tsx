@@ -7,7 +7,7 @@ import { namedProposals, readAiNow, type AiNow, type NamedRow } from '@/lib/next
 import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
-import { listOverdueInvoiceRows } from '@/lib/worklist/categories'
+import { listOverdueInvoiceRows, listReconciliationDue } from '@/lib/worklist/categories'
 import { hasEnded, isPastDue } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
@@ -46,6 +46,8 @@ interface StepExtras {
   closedElsewhere?: boolean
   /** The newest annual report of the year to file, once it is locked for signing or signed: the person's step, as the AI says it. */
   reportState?: 'ready_for_signature' | 'signed' | null
+  /** The accounts the account check counts and their day (listReconciliationDue), as the AI names them. */
+  reconcileDue?: { through: string; account_keys: string[] } | null
 }
 
 /** "2025", or "2025/26" for a year that does not follow the calendar. */
@@ -107,6 +109,16 @@ function vatSpanWords(span: NonNullable<NextThingFacts['vatUnfiled']>['span'], c
   return t('vat_span_range', { from: month(span.start, false), to: month(lastMonth, lastYearIsNot) })
 }
 
+/** The accounts due for a check in words: "banken", "2 bankkonton", "skattekontot", "banken och skattekontot". Null for others. */
+function reconcileWhere(due: StepExtras['reconcileDue'], t: T): string | null {
+  if (!due || due.account_keys.length === 0) return null
+  const banks = due.account_keys.filter((key) => key.startsWith('bank:')).length
+  const tax = due.account_keys.includes('skattekonto')
+  if (banks + (tax ? 1 : 0) !== due.account_keys.length) return null
+  const bank = banks === 1 ? t('reconcile_where_bank') : banks > 1 ? t('reconcile_where_banks', { count: banks }) : null
+  return bank && tax ? t('reconcile_where_both', { bank }) : (bank ?? t('reconcile_where_tax'))
+}
+
 /** A deadline's title without the full stop a person may have ended their own with ("Betala hyran."): Hem's words add theirs, as the AI's do. */
 function bareTitle(title: string | null): string {
   return (title ?? '').trim().replace(/\.+$/, '')
@@ -133,7 +145,7 @@ function wordsOf(
   /** Where "Försök igen" reads again: Hem, or the whole list it stands on. */
   retryHref: string = HEM_HREF,
 ): HemNowProps {
-  const { named = [], listed = null, question = null, closedElsewhere = false, reportState = null } = extras
+  const { named = [], listed = null, question = null, closedElsewhere = false, reportState = null, reconcileDue = null } = extras
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -279,10 +291,14 @@ function wordsOf(
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
         : { kicker, title, body: late ? t('deadline_body_late', { date }) : t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
     }
-    case 'reconcile':
+    case 'reconcile': {
+      // Which accounts and through which day, as the AI says it: "... stämmer med banken och skattekontot till och med 30 november."
+      const where = reconcileWhere(reconcileDue, t)
+      const title = where && reconcileDue ? t('reconcile_title_due', { where, date: dayLabel(reconcileDue.through, facts.today, locale) }) : t('reconcile_title')
       return next.who === 'ai'
-        ? { kicker, title: t('reconcile_title'), body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
-        : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
+        ? { kicker, title, body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
+        : { kicker, title, body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
+    }
     case 'year_end': {
       const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
       // A year moved in whose bokslut was done in the old program is marked closed, as the AI's answer says it.
@@ -466,10 +482,20 @@ async function readReportState(supabase: SupabaseClient, companyId: string, peri
   return state === 'ready_for_signature' || state === 'signed' ? state : null
 }
 
+/** The accounts the account check counts and their day; a failed read says nothing more (the step reads as before). */
+async function readReconcileDue(supabase: SupabaseClient, companyId: string): Promise<StepExtras['reconcileDue']> {
+  try {
+    return await listReconciliationDue(supabase, companyId)
+  } catch (err) { // safe: the step keeps its words without the accounts
+    log.warn('accounts due for a check unreadable for Hem', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
+  }
+}
+
 async function readStepNames(supabase: SupabaseClient, companyId: string, userId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
   const yearId = facts.yearToClose?.periodId ?? null
   const fileId = facts.yearToFile?.periodId ?? null
-  const [waiting, missing, bank, overdue, question, closedElsewhere, reportState] = await Promise.all([
+  const [waiting, missing, bank, overdue, question, closedElsewhere, reportState, reconcileDue] = await Promise.all([
     // The oldest waiting proposals, and the purchases missing their receipt.
     kinds.has('approve') ? readWaitingNames(supabase, companyId) : [],
     kinds.has('receipts') ? readMissingReceiptNames(supabase, companyId) : [],
@@ -481,6 +507,8 @@ async function readStepNames(supabase: SupabaseClient, companyId: string, userId
     kinds.has('year_end') && yearId ? readClosedInOldProgram(supabase, companyId, userId, yearId) : false,
     // How far the annual report to hand in has come.
     kinds.has('annual_report') && fileId ? readReportState(supabase, companyId, fileId) : null,
+    // Which accounts the check counts, through which day.
+    kinds.has('reconcile') ? readReconcileDue(supabase, companyId) : null,
   ])
   return (next: NextThing): StepExtras => ({
     named: next.kind === 'approve' ? waiting : next.kind === 'receipts' ? missing : [],
@@ -488,6 +516,7 @@ async function readStepNames(supabase: SupabaseClient, companyId: string, userId
     question: next.kind === 'answer' ? question : null,
     closedElsewhere: next.kind === 'year_end' && next.periodId === yearId && closedElsewhere,
     reportState: next.kind === 'annual_report' && next.periodId === fileId ? reportState : null,
+    reconcileDue: next.kind === 'reconcile' ? reconcileDue : null,
   })
 }
 

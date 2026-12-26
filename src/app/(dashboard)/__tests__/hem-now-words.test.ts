@@ -26,6 +26,8 @@ const state = vi.hoisted(() => ({
   imports: [] as unknown[],
   /** The newest annual report version's status (annual_report_versions). */
   report: null as string | null,
+  /** The accounts the account check counts (listReconciliationDue). */
+  due: null as { through: string; account_keys: string[] } | null,
 }))
 
 /** Just enough of a client for the two reads of what was moved into the year. */
@@ -75,6 +77,10 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: async () => state.facts }))
 vi.mock('@/lib/worklist', () => ({ getWorklistCounts: async () => ({}) }))
 vi.mock('@/lib/onboarding/close-earlier-year', () => ({ yearsClosableTogether: state.closable }))
+vi.mock('@/lib/worklist/categories', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/worklist/categories')>()),
+  listReconciliationDue: async () => state.due ?? { through: '2026-11-30', account_keys: [] },
+}))
 vi.mock('@/lib/next-thing/next-thing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/next-thing/next-thing')>()),
   pickNextThing: () => state.next,
@@ -108,6 +114,7 @@ beforeEach(() => {
   state.moved = [{ id: 'verifikat-1' }]
   state.imports = []
   state.report = null
+  state.due = null
   state.facts = {
     ai: { connected: true, client: 'claude' },
     canWrite: true,
@@ -235,5 +242,26 @@ describe('the annual report to hand in', () => {
     const send = await reportTitle('signed')
     expect(send.title).toBe('Skicka in årsredovisningen för 2025.')
     expect(send.body).toContain('årsstämman')
+  })
+})
+
+describe('the account check', () => {
+  async function reconcileTitle(due: { through: string; account_keys: string[] } | null): Promise<string> {
+    state.due = due
+    state.next = { ...yearEnd('ai'), kind: 'reconcile', task: 'reconcile', periodId: null, date: null, href: '/reconciliation' }
+    return (await hem()).title
+  }
+
+  it('names the accounts and the day, as the AI says it', async () => {
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['bank:1', 'skattekonto'] })).toBe(
+      'Kontrollera att bokföringen stämmer med banken och skattekontot till och med 30 november.',
+    )
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['bank:1', 'bank:2'] })).toBe('Kontrollera att bokföringen stämmer med 2 bankkonton till och med 30 november.')
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['skattekonto'] })).toBe('Kontrollera att bokföringen stämmer med skattekontot till och med 30 november.')
+  })
+
+  it('keeps its words for accounts it cannot name, or none', async () => {
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['kassa'] })).toBe('Kontrollera att bokföringen stämmer med banken.')
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: [] })).toBe('Kontrollera att bokföringen stämmer med banken.')
   })
 })

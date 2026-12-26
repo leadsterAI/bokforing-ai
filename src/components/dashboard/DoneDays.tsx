@@ -84,9 +84,10 @@ export function DoneHeadline({ children }: { children: ReactNode }) {
 }
 
 /** A decided proposal's outcome: approved is the normal one and reads as plain text; anything else is the exception and gets the chip. */
-export function ProposalDecision({ status }: { status: string }) {
+export function ProposalDecision({ status, byRule = false }: { status: string; byRule?: boolean }) {
   const tPending = useTranslations('pending')
-  if (status === 'committed') return <span className="shrink-0 text-xs text-muted-foreground">{tPending('badge_approved')}</span>
+  // Booked by itself under a rule: said so, as Att godkänna's history does, since nobody approved it.
+  if (status === 'committed') return <span className="shrink-0 text-xs text-muted-foreground">{tPending(byRule ? 'badge_by_rule' : 'badge_approved')}</span>
   return (
     <Badge variant={status === 'failed_partial' ? 'warning' : 'secondary'} className="shrink-0 font-normal">
       {status === 'rejected'

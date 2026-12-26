@@ -19,6 +19,7 @@ import { useViewerLock } from '@/components/ui/viewer-lock'
 import { AttnLine } from '@/components/ui/attn-line'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
+import { RECEIPTS_HREF } from '@/lib/next-thing/next-thing'
 import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
@@ -307,9 +308,20 @@ export function ReviewUnderlag({
       {state.kind === 'missing' && (
         <div>
           {heading}
+          {/* What is missing and where it goes, once: the review's attention
+              line leaves a missing receipt to this slot (ReviewAttention). */}
           <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg bg-muted px-4 py-6 text-center">
             <DocumentTextIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
             <p className="text-[13px] text-strong">{t('review_receipt_missing')}</p>
+            <p className="max-w-[36ch] text-pretty text-xs text-muted-foreground">
+              {t.rich('review_receipt_missing_where', {
+                link: (chunks) => (
+                  <Link href={RECEIPTS_HREF} className="underline underline-offset-[3px] hover:text-foreground">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
           </div>
         </div>
       )}
@@ -446,11 +458,16 @@ function ReviewReasonText({ reason }: { reason: string }) {
   )
 }
 
-/** The staged warning as the review's one attention line. */
-export function ReviewAttention({ op }: { op: PendingOperation }) {
+/**
+ * The staged warning as the review's one attention line. `besideSlot`: the
+ * review shows the underlag slot too, which says a missing receipt and where
+ * it goes, so the line does not say it a second time.
+ */
+export function ReviewAttention({ op, besideSlot = false }: { op: PendingOperation; besideSlot?: boolean }) {
   const warningText = useComplianceWarningText()
   const { attention } = reviewReason(op)
   if (!attention) return null
+  if (besideSlot && attention.kind === 'missing_underlag' && underlagOf(op)?.missing) return null
   return <AttnLine className="break-words">{warningText(attention)}</AttnLine>
 }
 
@@ -872,7 +889,7 @@ export function ProposalReviewDrawerBody({
           <ReviewFactsLine op={op} />
         </div>
       )}
-      <ReviewAttention op={op} />
+      <ReviewAttention op={op} besideSlot />
       {drawerSetsUnderlagBeside(op) ? (
         <div className={WALK_COLUMNS_CLASS}>
           <div className="order-last min-w-0 @[700px]:sticky @[700px]:top-0 @[700px]:order-none">
@@ -1270,7 +1287,7 @@ export function ReviewWalk({
             them, so a proposal with a short warning sits where one without does. */}
         <div className="mt-2 space-y-2 md:min-h-5">
           {banner}
-          {attention && <ReviewAttention op={op} />}
+          {attention && <ReviewAttention op={op} besideSlot />}
         </div>
 
         <div className="@container mt-4 pb-6">

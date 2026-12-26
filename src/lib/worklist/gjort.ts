@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { approvalOf } from '@/lib/pending-operations/approver'
 import { isPostgresTimestamp } from '@/lib/api/v1/pagination'
 import { folderFor, type FolderKey } from '@/lib/arkiv/folders'
 import { applyBookedWithoutPersonFilter, committedActorKind } from '@/lib/bookkeeping/voucher-actor'
@@ -104,7 +105,12 @@ export type GjortOutcome =
   /** The same file again: where the earlier copy is and when it came. */
   | { kind: 'same_file'; earlier_at: string | null; earlier: DuplicateItemState | null; voucher: string | null }
   /** A proposal's decision. */
-  | { kind: 'decided'; status: 'committed' | 'rejected' | 'failed_partial' | 'unknown' }
+  | {
+      kind: 'decided'
+      status: 'committed' | 'rejected' | 'failed_partial' | 'unknown'
+      /** Booked by itself under one of the company's rules (approver.ts approvalOf): nobody approved it. */
+      byRule?: boolean
+    }
 
 export interface GjortProposal {
   id: string
@@ -711,7 +717,7 @@ export function proposalRow(op: ProposalOpRow): { row: GjortRow; entryIds: strin
       door: null,
       arrived_at: null,
       sent_by_viewer: false,
-      outcome: { kind: 'decided', status },
+      outcome: { kind: 'decided', status, byRule: status === 'committed' && approvalOf(op.result_data)?.kind === 'rule' },
       actor: null,
       href: entryIds.length === 1 ? verifikatHref(entryIds[0]) : null,
       proposal: {

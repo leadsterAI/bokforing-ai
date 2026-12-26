@@ -208,7 +208,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
         {meta && <span className="hidden text-muted-foreground sm:inline">{` · ${meta}`}</span>}
       </span>
       {row.outcome.kind === 'decided' ? (
-        <ProposalDecision status={row.outcome.status} />
+        <ProposalDecision status={row.outcome.status} byRule={row.outcome.byRule === true} />
       ) : (
         <span className="min-w-0 max-w-[45%] shrink-0 whitespace-normal text-right text-xs text-muted-foreground [overflow-wrap:anywhere]">{outcome()}</span>
       )}

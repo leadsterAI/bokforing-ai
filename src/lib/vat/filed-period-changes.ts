@@ -319,6 +319,56 @@ export function baselineAfterImports(
 /** Filing periods read at the same time: bounded, so a long history never fans out unbounded. */
 const FILING_READ_CONCURRENCY = 6
 
+/**
+ * bokföring.ai: the books of a period entered here only after it was filed
+ * elsewhere (a past year booked now from the bank, its declarations made in
+ * another program): the person records the filing with its real date, and no
+ * verifikat of the period was posted by that day. Then the books as they
+ * stood when the filing was recorded here are the books as filed, as history
+ * imported after a filing is (baselineAfterImports); without it every
+ * verifikat of the period read as a change Skatteverket does not have.
+ * By deadline_id: the instant the record was made (deadlines.status_changed_at
+ * of a manual record), only where the rule holds. Throws on a failed read.
+ */
+async function recordedAfterLateBooks(
+  supabase: SupabaseClient,
+  companyId: string,
+  filings: readonly VatFilingRecord[],
+  baselineOf: (filing: VatFilingRecord) => string,
+): Promise<Map<string, string>> {
+  const manual = filings.filter((filing) => filing.source === 'manual')
+  if (manual.length === 0) return new Map()
+  const rows = await chunked([...new Set(manual.map((filing) => filing.deadline_id))], async (chunk) => {
+    const { data, error } = await supabase
+      .from('deadlines')
+      .select('id, status_changed_at')
+      .eq('company_id', companyId)
+      .in('id', chunk)
+    if (error) throw error
+    return (data ?? []) as { id: string; status_changed_at: string | null }[]
+  })
+  const recordedAt = new Map(rows.map((row) => [row.id, row.status_changed_at]))
+  const recordedLate = manual.filter((filing) => {
+    const at = recordedAt.get(filing.deadline_id)
+    return typeof at === 'string' && !Number.isNaN(instant(at)) && instant(at) > instant(baselineOf(filing))
+  })
+  const out = new Map<string, string>()
+  await mapWithConcurrency(recordedLate, FILING_READ_CONCURRENCY, async (filing) => {
+    const { data, error } = await supabase
+      .from('journal_entries')
+      .select('id')
+      .eq('company_id', companyId)
+      .in('status', ['posted', 'reversed'])
+      .gte('entry_date', filing.period_start)
+      .lte('entry_date', filing.period_end)
+      .lte('committed_at', baselineOf(filing))
+      .limit(1)
+    if (error) throw error
+    if ((data ?? []).length === 0) out.set(filing.deadline_id, recordedAt.get(filing.deadline_id) as string)
+  })
+  return out
+}
+
 async function chunked<T>(ids: readonly string[], read: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
   const rows: T[] = []
   for (let i = 0; i < ids.length; i += IN_CHUNK) rows.push(...(await read(ids.slice(i, i + IN_CHUNK))))
@@ -361,7 +411,7 @@ export async function withChangesAfterFiling(
     ),
   )
 
-  const [rattelser, closing, lateEntries] = await Promise.all([
+  const [rattelser, closing, lateEntries, recordedLate] = await Promise.all([
     fetchAllRows<RattelseRow>(({ from, to }) =>
       supabase
         .from('journal_entry_rattelse_log')
@@ -381,6 +431,7 @@ export async function withChangesAfterFiling(
         .range(from, to),
     ),
     lateEntriesRead,
+    recordedAfterLateBooks(supabase, companyId, filings, baselineOf),
   ])
   const closingIds = new Set(closing.map((row) => row.closing_entry_id))
   const rattelseEntries = new Map(
@@ -416,7 +467,9 @@ export async function withChangesAfterFiling(
   for (const [index, filing] of filings.entries()) {
     const after = baselineOf(filing)
     const entries = lateEntries[index]
-    const baseline = baselineAfterImports(entries, after, mailedBatches)
+    const imported = baselineAfterImports(entries, after, mailedBatches)
+    const recorded = recordedLate.get(filing.deadline_id)
+    const baseline = recorded && instant(recorded) > instant(imported) ? recorded : imported
     const late = entries.filter((entry) => instant(postedAt(entry)) > instant(baseline))
     const rattelseRows = rattelser.filter((row) => {
       if (instant(row.created_at) <= instant(baseline)) return false

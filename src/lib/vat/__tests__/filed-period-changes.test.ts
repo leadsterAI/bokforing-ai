@@ -91,6 +91,10 @@ function ledger(opts: {
   marks?: Array<{ journal_entry_id: string; action: string; created_at: string; id: string }>
   /** sie_imports ids that are a mailed SIE file's imports (sie_imports.mailed_file). */
   mailedBatches?: string[]
+  /** The filings' deadline rows (status_changed_at: when a manual record was made here). */
+  deadlines?: Array<{ id: string; status_changed_at: string | null }>
+  /** Verifikat of the period posted by the filed day (the read for a filing recorded late). */
+  before?: Entry[]
 }) {
   const lines = opts.lines ?? []
   return createTableMockSupabase({
@@ -103,7 +107,9 @@ function ledger(opts: {
     extension_data: { data: opts.submissions ?? [] },
     journal_entry_rattelse_log: { data: opts.rattelser ?? [] },
     fiscal_periods: { data: (opts.closing ?? []).map((id) => ({ closing_entry_id: id })) },
+    deadlines: { data: opts.deadlines ?? [] },
     journal_entries: (chain): TableMockResult => {
+      if (chain.some((c) => c.method === 'lte' && c.args[0] === 'committed_at')) return { data: opts.before ?? [] }
       const byId = chain.find((c) => c.method === 'in' && c.args[0] === 'id')
       if (byId) {
         const ids = byId.args[1] as string[]
@@ -177,6 +183,29 @@ describe('withChangesAfterFiling', () => {
     const mock = ledger({})
     expect(await withChangesAfterFiling(mock.supabase as never, COMPANY, [])).toEqual([])
     expect(mock.calls).toEqual([])
+  })
+
+  it('takes the books entered here only after the filing as the books as filed, from when the filing was recorded', async () => {
+    // bokföring.ai: July was declared elsewhere on 10 August; its books came in here in December, and then the
+    // filing was recorded with its real date. Nothing of July was posted by 10 August.
+    const sale = entry({ id: 'e1', voucher_number: 2, entry_date: '2026-07-29', committed_at: '2026-12-01T10:00:00Z' })
+    const lateFix = entry({ id: 'e9', voucher_number: 12, entry_date: '2026-07-30', committed_at: '2026-12-22T09:00:00Z' })
+    const deadlines = [{ id: JULY.deadline_id, status_changed_at: '2026-12-20T10:00:00Z' }]
+
+    const entered = ledger({ late: [sale], lines: SALE_LINES('e1'), deadlines })
+    const [asFiled] = await withChangesAfterFiling(entered.supabase as never, COMPANY, [JULY])
+    expect(asFiled.changed_after_filing).toBeNull()
+
+    // A verifikat posted after the filing was recorded is a change, as always.
+    const changed = ledger({ late: [sale, lateFix], lines: [...SALE_LINES('e1'), ...SALE_LINES('e9')], deadlines })
+    const [record] = await withChangesAfterFiling(changed.supabase as never, COMPANY, [JULY])
+    expect(record.changed_after_filing?.changed_after).toBe('2026-12-20T10:00:00Z')
+    expect(record.changed_after_filing?.verifikat.map((v) => v.journal_entry_id)).toEqual(['e9'])
+
+    // Books that were here by the filed day: every later verifikat counts, however late the record.
+    const kept = ledger({ late: [sale], lines: SALE_LINES('e1'), deadlines, before: [entry({ id: 'e0', voucher_number: 1, committed_at: '2026-07-25T10:00:00Z' })] })
+    const [flagged] = await withChangesAfterFiling(kept.supabase as never, COMPANY, [JULY])
+    expect(flagged.changed_after_filing?.changed_after).toBe('2026-08-10T21:59:59Z')
   })
 
   it('names a verifikat posted into the filed month afterwards, with the rutor it moved', async () => {

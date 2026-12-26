@@ -2180,13 +2180,15 @@ export default function PendingOperationsPage() {
                     group && 'pl-8',
                   )}
                 >
-                  {/* Always-visible selection checkbox (concept .cb) */}
+                  {/* The selection checkbox, shown at rest at every width:
+                      nothing on this page waits for a hover (our rule). */}
                   <span
                     className="mt-px flex w-[18px] shrink-0 select-none items-center"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {canBulkSelect && (
                       <RowSelectCheckbox
+                        revealed
                         checked={isSelected}
                         onClick={(e) => {
                           shiftHeld.current = e.shiftKey

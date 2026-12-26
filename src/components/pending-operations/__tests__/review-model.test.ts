@@ -558,7 +558,7 @@ describe('reviewReason: one reason line', () => {
   it("says the agent's why without the reverse charge, which the bookkeeping behind Visa bokföringen shows", () => {
     const said = 'Kvittot från Serverhall Europa GmbH, 4,00 EUR, 2 dec 2026, omvänd skattskyldighet enligt fakturan.'
     expect(reviewReason(op({ agent_reason: said, params: { notes: said } }))).toMatchObject({
-      reason: 'Kvittot från Serverhall Europa GmbH, 4,00 EUR, 2 dec 2026',
+      reason: 'Kvittot från Serverhall Europa GmbH, 4,00 EUR, 2 dec 2026.',
       note: null,
     })
   })

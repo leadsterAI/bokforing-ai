@@ -168,6 +168,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     say: (t) => `${count(t, 'En bokförd rad', 'bokförda rader')} saknar kvitto. Jag letar efter kvittona.`,
     how: [
       'Follow the receipt-hunt workflow in this answer: look where you can reach, such as the person\'s e-mail if your client has it.',
+      'A row whose `next_step` says no receipt comes (no purchase: money in, a deposit, a bank fee; the tax account, salary) is never asked of the person. Mark those in one proposal, gnubok_mark_no_document_required (through gnubok_stage_tool) with their journal_entry_ids and where the underlag is as `reason` ("Kontoutdraget", "Skattekontot", "Lönekörningen"), so they leave the list. Money in from a customer has its invoice: ask once where the invoices are, and name that place in the reason.',
       'A receipt you cannot find, the person uploads in Bokföring.ai, or says why there is none.',
     ],
     check: [

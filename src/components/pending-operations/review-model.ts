@@ -886,7 +886,9 @@ export function reviewReason(
   const warning = complianceWarningOf(op)
   // The agent's why in plain words: the reverse charge is said in the bookkeeping behind Visa bokföringen.
   const said = text(op.agent_reason)
-  const stated = said ? withoutBookWords(said) : null
+  // A sentence keeps its full stop when the words left out were its end.
+  const plain = said ? withoutBookWords(said) : null
+  const stated = plain && said && /[.!?]$/u.test(said) && !/[.!?]$/u.test(plain) ? `${plain}.` : plain
   const note = text(record(op.params).notes)
   return {
     attention: warning && warning.kind !== 'vat' ? warning : null,

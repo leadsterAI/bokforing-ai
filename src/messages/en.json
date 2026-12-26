@@ -15998,7 +15998,7 @@
     "section_unsent": "Not sent ({count})",
     "section_awaiting": "Awaiting payment ({count})",
     "section_settled": "Paid and settled ({count})",
-    "coverage_notice": "Invoices before {date} may exist only as posted journal entries and are not shown in this list.",
+    "coverage_notice": "Invoices from before {date} may be in the bookkeeping without standing in this list.",
     "quotes_load_failed_title": "Could not load quotes",
     "loading_older": "Showing the latest {count}. Older ones are loading and will be counted in a moment.",
     "older_load_failed": "The older rows could not be loaded. The list shows only the latest {count}.",
@@ -16707,6 +16707,7 @@
     "ties": "{open}, matches {account}",
     "differs_lead": "{open}, but",
     "books_show": "the books show {amount} on {account}",
+    "differs_next": "Your AI can find out what the difference comes from.",
     "account_customer": "Accounts receivable {account}",
     "account_supplier": "Accounts payable {account}"
   },

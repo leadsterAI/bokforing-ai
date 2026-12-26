@@ -15998,7 +15998,7 @@
     "section_unsent": "Ej skickade ({count})",
     "section_awaiting": "Väntar på betalning ({count})",
     "section_settled": "Betalda och avslutade ({count})",
-    "coverage_notice": "Fakturor före {date} kan ligga som bokförda verifikat och visas inte i den här listan.",
+    "coverage_notice": "Fakturor från före {date} kan finnas i bokföringen utan att stå i den här listan.",
     "quotes_load_failed_title": "Kunde inte ladda offerter",
     "loading_older": "Visar de {count} senaste. De äldre hämtas och räknas in strax.",
     "older_load_failed": "De äldre raderna kunde inte hämtas. Listan visar bara de {count} senaste.",
@@ -16707,6 +16707,7 @@
     "ties": "{open}, stämmer med {account}",
     "differs_lead": "{open}, men",
     "books_show": "bokföringen visar {amount} på {account}",
+    "differs_next": "Din AI kan reda ut vad skillnaden beror på.",
     "account_customer": "Kundfordringar {account}",
     "account_supplier": "Leverantörsskulder {account}"
   },

@@ -10,6 +10,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { spokenDate } from '@/lib/dates/spoken'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { Button } from '@/components/ui/button'
@@ -1517,7 +1518,7 @@ export default function InvoicesPage() {
         registerCoverage.has_pre_register_invoices &&
         registerCoverage.covers_from && (
           <p className="attn text-xs">
-            {t('coverage_notice', { date: formatDate(registerCoverage.covers_from) })}
+            {t('coverage_notice', { date: spokenDate(registerCoverage.covers_from, locale) })}
           </p>
         )
       )}

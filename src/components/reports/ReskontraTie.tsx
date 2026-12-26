@@ -135,6 +135,8 @@ export function ReskontraTieSentence({ tie, ledger }: { tie: ReskontraTie; ledge
       >
         {t('books_show', { amount: formatCurrency(tie.accountBalance, 'SEK'), account })}
       </Link>
+      {/* What to do about it, one sentence on its own line: the person's AI reads both and finds the gap. */}
+      <span className="block">{t('differs_next')}</span>
     </span>
   )
 }

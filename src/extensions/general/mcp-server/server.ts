@@ -896,6 +896,7 @@ import {
   rotRutAppUrl,
   rotRutDownloadNote,
 } from './file-links'
+import { ruleQuestionAfterApproval } from './rule-question'
 import { resolveInvoicePdfSource, type InvoicePdfDelivery } from '@/lib/invoices/invoice-pdf-source'
 import { renderStoredInvoicePdf } from '@/lib/invoices/stored-invoice-pdf'
 import { documentUploadLimits } from './document-upload-limits'
@@ -32132,7 +32133,7 @@ export const tools: McpTool[] = [
         return { status: 'batch', results, committed, skipped, failed }
       }
 
-      return approveOneOperation({
+      const outcome = await approveOneOperation({
         supabase,
         companyId,
         userId,
@@ -32142,6 +32143,9 @@ export const tools: McpTool[] = [
         confirmed: args.confirmed === true,
         door: 'mcp_chat',
       })
+      // bokföring.ai: the second booking of a seller approved the same way asks,
+      // once, whether it is done by itself from now on: in the chat as on Att godkänna.
+      return { ...outcome, ...(await ruleQuestionAfterApproval(supabase, { companyId, userId, operationId, status: outcome.status })) }
     },
   },
 

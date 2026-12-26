@@ -1652,6 +1652,68 @@
     "analytics_consent_failed": "Could not save the choice"
   },
   "help": {
+    "plain_terms": {
+      "voucher": {
+        "term": "Verifikat",
+        "simple": "A booked transaction",
+        "definition": "A booked transaction, with its day, amount and the accounts it touches.",
+        "category": "bokföring"
+      },
+      "post": {
+        "term": "Kontera",
+        "simple": "Choosing accounts",
+        "definition": "Deciding which accounts a transaction is booked on.",
+        "category": "bokföring"
+      },
+      "evidence": {
+        "term": "Underlag",
+        "simple": "The receipt or invoice",
+        "definition": "The receipt or invoice that shows the transaction happened.",
+        "category": "bokföring"
+      },
+      "proposal": {
+        "term": "Förslag",
+        "simple": "What your AI wants to do",
+        "definition": "Something your AI wants to book or change. Nothing happens until you approve.",
+        "category": "bokföring"
+      },
+      "reconciliation": {
+        "term": "Avstämning",
+        "simple": "Checking against the bank",
+        "definition": "Seeing that the books show the same balance as the bank or a statement.",
+        "category": "bokföring"
+      },
+      "balance_day": {
+        "term": "Balansdag",
+        "simple": "The year's last day",
+        "definition": "The last day of the financial year, when assets and liabilities are counted.",
+        "category": "bokföring"
+      },
+      "bank_certificate": {
+        "term": "Engagemangsbesked",
+        "simple": "The bank's statement",
+        "definition": "The bank's statement of the company's accounts and loans on a given day.",
+        "category": "bank"
+      },
+      "psd2": {
+        "term": "PSD2",
+        "simple": "Bank connection",
+        "definition": "The rules that let an app read the bank's rows when you allow it.",
+        "category": "bank"
+      },
+      "closing": {
+        "term": "Bokslut",
+        "simple": "Closing the year",
+        "definition": "The year's last bookkeeping, when the year is closed and the result is worked out.",
+        "category": "bokföring"
+      },
+      "annual_report": {
+        "term": "Årsredovisning",
+        "simple": "The year's report",
+        "definition": "The report on the year that a limited company files with Bolagsverket.",
+        "category": "bokföring"
+      }
+    },
     "title": "Help and glossary",
     "subtitle": "Definitions of Swedish tax and bookkeeping terms (in Swedish, these terms appear in your dealings with Skatteverket).",
     "search_placeholder": "Search for a term…",

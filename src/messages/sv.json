@@ -1652,6 +1652,68 @@
     "analytics_consent_failed": "Det gick inte att spara valet"
   },
   "help": {
+    "plain_terms": {
+      "voucher": {
+        "term": "Verifikat",
+        "simple": "En bokförd affär",
+        "definition": "En bokförd affär, med dag, belopp och vilka konton den berör.",
+        "category": "bokföring"
+      },
+      "post": {
+        "term": "Kontera",
+        "simple": "Välja konton",
+        "definition": "Att bestämma vilka konton en affär bokförs på.",
+        "category": "bokföring"
+      },
+      "evidence": {
+        "term": "Underlag",
+        "simple": "Kvittot eller fakturan",
+        "definition": "Kvittot eller fakturan som visar att affären har hänt.",
+        "category": "bokföring"
+      },
+      "proposal": {
+        "term": "Förslag",
+        "simple": "Det din AI vill göra",
+        "definition": "Något din AI vill bokföra eller ändra. Inget händer förrän du godkänner.",
+        "category": "bokföring"
+      },
+      "reconciliation": {
+        "term": "Avstämning",
+        "simple": "Kolla mot banken",
+        "definition": "Att se att bokföringen visar samma saldo som banken eller ett besked.",
+        "category": "bokföring"
+      },
+      "balance_day": {
+        "term": "Balansdag",
+        "simple": "Årets sista dag",
+        "definition": "Räkenskapsårets sista dag, då tillgångar och skulder räknas.",
+        "category": "bokföring"
+      },
+      "bank_certificate": {
+        "term": "Engagemangsbesked",
+        "simple": "Bankens intyg",
+        "definition": "Bankens intyg över företagets konton och lån en viss dag.",
+        "category": "bank"
+      },
+      "psd2": {
+        "term": "PSD2",
+        "simple": "Bankkoppling",
+        "definition": "Reglerna som låter en app läsa bankens rader när du tillåter det.",
+        "category": "bank"
+      },
+      "closing": {
+        "term": "Bokslut",
+        "simple": "Årets avslut",
+        "definition": "Årets sista bokföring, när året stängs och resultatet räknas fram.",
+        "category": "bokföring"
+      },
+      "annual_report": {
+        "term": "Årsredovisning",
+        "simple": "Årets rapport",
+        "definition": "Rapporten om året som ett aktiebolag lämnar till Bolagsverket.",
+        "category": "bokföring"
+      }
+    },
     "title": "Hjälp och ordlista",
     "subtitle": "Förklaringar av skatte- och bokföringstermer på ren svenska.",
     "search_placeholder": "Sök efter term…",

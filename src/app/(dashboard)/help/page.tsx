@@ -206,6 +206,17 @@ const glossaryTerms: GlossaryTerm[] = [
   },
 ]
 
+/** The plain words from the messages (help.plain_terms), each with its filter's category; a malformed entry is left out. */
+function plainTermsOf(raw: unknown): GlossaryTerm[] {
+  if (!raw || typeof raw !== 'object') return []
+  return Object.values(raw as Record<string, unknown>).flatMap((entry) => {
+    const e = entry as { term?: unknown; simple?: unknown; definition?: unknown; category?: unknown }
+    if (typeof e.term !== 'string' || typeof e.definition !== 'string' || typeof e.category !== 'string') return []
+    if (!(e.category in categoryConfig)) return []
+    return [{ term: e.term, simpleTerm: typeof e.simple === 'string' ? e.simple : undefined, definition: e.definition, category: e.category as GlossaryTerm['category'] }]
+  })
+}
+
 const categoryConfig = {
   skatt: { labelKey: 'category_skatt' },
   moms: { labelKey: 'category_moms' },
@@ -289,8 +300,11 @@ export default function HelpPage() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [expandedTerms, setExpandedTerms] = useState<Set<string>>(new Set())
 
+  // bokföring.ai: the words an owner meets first (verifikat, kontera, underlag, förslag ...), said plainly and listed
+  // first. Their words live in the messages (help.plain_terms), so they are said in the reader's language.
+  const plainTerms = useMemo(() => plainTermsOf(t.raw('plain_terms')), [t])
   const filteredTerms = useMemo(() => {
-    return glossaryTerms.filter((term) => {
+    return [...plainTerms, ...glossaryTerms].filter((term) => {
       // Category filter
       if (selectedCategory && term.category !== selectedCategory) {
         return false
@@ -309,7 +323,7 @@ export default function HelpPage() {
 
       return true
     })
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategory, plainTerms])
 
   const toggleTerm = (termName: string) => {
     setExpandedTerms((prev) => {

@@ -9012,6 +9012,7 @@
     "link_proposed": "Koppla till den",
     "link_pair": "Koppla",
     "quick_register_line": "{seller}, {total} varav moms {vat}. Förfaller {due}. Bokförs på {account}.",
+    "quick_register_line_pick": "{seller}, {total} varav moms {vat}. Förfaller {due}.",
     "quick_register_new_supplier": "{seller} läggs upp som leverantör.",
     "quick_register": "Registrera",
     "quick_register_edit": "Ändra först",

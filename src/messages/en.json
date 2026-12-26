@@ -9012,6 +9012,7 @@
     "link_proposed": "Link to it",
     "link_pair": "Link",
     "quick_register_line": "{seller}, {total} incl. VAT {vat}. Due {due}. Booked to {account}.",
+    "quick_register_line_pick": "{seller}, {total} incl. VAT {vat}. Due {due}.",
     "quick_register_new_supplier": "{seller} is added as a supplier.",
     "quick_register": "Register",
     "quick_register_edit": "Edit first",

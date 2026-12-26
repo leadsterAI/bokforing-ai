@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { listVatFilings } from '@/lib/vat/filing-record-store'
-import { vatFilingKey, vatFilingPeriodEnd, vatPeriodsOfBooks, type VatFilingPeriodType, type VatPeriodKey } from '@/lib/vat/filing-record'
+import { addDaysIso } from '@/lib/dates/iso'
+import { vatFilingKey, vatFilingPeriodRange, vatPeriodsOfBooks, type VatFilingPeriodType, type VatPeriodKey } from '@/lib/vat/filing-record'
 import type { MomsPeriod } from '@/types'
 
 /**
@@ -18,6 +19,13 @@ export interface VatStanding {
   /** Ended periods with no filed return, and the oldest one's last day. */
   unfiled: number
   oldestUnfiledEnd: string | null
+  /**
+   * The ended periods with no filed return as one span, when they follow one another with none filed
+   * between (the usual case: a company new here, or the latest few): the first one's first day, the last
+   * one's last day and the kind of period, so they are named by their months ("januari till november").
+   * Null when there are none, or when a filed one stands between them.
+   */
+  unfiledSpan: { periodType: VatFilingPeriodType; start: string; end: string } | null
 }
 
 /** The month a räkenskapsår starting in `startMonth` ends in. */
@@ -31,7 +39,7 @@ export function vatStandingOf(
   fiscalYearEndMonth: number,
 ): VatStanding {
   const last = years.reduce((max, y) => (y.period_end > max ? y.period_end : max), '0000-00-00')
-  if (years.length === 0) return { total: 0, filed: 0, unfiled: 0, oldestUnfiledEnd: null }
+  if (years.length === 0) return { total: 0, filed: 0, unfiled: 0, oldestUnfiledEnd: null, unfiledSpan: null }
   const month = Number(last.slice(5, 7))
   const through: VatPeriodKey = {
     year: Number(last.slice(0, 4)),
@@ -39,13 +47,17 @@ export function vatStandingOf(
   }
   const periods = vatPeriodsOfBooks(periodType, years, through)
   const isFiled = (p: VatPeriodKey) => filedKeys.has(vatFilingKey(periodType, p.year, p.period))
-  const endOf = (p: VatPeriodKey) => vatFilingPeriodEnd(periodType, p.year, p.period, fiscalYearEndMonth)
-  const unfiled = periods.filter((p) => !isFiled(p) && endOf(p) < today)
+  const rangeOf = (p: VatPeriodKey) => vatFilingPeriodRange(periodType, p.year, p.period, fiscalYearEndMonth)
+  const unfiled = periods.filter((p) => !isFiled(p) && rangeOf(p).end < today)
+  // One span when each starts the day after the one before it ended.
+  const inARow = unfiled.every((p, i) => i === 0 || rangeOf(p).start === addDaysIso(rangeOf(unfiled[i - 1]).end, 1))
   return {
     total: periods.length,
     filed: periods.filter(isFiled).length,
     unfiled: unfiled.length,
-    oldestUnfiledEnd: unfiled.length > 0 ? endOf(unfiled[0]) : null,
+    oldestUnfiledEnd: unfiled.length > 0 ? rangeOf(unfiled[0]).end : null,
+    unfiledSpan:
+      unfiled.length > 0 && inARow ? { periodType, start: rangeOf(unfiled[0]).start, end: rangeOf(unfiled[unfiled.length - 1]).end } : null,
   }
 }
 

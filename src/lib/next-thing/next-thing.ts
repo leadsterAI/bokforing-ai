@@ -134,9 +134,10 @@ export interface NextThingFacts {
   payroll?: { employees: number; payday: string; month: string } | null
   /**
    * VAT periods of the open years that have ended with no return on record as
-   * filed (vat-standing.ts), and the oldest one's last day. Absent: not read.
+   * filed (vat-standing.ts), and the oldest one's last day. `span`: the periods as one stretch of months
+   * when no filed one stands between them (VatStanding.unfiledSpan). Absent: not read.
    */
-  vatUnfiled?: { count: number; oldestEnd: string } | null
+  vatUnfiled?: { count: number; oldestEnd: string; span?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null } | null
   /** A read-only member is shown the work but hands nothing over. */
   canWrite: boolean
   /** Today in Stockholm, YYYY-MM-DD. */

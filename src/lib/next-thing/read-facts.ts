@@ -226,7 +226,7 @@ export async function readNextThingFacts(
     overdueDeadline: overdueOf(pastDue),
     canWrite: roleMayWrite(role),
     today,
-    vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,
+    vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd, span: vat.unfiledSpan } : null,
     yearToFile: yearToFile ?? null,
     payroll: payroll ?? null,
   }

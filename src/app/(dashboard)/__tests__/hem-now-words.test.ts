@@ -1,7 +1,10 @@
 /**
- * A year moved in whose bokslut was done in the old program: Hem asks to mark
- * it closed, as the AI's 'next' answer does (lib/onboarding/close-earlier-year.ts),
- * never to make the bokslut again. A read that fails keeps the year-end words.
+ * Hem's words for the one thing to do now (hem-now-section.tsx wordsOf), where
+ * they depend on more than the kind: a year moved in whose bokslut was done in
+ * the old program is marked closed, as the AI's 'next' answer says it
+ * (lib/onboarding/close-earlier-year.ts), never closed again, and a read that
+ * fails keeps the year-end words; the VAT periods not filed here are named by
+ * their months; a deadline's own title is said with one full stop.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactElement } from 'react'
@@ -144,5 +147,31 @@ describe('a deadline of the person\'s own', () => {
     expect((await hem()).title).toBe('Betala hyran.')
     state.next = { ...yearEnd('you'), kind: 'deadline', task: null, periodId: null, title: 'Betala hyran.', date: '2027-01-12', href: '/deadlines' }
     expect((await hem()).title).toMatch(/^Betala hyran, senast /)
+  })
+})
+
+describe('the VAT returns not filed here', () => {
+  type Span = { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
+  async function vatTitle(span: Span, count: number): Promise<string> {
+    state.facts = { ...(state.facts as object), vatUnfiled: { count, oldestEnd: '2026-01-31', span } }
+    state.next = { ...yearEnd('ai'), kind: 'deadline', task: 'vat', periodId: null, count, date: '2026-01-31', href: '/reports/vat-declaration' }
+    return (await hem()).title
+  }
+
+  it('are named by their months, with the year where it is not this one', async () => {
+    expect(await vatTitle({ periodType: 'monthly', start: '2026-01-01', end: '2026-11-30' }, 11)).toBe('Momsen för januari till november är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2026-11-01', end: '2026-11-30' }, 1)).toBe('Momsen för november är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2025-01-01', end: '2025-12-31' }, 12)).toBe('Momsen för januari till december 2025 är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2025-12-01', end: '2026-02-28' }, 3)).toBe('Momsen för december 2025 till februari 2026 är inte inlämnad här.')
+  })
+
+  it('names a quarter by its months and a year by itself', async () => {
+    expect(await vatTitle({ periodType: 'quarterly', start: '2026-07-01', end: '2026-09-30' }, 1)).toBe('Momsen för juli till september är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'yearly', start: '2025-01-01', end: '2025-12-31' }, 1)).toBe('Momsen för 2025 är inte inlämnad här.')
+  })
+
+  it('counts them where no one span says them', async () => {
+    expect(await vatTitle(null, 10)).toContain('perioder')
+    expect(await vatTitle({ periodType: 'yearly', start: '2024-01-01', end: '2025-12-31' }, 2)).toContain('perioder')
   })
 })

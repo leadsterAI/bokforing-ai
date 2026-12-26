@@ -29778,6 +29778,8 @@
     "overdue_named": "Det är {names}.",
     "overdue_button": "Se fakturorna",
     "vat_unfiled_title": "{count, plural, one {Momsen för en period som är slut är inte inlämnad här.} other {Momsen för # perioder som är slut är inte inlämnad här.}}",
+    "vat_unfiled_title_span": "Momsen för {span} är inte inlämnad här.",
+    "vat_span_range": "{from} till {to}",
     "vat_unfiled_body_ai": "{count, plural, one {Har du lämnat in den i ett annat program, markerar din AI det. Annars gör den deklarationen klar, och du lämnar in den.} other {Har du lämnat in dem i ett annat program, markerar din AI det. Annars gör den deklarationerna klara, och du lämnar in dem.}}",
     "vat_unfiled_body_you": "{count, plural, one {Lämna in den, eller markera den som inlämnad om det redan är gjort.} other {Lämna in dem, eller markera dem som inlämnade om det redan är gjort.}}",
     "vat_unfiled_prompt": "Gå igenom momsen i Bokföring.ai: anropa get_task med kind \"next\" och följ det du får tillbaka. Fråga mig först om perioderna redan är inlämnade i ett annat program, och markera dem i så fall. Visa mig vad som ska deklareras innan något skickas.",

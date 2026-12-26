@@ -86,6 +86,23 @@ export function sayNames(names: AiNow['latest'], count: number, t: T, locale: st
 }
 
 /** What waits for the signature, by its kind when only one kind waits: "En betalning väntar på din underskrift." */
+/**
+ * The VAT periods not filed, by their months: "november", "januari till november", "januari till december
+ * 2025", "december 2025 till november 2026", or a year ("2025"). The year is said where it is not this one.
+ * Null where only their count can say it (a filed one between them, several years of yearly VAT).
+ */
+function vatSpanWords(span: NonNullable<NextThingFacts['vatUnfiled']>['span'], count: number, today: string, locale: string, t: T): string | null {
+  if (!span) return null
+  if (span.periodType === 'yearly') return count === 1 ? yearLabel(span.start, span.end) : null
+  const month = (iso: string, withYear: boolean) =>
+    new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+  const lastMonth = `${span.end.slice(0, 7)}-01`
+  const lastYearIsNot = span.end.slice(0, 4) !== today.slice(0, 4)
+  if (span.start.slice(0, 7) === span.end.slice(0, 7)) return month(span.start, lastYearIsNot)
+  if (span.start.slice(0, 4) !== span.end.slice(0, 4)) return t('vat_span_range', { from: month(span.start, true), to: month(lastMonth, true) })
+  return t('vat_span_range', { from: month(span.start, false), to: month(lastMonth, lastYearIsNot) })
+}
+
 function signTitle(facts: NextThingFacts, count: number, t: T): string {
   const kinds = [
     ['payments', facts.counts.payments_to_sign ?? 0],
@@ -236,9 +253,12 @@ function wordsOf(
     case 'deadline': {
       // VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts).
       if (next.count && next.count > 0) {
+        // The periods by their months where they follow one another ("januari till november"), else by their count.
+        const span = vatSpanWords(facts.vatUnfiled?.span ?? null, count, facts.today, locale, t)
+        const title = span ? t('vat_unfiled_title_span', { span }) : t('vat_unfiled_title', { count })
         return next.who === 'ai'
-          ? { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_ai', { count }), action: copy(t('vat_unfiled_prompt')), byHand }
-          : { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_you', { count }), action: open(t('vat_button')), byHand: letAi }
+          ? { kicker, title, body: t('vat_unfiled_body_ai', { count }), action: copy(t('vat_unfiled_prompt')), byHand }
+          : { kicker, title, body: t('vat_unfiled_body_you', { count }), action: open(t('vat_button')), byHand: letAi }
       }
       // A deadline past its day is named as the task itself, and the line under it says when it was due:
       // "Anmäl verklig huvudman till Bolagsverket." / "Det skulle ha varit gjort 19 december." (a title is often

@@ -155,19 +155,9 @@ const SKV_ENABLED = ENABLED_EXTENSION_IDS.has('skatteverket')
 /** Whether direct filing exists in this build (the skatteverket extension). */
 export const SKATTEVERKET_DIRECT_FILING = SKV_ENABLED
 
-/**
- * "Lämna in" as one row: the primary action, then the step's own actions. The buttons wrap among
- * themselves, and the step's "?" stays at the end of their first line (it wrapped alone onto a line of
- * its own beside the menu at 1015 px).
- */
-function ActionRow({ children, help }: { children: React.ReactNode; help?: React.ReactNode }) {
-  if (!help) return <div className="flex flex-wrap items-center gap-2">{children}</div>
-  return (
-    <div className="flex items-start gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
-      <div className="flex h-9 shrink-0 items-center">{help}</div>
-    </div>
-  )
+/** "Lämna in" as one row: the primary action, then the step's own actions. */
+function ActionRow({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-2">{children}</div>
 }
 
 export function SkatteverketPanel(props: SkatteverketPanelProps) {
@@ -176,8 +166,9 @@ export function SkatteverketPanel(props: SkatteverketPanelProps) {
     // the row.
     if (!props.actions && !props.help) return null
     return (
-      <ActionRow help={props.help}>
+      <ActionRow>
         {props.actions}
+        {props.help}
       </ActionRow>
     )
   }
@@ -768,8 +759,9 @@ function SkatteverketPanelInner({
   if (launchClosed) {
     return (
       <section className="space-y-3">
-        <ActionRow help={help}>
+        <ActionRow>
           {actions}
+          {help}
         </ActionRow>
         <LaunchNote>{tLaunch('skatteverket_vat')}</LaunchNote>
       </section>
@@ -781,9 +773,10 @@ function SkatteverketPanelInner({
     // shape once the connection status lands.
     return (
       <section aria-busy>
-        <ActionRow help={help}>
+        <ActionRow>
           <Skeleton className="h-8 w-44 rounded-md" />
           {actions}
+          {help}
         </ActionRow>
       </section>
     )
@@ -797,12 +790,13 @@ function SkatteverketPanelInner({
   if (!hasSkvCapability) {
     return (
       <section className="space-y-3">
-        <ActionRow help={help}>
+        <ActionRow>
           <Button disabled className="gap-2">
             <PaperAirplaneIcon className="h-4 w-4" />
             {t('send')}
           </Button>
           {actions}
+          {help}
         </ActionRow>
         <UpgradeNote>{t('upgrade_note')}</UpgradeNote>
       </section>
@@ -816,12 +810,13 @@ function SkatteverketPanelInner({
   if (!status?.connected) {
     return (
       <section className="space-y-3">
-        <ActionRow help={help}>
+        <ActionRow>
           <Button onClick={handleConnect} className="gap-2" disabled={!canWrite} title={lockedTitle}>
             <BankIdMark size={16} className="invert dark:invert-0" />
             {t('connect')}
           </Button>
           {actions}
+          {help}
         </ActionRow>
         {/* Signing needs no connection here: it happens at Skatteverket. */}
         {signingBlock}
@@ -849,7 +844,7 @@ function SkatteverketPanelInner({
             live in the overflow menu; what Skicka does is behind the step's
             "?". Connected is the normal state, so it is not announced; the
             expired session is the exception and gets the attn sentence. */}
-        <ActionRow help={help}>
+        <ActionRow>
           <Button
             onClick={handleSubmit}
             disabled={!canWrite || localBlocked || actionLoading !== null}
@@ -961,6 +956,7 @@ function SkatteverketPanelInner({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {help}
         </ActionRow>
         {status.expired && (
           <p className="mt-2 text-xs leading-5 text-attn">

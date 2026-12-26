@@ -712,6 +712,13 @@ export default function NewSupplierInvoiceForm({
     ),
   }
 
+  // bokföring.ai: who filled a field. A reading with no AI (a PDF read from its own text, where the
+  // company has no AI) keeps the empty reading's confidence of 0: its fields say they stand on the
+  // invoice, never "AI-fyllt" (no AI read it).
+  const readByAi = (originalExtracted?.confidence ?? 0) > 0
+  const filledLabel = readByAi ? 'AI-fyllt' : t('due_on_invoice_caption')
+  const filledTitle = readByAi ? undefined : t('due_on_invoice_caption')
+
   const isEF = entityType === 'enskild_firma'
 
   // Out-of-period guard (mirrors the manual voucher form). A registration JE is
@@ -2656,7 +2663,7 @@ export default function NewSupplierInvoiceForm({
                   <Label htmlFor="si-invoice-number" className="text-xs font-normal text-muted-foreground">
                     {t('supplier_invoice_number_label')}
                   </Label>
-                  <AiFilledIndicator active={aiFlags.invoiceNumber} label="AI-fyllt" />
+                  <AiFilledIndicator active={aiFlags.invoiceNumber} label={filledLabel} title={filledTitle} />
                 </div>
                 {selfBilled ? (
                   <p className="flex h-9 items-center text-sm text-muted-foreground">{t('self_billing_number_note')}</p>
@@ -2687,7 +2694,7 @@ export default function NewSupplierInvoiceForm({
                   <Label htmlFor="si-invoice-date" className="text-xs font-normal text-muted-foreground">
                     {t('invoice_date_label')}
                   </Label>
-                  <AiFilledIndicator active={aiFlags.invoiceDate} label="AI-fyllt" />
+                  <AiFilledIndicator active={aiFlags.invoiceDate} label={filledLabel} title={filledTitle} />
                 </div>
                 <Input
                   id="si-invoice-date"
@@ -2745,7 +2752,7 @@ export default function NewSupplierInvoiceForm({
                       <Label htmlFor="si-due-date" className="text-xs font-normal text-muted-foreground">
                         {t('due_date_label')}
                       </Label>
-                      <AiFilledIndicator active={aiFlags.dueDate} label="AI-fyllt" />
+                      <AiFilledIndicator active={aiFlags.dueDate && (readByAi || dueDateCaption?.type !== 'on_invoice')} label={filledLabel} title={filledTitle} />
                     </div>
                     <Input
                       id="si-due-date"
@@ -2771,7 +2778,7 @@ export default function NewSupplierInvoiceForm({
                       <Label htmlFor="si-payment-reference" className="text-xs font-normal text-muted-foreground">
                         {t('payment_reference_label')}
                       </Label>
-                      <AiFilledIndicator active={aiFlags.paymentReference} label="AI-fyllt" />
+                      <AiFilledIndicator active={aiFlags.paymentReference} label={filledLabel} title={filledTitle} />
                     </div>
                     <Input
                       id="si-payment-reference"

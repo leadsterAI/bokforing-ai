@@ -1963,27 +1963,40 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
                     {/* Filing record (#2746, #2786): what makes the page
                         open the next period once this one is done, for
                         every cadence. */}
-                    {periodType && (
-                      <VatFilingStatusCard
-                        periodType={periodType}
-                        year={year}
-                        period={period}
-                        fiscalYearEndMonth={fiscalYearEndMonth}
-                        periodLabel={filingPeriodLabel}
-                        record={filingRecord}
-                        bookedOn={bookedDeclaration?.booked_on ?? null}
-                        canWrite={canWrite}
-                        onChanged={() => setFilingsRefreshKey((k) => k + 1)}
-                      />
-                    )}
-                    {earlierUnfiled && (
-                      <Button variant="ghost" onClick={() => setMarkEarlierOpen(true)}>
-                        {tReports('vat_filing_earlier_open')}
-                      </Button>
-                    )}
+                    {(() => {
+                      // bokföring.ai: the step's "?" stays with the last button, so it never wraps onto a line alone.
+                      const statusCard = periodType ? (
+                        <VatFilingStatusCard
+                          periodType={periodType}
+                          year={year}
+                          period={period}
+                          fiscalYearEndMonth={fiscalYearEndMonth}
+                          periodLabel={filingPeriodLabel}
+                          record={filingRecord}
+                          bookedOn={bookedDeclaration?.booked_on ?? null}
+                          canWrite={canWrite}
+                          onChanged={() => setFilingsRefreshKey((k) => k + 1)}
+                        />
+                      ) : null
+                      return (
+                        <>
+                          {earlierUnfiled && statusCard}
+                          <span className="inline-flex items-center gap-1">
+                            {earlierUnfiled ? (
+                              <Button variant="ghost" onClick={() => setMarkEarlierOpen(true)}>
+                                {tReports('vat_filing_earlier_open')}
+                              </Button>
+                            ) : (
+                              statusCard
+                            )}
+                            <VatFilingHelp markPrompt={tReports('vat_filing_prompt')} />
+                          </span>
+                        </>
+                      )
+                    })()}
                   </>
                 }
-                help={<VatFilingHelp markPrompt={tReports('vat_filing_prompt')} />}
+                help={null}
               />
               {/* Filed with moms to pay: pay it in to the skattekonto from the
                   bank, where bank payments are switched on (crm#1260). */}

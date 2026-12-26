@@ -29692,6 +29692,8 @@
     "payroll_body_you": "{count, plural, one {En anställd} other {# anställda}} ska ha lön senast {date}.",
     "payroll_prompt": "Gör lönerna för {month} klara i Bokföring.ai: anropa get_task med kind \"next\" och följ det du får tillbaka. Visa mig varje lönebesked innan något godkänns.",
     "deadline_title": "{title}, senast {date}.",
+    "deadline_title_late": "{title} skulle ha varit klar {date}.",
+    "deadline_body_late": "Den är sen. Gör den så snart du kan, eller markera den som gjord om den redan är det.",
     "deadline_body_vat": "Din AI går igenom momsen och gör deklarationen klar. Du skickar in den.",
     "deadline_body_you": "Se vad som behöver göras innan dess.",
     "vat_prompt": "Gör momsdeklarationen klar i Bokföring.ai: anropa get_task med kind \"next\" och följ det du får tillbaka. Visa mig vad som ska deklareras innan något skickas.",

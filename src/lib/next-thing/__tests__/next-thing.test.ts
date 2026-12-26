@@ -107,6 +107,12 @@ describe('pickNextThing', () => {
     expect(listNextThings(facts({ payroll: null })).map((t) => t.kind)).toEqual([])
   })
 
+  it('brings a deadline past its day (an AGI) before the booking backlog, as the person\'s', () => {
+    const things = listNextThings(facts({ today: '2026-12-26', counts: { book_transaction: 3 }, overdueDeadline: { title: 'Arbetsgivardeklaration november', dueDate: '2026-12-12', annualReport: false } }))
+    expect(things.map((t) => t.kind)).toEqual(['deadline', 'book'])
+    expect(things[0]).toMatchObject({ who: 'you', date: '2026-12-12', title: 'Arbetsgivardeklaration november' })
+  })
+
   it('brings an annual report past its last day before the booking backlog, and one still ahead after the year-end', () => {
     const late = { periodId: 'p25', start: '2025-01-01', end: '2025-12-31', due: '2026-07-31' }
     const kinds = listNextThings(facts({ today: '2026-12-26', yearToFile: late, counts: { book_transaction: 4, verifikat_missing_document: 2 } })).map((t) => t.kind)

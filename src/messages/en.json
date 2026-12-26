@@ -29692,6 +29692,8 @@
     "payroll_body_you": "{count, plural, one {One employee} other {# employees}} are to be paid by {date}.",
     "payroll_prompt": "Get the salaries for {month} ready in Bokföring.ai: call get_task with kind \"next\" and follow what it returns. Show me each payslip before anything is approved.",
     "deadline_title": "{title}, by {date}.",
+    "deadline_title_late": "{title} was due {date}.",
+    "deadline_body_late": "It is late. Do it as soon as you can, or mark it as done if it already is.",
     "deadline_body_vat": "Your AI goes through the VAT and gets the return ready. You file it.",
     "deadline_body_you": "See what needs doing before then.",
     "vat_prompt": "Get the VAT return ready in Bokföring.ai: call get_task with kind \"next\" and follow what it returns. Show me what will be declared before anything is sent.",

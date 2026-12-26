@@ -106,6 +106,8 @@ export interface NextThingFacts {
   }
   /** The next open deadline from today on. */
   nextDeadline: { title: string; dueDate: string; vat: boolean; /** The annual report's filing to Bolagsverket. */ annualReport?: boolean } | null
+  /** The oldest open deadline already past its day, not VAT (an AGI, a tax return). Absent: not read. */
+  overdueDeadline?: { title: string; dueDate: string; annualReport: boolean } | null
   /** The oldest financial year that has ended and is not closed. */
   yearToClose: { periodId: string; start: string; end: string } | null
   /** The newest year closed here whose annual report is still to hand in, and its last day (annual-standing.ts). Absent: not read. */
@@ -218,6 +220,13 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
     : null
   const annualLate = !!filing && isPastDue(filing.due, facts.today)
   if (annualReport && annualLate) out.push(annualReport)
+
+  // A deadline already past its day (an AGI, a tax return), before the backlog too. An annual report one is
+  // left to the year to file or to close above and below, which name it.
+  const lateDeadline = facts.overdueDeadline
+  if (lateDeadline && !(lateDeadline.annualReport && (facts.yearToFile || facts.yearToClose))) {
+    out.push(thing('deadline', 'you', '/deadlines', { date: lateDeadline.dueDate, title: lateDeadline.title }))
+  }
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
   if (receipts > 0) out.push(byAi('receipts', RECEIPTS_HREF, 'agent:kvittojakten', { count: receipts }))

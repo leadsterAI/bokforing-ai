@@ -205,10 +205,12 @@ function wordsOf(
           ? { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_ai', { count }), action: copy(t('vat_unfiled_prompt')), byHand }
           : { kicker, title: t('vat_unfiled_title', { count }), body: t('vat_unfiled_body_you', { count }), action: open(t('vat_button')), byHand: letAi }
       }
-      const title = t('deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
+      // A deadline past its day says so: "Arbetsgivardeklaration för november skulle ha varit klar 12 december."
+      const late = !!next.date && isPastDue(next.date, facts.today)
+      const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: next.title ?? '', date: dayLabel(next.date ?? facts.today, facts.today, locale) })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
-        : { kicker, title, body: t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
+        : { kicker, title, body: t(late ? 'deadline_body_late' : 'deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
     }
     case 'reconcile':
       return next.who === 'ai'

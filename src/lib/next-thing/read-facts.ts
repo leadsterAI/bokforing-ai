@@ -26,6 +26,14 @@ const VAT_DEADLINES = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
 /** The annual report's filing to Bolagsverket, of both forms that file one. */
 const ANNUAL_REPORT_DEADLINES = new Set(['arsredovisning', 'arsredovisning_ekonomisk_forening'])
 
+/** The oldest open deadline past its day that is not VAT (the books count VAT themselves); null when none or unread. */
+function overdueOf(read: { data: unknown; error: unknown }): NextThingFacts['overdueDeadline'] {
+  if (read.error) return null
+  const rows = (read.data ?? []) as { title: string; due_date: string; tax_deadline_type: string | null }[]
+  const row = rows.find((r) => !VAT_DEADLINES.has(String(r.tax_deadline_type ?? '')))
+  return row ? { title: row.title, dueDate: row.due_date, annualReport: ANNUAL_REPORT_DEADLINES.has(String(row.tax_deadline_type ?? '')) } : null
+}
+
 /**
  * Reads what the next thing is picked from (next-thing.ts), counted from the
  * books: the worklist's counts (the menu's own), the open questions, the
@@ -45,7 +53,7 @@ export async function readNextThingFacts(
 ): Promise<NextThingFacts> {
   const { companyId, userId, role, now } = input
   const today = todayIsoStockholm(now)
-  const [worklist, openQuestions, ai, settings, preferences, deadline, year] = await Promise.all([
+  const [worklist, openQuestions, ai, settings, preferences, deadline, year, pastDue] = await Promise.all([
     input.worklist ?? getWorklistCounts(supabase, companyId),
     countOpenQuestions(supabase, companyId),
     readAiConnection(createServiceClient(), userId).catch((err: unknown) => {
@@ -72,6 +80,12 @@ export async function readNextThingFacts(
       .order('period_end', { ascending: true })
       .limit(1)
       .maybeSingle(),
+    // The oldest open deadlines already past their day (an AGI, a tax return): the most urgent of all. VAT is
+    // left to the books' own count (vatUnfiled) in code below, so a literal query is read here.
+    filterOpenDeadlines(supabase.from('deadlines').select('title, due_date, tax_deadline_type').eq('company_id', companyId))
+      .lt('due_date', today)
+      .order('due_date', { ascending: true })
+      .limit(5),
   ])
 
   const setupOpen =
@@ -156,6 +170,7 @@ export async function readNextThingFacts(
         : null,
     yearToClose:
       year.data && !year.error ? { periodId: year.data.id, start: year.data.period_start, end: year.data.period_end } : null,
+    overdueDeadline: overdueOf(pastDue),
     canWrite: roleMayWrite(role),
     today,
     vatUnfiled: vat && vat.unfiled > 0 && vat.oldestUnfiledEnd ? { count: vat.unfiled, oldestEnd: vat.oldestUnfiledEnd } : null,

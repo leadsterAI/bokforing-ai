@@ -21,6 +21,7 @@ function makeSupabase(rows: {
   byName?: { id: string } | null
   withOrgNumber?: { id: string; org_number: string | null }[]
   withVatNumber?: { id: string; vat_number: string | null }[]
+  withGiro?: { id: string; bankgiro: string | null; plusgiro: string | null }[]
   orgScanError?: { message: string }
   vatScanError?: { message: string }
 }) {
@@ -47,6 +48,11 @@ function makeSupabase(rows: {
       calls.push({ column: `is:${column}`, value })
       return self
     }
+    self.or = (filter: string) => {
+      scanColumn = 'giro'
+      calls.push({ column: 'scan:giro', value: filter })
+      return self
+    }
     self.order = () => self
     self.limit = () => self
     self.maybeSingle = () => {
@@ -57,6 +63,7 @@ function makeSupabase(rows: {
       return Promise.resolve({ data: rows.byName ?? null, error: null })
     }
     self.range = () => {
+      if (scanColumn === 'giro') return Promise.resolve({ data: rows.withGiro ?? [], error: null })
       if (scanColumn === 'org_number') {
         return Promise.resolve(
           rows.orgScanError
@@ -127,6 +134,8 @@ describe('supplierIdentityFrom', () => {
       name: 'Adobe Systems Software Ireland Ltd',
       orgNumber: null,
       vatNumber: 'IE6364992H',
+      bankgiro: null,
+      plusgiro: null,
     })
   })
 
@@ -139,8 +148,10 @@ describe('supplierIdentityFrom', () => {
       name: null,
       orgNumber: null,
       vatNumber: null,
+      bankgiro: null,
+      plusgiro: null,
     })
-    expect(supplierIdentityFrom(null)).toEqual({ name: null, orgNumber: null, vatNumber: null })
+    expect(supplierIdentityFrom(null)).toEqual({ name: null, orgNumber: null, vatNumber: null, bankgiro: null, plusgiro: null })
   })
 })
 
@@ -332,5 +343,30 @@ describe('matchSupplierId', () => {
   it('returns null when unmatched', async () => {
     const { supabase } = makeSupabase({ byName: null })
     await expect(matchSupplierId(supabase, 'company-1', { name: 'Nope' })).resolves.toBeNull()
+  })
+})
+
+describe('matchSupplierByIdentity: the giro the invoice is paid to', () => {
+  it('finds the one card with that bankgiro before any name, whatever its dashes', async () => {
+    const { supabase } = makeSupabase({
+      withGiro: [
+        { id: 'sup-a', bankgiro: '123-4566', plusgiro: null },
+        { id: 'sup-b', bankgiro: null, plusgiro: '12345-6' },
+      ],
+      byName: { id: 'sup-name' },
+    })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören AB', bankgiro: '1234566' })).toEqual({ supplierId: 'sup-a', matchedOn: 'giro' })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören AB', plusgiro: '12345-6' })).toEqual({ supplierId: 'sup-b', matchedOn: 'giro' })
+  })
+
+  it('two cards with the giro pick none of them by it: the name decides', async () => {
+    const { supabase } = makeSupabase({
+      withGiro: [
+        { id: 'sup-a', bankgiro: '123-4566', plusgiro: null },
+        { id: 'sup-c', bankgiro: '1234566', plusgiro: null },
+      ],
+      byName: { id: 'sup-name' },
+    })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören AB', bankgiro: '123-4566' })).toEqual({ supplierId: 'sup-name', matchedOn: 'name' })
   })
 })

@@ -12,7 +12,7 @@
  * remaining key and any rename or OCR variant broke the link.
  *
  * This module is the single implementation: org_number, then vat_number, then
- * name. Matching is best-effort and never throws: a failed lookup leaves the
+ * the bankgiro or plusgiro the invoice is paid to, then name. Matching is best-effort and never throws: a failed lookup leaves the
  * item unmatched for the user to link by hand, it does not fail the upload.
  */
 
@@ -24,6 +24,9 @@ export type SupplierIdentity = {
   orgNumber?: string | null
   vatNumber?: string | null
   name?: string | null
+  /** The giro the invoice says to pay to: a payee's own, as exact as a number. */
+  bankgiro?: string | null
+  plusgiro?: string | null
 }
 
 /** Same shape with every key present: what supplierIdentityFrom() guarantees. */
@@ -32,7 +35,7 @@ export type ResolvedSupplierIdentity = Required<{
 }>
 
 /** How a match was found. Callers log this; it is not persisted. */
-export type SupplierMatchKey = 'org_number' | 'vat_number' | 'name'
+export type SupplierMatchKey = 'org_number' | 'vat_number' | 'giro' | 'name'
 
 export type SupplierMatch = {
   supplierId: string
@@ -82,6 +85,12 @@ export function vatNumbersMatch(
   if (bareA && !bareB) return bareA === keyB
   if (bareB && !bareA) return bareB === keyA
   return false
+}
+
+/** A bankgiro or plusgiro as its digits ("5050-1055" and "50501055" are one); too short is no key. */
+function giroKey(raw: string | null | undefined): string | null {
+  const digits = (raw ?? '').replace(/\D/g, '')
+  return digits.length >= 5 ? digits : null
 }
 
 /**
@@ -171,6 +180,34 @@ export async function matchSupplierByIdentity(
     }
   }
 
+  // The giro the invoice is paid to: an invoice that carries no organisationsnummer (a small
+  // seller's) still names its payee by it, before any spelling of the name. One card only.
+  const bankgiro = giroKey(identity.bankgiro)
+  const plusgiro = giroKey(identity.plusgiro)
+  if (bankgiro || plusgiro) {
+    try {
+      const rows = await fetchAllRows<{ id: string; bankgiro: string | null; plusgiro: string | null }>(
+        ({ from, to }) =>
+          supabase
+            .from('suppliers')
+            .select('id, bankgiro, plusgiro')
+            .eq('company_id', companyId)
+            .or('bankgiro.not.is.null,plusgiro.not.is.null')
+            .is('archived_at', null)
+            .order('id', { ascending: true })
+            .range(from, to),
+      )
+      for (const [key, field] of [[bankgiro, 'bankgiro'], [plusgiro, 'plusgiro']] as const) {
+        if (!key) continue
+        const hits = rows.filter((row) => giroKey(row[field]) === key)
+        if (hits.length === 1) return { supplierId: hits[0].id, matchedOn: 'giro' }
+      }
+    } catch (error) {
+      // Best-effort: fall through to the name lookup rather than fail the extraction that called us.
+      console.error('[match-supplier] giro lookup failed:', error)
+    }
+  }
+
   if (identity.name) {
     const { data } = await supabase
       .from('suppliers')
@@ -201,6 +238,8 @@ export function supplierIdentityFrom(raw: unknown): ResolvedSupplierIdentity {
     orgNumber: str(supplier.orgNumber) ?? str(supplier.organizationNumber),
     vatNumber: str(supplier.vatNumber),
     name: str(supplier.name),
+    bankgiro: str(supplier.bankgiro),
+    plusgiro: str(supplier.plusgiro),
   }
 }
 

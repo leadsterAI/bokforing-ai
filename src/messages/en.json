@@ -1748,6 +1748,30 @@
         "simple": "Who owns or controls the company",
         "definition": "The person who in the end owns or decides over the company. Bolagsverket must know who it is.",
         "category": "företag"
+      },
+      "vat_return": {
+        "term": "Momsdeklaration",
+        "simple": "The VAT return",
+        "definition": "The return to Skatteverket on how much VAT the company charged and paid in a period, and what is to pay or get back.",
+        "category": "moms"
+      },
+      "bank_statement": {
+        "term": "Kontoutdrag",
+        "simple": "The bank statement",
+        "definition": "The bank's list of everything that happened on an account in a period. You get it as a file from the bank and load it here.",
+        "category": "bank"
+      },
+      "sie_file": {
+        "term": "SIE-fil",
+        "simple": "The books as a file",
+        "definition": "A file with the books that almost every bookkeeping program can save and read. With it you move the books here from another program.",
+        "category": "bokföring"
+      },
+      "agm": {
+        "term": "Årsstämma",
+        "simple": "The owners' meeting on the year",
+        "definition": "The meeting where the owners of an aktiebolag approve the annual report and decide what happens to the profit.",
+        "category": "företag"
       }
     },
     "title": "Help and glossary",

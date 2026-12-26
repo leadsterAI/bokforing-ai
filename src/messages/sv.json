@@ -1748,6 +1748,30 @@
         "simple": "Den som äger eller styr företaget",
         "definition": "Den person som till sist äger eller bestämmer över företaget. Bolagsverket ska veta vem det är.",
         "category": "företag"
+      },
+      "vat_return": {
+        "term": "Momsdeklaration",
+        "simple": "Momsen till Skatteverket",
+        "definition": "Uppgiften till Skatteverket om hur mycket moms företaget har tagit ut och betalat under en period, och vad som ska betalas eller fås tillbaka.",
+        "category": "moms"
+      },
+      "bank_statement": {
+        "term": "Kontoutdrag",
+        "simple": "Bankens lista över kontot",
+        "definition": "Bankens lista över allt som har hänt på ett konto under en period. Du hämtar den som fil i banken och läser in den här.",
+        "category": "bank"
+      },
+      "sie_file": {
+        "term": "SIE-fil",
+        "simple": "Bokföringen som en fil",
+        "definition": "En fil med bokföringen som nästan alla bokföringsprogram kan spara och läsa. Med den flyttar du bokföringen från ett annat program hit.",
+        "category": "bokföring"
+      },
+      "agm": {
+        "term": "Årsstämma",
+        "simple": "Ägarnas möte om året",
+        "definition": "Mötet där ägarna i ett aktiebolag godkänner årsredovisningen och bestämmer vad som händer med vinsten.",
+        "category": "företag"
       }
     },
     "title": "Hjälp och ordlista",

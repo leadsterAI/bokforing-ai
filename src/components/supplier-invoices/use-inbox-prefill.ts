@@ -315,19 +315,28 @@ export function readingRowsForNewTreatment(
 
 /**
  * The card a reading names when the inbox matched none on arrival: the one
- * supplier whose name is the read name (spaces and case aside), on a reading
- * with no organisationsnummer or with that card's own. An invoice read before
- * its seller was added (or from a seller whose invoices carry no number)
- * offered "Skapa & välj" again and made a second card. Two cards of the name,
- * or another number, pick none.
+ * supplier paid to the bankgiro or plusgiro the invoice gives, else the one
+ * whose name is the read name (spaces and case aside), on a reading with no
+ * organisationsnummer or with that card's own. An invoice read before its
+ * seller was added (or from a seller whose invoices carry no number) offered
+ * "Skapa & välj" again and made a second card. Two cards of the giro or the
+ * name, or another number, pick none.
  */
-function supplierNamed<T extends { id: string; name: string; org_number?: string | null }>(
+function supplierNamed<
+  T extends { id: string; name: string; org_number?: string | null; bankgiro?: string | null; plusgiro?: string | null },
+>(
   suppliers: readonly T[],
-  read: { name: string | null; orgNumber: string | null } | null | undefined,
+  read: { name: string | null; orgNumber: string | null; bankgiro?: string | null; plusgiro?: string | null } | null | undefined,
 ): T | undefined {
+  const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '')
+  for (const field of ['bankgiro', 'plusgiro'] as const) {
+    const giro = digits(read?.[field])
+    if (giro.length < 5) continue
+    const paidTo = suppliers.filter((s) => digits(s[field]) === giro)
+    if (paidTo.length === 1) return paidTo[0]
+  }
   const name = read?.name?.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!name) return undefined
-  const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '')
   const named = suppliers.filter((s) => s.name.trim().toLowerCase().replace(/\s+/g, ' ') === name)
   if (named.length !== 1) return undefined
   const readOrg = digits(read?.orgNumber)

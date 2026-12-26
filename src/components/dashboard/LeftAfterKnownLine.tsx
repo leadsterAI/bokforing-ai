@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { QUIET_LINK_CLASS, TOTAL_TD_CLASS, VTD_CLASS } from '@/components/ui/dry-table'
 import { POPOVER_ENTER_CLASS, POPOVER_SURFACE_CLASS } from '@/components/ui/popover-surface'
 import { StatusGlyph } from '@/components/ui/status-glyph'
 import type { KnownPaymentRow, LeftAfterKnownPayments } from '@/lib/forecast/known-left'
-import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import { cn, formatCurrency, formatDayMonth } from '@/lib/utils'
 
 /** A mouse resting on the line opens the breakdown after this long; leaving it closes it after the second. */
 const HOVER_OPEN_MS = 300
@@ -30,6 +31,9 @@ const AMOUNT_CELL = cn(VTD_CLASS, 'pr-0 text-right tabular-nums whitespace-nowra
  */
 export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
   const t = useTranslations('hem')
+  const locale = useLocale()
+  // A day as Hem says it everywhere ("18 december"), with its year only where it is not this one.
+  const dayOf = (iso: string) => formatDayMonth(iso, locale, { withYear: iso.slice(0, 4) !== todayIsoStockholm().slice(0, 4) })
   const [open, setOpen] = useState<'hover' | 'pinned' | null>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -188,7 +192,7 @@ export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
               <tbody data-ph-mask="">
                 <tr>
                   <td className={VTD_CLASS}>{left.bank.source === 'booked' ? t('left_bank_booked') : t('left_bank')}</td>
-                  <td className={DATE_CELL}>{bankDate ? formatDate(bankDate) : null}</td>
+                  <td className={DATE_CELL}>{bankDate ? dayOf(bankDate) : null}</td>
                   <td className={AMOUNT_CELL}>{formatCurrency(left.bank.amount - left.bank.booked_since)}</td>
                 </tr>
                 {/* A statement's balance rolled forward: the statement's own figure above, what was booked since here. */}
@@ -202,7 +206,7 @@ export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
                 {left.payments.map((row) => (
                   <tr key={`${row.group}:${row.date ?? ''}:${row.period ?? ''}`}>
                     <td className={VTD_CLASS}>{paymentLabel(row)}</td>
-                    <td className={DATE_CELL}>{row.date ? formatDate(row.date) : null}</td>
+                    <td className={DATE_CELL}>{row.date ? dayOf(row.date) : null}</td>
                     <td className={AMOUNT_CELL}>{formatCurrency(-row.amount)}</td>
                   </tr>
                 ))}
@@ -213,7 +217,7 @@ export function LeftAfterKnownLine({ left }: { left: LeftAfterKnownPayments }) {
               </tbody>
             </table>
             <p className="mt-3 text-[12px] leading-4 text-muted-foreground">
-              {t('left_note', { date: formatDate(left.through) })}
+              {t('left_note', { date: dayOf(left.through) })}
             </p>
             <Link href="/reports/likviditetsprognos" onClick={close} className={cn(QUIET_LINK_CLASS, 'mt-2 inline-block')}>
               {t('left_open_forecast')}

@@ -1033,19 +1033,17 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const pairedItemIds = useMemo(() => new Set([...pairedItemByPurchase.values()].map((item) => item.id)), [pairedItemByPurchase])
   // The same receipt twice (two files of one purchase): the later is a copy, said so with a way to take it away.
   const copyOf = useMemo(() => receiptCopies(items), [items])
-  // One press says yes to a pair: the receipt is linked to the purchase (the picker's own call), then both lists read again.
-  const linkPair = async (itemId: string, transactionId: string): Promise<void> => {
+  // One press says yes to a pair: the receipt is linked to the purchase (the picker's own call), then both
+  // lists read again. A refusal is said on the row it was pressed on (the answer here), never in a toast.
+  const linkPair = async (itemId: string, transactionId: string): Promise<string | null> => {
     const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${itemId}/match-transaction`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ transaction_id: transactionId }),
     })
-    if (!res.ok) {
-      const failure = await resolveFailure(res)
-      toast({ variant: 'destructive', title: t('match_picker_failed'), description: failure.message })
-      return
-    }
+    if (!res.ok) return `${t('match_picker_failed')}: ${(await resolveFailure(res)).message}`
     await Promise.all([fetchItems(), fetchPurchases(), rereadSelected(itemId)])
+    return null
   }
   const portalPurchases = useMemo(
     () => purchases.filter((p) => p.portal && !p.receipt_waits && !pairedItemByPurchase.has(p.id)),
@@ -2481,18 +2479,15 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               onLinkProposed={async () => {
                 const targetId = selected.id
                 const transactionId = selected.bank_match_transaction_id
-                if (!transactionId) return
+                if (!transactionId) return null
                 const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${targetId}/match-transaction`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ transaction_id: transactionId }),
                 })
-                if (!res.ok) {
-                  const failure = await resolveFailure(res)
-                  toast({ variant: 'destructive', title: t('match_picker_failed'), description: failure.message })
-                  return
-                }
+                if (!res.ok) return `${t('match_picker_failed')}: ${(await resolveFailure(res)).message}`
                 await Promise.all([fetchItems(), fetchPurchases(), rereadSelected(targetId)])
+                return null
               }}
               onUnmatchTransaction={async () => {
                 const targetId = selected.id
@@ -3304,14 +3299,15 @@ function PurchaseRow({
   onClick: () => void
   /** Under Väntar på ditt ja: the group's heading says it, the row needs no chip. */
   inWaitingGroup?: boolean
-  /** Its receipt has come and was found here: one press links the two. */
-  onLinkPair?: () => Promise<void>
+  /** Its receipt has come and was found here: one press links the two; the refusal's words, or null. */
+  onLinkPair?: () => Promise<string | null>
 }) {
   const t = useTranslations('inbox_workspace')
   const locale = useLocale()
   const [linking, setLinking] = useState(false)
+  const [linkFailed, setLinkFailed] = useState<string | null>(null)
   return (
-    <li className={cn(onLinkPair && 'flex items-center gap-2 border-b-hairline pr-3')}>
+    <li className={cn(onLinkPair && 'flex flex-wrap items-center gap-x-2 border-b-hairline pr-3')}>
       <button
         type="button"
         onClick={onClick}
@@ -3356,8 +3352,9 @@ function PurchaseRow({
           loading={linking}
           onClick={async () => {
             setLinking(true)
+            setLinkFailed(null)
             try {
-              await onLinkPair()
+              setLinkFailed(await onLinkPair())
             } finally {
               setLinking(false)
             }
@@ -3366,6 +3363,7 @@ function PurchaseRow({
           {t('link_pair')}
         </Button>
       )}
+      {linkFailed && <p role="alert" className="basis-full px-3 pb-2 text-xs text-destructive">{linkFailed}</p>}
     </li>
   )
 }
@@ -3659,8 +3657,8 @@ function FieldsRail({
   onMatchTransaction: () => void
   /** The bank row found on arrival, as the missing-receipt list names it; null when none was found or it is not listed. */
   proposedPayment?: PurchaseWithoutUnderlag | null
-  /** Links the item to that row (the picker's own call), then reads again. */
-  onLinkProposed?: () => Promise<void>
+  /** Links the item to that row (the picker's own call), then reads again; the refusal's words, or null. */
+  onLinkProposed?: () => Promise<string | null>
   /** The receipt it is a copy of (receiptCopies), or null. */
   copyOf?: InboxItem | null
   onUnmatchTransaction: () => Promise<void>
@@ -3791,6 +3789,10 @@ function FieldsRail({
     setFieldsExpanded(false)
   }, [item.id])
   const [linkingProposed, setLinkingProposed] = useState(false)
+  const [linkProposedFailed, setLinkProposedFailed] = useState<string | null>(null)
+  useEffect(() => {
+    setLinkProposedFailed(null)
+  }, [item.id])
   // Välj en annan betalning: the found payment steps aside for the question and the other ways. Per item.
   const [chooseOther, setChooseOther] = useState(false)
   useEffect(() => {
@@ -4486,8 +4488,9 @@ function FieldsRail({
                   loading={linkingProposed}
                   onClick={async () => {
                     setLinkingProposed(true)
+                    setLinkProposedFailed(null)
                     try {
-                      await onLinkProposed()
+                      setLinkProposedFailed(await onLinkProposed())
                     } finally {
                       setLinkingProposed(false)
                     }
@@ -4495,6 +4498,7 @@ function FieldsRail({
                 >
                   {t('link_proposed')}
                 </Button>
+                {linkProposedFailed && <p role="alert" className="text-xs text-destructive">{linkProposedFailed}</p>}
                 <button
                   type="button"
                   onClick={() => setChooseOther(true)}

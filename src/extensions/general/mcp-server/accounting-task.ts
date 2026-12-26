@@ -15,6 +15,7 @@ import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { monthEnd } from '@/lib/next-thing/payroll-due'
 import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, type NextJobHere } from '@/lib/ai-handoff/next-job'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
+import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
 import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
@@ -366,9 +367,14 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const first = list[0] ?? pickNextThing(facts)
   // bokföring.ai: a year moved in from the old program with its bokslut done there. Its year-end is
   // marking it closed on the person's yes, never a second bokslut here, and nothing of the bank holds it.
-  const closedElsewhere = await yearsClosedElsewhere(supabase, companyId, caller.userId, list)
+  // Asked only once the old books are in: while they are still to come, no year was kept anywhere yet.
+  const closedElsewhere = list.some((thing) => thing.kind === 'move_books')
+    ? new Set<string>()
+    : await yearsClosedElsewhere(supabase, companyId, caller.userId, list)
   const isClosedElsewhere = (thing: NextThing | null): boolean =>
     thing?.kind === 'year_end' && !!thing.periodId && closedElsewhere.has(thing.periodId)
+  // Such a year's job is no get_task of its own: its `how` is the whole of it (a "year-end" task would start a bokslut).
+  const asListed = (thing: NextThing): NextThing => (isClosedElsewhere(thing) ? { ...thing, task: null } : thing)
   // The AI's own next job. The year-end waits for everything before it: while
   // something of the person's comes first (the old books, the bank, a yes on
   // proposals), closing the year would run on books that are not all there.
@@ -400,11 +406,14 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // with only that of the person's before it, the year-end goes on (else it never could while the
   // next year's file waits, and "gör nästa" stopped with no job).
   const personBefore = ownJob ? list.slice(0, list.indexOf(ownJob)).filter((thing) => thing.who === 'you') : []
+  // A year closed in the old program needs nothing of the bank, so only a bank file before it never holds it;
+  // anything else of the person's does (a yes on its own staged close, so it is never staged twice).
   const yearEndHeld =
     ownJob?.kind === 'year_end' &&
-    !isClosedElsewhere(ownJob) &&
     first.who === 'you' &&
-    !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
+    !personBefore.every(
+      (thing) => thing.kind === 'bank_file' && (isClosedElsewhere(ownJob) || (!!thing.date && !!ownJob.date && thing.date > ownJob.date)),
+    )
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
   const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing)) : []
@@ -490,9 +499,9 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
     next: nextItem(first, facts.counts, here),
-    job: job ? { ...nextItem(job, facts.counts, here), ...guided(job) } : null,
-    then: then ? { ...nextItem(then, facts.counts, here), scope: scopeOf(then), ...guided(then) } : null,
-    later: later.map((thing) => ({ ...nextItem(thing, facts.counts, here), scope: scopeOf(thing), ...guided(thing) })),
+    job: job ? { ...nextItem(asListed(job), facts.counts, here), ...guided(job) } : null,
+    then: then ? { ...nextItem(asListed(then), facts.counts, here), scope: scopeOf(then), ...guided(then) } : null,
+    later: later.map((thing) => ({ ...nextItem(asListed(thing), facts.counts, here), scope: scopeOf(thing), ...guided(thing) })),
     books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing, facts.counts, here)),
     person: list
       .filter((thing) => thing.who === 'you')
@@ -509,10 +518,18 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
  * a failed read keeps the year-end as it was.
  */
 async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string, userId: string, list: readonly NextThing[]): Promise<ReadonlySet<string>> {
-  if (!list.some((thing) => thing.kind === 'year_end' && thing.periodId)) return new Set()
+  const yearId = list.find((thing) => thing.kind === 'year_end' && thing.periodId)?.periodId
+  if (!yearId) return new Set()
   try {
-    const answer = await yearsClosableTogether({ supabase, companyId, userId, log })
-    return new Set(answer.ok ? answer.yearIds : [])
+    const answer = await yearsClosableTogether({ supabase, companyId, userId, log }, yearId)
+    if (!answer.ok || !answer.yearIds.includes(yearId)) return new Set()
+    // Only a year that holds the old program's own verifikat was kept there: an empty year (made before
+    // the company, or waiting for its file) and one with only a share capital voucher made here were not.
+    const { count, error } = await previousSystemEntries(supabase, 'id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .eq('fiscal_period_id', yearId)
+    if (error) throw new Error(error.message)
+    return (count ?? 0) > 0 ? new Set([yearId]) : new Set()
   } catch (err) {
     log.warn('years closed in the old program unavailable for the next thing: the year-end reads as before', {
       companyId,

@@ -29,11 +29,15 @@ import { guideToolReach, isDefaultCatalogTool, tools } from '../server'
 const COMPANY = '0d6f2b1e-1111-4222-8333-444455556666'
 const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
 
+/** The old program's verifikat in the year the list asks to close (imported_entries), per test. */
+let importedRows = 0
+
 function db(waiting: Array<{ operation_type: string; params: Record<string, unknown> }> = []) {
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {}
       chain.select = () => chain
+      chain.not = () => chain
       chain.eq = () => chain
       chain.is = () => chain
       chain.limit = () => chain
@@ -44,6 +48,8 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
         named = values
         return chain
       }
+      if (table === 'imported_entries')
+        chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, count: importedRows, error: null })
       // The proposals waiting for the person's yes, with the bank rows they name in their params.
       if (table === 'pending_operations')
         chain.then = (resolve: (value: unknown) => unknown) =>
@@ -87,6 +93,7 @@ describe('get_task kind "next"', () => {
     vi.mocked(loadSkillCatalog).mockResolvedValue([])
     vi.mocked(readProgressFacts).mockResolvedValue(null)
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
+    importedRows = 0
   })
 
   it('says how far the year\'s books are, as Hem\'s bar does', async () => {
@@ -296,17 +303,43 @@ describe('get_task kind "next"', () => {
   it('marks a year the old program closed as closed here too, on the person\'s yes: never a second bokslut, and the bank file never holds it', async () => {
     const year = { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2024-09-01', end: '2025-08-31' }
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [year.periodId] })
+    importedRows = 131
     // The old books are moved in, the bank file is not: marking the old year needs nothing from the bank.
     const task = await run(facts({ setup: { open: true, booksIn: true, bankIn: false }, yearToClose: year }))
+    expect(yearsClosableTogether).toHaveBeenCalledWith(expect.anything(), year.periodId)
     expect(task.next.kind).toBe('bank_file')
     expect(task.job).toMatchObject({ kind: 'year_end' })
     expect(task.job?.say).toBe('Året som slutade 31 augusti 2025 stängdes redan i det gamla programmet. Jag markerar det som stängt här också, och du säger ja.')
     expect(task.job?.how.join(' ')).toContain('gnubok_close_fiscal_period_external')
     expect(task.job?.how.join(' ')).toContain('no year-end run')
+    // Its own how is the whole job: no task that would start a bokslut, and the old receipts are asked about first.
+    expect(task.job).not.toHaveProperty('task')
+    expect(task.job?.how.join(' ')).toContain('receipts and invoices for that year are to be linked here')
     expect(task.scope).toEqual({ fiscal_period_id: year.periodId })
     expect(task.skills).not.toContain('year-end-close')
     expect(task.year_end).toBeUndefined()
     expect(buildBokslutChecklist).not.toHaveBeenCalled()
+    // Its close staged and waiting for the person's yes: the yes comes first, and it is never staged twice.
+    const waiting = await run(facts({ counts: { pending_operations: 1 }, yearToClose: year }))
+    expect(waiting.next.kind).toBe('approve')
+    expect(waiting.job).toBeNull()
+    // Behind another job it carries no task either ("call gnubok_get_task with kind task" would start a bokslut).
+    const behind = await run(facts({ counts: { book_transaction: 3 }, yearToClose: year }))
+    expect(behind.job).toMatchObject({ kind: 'book' })
+    expect(behind.then).toMatchObject({ kind: 'year_end' })
+    expect(behind.then).not.toHaveProperty('task')
+    // A year the old program never held (empty, or waiting for its file) is not said to be closed there.
+    importedRows = 0
+    const empty = await run(facts({ yearToClose: year }))
+    expect(empty.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    expect(empty.job?.say).toContain('är inte stängt än')
+    // Before the old books are in, nothing is asked about them.
+    importedRows = 131
+    vi.mocked(yearsClosableTogether).mockClear()
+    const before = await run(facts({ setup: { open: true, booksIn: false, bankIn: false }, yearToClose: year }))
+    expect(before.next.kind).toBe('move_books')
+    expect(before.job).toBeNull()
+    expect(yearsClosableTogether).not.toHaveBeenCalled()
     // A year kept here, or the latest one without proof, is closed by its own bokslut as before.
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
     const own = await run(facts({ yearToClose: year }))

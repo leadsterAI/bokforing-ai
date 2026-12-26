@@ -91,7 +91,7 @@ import {
   resolveCreateAccounts,
 } from '@/lib/bokslut/assets/asset-api'
 import { CompanySetupSchema, planCompanySetup } from '@/lib/company/onboarding-input'
-import { lookupCompanyForAgent } from '@/lib/register/agent-lookup'
+import { REGISTER_BUSY_MESSAGE, lookupCompanyForAgent } from '@/lib/register/agent-lookup'
 import { MOVED_IN_NO_SIGNAL_NOTE, hasMovedInBooks } from './moved-in-note'
 import { TICAPIError } from '@/extensions/general/tic/lib/tic-types'
 import { ticBudgetCaps, ticCapFreesOn } from '@/lib/tic-budget/budget'
@@ -7900,7 +7900,7 @@ export const tools: McpTool[] = [
     name: 'gnubok_lookup_company',
     keywords: ['organisationsnummer', 'företag', 'bolag'],
     title: 'Look Up Company',
-    description: `Look up a Swedish company by organisationsnummer in the public registry (name, address, F-skatt, VAT, legal form, fiscal year). Call FIRST in onboarding, even before any company exists; feeds gnubok_create_company. Max ${ticBudgetCaps().mcpLookupPerKeyDaily} lookups per key a day, reset 00:00 Swedish time.`,
+    description: `Look up a Swedish company by organisationsnummer in the public registry (name, address, F-skatt, VAT, legal form, fiscal year). Call FIRST in onboarding, even before any company exists; feeds gnubok_create_company. ${process.env.TIC_API_PROXY_URL ? `Max ${ticBudgetCaps().mcpLookupPerKeyDaily} lookups per key a day, reset 00:00 Swedish time.` : 'At most 10 lookups a minute per key.'}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -7975,6 +7975,14 @@ export const tools: McpTool[] = [
               ...unavailable,
               warnings: [`Registry lookups are used up for this period; they open again on ${freesOn}.`],
               instructions: `Do not retry before ${freesOn}: a new lookup answers unavailable until then. Tell the user; for onboarding, ${fallBack}`,
+            }
+          }
+          // bokföring.ai: our own register's short limit (lib/register/agent-lookup.ts): a minute's wait, never the questions by hand.
+          if (error.message === REGISTER_BUSY_MESSAGE) {
+            return {
+              ...unavailable,
+              warnings: ['Too many registry lookups in a short time.'],
+              instructions: 'Wait a minute, then look the company up again: the register answers then. Do not ask the user the registry\'s questions by hand meanwhile.',
             }
           }
           return {

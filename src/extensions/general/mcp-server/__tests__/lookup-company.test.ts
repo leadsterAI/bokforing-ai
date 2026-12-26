@@ -272,8 +272,19 @@ describe('gnubok_lookup_company', () => {
     })
   })
 
-  it('states the daily cap in its description', () => {
-    expect(tool.description).toContain('Max 20 lookups per key a day, reset 00:00 Swedish time.')
+  it('states the limit in its description: our own register\'s, where the original company-data service is not set up', () => {
+    // bokföring.ai: without TIC_API_PROXY_URL the register (lib/register) answers, and no daily cap applies.
+    expect(process.env.TIC_API_PROXY_URL).toBeFalsy()
+    expect(tool.description).toContain('At most 10 lookups a minute per key.')
+    expect(tool.description).not.toContain('lookups per key a day')
     expect(tool.description.length).toBeLessThanOrEqual(280)
+  })
+
+  it('tells the AI to wait a minute when our register\'s short limit is reached, never to ask by hand', async () => {
+    const { REGISTER_BUSY_MESSAGE } = await import('@/lib/register/agent-lookup')
+    mocks.lookupCompanyByOrgNumber.mockRejectedValue(new TICAPIError(REGISTER_BUSY_MESSAGE, 429, 'RATE_LIMIT_EXCEEDED'))
+    const result = await run('5560000001')
+    expect(result.status).toBe('unavailable')
+    expect(result.instructions).toMatch(/^Wait a minute/)
   })
 })

@@ -7,6 +7,9 @@ import { registerSnapshot } from './answers'
 import { registerProvider, takeRegisterCall } from './provider'
 import type { RegisterUnavailable } from './types'
 
+/** Our own register's short limit per caller (provider.ts takeRegisterCall): a minute's wait, not a register that is down. */
+export const REGISTER_BUSY_MESSAGE = 'Too many register lookups in a short time. Wait a minute.'
+
 /** A register that did not answer, as the original lookup's error codes name it (lookup.ts unavailableReason). */
 const ERROR_CODE: Record<RegisterUnavailable, string> = {
   not_configured: 'NOT_CONFIGURED',
@@ -35,7 +38,7 @@ export async function lookupCompanyForAgent(orgNumber: string, ctx: TicCallConte
   const register = process.env.TIC_API_PROXY_URL ? null : registerProvider()
   if (!register) return lookupCompanyByOrgNumber(orgNumber, ctx)
   if (ctx.subject && !takeRegisterCall(ctx.subject, 'lookup')) {
-    throw new TICAPIError('Too many register lookups in a short time. Wait a minute.', 429, ERROR_CODE.rate_limited)
+    throw new TICAPIError(REGISTER_BUSY_MESSAGE, 429, ERROR_CODE.rate_limited)
   }
   const answer = await register.lookup(orgNumber)
   if (answer.status === 'found') return registerSnapshot(answer.company)

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { fiscalYearName, fiscalYearShortName } from '@/lib/bookkeeping/suggest-fiscal-period'
 import { MIGRATION_PROVIDERS } from '@/lib/providers/catalog'
@@ -79,13 +79,12 @@ export function HemMoveReceipt({ receipt, companyId }: { receipt: MoveReceipt; c
         {only && only.id !== 'sie' ? t('move_title', { source: nameOf(only.id) }) : t('move_title_several')}
       </h2>
       <div className="mt-3 grid max-w-[880px] gap-x-12 gap-y-5 @2xl:grid-cols-2">
-        <Group label={t('move_in')}>
-          <div className="space-y-4">
-            {receipt.sources.map((source) => (
-              <SourceCounts key={source.id} source={source} name={only ? null : nameOf(source.id)} registerName={registerName} />
-            ))}
-          </div>
-        </Group>
+        {/* What came in, said in one sentence per source: "2 år och 238 bokförda affärer kom med." */}
+        <div className="space-y-1.5 text-[13px]" data-ph-mask="">
+          {receipt.sources.map((source) => (
+            <SourceCounts key={source.id} source={source} name={only ? null : nameOf(source.id)} listOf={listOf} />
+          ))}
+        </div>
         {(receipt.notIn.length > 0 || receipt.left) && (
           <div className="space-y-5">
             {receipt.notIn.length > 0 && (
@@ -135,35 +134,15 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** One source's counts, a line for each kind that came in; its name only where there are several. */
-function SourceCounts({
-  source,
-  name,
-  registerName,
-}: {
-  source: MoveReceiptSource
-  name: string | null
-  registerName: (resource: MigrationResource) => string
-}) {
+/** One source's counts in one sentence, each kind that came in by its everyday name; the source's name only where there are several. */
+function SourceCounts({ source, name, listOf }: { source: MoveReceiptSource; name: string | null; listOf: (items: string[]) => string }) {
   const t = useTranslations('hem')
-  const format = useFormatter()
-  const rows = [
-    { key: 'years', label: t('move_years'), count: source.years },
-    { key: 'vouchers', label: t('move_vouchers'), count: source.vouchers },
-    ...MIGRATION_RESOURCES.map((resource) => ({ key: resource, label: registerName(resource), count: source.records[resource] ?? 0 })),
-  ].filter((row) => row.count > 0)
-
-  return (
-    <div>
-      {name && <p className="mb-1 text-[13px] font-medium text-strong">{name}</p>}
-      <dl className="border-t-hairline text-[13px]" data-ph-mask="">
-        {rows.map((row) => (
-          <div key={row.key} className="flex items-baseline justify-between gap-4 border-b-hairline py-1.5">
-            <dt>{row.label}</dt>
-            <dd className="tabular-nums text-strong">{format.number(row.count)}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  )
+  const items = [
+    source.years > 0 ? t('move_count_years', { count: source.years }) : null,
+    source.vouchers > 0 ? t('move_count_vouchers', { count: source.vouchers }) : null,
+    ...MIGRATION_RESOURCES.map((resource) => ((source.records[resource] ?? 0) > 0 ? t(`move_count_${resource}`, { count: source.records[resource] ?? 0 }) : null)),
+  ].filter((item): item is string => item !== null)
+  if (items.length === 0) return null
+  const said = listOf(items)
+  return <p>{name ? t('move_in_line_from', { source: name, items: said }) : t('move_in_line', { items: said })}</p>
 }

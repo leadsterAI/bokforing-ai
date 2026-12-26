@@ -110,7 +110,8 @@ const QUIET_ACCOUNT = 'Har inget hänt på kontot sedan dess? Säg hur mycket so
 export const CLOSED_ELSEWHERE_GUIDE: Pick<NextJobGuide, 'how' | 'check'> = {
   how: [
     'This year was moved in from the old program, and its bokslut was done there: its result is already carried into the next year. It is not closed again here: no year-end run, no tax and no choices for it.',
-    'Stage gnubok_close_fiscal_period_external for fiscal_period_id in scope, through gnubok_stage_tool. Tell the person in one line what their yes does: the year is marked as closed in the old program and locked, and nothing in it is booked. Then call gnubok_get_task with kind "next" again.',
+    'Ask the person once, first, whether the old program\'s receipts and invoices for that year are to be linked here: a closed year takes no more of them. If they are, that comes first; the year waits.',
+    'Then stage gnubok_close_fiscal_period_external for fiscal_period_id in scope, through gnubok_stage_tool. Tell the person in one line what their yes does: the year is marked as closed in the old program and locked, and nothing in it is booked. Then call gnubok_get_task with kind "next" again.',
     'Refused for bank rows of that year that are not booked here: each belongs to a booking the old program made, so match it to that verifikat (gnubok_reconcile_match, dry_run first), never book it again; then stage it again.',
   ],
   check: ['gnubok_list_fiscal_periods shows the year closed, and marked as closed in the old program (closed_externally).'],
@@ -174,7 +175,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'Only the person can download a file from their bank (or connect the bank, where Bokföring.ai offers it; `say` names only what it offers): give them app_url, where they upload it.',
       'When the bank stops long ago (`date` is the first day missing), the statements from that day on are what the checks of the accounts and the year wait for: say so in one line, then go on with the jobs that do not need them.',
-      'Nothing happened on the account since (a quiet account, no file can show it): ask how much the bank shows on it today, then gnubok_reconcile_signoff with account_key "bank:<cash_account_id>" (from gnubok_list_cash_accounts), through_date today, external_balance their figure and a reason in their words; dry_run first shows any difference against the books. No difference: stage it, and their yes counts the bank as in through today, so this job goes away. A difference means rows are missing: then the file is the way, never force.',
+      'Nothing happened on the account since (a quiet account, no file can show it): ask how much the bank shows on it today, then gnubok_reconcile_signoff with account_key "bank:<cash_account_id>" (from gnubok_list_cash_accounts), through_date today, external_balance their figure and a note in their words; dry_run first shows any difference against the books. No difference: stage it, and their yes counts the bank as in through today, so this job goes away. A difference means rows are missing: then the file is the way, never force. A bank connected here refuses a stated balance (EXTERNAL_BALANCE_NOT_ALLOWED), also when its consent has lapsed: then the person connects the bank again, and the rows come from it.',
     ],
     check: [`When the rows are in, ${AGAIN}.`],
     person: ['Att ladda upp en fil från banken, eller koppla banken där det går.', 'Hur mycket som finns på kontot i banken i dag, när inget har hänt sedan dess.'],

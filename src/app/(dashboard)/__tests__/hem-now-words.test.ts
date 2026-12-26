@@ -24,15 +24,34 @@ const state = vi.hoisted(() => ({
   /** The year's verifikat moved in from the old program (imported_entries), and its completed moves (sie_imports). */
   moved: [] as unknown[],
   imports: [] as unknown[],
+  /** The newest annual report version's status (annual_report_versions). */
+  report: null as string | null,
 }))
 
 /** Just enough of a client for the two reads of what was moved into the year. */
 const supabase = vi.hoisted(() => {
   const chainOf = (rows: () => unknown[]) => {
-    const chain = { select: () => chain, not: () => chain, eq: () => chain, in: () => chain, or: () => chain, is: () => chain, limit: async () => ({ data: rows(), error: null }) }
+    const chain = {
+      select: () => chain,
+      not: () => chain,
+      neq: () => chain,
+      eq: () => chain,
+      in: () => chain,
+      or: () => chain,
+      is: () => chain,
+      order: () => chain,
+      limit: () => Object.assign(Promise.resolve({ data: rows(), error: null }), { maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }) }),
+    }
     return chain
   }
-  return { from: (table: string) => (table === 'sie_imports' ? chainOf(() => state.imports) : chainOf(() => state.moved)) }
+  return {
+    from: (table: string) =>
+      table === 'sie_imports'
+        ? chainOf(() => state.imports)
+        : table === 'annual_report_versions'
+          ? chainOf(() => (state.report ? [{ status: state.report }] : []))
+          : chainOf(() => state.moved),
+  }
 })
 
 vi.mock('../request-context', () => ({
@@ -88,6 +107,7 @@ beforeEach(() => {
   state.closable.mockReset()
   state.moved = [{ id: 'verifikat-1' }]
   state.imports = []
+  state.report = null
   state.facts = {
     ai: { connected: true, client: 'claude' },
     canWrite: true,
@@ -191,5 +211,29 @@ describe('the VAT returns not filed here', () => {
   it('counts them where no one span says them', async () => {
     expect(await vatTitle(null, 10)).toContain('perioder')
     expect(await vatTitle({ periodType: 'yearly', start: '2024-01-01', end: '2025-12-31' }, 2)).toContain('perioder')
+  })
+})
+
+describe('the annual report to hand in', () => {
+  async function reportTitle(status: string | null): Promise<HemNowProps> {
+    state.report = status
+    state.facts = { ...(state.facts as object), yearToFile: { periodId: YEAR, start: '2025-01-01', end: '2025-12-31', due: '2027-07-31' } }
+    state.next = { ...yearEnd('ai'), kind: 'annual_report', task: 'skill:arsredovisning', date: '2027-07-31', href: `/bookkeeping/year-end/arsredovisning?period=${YEAR}` }
+    return hem()
+  }
+
+  it('is the AI\'s to make until it is locked', async () => {
+    const props = await reportTitle(null)
+    expect(props.title).toBe('Lämna in årsredovisningen för 2025.')
+    expect(props.action?.kind).toBe('copy')
+  })
+
+  it('is the board\'s to sign once locked, then the person\'s to send in once signed', async () => {
+    const sign = await reportTitle('ready_for_signature')
+    expect(sign.title).toBe('Skriv under årsredovisningen för 2025.')
+    expect(sign.action).toMatchObject({ kind: 'link', label: 'Gå till årsredovisningen' })
+    const send = await reportTitle('signed')
+    expect(send.title).toBe('Skicka in årsredovisningen för 2025.')
+    expect(send.body).toContain('årsstämman')
   })
 })

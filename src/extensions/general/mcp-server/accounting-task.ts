@@ -1,4 +1,5 @@
 import { dbError } from '@/lib/errors/db-error'
+import { readAnnualReportState } from '@/lib/next-thing/annual-standing'
 import { countPreparedBankRows } from '@/lib/worklist/agent-preparation'
 import { z } from 'zod'
 import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, CHECK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
@@ -566,24 +567,9 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
   }
 }
 
-/** The newest annual report version's state for the year, when it is locked or further; a failed read says nothing more. */
-async function annualReportStateOf(supabase: SupabaseClient, companyId: string, periodId: string): Promise<NextJobHere['annualReportState']> {
-  const { data, error } = await supabase
-    .from('annual_report_versions')
-    .select('status')
-    .eq('company_id', companyId)
-    .eq('fiscal_period_id', periodId)
-    .neq('status', 'superseded')
-    .order('version_number', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (error) {
-    log.warn('annual report version unreadable for the next thing: its words read as before', { companyId, error: error.message })
-    return null
-  }
-  const status = (data as { status?: string } | null)?.status
-  if (status === 'ready_for_signature' || status === 'signed') return status
-  return status === 'filed' || status === 'registered' ? 'filed' : null
+/** The newest annual report version's state for the year, when it is locked or further; a failed read says nothing more (one read with Hem's, lib/next-thing/annual-standing.ts). */
+function annualReportStateOf(supabase: SupabaseClient, companyId: string, periodId: string): Promise<NextJobHere['annualReportState']> {
+  return readAnnualReportState(supabase, companyId, periodId)
 }
 
 /** The accounts the list's account check counts and their day (listReconciliationDue); a failed read says nothing more. */

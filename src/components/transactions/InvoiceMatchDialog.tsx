@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { PaymentPreviewLinesCard, usePaymentPreviewEditor } from '@/components/bookkeeping/PaymentPreviewLinesCard'
+import { ShowBookkeeping } from '@/components/pending-operations/ShowBookkeeping'
 import { RegistrationFirstCard, type RegistrationEntryPreview } from '@/components/supplier-invoices/RegistrationFirstCard'
 import { formatCurrency, formatDate, cn, isValidExchangeRate } from '@/lib/utils'
 import { ATTN_ACTION_CLASS } from '@/components/ui/attn-line'
@@ -307,6 +308,9 @@ export default function InvoiceMatchDialog({
   )
   const [preview, setPreview] = useState<MatchPreview | null>(null)
   const [previewFailure, setPreviewFailure] = useState<PreviewFailure | null>(null)
+  // Visa bokföringen over the rows, closed again whenever the dialog closes.
+  const [linesOpen, setLinesOpen] = useState(false)
+  if (!open && linesOpen) setLinesOpen(false)
   // The "Bokföring" rows: read-only, or the user's edited grid (which then books).
   const editor = usePaymentPreviewEditor(preview?.lines, preview?.document_dimensions)
   const { stopEditing } = editor
@@ -627,6 +631,51 @@ export default function InvoiceMatchDialog({
     !alreadyBooked &&
     !!supplierInvoiceId &&
     transaction?.potential_supplier_invoice_id === supplierInvoiceId
+
+  // The rows the match books, in the card that edits them; folded or not (below).
+  const linesCard = (
+    <PaymentPreviewLinesCard
+      editor={editor}
+      lines={preview && !choiceUnsettled && !rateUnsettled ? preview.lines : null}
+      canEdit={!!preview && !choiceUnsettled && !rateUnsettled}
+      disabled={isConfirming}
+    >
+      {/* Prefer the route's own structured message (resolved
+          through getErrorMessage, so it follows the UI locale) over
+          the generic "continue or cancel" copy: when the server
+          named a reason the user can act on it, and "continue" is
+          often not actually available. */}
+      {previewFailure && !preview && previewFailure.registrationFirst && (
+        <p className="text-[13px] text-muted-foreground">{t('registration_first_refused')}</p>
+      )}
+      {previewFailure && (!preview || rateUnsettled || choiceUnsettled) && (
+        <p className="text-[13px] text-muted-foreground">
+          {previewFailure.message ?? t(preview ? 'fx_manual_rate_failed' : 'booking_unavailable')}
+          {/* A choice may be the only one there is: it can be asked for again. */}
+          {preview && (choiceUnsettled || !previewFailure.message) && (
+            <>
+              {' '}
+              <button type="button" className={ATTN_ACTION_CLASS} onClick={() => setAskedAgain((n) => n + 1)}>
+                {tCommon('retry')}
+              </button>
+            </>
+          )}
+        </p>
+      )}
+      {rateUnsettled && !previewFailure && (
+        <p className="text-[13px] text-muted-foreground">{t('fx_manual_rate_first')}</p>
+      )}
+      {overpaymentUnplaced && !previewFailure && (
+        <p className="text-[13px] text-muted-foreground">{t('customer_overpayment_choose_first')}</p>
+      )}
+      {feeUnplaced && !previewFailure && (
+        <p className="text-[13px] text-muted-foreground">{t('payment_fee_choose_first')}</p>
+      )}
+    </PaymentPreviewLinesCard>
+  )
+  const hasPreviewTarget = (isCustomerInvoice && !!invoiceId) || (isSupplierInvoice && !!supplierInvoiceId)
+  const linesNeedAttention =
+    !!previewFailure || rateUnsettled || choiceUnsettled || overpaymentUnplaced || feeUnplaced || editor.isEdited || editor.isEditing
 
   const confirmDisabled =
     isConfirming ||
@@ -1183,45 +1232,16 @@ export default function InvoiceMatchDialog({
                 story, and an empty "Bokföring" section with a second phrasing
                 of the same refusal reads as two separate problems. A choice
                 still to make says so in the footer instead of here. */}
-            {!targetBlocked && (preview || (previewFailure && !invoiceRateMissing)) && (
-              <PaymentPreviewLinesCard
-                editor={editor}
-                lines={preview && !choiceUnsettled && !rateUnsettled ? preview.lines : null}
-                canEdit={!!preview && !choiceUnsettled && !rateUnsettled}
-                disabled={isConfirming}
-              >
-                {/* Prefer the route's own structured message (resolved
-                    through getErrorMessage, so it follows the UI locale) over
-                    the generic "continue or cancel" copy: when the server
-                    named a reason the user can act on it, and "continue" is
-                    often not actually available. */}
-                {previewFailure && !preview && previewFailure.registrationFirst && (
-                  <p className="text-[13px] text-muted-foreground">{t('registration_first_refused')}</p>
-                )}
-                {previewFailure && (!preview || rateUnsettled || choiceUnsettled) && (
-                  <p className="text-[13px] text-muted-foreground">
-                    {previewFailure.message ?? t(preview ? 'fx_manual_rate_failed' : 'booking_unavailable')}
-                    {/* A choice may be the only one there is: it can be asked for again. */}
-                    {preview && (choiceUnsettled || !previewFailure.message) && (
-                      <>
-                        {' '}
-                        <button type="button" className={ATTN_ACTION_CLASS} onClick={() => setAskedAgain((n) => n + 1)}>
-                          {tCommon('retry')}
-                        </button>
-                      </>
-                    )}
-                  </p>
-                )}
-                {rateUnsettled && !previewFailure && (
-                  <p className="text-[13px] text-muted-foreground">{t('fx_manual_rate_first')}</p>
-                )}
-                {overpaymentUnplaced && !previewFailure && (
-                  <p className="text-[13px] text-muted-foreground">{t('customer_overpayment_choose_first')}</p>
-                )}
-                {feeUnplaced && !previewFailure && (
-                  <p className="text-[13px] text-muted-foreground">{t('payment_fee_choose_first')}</p>
-                )}
-              </PaymentPreviewLinesCard>
+            {/* bokföring.ai: behind Visa bokföringen while nothing in it asks for the person (a failure,
+                a choice to make, rows being edited), as on Bokför and Att godkänna; drawn from the start,
+                so the rows arriving after Bekräfta matchning is pressable no longer push it down. Once
+                opened it stays a fold. */}
+            {!targetBlocked && hasPreviewTarget && (linesOpen || !linesNeedAttention) ? (
+              <ShowBookkeeping open={linesOpen} onOpenChange={setLinesOpen}>
+                {linesCard}
+              </ShowBookkeeping>
+            ) : (
+              !targetBlocked && (preview || (previewFailure && !invoiceRateMissing)) && linesCard
             )}
 
             {showSplitLink && (

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { ARSREDOVISNING_HANDLING_TYPES } from '@/lib/bokslut/arsredovisning/bolagsverket-submissions'
 import { byEntityType, isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
 import { filterOpenDeadlines } from '@/lib/deadlines/open'
+import { createLogger } from '@/lib/logger'
 
 /**
  * The annual report of a year closed here: after the year-end it is the
@@ -107,4 +108,33 @@ export async function readYearToFile(
     (row) => (ARSREDOVISNING_HANDLING_TYPES as readonly string[]).includes(row.handling_typ) && HANDED_IN.has(row.status),
   )
   return handedIn ? null : { periodId: id, start, end, due }
+}
+
+const log = createLogger('annual-standing')
+
+/** How far a year's annual report has come once the AI's part is done: locked for signing, signed, or handed in. */
+export type AnnualReportState = 'ready_for_signature' | 'signed' | 'filed'
+
+/**
+ * The newest annual report of a year by how far it has come (annual_report_versions, superseded ones aside).
+ * Null for one still being made, for none, and on a failed read: the words then read as before. Hem's step
+ * and the AI's 'next' answer read it alike.
+ */
+export async function readAnnualReportState(supabase: SupabaseClient, companyId: string, periodId: string): Promise<AnnualReportState | null> {
+  const { data, error } = await supabase
+    .from('annual_report_versions')
+    .select('status')
+    .eq('company_id', companyId)
+    .eq('fiscal_period_id', periodId)
+    .neq('status', 'superseded')
+    .order('version_number', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) {
+    log.warn('annual report version unreadable for the next thing: its words read as before', { companyId, error: error.message })
+    return null
+  }
+  const status = (data as { status?: string } | null)?.status
+  if (status === 'ready_for_signature' || status === 'signed') return status
+  return status === 'filed' || status === 'registered' ? 'filed' : null
 }

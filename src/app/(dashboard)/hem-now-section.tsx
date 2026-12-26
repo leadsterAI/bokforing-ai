@@ -22,6 +22,7 @@ import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
+import { readAnnualReportState } from '@/lib/next-thing/annual-standing'
 import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 import { createLogger } from '@/lib/logger'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
@@ -43,6 +44,8 @@ interface StepExtras {
   question?: string | null
   /** The year to close had its bokslut in the old program (yearsClosableTogether): it is marked closed here, never closed again. */
   closedElsewhere?: boolean
+  /** The newest annual report of the year to file, once it is locked for signing or signed: the person's step, as the AI says it. */
+  reportState?: 'ready_for_signature' | 'signed' | null
 }
 
 /** "2025", or "2025/26" for a year that does not follow the calendar. */
@@ -130,7 +133,7 @@ function wordsOf(
   /** Where "Försök igen" reads again: Hem, or the whole list it stands on. */
   retryHref: string = HEM_HREF,
 ): HemNowProps {
-  const { named = [], listed = null, question = null, closedElsewhere = false } = extras
+  const { named = [], listed = null, question = null, closedElsewhere = false, reportState = null } = extras
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -298,6 +301,13 @@ function wordsOf(
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
       // Its last day passed: said as late, never as a day still ahead.
       const late = !!next.date && isPastDue(next.date, facts.today)
+      // Locked for signing, or signed: what is left is the board's signatures, then the AGM and sending it in.
+      if (reportState === 'ready_for_signature') {
+        return { kicker, title: t('annual_report_sign_title', { year }), body: t(late ? 'annual_report_sign_body_late' : 'annual_report_sign_body', { date }), action: open(t('annual_report_open_button')), byHand: null }
+      }
+      if (reportState === 'signed') {
+        return { kicker, title: t('annual_report_send_title', { year }), body: t(late ? 'annual_report_send_body_late' : 'annual_report_send_body', { date }), action: open(t('annual_report_open_button')), byHand: null }
+      }
       return next.who === 'ai'
         ? { kicker, title: t('annual_report_title', { year }), body: t(late ? 'annual_report_body_ai_late' : 'annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
         : { kicker, title: t('annual_report_title', { year }), body: t(late ? 'annual_report_body_you_late' : 'annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: letAi }
@@ -450,9 +460,16 @@ const readClosedInOldProgram = cache(async function readClosedInOldProgram(supab
   }
 })
 
+/** The newest annual report of the year to hand in, once locked for signing or signed (annual-standing.ts, as the AI reads it). */
+async function readReportState(supabase: SupabaseClient, companyId: string, periodId: string): Promise<StepExtras['reportState']> {
+  const state = await readAnnualReportState(supabase, companyId, periodId)
+  return state === 'ready_for_signature' || state === 'signed' ? state : null
+}
+
 async function readStepNames(supabase: SupabaseClient, companyId: string, userId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
   const yearId = facts.yearToClose?.periodId ?? null
-  const [waiting, missing, bank, overdue, question, closedElsewhere] = await Promise.all([
+  const fileId = facts.yearToFile?.periodId ?? null
+  const [waiting, missing, bank, overdue, question, closedElsewhere, reportState] = await Promise.all([
     // The oldest waiting proposals, and the purchases missing their receipt.
     kinds.has('approve') ? readWaitingNames(supabase, companyId) : [],
     kinds.has('receipts') ? readMissingReceiptNames(supabase, companyId) : [],
@@ -462,12 +479,15 @@ async function readStepNames(supabase: SupabaseClient, companyId: string, userId
     kinds.has('answer') ? readFirstQuestion(supabase, companyId) : null,
     // A year to close that was closed in the old program already.
     kinds.has('year_end') && yearId ? readClosedInOldProgram(supabase, companyId, userId, yearId) : false,
+    // How far the annual report to hand in has come.
+    kinds.has('annual_report') && fileId ? readReportState(supabase, companyId, fileId) : null,
   ])
   return (next: NextThing): StepExtras => ({
     named: next.kind === 'approve' ? waiting : next.kind === 'receipts' ? missing : [],
     listed: next.kind === 'book' ? bank : next.kind === 'overdue_invoices' ? overdue : null,
     question: next.kind === 'answer' ? question : null,
     closedElsewhere: next.kind === 'year_end' && next.periodId === yearId && closedElsewhere,
+    reportState: next.kind === 'annual_report' && next.periodId === fileId ? reportState : null,
   })
 }
 

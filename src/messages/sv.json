@@ -3056,6 +3056,10 @@
     "preview_vat_declaration": "Momsdeklaration",
     "preview_opens_fiscal_year": "Nytt räkenskapsår",
     "preview_opens_fiscal_year_value": "{from} till {to}, läggs upp när du godkänner",
+    "preview_supplier_terms": "Betalas inom",
+    "preview_supplier_terms_value": "{days, plural, one {# dag} other {# dagar}}",
+    "preview_supplier_currency": "Fakturerar i",
+    "preview_supplier_auto_debit_value": "Ja",
     "preview_added_accounts": "Kontoplan",
     "preview_added_accounts_value": "{count, plural, one {Kontot {accounts} läggs till i kontoplanen} other {Kontona {accounts} läggs till i kontoplanen}}",
     "preview_account_sru_code": "SRU-kod",
@@ -3446,6 +3450,11 @@
       "invoice_number": {
         "(allocated atomically on commit)": "Tilldelas när du godkänner"
       },
+      "supplier_type": {
+        "swedish_business": "Svenskt företag eller organisation",
+        "eu_business": "EU-företag",
+        "non_eu_business": "Utanför EU"
+      },
       "customer_type": {
         "individual": "Privatperson",
         "swedish_business": "Svenskt företag eller organisation",
@@ -3548,6 +3557,9 @@
     "approve_preview_books_nothing": "Inget verifikat bokförs nu: fakturan bokförs senare.",
     "approve_preview_rate_at_approval": "Raderna räknas fram vid godkännandet, när växelkursen hämtas från Riksbanken.",
     "review_proposal_heading": "Förslaget",
+    "review_heading_customer": "Kunden",
+    "review_heading_supplier": "Leverantören",
+    "review_heading_invoice": "Fakturan",
     "review_why": "Varför",
     "review_why_more": "Hela motiveringen",
     "done": {
@@ -5364,15 +5376,15 @@
     "profile_row_company": "Företag",
     "profile_row_address": "Adress",
     "profile_row_registered_for": "Registrerat för",
-    "profile_row_sni": "SNI-koder",
+    "profile_row_sni": "Bransch",
     "profile_row_bank": "Bankuppgifter",
     "profile_bank_note": "Enligt Bolagsverket. Fakturor och betalfiler använder bankkontona under Inställningar → Fakturor.",
     "profile_row_business": "Verksamhet",
     "profile_row_employees": "Anställda",
-    "profile_row_latest_accounts": "Senaste bokslut",
-    "profile_net_sales": "Nettoomsättning",
+    "profile_row_latest_accounts": "Senaste årsredovisningen",
+    "profile_net_sales": "Omsättning",
     "profile_operating_profit": "Rörelseresultat",
-    "profile_thousands": "{amount} tkr",
+    "profile_thousands": "{amount} kr",
     "profile_no_financials": "Inga finansiella uppgifter tillgängliga.",
     "profile_row_status": "Status",
     "profile_row_fiscal_year": "Räkenskapsår",

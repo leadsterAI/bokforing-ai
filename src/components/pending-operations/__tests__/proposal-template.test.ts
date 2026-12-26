@@ -57,10 +57,20 @@ describe('the review template sets every preview in the same parts', () => {
     expect(render('create_customer', { name: 'A', customer_type: 'martian' }, true)).toContain('martian')
   })
 
-  it('a type without a dedicated preview gets the same rows from its labelled fields', () => {
-    const supplier = render('create_supplier', { name: 'Provleverantör Sjö AB', default_payment_terms: 30, bankgiro: null }, true)
+  it('a new supplier says its kind in words, never its stored codes or defaults', () => {
+    const supplier = render('create_supplier', {
+      name: 'Provleverantör Sjö AB',
+      supplier_type: 'swedish_business',
+      country: 'SE',
+      default_currency: 'SEK',
+      auto_debit: false,
+      default_payment_terms: 30,
+      bankgiro: null,
+    }, true)
     expect(supplier).toMatch(/<dt[^>]*>Namn<\/dt><dd[^>]*>Provleverantör Sjö AB<\/dd>/)
-    expect(supplier).not.toContain('bankgiro')
+    expect(supplier).toContain('Svenskt företag eller organisation')
+    expect(supplier).toContain('Betalas inom')
+    for (const raw of ['swedish_business', 'SEK', '>SE<', 'Autogiro', 'Standardvaluta', 'Leverantörstyp', 'bankgiro']) expect(supplier).not.toContain(raw)
   })
 
   it('a draft to post reads as the verifikat it becomes, in its own series', () => {

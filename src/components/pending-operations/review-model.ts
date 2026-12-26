@@ -139,6 +139,53 @@ function customerFacts(data: Data): FactRow[][] {
   return [rows]
 }
 
+/**
+ * A new supplier as its owner reads it: what kind of company, when its
+ * invoices are paid, and where the money goes when the proposal names it.
+ * Defaults (Sweden, kronor, no autogiro) say nothing; a code is said in words.
+ */
+function supplierFacts(data: Data): FactRow[][] {
+  const rows = [
+    row('name', { key: 'preview_field.name' }, { kind: 'text', text: str(data.name) }),
+    row('supplier_type', 'Typ', {
+      kind: 'text',
+      text: str(data.supplier_type),
+      valueKey: `preview_value.supplier_type.${str(data.supplier_type)}`,
+    }),
+  ]
+  const org = text(data.org_number)
+  if (org) rows.push(row('org_number', { key: 'preview_field.org_number' }, { kind: 'code', text: org }))
+  const vat = text(data.vat_number)
+  if (vat) rows.push(row('vat_number', { key: 'preview_field.vat_number' }, { kind: 'code', text: vat }))
+  const days = finite(data.default_payment_terms)
+  if (days !== null) {
+    rows.push(row('default_payment_terms', { key: 'preview_supplier_terms' }, { kind: 'message', key: 'preview_supplier_terms_value', values: { days } }))
+  }
+  const currency = text(data.default_currency)
+  if (currency && !isLedgerCurrency(currency)) {
+    rows.push(row('default_currency', { key: 'preview_supplier_currency' }, { kind: 'code', text: currency }))
+  }
+  if (data.auto_debit === true) {
+    rows.push(row('auto_debit', { key: 'preview_field.auto_debit' }, { kind: 'message', key: 'preview_supplier_auto_debit_value', values: {} }))
+  }
+  const money: Array<[string, unknown]> = [['bankgiro', data.bankgiro], ['plusgiro', data.plusgiro], ['iban', data.iban], ['bic', data.bic]]
+  for (const [id, value] of money) {
+    const v = text(value)
+    if (v) rows.push(row(id, { key: `preview_field.${id}` }, { kind: 'code', text: v }))
+  }
+  const clearing = text(data.clearing_number)
+  const account = text(data.account_number) ?? text(data.bank_account)
+  if (account) rows.push(row('bank_account', { key: 'preview_field.bank_account' }, { kind: 'code', text: clearing ? `${clearing}-${account}` : account }))
+  const place = [text(data.postal_code), text(data.city)].filter(Boolean).join(' ')
+  const address = [text(data.address_line1), text(data.address_line2), place].filter(Boolean).join(', ')
+  if (address) rows.push(row('address', { key: 'preview_field.address_line1' }, { kind: 'text', text: address }))
+  const email = text(data.email)
+  if (email) rows.push(row('email', { key: 'preview_field.email' }, { kind: 'text', text: email }))
+  const phone = text(data.phone)
+  if (phone) rows.push(row('phone', { key: 'preview_field.phone' }, { kind: 'text', text: phone }))
+  return [rows]
+}
+
 function transactionFacts(data: Data): FactRow[][] {
   const currency = text(data.currency) ?? 'SEK'
   const rows = [
@@ -309,6 +356,8 @@ export function proposalFacts(operationType: string, previewData: unknown): Fact
   switch (operationType) {
     case 'create_customer':
       return customerFacts(data)
+    case 'create_supplier':
+      return supplierFacts(data)
     case 'create_transaction':
       return transactionFacts(data)
     case 'create_voucher':

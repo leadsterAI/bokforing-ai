@@ -92,6 +92,48 @@ describe('proposalFacts: the typed fields per operation type', () => {
     expect(labels(full)).toEqual(['Namn', 'Typ', 'Kundnr', 'E-post', 'Org.nr', 'Personnr'])
   })
 
+  it('a new supplier: its kind in words and when it is paid; defaults say nothing, where the money goes does', () => {
+    const staged = {
+      name: 'Provleverantör Sjö AB',
+      supplier_type: 'swedish_business',
+      country: 'SE',
+      default_currency: 'SEK',
+      auto_debit: false,
+      default_payment_terms: 30,
+      default_dimensions: {},
+      bankgiro: null,
+    }
+    const [rows] = proposalFacts('create_supplier', staged)!
+    expect(labels(rows)).toEqual(['preview_field.name', 'Typ', 'preview_supplier_terms'])
+    expect(rows[1].value).toEqual({ kind: 'text', text: 'swedish_business', valueKey: 'preview_value.supplier_type.swedish_business' })
+    expect(rows[2].value).toEqual({ kind: 'message', key: 'preview_supplier_terms_value', values: { days: 30 } })
+    const [full] = proposalFacts('create_supplier', {
+      ...staged,
+      default_currency: 'EUR',
+      auto_debit: true,
+      org_number: '556000-0000',
+      bankgiro: '123-4567',
+      clearing_number: '8327',
+      account_number: '123456789',
+      address_line1: 'Storgatan 1',
+      postal_code: '503 30',
+      city: 'Borås',
+    })!
+    expect(labels(full)).toEqual([
+      'preview_field.name',
+      'Typ',
+      'preview_field.org_number',
+      'preview_supplier_terms',
+      'preview_supplier_currency',
+      'preview_field.auto_debit',
+      'preview_field.bankgiro',
+      'preview_field.bank_account',
+      'preview_field.address_line1',
+    ])
+    expect(full.find((r) => r.id === 'bank_account')?.value).toEqual({ kind: 'code', text: '8327-123456789' })
+    expect(full.find((r) => r.id === 'address')?.value).toEqual({ kind: 'text', text: 'Storgatan 1, 503 30 Borås' })
+  })
+
   it('a new transaction: date, text and the amount in its own currency', () => {
     const [rows] = proposalFacts('create_transaction', { date: '2026-11-13', description: 'Parkering', amount: -180, currency: 'EUR' })!
     expect(labels(rows)).toEqual(['Datum', 'Beskrivning', 'Belopp'])

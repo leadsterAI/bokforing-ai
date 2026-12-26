@@ -402,7 +402,7 @@ export function ReviewProposal({
       )}
       {!books && !(besideSlot && SLOT_SAYS_ALL.has(op.operation_type)) && (
         <div>
-          <h3 className={SECTION_TITLE_CLASS}>{t('review_proposal_heading')}</h3>
+          <h3 className={SECTION_TITLE_CLASS}>{t(PROPOSAL_HEADING_KEYS[op.operation_type] ?? 'review_proposal_heading')}</h3>
           <div className="mt-2">{preview}</div>
         </div>
       )}
@@ -437,6 +437,13 @@ export function ReviewProposal({
       )}
     </section>
   )
+}
+
+/** What the fields of a proposal that books nothing are about, said by its name ("Kunden"); others keep "Förslaget". */
+const PROPOSAL_HEADING_KEYS: Readonly<Record<string, string>> = {
+  create_customer: 'review_heading_customer',
+  create_supplier: 'review_heading_supplier',
+  create_invoice: 'review_heading_invoice',
 }
 
 /**

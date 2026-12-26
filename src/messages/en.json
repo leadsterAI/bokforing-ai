@@ -3056,6 +3056,10 @@
     "preview_vat_declaration": "VAT return",
     "preview_opens_fiscal_year": "New fiscal year",
     "preview_opens_fiscal_year_value": "{from} to {to}, created when you approve",
+    "preview_supplier_terms": "Paid within",
+    "preview_supplier_terms_value": "{days, plural, one {# day} other {# days}}",
+    "preview_supplier_currency": "Invoices in",
+    "preview_supplier_auto_debit_value": "Yes",
     "preview_added_accounts": "Chart of accounts",
     "preview_added_accounts_value": "{count, plural, one {Account {accounts} is added to the chart of accounts} other {Accounts {accounts} are added to the chart of accounts}}",
     "preview_account_sru_code": "SRU code",
@@ -3446,6 +3450,11 @@
       "invoice_number": {
         "(allocated atomically on commit)": "Allocated when you approve"
       },
+      "supplier_type": {
+        "swedish_business": "Swedish company or organisation",
+        "eu_business": "EU business",
+        "non_eu_business": "Outside EU"
+      },
       "customer_type": {
         "individual": "Individual",
         "swedish_business": "Swedish company or organisation",
@@ -3548,6 +3557,9 @@
     "approve_preview_books_nothing": "No voucher is posted now: the invoice is booked later.",
     "approve_preview_rate_at_approval": "The rows are worked out on approval, when the exchange rate is fetched from Riksbanken.",
     "review_proposal_heading": "The proposal",
+    "review_heading_customer": "The customer",
+    "review_heading_supplier": "The supplier",
+    "review_heading_invoice": "The invoice",
     "review_why": "Why",
     "review_why_more": "Full reasoning",
     "done": {
@@ -5364,15 +5376,15 @@
     "profile_row_company": "Company",
     "profile_row_address": "Address",
     "profile_row_registered_for": "Registered for",
-    "profile_row_sni": "SNI codes",
+    "profile_row_sni": "Industry",
     "profile_row_bank": "Bank details",
     "profile_bank_note": "As registered at Bolagsverket. Invoices and payment files use the bank accounts under Settings → Invoices.",
     "profile_row_business": "Business",
     "profile_row_employees": "Employees",
-    "profile_row_latest_accounts": "Latest annual accounts",
-    "profile_net_sales": "Net sales",
+    "profile_row_latest_accounts": "Latest annual report",
+    "profile_net_sales": "Revenue",
     "profile_operating_profit": "Operating profit",
-    "profile_thousands": "{amount} kSEK",
+    "profile_thousands": "SEK {amount}",
     "profile_no_financials": "No financial figures available.",
     "profile_row_status": "Status",
     "profile_row_fiscal_year": "Fiscal year",

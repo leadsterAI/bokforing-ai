@@ -1528,6 +1528,7 @@ export function OperationPreview({
         return <CategorizePreview data={op.preview_data} />
       // Typed fields only: review-model's customerFacts and transactionFacts.
       case 'create_customer':
+      case 'create_supplier':
       case 'create_transaction':
         return <FactRows groups={proposalFacts(op.operation_type, op.preview_data) ?? []} />
       case 'create_invoice':

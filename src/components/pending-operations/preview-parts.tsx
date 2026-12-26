@@ -159,9 +159,14 @@ function factValueNode(value: FactValue, t: T): ReactNode {
 }
 
 /** The typed fields of review-model's proposalFacts, one FactList per group. */
-export function FactRows({ groups, totalsFrom = 1 }: { groups: FactRow[][]; totalsFrom?: number }) {
+export function FactRows({ groups: given, totalsFrom = 1 }: { groups: FactRow[][]; totalsFrom?: number }) {
   const t = useTranslations('pending')
   const template = useIsTemplate()
+  // A name the review's title already says (a new customer or supplier) is not said again under it.
+  const title = useContext(ReviewTitleContext)?.trim().toLowerCase() ?? null
+  const groups = title
+    ? given.map((rows) => rows.filter((fact) => !(fact.id === 'name' && fact.value.kind === 'text' && fact.value.text.trim().toLowerCase() === title)))
+    : given
   return (
     <>
       {groups.map((rows, index) =>

@@ -214,19 +214,20 @@ export function CompanyProfileView({ snapshot }: { snapshot: SnapshotShape | nul
 
       <SettingsRow label={t('profile_row_latest_accounts')}>
         {/* A figure the source does not give is left out, not shown as "-"
-            (our register gives the net revenue and no operating result). */}
+            (our register gives the net revenue and no operating result).
+            The register counts in thousands; said in whole kronor ("1 500 000 kr", not "1 500 tkr"). */}
         {snapshot.financials && (snapshot.financials.netSalesK != null || snapshot.financials.operatingProfitK != null) ? (
           <>
             {snapshot.financials.netSalesK != null && (
               <span>
                 <span className="text-muted-foreground">{t('profile_net_sales')} </span>
-                <span className="tabular-nums">{t('profile_thousands', { amount: snapshot.financials.netSalesK.toLocaleString(numberLocale) })}</span>
+                <span className="tabular-nums">{t('profile_thousands', { amount: (snapshot.financials.netSalesK * 1000).toLocaleString(numberLocale) })}</span>
               </span>
             )}
             {snapshot.financials.operatingProfitK != null && (
               <span>
                 <span className="text-muted-foreground">{t('profile_operating_profit')} </span>
-                <span className="tabular-nums">{t('profile_thousands', { amount: snapshot.financials.operatingProfitK.toLocaleString(numberLocale) })}</span>
+                <span className="tabular-nums">{t('profile_thousands', { amount: (snapshot.financials.operatingProfitK * 1000).toLocaleString(numberLocale) })}</span>
               </span>
             )}
           </>

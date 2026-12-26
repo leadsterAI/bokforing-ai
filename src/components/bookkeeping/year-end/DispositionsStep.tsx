@@ -926,17 +926,26 @@ function ProposalCard({
 }) {
   const t = useTranslations('dispositions_tax_basis')
   const amount = chosenAmount(proposal, overrideAmount)
+  const taxRateLabel = new Intl.NumberFormat(intlDateLocale(useLocale()), { style: 'percent', maximumFractionDigits: 1 }).format(BOLAGSSKATT_RATE)
+  // bokföring.ai: the owner reads what it is in plain words; the
+  // bookkeeper's name and accounts ("Avsättning till periodiseringsfond
+  // 2025. Debet 8811, kredit 2125.") stand behind Visa bokföringen. A 0 kr
+  // tax keeps its own sentence (why there is none, or what zeroed it).
+  const plain = PLAIN_CARD_KINDS.has(proposal.kind) && !(proposal.kind === 'bolagsskatt' && (description || proposal.amount === 0))
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
-            <CardTitle className="text-base">{proposal.label}</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">{description ?? proposal.description}</p>
+            <CardTitle className="text-base">{plain ? t('card_title', { kind: proposal.kind }) : proposal.label}</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              {plain ? t('card_body', { kind: proposal.kind, rate: taxRateLabel }) : (description ?? proposal.description)}
+            </p>
+            {plain && <BookingBehindPress text={`${proposal.label}. ${proposal.description}`} />}
             {proposal.required && (
               <Badge variant="warning" className="mt-2 gap-1">
-                <ExclamationTriangleIcon className="h-3.5 w-3.5" /> Obligatorisk
+                <ExclamationTriangleIcon className="h-3.5 w-3.5" /> {t('card_required')}
               </Badge>
             )}
           </div>
@@ -954,7 +963,7 @@ function ProposalCard({
         {isOverridable(proposal) && (
           <div className="flex items-center gap-3">
             <Label htmlFor={`amount-${proposal.kind}`} className="text-sm shrink-0">
-              Belopp (kr)
+              {t('card_amount')}
             </Label>
             <Input
               id={`amount-${proposal.kind}`}
@@ -983,7 +992,8 @@ function ProposalCard({
             htmlFor={`accept-${proposal.kind}`}
             className="text-sm cursor-pointer select-none"
           >
-            {accept ? t('proposal_accept') : t('proposal_skip')}
+            {/* One label that says what the tick does; the box shows whether it is done. */}
+            {t('card_accept', { kind: proposal.kind })}
             {lockedSkip && (
               <span className="text-muted-foreground ml-2 text-xs">{t('proposal_cannot_skip')}</span>
             )}
@@ -993,6 +1003,28 @@ function ProposalCard({
     </Card>
   )
 }
+
+/** A card's bookkeeper text (its name in the books and the accounts), one press away. */
+function BookingBehindPress({ text }: { text: string }) {
+  const t = useTranslations('dispositions_tax_basis')
+  const [shown, setShown] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={shown}
+        onClick={() => setShown((was) => !was)}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'mt-1.5 text-xs')}
+      >
+        {t(shown ? 'card_hide_booking' : 'card_show_booking')}
+      </button>
+      {shown && <p className="mt-1 text-xs text-muted-foreground">{text}</p>}
+    </>
+  )
+}
+
+/** The kinds whose card is said in plain words (card_title, card_body); the rest keep the server's bookkeeper text. */
+const PLAIN_CARD_KINDS: ReadonlySet<DispositionKind> = new Set(['periodiseringsfond_avsattning', 'periodiseringsfond_ateforing', 'bolagsskatt'])
 
 /**
  * The 0 kr bolagsskatt card in the user's language: the proposals that take

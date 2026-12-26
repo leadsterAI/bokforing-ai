@@ -2211,7 +2211,8 @@ export default function PendingOperationsPage() {
                       <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
                         <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
                           <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WORDS_CLASS)}>{head}</span>
-                          <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>{line}</span>
+                          {/* Names break between words only ("Provkund Tret- / tiotvå" read badly). */}
+                          <span className={cn('text-xs text-muted-foreground text-pretty', group.byKind ? WRAP_WORDS_CLASS : WRAP_WHOLE_CLASS)}>{line}</span>
                           {receiptsMissing > 0 && (
                             <span className="flex min-w-0 items-start gap-1 text-xs text-attn">
                               <ExclamationTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />

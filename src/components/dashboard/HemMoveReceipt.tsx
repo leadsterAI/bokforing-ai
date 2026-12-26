@@ -85,7 +85,7 @@ export function HemMoveReceipt({ receipt, companyId }: { receipt: MoveReceipt; c
         {/* What came in, said in one sentence per source: "2 år och 238 bokförda affärer kom med." */}
         <div className="space-y-1.5 text-[13px]" data-ph-mask="">
           {receipt.sources.map((source) => (
-            <SourceCounts key={source.id} source={source} name={only ? null : nameOf(source.id)} listOf={listOf} />
+            <SourceCounts key={source.id} source={source} name={only ? null : nameOf(source.id)} fromFile={source.id === 'sie'} listOf={listOf} />
           ))}
         </div>
         {(receipt.notIn.length > 0 || receipt.left) && (
@@ -138,7 +138,18 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** One source's counts in one sentence, each kind that came in by its everyday name; the source's name only where there are several. */
-function SourceCounts({ source, name, listOf }: { source: MoveReceiptSource; name: string | null; listOf: (items: string[]) => string }) {
+function SourceCounts({
+  source,
+  name,
+  fromFile,
+  listOf,
+}: {
+  source: MoveReceiptSource
+  name: string | null
+  /** A file, not a program: "Från SIE-filen kom ...", never "Från SIE-fil kom ...". */
+  fromFile: boolean
+  listOf: (items: string[]) => string
+}) {
   const t = useTranslations('hem')
   const items = [
     source.years > 0 ? t('move_count_years', { count: source.years }) : null,
@@ -147,5 +158,5 @@ function SourceCounts({ source, name, listOf }: { source: MoveReceiptSource; nam
   ].filter((item): item is string => item !== null)
   if (items.length === 0) return null
   const said = listOf(items)
-  return <p>{name ? t('move_in_line_from', { source: name, items: said }) : t('move_in_line', { items: said })}</p>
+  return <p>{!name ? t('move_in_line', { items: said }) : fromFile ? t('move_in_line_from_file', { items: said }) : t('move_in_line_from', { source: name, items: said })}</p>
 }

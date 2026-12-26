@@ -1035,10 +1035,10 @@ export function ProposalReviewDrawerBody({
       <ReviewAttention op={op} besideSlot />
       {drawerSetsUnderlagBeside(op) ? (
         <div className={SLOTS_CLASS}>
-          <div className={cn(SLOT_UNDERLAG_CLASS, '@[700px]:sticky @[700px]:top-0')}>
+          <div className={cn(SLOT_UNDERLAG_CLASS, slotFirst(op) && 'order-1', '@[700px]:sticky @[700px]:top-0')}>
             <ReviewUnderlag op={op} viewerClassName="h-[56vh] @[700px]:h-[min(62vh,640px)]" slot />
           </div>
-          <div className={cn(SLOT_PROPOSAL_CLASS, 'space-y-5')}>
+          <div className={cn(SLOT_PROPOSAL_CLASS, slotFirst(op) && 'order-2', 'space-y-5')}>
             <ReviewProposal op={op} besideSlot />
             {outcome}
           </div>
@@ -1132,7 +1132,11 @@ const SLOT_HISTORY_CLASS = 'order-3 min-w-0 @[700px]:order-none @[700px]:col-sta
 // bank row is the file and the row, with its day and amount, both in the slot.
 const SLOT_SAYS_ALL: ReadonlySet<string> = new Set(['attach_document_to_transaction', 'match_transaction_invoice'])
 
-/** A payment and the invoice it pays more than a month apart: the slot says so under the two. */
+// Kinds whose slot is the proposal itself, in two short rows (the payment and the invoice it pays): on a
+// narrow screen it stands first, under the amount, and Visa bokföringen after it; it stood above the two
+// rows it is about, alone (390 px).
+const SLOT_FIRST_WHEN_STACKED: ReadonlySet<string> = new Set(['match_transaction_invoice'])
+const slotFirst = (op: PendingOperation) => SLOT_FIRST_WHEN_STACKED.has(op.operation_type)
 
 /** The words of the key legend, by what the keys do. */
 const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {
@@ -1450,10 +1454,10 @@ export function ReviewWalk({
 
         <div className="@container mt-4 pb-6">
           <div className={SLOTS_CLASS}>
-            <div className={SLOT_UNDERLAG_CLASS}>
+            <div className={cn(SLOT_UNDERLAG_CLASS, slotFirst(op) && 'order-1')}>
               <ReviewUnderlag op={op} viewerClassName="h-[min(62vh,640px)]" slot />
             </div>
-            <div className={SLOT_PROPOSAL_CLASS}>
+            <div className={cn(SLOT_PROPOSAL_CLASS, slotFirst(op) && 'order-2')}>
               <ReviewProposal op={op} besideSlot />
             </div>
             <div className={SLOT_HISTORY_CLASS}>

@@ -124,12 +124,15 @@ export function DoneDays<R>({
   when,
   today,
   renderRow,
+  dayCounts = 'always',
 }: {
   rows: readonly R[]
   when: (row: R) => string
   /** Today's day (dayOf), fixed when the list loaded. */
   today: string
   renderRow: (row: R) => ReactNode
+  /** 'several': a list whose headline already counts its rows says a day's count only where there are several days. */
+  dayCounts?: 'always' | 'several'
 }) {
   const t = useTranslations('hem')
   const dayHeading = useDayHeading(today)
@@ -150,7 +153,7 @@ export function DoneDays<R>({
         <section key={day} aria-labelledby={`done-day-${day}`}>
           <h3 id={`done-day-${day}`} className="flex items-end gap-2 border-b-hairline px-2 pb-1.5 pt-4 text-xs font-medium text-muted-foreground">
             {dayHeading(day)}
-            <span className="font-normal tabular-nums">{dayRows.length}</span>
+            {(dayCounts === 'always' || days.length > 1) && <span className="font-normal tabular-nums">{dayRows.length}</span>}
           </h3>
           <ul>{dayRows.map(renderRow)}</ul>
         </section>

@@ -82,6 +82,8 @@ export function HemGjort() {
         rows={rows.filter((row) => !undone.has(row.key))}
         when={whenOf}
         today={state.today}
+        // The headline counts them: one day's own count would say it again.
+        dayCounts="several"
         renderRow={(row) => <GjortLine key={row.key} row={row} onUndone={() => setUndone((keys) => new Set(keys).add(row.key))} />}
       />
       {next && (

@@ -47,7 +47,13 @@ export function vatStandingOf(
   }
   const periods = vatPeriodsOfBooks(periodType, years, through)
   const isFiled = (p: VatPeriodKey) => filedKeys.has(vatFilingKey(periodType, p.year, p.period))
-  const rangeOf = (p: VatPeriodKey) => vatFilingPeriodRange(periodType, p.year, p.period, fiscalYearEndMonth)
+  // A yearly period is the räkenskapsår ending in its year, by its own days: a first year is often not twelve months
+  // (the filing record puts its own first day on it too). Monthly and quarterly periods are calendar ones.
+  const yearEnding = (year: number) => years.find((y) => Number(y.period_end.slice(0, 4)) === year)
+  const rangeOf = (p: VatPeriodKey) => {
+    const own = periodType === 'yearly' ? yearEnding(p.year) : undefined
+    return own ? { start: own.period_start, end: own.period_end } : vatFilingPeriodRange(periodType, p.year, p.period, fiscalYearEndMonth)
+  }
   const unfiled = periods.filter((p) => !isFiled(p) && rangeOf(p).end < today)
   // One span when each starts the day after the one before it ended.
   const inARow = unfiled.every((p, i) => i === 0 || rangeOf(p).start === addDaysIso(rangeOf(unfiled[i - 1]).end, 1))

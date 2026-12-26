@@ -48,6 +48,14 @@ describe('vatStandingOf', () => {
     expect(standing.unfiledSpan).toBeNull()
   })
 
+  it('takes a yearly period as the räkenskapsår itself, a short or long first year too', () => {
+    const short = vatStandingOf('yearly', [{ period_start: '2025-03-01', period_end: '2025-08-31' }], new Set(), '2026-12-26', 8)
+    expect(short.unfiledSpan).toEqual({ periodType: 'yearly', start: '2025-03-01', end: '2025-08-31' })
+    const long = vatStandingOf('yearly', [{ period_start: '2024-07-01', period_end: '2025-12-31' }], new Set(), '2026-12-26', 12)
+    expect(long.unfiledSpan).toEqual({ periodType: 'yearly', start: '2024-07-01', end: '2025-12-31' })
+    expect(long.oldestUnfiledEnd).toBe('2025-12-31')
+  })
+
   it('runs a span over the turn of the year', () => {
     const years = [
       { period_start: '2025-01-01', period_end: '2025-12-31' },

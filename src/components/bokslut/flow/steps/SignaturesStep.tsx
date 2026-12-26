@@ -800,16 +800,17 @@ export function SignaturesStep() {
           <FlowOkLine>{t('signatures.all_signed')}</FlowOkLine>
         ) : (
           <div className="space-y-2">
-            {/* bokföring.ai: while the roster or the way of signing is on its way the line waits in its own shape, never "0 av 0" nor "Skickad" for paper; a failed read ends the wait (its retry line stands below). */}
-            <div className="text-[13px] text-foreground" aria-busy={(slots === null || way === null) && !slotsFailed ? true : undefined}>
-              {slots === null || way === null ? (
+            {/* bokföring.ai: while the roster is on its way the line waits in its own shape, never "0 av 0"; a failed read ends the wait (its retry line stands below).
+                Until the way of signing is known (it may never be, when its reads fail) the line says what is true either way, "Låst för underskrift", never "Skickad" for paper. */}
+            <div className="text-[13px] text-foreground" aria-busy={slots === null && !slotsFailed ? true : undefined}>
+              {slots === null ? (
                 slotsFailed ? null : (
                   <WaitText>
-                    {t(byHand ? 'signatures.progress_paper' : 'signatures.progress', { signed: 0, total: 1, date: formatDateLong(sentOn) })}
+                    {t('signatures.progress_paper', { signed: 0, total: 1, date: formatDateLong(sentOn) })}
                   </WaitText>
                 )
               ) : (
-                t(byHand ? 'signatures.progress_paper' : 'signatures.progress', {
+                t(byHand || way === null ? 'signatures.progress_paper' : 'signatures.progress', {
                   signed: signedCount,
                   total,
                   date: formatDateLong(sentOn),

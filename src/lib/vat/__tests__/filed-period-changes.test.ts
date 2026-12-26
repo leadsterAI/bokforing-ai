@@ -91,8 +91,8 @@ function ledger(opts: {
   marks?: Array<{ journal_entry_id: string; action: string; created_at: string; id: string }>
   /** sie_imports ids that are a mailed SIE file's imports (sie_imports.mailed_file). */
   mailedBatches?: string[]
-  /** The filings' deadline rows (status_changed_at: when a manual record was made here). */
-  deadlines?: Array<{ id: string; status_changed_at: string | null }>
+  /** The filings' deadline rows (filing_recorded_at: when a manual record was first made here). */
+  deadlines?: Array<{ id: string; filing_recorded_at: string | null }>
   /** Verifikat of the period posted by the filed day (the read for a filing recorded late). */
   before?: Entry[]
 }) {
@@ -190,7 +190,7 @@ describe('withChangesAfterFiling', () => {
     // filing was recorded with its real date. Nothing of July was posted by 10 August.
     const sale = entry({ id: 'e1', voucher_number: 2, entry_date: '2026-07-29', committed_at: '2026-12-01T10:00:00Z' })
     const lateFix = entry({ id: 'e9', voucher_number: 12, entry_date: '2026-07-30', committed_at: '2026-12-22T09:00:00Z' })
-    const deadlines = [{ id: JULY.deadline_id, status_changed_at: '2026-12-20T10:00:00Z' }]
+    const deadlines = [{ id: JULY.deadline_id, filing_recorded_at: '2026-12-20T10:00:00Z' }]
 
     const entered = ledger({ late: [sale], lines: SALE_LINES('e1'), deadlines })
     const [asFiled] = await withChangesAfterFiling(entered.supabase as never, COMPANY, [JULY])

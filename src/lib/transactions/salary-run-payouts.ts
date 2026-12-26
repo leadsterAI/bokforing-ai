@@ -189,11 +189,12 @@ export async function findSalaryRunPayouts(
       !runs.some((r) => dayDistance(r.payment_date, tx.date) <= SALARY_PAYOUT_WINDOW_DAYS),
   )
   if (lonely.length > 0) {
+    // bokföring.ai: any employee on file, active or ended: one who has left is
+    // still the one a past month's pay went to, never someone to add again.
     const { count, error } = await supabase
       .from('employees')
       .select('id', { count: 'exact', head: true })
       .eq('company_id', companyId)
-      .eq('is_active', true)
     if (error) throw error
     if ((count ?? 0) > 0) for (const tx of lonely) without_run.add(tx.id)
     else no_employee = new Set(lonely.map((tx) => tx.id))

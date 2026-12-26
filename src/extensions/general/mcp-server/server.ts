@@ -15842,10 +15842,13 @@ export const tools: McpTool[] = [
       // run's verifikat; a net-salary proposal with no run paid nearby says to
       // create the run first (crm#1462). Best effort: suggestions never wait
       // on it.
+      // bokföring.ai: a row is a net-salary row when any proposal books it as
+      // pay (the catalog's, a learned counterparty's or an account pick on a
+      // 70xx-72xx salary account), not only when the catalog's is among them.
+      const booksAsPay = (p: unknown) =>
+        (p as { id?: string }).id === 'personnel_salary' || /^7[0-2]\d\d$/.test(String((p as { account?: unknown }).account ?? ''))
       const netSalaryRows = new Set(
-        Object.entries(proposals).flatMap(([txId, list]) =>
-          list.some((p) => (p as { id?: string }).id === 'personnel_salary') ? [txId] : [],
-        ),
+        Object.entries(proposals).flatMap(([txId, list]) => (list.some(booksAsPay) ? [txId] : [])),
       )
       const payouts = await findSalaryRunPayouts(supabase, companyId, transactions as Transaction[], netSalaryRows).catch(
         () => ({ links: new Map<string, SalaryRunPayout>(), without_run: new Set<string>(), no_employee: undefined as Set<string> | undefined }),
@@ -15863,8 +15866,9 @@ export const tools: McpTool[] = [
             ? SALARY_EMPLOYEE_MISSING_HINT
             : null
         if (salaryHint) {
+          // Every proposal that would book the pay alone loses its arguments, whichever source made it.
           proposals[tx.id] = (proposals[tx.id] ?? []).map((p) =>
-            (p as { id?: string }).id === 'personnel_salary' ? { ...(p as object), hint: salaryHint, categorize_args: null } : p,
+            booksAsPay(p) ? { ...(p as object), hint: salaryHint, categorize_args: null, bulk_book_args: null } : p,
           )
         }
       }

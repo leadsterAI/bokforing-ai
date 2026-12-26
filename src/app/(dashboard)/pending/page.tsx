@@ -77,6 +77,7 @@ import { approvalDone, bookedByRule, isBookByItselfQuestion, type ApprovalDone }
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
 import { inGroupOrder, sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import { receiptMissingOnRow } from '@/components/pending-operations/receipt-missing'
+import { RECEIPTS_HREF } from '@/lib/next-thing/next-thing'
 import type { GrantOffer } from '@/lib/grants/offer'
 import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
@@ -354,7 +355,8 @@ export default function PendingOperationsPage() {
   // Who, what, when and how much, in plain words (plain-facts.ts), the accounts named by this company's chart.
   const plainOf = usePlainFacts(accountNames)
   // What the last approval did, said over the list until the next one (approval-done.ts).
-  const [lastDone, setLastDone] = useState<(ApprovalDone & { id: string; what: string }) | null>(null)
+  // receiptsLeft: how many of what it booked still miss their receipt, so the line says what comes next.
+  const [lastDone, setLastDone] = useState<(ApprovalDone & { id: string; what: string; receiptsLeft?: number }) | null>(null)
   // After an approval: whether that booking should be done by itself from now
   // on (lib/grants/offer.ts), asked once on the line that says what happened.
   const [offer, setOffer] = useState<{
@@ -612,6 +614,9 @@ export default function PendingOperationsPage() {
       gone = true
     }
   }, [companyId, activeTab, pendingCount])
+  /** A booking that leaves its receipt to come: a bank row Kvitton lists, or a verifikat staged without one. */
+  const receiptStillMissing = (op: PendingOperation): boolean =>
+    receiptMissingOnRow(op, rowsWithoutReceipt) || complianceWarningOf(op)?.kind === 'missing_underlag'
   // What the person approved and rejected, newest last, for this company:
   // the walk's streak reads it (lib/pending-operations/walk-streak.ts). In
   // memory for the tab only (walk-decisions-store.ts), shared by every mount.
@@ -946,7 +951,12 @@ export default function PendingOperationsPage() {
       recordWalkDecision(op, true)
       // Said over the list: what happened, and the way to it.
       const plain = plainOf(op)
-      setLastDone({ id: op.id, what: [plain.head, plain.amount].filter(Boolean).join(', '), ...approvalDone(op.operation_type, json.data) })
+      setLastDone({
+        id: op.id,
+        what: [plain.head, plain.amount].filter(Boolean).join(', '),
+        ...approvalDone(op.operation_type, json.data),
+        receiptsLeft: receiptStillMissing(op) ? 1 : 0,
+      })
       // A bank row booked the same way a second time: ask once whether it should book by itself.
       if (op.operation_type === 'categorize_transaction' && !groupApprovingRef.current.has(op.id)) void askOffer(op.id)
       return true
@@ -1426,7 +1436,13 @@ export default function PendingOperationsPage() {
       const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: groupCountKind(approved) }), sum !== null ? formatKronor(sum) : null]
         .filter(Boolean)
         .join(', ')
-      setLastDone({ id: group.key, what, words: approvalDone(approved[0].operation_type, null).words, link: null })
+      setLastDone({
+        id: group.key,
+        what,
+        words: approvalDone(approved[0].operation_type, null).words,
+        link: null,
+        receiptsLeft: approved.filter(receiptStillMissing).length,
+      })
     }
     // Two alike in one press are the same booking approved twice: ask once, on the line that says it.
     const last = approved[approved.length - 1]
@@ -1849,6 +1865,19 @@ export default function PendingOperationsPage() {
                 )}
               </span>
             </div>
+            {/* What comes next for a booking without its receipt: where it goes. */}
+            {(lastDone.receiptsLeft ?? 0) > 0 && (
+              <p className={cn('pl-[1.375rem] text-muted-foreground', WRAP_WHOLE_CLASS)}>
+                {t.rich('done_receipts_left', {
+                  count: lastDone.receiptsLeft ?? 0,
+                  link: (chunks) => (
+                    <Link href={RECEIPTS_HREF} className="underline underline-offset-[3px] hover:text-foreground">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
             {/* The second time the same booking was approved: once, should it book by itself from now on? */}
             {offer && offer.forId === lastDone.id && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-[1.375rem]">

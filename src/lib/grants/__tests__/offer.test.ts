@@ -74,11 +74,28 @@ describe('the question after an approval', () => {
     })
   })
 
-  it('names the proposal the event already staged', async () => {
+  it('names the proposal the event already staged, with its own words and limit', async () => {
     readGrantCandidate.mockResolvedValue(UBER)
     stageSuggestion.mockResolvedValue({ staged: false, reason: 'open' })
     serviceRows.company_suggestions = { pending_operation_id: 'grant-op' }
-    expect(await ask()).toMatchObject({ ask: true, operation_id: 'grant-op' })
+    // bokföring.ai: the rule a yes approves was staged with the bookings then; it is asked as it stands.
+    serviceRows.pending_operations = {
+      title: 'Ska Uber bokföras av sig själv från och med nu, upp till 500 kr?',
+      params: { amount_limit_sek: 500 },
+      status: 'pending',
+      preview_data: { reason: 'Två gånger på samma sätt.' },
+    }
+    expect(await ask()).toMatchObject({
+      ask: true,
+      operation_id: 'grant-op',
+      question: 'Ska Uber bokföras av sig själv från och med nu, upp till 500 kr?',
+      limit_sek: 500,
+      reason: 'Två gånger på samma sätt.',
+    })
+    // An open suggestion whose proposal is no longer waiting asks nothing.
+    serviceRows.pending_operations = { title: 'x', params: {}, status: 'rejected', preview_data: null }
+    expect(await ask()).toEqual({ ask: false })
+    delete serviceRows.pending_operations
   })
 
   it('asks once: an answered question is not asked again', async () => {

@@ -75,6 +75,12 @@ export async function grantOfferAfterApproval(
   const proposal = grantProposal(candidate)
   const outcome = await stageSuggestion(ctx, 'grant-candidate', proposal)
   let proposalId: string | null = outcome.staged ? outcome.pendingOperationId : null
+  // The words and the limit asked about are those of the rule a yes approves:
+  // an open proposal staged earlier keeps its own (its limit came from the
+  // bookings then), so it is read back rather than asked with today's.
+  let asked: { question: string; limit: number; reason: string } | null = outcome.staged
+    ? { question: proposal.title.text, limit: Number((proposal.params as { amount_limit_sek?: number }).amount_limit_sek ?? 0), reason: proposal.reason }
+    : null
   if (!outcome.staged) {
     // Staged already, by the event or another tab: ask about that one. Answered: never again here.
     if (outcome.reason !== 'open') return { ask: false }
@@ -87,14 +93,29 @@ export async function grantOfferAfterApproval(
       .maybeSingle()
     if (openError) throw openError
     proposalId = (open?.pending_operation_id as string | null | undefined) ?? null
+    if (proposalId) {
+      const { data: staged, error: stagedError } = await service
+        .from('pending_operations')
+        .select('title, params, status, preview_data')
+        .eq('id', proposalId)
+        .eq('company_id', companyId)
+        .maybeSingle()
+      if (stagedError) throw stagedError
+      if (!staged || staged.status !== 'pending') return { ask: false }
+      asked = {
+        question: String(staged.title ?? proposal.title.text),
+        limit: Number((staged.params as { amount_limit_sek?: number } | null)?.amount_limit_sek ?? 0),
+        reason: String((staged.preview_data as { reason?: unknown } | null)?.reason ?? '') || proposal.reason,
+      }
+    }
   }
-  if (!proposalId) return { ask: false }
-  const limit = Number((proposal.params as { amount_limit_sek?: number }).amount_limit_sek ?? 0)
+  if (!proposalId || !asked) return { ask: false }
+  const limit = asked.limit
   return {
     ask: true,
     operation_id: proposalId,
-    question: proposal.title.text,
-    reason: proposal.reason,
+    question: asked.question,
+    reason: asked.reason,
     counterparty: candidate.counterpartyLabel,
     booking: describeGrantPattern(candidate.pattern),
     limit_sek: limit,

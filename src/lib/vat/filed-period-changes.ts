@@ -327,8 +327,9 @@ const FILING_READ_CONCURRENCY = 6
  * stood when the filing was recorded here are the books as filed, as history
  * imported after a filing is (baselineAfterImports); without it every
  * verifikat of the period read as a change Skatteverket does not have.
- * By deadline_id: the instant the record was made (deadlines.status_changed_at
- * of a manual record), only where the rule holds. Throws on a failed read.
+ * By deadline_id: the instant the filing was first recorded here
+ * (deadlines.filing_recorded_at, set once: a later mark or an unmark never
+ * moves it), only where the rule holds. Throws on a failed read.
  */
 async function recordedAfterLateBooks(
   supabase: SupabaseClient,
@@ -341,13 +342,13 @@ async function recordedAfterLateBooks(
   const rows = await chunked([...new Set(manual.map((filing) => filing.deadline_id))], async (chunk) => {
     const { data, error } = await supabase
       .from('deadlines')
-      .select('id, status_changed_at')
+      .select('id, filing_recorded_at')
       .eq('company_id', companyId)
       .in('id', chunk)
     if (error) throw error
-    return (data ?? []) as { id: string; status_changed_at: string | null }[]
+    return (data ?? []) as { id: string; filing_recorded_at: string | null }[]
   })
-  const recordedAt = new Map(rows.map((row) => [row.id, row.status_changed_at]))
+  const recordedAt = new Map(rows.map((row) => [row.id, row.filing_recorded_at]))
   const recordedLate = manual.filter((filing) => {
     const at = recordedAt.get(filing.deadline_id)
     return typeof at === 'string' && !Number.isNaN(instant(at)) && instant(at) > instant(baselineOf(filing))

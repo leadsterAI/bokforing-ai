@@ -147,6 +147,19 @@ describe('a stale settings month against the recorded räkenskapsår', () => {
     expect(captured.some((c) => c.insert)).toBe(false)
   })
 
+  // bokföring.ai: filed-period-changes counts from the first record for books entered after the filing.
+  it('stamps when the filing was first recorded, only where none is stamped', async () => {
+    const { supabase, captured } = createStoreSupabase(
+      [CALENDAR_AB, { data: pendingYearRow }, { data: { ...pendingYearRow, is_completed: true, completed_at: `${TODAY}T12:00:00.000Z`, status: 'submitted' } }, { data: null }],
+      RECORDED,
+    )
+    const result = await markVatPeriodFiled(supabase, COMPANY, { periodType: 'yearly', year: 2026, period: 1, filedOn: TODAY }, { today: TODAY })
+    expect(result).toMatchObject({ ok: true })
+    const stamp = captured.find((c) => c.table === 'deadlines' && c.update && 'filing_recorded_at' in c.update)
+    expect(stamp?.filters).toContainEqual(['is', 'filing_recorded_at', null])
+    expect(stamp?.filters).toContainEqual(['eq', 'id', 'd-fy'])
+  })
+
   it('ends the period with the recorded year, so a filing is not refused as not ended', async () => {
     const { supabase } = createStoreSupabase([CALENDAR_AB, { data: pendingYearRow }], RECORDED)
     const preview = await previewMarkVatPeriodFiled(

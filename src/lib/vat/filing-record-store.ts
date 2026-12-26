@@ -476,6 +476,23 @@ export async function markVatPeriodFiled(
   }
 }
 
+/**
+ * bokföring.ai: stamps when the period's filing was first recorded here
+ * (deadlines.filing_recorded_at, migration 20261226033000), only where none is
+ * stamped: a later mark (a reference, a fixed date) or an unmark never moves
+ * it. filed-period-changes.ts counts from it for books entered after the
+ * filing. A failed stamp costs only that rule, never the record.
+ */
+async function stampFirstRecord(supabase: SupabaseClient, companyId: string, deadlineId: string, at: string): Promise<void> {
+  const { error } = await supabase
+    .from('deadlines')
+    .update({ filing_recorded_at: at })
+    .eq('id', deadlineId)
+    .eq('company_id', companyId)
+    .is('filing_recorded_at', null)
+  if (error) log.warn('vat filing: first record not stamped', { companyId, deadlineId, error: error.message })
+}
+
 async function markVatPeriodFiledOnce(
   supabase: SupabaseClient,
   companyId: string,
@@ -523,6 +540,7 @@ async function markVatPeriodFiledOnce(
     }
     const record = toRecord(data as DeadlineRow, settings)
     if (!record) throw new Error('vat filing: updated deadline row did not read back as a filing')
+    await stampFirstRecord(supabase, companyId, record.deadline_id, now)
     return { ok: true, record, created: false, changed: true }
   }
 
@@ -535,6 +553,7 @@ async function markVatPeriodFiledOnce(
   })
   const record = toRecord(created, settings)
   if (!record) throw new Error('vat filing: inserted deadline row did not read back as a filing')
+  await stampFirstRecord(supabase, companyId, record.deadline_id, now)
   return { ok: true, record, created: true, changed: true }
 }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -135,27 +135,39 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
           </div>
         )}
 
-        {action?.kind === 'copy' && (
-          <>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground" aria-live="polite">
-              {copied === 'failed' ? action.failed : <NoteWithLink note={action.note} link={action.noteLink} />}
-            </p>
-            {/* The copy's fallback, and what is shown to copy by hand when no copy works. */}
-            <Textarea
-              ref={field}
-              readOnly
-              hidden={copied !== 'failed'}
-              value={action.prompt}
-              aria-label={action.label}
-              rows={4}
-              className="mt-2 resize-none"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </>
-        )}
+        {action?.kind === 'copy' && <CopyNote action={action} copied={copied} field={field} />}
       </section>
 
     </div>
+  )
+}
+
+/** Under a copy button: where to paste it (or that the copy failed), and the field the copy goes through, shown to copy by hand when no copy works. */
+export function CopyNote({
+  action,
+  copied,
+  field,
+}: {
+  action: HemCopyAction
+  copied: 'no' | 'yes' | 'failed'
+  field: RefObject<HTMLTextAreaElement | null>
+}) {
+  return (
+    <>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground" aria-live="polite">
+        {copied === 'failed' ? action.failed : <NoteWithLink note={action.note} link={action.noteLink} />}
+      </p>
+      <Textarea
+        ref={field}
+        readOnly
+        hidden={copied !== 'failed'}
+        value={action.prompt}
+        aria-label={action.label}
+        rows={4}
+        className="mt-2 resize-none"
+        onFocus={(event) => event.currentTarget.select()}
+      />
+    </>
   )
 }
 

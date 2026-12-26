@@ -29709,6 +29709,10 @@
     "asked_support": "The question is sent. We will be in touch."
   },
   "hem_now": {
+    "all_ai_body": "Your AI takes all of it, in this order. You approve it afterwards.",
+    "all_ai_body_some": "Your AI takes what it can, in this order. What is marked You is yours to do.",
+    "all_prompt": "Take everything that waits in Bokföring.ai: call get_task with kind \"next\" and follow what it returns. Do as many jobs as you can in one go and leave everything as proposals for me to approve.",
+    "all_yours": "You",
     "all_title": "Everything that waits",
     "kicker": "Now",
     "more": "See everything that waits",

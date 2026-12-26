@@ -16,7 +16,7 @@ import { missingReceiptWho } from '@/lib/next-thing/receipt-names'
 import { verifikatNextStepKinds } from '@/lib/receipt-hunt/agent-worklist'
 import { readReceiptsWaitingEntries } from '@/lib/next-thing/receipts-waiting'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
-import { HemAll } from '@/components/dashboard/HemAll'
+import { HemAll, type HemAllRowItem, type HemAllTop } from '@/components/dashboard/HemAll'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
@@ -138,6 +138,21 @@ function signTitle(facts: NextThingFacts, count: number, t: T): string {
   return waiting.length === 1 ? t(`sign_title_${waiting[0][0]}`, { count: waiting[0][1] }) : t('sign_title', { count })
 }
 
+/** The button that copies a prompt for the person's AI, with where to paste it once copied. */
+function copyAction(prompt: string, facts: NextThingFacts, t: T, pin: string): HemNowProps['action'] {
+  const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
+  return {
+    kind: 'copy',
+    label: t('copy'),
+    done: t('copy_done'),
+    failed: t('copy_failed'),
+    note: aiName ? t('copy_note', { ai: aiName }) : t('copy_note_any'),
+    // The AI's name opens an empty chat there: the prompt itself never goes into an address.
+    noteLink: aiName && facts.ai.client ? { text: aiName, href: aiChatLink(facts.ai.client) } : undefined,
+    prompt: `${prompt} ${pin}`,
+  }
+}
+
 function wordsOf(
   next: NextThing,
   facts: NextThingFacts,
@@ -150,17 +165,7 @@ function wordsOf(
 ): HemNowProps {
   const { named = [], listed = null, question = null, closedElsewhere = false, reportState = null, reconcileDue = null } = extras
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
-  const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
-  const copy = (prompt: string): HemNowProps['action'] => ({
-    kind: 'copy',
-    label: t('copy'),
-    done: t('copy_done'),
-    failed: t('copy_failed'),
-    note: aiName ? t('copy_note', { ai: aiName }) : t('copy_note_any'),
-    // The AI's name opens an empty chat there: the prompt itself never goes into an address.
-    noteLink: aiName && facts.ai.client ? { text: aiName, href: aiChatLink(facts.ai.client) } : undefined,
-    prompt: `${prompt} ${pin}`,
-  })
+  const copy = (prompt: string) => copyAction(prompt, facts, t, pin)
   const open = (label: string): HemNowProps['action'] => ({ kind: 'link', label, href: next.href })
   // Done by hand only because no AI is connected (Kom igång's Hoppa över): the quiet way is to let one do it.
   const letAi = facts.canWrite && !facts.ai.connected ? { label: t('let_ai'), href: '/connect-ai' } : null
@@ -577,14 +582,35 @@ export async function HemAllSection({ companyId, userId, now }: { companyId: str
   const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
   const things = listNextThings(facts)
   if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin, {}, ALL_HREF)} />
+  // The titles follow the step's facts (which accounts, which report state), so those are read; the names under them are not said here.
   const namesOf = await readStepNames(supabase, companyId, userId, facts, new Set(things.map((next) => next.kind)))
-  const items = things.map((next, index) => ({ key: `${next.kind}-${index}`, ...wordsOf(next, facts, t, locale, pin, namesOf(next)) }))
+  const steps = things.map((next) => ({ next, words: wordsOf(next, facts, t, locale, pin, namesOf(next)) }))
   // A count that could not be read is said at the foot, never left out as if nothing waited there.
   if (facts.incomplete) {
     const unread: NextThing = { kind: 'not_read', who: 'you', href: ALL_HREF, count: null, task: null, date: null, title: null, periodId: null, byHand: null }
-    items.push({ key: 'not_read', ...wordsOf(unread, facts, t, locale, pin, {}, ALL_HREF) })
+    steps.push({ next: unread, words: wordsOf(unread, facts, t, locale, pin, {}, ALL_HREF) })
   }
-  return <HemAll items={items} />
+
+  // One handover at the top: one prompt that gives the AI all of it (it does every job it can in one go,
+  // get_task kind "next"), or, with no AI yet, the way to connect one. Each step is then one line.
+  const connect = steps.find((step) => step.next.kind === 'connect_ai')
+  const aiTakes = steps.some((step) => step.words.action?.kind === 'copy')
+  const yoursToo = aiTakes && steps.some((step) => step.words.action?.kind !== 'copy')
+  const top: HemAllTop | null = aiTakes
+    ? { body: t(yoursToo ? 'all_ai_body_some' : 'all_ai_body'), action: copyAction(t('all_prompt'), facts, t, pin) }
+    : connect
+      ? { body: connect.words.body, action: connect.words.action }
+      : null
+  const rows: HemAllRowItem[] = steps
+    .filter((step) => step !== connect || !top)
+    .map(({ next, words }, index) => ({
+      key: `${next.kind}-${index}`,
+      title: words.title,
+      // The page where it is done: the step's own button, or for the AI's work the place to do it by hand.
+      href: words.action?.kind === 'link' ? words.action.href : next.href,
+      yours: aiTakes && words.action?.kind !== 'copy' ? t('all_yours') : null,
+    }))
+  return <HemAll top={top} rows={rows} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

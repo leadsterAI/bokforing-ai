@@ -29709,6 +29709,10 @@
     "asked_support": "Frågan är skickad. Vi hör av oss."
   },
   "hem_now": {
+    "all_ai_body": "Din AI tar allt, i den här ordningen. Du godkänner sedan.",
+    "all_ai_body_some": "Din AI tar det den kan, i den här ordningen. Det som är märkt Du gör du själv.",
+    "all_prompt": "Ta allt som väntar i Bokföring.ai: anropa get_task med kind \"next\" och följ det du får tillbaka. Gör så många jobb du kan i en omgång och lägg allt som förslag som jag godkänner.",
+    "all_yours": "Du",
     "all_title": "Allt som väntar",
     "kicker": "Nu",
     "more": "Se allt som väntar",

@@ -17,6 +17,8 @@
  */
 import type { InvoiceExtractionResult } from '@/types'
 import { roundOre } from '@/lib/money'
+import { isSaneDateString } from '@/lib/invariants/iso-date'
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 
 export interface QuickRegisterFacts {
   sellerName: string
@@ -37,7 +39,6 @@ export interface QuickRegisterFacts {
 }
 
 const RATES = [0.25, 0.12, 0.06] as const
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /** The one Swedish rate the moms is of the net, to the öre; null for none (several rates, or none of them). */
 export function rateOf(net: number, vat: number): QuickRegisterFacts['vatRate'] | null {
@@ -56,8 +57,9 @@ export function quickRegisterFacts(
   const dueDate = reading.invoice?.dueDate ?? ''
   const total = reading.totals?.total
   const vat = reading.totals?.vatAmount
-  if (!name || !invoiceNumber || !ISO_DAY.test(invoiceDate) || !ISO_DAY.test(dueDate)) return null
-  if ((reading.invoice?.currency ?? 'SEK') !== 'SEK') return null
+  if (!name || !invoiceNumber || !isSaneDateString(invoiceDate) || !isSaneDateString(dueDate)) return null
+  // In the ledger's own currency only: another one is the form's (its rate).
+  if (reading.invoice?.currency && !isLedgerCurrency(reading.invoice.currency)) return null
   if (typeof total !== 'number' || !(total > 0) || typeof vat !== 'number' || !(vat > 0) || vat >= total) return null
   // Lines with rates of their own are the form's to split.
   const lineRates = new Set((reading.lineItems ?? []).map((line) => line.vatRate).filter((rate) => rate != null))

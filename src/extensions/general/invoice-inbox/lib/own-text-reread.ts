@@ -30,6 +30,7 @@ import { sortInboxItem } from '@/lib/operations/inbox-sort'
 import { proposeSupplierInvoiceForInboxItem } from '@/lib/operations/inbox-supplier-invoice-proposal'
 import type { InvoiceExtractionResult } from '@/types'
 import { countPdfPages } from './upload-and-extract'
+import { writeLateReading } from './write-late-reading'
 
 const log = createLogger('invoice-inbox/own-text-reread')
 
@@ -111,22 +112,9 @@ async function rereadOne(supabase: SupabaseClient, row: Candidate): Promise<'rea
     ? keepPersonChoices(row.extracted_data, reading)
     : { ...(row.extracted_data ?? {}), ownTextVersion: OWN_TEXT_READER_VERSION }
   const matchedSupplierId = found ? await matchSupplierId(supabase, row.company_id, reading.supplier) : null
-  const { data: written, error: writeError } = await supabase
-    .from('invoice_inbox_items')
-    .update({
-      extracted_data: next as unknown as Record<string, unknown>,
-      // Only a positive match is written: a supplier picked by hand stays.
-      matched_supplier_id: matchedSupplierId ?? row.matched_supplier_id,
-    })
-    .eq('id', row.id)
-    .eq('company_id', row.company_id)
-    .eq('status', 'received')
-    .eq('updated_at', row.updated_at)
-    .is('created_supplier_invoice_id', null)
-    .is('created_journal_entry_id', null)
-    .select('id')
-  if (writeError || !Array.isArray(written) || written.length === 0) {
-    if (writeError) log.warn('own text reread write failed', { item: row.id, error: writeError.message })
+  const { written, error: writeError } = await writeLateReading(supabase, row, next as unknown as Record<string, unknown>, matchedSupplierId)
+  if (!written) {
+    if (writeError) log.warn('own text reread write failed', { item: row.id, error: writeError })
     return 'refused'
   }
   if (!found) return 'nothing'

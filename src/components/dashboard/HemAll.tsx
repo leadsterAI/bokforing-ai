@@ -3,97 +3,92 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { CopyButton, NoteWithLink, copyText, type HemNowProps } from './HemNow'
+import { ChevronRightIcon } from '@/components/icons'
+import { CopyButton, CopyNote, copyText, type HemNowProps } from './HemNow'
 
 /**
  * Hem's whole list (?vy=allt): everything that waits, in the order Hem and
- * the person's AI take it (lib/next-thing listNextThings), each step in Hem's
- * own words with its own button. The first is the one Hem shows now; the
- * words are written on the server (hem-now-section.tsx HemAllSection).
+ * the person's AI take it (lib/next-thing listNextThings). One handover at
+ * the top (one prompt for all of it, or Koppla din AI), then each step as one
+ * line that opens the page where it is done. The words are written on the
+ * server (hem-now-section.tsx HemAllSection).
  */
-export interface HemAllItem extends HemNowProps {
+export interface HemAllRowItem {
   key: string
+  title: string
+  href: string
+  /** The person's own step while an AI is connected (the AI cannot do it): marked, so the one handover is not read as all of it. */
+  yours: string | null
 }
 
-export function HemAll({ items }: { items: HemAllItem[] }) {
+export interface HemAllTop {
+  body: string
+  action: HemNowProps['action']
+}
+
+export function HemAll({ top, rows }: { top: HemAllTop | null; rows: HemAllRowItem[] }) {
   return (
-    <ol className="max-w-[38rem] pt-4 md:pt-6">
-      {items.map((item, index) => (
-        <HemAllRow key={item.key} item={item} first={index === 0} />
-      ))}
-    </ol>
+    <div className="max-w-[38rem] pt-4 md:pt-6">
+      {top && <HemAllHandover top={top} />}
+      <ul className={top ? 'mt-6' : undefined}>
+        {rows.map((row) => (
+          <li key={row.key} className="border-b-hairline last:border-b-0">
+            <Link
+              href={row.href}
+              className="group flex min-h-12 items-center gap-3 py-3 text-base leading-snug text-strong text-pretty"
+            >
+              <span className="min-w-0 flex-1 group-hover:underline group-hover:decoration-foreground/40 group-hover:underline-offset-[3px]">
+                {row.title}
+              </span>
+              {row.yours && (
+                <span className="shrink-0 rounded-full border-hairline px-2 py-0.5 text-sm text-muted-foreground">{row.yours}</span>
+              )}
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
-function HemAllRow({ item, first }: { item: HemAllItem; first: boolean }) {
+/** The one handover: a prompt that gives the AI all of it, or the way to connect one. */
+function HemAllHandover({ top }: { top: HemAllTop }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
   const field = useRef<HTMLTextAreaElement>(null)
-  const { action, byHand } = item
-  // The first is the thing to do now, as Hem shows it; the rest follow quieter.
-  const variant = first ? 'default' : 'outline'
+  const { action } = top
 
   return (
-    <li className="border-b-hairline py-5 first:pt-0 last:border-b-0">
-      {first && <p className="text-sm font-medium text-muted-foreground">{item.kicker}</p>}
-      <h2 className={first ? 'mt-1 text-base font-semibold leading-snug text-strong text-balance' : 'text-base font-semibold leading-snug text-strong text-balance'}>
-        {item.title}
-      </h2>
-      {/* One sentence a line. */}
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground text-pretty">
-        {item.body.split(/(?<=[.!?])\s+/).map((sentence, index) => (
+    <section aria-label={action?.label}>
+      <p className="text-base leading-relaxed text-muted-foreground text-pretty">
+        {top.body.split(/(?<=[.!?])\s+/).map((sentence, index) => (
           <span key={index} className="block">
             {sentence}
           </span>
         ))}
       </p>
-
-      {(action || byHand) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-          {action?.kind === 'copy' && (
+      {action?.kind === 'copy' && (
+        <>
+          <div className="mt-4">
             <CopyButton
               action={action}
               copied={copied === 'yes'}
-              variant={variant}
+              size="lg"
               onCopy={async () => {
                 setCopied((await copyText(action.prompt, field.current)) ? 'yes' : 'failed')
               }}
             />
-          )}
-          {action?.kind === 'link' && (
-            <Button asChild variant={variant} wrap>
-              <Link href={action.href}>{action.label}</Link>
-            </Button>
-          )}
-          {byHand && (
-            <Link
-              href={byHand.href}
-              className="inline-flex min-h-7 items-center text-sm text-foreground/80 underline decoration-foreground/25 underline-offset-[3px] pointer-coarse:min-h-10 hover:text-strong hover:decoration-foreground/60"
-            >
-              {byHand.label}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {action?.kind === 'copy' && (
-        <>
-          {/* Where to paste it, once it is copied: said on every row it would be the same line five times. */}
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground empty:hidden" aria-live="polite">
-            {copied === 'failed' ? action.failed : copied === 'yes' ? <NoteWithLink note={action.note} link={action.noteLink} /> : null}
-          </p>
-          <Textarea
-            ref={field}
-            readOnly
-            hidden={copied !== 'failed'}
-            value={action.prompt}
-            aria-label={action.label}
-            rows={4}
-            className="mt-2 resize-none"
-            onFocus={(event) => event.currentTarget.select()}
-          />
+          </div>
+          <CopyNote action={action} copied={copied} field={field} />
         </>
       )}
-    </li>
+      {action?.kind === 'link' && (
+        <div className="mt-4">
+          <Button asChild size="lg" wrap>
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        </div>
+      )}
+    </section>
   )
 }

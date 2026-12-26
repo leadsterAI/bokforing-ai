@@ -56,6 +56,7 @@ import {
 } from '@/lib/documents/inbox-extraction/mirror-extraction'
 import type { ReadingRetry } from '@/lib/inkorg/items'
 import { countPdfPages, isSandboxCompany, maxPagesForAutoExtract, readForInbox } from './upload-and-extract'
+import { writeLateReading } from './write-late-reading'
 
 const log = createLogger('invoice-inbox/provider-retry')
 
@@ -321,22 +322,9 @@ async function retryOne(supabase: SupabaseClient, row: Candidate): Promise<Retry
   // every replacement of a reading.
   const next = keepPersonChoices(row.extracted_data, reading.extracted)
   const matchedSupplierId = await matchSupplierId(supabase, row.company_id, next.supplier)
-  const { data: written, error: writeError } = await supabase
-    .from('invoice_inbox_items')
-    .update({
-      extracted_data: next as unknown as Record<string, unknown>,
-      // Only a positive match is written: a supplier picked by hand stays.
-      matched_supplier_id: matchedSupplierId ?? row.matched_supplier_id,
-    })
-    .eq('id', row.id)
-    .eq('company_id', row.company_id)
-    .eq('status', 'received')
-    .eq('updated_at', row.updated_at)
-    .is('created_supplier_invoice_id', null)
-    .is('created_journal_entry_id', null)
-    .select('id')
-  if (writeError || !Array.isArray(written) || written.length === 0) {
-    if (writeError) log.warn('provider retry write failed', { item: row.id, error: writeError.message })
+  const { written, error: writeError } = await writeLateReading(supabase, row, next as unknown as Record<string, unknown>, matchedSupplierId)
+  if (!written) {
+    if (writeError) log.warn('provider retry write failed', { item: row.id, error: writeError })
     await recordAttempt(row, doc.id, nextAttempt, 'refused')
     return 'refused'
   }

@@ -192,8 +192,22 @@ function wordsOf(
         ? { kicker, title: t('receipts_title', { count }), body, action: copy(t('receipts_prompt', { client: facts.ai.client ?? 'claude' })), byHand }
         : { kicker, title: t('receipts_title', { count }), body, action: open(t('receipts_button')), byHand: letAi }
     }
-    case 'pay':
-      return { kicker, title: t('pay_title', { count }), body: t('pay_body'), action: open(t('pay_button')), byHand: null }
+    case 'pay': {
+      // Said by what waits when it is one kind: bills to pay, bills to approve, money back to someone, the tax account.
+      const kinds = [
+        ['bills', facts.counts.attested_to_pay ?? 0],
+        ['approve', facts.counts.supplier_invoice_approval ?? 0],
+        ['payout', facts.counts.expense_payout ?? 0],
+        ['tax', facts.counts.skattekonto_payment_due ?? 0],
+      ] as const
+      const waiting = kinds.filter(([, n]) => n > 0)
+      if (waiting.length === 1) {
+        const [kind, n] = waiting[0]
+        return { kicker, title: t(`pay_title_${kind}`, { count: n }), body: t(`pay_body_${kind}`, { count: n }), action: open(t(`pay_button_${kind}`)), byHand: null }
+      }
+      const parts = new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(waiting.map(([kind, n]) => t(`pay_part_${kind}`, { count: n })))
+      return { kicker, title: t('pay_title', { count }), body: waiting.length > 0 ? t('pay_body_mixed', { parts }) : t('pay_body'), action: open(t('pay_button')), byHand: null }
+    }
     case 'overdue_invoices': {
       // Who has not paid, the oldest first: "Det är Nordljus Media AB med flera."
       const customers = listed ? sayNames(listed.names, listed.total, t, locale) : null

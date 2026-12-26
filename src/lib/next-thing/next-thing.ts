@@ -68,6 +68,14 @@ export type NextThingKind = (typeof NEXT_THING_ORDER)[number]
 /** Kvitton, the menu's receipts page for every company: what misses its receipt stands first, with one place to upload. */
 export const RECEIPTS_HREF = '/e/general/invoice-inbox'
 
+/** What the pay step is made of, each with the page where it is done. */
+export const PAY_PAGES = [
+  ['attested_to_pay', '/supplier-invoices?tab=to_pay'],
+  ['supplier_invoice_approval', '/supplier-invoices?tab=registered'],
+  ['expense_payout', '/expenses'],
+  ['skattekonto_payment_due', '/skattekonto'],
+] as const satisfies readonly (readonly [WorklistCategory, string])[]
+
 /** A deadline closer than this is the thing to do now; a later one is only named once all is done. */
 export const DEADLINE_SOON_DAYS = 14
 
@@ -231,8 +239,12 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
   if (receipts > 0) out.push(byAi('receipts', RECEIPTS_HREF, 'agent:kvittojakten', { count: receipts }))
 
-  const toPay = n(facts, 'attested_to_pay', 'supplier_invoice_approval', 'expense_payout', 'skattekonto_payment_due')
-  if (toPay > 0) out.push(thing('pay', 'you', '/supplier-invoices?tab=to_pay', { count: toPay }))
+  const toPay = n(facts, ...PAY_PAGES.map(([category]) => category))
+  if (toPay > 0) {
+    // One kind waiting opens its own page; several open the invoices to pay.
+    const waiting = PAY_PAGES.filter(([category]) => n(facts, category) > 0)
+    out.push(thing('pay', 'you', waiting.length === 1 ? waiting[0][1] : '/supplier-invoices?tab=to_pay', { count: toPay }))
+  }
 
   const overdue = n(facts, 'overdue_invoice')
   if (overdue > 0) out.push(thing('overdue_invoices', 'you', '/invoices?status=overdue', { count: overdue }))

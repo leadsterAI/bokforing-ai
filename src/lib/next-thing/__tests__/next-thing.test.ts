@@ -156,6 +156,14 @@ describe('pickNextThing', () => {
     expect(listNextThings(facts({ setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2026-11-30', bankLive: false } }))).toEqual([])
   })
 
+  it('opens the page of what is to pay when one kind waits, and the invoices to pay when several do', () => {
+    expect(pickNextThing(facts({ counts: { attested_to_pay: 3 } }))).toMatchObject({ kind: 'pay', count: 3, href: '/supplier-invoices?tab=to_pay' })
+    expect(pickNextThing(facts({ counts: { supplier_invoice_approval: 2 } }))).toMatchObject({ kind: 'pay', href: '/supplier-invoices?tab=registered' })
+    expect(pickNextThing(facts({ counts: { expense_payout: 1 } }))).toMatchObject({ kind: 'pay', href: '/expenses' })
+    expect(pickNextThing(facts({ counts: { skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', href: '/skattekonto' })
+    expect(pickNextThing(facts({ counts: { expense_payout: 1, skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', count: 2, href: '/supplier-invoices?tab=to_pay' })
+  })
+
   it('never says all is done for a company whose bank has not come in', () => {
     const fresh = facts({ setup: { open: false, booksIn: false, fresh: true, bankIn: false } })
     expect(pickNextThing(fresh).kind).toBe('bank_file')

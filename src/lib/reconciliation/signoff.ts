@@ -433,6 +433,15 @@ export async function signOffAccount(
   const unexplained = status.unexplained_difference
   const explained = unexplained != null && Math.abs(unexplained) < 0.005
   if (!explained && !force) {
+    // bokföring.ai: a stated balance on a day no räkenskapsår holds has no booked side to meet: say so, and what
+    // to do, instead of calling the stated balance unknown (an AI told "how much is on the account today" while
+    // only the year before is open was sent to fetch a balance it had just been given).
+    if (unexplained == null && stated != null && bankRefusal === 'NO_FISCAL_PERIOD') {
+      throw new ReconciliationSignoffError(
+        'Inget räkenskapsår är öppet för den dagen, så bokföringens saldo går inte att räkna fram. Signera till och med räkenskapsårets sista dag. Nästa år öppnas av bokslutet.',
+        'OUTSIDE_UNKNOWN',
+      )
+    }
     if (unexplained == null) {
       throw new ReconciliationSignoffError(
         'Saldot utanför bokföringen är okänt, så kontot kan inte stämmas av. Hämta det först, eller signera med en notering.',

@@ -126,8 +126,11 @@ export async function loadBoAssessments(ctx: OperationContext, limit = 20): Prom
 }
 
 /** The reminder a changed assessment files (confirmBeneficialOwners) carries this key. */
+/** The start of the source_key on the "Anmäl verklig huvudman" reminder (deadlines.source_key). */
+export const BENEFICIAL_OWNER_REMINDER_PREFIX = 'bolaget:verklig-huvudman:'
+
 export function beneficialOwnerReminderKey(assessmentId: string): string {
-  return `bolaget:verklig-huvudman:${assessmentId}`
+  return `${BENEFICIAL_OWNER_REMINDER_PREFIX}${assessmentId}`
 }
 
 /**

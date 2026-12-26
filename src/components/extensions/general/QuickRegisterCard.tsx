@@ -69,6 +69,7 @@ export function QuickRegisterCard({
   onRegistered,
   onEdit,
   onShown,
+  editInFold = false,
 }: {
   inboxItemId: string
   facts: QuickRegisterFacts
@@ -79,6 +80,8 @@ export function QuickRegisterCard({
   onEdit: () => void
   /** Whether the card stands: the rail shows the form's button while it does not. */
   onShown?: (shown: boolean) => void
+  /** Ändra först stands elsewhere (the rail's Stämmer det inte?): not under the button. */
+  editInFold?: boolean
 }) {
   const t = useTranslations('inbox_workspace')
   const locale = useLocale()
@@ -260,14 +263,16 @@ export function QuickRegisterCard({
           {failure}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onEdit}
-        disabled={busy}
-        className="w-full pt-1 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-40"
-      >
-        {t('quick_register_edit')}
-      </button>
+      {!editInFold && (
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={busy}
+          className="w-full pt-1 text-xs text-muted-foreground hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-40"
+        >
+          {t('quick_register_edit')}
+        </button>
+      )}
     </div>
   )
 }

@@ -83,6 +83,14 @@ export const DEADLINE_SOON_DAYS = 14
 /** The books' bank rows stopping this many days before today, with no bank connected: the statements since are the person's to bring in. */
 export const BANK_BEHIND_DAYS = 45
 
+/** Which deadline it is, so Hem can mark it done in one press, and where outside the app it is done, when that is known. */
+export interface DeadlineWhere {
+  /** deadlines.id. Absent: not read. */
+  id?: string
+  /** The authority's own e-service for it ("Anmäl verklig huvudman": Bolagsverket's), else null. */
+  doneAt?: string | null
+}
+
 /** The facts the next thing is picked from, all counted from the books (read-facts.ts). */
 export interface NextThingFacts {
   /** The worklist's counts (lib/worklist, the same counts as the menu's). A missing category is 0. */
@@ -124,9 +132,9 @@ export interface NextThingFacts {
     bankLive?: boolean
   }
   /** The next open deadline from today on. */
-  nextDeadline: { title: string; dueDate: string; vat: boolean; /** The annual report's filing to Bolagsverket. */ annualReport?: boolean } | null
+  nextDeadline: ({ title: string; dueDate: string; vat: boolean; /** The annual report's filing to Bolagsverket. */ annualReport?: boolean } & DeadlineWhere) | null
   /** The oldest open deadline already past its day, not VAT (an AGI, a tax return). Absent: not read. */
-  overdueDeadline?: { title: string; dueDate: string; annualReport: boolean } | null
+  overdueDeadline?: ({ title: string; dueDate: string; annualReport: boolean } & DeadlineWhere) | null
   /** The oldest financial year that has ended and is not closed. */
   yearToClose: { periodId: string; start: string; end: string } | null
   /** The newest year closed here whose annual report is still to hand in, and its last day (annual-standing.ts). Absent: not read. */
@@ -162,6 +170,10 @@ export interface NextThing {
   periodId: string | null
   /** Where the person can do it without their AI, when the thing is to connect one. */
   byHand: string | null
+  /** For a deadline the person does: which one (deadlines.id), so it can be marked done where it is shown. */
+  deadlineId?: string | null
+  /** For a deadline done outside the app: the authority's e-service. */
+  doneAt?: string | null
 }
 
 const n = (facts: NextThingFacts, ...categories: WorklistCategory[]): number =>
@@ -177,6 +189,8 @@ function bankBehind(facts: NextThingFacts): boolean {
   const through = facts.setup.bankThrough
   return !!through && facts.setup.bankLive !== true && daysBetween(through, facts.today) > BANK_BEHIND_DAYS
 }
+
+const deadlineWhere = (deadline: DeadlineWhere): Pick<NextThing, 'deadlineId' | 'doneAt'> => ({ deadlineId: deadline.id ?? null, doneAt: deadline.doneAt ?? null })
 
 function thing(kind: NextThingKind, who: NextThingWho, href: string, rest: Partial<NextThing> = {}): NextThing {
   return { kind, who, href, count: null, task: null, date: null, title: null, periodId: null, byHand: null, ...rest }
@@ -246,7 +260,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   // left to the year to file or to close above and below, which name it.
   const lateDeadline = facts.overdueDeadline
   if (lateDeadline && !(lateDeadline.annualReport && (facts.yearToFile || facts.yearToClose))) {
-    out.push(thing('deadline', 'you', '/deadlines', { date: lateDeadline.dueDate, title: lateDeadline.title }))
+    out.push(thing('deadline', 'you', '/deadlines', { date: lateDeadline.dueDate, title: lateDeadline.title, ...deadlineWhere(lateDeadline) }))
   }
 
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
@@ -274,7 +288,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   const annualNamed = !!facts.yearToFile && !!deadline && facts.yearToFile.due === deadline.dueDate
   if (deadline && !(deadline.vat && vatNamed) && !(deadline.annualReport && annualNamed) && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
     const rest = { date: deadline.dueDate, title: deadline.title }
-    out.push(deadline.vat ? byAi('deadline', '/reports/vat-declaration', 'vat', rest) : thing('deadline', 'you', '/deadlines', rest))
+    out.push(deadline.vat ? byAi('deadline', '/reports/vat-declaration', 'vat', rest) : thing('deadline', 'you', '/deadlines', { ...rest, ...deadlineWhere(deadline) }))
   }
 
   const reconcile = n(facts, 'reconciliation_due')

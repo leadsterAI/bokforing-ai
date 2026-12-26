@@ -301,9 +301,17 @@ function wordsOf(
       const late = !!next.date && isPastDue(next.date, facts.today)
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
       const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: bareTitle(next.title), date })
-      return next.who === 'ai'
-        ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
-        : { kicker, title, body: late ? t('deadline_body_late', { date }) : t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
+      if (next.who === 'ai') return { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
+      // Where it is done: the authority's e-service when the app knows it (Bolagsverket's for verklig huvudman), else Frister.
+      // Done already: marked here in one press (it took Frister, the row, and its confirm).
+      const action: HemNowProps['action'] = next.doneAt
+        ? { kind: 'link', label: t('deadline_at_bolagsverket'), href: next.doneAt, external: true }
+        : open(t('deadline_button'))
+      const markDone =
+        next.deadlineId && facts.canWrite
+          ? { label: t('deadline_mark_done'), url: `/api/deadlines/${encodeURIComponent(next.deadlineId)}/complete`, done: t('deadline_marked'), undo: t('deadline_undo'), failed: t('deadline_mark_failed') }
+          : null
+      return { kicker, title, body: late ? t('deadline_body_late', { date }) : t('deadline_body_you'), action, byHand: facts.nextDeadline?.vat ? letAi : null, markDone }
     }
     case 'reconcile': {
       // Which accounts and through which day, as the AI says it: "... stämmer med banken och skattekontot till och med 30 november."
@@ -607,7 +615,7 @@ export async function HemAllSection({ companyId, userId, now }: { companyId: str
       key: `${next.kind}-${index}`,
       title: words.title,
       // The page where it is done: the step's own button, or for the AI's work the place to do it by hand.
-      href: words.action?.kind === 'link' ? words.action.href : next.href,
+      href: words.action?.kind === 'link' && !words.action.external ? words.action.href : next.href,
       yours: aiTakes ? yoursOf(next, words) : null,
     }))
   return <HemAll top={top} rows={rows} />

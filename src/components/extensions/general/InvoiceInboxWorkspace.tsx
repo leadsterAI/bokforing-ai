@@ -3665,6 +3665,8 @@ function QuickRegisterGate(props: {
   supplierId: string | null
   onRegistered: () => void
   onEdit: () => void
+  /** Ändra först stands in the card's fold (Stämmer det inte?), not under its button. */
+  editInFold?: boolean
 }) {
   const tPalette = useTranslations('command_palette')
   // The card stands from the start (its account is being read): the button only once it says it will not.
@@ -3938,8 +3940,14 @@ function FieldsRail({
   // where a leverantörsfaktura is the way: a receipt the company paid is
   // matched to its bank row and creates no supplier (walk 61: a Biltema card
   // receipt read "... Den skapas när du gör leverantörsfakturan.").
+  // An unpaid supplier invoice read whole: the answer first (the card's line and Registrera), and
+  // everything else on the card in one fold, Stämmer det inte? (boss 26 Dec 19:47).
+  const oneYesHere =
+    quickFacts !== null && payer === 'unpaid' && !isResolved && !isCopy && !isLinkedToTransaction && !(showsFoundPayment && !chooseOther)
   const extractedSupplierName = data?.supplier?.name?.trim() || null
+  // The card says the supplier is added by its press: not a second time here.
   const showNoMatchHint =
+    !oneYesHere &&
     !isResolved &&
     !item.matched_supplier_id &&
     !!extractedSupplierName &&
@@ -4068,7 +4076,7 @@ function FieldsRail({
           paid. Read-only context above the editable fields; absent for
           extractions from before the fields existed. */}
       {awaitsReading && !resolvedKind && <ReadingKindWait receipt={expectedKind === 'receipt'} />}
-      {showsKindChoice && !isCopy && (
+      {showsKindChoice && !isCopy && !oneYesHere && (
         // Nothing read the document (no AI provider here), so the person says
         // what it is: a credit note printed with plus amounts and typed as
         // printed would otherwise register as a cost (walk 65).
@@ -4102,7 +4110,7 @@ function FieldsRail({
         <div className="border-b-hairline px-4 py-3 text-xs space-y-1">
           {/* Same resolution as the list row (sender's +lev / +ver hint first,
               then the AI), so the pane never contradicts the badge. */}
-          {resolvedKind && !choosesKind && (
+          {resolvedKind && !choosesKind && !oneYesHere && (
             <div className="flex gap-2">
               <span className="text-muted-foreground w-14 shrink-0">{t('doc_kind_label')}</span>
               <span>{t(inboxKindLabelKey(resolvedKind, data) ?? `doc_kind_${resolvedKind}`)}</span>
@@ -4270,7 +4278,7 @@ function FieldsRail({
             empty fields would be an invitation to book nothing. */}
         {/* What was bought, beside how it is booked: a label, never the booking. */}
         {awaitsReading && <CategoryWait />}
-        {!inFlight && data && !isOwnIssuedInvoice(data) && item.purchase_category !== undefined && (
+        {!inFlight && data && !isOwnIssuedInvoice(data) && item.purchase_category !== undefined && !oneYesHere && (
           <PurchaseCategoryChip
             itemId={item.id}
             value={item.purchase_category}
@@ -4519,6 +4527,80 @@ function FieldsRail({
               {t('payer_open_editor')}
             </button>
           </>
+        ) : oneYesHere && quickFacts ? (
+          <>
+            {/* Read whole: the answer and its one yes stand first. */}
+            <QuickRegisterGate
+              inboxItemId={item.id}
+              facts={quickFacts}
+              supplierId={item.matched_supplier_id}
+              onRegistered={() => onBookedLocally?.()}
+              onEdit={onCreateSupplierInvoice}
+              editInFold
+            />
+            {/* Everything that changes the answer, behind one press: who paid, the form, booking by hand,
+                that it is our own invoice, what it is and what was bought. */}
+            <details className="group pt-1">
+              <summary className="flex min-h-8 cursor-pointer list-none items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-10">
+                {t('quick_register_not_right')}
+                <ChevronRightIcon className="h-3 w-3 transition-transform group-open:rotate-90" aria-hidden="true" />
+              </summary>
+              <div className="space-y-2 pt-2">
+                <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
+                <button
+                  type="button"
+                  onClick={onCreateSupplierInvoice}
+                  className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+                >
+                  {t('quick_register_edit')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBookDirect}
+                  className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+                >
+                  {t('payer_open_editor')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void markOwnInvoice()}
+                  className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1"
+                >
+                  {tInkorg('action_mark_own_invoice')}
+                </button>
+                {showsKindChoice && (
+                  <div className="flex items-center gap-2 pt-1 text-xs">
+                    <span className="text-muted-foreground w-14 shrink-0">{t('doc_kind_label')}</span>
+                    <Select
+                      value={resolvedKind ?? ''}
+                      onValueChange={(v) => void chooseKind(v as InboxDocumentKind)}
+                      disabled={choosingKind || inFlight}
+                    >
+                      <SelectTrigger aria-label={t('doc_kind_choose')} className="h-8 w-auto min-w-[12rem] text-xs">
+                        <SelectValue placeholder={t('doc_kind_choose')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CHOOSABLE_KINDS.map((kind) => (
+                          <SelectItem key={kind} value={kind} className="text-xs">
+                            {t(`doc_kind_${kind}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                {data && item.purchase_category !== undefined && (
+                  <PurchaseCategoryChip
+                    itemId={item.id}
+                    value={item.purchase_category}
+                    alternatives={item.purchase_category_alternatives}
+                    locked={isProcessed}
+                    supplierName={item.matched_supplier_id ? pickSupplierName(item) : null}
+                  />
+                )}
+              </div>
+            </details>
+          </>
         ) : (
           <>
             {/* Unmatched state: one question decides the booking path. Every
@@ -4577,15 +4659,6 @@ function FieldsRail({
               <Button variant="default" className="w-full" onClick={onMatchTransaction}>
                 {t('match_picker_title')}
               </Button>
-            ) : payer === 'unpaid' && quickFacts ? (
-              // Read whole: one yes registers it (the card stands back for the form when no account is known).
-              <QuickRegisterGate
-                inboxItemId={item.id}
-                facts={quickFacts}
-                supplierId={item.matched_supplier_id}
-                onRegistered={() => onBookedLocally?.()}
-                onEdit={onCreateSupplierInvoice}
-              />
             ) : payer === 'unpaid' ? (
               <Button variant="default" className="w-full" onClick={onCreateSupplierInvoice}>
                 Skapa leverantörsfaktura

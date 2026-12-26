@@ -4,6 +4,7 @@ import { hasOwnEntry } from '@/lib/bookkeeping/own-entries'
 import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { filterOpenDeadlines } from '@/lib/deadlines/open'
+import { BENEFICIAL_OWNER_FILING_URL, BENEFICIAL_OWNER_REMINDER_PREFIX } from '@/lib/bolaget/beneficial-owners'
 import { skippedSetupSteps } from '@/lib/onboarding/checklist'
 import { pickConnectedAiClient } from '@/lib/onboarding/ai-clients'
 import { readAiConnection } from '@/lib/onboarding/ai-clients.server'
@@ -13,7 +14,7 @@ import { getWorklistCounts } from '@/lib/worklist'
 import type { WorklistCounts } from '@/lib/worklist/types'
 import { createLogger } from '@/lib/logger'
 import type { UserUiState } from '@/types'
-import { DEADLINE_SOON_DAYS, type NextThingFacts } from './next-thing'
+import { DEADLINE_SOON_DAYS, type DeadlineWhere, type NextThingFacts } from './next-thing'
 import { readPayrollDue } from './payroll-due'
 import { readVatStanding } from './vat-standing'
 import { readYearToFile } from './annual-standing'
@@ -52,9 +53,16 @@ function provenSignedThrough(
 /** The oldest open deadline past its day that is not VAT (the books count VAT themselves); null when none or unread. */
 function overdueOf(read: { data: unknown; error: unknown }): NextThingFacts['overdueDeadline'] {
   if (read.error) return null
-  const rows = (read.data ?? []) as { title: string; due_date: string; tax_deadline_type: string | null }[]
+  const rows = (read.data ?? []) as DeadlineRow[]
   const row = rows.find((r) => !VAT_DEADLINES.has(String(r.tax_deadline_type ?? '')))
-  return row ? { title: row.title, dueDate: row.due_date, annualReport: ANNUAL_REPORT_DEADLINES.has(String(row.tax_deadline_type ?? '')) } : null
+  return row ? { title: row.title, dueDate: row.due_date, annualReport: ANNUAL_REPORT_DEADLINES.has(String(row.tax_deadline_type ?? '')), ...whereOf(row) } : null
+}
+
+type DeadlineRow = { id: string; title: string; due_date: string; tax_deadline_type: string | null; source_key: string | null }
+
+/** Which deadline, and the e-service it is done in when the app knows it (the "Anmäl verklig huvudman" reminder: Bolagsverket's). */
+function whereOf(row: DeadlineRow): DeadlineWhere {
+  return { id: row.id, doneAt: row.source_key?.startsWith(BENEFICIAL_OWNER_REMINDER_PREFIX) ? BENEFICIAL_OWNER_FILING_URL : null }
 }
 
 /**
@@ -89,7 +97,7 @@ export async function readNextThingFacts(
       .eq('company_id', companyId)
       .maybeSingle(),
     supabase.from('user_preferences').select('ui_state').eq('user_id', userId).maybeSingle(),
-    filterOpenDeadlines(supabase.from('deadlines').select('title, due_date, tax_deadline_type').eq('company_id', companyId))
+    filterOpenDeadlines(supabase.from('deadlines').select('id, title, due_date, tax_deadline_type, source_key').eq('company_id', companyId))
       .gte('due_date', today)
       .order('due_date', { ascending: true })
       .limit(1)
@@ -105,7 +113,7 @@ export async function readNextThingFacts(
       .maybeSingle(),
     // The oldest open deadlines already past their day (an AGI, a tax return): the most urgent of all. VAT is
     // left to the books' own count (vatUnfiled) in code below, so a literal query is read here.
-    filterOpenDeadlines(supabase.from('deadlines').select('title, due_date, tax_deadline_type').eq('company_id', companyId))
+    filterOpenDeadlines(supabase.from('deadlines').select('id, title, due_date, tax_deadline_type, source_key').eq('company_id', companyId))
       .lt('due_date', today)
       .order('due_date', { ascending: true })
       .limit(5),
@@ -219,6 +227,7 @@ export async function readNextThingFacts(
             dueDate: deadline.data.due_date,
             vat: VAT_DEADLINES.has(String(deadline.data.tax_deadline_type ?? '')),
             annualReport: ANNUAL_REPORT_DEADLINES.has(String(deadline.data.tax_deadline_type ?? '')),
+            ...whereOf(deadline.data as DeadlineRow),
           }
         : null,
     yearToClose:

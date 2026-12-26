@@ -625,6 +625,19 @@ describe('signOffAccount: the bank balance on the through-date', () => {
     expect(bookedOnDayMock).not.toHaveBeenCalled()
   })
 
+  it('says a stated balance on a day no räkenskapsår holds cannot be met, and what to sign instead', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    // No räkenskapsår holds the day; the bank is read from its file (no bank connection), so its statement's balance may be stated.
+    enqueue({ data: null, error: null })
+    enqueue({ data: { bank_connection_id: null }, error: null })
+    statusMock.mockResolvedValue(bankStatus({ balance_check: null, balance_check_refusal: 'NO_FISCAL_PERIOD' }))
+    await expect(sign(supabase, true, { external_balance: 12000 })).rejects.toMatchObject({
+      code: 'OUTSIDE_UNKNOWN',
+      message: expect.stringContaining('Inget räkenskapsår är öppet för den dagen'),
+    })
+    expect(insertMock).not.toHaveBeenCalled()
+  })
+
   it('says that the balance could not be read, never that the bank has none, and still signs', async () => {
     const { supabase } = createQueuedMockSupabase()
     statusMock.mockResolvedValue(bankStatus({ balance_check: null, balance_check_refusal: 'READ_FAILED' }))

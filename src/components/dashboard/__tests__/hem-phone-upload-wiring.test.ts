@@ -44,7 +44,8 @@ describe('the button on Hem', () => {
   })
 
   it('shows on a phone only, and nothing when the shell offers no upload', () => {
-    expect(button).toContain('className="md:hidden"')
+    // Hidden from md up, and while the page itself holds the same upload (Kom igång's step).
+    expect(button).toContain('className="md:hidden [body:has([data-upload-in-page])_&]:hidden"')
     expect(button).toContain('if (!upload) return null')
   })
 

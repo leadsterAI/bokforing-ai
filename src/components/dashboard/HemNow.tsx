@@ -2,8 +2,11 @@
 
 import { useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { ToastAction } from '@/components/ui/toast'
+import { useToast } from '@/components/ui/use-toast'
 import { CheckIcon, ClipboardDocumentIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
@@ -29,10 +32,28 @@ export interface HemNowProps {
         /** The AI's name in the note, opening an empty chat there (lib/onboarding/ai-clients.ts aiChatLink: nothing in the address). */
         noteLink?: { text: string; href: string }
       }
-    | { kind: 'link'; label: string; href: string }
+    | {
+        kind: 'link'
+        label: string
+        href: string
+        /** An authority's own e-service (Bolagsverket's): opens in a new tab. */
+        external?: boolean
+      }
     | null
   /** For work the AI does: the quiet way to do it by hand. */
   byHand: { label: string; href: string } | null
+  /** A deadline the person may already have done: marked done here in one press, with Ångra in the line that says so. */
+  markDone?: HemMarkDone | null
+}
+
+export interface HemMarkDone {
+  label: string
+  /** POST /api/deadlines/[id]/complete. */
+  url: string
+  /** Said once it is marked: "Markerat som gjort." */
+  done: string
+  undo: string
+  failed: string
 }
 
 /** Copies through the clipboard API, else through a selected field (older Safari, http). */
@@ -87,7 +108,7 @@ export function CopyButton({
   )
 }
 
-export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
+export function HemNow({ kicker, title, body, action, byHand, markDone }: HemNowProps) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
   const field = useRef<HTMLTextAreaElement>(null)
 
@@ -121,7 +142,13 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
             )}
             {action?.kind === 'link' && (
               <Button asChild size="lg" wrap>
-                <Link href={action.href}>{action.label}</Link>
+                {action.external ? (
+                  <a href={action.href} target="_blank" rel="noopener noreferrer">
+                    {action.label}
+                  </a>
+                ) : (
+                  <Link href={action.href}>{action.label}</Link>
+                )}
               </Button>
             )}
             {byHand && (
@@ -132,6 +159,7 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
                 {byHand.label}
               </Link>
             )}
+            {markDone && <MarkDoneButton markDone={markDone} />}
           </div>
         )}
 
@@ -139,6 +167,58 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
       </section>
 
     </div>
+  )
+}
+
+/**
+ * Marks a deadline done (the same call as Frister's Markera klar), then lets Hem
+ * draw its next thing. The line that says so carries Ångra, which takes it back.
+ */
+function MarkDoneButton({ markDone }: { markDone: HemMarkDone }) {
+  const router = useRouter()
+  const { toast } = useToast()
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const post = async (done: boolean) => {
+    const response = await fetch(markDone.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_completed: done }),
+    }).catch(() => null) // safe: a request that never answered is said as the failure line
+    return !!response?.ok
+  }
+  const mark = async () => {
+    setState('busy')
+    if (!(await post(true))) {
+      setState('failed')
+      return
+    }
+    toast({
+      title: markDone.done,
+      action: (
+        <ToastAction altText={markDone.undo} onClick={() => void post(false).then(() => router.refresh())}>
+          {markDone.undo}
+        </ToastAction>
+      ),
+    })
+    router.refresh()
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={mark}
+        disabled={state === 'busy'}
+        aria-busy={state === 'busy'}
+        className="inline-flex min-h-10 items-center text-sm text-foreground/80 underline decoration-foreground/25 underline-offset-[3px] hover:text-strong hover:decoration-foreground/60 disabled:opacity-60"
+      >
+        {markDone.label}
+      </button>
+      {state === 'failed' && (
+        <span role="status" className="basis-full text-sm leading-relaxed text-muted-foreground">
+          {markDone.failed}
+        </span>
+      )}
+    </>
   )
 }
 

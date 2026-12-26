@@ -10,6 +10,7 @@ import { getWorklistCounts } from '@/lib/worklist'
 import { listOverdueInvoiceRows } from '@/lib/worklist/categories'
 import { hasEnded } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
+import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
@@ -110,7 +111,7 @@ function wordsOf(
       return {
         kicker,
         title: t('answer_title', { count }),
-        body: question ? t('answer_first', { question: question.replace(/\s+/g, ' ').trim() }) : t('answer_body'),
+        body: question ? t('answer_first', { count, question: question.replace(/\s+/g, ' ').trim() }) : t('answer_body'),
         action: open(t('answer_button')),
         byHand: null,
       }
@@ -211,7 +212,7 @@ function wordsOf(
     }
     case 'not_read':
       // One press reads Hem again; what waits is kept meanwhile.
-      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: '/' }, byHand: null }
+      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: HEM_HREF }, byHand: null }
     case 'done': {
       const said = next.title && next.date ? t('done_body_deadline', { title: next.title, date: dayLabel(next.date, facts.today, locale) }) : t('done_body')
       // With an AI at hand, the quiet time is for a second look at what is booked.
@@ -301,13 +302,16 @@ export async function readMissingReceiptNames(supabase: SupabaseClient, companyI
 export async function readOverdueCustomerNames(supabase: SupabaseClient, companyId: string): Promise<{ names: AiNow['latest']; total: number }> {
   const rows = await listOverdueInvoiceRows(supabase, companyId).catch(() => null) // safe: the names are left out, the step stands without them
   if (!rows || rows.length === 0) return { names: [], total: 0 }
-  const first = rows.slice(0, 25)
-  const ids = [...new Set(first.map((row) => row.customer_id).filter((id): id is string => !!id))]
-  if (ids.length === 0) return { names: [], total: rows.length }
-  const { data, error } = await supabase.from('customers').select('id, name').eq('company_id', companyId).in('id', ids)
+  // Every overdue invoice counts for its customer, so thirty to one customer are that customer, not "med flera".
+  const perCustomer = new Map<string, number>()
+  for (const row of rows) if (row.customer_id) perCustomer.set(row.customer_id, (perCustomer.get(row.customer_id) ?? 0) + 1)
+  const first = [...perCustomer.keys()].slice(0, 3)
+  if (first.length === 0) return { names: [], total: rows.length }
+  const { data, error } = await supabase.from('customers').select('id, name').eq('company_id', companyId).in('id', first)
   if (error) return { names: [], total: rows.length }
-  const nameOf = new Map(((data ?? []) as { id: string; name: string | null }[]).map((customer) => [customer.id, customer.name ?? '']))
-  return { names: namesInOrder(first.map((row) => (row.customer_id ? (nameOf.get(row.customer_id) ?? '') : ''))), total: rows.length }
+  const nameOf = new Map(((data ?? []) as { id: string; name: string | null }[]).map((customer) => [customer.id, customer.name?.trim() ?? '']))
+  const names = first.flatMap((id) => (nameOf.get(id) ? [{ who: nameOf.get(id) as string, paid: null, rows: perCustomer.get(id) ?? 1 }] : []))
+  return { names, total: rows.length }
 }
 
 /** The oldest open question to the company (company_questions), its text only; null when there is none or the read failed. */

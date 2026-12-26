@@ -114,6 +114,13 @@ describe('pickNextThing', () => {
       nextDeadline: { title: 'Årsredovisning till Bolagsverket 2025', dueDate: '2026-07-31', vat: false, annualReport: true },
     }))
     expect(things.map((t) => t.kind)).toEqual(['annual_report'])
+    // Another year's annual report deadline is still named: only the same due date is the same filing.
+    const other = listNextThings(facts({
+      today: '2026-07-20',
+      yearToFile: { periodId: 'p24', start: '2024-01-01', end: '2024-12-31', due: '2025-07-31' },
+      nextDeadline: { title: 'Årsredovisning till Bolagsverket 2025', dueDate: '2026-07-31', vat: false, annualReport: true },
+    }))
+    expect(other.map((t) => t.kind)).toEqual(['deadline', 'annual_report'])
   })
 
   it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {

@@ -227,7 +227,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   // A VAT return falls due after its period has ended, so the unfiled periods above already name it: never one period twice.
   const vatNamed = !!facts.vatUnfiled && facts.vatUnfiled.count > 0
   // Nor the annual report's own deadline, while the year to file names it below with its last day.
-  const annualNamed = !!facts.yearToFile
+  const annualNamed = !!facts.yearToFile && !!deadline && facts.yearToFile.due === deadline.dueDate
   if (deadline && !(deadline.vat && vatNamed) && !(deadline.annualReport && annualNamed) && daysBetween(facts.today, deadline.dueDate) <= DEADLINE_SOON_DAYS) {
     const rest = { date: deadline.dueDate, title: deadline.title }
     out.push(deadline.vat ? byAi('deadline', '/reports/vat-declaration', 'vat', rest) : thing('deadline', 'you', '/deadlines', rest))

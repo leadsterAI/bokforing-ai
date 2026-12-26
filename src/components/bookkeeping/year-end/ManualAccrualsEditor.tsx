@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { intlDateLocale } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import LineDimensionFields from '@/components/dimensions/LineDimensionFields'
@@ -34,7 +35,7 @@ interface ManualAccrualsEditorProps {
 export function exampleMonths(yearEnd: string | null | undefined, locale: string): { next: string; last: string } {
   const month = /^\d{4}-(\d{2})-\d{2}$/.exec(yearEnd ?? '')
   const last = month ? Number(month[1]) - 1 : 11
-  const name = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' })
+  const name = new Intl.DateTimeFormat(intlDateLocale(locale), { month: 'long', timeZone: 'UTC' })
   return { next: name.format(new Date(Date.UTC(2026, (last + 1) % 12, 15))), last: name.format(new Date(Date.UTC(2026, last, 15))) }
 }
 

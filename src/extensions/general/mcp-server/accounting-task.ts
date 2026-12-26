@@ -528,7 +528,10 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
     const { count, error } = await previousSystemEntries(supabase, 'id', { count: 'exact', head: true })
       .eq('company_id', companyId)
       .eq('fiscal_period_id', yearId)
-    if (error) throw new Error(error.message)
+    if (error) {
+      log.warn('the old program\'s verifikat unreadable for the next thing: the year-end reads as before', { companyId, error: error.message })
+      return new Set()
+    }
     return (count ?? 0) > 0 ? new Set([yearId]) : new Set()
   } catch (err) {
     log.warn('years closed in the old program unavailable for the next thing: the year-end reads as before', {

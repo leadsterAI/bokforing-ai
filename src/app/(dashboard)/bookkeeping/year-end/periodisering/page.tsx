@@ -676,7 +676,7 @@ function ManualStep({
           <p className="text-sm text-muted-foreground">{t('manual_description')}</p>
         </CardHeader>
         <CardContent>
-          <ManualAccrualsEditor entries={entries} onChange={onChange} />
+          <ManualAccrualsEditor entries={entries} onChange={onChange} yearEnd={proposal?.fiscalPeriod.period_end} />
         </CardContent>
       </Card>
       <StepBar>

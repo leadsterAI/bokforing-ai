@@ -287,7 +287,7 @@ export function AccrualsStep({ periodId, onBack, onContinue }: AccrualsStepProps
               </div>
             )}
           </div>
-          <ManualAccrualsEditor entries={manual} onChange={setManual} />
+          <ManualAccrualsEditor entries={manual} onChange={setManual} yearEnd={proposal?.fiscalPeriod.period_end} />
         </CardContent>
       </Card>
 

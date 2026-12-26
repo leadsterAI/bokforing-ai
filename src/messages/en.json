@@ -30707,7 +30707,7 @@
   },
   "accrual_editor": {
     "template_prepaid_rent": "Rent paid in advance",
-    "template_prepaid_rent_hint": "For example January's rent, paid in December.",
+    "template_prepaid_rent_hint": "For example {next}'s rent, paid in {last}.",
     "template_prepaid_insurance": "Insurance paid in advance",
     "template_prepaid_insurance_hint": "An insurance for next year, paid this year.",
     "template_prepaid_subscription": "Subscription paid in advance",

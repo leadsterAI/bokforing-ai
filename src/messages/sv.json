@@ -30707,7 +30707,7 @@
   },
   "accrual_editor": {
     "template_prepaid_rent": "Hyra betald i förväg",
-    "template_prepaid_rent_hint": "Till exempel januarihyran, betald i december.",
+    "template_prepaid_rent_hint": "Till exempel hyran för {next}, betald i {last}.",
     "template_prepaid_insurance": "Försäkring betald i förväg",
     "template_prepaid_insurance_hint": "En försäkring för nästa år, betald i år.",
     "template_prepaid_subscription": "Prenumeration betald i förväg",

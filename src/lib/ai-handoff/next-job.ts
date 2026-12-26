@@ -180,6 +180,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say each in plain words: who, what, when and how much was paid.',
       'Approve only the ones the person says yes to, as the approval rules of this connection say. If you cannot approve here, give them app_url.',
       'An approval\'s answer may carry `rule_question` (the same seller booked the same way twice): ask it right then, in one line, as its `how` says. Never ask it again after an answer.',
+      'The app\'s own questions on the list (create_grant, "Ska Telia bokföras av sig själv från och med nu?"): ask each in one line with yes or no. A yes is the person\'s own press on Att godkänna (app_url): only a person accepts a rule. A no you answer with gnubok_reject_pending_operation and reason "Visa aldrig", and it is never asked again.',
     ],
     check: [`After the approvals, ${AGAIN}: what was approved is gone from the list.`],
     person: ['Ja eller nej till varje förslag.'],

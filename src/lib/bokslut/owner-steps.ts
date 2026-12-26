@@ -99,6 +99,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
   execute: {
     how: [
       'gnubok_run_year_end on the open year: it closes and locks the year and opens the next. Approve it only on the person\'s clear yes ("Ja, stäng 2025"), after saying that nothing can be booked in the year afterwards.',
+      'Stage it only once the year\'s own postings (the tax, a fund, depreciation, accruals) are approved, so the result it shows is the one after them. While they wait for the person\'s yes, put the close in the same list as its own line, with the result after them and that it cannot be undone ("Sedan stänger jag 2025, vinst 89 673 kr. Det går inte att ångra."): on a yes to it, approve those first, then stage the close and approve it, with confirmed.',
     ],
     check: [
       'Second pass: gnubok_list_fiscal_periods shows the year closed and the next one open.',

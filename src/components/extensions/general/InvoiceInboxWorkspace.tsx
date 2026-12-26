@@ -714,6 +714,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // The layout computes the Utlägg nav gate (hasExpenseClaims) on the server;
   // the first booked claim must re-run it or the row stays hidden until reload.
   const router = useRouter()
+  const bookingScreenHere = useBookingScreenEnabled()
   // Bulk-book selected underlag (Modell B): the "Bokför valda" selection-bar
   // action. The dialog filters the selection to bookable items itself.
   const [bulkBookOpen, setBulkBookOpen] = useState(false)
@@ -2664,8 +2665,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         onClose={() => setMatchPickerOpen(false)}
         inboxItemId={selected.id}
         extractedData={selected.extracted_data}
-        onMatched={async () => {
+        onMatched={async (transactionId) => {
           await Promise.all([fetchItems(), rereadSelected(selected.id)])
+          // A receipt nothing read, now on its payment: the next step is to book that payment, so it
+          // opens at once (its booking screen holds the receipt): Bokför på bankraden was one more press.
+          if (bookingScreenHere && !hasAnyExtractedField(selected.extracted_data)) {
+            router.push(bookingScreenHref({ kind: 'transaction', transactionId, account: null }, '/inkorg'))
+          }
         }}
       />
     )}

@@ -1271,7 +1271,14 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       )
       if (!res.ok) throw await resolveFailure(res, locale === 'en' ? 'en' : 'sv')
       const json = await res.json()
-      if (json.data?.extraction_skipped) {
+      if (json.data?.duplicate) {
+        // A file the company already had joins the earlier one: say so, and where it is, not "uppladdat".
+        const place = (json.data?.place ?? null) as { kind?: string; voucher?: string | null } | null
+        toast({
+          title: t('upload_had_title'),
+          description: t('upload_had_where', { place: place?.kind ?? 'inbox', voucher: place?.voucher ?? '' }),
+        })
+      } else if (json.data?.extraction_skipped) {
         const pages = json.data?.page_count
         toast({
           title: 'Dokument uppladdat',
@@ -1325,7 +1332,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     } finally {
       setIsUploading(false)
     }
-  }, [fetchItems, handleSelect, toast, locale])
+  }, [fetchItems, handleSelect, toast, locale, t])
 
   // Sequential queue: running multiple extractions concurrently would
   // hammer pdfjs on slow boxes. Per-file placeholder rows + the queue

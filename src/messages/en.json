@@ -1742,6 +1742,12 @@
         "simple": "The right cost in the right period",
         "definition": "Putting an income or a cost in the period it belongs to, even if the money came at another time.",
         "category": "bokföring"
+      },
+      "beneficial_owner": {
+        "term": "Verklig huvudman",
+        "simple": "Who owns or controls the company",
+        "definition": "The person who in the end owns or decides over the company. Bolagsverket must know who it is.",
+        "category": "företag"
       }
     },
     "title": "Help and glossary",
@@ -9036,6 +9042,8 @@
     "processing_chip": "Reading…",
     "not_read_chip": "Not read",
     "portal_chip": "Get it from {vendor}",
+    "upload_had_title": "You have uploaded it already",
+    "upload_had_where": "{place, select, voucher {It is booked on {voucher}.} supplier_invoice {It is registered as a supplier invoice.} booked {It is booked already.} inbox {It is here under Receipts.} other {It is in Documents.}}",
     "empty_receipts": "No receipts yet.",
     "unread_title": "New document",
     "missing_heading": "Missing a receipt",

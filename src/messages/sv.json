@@ -1742,6 +1742,12 @@
         "simple": "Rätt kostnad i rätt period",
         "definition": "Att lägga en intäkt eller kostnad i den period den hör till, även om pengarna kom en annan gång.",
         "category": "bokföring"
+      },
+      "beneficial_owner": {
+        "term": "Verklig huvudman",
+        "simple": "Den som äger eller styr företaget",
+        "definition": "Den person som till sist äger eller bestämmer över företaget. Bolagsverket ska veta vem det är.",
+        "category": "företag"
       }
     },
     "title": "Hjälp och ordlista",
@@ -9036,6 +9042,8 @@
     "processing_chip": "Läses…",
     "not_read_chip": "Inte läst",
     "portal_chip": "Hämta hos {vendor}",
+    "upload_had_title": "Den har du redan laddat upp",
+    "upload_had_where": "{place, select, voucher {Den är bokförd på {voucher}.} supplier_invoice {Den är registrerad som leverantörsfaktura.} booked {Den är redan bokförd.} inbox {Den står här under Kvitton.} other {Den ligger i Dokument.}}",
     "empty_receipts": "Inga kvitton än.",
     "unread_title": "Nytt dokument",
     "missing_heading": "Saknar kvitto",

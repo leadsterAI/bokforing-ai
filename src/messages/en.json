@@ -21428,6 +21428,7 @@
     "warnings_title": "Warnings",
     "reminders_title": "Reminders",
     "open": "Open",
+    "reminder_action": "{code, select, bilagor_unsigned {Check the accounts} asset_register_mismatch {See the assets} bank_row_booked_twice {Show the voucher} bank_reconciliation_incomplete {Compare with the bank} ar_reconciliation_mismatch {See what customers owe} ap_reconciliation_mismatch {See what the company owes} other {Open}}",
     "next": "Next: Right year",
     "show_drafts": "Show drafts",
     "show_transactions": "Show transactions",

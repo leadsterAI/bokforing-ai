@@ -145,7 +145,7 @@ export function PreflightStep({ report, isLoading, error, onRetry, onContinue, o
               <p className="flex-1">{reminder.message}</p>
               {reminder.href && (
                 <FiscalYearLink periodId={report.period.id} href={reminder.href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}>
-                  {t('open')}
+                  {t('reminder_action', { code: reminder.code })}
                 </FiscalYearLink>
               )}
             </div>

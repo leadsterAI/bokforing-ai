@@ -75,7 +75,7 @@ import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
 import { approvalDone, bookedByRule, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
-import { sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
+import { inGroupOrder, sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import type { GrantOffer } from '@/lib/grants/offer'
 import { heldArrivals } from '@/components/pending-operations/arrivals'
 import { SigningStep, signingUrlOf } from '@/components/pending-operations/SigningStep'
@@ -1907,7 +1907,8 @@ export default function PendingOperationsPage() {
           )
         ) : (
           <div ref={listRef} className="stagger-enter @container">
-            {filteredOperations.map((op) => {
+            {/* A group's members stand together under its row (inGroupOrder). */}
+            {inGroupOrder(filteredOperations, groupOf).map((op) => {
               const period = periodStatusOf(op)
               const periodLocked = period != null && period.status !== 'open'
               // The same stop as the review's Godkänn: a required field is missing.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sellerGroups } from '../seller-groups'
+import { inGroupOrder, sellerGroups } from '../seller-groups'
 
 type Op = { id: string; operation_type: string; who: string | null; ok?: boolean }
 const op = (id: string, who: string | null, operation_type = 'categorize_transaction', ok = true): Op => ({ id, operation_type, who, ok })
@@ -21,5 +21,20 @@ describe('sellerGroups: the same seller several times is one row', () => {
 
   it('leaves out a proposal that names no one', () => {
     expect(groupsOf([{ key: 'r1', ops: [op('a', null), op('b', null)] }]).size).toBe(0)
+  })
+})
+
+describe('inGroupOrder: an opened group shows its own together', () => {
+  it('puts the members under the first of them and keeps everything else in its place', () => {
+    const ops = [op('a', 'Uber'), op('t', 'Telia'), op('b', 'Uber'), op('s', 'Serverhall'), op('c', 'Uber')]
+    const groups = groupsOf([{ key: 'r1', ops }])
+    expect(inGroupOrder(ops, groups).map((o) => o.id)).toEqual(['a', 'b', 'c', 't', 's'])
+  })
+
+  it('leaves a list without groups as it is, and never adds a member the list does not hold', () => {
+    const ops = [op('a', 'Uber'), op('t', 'Telia')]
+    expect(inGroupOrder(ops, new Map()).map((o) => o.id)).toEqual(['a', 't'])
+    const groups = groupsOf([{ key: 'r1', ops: [op('a', 'Uber'), op('b', 'Uber')] }])
+    expect(inGroupOrder([op('a', 'Uber')], groups).map((o) => o.id)).toEqual(['a'])
   })
 })

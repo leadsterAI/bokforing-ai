@@ -21428,6 +21428,7 @@
     "warnings_title": "Varningar",
     "reminders_title": "Påminnelser",
     "open": "Öppna",
+    "reminder_action": "{code, select, bilagor_unsigned {Kontrollera kontona} asset_register_mismatch {Se tillgångarna} bank_row_booked_twice {Visa verifikatet} bank_reconciliation_incomplete {Jämför med banken} ar_reconciliation_mismatch {Se vad kunderna är skyldiga} ap_reconciliation_mismatch {Se vad företaget är skyldigt} other {Öppna}}",
     "next": "Nästa: Rätt år",
     "show_drafts": "Visa utkast",
     "show_transactions": "Visa transaktioner",

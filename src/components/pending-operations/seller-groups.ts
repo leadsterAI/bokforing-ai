@@ -37,3 +37,27 @@ export function sellerGroups<T extends { id: string; operation_type: string }>(
   }
   return byMember
 }
+
+/**
+ * The list in the order it shows: a group's members right under the first of
+ * them, where the group's row stands, so an opened group shows its own one
+ * after another with nothing of another seller between them. Everything else
+ * keeps its place, and the order of the members is the order staged.
+ */
+export function inGroupOrder<T extends { id: string }>(
+  ops: readonly T[],
+  groupOf: ReadonlyMap<string, { ops: readonly T[] }>,
+): T[] {
+  const inList = new Set(ops.map((op) => op.id))
+  const placed = new Set<string>()
+  const out: T[] = []
+  for (const op of ops) {
+    if (placed.has(op.id)) continue
+    for (const member of groupOf.get(op.id)?.ops ?? [op]) {
+      if (placed.has(member.id) || !inList.has(member.id)) continue
+      placed.add(member.id)
+      out.push(member)
+    }
+  }
+  return out
+}

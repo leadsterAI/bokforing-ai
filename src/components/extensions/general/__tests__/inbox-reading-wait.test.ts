@@ -52,7 +52,7 @@ describe('the rail while a document is read', () => {
     expect(src).toContain('{readingWait && vatRows.length === 0 && <VatSplitWait />}')
     // The actions are there from the start and take no press until the reading lands.
     // inert too: a disabled fieldset neither stops a link nor Radix's pointerdown (the payer menu opened).
-    expect(rail).toContain('<fieldset disabled={inFlight || undefined} inert={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2">')
+    expect(rail).toContain('<fieldset disabled={inFlight || undefined} inert={inFlight || undefined} className="min-w-0 border-t-hairline px-4 py-3 space-y-2 max-xl:order-first max-xl:border-t-0">')
     expect(rail).toContain('<PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />')
     // Every action dims while it waits, the text buttons too.
     expect(rail.match(/hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40/g)?.length).toBe(3)

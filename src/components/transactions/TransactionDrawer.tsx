@@ -19,7 +19,8 @@ import type { TransactionWithInvoice } from '@/components/transactions/transacti
 import type { TransactionUnderlag } from '@/lib/transactions/underlag-read'
 import type { BatchAllocationPrefill } from '@/lib/transactions/parts-read'
 import type { GiroCounterparty } from '@/lib/transactions/giro-counterparty'
-import { bankRowTitle } from '@/lib/transactions/row-title'
+import { bankRowName } from '@/lib/transactions/row-title'
+import { WaitLine } from '@/components/ui/wait-line'
 import { useGiroText } from './use-giro-text'
 
 async function fetchUnderlag(url: string): Promise<TransactionUnderlag> {
@@ -116,7 +117,7 @@ export function TransactionDrawer({
   // The underlag from either door: pinned to the row, or matched in the
   // inbox. The receipt is what makes the booking decidable, so it sits
   // above the details rather than as one line among them.
-  const { data: underlag } = useSWR<TransactionUnderlag>(
+  const { data: underlag, error: underlagError } = useSWR<TransactionUnderlag>(
     `/api/transactions/${transaction.id}/underlag`,
     fetchUnderlag,
   )
@@ -134,8 +135,8 @@ export function TransactionDrawer({
 
   if (typeof document === 'undefined') return null
 
-  // The bank's text, with the name it sent put first when the text is only digits (crm#1399).
-  const title = bankRowTitle(transaction)
+  // Who, as the list names it ("Telia Sverige AB"); the bank's own text stands under Bankens text.
+  const title = bankRowName(transaction).name
 
   // What the bank's enrichment added (Open Payments): the counterparty's
   // organisationsnummer, the amount a foreign purchase was made in with the
@@ -326,7 +327,14 @@ export function TransactionDrawer({
             </>
           ) : (
             <div className="text-xs">
-              <p className={underlag ? 'text-warning' : 'text-muted-foreground'}>{underlag ? t('underlag_missing_line') : '…'}</p>
+              {/* While it is read, a quiet bar where the answer will stand; a failed read says so (never a lone "…"). */}
+              {underlag ? (
+                <p className="text-warning">{t('underlag_missing_line')}</p>
+              ) : underlagError ? (
+                <p className="text-muted-foreground">{t('underlag_failed')}</p>
+              ) : (
+                <WaitLine label={t('underlag_heading')} barClassName="w-24" />
+              )}
               {underlag && !booked && attach && (
                 <button type="button" className={cn(QUIET_LINK_CLASS, 'mt-1.5')} onClick={attach.onSelect} disabled={processing}>
                   {t('underlag_attach')}

@@ -8,7 +8,7 @@ import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
 import { listOverdueInvoiceRows } from '@/lib/worklist/categories'
-import { hasEnded } from '@/lib/dates/iso'
+import { hasEnded, isPastDue } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
@@ -206,9 +206,11 @@ function wordsOf(
       const filing = facts.yearToFile
       const year = filing ? yearLabel(filing.start, filing.end) : ''
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
+      // Its last day passed: said as late, never as a day still ahead.
+      const late = !!next.date && isPastDue(next.date, facts.today)
       return next.who === 'ai'
-        ? { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
-        : { kicker, title: t('annual_report_title', { year }), body: t('annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: letAi }
+        ? { kicker, title: t('annual_report_title', { year }), body: t(late ? 'annual_report_body_ai_late' : 'annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
+        : { kicker, title: t('annual_report_title', { year }), body: t(late ? 'annual_report_body_you_late' : 'annual_report_body_you', { date }), action: open(t('annual_report_button')), byHand: letAi }
     }
     case 'not_read':
       // One press reads Hem again; what waits is kept meanwhile.
@@ -403,7 +405,9 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
         line = ended ? t('progress_line_year_end') : t('progress_line_year_end_wait', { date: day(progress.year.end) })
         break
       case 'annual_report':
-        line = current.date ? t('progress_line_annual_report', { date: day(current.date) }) : t('progress_line_annual_report_nodate')
+        line = current.date
+          ? t(isPastDue(current.date, today) ? 'progress_line_annual_report_late' : 'progress_line_annual_report', { date: day(current.date) })
+          : t('progress_line_annual_report_nodate')
         break
     }
   }

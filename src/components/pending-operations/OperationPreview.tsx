@@ -1631,6 +1631,14 @@ export function OperationPreview({
         const staged = stagedPersonApproval(op.preview_data)
         return staged ? <PersonApprovalPayeeList payments={staged.payments} total={staged.total} /> : <GenericPreview data={op.preview_data} detail={detail} />
       }
+      case 'create_grant':
+        // The rule in the words of its question: what it books and up to how much,
+        // never its stored fields ("reduced_6", a bare account number).
+        return typeof op.preview_data?.reason === 'string' && op.preview_data.reason.trim() ? (
+          <p className="whitespace-pre-wrap text-[13px] text-strong" data-ph-mask="">{op.preview_data.reason}</p>
+        ) : (
+          <GenericPreview data={op.preview_data} detail={detail} />
+        )
       default:
         return <GenericPreview data={op.preview_data} detail={detail} />
     }

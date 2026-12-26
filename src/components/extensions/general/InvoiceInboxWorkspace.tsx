@@ -1782,9 +1782,9 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             {uploadWaitSec !== null
               ? t('upload_waiting', { seconds: uploadWaitSec })
               : uploadQueue
-              ? `Laddar ${Math.min(uploadQueue.done + 1, uploadQueue.total)} av ${uploadQueue.total}…`
+              ? t('uploading_count', { done: Math.min(uploadQueue.done + 1, uploadQueue.total), total: uploadQueue.total })
               : isUploading
-                ? 'Laddar…'
+                ? t('uploading')
                 : 'Ladda upp'}
           </Button>
         </div>

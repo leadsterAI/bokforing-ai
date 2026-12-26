@@ -9042,6 +9042,8 @@
     "processing_chip": "Läses…",
     "not_read_chip": "Inte läst",
     "portal_chip": "Hämta hos {vendor}",
+    "uploading": "Laddar upp",
+    "uploading_count": "Laddar upp {done} av {total}",
     "upload_had_title": "Den har du redan laddat upp",
     "upload_had_where": "{place, select, voucher {Den är bokförd på {voucher}.} supplier_invoice {Den är registrerad som leverantörsfaktura.} booked {Den är redan bokförd.} inbox {Den står här under Kvitton.} other {Den ligger i Dokument.}}",
     "empty_receipts": "Inga kvitton än.",

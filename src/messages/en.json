@@ -9042,6 +9042,8 @@
     "processing_chip": "Reading…",
     "not_read_chip": "Not read",
     "portal_chip": "Get it from {vendor}",
+    "uploading": "Uploading",
+    "uploading_count": "Uploading {done} of {total}",
     "upload_had_title": "You have uploaded it already",
     "upload_had_where": "{place, select, voucher {It is booked on {voucher}.} supplier_invoice {It is registered as a supplier invoice.} booked {It is booked already.} inbox {It is here under Receipts.} other {It is in Documents.}}",
     "empty_receipts": "No receipts yet.",

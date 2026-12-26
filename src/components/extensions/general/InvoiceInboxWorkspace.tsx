@@ -435,6 +435,29 @@ function pickInvoiceDate(item: InboxItem): string | null {
   return item.extracted_data?.invoice?.invoiceDate ?? null
 }
 
+/**
+ * The same receipt twice: open items naming the same seller, day and total, the
+ * later ones each a copy of the first that came in (two photos of one receipt,
+ * or the photo and the PDF). By the copy's id. A file uploaded again is caught
+ * on upload already (the same bytes); this is the same purchase in two files.
+ */
+function receiptCopies(items: readonly InboxItem[]): Map<string, InboxItem> {
+  const firstByKey = new Map<string, InboxItem>()
+  const copies = new Map<string, InboxItem>()
+  const open = items.filter((item) => !item.isPlaceholder && !item.created_journal_entry_id && !item.created_supplier_invoice_id)
+  for (const item of [...open].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+    const name = pickSupplierName(item)?.trim().toLocaleLowerCase('sv-SE')
+    const day = pickInvoiceDate(item)
+    const amount = pickAmount(item)
+    if (!name || !day || amount === null) continue
+    const key = `${name}|${day}|${Math.round(amount * 100)}`
+    const first = firstByKey.get(key)
+    if (first) copies.set(item.id, first)
+    else firstByKey.set(key, item)
+  }
+  return copies
+}
+
 // True when extraction produced at least one usable field. Distinguishes a
 // deterministically-parsed underlag (fields present: render the editable
 // list) from an item whose extracted_data is null/empty (AI never ran, or ran
@@ -1006,6 +1029,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     [purchases, pairedItemByPurchase],
   )
   const pairedItemIds = useMemo(() => new Set([...pairedItemByPurchase.values()].map((item) => item.id)), [pairedItemByPurchase])
+  // The same receipt twice (two files of one purchase): the later is a copy, said so with a way to take it away.
+  const copyOf = useMemo(() => receiptCopies(items), [items])
   // One press says yes to a pair: the receipt is linked to the purchase (the picker's own call), then both lists read again.
   const linkPair = async (itemId: string, transactionId: string): Promise<void> => {
     const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${itemId}/match-transaction`, {
@@ -2246,6 +2271,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                       isChecked={selectedIds.has(item.id)}
                       onToggleChecked={(extend) => toggleSelected(item.id, extend)}
                       anyChecked={selectedIds.size > 0}
+                      isCopy={copyOf.has(item.id)}
                     />
                   ))}
             </ul>
@@ -2444,6 +2470,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               onRegisterCredit={() => setCreateSupplierInvoiceAs('credit')}
               onRegisterExpense={(payer) => setRegisterExpensePayer(payer)}
               onMatchTransaction={() => setMatchPickerOpen(true)}
+              copyOf={copyOf.get(selected.id) ?? null}
               proposedPayment={
                 selected.bank_match_transaction_id && !selected.matched_transaction_id
                   ? (purchases.find((p) => p.id === selected.bank_match_transaction_id) ?? null)
@@ -2826,8 +2853,11 @@ function InboxRow({
   isChecked,
   onToggleChecked,
   anyChecked,
+  isCopy = false,
 }: {
   item: InboxItem
+  /** The same receipt came in before (receiptCopies): the row says so. */
+  isCopy?: boolean
   /** Arkiv has a question about this document; the rail asks it. */
   hasQuestion?: boolean
   selected: boolean
@@ -2860,7 +2890,10 @@ function InboxRow({
   // One day a row: the receipt's or the invoice's own, as a person says it
   // ("20 december"); when the document names none, when it came in ("3 h
   // sedan"). Wraps whole where the list is narrow, never cut.
-  const fileShown = !supplierName && !item.email_subject ? (isPlaceholder ? item.fileName : item.file_name) ?? null : null
+  // A photo nothing has read shows itself, small, in place of its file name (which says nothing to an owner).
+  const photoShown =
+    !isPlaceholder && !supplierName && !!item.document_id && /\.(?:jpe?g|png|webp)$/i.test(item.file_name ?? '')
+  const fileShown = !supplierName && !item.email_subject && !photoShown ? (isPlaceholder ? item.fileName : item.file_name) ?? null : null
   const receivedMeta = (
     <span className="min-w-0">
       <span className="whitespace-nowrap">
@@ -2910,10 +2943,21 @@ function InboxRow({
         data-row-id={item.id}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex-1 text-left px-3 py-2 flex flex-col gap-0.5 min-w-0',
+          'flex-1 text-left px-3 py-2 flex items-center gap-3 min-w-0',
           isPlaceholder && 'cursor-default'
         )}
       >
+        {photoShown && (
+          // eslint-disable-next-line @next/next/no-img-element -- the receipt itself, through the same-origin inline route
+          <img
+            src={`/api/documents/${item.document_id}/inline`}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-10 w-10 shrink-0 rounded-md bg-muted object-cover"
+          />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2 min-w-0">
           {isPlaceholder ? (
             <SpinnerIcon className="h-3 w-3 text-muted-foreground shrink-0 animate-spin" />
@@ -2981,6 +3025,7 @@ function InboxRow({
                 </Badge>
               ) : (
                 <>
+                  {isCopy && <Badge variant="warning" className="font-normal">{t('duplicate_chip')}</Badge>}
                   {/* Not read: nothing read it and its own text gave nothing either (own-text-reading.ts). */}
                   {item.extraction_skipped && !hasAnyExtractedField(item.extracted_data) && (
                     <Badge variant="outline" className="font-normal">{t('not_read_chip')}</Badge>
@@ -2996,6 +3041,7 @@ function InboxRow({
             </span>
           )}
         </div>
+        </span>
       </button>
     </li>
   )
@@ -3583,6 +3629,7 @@ function FieldsRail({
   onMatchTransaction,
   proposedPayment = null,
   onLinkProposed,
+  copyOf = null,
   onUnmatchTransaction,
   onAskAssistant,
   isDeleting,
@@ -3612,6 +3659,8 @@ function FieldsRail({
   proposedPayment?: PurchaseWithoutUnderlag | null
   /** Links the item to that row (the picker's own call), then reads again. */
   onLinkProposed?: () => Promise<void>
+  /** The receipt it is a copy of (receiptCopies), or null. */
+  copyOf?: InboxItem | null
   onUnmatchTransaction: () => Promise<void>
   onAskAssistant?: (transactionId: string) => void
   isDeleting: boolean
@@ -3851,6 +3900,18 @@ function FieldsRail({
 
   return (
     <div className="flex flex-col h-full">
+      {/* The same receipt twice: said first, with the way to take the copy away. */}
+      {copyOf && !isResolved && (
+        <div className="px-4 pb-3 max-xl:order-first">
+          <AttnLine action={{ label: t('duplicate_remove'), onClick: onDelete }}>
+            {t('duplicate_line', {
+              name: pickSupplierName(copyOf) ?? '',
+              amount: formatCurrency(pickAmount(copyOf) ?? 0, pickCurrency(copyOf)),
+              date: spokenDate(pickInvoiceDate(copyOf) ?? '', railLocale),
+            })}
+          </AttnLine>
+        </div>
+      )}
       {arkivQuestion && (
         <div className="border-b-hairline px-4 pb-1 pt-2">
           <div className="text-xs font-medium text-muted-foreground">{tArkivRail('question_rail_title')}</div>

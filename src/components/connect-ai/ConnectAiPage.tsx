@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -20,6 +20,15 @@ const STEPS: Record<AiClient, { set: string; count: number }> = {
   chatgpt: { set: 'chatgpt', count: 3 },
   grok: { set: 'grok', count: 3 },
 }
+
+/**
+ * The step that asks for our address: Claude's link fills it in (step 1, the
+ * address only for when it does not), ChatGPT and Grok paste it in step 2.
+ */
+const ADDRESS_STEP: Record<AiClient, number> = { claude: 1, chatgpt: 2, grok: 2 }
+
+/** Claude's third note gives another first question ("en genomgång av bokföringen"): the sentence to copy stands there instead. */
+const NOTE_LEFT_OUT: Partial<Record<AiClient, number>> = { claude: 3 }
 
 /** The line under each AI's name on its tile, as on Koppla en agent. */
 const TILE_SUB: Record<AiClient, string> = {
@@ -72,7 +81,7 @@ function AddressCopy({ address }: { address: string }) {
  * the one sentence that is enough (the MCP answer tells the AI the next job),
  * and then "gör nästa", again and again.
  */
-function FirstWords({ name, menu = false }: { name: string; /** The AI shows our MCP prompts in its own menu (Claude's + › Bokföring.ai). */ menu?: boolean }) {
+function FirstWords({ name, label, menu = false }: { name: string; /** The line above the sentence, as the step it stands in says it. */ label: string; /** The AI shows our MCP prompts in its own menu (Claude's + › Bokföring.ai). */ menu?: boolean }) {
   const t = useTranslations('connect_ai')
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const sentence = t('first_prompt')
@@ -83,7 +92,7 @@ function FirstWords({ name, menu = false }: { name: string; /** The AI shows our
   }
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-medium text-strong">{t('first_label', { name })}</p>
+      <p className="text-xs font-medium text-strong">{label}</p>
       <div className="flex flex-wrap items-center gap-2">
         <q className="min-w-0 rounded-md bg-muted px-3 py-2 text-sm text-strong">{sentence}</q>
         <Button type="button" variant="outline" onClick={() => void copy()}>
@@ -145,6 +154,39 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
   // Claude has a link that opens its Add custom connector box with the address
   // filled in; ChatGPT and Grok open their own connector pages.
   const openHref = !client || !base ? null : client.id === 'claude' ? claudeConnectorLink({ origin: base, appName }) : client.home
+
+  /** What stands under step n of the picked AI: its button, our address, the warnings, the first sentence. */
+  function stepExtras(n: number): ReactNode {
+    if (!client) return null
+    const last = STEPS[client.id].count
+    return (
+      <>
+        {/* The one big button, as on Hem; the copy buttons are the quiet ways. */}
+        {n === 1 && openHref && (
+          <Button asChild size="lg" wrap>
+            <a href={openHref} target="_blank" rel="noopener noreferrer">
+              {tKeys('connect_open', { name: client.name })}
+              <ArrowUpRightIcon className="h-4 w-4" />
+            </a>
+          </Button>
+        )}
+        {n === ADDRESS_STEP[client.id] && address && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-strong">{t(client.id === 'claude' ? 'address_fallback' : 'address_label')}</p>
+            <AddressCopy address={address} />
+          </div>
+        )}
+        {n === 2 && client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('claude_warnings')}</p>}
+        {n === last && (
+          <FirstWords
+            name={client.name}
+            label={NOTE_LEFT_OUT[client.id] === n ? t('first_label_new_chat') : t('first_label', { name: client.name })}
+            menu={client.id === 'claude'}
+          />
+        )}
+      </>
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -210,46 +252,31 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
         {!client ? null : (
           <div className="space-y-4 rounded-lg p-5 bg-control shadow-raised">
             <h2 className="text-[15px] font-medium text-strong">{t('steps_title', { name: client.name })}</h2>
-            <ol className="space-y-2">
+            {/* Each step holds what it needs: the button in step 1, the address where it is pasted, the first
+                sentence in the last step. Nothing is said twice. */}
+            <ol className="space-y-5">
               {Array.from({ length: STEPS[client.id].count }, (_, i) => i + 1).map((n) => (
                 <li key={n} className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-3 text-[13px]">
                   <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-xs tabular-nums text-muted-foreground">
                     {n}
                   </span>
-                  <span>
-                    {tKeys(`steps_${STEPS[client.id].set}_${n}`, { appName })}
-                    <span className="text-muted-foreground">
-                      {' · '}
-                      {tKeys(`steps_${STEPS[client.id].set}_${n}_note`, { appName })}
-                    </span>
-                  </span>
+                  <div className="min-w-0 space-y-3">
+                    <p>
+                      {tKeys(`steps_${STEPS[client.id].set}_${n}`, { appName })}
+                      {NOTE_LEFT_OUT[client.id] !== n && (
+                        <span className="text-muted-foreground">
+                          {' · '}
+                          {tKeys(`steps_${STEPS[client.id].set}_${n}_note`, { appName })}
+                        </span>
+                      )}
+                    </p>
+                    {stepExtras(n)}
+                  </div>
                 </li>
               ))}
             </ol>
 
-            {/* The one big button, as on Hem; the copy buttons below are the quiet ways. */}
-            {openHref && (
-              <Button asChild size="lg" wrap>
-                <a href={openHref} target="_blank" rel="noopener noreferrer">
-                  {tKeys('connect_open', { name: client.name })}
-                  <ArrowUpRightIcon className="h-4 w-4" />
-                </a>
-              </Button>
-            )}
-
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-strong">{t('address_label')}</p>
-              {address && <AddressCopy address={address} />}
-              {/* ChatGPT's and Grok's steps say where it goes; Claude's link fills it in. */}
-              {client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('claude_address_note')}</p>}
-            </div>
-
-            <FirstWords name={client.name} menu={client.id === 'claude'} />
-
-            <div className="space-y-0.5 text-xs text-muted-foreground">
-              {client.id === 'claude' && <p>{t('claude_warnings')}</p>}
-              <p>{t('done_hint', { name: client.name })}</p>
-            </div>
+            <p className="text-xs text-muted-foreground">{t('done_hint', { name: client.name })}</p>
           </div>
         )}
       </section>

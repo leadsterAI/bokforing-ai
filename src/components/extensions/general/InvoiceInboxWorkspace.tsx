@@ -3120,8 +3120,11 @@ function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
   return (
     <div className="p-4 space-y-4">
       <div>
+        {/* Who was paid, as the list names it ("Bauhaus Göteborg"); the bank's own text stands under Bankens text. */}
         <h3 className="text-sm">
-          {purchase.merchant_name || purchase.description || t('purchase_unknown')}
+          {purchase.merchant_name || purchase.description
+            ? readableBankName(purchase.merchant_name || purchase.description || '')
+            : t('purchase_unknown')}
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">{t('purchase_kind')}</p>
       </div>

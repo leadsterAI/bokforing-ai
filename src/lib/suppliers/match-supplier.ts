@@ -19,6 +19,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { orgNumberKey } from '@/lib/invariants/org-number'
+import { namesAgree } from './names-agree'
 
 export type SupplierIdentity = {
   orgNumber?: string | null
@@ -181,16 +182,18 @@ export async function matchSupplierByIdentity(
   }
 
   // The giro the invoice is paid to: an invoice that carries no organisationsnummer (a small
-  // seller's) still names its payee by it, before any spelling of the name. One card only.
+  // seller's) still names its payee by it, before any spelling of the name. One card only, and
+  // one whose name agrees with the invoice's: a factoring company's giro stands on the invoices
+  // of many sellers, and must not make them one supplier.
   const bankgiro = giroKey(identity.bankgiro)
   const plusgiro = giroKey(identity.plusgiro)
   if (bankgiro || plusgiro) {
     try {
-      const rows = await fetchAllRows<{ id: string; bankgiro: string | null; plusgiro: string | null }>(
+      const rows = await fetchAllRows<{ id: string; name: string | null; bankgiro: string | null; plusgiro: string | null }>(
         ({ from, to }) =>
           supabase
             .from('suppliers')
-            .select('id, bankgiro, plusgiro')
+            .select('id, name, bankgiro, plusgiro')
             .eq('company_id', companyId)
             .or('bankgiro.not.is.null,plusgiro.not.is.null')
             .is('archived_at', null)
@@ -200,7 +203,7 @@ export async function matchSupplierByIdentity(
       for (const [key, field] of [[bankgiro, 'bankgiro'], [plusgiro, 'plusgiro']] as const) {
         if (!key) continue
         const hits = rows.filter((row) => giroKey(row[field]) === key)
-        if (hits.length === 1) return { supplierId: hits[0].id, matchedOn: 'giro' }
+        if (hits.length === 1 && namesAgree(hits[0].name, identity.name)) return { supplierId: hits[0].id, matchedOn: 'giro' }
       }
     } catch (error) {
       // Best-effort: fall through to the name lookup rather than fail the extraction that called us.

@@ -21,7 +21,7 @@ function makeSupabase(rows: {
   byName?: { id: string } | null
   withOrgNumber?: { id: string; org_number: string | null }[]
   withVatNumber?: { id: string; vat_number: string | null }[]
-  withGiro?: { id: string; bankgiro: string | null; plusgiro: string | null }[]
+  withGiro?: { id: string; name: string | null; bankgiro: string | null; plusgiro: string | null }[]
   orgScanError?: { message: string }
   vatScanError?: { message: string }
 }) {
@@ -350,20 +350,28 @@ describe('matchSupplierByIdentity: the giro the invoice is paid to', () => {
   it('finds the one card with that bankgiro before any name, whatever its dashes', async () => {
     const { supabase } = makeSupabase({
       withGiro: [
-        { id: 'sup-a', bankgiro: '123-4566', plusgiro: null },
-        { id: 'sup-b', bankgiro: null, plusgiro: '12345-6' },
+        { id: 'sup-a', name: 'Provleverantören i Tibro AB', bankgiro: '123-4566', plusgiro: null },
+        { id: 'sup-b', name: 'Provleverantören Plus HB', bankgiro: null, plusgiro: '12345-6' },
       ],
       byName: { id: 'sup-name' },
     })
-    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören AB', bankgiro: '1234566' })).toEqual({ supplierId: 'sup-a', matchedOn: 'giro' })
-    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören AB', plusgiro: '12345-6' })).toEqual({ supplierId: 'sup-b', matchedOn: 'giro' })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'PROVLEVERANTÖREN I TIBRO AKTIEBOLAG', bankgiro: '1234566' })).toEqual({ supplierId: 'sup-a', matchedOn: 'giro' })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Provleverantören Plus', plusgiro: '12345-6' })).toEqual({ supplierId: 'sup-b', matchedOn: 'giro' })
+  })
+
+  it("a giro on another seller's invoice (a factoring company's) is not that supplier: the name decides", async () => {
+    const { supabase } = makeSupabase({
+      withGiro: [{ id: 'sup-a', name: 'Provleverantören i Tibro AB', bankgiro: '123-4566', plusgiro: null }],
+      byName: null,
+    })
+    expect(await matchSupplierByIdentity(supabase, 'co', { name: 'Annan Säljare i Mariestad AB', bankgiro: '123-4566' })).toBeNull()
   })
 
   it('two cards with the giro pick none of them by it: the name decides', async () => {
     const { supabase } = makeSupabase({
       withGiro: [
-        { id: 'sup-a', bankgiro: '123-4566', plusgiro: null },
-        { id: 'sup-c', bankgiro: '1234566', plusgiro: null },
+        { id: 'sup-a', name: 'Provleverantören AB', bankgiro: '123-4566', plusgiro: null },
+        { id: 'sup-c', name: 'Provleverantören AB', bankgiro: '1234566', plusgiro: null },
       ],
       byName: { id: 'sup-name' },
     })

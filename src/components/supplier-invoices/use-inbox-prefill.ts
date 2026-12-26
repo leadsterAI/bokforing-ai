@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import type { UseFormGetValues, UseFormReset, UseFormSetValue } from 'react-hook-form'
 import { getErrorMessage } from '@/lib/errors/get-error-message'
+import { namesAgree } from '@/lib/suppliers/names-agree'
 import { accountNameForRow } from '@/lib/bookkeeping/account-descriptions'
 import {
   invoiceAmountOfRows,
@@ -333,7 +334,8 @@ function supplierNamed<
     const giro = digits(read?.[field])
     if (giro.length < 5) continue
     const paidTo = suppliers.filter((s) => digits(s[field]) === giro)
-    if (paidTo.length === 1) return paidTo[0]
+    // A factoring company's giro stands on many sellers' invoices: the names must agree too.
+    if (paidTo.length === 1 && namesAgree(paidTo[0].name, read?.name)) return paidTo[0]
   }
   const name = read?.name?.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!name) return undefined

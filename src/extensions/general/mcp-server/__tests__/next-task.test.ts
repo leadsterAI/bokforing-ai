@@ -37,6 +37,8 @@ let importedRows = 0
 let importedFiles = 0
 /** The newest annual report version's status for the year in scope, per test. */
 let reportStatus: string | null = null
+/** Bank rows still to book on or before a day (open_bank_rows with lte), per test. */
+let openRowsThrough: (day: string) => number = () => 0
 
 function db(waiting: Array<{ operation_type: string; params: Record<string, unknown> }> = []) {
   return {
@@ -52,6 +54,10 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
         return chain
       }
       chain.is = () => chain
+      chain.lte = (column: string, value: unknown) => {
+        filters[`${column}<=`] = value
+        return chain
+      }
       chain.limit = () => chain
       chain.order = () => chain
       chain.range = () => chain
@@ -76,7 +82,11 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
       // Which of those rows are still open to book: every row a test names, unless it says booked.
       if (table === 'open_bank_rows')
         chain.then = (resolve: (value: unknown) => unknown) =>
-          resolve({ data: null, count: named.filter((id) => !id.startsWith('booked')).length, error: null })
+          resolve({
+            data: null,
+            count: typeof filters['date<='] === 'string' ? openRowsThrough(filters['date<='] as string) : named.filter((id) => !id.startsWith('booked')).length,
+            error: null,
+          })
       chain.maybeSingle = async () => ({
         data:
           table === 'companies'
@@ -299,6 +309,23 @@ describe('get_task kind "next"', () => {
     expect(task.then?.kind).toBe('reconcile')
     expect(task.later.map((l) => l.kind)).toEqual(['year_end'])
     expect(task.later[0].scope).toEqual({ fiscal_period_id: '9f0e8d7c-1111-4222-8333-444455556666' })
+  })
+
+  it('holds the account check and the year-end while rows up to their day still wait to be booked, and not for later rows', async () => {
+    const year = { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' }
+    vi.mocked(listReconciliationDue).mockResolvedValue({ through: '2026-11-30', account_keys: ['bank:b1'] })
+    // Rows of 2025 wait for a yes: neither runs in this "gör nästa".
+    openRowsThrough = () => 12
+    const open = await run(facts({ counts: { book_transaction: 12, reconciliation_due: 1 }, yearToClose: year }))
+    expect(open.job?.kind).toBe('book')
+    expect([open.then?.kind, ...open.later.map((l) => l.kind)]).toEqual([undefined])
+    expect(open.year_end).toBeUndefined()
+    // Only today's rows are open: last month's check and the year go on.
+    const today = new Date().toISOString().slice(0, 10)
+    openRowsThrough = (day) => (day >= today ? 3 : 0)
+    const recent = await run(facts({ counts: { book_transaction: 3, reconciliation_due: 1 }, yearToClose: year }))
+    expect([recent.then?.kind, ...recent.later.map((l) => l.kind)]).toEqual(['reconcile', 'year_end'])
+    openRowsThrough = () => 0
   })
 
   // bokföring.ai: the months the account check waits for have no rows while the bank stops long ago.

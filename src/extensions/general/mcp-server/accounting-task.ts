@@ -23,6 +23,7 @@ import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { appUrl } from './file-links'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 import { readWaitingList, type WaitingList } from '@/lib/ai-handoff/waiting-list'
 import { buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { readLiveMembership } from '@/lib/company/company-access'
@@ -417,8 +418,21 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // never held for it: a quiet account has months with no rows, and its zero return is still due.
   const through = facts.setup.bankThrough ?? null
   const bankMissingFrom = through && facts.setup.bankLive !== true ? dayAfterIso(through) : null
+  // bokföring.ai: one "gör nästa" does every job it can, but the account check and the year-end read what is booked:
+  // while bank rows up to the day they check still wait to be booked (a proposal waiting for a yes, a row waiting
+  // for the person's answer), they wait too, and the next "gör nästa" after the yes does them. Else the AI signed
+  // or closed books that were not all there. A failed count holds nothing, as before.
+  const yearToClose = list.find((thing) => thing.kind === 'year_end' && !!thing.date && !isClosedElsewhere(thing)) ?? null
+  const [openBeforeThisMonth, openInYear] = list.some((thing) => thing.kind === 'book')
+    ? await Promise.all([
+        list.some((thing) => thing.kind === 'reconcile') ? openBankRowsThrough(supabase, companyId, lastDayOfLastMonth(now)) : Promise.resolve(0),
+        yearToClose?.date ? openBankRowsThrough(supabase, companyId, yearToClose.date) : Promise.resolve(0),
+      ])
+    : [0, 0]
+  const heldByOpenRows = (thing: NextThing): boolean =>
+    (thing.kind === 'reconcile' && (openBeforeThisMonth ?? 0) > 0) || (thing === yearToClose && (openInYear ?? 0) > 0)
   const waits = (thing: NextThing) =>
-    closedElsewhereWaits(thing) || (booksNotIn && READS_THE_BOOKS.has(thing.kind) && !isClosedElsewhere(thing)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
+    closedElsewhereWaits(thing) || (booksNotIn && READS_THE_BOOKS.has(thing.kind) && !isClosedElsewhere(thing)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing) || heldByOpenRows(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
@@ -433,7 +447,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
   const laterJobs = job
-    ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing) && !closedElsewhereWaits(thing))
+    ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing) && !closedElsewhereWaits(thing) && !heldByOpenRows(thing))
     : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
@@ -640,6 +654,24 @@ async function closeAwaitingYes(supabase: SupabaseClient, companyId: string, yea
 /** The day after an ISO day: the first day the bank's rows have not come in for. */
 function dayAfterIso(iso: string): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+}
+
+/** The last day of last month in Stockholm: the day the account check signs off through (listReconciliationDue). */
+function lastDayOfLastMonth(now: Date): string {
+  const first = `${todayIsoStockholm(now).slice(0, 7)}-01`
+  return new Date(Date.parse(`${first}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+}
+
+/** Bank rows dated on or before `through` that are still to book (open_bank_rows); null when they could not be counted. */
+async function openBankRowsThrough(supabase: SupabaseClient, companyId: string, through: string): Promise<number | null> {
+  try {
+    const { count, error } = await supabase.from('open_bank_rows').select('id', { count: 'exact', head: true }).eq('company_id', companyId).lte('date', through)
+    if (error) throw error
+    return count ?? 0
+  } catch (err) {
+    log.warn('open bank rows unavailable for the next thing: nothing is held for them', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
+  }
 }
 
 /** The AI's jobs that read what is booked: they wait until the books and the bank have come in. */

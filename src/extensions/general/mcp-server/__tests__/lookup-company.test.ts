@@ -275,7 +275,7 @@ describe('gnubok_lookup_company', () => {
   it('states the limit in its description: our own register\'s, where the original company-data service is not set up', () => {
     // bokföring.ai: without TIC_API_PROXY_URL the register (lib/register) answers, and no daily cap applies.
     expect(process.env.TIC_API_PROXY_URL).toBeFalsy()
-    expect(tool.description).toContain('At most 10 lookups a minute per key.')
+    expect(tool.description).toContain('At most 10 lookups a minute and 30 in ten minutes per key.')
     expect(tool.description).not.toContain('lookups per key a day')
     expect(tool.description.length).toBeLessThanOrEqual(280)
   })

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { renameFirstYearAfterImport } from './first-year-name'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createLogger } from '@/lib/logger'
 import { commitSIEImportChunk, reverseSIEImportChunk } from '@/lib/bookkeeping/engine'
@@ -420,6 +421,8 @@ export async function finishCompletedSIEImport(
     }
   }
   if (job.job_state === 'completed') {
+    // bokföring.ai: the year after it, set up as the company's first, is no first year now (never throws).
+    await renameFirstYearAfterImport(supabase, job.company_id, job.fiscal_period_id)
     if (deadline - Date.now() < SIE_AFTER_COMPLETION_MIN_MS) {
       logger.info('post-import bank sweep left to the next cron run',{companyId:job.company_id,importId:job.id})
     } else {

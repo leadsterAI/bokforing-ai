@@ -337,6 +337,21 @@ describe('signOffAccount', () => {
     ).rejects.toMatchObject({ code: 'NOT_FETCHED_THROUGH' })
   })
 
+  it('signs the same day again when the books changed since, opening the earlier sign-off (kept as history)', async () => {
+    const { supabase } = createQueuedMockSupabase()
+    // 2512 signed at 0 on the year's last day, then the year's tax was booked on that day.
+    latestMock.mockResolvedValue(row({ account_key: 'manual:2512', through_date: '2026-07-31', ledger_balance: 0, external_balance: 0 }))
+    statusMock.mockResolvedValue(status({ account_key: 'manual:2512', kind: 'manual', account_number: '2512', external_balance: -103564, ledger_balance: -103564 }))
+    const dry = await signOffAccount(supabase as never, COMPANY, USER, 'manual:2512', { through_date: '2026-07-31', external_balance: -103564 }, { today: TODAY, dryRun: true })
+    expect(dry).toMatchObject({ dry_run: true, would_sign: { replaces_signed_balance: 0, previous_through_date: '2026-07-31' } })
+    expect(stampMock).not.toHaveBeenCalled()
+    stampMock.mockResolvedValue(row({ reopened_at: '2026-08-31T10:00:00Z' }))
+    insertMock.mockResolvedValue(row({ account_key: 'manual:2512', ledger_balance: -103564 }))
+    await signOffAccount(supabase as never, COMPANY, USER, 'manual:2512', { through_date: '2026-07-31', external_balance: -103564 }, { today: TODAY })
+    expect(stampMock).toHaveBeenCalledWith(expect.anything(), COMPANY, SIGNOFF_ID, expect.objectContaining({ reopened_by: USER }))
+    expect(stampMock.mock.invocationCallOrder[0]).toBeLessThan(insertMock.mock.invocationCallOrder[0])
+  })
+
   it('refuses a date at or before the latest active sign-off', async () => {
     const { supabase } = createQueuedMockSupabase()
     latestMock.mockResolvedValue(row({ through_date: '2026-07-31' }))

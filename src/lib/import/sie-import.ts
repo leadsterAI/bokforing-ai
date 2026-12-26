@@ -52,7 +52,6 @@ import { whereSieImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 export { isBalanceSheetAccount } from './sie-parser'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { fiscalYearName } from '@/lib/bookkeeping/suggest-fiscal-period'
-import { isDeclaredFirstFiscalYearName } from '@/lib/company/compute-fiscal-period'
 import { checkPeriodDuration, isFirstFiscalPeriod } from '@/lib/bookkeeping/validate-period-duration'
 import { fiscalYearLockedToCalendar, resolveCompanyEntityType } from '@/lib/company/entity-type'
 import { resolvePreviousFiscalPeriod } from '@/lib/core/bookkeeping/period-service'
@@ -611,7 +610,7 @@ export async function ensureFiscalPeriod(
   // starts the day after this period qualifies (see above).
   const { data: successors, error: successorsError } = await supabase
     .from('fiscal_periods')
-    .select('id, period_start, period_end, name')
+    .select('id, period_start')
     .eq('company_id', companyId)
     .gt('period_start', endDate)
     .neq('id', newPeriod.id)
@@ -627,19 +626,12 @@ export async function ensureFiscalPeriod(
     successors.length > 0 &&
     successors[0].period_start === shiftIsoDate(endDate, 1)
   ) {
-    const successor = successors[0] as { id: string; period_start: string; period_end?: string; name?: string | null }
+    // bokföring.ai: its "Första räkenskapsåret" name goes only once the import has completed
+    // (first-year-name.ts, from finishCompletedSIEImport): a failed import leaves it as it was.
     await supabase
       .from('fiscal_periods')
-      .update({
-        previous_period_id: newPeriod.id,
-        // bokföring.ai: a year named as the company's first ("Första räkenskapsåret 2025/2026") is no first
-        // year once an earlier one is moved in: it takes the plain name (the name is what says "first" to the
-        // deadlines and the annual report, and the report printed "Årsredovisning Första räkenskapsåret" on it).
-        ...(isDeclaredFirstFiscalYearName(successor.name) && successor.period_end
-          ? { name: fiscalYearName(successor.period_start, successor.period_end) }
-          : {}),
-      })
-      .eq('id', successor.id)
+      .update({ previous_period_id: newPeriod.id })
+      .eq('id', successors[0].id)
       .eq('company_id', companyId)
   }
 

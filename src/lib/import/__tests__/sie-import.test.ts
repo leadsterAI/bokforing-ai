@@ -671,7 +671,7 @@ describe('ensureFiscalPeriod validation', () => {
     ])
   })
 
-  it('gives the successor named as the company\'s first year its plain name, once an earlier year is moved in', async () => {
+  it('leaves the successor named as the company\'s first year as it is at submit: only a completed import renames it', async () => {
     const { supabase, enqueueMany, findCalls } = createQueuedMockSupabase()
     enqueueMany([
       { data: null, error: null },
@@ -686,9 +686,7 @@ describe('ensureFiscalPeriod validation', () => {
 
     await ensureFiscalPeriod(supabase as unknown as Supabase, 'company-id', '2024-09-01', '2025-08-31')
 
-    expect(findCalls('fiscal_periods', 'update')).toContainEqual([
-      { previous_period_id: 'fp-2425', name: 'Räkenskapsår 2025/2026' },
-    ])
+    expect(findCalls('fiscal_periods', 'update')).toEqual([[{ previous_period_id: 'fp-2425' }]])
   })
 
   // previous_period_id means "the räkenskapsår immediately before". Linking

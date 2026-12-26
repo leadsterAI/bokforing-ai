@@ -16,6 +16,7 @@ import { monthEnd } from '@/lib/next-thing/payroll-due'
 import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, type NextJobHere } from '@/lib/ai-handoff/next-job'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
+import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
@@ -375,6 +376,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     thing?.kind === 'year_end' && !!thing.periodId && closedElsewhere.has(thing.periodId)
   // Such a year's job is no get_task of its own: its `how` is the whole of it (a "year-end" task would start a bokslut).
   const asListed = (thing: NextThing): NextThing => (isClosedElsewhere(thing) ? { ...thing, task: null } : thing)
+  // Its close, once staged, waits for the person's yes: then it is nobody's job (never staged twice), and
+  // until then nothing of the person's holds it (it needs no bank file, bill or invoice).
+  const closeStaged = closedElsewhere.size > 0 ? await closeAwaitingYes(supabase, companyId, [...closedElsewhere][0]!) : false
+  const closedElsewhereWaits = (thing: NextThing): boolean => isClosedElsewhere(thing) && closeStaged
   // The AI's own next job. The year-end waits for everything before it: while
   // something of the person's comes first (the old books, the bank, a yes on
   // proposals), closing the year would run on books that are not all there.
@@ -400,23 +405,23 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const through = facts.setup.bankThrough ?? null
   const bankMissingFrom = through && facts.setup.bankLive !== true ? dayAfterIso(through) : null
   const waits = (thing: NextThing) =>
-    (booksNotIn && READS_THE_BOOKS.has(thing.kind) && !isClosedElsewhere(thing)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
+    closedElsewhereWaits(thing) || (booksNotIn && READS_THE_BOOKS.has(thing.kind) && !isClosedElsewhere(thing)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
   // next year's file waits, and "gör nästa" stopped with no job).
   const personBefore = ownJob ? list.slice(0, list.indexOf(ownJob)).filter((thing) => thing.who === 'you') : []
-  // A year closed in the old program needs nothing of the bank, so only a bank file before it never holds it;
-  // anything else of the person's does (a yes on its own staged close, so it is never staged twice).
+  // A year closed in the old program is held by nothing of the person's (closedElsewhereWaits covers its own yes).
   const yearEndHeld =
     ownJob?.kind === 'year_end' &&
+    !isClosedElsewhere(ownJob) &&
     first.who === 'you' &&
-    !personBefore.every(
-      (thing) => thing.kind === 'bank_file' && (isClosedElsewhere(ownJob) || (!!thing.date && !!ownJob.date && thing.date > ownJob.date)),
-    )
+    !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing)) : []
+  const laterJobs = job
+    ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing) && !closedElsewhereWaits(thing))
+    : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)
@@ -498,7 +503,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
-    next: nextItem(first, facts.counts, here),
+    next: nextItem(asListed(first), facts.counts, here),
     job: job ? { ...nextItem(asListed(job), facts.counts, here), ...guided(job) } : null,
     then: then ? { ...nextItem(asListed(then), facts.counts, here), scope: scopeOf(then), ...guided(then) } : null,
     later: later.map((thing) => ({ ...nextItem(asListed(thing), facts.counts, here), scope: scopeOf(thing), ...guided(thing) })),
@@ -523,16 +528,23 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
   try {
     const answer = await yearsClosableTogether({ supabase, companyId, userId, log }, yearId)
     if (!answer.ok || !answer.yearIds.includes(yearId)) return new Set()
-    // Only a year that holds the old program's own verifikat was kept there: an empty year (made before
-    // the company, or waiting for its file) and one with only a share capital voucher made here were not.
-    const { count, error } = await previousSystemEntries(supabase, 'id', { count: 'exact', head: true })
-      .eq('company_id', companyId)
-      .eq('fiscal_period_id', yearId)
-    if (error) {
-      log.warn('the old program\'s verifikat unreadable for the next thing: the year-end reads as before', { companyId, error: error.message })
+    // Only a year the old program held was kept there: its own verifikat, or a balances-only file of it
+    // imported (as the Bokslut page's question reads it). An empty year (made before the company, or
+    // waiting for its file) and one with only a share capital voucher made here were not.
+    const [entries, imports] = await Promise.all([
+      previousSystemEntries(supabase, 'id', { count: 'exact', head: true }).eq('company_id', companyId).eq('fiscal_period_id', yearId),
+      whereMigrationImportInPlace(
+        supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('fiscal_period_id', yearId),
+      ),
+    ])
+    if (entries.error || imports.error) {
+      log.warn('the old program\'s books unreadable for the next thing: the year-end reads as before', {
+        companyId,
+        error: (entries.error ?? imports.error)?.message,
+      })
       return new Set()
     }
-    return (count ?? 0) > 0 ? new Set([yearId]) : new Set()
+    return (entries.count ?? 0) > 0 || (imports.count ?? 0) > 0 ? new Set([yearId]) : new Set()
   } catch (err) {
     log.warn('years closed in the old program unavailable for the next thing: the year-end reads as before', {
       companyId,
@@ -540,6 +552,26 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
     })
     return new Set()
   }
+}
+
+/**
+ * Whether the close of a year closed in the old program is staged and waits for the person's yes
+ * (close_fiscal_period_external for that year). An unreadable answer counts as waiting: a close is never
+ * staged twice.
+ */
+async function closeAwaitingYes(supabase: SupabaseClient, companyId: string, yearId: string): Promise<boolean> {
+  const { count, error } = await supabase
+    .from('pending_operations')
+    .select('id', { count: 'exact', head: true })
+    .eq('company_id', companyId)
+    .eq('status', 'pending')
+    .eq('operation_type', 'close_fiscal_period_external')
+    .eq('params->>fiscal_period_id', yearId)
+  if (error) {
+    log.warn('a staged close of a year closed in the old program unreadable: it counts as waiting', { companyId, error: error.message })
+    return true
+  }
+  return (count ?? 0) > 0
 }
 
 /** The day after an ISO day: the first day the bank's rows have not come in for. */

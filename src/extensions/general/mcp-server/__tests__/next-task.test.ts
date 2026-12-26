@@ -31,14 +31,21 @@ const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
 
 /** The old program's verifikat in the year the list asks to close (imported_entries), per test. */
 let importedRows = 0
+/** Balances-only files of the old program for that year (sie_imports), per test. */
+let importedFiles = 0
 
 function db(waiting: Array<{ operation_type: string; params: Record<string, unknown> }> = []) {
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {}
+      const filters: Record<string, unknown> = {}
       chain.select = () => chain
       chain.not = () => chain
-      chain.eq = () => chain
+      chain.or = () => chain
+      chain.eq = (column: string, value: unknown) => {
+        filters[column] = value
+        return chain
+      }
       chain.is = () => chain
       chain.limit = () => chain
       chain.order = () => chain
@@ -50,10 +57,14 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
       }
       if (table === 'imported_entries')
         chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, count: importedRows, error: null })
+      if (table === 'sie_imports')
+        chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, count: importedFiles, error: null })
       // The proposals waiting for the person's yes, with the bank rows they name in their params.
       if (table === 'pending_operations')
-        chain.then = (resolve: (value: unknown) => unknown) =>
-          resolve({ data: waiting.map((op, i) => ({ id: `op-${i}`, ...op })), error: null })
+        chain.then = (resolve: (value: unknown) => unknown) => {
+          const ofType = filters.operation_type ? waiting.filter((op) => op.operation_type === filters.operation_type) : waiting
+          return resolve({ data: ofType.map((op, i) => ({ id: `op-${i}`, ...op })), count: ofType.length, error: null })
+        }
       // Which of those rows are still open to book: every row a test names, unless it says booked.
       if (table === 'open_bank_rows')
         chain.then = (resolve: (value: unknown) => unknown) =>
@@ -94,6 +105,7 @@ describe('get_task kind "next"', () => {
     vi.mocked(readProgressFacts).mockResolvedValue(null)
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
     importedRows = 0
+    importedFiles = 0
   })
 
   it('says how far the year\'s books are, as Hem\'s bar does', async () => {
@@ -319,15 +331,30 @@ describe('get_task kind "next"', () => {
     expect(task.skills).not.toContain('year-end-close')
     expect(task.year_end).toBeUndefined()
     expect(buildBokslutChecklist).not.toHaveBeenCalled()
-    // Its close staged and waiting for the person's yes: the yes comes first, and it is never staged twice.
-    const waiting = await run(facts({ counts: { pending_operations: 1 }, yearToClose: year }))
+    // Its close staged and waiting for the person's yes: the yes comes first, and it is never staged twice,
+    // also not as the job after another one.
+    const close = [{ operation_type: 'close_fiscal_period_external', params: { fiscal_period_id: year.periodId } }]
+    const waiting = await run(facts({ counts: { pending_operations: 1 }, yearToClose: year }), close)
     expect(waiting.next.kind).toBe('approve')
     expect(waiting.job).toBeNull()
+    const waitingBehind = await run(facts({ counts: { pending_operations: 1, book_transaction: 3 }, yearToClose: year }), close)
+    expect([waitingBehind.job?.kind, waitingBehind.then?.kind, ...waitingBehind.later.map((l) => l.kind)]).not.toContain('year_end')
+    // Something else of the person's waiting holds nothing: the old year needs no yes of theirs but its own.
+    const other = await run(facts({ counts: { pending_operations: 1 }, yearToClose: year }), [{ operation_type: 'categorize_transaction', params: { transaction_id: 't1' } }])
+    expect(other.next.kind).toBe('approve')
+    expect(other.job).toMatchObject({ kind: 'year_end' })
+    expect(other.job?.how.join(' ')).toContain('gnubok_close_fiscal_period_external')
     // Behind another job it carries no task either ("call gnubok_get_task with kind task" would start a bokslut).
     const behind = await run(facts({ counts: { book_transaction: 3 }, yearToClose: year }))
     expect(behind.job).toMatchObject({ kind: 'book' })
     expect(behind.then).toMatchObject({ kind: 'year_end' })
     expect(behind.then).not.toHaveProperty('task')
+    // A year moved in as a balances-only file of the old program counts as kept there too.
+    importedRows = 0
+    importedFiles = 1
+    const balances = await run(facts({ yearToClose: year }))
+    expect(balances.job?.say).toContain('stängdes redan i det gamla programmet')
+    importedFiles = 0
     // A year the old program never held (empty, or waiting for its file) is not said to be closed there.
     importedRows = 0
     const empty = await run(facts({ yearToClose: year }))

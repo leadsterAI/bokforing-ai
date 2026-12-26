@@ -146,6 +146,12 @@ export interface SignoffPreview {
   forced: boolean
   /** The active sign-off this one supersedes in the rail, when any (earlier through_date). */
   previous_through_date: string | null
+  /**
+   * bokföring.ai: the booked balance an earlier sign-off of the same day was made at, when this one replaces it
+   * because the books changed on or before that day since (the year's tax booked on its last day). That one is
+   * opened again, and stays as history.
+   */
+  replaces_signed_balance?: number | null
   /** Bank accounts (null for the others): the bank's balance against the books at the end of through_date. */
   bank_balance: SignoffBankBalance | null
   /** The bank's balance differs from the books on through_date, there is none to compare with, or it could not be read. */
@@ -441,7 +447,16 @@ export async function signOffAccount(
   }
 
   const latest = await getLatestSignoff(supabase, companyId, accountKey)
-  if (latest && latest.through_date >= throughDate) {
+  // bokföring.ai: the same day signed again after the books changed on or before it (the year's tax, booked
+  // on its last day after the account was signed at 0): the new sign-off replaces that one, which is opened
+  // again and kept as history. A day signed at the balance the books still show stays refused.
+  const replaces =
+    latest !== null &&
+    latest.through_date === throughDate &&
+    latest.ledger_balance !== null &&
+    status.ledger_balance !== null &&
+    Math.abs(Number(latest.ledger_balance) - Number(status.ledger_balance)) >= 0.005
+  if (latest && latest.through_date >= throughDate && !replaces) {
     throw new ReconciliationSignoffError(
       `Kontot är redan avstämt t.o.m. ${latest.through_date}. Öppna den signeringen igen om du vill ändra.`,
       'ALREADY_SIGNED_OFF',
@@ -457,10 +472,19 @@ export async function signOffAccount(
     is_reconciled: status.is_reconciled,
     forced: !explained,
     previous_through_date: latest?.through_date ?? null,
+    ...(replaces ? { replaces_signed_balance: latest.ledger_balance } : {}),
     bank_balance: bankBalance,
     warning,
   }
   if (options.dryRun) return { dry_run: true, would_sign: preview }
+
+  if (replaces) {
+    const reopened = await stampReopen(supabase, companyId, latest.id, {
+      reopened_by: userId,
+      reason: 'Bokföringen ändrades efter signeringen, och kontot signerades igen samma dag.',
+    })
+    if (!reopened) throw new ReconciliationSignoffError('Kontot signerades precis av någon annan. Ladda om.', 'SIGNOFF_RACE')
+  }
 
   let signoff: ReconciliationSignoff
   try {

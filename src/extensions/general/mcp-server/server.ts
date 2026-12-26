@@ -7900,7 +7900,7 @@ export const tools: McpTool[] = [
     name: 'gnubok_lookup_company',
     keywords: ['organisationsnummer', 'företag', 'bolag'],
     title: 'Look Up Company',
-    description: `Look up a Swedish company by organisationsnummer in the public registry (name, address, F-skatt, VAT, legal form, fiscal year). Call FIRST in onboarding, even before any company exists; feeds gnubok_create_company. ${process.env.TIC_API_PROXY_URL ? `Max ${ticBudgetCaps().mcpLookupPerKeyDaily} lookups per key a day, reset 00:00 Swedish time.` : 'At most 10 lookups a minute per key.'}`,
+    description: `Look up a Swedish company by organisationsnummer in the public registry (name, address, F-skatt, VAT, legal form, fiscal year). Call FIRST in onboarding, even before any company exists; feeds gnubok_create_company. ${process.env.TIC_API_PROXY_URL ? `Max ${ticBudgetCaps().mcpLookupPerKeyDaily} lookups per key a day, reset 00:00 Swedish time.` : 'At most 10 lookups a minute and 30 in ten minutes per key.'}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -7982,7 +7982,7 @@ export const tools: McpTool[] = [
             return {
               ...unavailable,
               warnings: ['Too many registry lookups in a short time.'],
-              instructions: 'Wait a minute, then look the company up again: the register answers then. Do not ask the user the registry\'s questions by hand meanwhile.',
+              instructions: 'Wait a minute, then look the company up again: the register allows 10 lookups a minute and 30 in ten minutes per key, so the next one opens within ten minutes. Do not ask the user the registry\'s questions by hand meanwhile.',
             }
           }
           return {

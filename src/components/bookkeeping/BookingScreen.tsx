@@ -658,7 +658,9 @@ function TransactionBooking({
     // then "Bokförd så en gång tidigare"), while its page loads: it opens in its final shape.
     if (nextUp?.kind === 'bank' && nextUp.transactionId) {
       const nextId = nextUp.transactionId
-      void mutate(rowProposalKey(nextId), fetchRowProposal(nextId), { revalidate: false }).catch(() => undefined)
+      void mutate(rowProposalKey(nextId), fetchRowProposal(nextId), { revalidate: false }).catch(() => {
+        // Safe to ignore: only a read ahead; the next row's screen reads its suggestion itself.
+      })
     }
     const { failed } = await attachments.link(journalEntryId, transaction.id)
     if (failed.length > 0) {

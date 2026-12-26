@@ -104,6 +104,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say each in plain words: who, what, when and how much was paid.',
       'Approve only the ones the person says yes to, as the approval rules of this connection say. If you cannot approve here, give them app_url.',
+      'An approval\'s answer may carry `rule_question` (the same seller booked the same way twice): ask it right then, in one line, as its `how` says. Never ask it again after an answer.',
     ],
     check: [`After the approvals, ${AGAIN}: what was approved is gone from the list.`],
     person: ['Ja eller nej till varje förslag.'],

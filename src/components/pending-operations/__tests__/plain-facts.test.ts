@@ -62,6 +62,18 @@ describe('readableBankName: a bank text as a name a person reads', () => {
 })
 
 describe('plainFactsOf: who, what, when and how much', () => {
+  it("a customer's payment names the invoice it pays", () => {
+    const facts = plainFactsOf(
+      op({
+        operation_type: 'match_transaction_invoice',
+        preview_data: { customer_name: 'Provkund Åtta AB', invoice_number: '002', invoice_total: 4000, transaction_amount: 4000, transaction_currency: 'SEK', transaction_date: '2026-12-26' },
+      }),
+      'Matcha: BG KUNDBETALNING PROVKUND ÅTTA AB → 002',
+    )
+    expect(facts.what).toEqual({ kind: 'invoice_paid', number: '002' })
+    expect(facts.paid).toEqual({ value: 4000, currency: 'SEK' })
+  })
+
   it('a bank row: the name from its text, the category, its day and what was paid', () => {
     const facts = plainFactsOf(
       op({

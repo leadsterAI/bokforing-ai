@@ -354,7 +354,16 @@ export function ReviewUnderlag({
  * that books nothing shows its fields ("Förslaget") as they are. What is
  * missing is always in view: it is why Godkänn waits.
  */
-export function ReviewProposal({ op, bookkeepingOpen = false }: { op: PendingOperation; bookkeepingOpen?: boolean }) {
+export function ReviewProposal({
+  op,
+  bookkeepingOpen = false,
+  besideSlot = false,
+}: {
+  op: PendingOperation
+  bookkeepingOpen?: boolean
+  /** The underlag slot stands beside it: a kind whose slot shows all it proposes says it once, there. */
+  besideSlot?: boolean
+}) {
   const t = useTranslations('pending')
   const proposalTitle = useProposalTitle()
   const books = stagedPostingLines(op.preview_data).length > 0 || postedVerifikat(op.preview_data).length > 0
@@ -391,7 +400,7 @@ export function ReviewProposal({ op, bookkeepingOpen = false }: { op: PendingOpe
           {foldsInto ? <span className="whitespace-pre-wrap">{whyFirst}</span> : <ReviewReasonText key={op.id} reason={reason} />}
         </div>
       )}
-      {!books && (
+      {!books && !(besideSlot && SLOT_SAYS_ALL.has(op.operation_type)) && (
         <div>
           <h3 className={SECTION_TITLE_CLASS}>{t('review_proposal_heading')}</h3>
           <div className="mt-2">{preview}</div>
@@ -896,7 +905,7 @@ export function ProposalReviewDrawerBody({
             <ReviewUnderlag op={op} viewerClassName="h-[56vh] @[700px]:h-[min(62vh,640px)]" slot />
           </div>
           <div className={cn(SLOT_PROPOSAL_CLASS, 'space-y-5')}>
-            <ReviewProposal op={op} />
+            <ReviewProposal op={op} besideSlot />
             {outcome}
           </div>
           <div className={SLOT_HISTORY_CLASS}>{history}</div>
@@ -984,6 +993,10 @@ const SLOTS_CLASS = cn(WALK_COLUMNS_CLASS, '@[700px]:grid-rows-[auto_1fr]')
 const SLOT_UNDERLAG_CLASS = 'order-2 min-w-0 @[700px]:order-none @[700px]:col-start-1 @[700px]:row-[1/span_2]'
 const SLOT_PROPOSAL_CLASS = 'order-1 min-w-0 @[700px]:order-none @[700px]:col-start-2 @[700px]:row-start-1'
 const SLOT_HISTORY_CLASS = 'order-3 min-w-0 @[700px]:order-none @[700px]:col-start-2 @[700px]:row-start-2'
+
+// Kinds whose underlag slot shows everything they propose: a receipt on a
+// bank row is the file and the row, with its day and amount, both in the slot.
+const SLOT_SAYS_ALL: ReadonlySet<string> = new Set(['attach_document_to_transaction'])
 
 /** The words of the key legend, by what the keys do. */
 const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {
@@ -1305,7 +1318,7 @@ export function ReviewWalk({
               <ReviewUnderlag op={op} viewerClassName="h-[min(62vh,640px)]" slot />
             </div>
             <div className={SLOT_PROPOSAL_CLASS}>
-              <ReviewProposal op={op} />
+              <ReviewProposal op={op} besideSlot />
             </div>
             <div className={SLOT_HISTORY_CLASS}>
               <ReviewHistory key={op.id} op={op} origin={origin} retrieved={retrieved} trailing={historyTrailing} />

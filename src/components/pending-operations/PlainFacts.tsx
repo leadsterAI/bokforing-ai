@@ -152,7 +152,9 @@ export function usePlainFacts(names?: Readonly<Record<string, string>>): (op: Pe
         : facts.what.kind === 'account'
           ? // While the chart is still on its way the account's name fills in when it comes, never "Bokföring" first.
             (accountNames[facts.what.number] ?? (Object.keys(accountNames).length > 0 ? kind : null))
-          : kind
+          : facts.what.kind === 'invoice_paid'
+            ? t('plain_what_invoice_paid', { number: facts.what.number })
+            : kind
     const when = facts.date ? spokenDate(facts.date, locale) : null
     const amount = facts.paid ? plainMoney(facts.paid) : null
     const foreign = facts.foreign ? plainMoney(facts.foreign) : null

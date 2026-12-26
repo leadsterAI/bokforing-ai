@@ -39,6 +39,8 @@ export type PlainWhat =
   | { kind: 'category'; category: string }
   /** The account it books on, named by the company's own chart. */
   | { kind: 'account'; number: string }
+  /** A customer's payment matched to its invoice, by the invoice's number ("Betalning av faktura 002"). */
+  | { kind: 'invoice_paid'; number: string }
   /** The kind of proposal ("Ny kund", "Bokslut"), as operationLabel names it. */
   | { kind: 'type' }
 
@@ -224,6 +226,10 @@ function whatOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data' | '
   if (HAND_MADE_TYPES.has(op.operation_type)) {
     const account = handMadeAccount(data)
     if (account) return { kind: 'account', number: account }
+  }
+  if (op.operation_type === 'match_transaction_invoice') {
+    const number = text(data.invoice_number)
+    if (number) return { kind: 'invoice_paid', number }
   }
   return { kind: 'type' }
 }

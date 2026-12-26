@@ -60,6 +60,16 @@ import type { Detector, DetectorContext, SuggestionProposal } from '../types'
 export const grantSuggestionsEnabled = grantsEnabled
 
 /**
+ * bokföring.ai: a seller's name without the reference numbers the bank put after it, for the question and the
+ * rule's label ("Ska Skatteverket bokföras av sig själv?", it said "Skatteverket 16 5599900056"). Only what
+ * the person reads: the rule matches by its key, as before. A name that is only numbers stays as it is.
+ */
+export function sellerLabelOf(bankName: string): string {
+  const cleaned = bankName.replace(/(?:\s+\d[\d\s-]*)+$/u, '').trim()
+  return cleaned.length >= 2 ? cleaned : bankName
+}
+
+/**
  * How many approved bookings in a row, all the same way, before a grant is
  * proposed. bokföring.ai: two, so the owner is asked after the second same
  * booking; the SQL takes no fewer.
@@ -371,7 +381,7 @@ export async function readGrantCandidate(ctx: DetectorContext, transactionId: st
     accountName: await accountName(ctx, pattern.data.account_number),
     counterpartyKey: row.counterparty_key,
     // The name a person knows ("Clas Ohlson"), never the bank's raw text ("Kortköp 241220 CLAS OHLSON 112 ...").
-    counterpartyLabel: readableBankName(row.counterparty_label ?? row.counterparty_key).slice(0, 120) || row.counterparty_key,
+    counterpartyLabel: sellerLabelOf(readableBankName(row.counterparty_label ?? row.counterparty_key)).slice(0, 120) || row.counterparty_key,
     pattern: pattern.data,
     bookingCount: Number(row.booking_count ?? 0),
     maxAmountSek: maxAmount,

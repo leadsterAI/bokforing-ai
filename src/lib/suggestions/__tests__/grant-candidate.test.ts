@@ -152,6 +152,11 @@ describe('grantCandidateDetector', () => {
     const found = await readGrantCandidate(ctx, TX)
     expect(found?.counterpartyLabel).toBe('Clas Ohlson')
     expect(grantProposal(found!).title.text).toBe('Ska Clas Ohlson bokföras av sig själv från och med nu, upp till 200 kr?')
+    // The bank's reference after the name is not said (bokföring.ai): the rule still matches by its key.
+    const { ctx: tax } = context({ data: { ...CANDIDATE_ROW, counterparty_key: 'skatteverket 16 5599900056', counterparty_label: 'SKATTEVERKET 16 5599900056' } })
+    const taxFound = await readGrantCandidate(tax, TX)
+    expect(taxFound?.counterpartyLabel).toBe('Skatteverket')
+    expect(taxFound?.counterpartyKey).toBe('skatteverket 16 5599900056')
   })
 
   it('stages the suggestion when the candidate holds', async () => {

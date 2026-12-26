@@ -715,6 +715,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // the first booked claim must re-run it or the row stays hidden until reload.
   const router = useRouter()
   const bookingScreenHere = useBookingScreenEnabled()
+  // A receipt (read as one, by the AI or not at all), once on its payment, opens that payment's booking
+  // at once: Bokför på bankraden was one more press between them. An invoice keeps its own way (registered).
+  const opensBookingWhenLinked = (item: InboxItem) =>
+    bookingScreenHere && (!hasAnyExtractedField(item.extracted_data) || resolveInboxKind(item) === 'receipt')
   // Bulk-book selected underlag (Modell B): the "Bokför valda" selection-bar
   // action. The dialog filters the selection to bookable items itself.
   const [bulkBookOpen, setBulkBookOpen] = useState(false)
@@ -2512,6 +2516,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                 })
                 if (!res.ok) return `${t('match_picker_failed')}: ${(await resolveFailure(res)).message}`
                 await Promise.all([fetchItems(), fetchPurchases(), rereadSelected(targetId)])
+                // A receipt on its payment: the payment's booking is the next step, opened at once.
+                if (opensBookingWhenLinked(selected)) {
+                  router.push(bookingScreenHref({ kind: 'transaction', transactionId, account: null }, '/inkorg'))
+                }
                 return null
               }}
               onUnmatchTransaction={async () => {
@@ -2669,7 +2677,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
           await Promise.all([fetchItems(), rereadSelected(selected.id)])
           // A receipt nothing read, now on its payment: the next step is to book that payment, so it
           // opens at once (its booking screen holds the receipt): Bokför på bankraden was one more press.
-          if (bookingScreenHere && !hasAnyExtractedField(selected.extracted_data)) {
+          if (opensBookingWhenLinked(selected)) {
             router.push(bookingScreenHref({ kind: 'transaction', transactionId, account: null }, '/inkorg'))
           }
         }}

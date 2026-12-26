@@ -51,8 +51,11 @@ export function HemMoveReceipt({ receipt, companyId }: { receipt: MoveReceipt; c
         return t(`move_gap_${gap.reason}`, { count: gap.count, resource: gap.resource })
       case 'paid_supplier_invoices':
         return t('move_gap_paid_supplier_invoices')
-      case 'not_in_move':
-        return t('move_gap_not_in_move', { what: listOf(gap.resources.map((resource) => registerName(resource).toLowerCase())) })
+      case 'not_in_move': {
+        // Under "Kom inte med", as its siblings say it: "Kunder och leverantörer, som flytten inte omfattade".
+        const what = listOf(gap.resources.map((resource) => registerName(resource).toLowerCase()))
+        return t('move_gap_not_in_move', { what: what.charAt(0).toLocaleUpperCase(locale) + what.slice(1) })
+      }
     }
   }
 

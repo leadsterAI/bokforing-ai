@@ -29989,7 +29989,7 @@
     "move_gap_cancelled": "{count, plural, one {# makulerad leverantörsfaktura} other {# makulerade leverantörsfakturor}}",
     "move_gap_zeroTotal": "{count, plural, one {# leverantörsfaktura utan belopp} other {# leverantörsfakturor utan belopp}}",
     "move_gap_paid_supplier_invoices": "Betalda och obokförda leverantörsfakturor. De betalda finns som verifikat för de flyttade åren.",
-    "move_gap_not_in_move": "Flytten omfattade inte {what}",
+    "move_gap_not_in_move": "{what}, som flytten inte omfattade",
     "move_left_stopped": "Flytten från {provider} stannade innan den blev klar",
     "move_left_review": "{count, plural, one {# post att granska} other {# poster att granska}}",
     "move_open": "Öppna Import och flytt",

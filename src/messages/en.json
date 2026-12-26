@@ -29989,7 +29989,7 @@
     "move_gap_cancelled": "{count, plural, one {# cancelled supplier invoice} other {# cancelled supplier invoices}}",
     "move_gap_zeroTotal": "{count, plural, one {# supplier invoice without an amount} other {# supplier invoices without an amount}}",
     "move_gap_paid_supplier_invoices": "Paid and unbooked supplier invoices. The paid ones are vouchers in the years that were moved.",
-    "move_gap_not_in_move": "The move did not include {what}",
+    "move_gap_not_in_move": "{what}, which the move did not cover",
     "move_left_stopped": "The move from {provider} stopped before it was finished",
     "move_left_review": "{count, plural, one {# record to review} other {# records to review}}",
     "move_open": "Open Import and migration",

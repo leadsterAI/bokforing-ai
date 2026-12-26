@@ -2479,7 +2479,7 @@
     "empty_pending_title": "Inga förslag väntar.",
     "empty_committed_title": "Inga godkända förslag",
     "empty_rejected_title": "Inga avvisade förslag",
-    "empty_pending_description": "Förslag som behöver ditt godkännande visas här.",
+    "empty_pending_description": "När din AI vill bokföra något står det här. Inget bokförs förrän du godkänner.",
     "empty_finished_description": "Förslag du har godkänt eller avvisat visas här.",
     "bulk_confirm_footer": "Förslagen körs i ordning. De som inte går igenom står kvar i listan med orsaken.",
     "bulk_keys_cancel": "avbryt",

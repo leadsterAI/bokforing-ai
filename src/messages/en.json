@@ -2479,7 +2479,7 @@
     "empty_pending_title": "No proposals are waiting.",
     "empty_committed_title": "No approved proposals",
     "empty_rejected_title": "No rejected proposals",
-    "empty_pending_description": "Proposals that need your approval appear here.",
+    "empty_pending_description": "When your AI wants to book something, it stands here. Nothing is booked until you approve.",
     "empty_finished_description": "Proposals you have approved or rejected appear here.",
     "bulk_confirm_footer": "The proposals run in order. Any that do not go through stay in the list with the reason.",
     "bulk_keys_cancel": "cancel",

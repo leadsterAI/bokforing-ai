@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { todayIsoStockholm } from '@/lib/dates/iso'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createLogger } from '@/lib/logger'
-import { OAUTH_MCP_KEY_NAME } from '@/lib/auth/api-keys'
+import { credentialActor } from '@/lib/auth/api-keys'
 import { API_KEY_CONNECTED_DAYS } from '@/lib/onboarding/ai-clients.server'
 import { plainFactsOf } from '@/components/pending-operations/plain-facts'
 import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
@@ -178,7 +178,7 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
     // This company's keys and the ones minted before any company (company_id null): kept below, a literal select here.
     createServiceClient()
       .from('api_keys')
-      .select('last_used_at, company_id, name, scopes, service_account_id')
+      .select('last_used_at, company_id, name, client, scopes, service_account_id')
       .eq('user_id', userId)
       .is('revoked_at', null),
     supabase
@@ -224,14 +224,16 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   // Only a key that counts as the person's AI where Hem asks (ai-clients.server.ts readAiConnection): the OAuth
   // connector's, or one of their own with the agent's scope that has called lately. A REST integration's never.
   const usedSince = now.getTime() - API_KEY_CONNECTED_DAYS * 86_400_000
-  const keyRows = (
-    (keys.data ?? []) as { last_used_at: string | null; company_id: string | null; name: string | null; scopes: string[] | null; service_account_id: string | null }[]
-  ).filter(
-    (row) =>
-      (row.company_id === companyId || row.company_id === null) &&
-      (row.name === OAUTH_MCP_KEY_NAME ||
-        (!row.service_account_id && (row.scopes ?? []).includes('agent:read') && !!row.last_used_at && Date.parse(row.last_used_at) >= usedSince)),
-  )
+  type KeyRow = { last_used_at: string | null; company_id: string | null; name: string | null; client: string | null; scopes: string[] | null; service_account_id: string | null }
+  // Who the key acts as, read the one way the app reads it (api-keys.ts credentialActor).
+  const actsAs = (row: KeyRow) =>
+    credentialActor({ apiKeyName: row.name ?? undefined, client: row.client, serviceAccount: row.service_account_id ? { id: row.service_account_id, name: '' } : null }).type
+  const keyRows = ((keys.data ?? []) as KeyRow[]).filter((row) => {
+    if (row.company_id !== companyId && row.company_id !== null) return false
+    const type = actsAs(row)
+    if (type === 'mcp_oauth') return true
+    return type === 'api_key' && (row.scopes ?? []).includes('agent:read') && !!row.last_used_at && Date.parse(row.last_used_at) >= usedSince
+  })
   if (keyRows.length === 0) return NOTHING
   const lastCallAt = keyRows.map((row) => row.last_used_at).filter((at): at is string => !!at).sort().at(-1) ?? null
   const working = !!lastCallAt && now.getTime() - Date.parse(lastCallAt) <= WORKING_MINUTES * 60_000

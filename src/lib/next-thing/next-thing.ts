@@ -17,6 +17,7 @@
  * bookkeeping itself.
  */
 import type { AiClient } from '@/lib/onboarding/ai-clients'
+import { isPastDue } from '@/lib/dates/iso'
 import type { WorklistCategory } from '@/lib/worklist/types'
 
 /** Who does it: the person in the app, or their AI with the copied prompt. */
@@ -209,6 +210,15 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
     out.push(byAi('payroll', '/salary', 'payroll', { count: facts.payroll.employees, date: facts.payroll.payday }))
   }
 
+  // An annual report past its last day comes before the booking backlog too: Bolagsverket's late fee grows with time.
+  const filing = facts.yearToFile
+  const annualReport = filing
+    ? // The annual report's own skill: the year-end skill is for closing the year, which is done.
+      byAi('annual_report', `/bookkeeping/year-end/arsredovisning?period=${encodeURIComponent(filing.periodId)}`, 'skill:arsredovisning', { date: filing.due, periodId: filing.periodId })
+    : null
+  const annualLate = !!filing && isPastDue(filing.due, facts.today)
+  if (annualReport && annualLate) out.push(annualReport)
+
   if (toBook > 0) out.push(byAi('book', '/att-bokfora', 'bookkeep', { count: toBook }))
   if (receipts > 0) out.push(byAi('receipts', RECEIPTS_HREF, 'agent:kvittojakten', { count: receipts }))
 
@@ -241,12 +251,8 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
     out.push(byAi('year_end', `/bookkeeping/year-end?period=${encodeURIComponent(year.periodId)}`, 'year-end', { date: year.end, periodId: year.periodId }))
   }
 
-  // After the year-end, its annual report: the AI prepares it, the person signs and hands it in.
-  const filing = facts.yearToFile
-  if (filing) {
-    // The annual report's own skill: the year-end skill is for closing the year, which is done.
-    out.push(byAi('annual_report', `/bookkeeping/year-end/arsredovisning?period=${encodeURIComponent(filing.periodId)}`, 'skill:arsredovisning', { date: filing.due, periodId: filing.periodId }))
-  }
+  // After the year-end, its annual report while its day is still ahead: the AI prepares it, the person signs and hands it in.
+  if (annualReport && !annualLate) out.push(annualReport)
 
   return out
 }

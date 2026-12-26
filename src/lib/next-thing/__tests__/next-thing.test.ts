@@ -95,8 +95,9 @@ describe('pickNextThing', () => {
       href: '/bookkeeping/year-end/arsredovisning?period=p25',
     })
     const year = { periodId: 'p26', start: '2026-01-01', end: '2026-12-31' }
+    // By then the 2025 report is past its day, so it comes first; the 2026 year-end follows.
     const kinds = listNextThings(facts({ today: '2027-03-02', yearToClose: year, yearToFile })).map((t) => t.kind)
-    expect(kinds).toEqual(['year_end', 'annual_report'])
+    expect(kinds).toEqual(['annual_report', 'year_end'])
   })
 
   it('brings the month\'s salaries before the booking backlog, to the AI', () => {
@@ -104,6 +105,15 @@ describe('pickNextThing', () => {
     expect(list.map((t) => t.kind)).toEqual(['payroll', 'book'])
     expect(list[0]).toMatchObject({ who: 'ai', task: 'payroll', count: 2, date: '2026-12-23', href: '/salary' })
     expect(listNextThings(facts({ payroll: null })).map((t) => t.kind)).toEqual([])
+  })
+
+  it('brings an annual report past its last day before the booking backlog, and one still ahead after the year-end', () => {
+    const late = { periodId: 'p25', start: '2025-01-01', end: '2025-12-31', due: '2026-07-31' }
+    const kinds = listNextThings(facts({ today: '2026-12-26', yearToFile: late, counts: { book_transaction: 4, verifikat_missing_document: 2 } })).map((t) => t.kind)
+    expect(kinds).toEqual(['annual_report', 'book', 'receipts'])
+    const ahead = { ...late, due: '2027-07-31' }
+    const later = listNextThings(facts({ today: '2026-12-26', yearToFile: ahead, counts: { book_transaction: 4 } })).map((t) => t.kind)
+    expect(later).toEqual(['book', 'annual_report'])
   })
 
   it('names the annual report once near its last day: as the year to file, not again as a deadline', () => {
@@ -120,7 +130,8 @@ describe('pickNextThing', () => {
       yearToFile: { periodId: 'p24', start: '2024-01-01', end: '2024-12-31', due: '2025-07-31' },
       nextDeadline: { title: 'Årsredovisning till Bolagsverket 2025', dueDate: '2026-07-31', vat: false, annualReport: true },
     }))
-    expect(other.map((t) => t.kind)).toEqual(['deadline', 'annual_report'])
+    // The 2024 report is past its day, so it comes first.
+    expect(other.map((t) => t.kind)).toEqual(['annual_report', 'deadline'])
   })
 
   it('runs the getting-started steps in their order; once Kom igång is closed the old books are not asked for again', () => {

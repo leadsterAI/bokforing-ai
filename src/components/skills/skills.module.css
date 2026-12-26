@@ -218,6 +218,19 @@ a.chip:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset
 .rowContent { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .rowContent .muted { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .rowAction { display: flex; justify-content: center; align-items: center; width: 40px; }
+/* bokföring.ai: the panel's own room decides, as the phone's below: beside a wide flow card at
+   1015 the panel is about 290 px, which left a chip some 100 px and cut it at the left edge. */
+.apanel { container: agent-panel / inline-size; }
+@container agent-panel (max-width: 379px) {
+  .srow { grid-template-columns: minmax(0, 1fr) 40px; row-gap: 8px; padding: 10px 0; }
+  .srow > .rowLabel { grid-column: 1; grid-row: 1; }
+  .srow > .rowAction { grid-column: 2; grid-row: 1; }
+  .srow > .rowContent { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+  .srow > .rowContent:empty { display: none; }
+  /* a chip wider than the whole panel (at 985: "Skatteverket finns inte här än") wraps its own words */
+  .srow > .rowContent { white-space: normal; overflow: visible; }
+  .srow > .rowContent .chip { max-width: 100%; flex-wrap: wrap; row-gap: 0; }
+}
 /* on a phone a row stacks: the label and its + on one line, the chips wrapping underneath at full width */
 @media (max-width: 560px) {
   .srow { grid-template-columns: minmax(0, 1fr) 40px; row-gap: 8px; padding: 10px 0; }

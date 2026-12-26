@@ -66,7 +66,7 @@ import {
 } from '@/lib/vat/filing-record'
 import type { VatFilingRecordWithChange } from '@/lib/vat/filed-period-changes'
 import { bookedDeclarationFor, type BookedDeclaration } from '@/lib/tax/skattekonto-declared-periods'
-import { cn, formatAmount, formatCurrency, formatDate, intlDateLocale } from '@/lib/utils'
+import { cn, formatAmount, formatCurrency, formatDate, formatDayMonth, intlDateLocale } from '@/lib/utils'
 import { getErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import { passedVatDeclarationChecks, runVatDeclarationChecks } from '@/lib/reports/vat-declaration-checks'
@@ -685,12 +685,13 @@ const VAT_STEP_KEYS = ['check', 'review', 'book', 'file'] as const
 
 function VatStepIntro({ step, runningUntil }: { step: number; runningUntil?: string | null }) {
   const tVat = useTranslations('vat_view')
+  const locale = useLocale()
   const key = VAT_STEP_KEYS[step - 1]
   if (!key) return null
   return (
     <div className="-mt-1 space-y-0.5 text-[13px] leading-5">
       {/* bokföring.ai: a period still running (the page opens on it once the last one is filed) says so first. */}
-      {runningUntil && <p className="text-attn">{tVat('period_running', { end: formatDate(runningUntil) })}</p>}
+      {runningUntil && <p className="text-attn">{tVat('period_running', { end: formatDayMonth(runningUntil, locale, { withYear: true }) })}</p>}
       <p>{tVat(`means_${key}`)}</p>
       <p className="text-muted-foreground">{tVat(`who_${key}`)}</p>
     </div>

@@ -476,7 +476,8 @@ export default function NewUserChecklist({
               body: unfinished ? (
                 <BankStateLine state={unfinished} />
               ) : (
-                <SentenceLines text={hasBanking && bankOpen ? t('step_bank_description') : t('now_bank_body_file')} />
+                // Passed over the AI: the person books the bank's rows, so no AI is promised to.
+                <SentenceLines text={hasBanking && bankOpen ? t('step_bank_description') : claudeSkipped ? t('now_bank_body_file_self') : t('now_bank_body_file')} />
               ),
               action: (
                 <Button size="lg" wrap disabled={saving !== null} onClick={() => void goBank()}>

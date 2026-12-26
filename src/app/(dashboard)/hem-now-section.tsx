@@ -160,7 +160,8 @@ function wordsOf(
           byHand: null,
         }
       }
-      return { kicker, title: t('bank_file_title'), body: t('bank_file_body'), action: open(t('bank_file_button')), byHand: null }
+      // With no AI to book the rows, the person is told they book them.
+      return { kicker, title: t('bank_file_title'), body: facts.ai.connected ? t('bank_file_body') : t('bank_file_body_self'), action: open(t('bank_file_button')), byHand: null }
     }
     case 'payroll': {
       // "december": the month of the payday, as the person says it.

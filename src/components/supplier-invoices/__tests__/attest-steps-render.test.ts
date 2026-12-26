@@ -141,18 +141,18 @@ const elements = {
 describe('the attest step and substitutes on the pages', () => {
   it('names the step, each project\'s förattest and the substitute in Swedish', () => {
     const panel = visibleText(renderInLocale(elements.panel, 'sv')).join(' | ')
-    expect(panel).toContain('Steg 1 av 2: förattest')
-    expect(panel).toContain('Förattest för P100 Kv. Eken: godkänd av Petra Projekt')
-    expect(panel).toContain('Förattest för P200 Kv. Linden: väntar på en av Pål Platschef')
-    expect(panel).toContain('Du attesterar i stället för Pål Platschef.')
+    expect(panel).toContain('Steg 1 av 2: första godkännandet')
+    expect(panel).toContain('Första godkännandet för P100 Kv. Eken: godkänd av Petra Projekt')
+    expect(panel).toContain('Första godkännandet för P200 Kv. Linden: väntar på en av Pål Platschef')
+    expect(panel).toContain('Du godkänner i stället för Pål Platschef.')
     expect(panel).toContain('Bosse Backup för Petra Projekt godkände')
     const list = visibleText(renderInLocale(elements.batch, 'sv')).join(' | ')
-    expect(list).toContain('Steg 2 av 2: attest')
+    expect(list).toContain('Steg 2 av 2: sista godkännandet')
     expect(list).toContain('i stället för Eva Ekonomi')
     expect(list).toContain('Väntar på ett annat steg än ditt.')
     const single = visibleText(renderInLocale(elements.link, 'sv')).join(' | ')
-    expect(single).toContain('Steg 2 av 2: attest')
-    expect(single).toContain('Du attesterar i stället för Eva Ekonomi.')
+    expect(single).toContain('Steg 2 av 2: sista godkännandet')
+    expect(single).toContain('Du godkänner i stället för Eva Ekonomi.')
   })
 
   it('shows no Swedish in English', () => {
@@ -160,6 +160,6 @@ describe('the attest step and substitutes on the pages', () => {
       const swedish = visibleText(renderInLocale(element, 'en')).filter((text) => looksSwedish(text) && !/Kv\.|Byggvaror|Bygg AB|Projekt|Platschef|Ekonomi/.test(text))
       expect(swedish).toEqual([])
     }
-    expect(visibleText(renderInLocale(elements.panel, 'en')).join(' | ')).toContain('Step 1 of 2: pre-approval')
+    expect(visibleText(renderInLocale(elements.panel, 'en')).join(' | ')).toContain('Step 1 of 2: first approval')
   })
 })

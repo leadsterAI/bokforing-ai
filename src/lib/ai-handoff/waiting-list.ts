@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { plainFactsOf } from '@/components/pending-operations/plain-facts'
+import { plainFactsOf, type PlainSubject } from '@/components/pending-operations/plain-facts'
 import { ONE_ROW_PER_KIND } from '@/components/pending-operations/seller-groups'
 import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
-import { spokenDate } from '@/lib/dates/spoken'
+import { spokenDate, spokenMonth, spokenPeriod } from '@/lib/dates/spoken'
 import { formatKronor } from '@/lib/utils'
 
 /**
@@ -101,11 +101,63 @@ function namesOf(names: readonly string[]): string {
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} och ${shown[shown.length - 1]}` : (shown[0] ?? '')
 }
 
-/** One proposal as a line: who, the day and what was paid ("Telia, 3 december, 499 kr"); else its title. */
+/**
+ * What a proposal that names no one is about, in Att godkänna's words (messages pending.plain_subject, sv;
+ * a test keeps the heads equal), its head and its line as one: "Inget kvitto behövs för 13 bokningar
+ * (Kontoutdraget)", "Momsen för januari–mars 2025, 4 250 kr att betala till Skatteverket".
+ */
+export function subjectLine(subject: PlainSubject, now: Date = new Date()): string {
+  const day = (date: string) => spokenDate(date, 'sv', now)
+  const period = (start: string, end: string) => spokenPeriod(start, end, 'sv', now)
+  const account = (name: string | null, kind: 'tax' | 'bank' | null) => name ?? (kind === 'tax' ? 'Skattekontot' : kind === 'bank' ? 'Bankkontot' : 'Kontot')
+  const many = (count: number, one: string, other: string) => (count === 1 ? one : other)
+  switch (subject.kind) {
+    case 'account_checked':
+      return Math.abs(subject.difference) >= 0.005
+        ? `${account(subject.account, subject.accountKind)}, skiljer ${formatKronor(Math.abs(subject.difference))} till och med ${day(subject.through)}`
+        : `${account(subject.account, subject.accountKind)}, stämmer till och med ${day(subject.through)}`
+    case 'vat': {
+      const head = `Momsen för ${period(subject.start, subject.end)}`
+      if (subject.net === null) return head
+      if (subject.net === 0) return `${head}, ingen moms att betala`
+      return `${head}, ${formatKronor(Math.abs(subject.net))} ${subject.net > 0 ? 'att betala till Skatteverket' : 'att få tillbaka från Skatteverket'}`
+    }
+    case 'year_end': {
+      const head = `Bokslut för ${subject.start ? period(subject.start, subject.end) : subject.end.slice(0, 4)}`
+      const result = subject.result === null || subject.result === 0 ? null : `${subject.result > 0 ? 'vinst' : 'förlust'} ${formatKronor(Math.abs(subject.result))}`
+      return [head, 'året stängs', result].filter(Boolean).join(', ')
+    }
+    case 'salary': {
+      const head = `Lön för ${spokenMonth(subject.month, 'sv', now)}`
+      const line = subject.employees !== null && subject.paidOn
+        ? `${many(subject.employees, `${subject.employees} anställd`, `${subject.employees} anställda`)}, utbetalning ${day(subject.paidOn)}`
+        : subject.paidOn ? `utbetalning ${day(subject.paidOn)}` : null
+      return [head, line].filter(Boolean).join(', ')
+    }
+    case 'agi':
+      return [`Arbetsgivardeklaration för ${spokenMonth(subject.month, 'sv', now)}`, subject.paidOn ? `lönen ${day(subject.paidOn)}` : null].filter(Boolean).join(', ')
+    case 'vat_filed':
+      return [`Momsdeklarationen för ${period(subject.start, subject.end)}`, subject.filedOn ? `lämnad till Skatteverket ${day(subject.filedOn)}` : null].filter(Boolean).join(', ')
+    case 'tax_rows':
+      return `Skattekontot, ${many(subject.count, `${subject.count} rad bokförs`, `${subject.count} rader bokförs`)}`
+    case 'rows_matched':
+      return `${account(subject.account, subject.accountKind)}, ${many(subject.count, `${subject.count} rad kopplas till sin bokföring`, `${subject.count} rader kopplas till sin bokföring`)}`
+    case 'no_receipt': {
+      const head = many(subject.count, `Inget kvitto behövs för ${subject.count} bokning`, `Inget kvitto behövs för ${subject.count} bokningar`)
+      return subject.reason ? `${head} (${subject.reason})` : head
+    }
+    case 'depreciation': {
+      const head = `Värdeminskning för ${subject.start && subject.end ? period(subject.start, subject.end) : (subject.year ?? '')}`.trim()
+      return subject.count !== null ? `${head}, ${many(subject.count, `${subject.count} sak`, `${subject.count} saker`)} som företaget äger` : head
+    }
+  }
+}
+
+/** One proposal as a line: who, the day and what was paid ("Telia, 3 december, 499 kr"); else what it is about, else its title. */
 function oneLine(row: WaitingRow, now: Date): string {
   const facts = factsOf(row)
   const who = facts.who?.trim()
-  if (!who) return titleShown(row) || row.operation_type
+  if (!who) return facts.subject ? subjectLine(facts.subject, now) : titleShown(row) || row.operation_type
   const record = RECORD_WORDS[row.operation_type]
   if (record) return `${record.one}: ${who}`
   const parts = [who, facts.date ? spokenDate(facts.date, 'sv', now) : null, facts.paid && isLedgerCurrency(facts.paid.currency) ? formatKronor(facts.paid.value) : null]

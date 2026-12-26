@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import sv from '@/messages/sv.json'
-import { GROUP_COUNT_WORDS, waitingLines, type WaitingRow } from '../waiting-list'
+import { GROUP_COUNT_WORDS, subjectLine, waitingLines, type WaitingRow } from '../waiting-list'
 
 const NOW = new Date('2026-12-26T12:00:00Z')
 let n = 0
@@ -76,6 +76,32 @@ describe('waitingLines: the one list a "gör nästa" ends with', () => {
     const lines = said(['Provkund Ett AB', 'Provkund Två AB', 'Provkund Tre AB', 'Provkund Fyra AB', 'Provkund Fem AB'].map(customer))
     expect(lines.map((line) => line.say)).toEqual(['5 nya kunder: Provkund Ett AB, Provkund Två AB, Provkund Tre AB och 2 till'])
     expect(lines[0].operation_ids).toHaveLength(5)
+  })
+
+  it('says a proposal about no one by what it is about, in Att godkänna\'s words', () => {
+    const mark: WaitingRow = {
+      id: 'mark-1',
+      operation_type: 'mark_no_document_required',
+      title: 'Inget underlag krävs för 13 verifikat',
+      preview_data: { would_exempt: 13, reason: 'Kontoutdraget' },
+      params: { journal_entry_ids: [], reason: 'Kontoutdraget' },
+      risk_level: 'low',
+      actor_type: 'api_key',
+      created_at: '2026-12-26T12:00:00Z',
+    }
+    expect(said([mark]).map((line) => line.say)).toEqual(['Inget kvitto behövs för 13 bokningar (Kontoutdraget)'])
+    const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
+    expect(plain(subjectLine({ kind: 'vat', start: '2025-01-01', end: '2025-03-31', net: 4250 }, NOW))).toMatch(/^Momsen för .+, 4 250 kr att betala till Skatteverket$/)
+    expect(plain(subjectLine({ kind: 'year_end', start: '2025-01-01', end: '2025-12-31', result: 120000 }, NOW))).toMatch(/^Bokslut för .+, året stängs, vinst 120 000 kr$/)
+    // The heads are the approve page's own.
+    const words = (sv as unknown as { pending: { plain_subject: Record<string, string> } }).pending.plain_subject
+    expect(words.vat).toBe('Momsen för {period}')
+    expect(words.year_end).toBe('Bokslut för {period}')
+    expect(words.salary).toBe('Lön för {period}')
+    expect(words.agi).toBe('Arbetsgivardeklaration för {period}')
+    expect(words.vat_filed).toBe('Momsdeklarationen för {period}')
+    expect(words.depreciation).toBe('Värdeminskning för {period}')
+    expect(words.no_receipt).toContain('other {Inget kvitto behövs för # bokningar}')
   })
 
   it('counts with the words Att godkänna uses', () => {

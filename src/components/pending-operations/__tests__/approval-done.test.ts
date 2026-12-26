@@ -15,6 +15,10 @@ describe('approvalDone: what an approval did, and the way to it', () => {
 
   it('a new invoice, customer, supplier or employee leads to what was made', () => {
     expect(approvalDone('create_invoice', { invoice_id: 'inv-1', invoice_number: null })).toEqual({ words: 'invoice', link: { label: 'invoice', href: '/invoices/inv-1' } })
+    expect(approvalDone('create_supplier_invoice_from_inbox', { supplier_invoice_id: 'si-1', registration_journal_entry_id: 'je-9' })).toEqual({
+      words: 'supplier_invoice',
+      link: { label: 'supplier_invoice', href: '/supplier-invoices/si-1' },
+    })
     expect(approvalDone('create_customer', { customer_id: 'c-1' })).toEqual({ words: 'customer', link: { label: 'customer', href: '/customers/c-1' } })
     expect(approvalDone('create_supplier', { supplier_id: 's-1' })).toEqual({ words: 'supplier', link: { label: 'supplier', href: '/suppliers/s-1' } })
     expect(approvalDone('create_employee', { employee_id: 'e-1' })).toEqual({ words: 'employee', link: { label: 'employee', href: '/salary/employees/e-1' } })

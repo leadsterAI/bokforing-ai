@@ -19,11 +19,11 @@ function id(value: unknown): string | null {
 }
 
 /** The words of the line: a message key in pending.done (sv, en). */
-export type DoneWords = 'booked' | 'invoice' | 'customer' | 'supplier' | 'employee' | 'approved' | 'rule' | 'never'
+export type DoneWords = 'booked' | 'invoice' | 'customer' | 'supplier' | 'supplier_invoice' | 'employee' | 'approved' | 'rule' | 'never'
 
 /** Where the line leads: a message key in pending.done_show, and the address. */
 export interface DoneLink {
-  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'employee' | 'rules'
+  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'supplier_invoice' | 'employee' | 'rules'
   href: string
 }
 
@@ -62,6 +62,13 @@ export function approvalDone(operationType: string, data: unknown): ApprovalDone
     case 'create_customer': {
       const customer = id(answer.customer_id)
       return { words: 'customer', link: customer ? { label: 'customer', href: `/customers/${encodeURIComponent(customer)}` } : null }
+    }
+    case 'create_supplier_invoice_from_inbox': {
+      // Booked and in the supplier invoices, where it is paid: the way there.
+      const supplierInvoice = id(answer.supplier_invoice_id)
+      return supplierInvoice
+        ? { words: 'supplier_invoice', link: { label: 'supplier_invoice', href: `/supplier-invoices/${encodeURIComponent(supplierInvoice)}` } }
+        : { words: 'booked', link: entryLink }
     }
     case 'create_supplier': {
       const supplier = id(answer.supplier_id)

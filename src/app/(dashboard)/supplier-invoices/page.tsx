@@ -1331,10 +1331,14 @@ export default function SupplierInvoicesPage() {
                 // list has no column to spare (lib/supplier-invoices/list-attest.ts).
                 // Only while the invoice waits to be attested or paid: past
                 // that the line says what pays it, or what did.
-                const attestLine =
+                const attestShown =
                   attests && (paymentState?.code === 'to_attest' || paymentState?.code === 'to_pay')
                     ? listAttestLine(inv.attest, inv.status)
                     : null
+                // "Väntar på godkännande" beside the chip "Att godkänna" says it twice:
+                // a wait is noted only where it names whom it waits for ("Väntar på Kim").
+                const attestLine =
+                  attestShown && !(attestShown.attest.kind === 'waiting' && attestShown.attest.on.length === 0) ? attestShown : null
                 // The row's next step: Godkänn while attest is pending, the
                 // I banken bock once attested. In the trailing slot from a
                 // 44rem table; in a narrower one (a phone, 985 or an iPad beside

@@ -1642,7 +1642,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     vat_rate: 0,
     deductibility: 'non_deductible',
     mcc_codes: [],
-    keywords: ['eget uttag', 'privat', 'withdrawal', 'egen insättning'],
+    keywords: ['eget uttag', 'privat', 'withdrawal', 'uttag'],
     risk_level: 'NONE',
     requires_review: false,
     impact_score: 10,
@@ -2723,6 +2723,9 @@ export function transferFitsDirection(t: Pick<BookingTemplate, 'direction' | 'de
   return direction === 'expense' ? !isCashLedger(t.debit_account) : !isCashLedger(t.credit_account)
 }
 
+/** The enskild firma's own withdrawals and deposits: matched on the bank's text before the noise strip. */
+const EF_OWN_MONEY_TEMPLATES: ReadonlySet<string> = new Set(['private_withdrawal_ef', 'private_deposit_ef'])
+
 /**
  * Multi-signal matching against a transaction.
  * Returns top matches sorted by confidence descending.
@@ -2743,6 +2746,11 @@ export function findMatchingTemplates(
   const searchText = stripBankNoise(rawSearchText)
   const paddedWords = paddedWordsOf(searchText)
   const inText = (kw: string) => keywordMatches(searchText, paddedWords, kw.toLowerCase())
+  // bokföring.ai: an enskild firma's own money moves under the bank's own words
+  // ("Uttag Karin Testsson", "Insättning Karin Testsson"), which the noise strip
+  // takes out ('insättning'): its two private templates read the bank's text as written.
+  const rawPadded = paddedWordsOf(rawSearchText)
+  const inRawText = (kw: string) => keywordMatches(rawSearchText, rawPadded, kw.toLowerCase())
 
   for (const t of BOOKING_TEMPLATES) {
     // Filter entity applicability
@@ -2786,8 +2794,9 @@ export function findMatchingTemplates(
     const keywordCount = t.keywords.length + (t.dated_keywords?.keywords.length ?? 0)
     if (keywords.length > 0) {
       let matchedKeywords = 0
+      const matches = EF_OWN_MONEY_TEMPLATES.has(t.id) ? inRawText : inText
       for (const kw of keywords) {
-        if (inText(kw)) {
+        if (matches(kw)) {
           matchedKeywords++
         }
       }

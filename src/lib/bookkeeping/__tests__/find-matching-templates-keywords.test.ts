@@ -211,6 +211,17 @@ describe('a transfer template is offered only for the way its bank leg moves mon
     expect(ids('Inbetalning från privatperson Eva Lind', 3000)).not.toContain('private_deposit_ef')
   })
 
+  // bokföring.ai: the bank writes an enskild firma's own money as "Uttag <the owner>" and
+  // "Insättning <the owner>"; 'insättning' is noise the strip takes out before matching.
+  it('offers Eget uttag and Egen insättning for the bank\'s own words, to an enskild firma only', () => {
+    expect(ids('Uttag Karin Testsson', -18000)).toContain('private_withdrawal_ef')
+    expect(ids('Insättning Karin Testsson', 15000)).toContain('private_deposit_ef')
+    expect(ids('Insättning Karin Testsson', 15000)).not.toContain('private_withdrawal_ef')
+    const ab = (description: string, amount: number) =>
+      findMatchingTemplates(makeTransaction({ description, merchant_name: null, amount, mcc_code: null }), 'aktiebolag').map((m) => m.template.id)
+    expect(ab('Uttag Karin Testsson', -18000)).not.toContain('private_withdrawal_ef')
+  })
+
   it('keeps every catalog transfer to the side its 19xx leg is on', () => {
     for (const t of BOOKING_TEMPLATES.filter((x) => x.direction === 'transfer')) {
       const out = transferFitsDirection(t, 'expense')

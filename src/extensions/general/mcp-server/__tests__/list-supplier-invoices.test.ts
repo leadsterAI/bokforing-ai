@@ -533,7 +533,7 @@ describe('gnubok_list_supplier_invoices: payment_state, in the words the app sho
     const result = (await tool().execute({}, COMPANY, USER, supabase as never)) as ListResult
 
     expect(Object.fromEntries(result.invoices.map((invoice) => [invoice.id, invoice.payment_state]))).toEqual({
-      'si-attest': { state: 'to_attest', date: null, text: 'Att attestera' },
+      'si-attest': { state: 'to_attest', date: null, text: 'Att godkänna' },
       'si-to-pay': { state: 'to_pay', date: null, text: 'Att betala' },
       'si-bank': { state: 'scheduled', date: '2099-01-22', text: 'Betalas 22 jan 2099' },
       'si-paid': { state: 'paid', date: '2098-12-14', text: 'Betald 14 dec 2098' },
@@ -555,7 +555,7 @@ describe('gnubok_list_supplier_invoices: payment_state, in the words the app sho
 
     expect(Object.fromEntries(result.invoices.map((invoice) => [invoice.id, invoice.payment_state]))).toEqual({
       'si-part': { state: 'partially_paid', date: null, text: 'Förfallen 10 mars 2020' },
-      'si-ticked': { state: 'overdue', date: '2020-03-03', text: 'Förfallen 3 mars 2020 · I banken' },
+      'si-ticked': { state: 'overdue', date: '2020-03-03', text: 'Förfallen 3 mars 2020 · Inlagd i banken' },
     })
   })
 

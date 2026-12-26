@@ -67,6 +67,18 @@ export function sayNames(names: AiNow['latest'], count: number, t: T, locale: st
   return new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(names.map((name) => name.who))
 }
 
+/** What waits for the signature, by its kind when only one kind waits: "En betalning väntar på din underskrift." */
+function signTitle(facts: NextThingFacts, count: number, t: T): string {
+  const kinds = [
+    ['payments', facts.counts.payments_to_sign ?? 0],
+    ['documents', facts.counts.documents_to_sign ?? 0],
+    ['return', facts.counts.return_to_sign ?? 0],
+    ['payee', facts.counts.supplier_payee_change ?? 0],
+  ] as const
+  const waiting = kinds.filter(([, n]) => n > 0)
+  return waiting.length === 1 ? t(`sign_title_${waiting[0][0]}`, { count: waiting[0][1] }) : t('sign_title', { count })
+}
+
 function wordsOf(
   next: NextThing,
   facts: NextThingFacts,
@@ -99,7 +111,7 @@ function wordsOf(
     case 'payment_problem':
       return { kicker, title: t('payment_problem_title', { count }), body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
     case 'sign':
-      return { kicker, title: t('sign_title', { count }), body: t('sign_body'), action: open(t('sign_button')), byHand: null }
+      return { kicker, title: signTitle(facts, count, t), body: t('sign_body'), action: open(t('sign_button')), byHand: null }
     case 'approve': {
       // What is prepared, by name, the oldest first as Att godkänna lists them: never a count such as 554.
       const names = sayNames(named, count, t, locale)

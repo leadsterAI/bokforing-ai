@@ -2214,11 +2214,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
                   {isUploading ? (
                     <span className="flex items-center justify-center gap-2">
                       <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
-                      Laddar upp…
+                      {t('uploading')}
                     </span>
                   ) : (
                     <>
-                      Släpp filen här, eller klicka för att välja
+                      {/* A finger cannot drop a file: on a touch screen it says what a tap does. */}
+                      <span className="pointer-coarse:hidden">{t('drop_or_pick')}</span>
+                      <span className="hidden pointer-coarse:inline">{t('tap_to_pick')}</span>
                       <span className="block mt-1 opacity-70">
                         {formatCurrency(Math.abs(selectedPurchase.amount), selectedPurchase.currency ?? undefined)}
                         {' · '}

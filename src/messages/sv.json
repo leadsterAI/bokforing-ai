@@ -9042,6 +9042,8 @@
     "processing_chip": "Läses…",
     "not_read_chip": "Inte läst",
     "portal_chip": "Hämta hos {vendor}",
+    "drop_or_pick": "Släpp filen här, eller klicka för att välja",
+    "tap_to_pick": "Tryck här för att välja en fil eller ta en bild",
     "uploading": "Laddar upp",
     "uploading_count": "Laddar upp {done} av {total}",
     "upload_had_title": "Den har du redan laddat upp",

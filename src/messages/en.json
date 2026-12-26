@@ -9042,6 +9042,8 @@
     "processing_chip": "Reading…",
     "not_read_chip": "Not read",
     "portal_chip": "Get it from {vendor}",
+    "drop_or_pick": "Drop the file here, or click to choose",
+    "tap_to_pick": "Tap here to choose a file or take a photo",
     "uploading": "Uploading",
     "uploading_count": "Uploading {done} of {total}",
     "upload_had_title": "You have uploaded it already",

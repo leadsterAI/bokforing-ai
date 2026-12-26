@@ -32,6 +32,12 @@ export interface NextJobHere {
    * (the last day of last month: lib/worklist/categories.ts listReconciliationDue).
    */
   reconcileDue?: { through: string; accountKeys: readonly string[] } | null
+  /**
+   * bokföring.ai: how far the annual report of the year in scope has come, by its newest version
+   * (annual_report_versions.status): locked and waiting for the board's signatures, signed, or sent in.
+   * Absent: not locked yet, or not read.
+   */
+  annualReportState?: 'ready_for_signature' | 'signed' | 'filed' | null
   /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
   vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
@@ -340,10 +346,19 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   },
   annual_report: {
     // Past its day: said as late (Bolagsverket charges a late fee), never "ska in senast" a day gone by.
-    say: (t) =>
-      t.date && t.date < todayIsoStockholm()
+    say: (t, _counts, here) => {
+      const late = !!t.date && t.date < todayIsoStockholm()
+      const when = late
+        ? `Den skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen.`
+        : `Den ska in till Bolagsverket senast ${spokenDate(t.date)}.`
+      // bokföring.ai: once it is locked, what is left is the person's, said as such (it said "Jag gör den klar" still).
+      if (here?.annualReportState === 'ready_for_signature') return `Årsredovisningen är klar. Nu skriver styrelsen under den, på papper eller med e-signatur, och du fyller i det i Bokföring.ai. ${when}`
+      if (here?.annualReportState === 'signed') return `Årsredovisningen är underskriven. Nu beslutar årsstämman om den, och sedan skickar du in den till Bolagsverket. ${when}`
+      if (here?.annualReportState === 'filed') return 'Årsredovisningen är inskickad till Bolagsverket. Jag säger till när den är registrerad.'
+      return late
         ? `Bokslutet är klart. Årsredovisningen skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen. Jag gör den klar nu, och du skriver under och skickar in den.`
-        : `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`,
+        : `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`
+    },
     how: [
       'For fiscal_period_id in scope: gnubok_get_arsredovisning_status first, then do its next step, in its order. Ask the person once, first, whether it was already filed with Bolagsverket some other way; if so, say where they mark it done (the deadline) and stop.',
       'Its questions (blockers of the scope and the notes) are the bookkeeper\'s words: ask them in one plain message, with the answer the books suggest, so one yes answers them all. "Jag utgår från att bolaget är ett vanligt litet aktiebolag: det avvecklas inte, aktierna handlas inte på börsen, det äger inga andra bolag och ägs inte av något, det har inga lån som ska betalas om mer än fem år, inte pantsatt något för ett lån och inte gått i borgen för någon. Stämmer det?" (an aktiekapital under 500 000 kr is no publikt bolag; no shares in other companies on 13xx is no moderföretag; check 23xx for long loans). On their yes, stage the answers with the tools the status names; K2 is the small company\'s rules. A no on one: ask only about that one.',

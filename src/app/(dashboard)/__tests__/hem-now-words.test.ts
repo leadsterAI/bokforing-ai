@@ -161,6 +161,11 @@ describe('a deadline of the person\'s own', () => {
     state.next = { ...yearEnd('you'), kind: 'deadline', task: null, periodId: null, title: 'Betala hyran.', date: '2027-01-12', href: '/deadlines' }
     expect((await hem()).title).toMatch(/^Betala hyran, senast /)
   })
+
+  it('names it once with nothing else to do, without a second full stop', async () => {
+    state.next = { ...yearEnd('you'), kind: 'done', task: null, periodId: null, title: 'Betala hyran.', date: '2027-01-12', href: '/' }
+    expect((await hem()).body).toMatch(/^Nästa: Betala hyran, senast /)
+  })
 })
 
 describe('the VAT returns not filed here', () => {

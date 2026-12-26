@@ -453,6 +453,9 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // The year-end's own steps, when it is the AI's job now or the one after it.
   const yearEndThing = [job, ...laterJobs].find((thing) => thing?.kind === 'year_end' && thing.periodId && !isClosedElsewhere(thing)) ?? null
   const yearEnd = yearEndThing?.periodId ? await yearEndSteps(supabase, companyId, caller.userId, yearEndThing.periodId) : null
+  // How far the annual report has come, when it is the AI's now or later: its words follow it.
+  const reportThing = [job, ...laterJobs].find((thing) => thing?.kind === 'annual_report' && thing.periodId) ?? null
+  const annualReportState = reportThing?.periodId ? await annualReportStateOf(supabase, companyId, reportThing.periodId) : null
   // The account check's own accounts and day, when it is the AI's now or later: what the list counts.
   const reconcileDue = [job, ...laterJobs].some((thing) => thing?.kind === 'reconcile') ? await reconciliationDueOf(supabase, companyId) : null
   const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
@@ -503,6 +506,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(waitingRows !== null ? { waitingRows } : {}),
     ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
     ...(facts.vatUnfiled?.span ? { vatSpan: facts.vatUnfiled.span } : {}),
+    ...(annualReportState ? { annualReportState } : {}),
     ...(reconcileDue && reconcileDue.account_keys.length > 0 ? { reconcileDue: { through: reconcileDue.through, accountKeys: reconcileDue.account_keys } } : {}),
   }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
@@ -560,6 +564,26 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
     })
     return new Set()
   }
+}
+
+/** The newest annual report version's state for the year, when it is locked or further; a failed read says nothing more. */
+async function annualReportStateOf(supabase: SupabaseClient, companyId: string, periodId: string): Promise<NextJobHere['annualReportState']> {
+  const { data, error } = await supabase
+    .from('annual_report_versions')
+    .select('status')
+    .eq('company_id', companyId)
+    .eq('fiscal_period_id', periodId)
+    .neq('status', 'superseded')
+    .order('version_number', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) {
+    log.warn('annual report version unreadable for the next thing: its words read as before', { companyId, error: error.message })
+    return null
+  }
+  const status = (data as { status?: string } | null)?.status
+  if (status === 'ready_for_signature' || status === 'signed') return status
+  return status === 'filed' || status === 'registered' ? 'filed' : null
 }
 
 /** The accounts the list's account check counts and their day (listReconciliationDue); a failed read says nothing more. */

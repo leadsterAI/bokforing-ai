@@ -104,6 +104,11 @@ function vatSpanWords(span: NonNullable<NextThingFacts['vatUnfiled']>['span'], c
   return t('vat_span_range', { from: month(span.start, false), to: month(lastMonth, lastYearIsNot) })
 }
 
+/** A deadline's title without the full stop a person may have ended their own with ("Betala hyran."): Hem's words add theirs, as the AI's do. */
+function bareTitle(title: string | null): string {
+  return (title ?? '').trim().replace(/\.+$/, '')
+}
+
 function signTitle(facts: NextThingFacts, count: number, t: T): string {
   const kinds = [
     ['payments', facts.counts.payments_to_sign ?? 0],
@@ -266,8 +271,7 @@ function wordsOf(
       // an order, so "<title> skulle ha varit klar" read wrong).
       const late = !!next.date && isPastDue(next.date, facts.today)
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
-      // A title of the person's own may end in a full stop ("Betala hyran."): said once, as the AI says it.
-      const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: (next.title ?? '').trim().replace(/\.+$/, ''), date })
+      const title = t(late ? 'deadline_title_late' : 'deadline_title', { title: bareTitle(next.title), date })
       return next.who === 'ai'
         ? { kicker, title, body: t('deadline_body_vat'), action: copy(t('vat_prompt')), byHand }
         : { kicker, title, body: late ? t('deadline_body_late', { date }) : t('deadline_body_you'), action: open(t('deadline_button')), byHand: facts.nextDeadline?.vat ? letAi : null }
@@ -302,7 +306,7 @@ function wordsOf(
       // One press reads Hem again; what waits is kept meanwhile.
       return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: retryHref }, byHand: null }
     case 'done': {
-      const said = next.title && next.date ? t('done_body_deadline', { title: next.title, date: dayLabel(next.date, facts.today, locale) }) : t('done_body')
+      const said = next.title && next.date ? t('done_body_deadline', { title: bareTitle(next.title), date: dayLabel(next.date, facts.today, locale) }) : t('done_body')
       // With an AI at hand, the quiet time is for a second look at what is booked.
       const canCheck = facts.ai.connected && facts.canWrite
       return {

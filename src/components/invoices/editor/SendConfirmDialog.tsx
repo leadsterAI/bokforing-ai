@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import type { VoucherLineView } from '@/lib/bookkeeping/voucher-line-view'
 import { KeepDates } from '@/components/ui/keep-dates'
+import { ShowBookkeeping } from '@/components/pending-operations/ShowBookkeeping'
 
 export type ConfirmVoucher =
   /** `note`: what the send books besides this verifikat (periodiseringar). */
@@ -87,6 +88,9 @@ export function SendConfirmDialog({
   // A file still uploading holds the send. The section reports false again
   // when it mounts, so a busy flag left by a closed dialog never sticks.
   const [attachmentsBusy, setAttachmentsBusy] = useState(false)
+  // Visa bokföringen, closed again whenever the dialog closes (by its own buttons or by the send).
+  const [voucherOpen, setVoucherOpen] = useState(false)
+  if (!open && voucherOpen) setVoucherOpen(false)
   const holdForAttachments = attachments !== null && attachmentsBusy
   const sendDisabled = confirmDisabled || holdForAttachments
 
@@ -141,18 +145,23 @@ export function SendConfirmDialog({
           />
         )}
 
+        {/* The verifikat behind Visa bokföringen, as on Bokför and Att godkänna: what is booked does not
+            change, and the accounts are one press away. On a phone the ledger table filled the dialog
+            between the facts and the button. Closed again each time the dialog opens. */}
         {voucher?.kind === 'lines' && (
-          <div className="space-y-1.5">
-            <div className="text-[12px] font-medium leading-4 text-muted-foreground">
-              {t('confirm_voucher_title', { date: voucher.date })}
+          <ShowBookkeeping open={voucherOpen} onOpenChange={setVoucherOpen}>
+            <div className="space-y-1.5">
+              <div className="text-[12px] font-medium leading-4 text-muted-foreground">
+                {t('confirm_voucher_title', { date: voucher.date })}
+              </div>
+              <div data-ph-mask="">
+                {/* Flush with the dialog's content edge: the table's own list
+                    bleed is for a page gutter, not a dialog inset. */}
+                <VoucherLinesTable lines={voucher.lines} withCurrency showTotals />
+              </div>
+              {voucher.note && <p className="text-[12px] leading-4 text-muted-foreground">{voucher.note}</p>}
             </div>
-            <div data-ph-mask="">
-              {/* Flush with the dialog's content edge: the table's own list
-                  bleed is for a page gutter, not a dialog inset. */}
-              <VoucherLinesTable lines={voucher.lines} withCurrency showTotals />
-            </div>
-            {voucher.note && <p className="text-[12px] leading-4 text-muted-foreground">{voucher.note}</p>}
-          </div>
+          </ShowBookkeeping>
         )}
 
         {extra}

@@ -35,6 +35,8 @@ const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
 let importedRows = 0
 /** Balances-only files of the old program for that year (sie_imports), per test. */
 let importedFiles = 0
+/** The newest annual report version's status for the year in scope, per test. */
+let reportStatus: string | null = null
 
 function db(waiting: Array<{ operation_type: string; params: Record<string, unknown> }> = []) {
   return {
@@ -43,6 +45,7 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
       const filters: Record<string, unknown> = {}
       chain.select = () => chain
       chain.not = () => chain
+      chain.neq = () => chain
       chain.or = () => chain
       chain.eq = (column: string, value: unknown) => {
         filters[column] = value
@@ -72,7 +75,14 @@ function db(waiting: Array<{ operation_type: string; params: Record<string, unkn
         chain.then = (resolve: (value: unknown) => unknown) =>
           resolve({ data: null, count: named.filter((id) => !id.startsWith('booked')).length, error: null })
       chain.maybeSingle = async () => ({
-        data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
+        data:
+          table === 'companies'
+            ? { name: 'Exempel AB' }
+            : table === 'company_members'
+              ? { role: 'owner' }
+              : table === 'annual_report_versions' && reportStatus
+                ? { status: reportStatus }
+                : null,
         error: null,
       })
       return chain
@@ -108,6 +118,7 @@ describe('get_task kind "next"', () => {
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
     importedRows = 0
     importedFiles = 0
+    reportStatus = null
     vi.mocked(listReconciliationDue).mockResolvedValue({ through: '2026-11-30', account_keys: [] })
   })
 
@@ -385,6 +396,18 @@ describe('get_task kind "next"', () => {
     expect(task.scope).toEqual({ fiscal_period_id: '7a6b5c4d-1111-4222-8333-444455556666' })
     expect(task.skills).toContain('arsredovisning')
     expect(loadCatalogSkill).toHaveBeenCalledWith(expect.anything(), COMPANY, 'arsredovisning')
+  })
+
+  it('says what is left of a locked annual report as the person\'s, by its newest version', async () => {
+    vi.mocked(loadCatalogSkill).mockResolvedValue({ slug: 'arsredovisning', name: 'Årsredovisning', tier: 'workflow', body: '', active: true } as never)
+    const filing = { yearToFile: { periodId: '7a6b5c4d-1111-4222-8333-444455556666', due: '2027-03-31' } }
+    reportStatus = 'ready_for_signature'
+    const locked = await run(facts(filing as never))
+    expect(locked.job?.say).toBe('Årsredovisningen är klar. Nu skriver styrelsen under den, på papper eller med e-signatur, och du fyller i det i Bokföring.ai. Den ska in till Bolagsverket senast 31 mars 2027.')
+    reportStatus = 'signed'
+    expect((await run(facts(filing as never))).job?.say).toMatch(/^Årsredovisningen är underskriven\. Nu beslutar årsstämman om den/)
+    reportStatus = null
+    expect((await run(facts(filing as never))).job?.say).toMatch(/^Bokslutet är klart\. Årsredovisningen ska in till Bolagsverket senast 31 mars 2027\. Jag gör den klar/)
   })
 
   it('runs the month\'s salaries with the month in scope', async () => {

@@ -4439,6 +4439,11 @@ export default function InvoiceEditor(props: InvoiceEditorProps = { mode: 'creat
       value: tShell('confirm_channel_mailbox', { provider: confirmProvider }),
     })
   } else if (confirmChannel) {
+    // Who it is to, where the title does not say it ("Markera faktura 004 som skickad?"): the dialog asks
+    // to check the recipient, and named none.
+    if (confirmNumber && !isPaidConfirm && confirmCustomer) {
+      confirmRows.push({ label: tShell('confirm_row_to'), value: confirmCustomer })
+    }
     confirmRows.push({
       label: tShell('confirm_row_channel'),
       value: tShell(isPaidConfirm ? 'confirm_paid_channel_manual' : 'confirm_channel_manual'),

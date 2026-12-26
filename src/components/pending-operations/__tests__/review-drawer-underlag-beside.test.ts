@@ -73,9 +73,10 @@ describe('the proposal drawer sets the underlag beside the proposal', () => {
     const file = html.indexOf('kvitto.pdf')
     expect(file).toBeGreaterThan(-1)
     expect(file).toBeLessThan(proposalAt(html))
-    // Sticky beside the proposal, under it on a narrow drawer.
+    // Sticky beside the proposal; on a narrow drawer under it and before its history.
     expect(html).toContain('@[700px]:sticky')
-    expect(html).toContain('order-last')
+    expect(html).toMatch(/class="order-2 [^"]*@\[700px\]:row-\[1\/span_2\]/)
+    expect(html).toMatch(/class="order-3 [^"]*@\[700px\]:row-start-2/)
   })
 
   it('a categorisation keeps the place of its bank row underlag while it is read', () => {

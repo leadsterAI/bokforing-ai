@@ -891,15 +891,15 @@ export function ProposalReviewDrawerBody({
       )}
       <ReviewAttention op={op} besideSlot />
       {drawerSetsUnderlagBeside(op) ? (
-        <div className={WALK_COLUMNS_CLASS}>
-          <div className="order-last min-w-0 @[700px]:sticky @[700px]:top-0 @[700px]:order-none">
+        <div className={SLOTS_CLASS}>
+          <div className={cn(SLOT_UNDERLAG_CLASS, '@[700px]:sticky @[700px]:top-0')}>
             <ReviewUnderlag op={op} viewerClassName="h-[56vh] @[700px]:h-[min(62vh,640px)]" slot />
           </div>
-          <div className="min-w-0 space-y-5">
+          <div className={cn(SLOT_PROPOSAL_CLASS, 'space-y-5')}>
             <ReviewProposal op={op} />
             {outcome}
-            {history}
           </div>
+          <div className={SLOT_HISTORY_CLASS}>{history}</div>
         </div>
       ) : (
         <>
@@ -975,6 +975,15 @@ const WALK_GRID_CLASS = 'grid grid-cols-[minmax(0,1fr)] gap-x-8 lg:grid-cols-[20
 // comes first and the file after it.
 export const WALK_COLUMNS_CLASS =
   'grid grid-cols-[minmax(0,1fr)] items-start gap-6 @[700px]:grid-cols-[minmax(280px,5fr)_minmax(400px,6fr)] @[700px]:gap-x-8'
+
+// The same two slots with the history as a third piece: wide, the underlag
+// spans both rows on the left and the history stands under the proposal;
+// narrow, the proposal, then its receipt, then the history, so a phone never
+// shows the receipt after Visa historik.
+const SLOTS_CLASS = cn(WALK_COLUMNS_CLASS, '@[700px]:grid-rows-[auto_1fr]')
+const SLOT_UNDERLAG_CLASS = 'order-2 min-w-0 @[700px]:order-none @[700px]:col-start-1 @[700px]:row-[1/span_2]'
+const SLOT_PROPOSAL_CLASS = 'order-1 min-w-0 @[700px]:order-none @[700px]:col-start-2 @[700px]:row-start-1'
+const SLOT_HISTORY_CLASS = 'order-3 min-w-0 @[700px]:order-none @[700px]:col-start-2 @[700px]:row-start-2'
 
 /** The words of the key legend, by what the keys do. */
 const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {
@@ -1291,12 +1300,14 @@ export function ReviewWalk({
         </div>
 
         <div className="@container mt-4 pb-6">
-          <div className={WALK_COLUMNS_CLASS}>
-            <div className="order-last min-w-0 @[700px]:order-none">
+          <div className={SLOTS_CLASS}>
+            <div className={SLOT_UNDERLAG_CLASS}>
               <ReviewUnderlag op={op} viewerClassName="h-[min(62vh,640px)]" slot />
             </div>
-            <div className="min-w-0 space-y-3">
+            <div className={SLOT_PROPOSAL_CLASS}>
               <ReviewProposal op={op} />
+            </div>
+            <div className={SLOT_HISTORY_CLASS}>
               <ReviewHistory key={op.id} op={op} origin={origin} retrieved={retrieved} trailing={historyTrailing} />
             </div>
           </div>

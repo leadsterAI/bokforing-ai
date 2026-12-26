@@ -381,7 +381,8 @@ export default function DocumentUploadZone({
             {t('upload_button')}
           </Button>
           {actions}
-          <span className="text-xs text-muted-foreground">{t('drag_hint')}</span>
+          {/* A finger drags no file: on a touch screen the buttons say it all. */}
+          <span className="text-xs text-muted-foreground pointer-coarse:hidden">{t('drag_hint')}</span>
         </div>
       ) : (
         <div

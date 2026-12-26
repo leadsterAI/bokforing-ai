@@ -3888,7 +3888,8 @@ function FieldsRail({
           user to the manual paths (transaction link or supplier invoice).
           Deliberately reason-agnostic: skip covers sandbox, BYO-extraction
           and unsliceable PDFs, not just page count anymore. */}
-      {(item.extraction_skipped || savingUnread) && !isResolved && (
+      {/* Once it is linked to its bank row the hint's way is taken: booking is what stands below. */}
+      {(item.extraction_skipped || savingUnread) && !isResolved && !isLinkedToTransaction && (
         <div className="border-b-hairline bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
           {readingClosed ? tLaunchDetail('document_reading') : t('skipped_hint')}
         </div>

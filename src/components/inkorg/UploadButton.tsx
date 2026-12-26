@@ -129,8 +129,9 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
           </ToastAction>
         ) : undefined
       if (answer.kind === 'uploaded' && answer.read) {
-        // Read on arrival: what it is (who, how much), and the next step straight: Registrera for a
-        // supplier invoice read whole (one yes on its page), else Visa. Nothing about filling details in.
+        // Read on arrival: what it is (who, how much), and Visa: it opens on its one yes (Registrera
+        // on the page) where it was read whole; a second Registrera here only opened the page, one word
+        // for two things. Nothing about filling details in.
         const read = answer.read
         toast({
           title: `${read.name}, ${formatCurrency(read.amount, read.currency)}`,
@@ -140,7 +141,7 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
           ]
             .filter(Boolean)
             .join(' ') || undefined,
-          action: open(read.oneYes ? tUpload('quick_register') : t('upload_show'), answer.href),
+          action: open(t('upload_show'), answer.href),
         })
       } else if (answer.kind === 'uploaded') {
         toast({

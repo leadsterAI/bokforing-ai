@@ -19,7 +19,7 @@ describe('truncating labels in flex rows', () => {
     ['src/components/common/CommandPalette.tsx', '<span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><KeepCodes text={entry.label} fit /></span>'],
     // bokföring.ai: these two wrap in full too (no "…"), still min-w-0.
     ['src/components/inbox/PurchaseCategoryChip.tsx', '<span className="min-w-0 break-words text-left">{isPurchaseCategoryCode(current.code)'],
-    ['src/components/pending-operations/OperationPreview.tsx', '<span className="min-w-0 mr-4 break-words">'],
+    ['src/components/pending-operations/OperationPreview.tsx', "<span className={cn('min-w-0 break-words', template ? 'text-strong' : 'mr-4')}>"],
   ])('%s', (file, snippet) => {
     expect(read(file)).toContain(snippet)
   })

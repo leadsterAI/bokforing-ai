@@ -88,7 +88,7 @@ The cost account follows the category unless you override it. When the underlag 
 Present the staged proposals grouped, one line each: date, counterparty, amount, account, moms, underlag yes/no. Then:
 
 - With a widget (Claude): \`gnubok_list_pending_operations({ render_ui: true })\` opens the approval widget. Optional.
-- Without a widget (ChatGPT, Grok, local agents): list the proposals in chat and ask. On a clear yes for specific items, call \`gnubok_approve_pending_operation({ operation_id })\` for exactly those, and follow any \`confirmed\` requirement it returns. Otherwise point the user to Granskning in Bokföring.ai.
+- Without a widget (ChatGPT, Grok, local agents): list the proposals in chat and ask. On a clear yes for specific items, call \`gnubok_approve_pending_operation({ operation_id })\` for exactly those, and follow any \`confirmed\` requirement it returns. Otherwise point the user to Att godkänna in Bokföring.ai.
 
 A staged proposal is not a booking. Never approve without the user's explicit yes for that item. After approval, re-read (\`gnubok_list_uncategorized_transactions\` or \`gnubok_list_pending_operations({ status: "committed" })\`) and report the verifikat references.
 
@@ -182,7 +182,7 @@ Read the message; never retry a write blindly.
 
 ## Hard rules
 
-- You stage; the user approves. Never approve on your own, never bypass Granskning.
+- You stage; the user approves. Never approve on your own, never bypass the approval (Att godkänna).
 - Never delete anything, never edit a posted verifikat. A wrong booking is corrected by storno (\`gnubok_uncategorize_transaction\` or \`gnubok_reverse_journal_entry\`) and only with the user's approval.
 - Never invent an amount, a participant, a purpose or an underlag. Amounts come from the bank row and the document.
 - Round money to whole öre (two decimals), never with toFixed. Account numbers are strings ("1930").

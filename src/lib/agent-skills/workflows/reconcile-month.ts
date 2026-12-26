@@ -159,7 +159,7 @@ Ask one precise question with the facts attached, never an open "what should I d
 
 ## Approval
 
-Every write here stages a pending operation. On Claude, \`gnubok_list_pending_operations({ render_ui: true })\` opens the approval widget. Without a widget (ChatGPT, Grok, a terminal), list what is staged (account, what it links or books, amount) and ask. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point the user to Granskning in Bokföring.ai. Approve in dependency order: links and bookings first, the sign-off last, since the sign-off re-checks the bridge when approved.
+Every write here stages a pending operation. On Claude, \`gnubok_list_pending_operations({ render_ui: true })\` opens the approval widget. Without a widget (ChatGPT, Grok, a terminal), list what is staged (account, what it links or books, amount) and ask. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point the user to Att godkänna in Bokföring.ai. Approve in dependency order: links and bookings first, the sign-off last, since the sign-off re-checks the bridge when approved.
 
 ## Stop conditions: this needs a human
 
@@ -189,7 +189,7 @@ End with short groups, in the user's language:
 - **Väntar på godkännande**: what is staged, per account
 - **Behöver ditt svar**: each open question, with the facts
 - **Kunde inte göras**: what and why (not connected, locked period, stale data)
-- **Nästa steg**: usually approve in Granskning, then \`month-end-close\`. Point at the Avstämning page in Bokföring.ai for anything the user wants to see.
+- **Nästa steg**: usually approve on Att godkänna, then \`month-end-close\`. Point at the Avstämning page in Bokföring.ai for anything the user wants to see.
 
 ## Tools used
 

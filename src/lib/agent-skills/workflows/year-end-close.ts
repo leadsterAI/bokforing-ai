@@ -128,7 +128,7 @@ Preconditions: readiness says \`ready: true\`, the period is open and unlocked, 
 
 "This closes and locks FY[year]. After this, nothing can be booked, corrected or reversed in [year]. If something must change, the owner or an admin at the accounting firm can reopen the year in Bokföring.ai, but only until the årsredovisning is signed, adopted or filed. After that a mistake is corrected in [next year]. The result that will be closed is [result] SEK. Reply 'Ja, stäng [year]' if you want me to approve it."
 
-Only on that clear yes: \`gnubok_approve_pending_operation({ operation_id, confirmed: true })\`. "OK", "sure" or silence is not enough: ask again. If the approval tool is not available to you, point the user to Granskning in Bokföring.ai, where the same confirmation is asked.
+Only on that clear yes: \`gnubok_approve_pending_operation({ operation_id, confirmed: true })\`. "OK", "sure" or silence is not enough: ask again. If the approval tool is not available to you, point the user to Att godkänna in Bokföring.ai, where the same confirmation is asked.
 
 Do not call \`gnubok_lock_period\`, \`gnubok_close_period\` or \`gnubok_set_opening_balances\` afterwards: the close did all of it, and they answer "already locked" / "already closed". They exist only for a manual or legacy flow.
 
@@ -191,7 +191,7 @@ Stop, say "This needs a human: here is what I found", list the facts, and offer 
 
 ## Rules
 
-- You stage; the user approves. Never bypass Granskning, never approve a high-risk operation without the user's explicit confirmation for that operation.
+- You stage; the user approves. Never bypass the approval (Att godkänna), never approve a high-risk operation without the user's explicit confirmation for that operation.
 - Never delete, never edit a posted verifikat. Corrections in an open year follow the storno or rättelse paths; in a closed year they go into the next year.
 - Never invent an amount, a rate, an asset, a reason for a voucher gap or an årsredovisning text.
 - Round money to whole öre (two decimals), never with toFixed. Account numbers are strings ("2099", not 2099). Every voucher balances.

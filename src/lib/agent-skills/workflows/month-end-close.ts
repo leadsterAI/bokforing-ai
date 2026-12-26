@@ -173,7 +173,7 @@ Stop for that item, keep going with the rest, and say plainly "Det här behöver
 Short groups, in the user's language:
 
 - **Done**: what is booked, reconciled, explained (with verifikat numbers)
-- **Staged for approval**: what waits in Granskning
+- **Staged for approval**: what waits on Att godkänna
 - **Needs your answer**: one precise question per item
 - **Could not do**: item and reason (locked, missing, failed)
 - **Next step**: ready to lock (with the exact date to set), or what blocks it; the VAT deadline for monthly filers

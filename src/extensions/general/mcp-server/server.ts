@@ -6584,7 +6584,7 @@ async function approveOneOperation(params: {
       new Error(
         code === 'GRANT_NEEDS_PERSON'
           ? 'A rule for automatic booking (create_grant) is accepted only by an owner or admin in Bokföring.ai, under Att göra (Förslag). No key can approve it: tell the user it is waiting for them there.'
-          : `Operation "${operation.operation_type}" can only be approved by a person in the Bokföring.ai web UI (Granskning). Ask the user to approve it there.`,
+          : `Operation "${operation.operation_type}" can only be approved by a person in the Bokföring.ai web UI (Att göra › Att godkänna). Ask the user to approve it there.`,
       ),
       { code },
     )

@@ -109,7 +109,7 @@ Never retry a write blindly: check \`gnubok_list_pending_operations\` first, bec
 
 ## Approval
 
-Every write here stages a pending operation. With a widget (claude.ai, Desktop) call \`gnubok_list_pending_operations({ render_ui: true })\`; the widget is optional. Without one (ChatGPT, Grok, a terminal), list each staged operation in chat (what, invoice, amount, which period it books in) and on a clear yes call \`gnubok_approve_pending_operation\` per operation; otherwise point the user to Granskning in Bokföring.ai. Stage the kreditfaktura, the new invoice and the send as separate operations so the user approves them in order.
+Every write here stages a pending operation. With a widget (claude.ai, Desktop) call \`gnubok_list_pending_operations({ render_ui: true })\`; the widget is optional. Without one (ChatGPT, Grok, a terminal), list each staged operation in chat (what, invoice, amount, which period it books in) and on a clear yes call \`gnubok_approve_pending_operation\` per operation; otherwise point the user to Att godkänna in Bokföring.ai. Stage the kreditfaktura, the new invoice and the send as separate operations so the user approves them in order.
 
 ## Stop conditions: this needs a human
 

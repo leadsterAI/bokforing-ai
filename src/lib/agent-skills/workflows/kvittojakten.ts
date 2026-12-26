@@ -97,21 +97,21 @@ ${photosSection()}`,
 - **Mail**: use the Gmail or Outlook connector to search and read. Search **every** mailbox connected here, not only the first one you find.
 - **Where mail gets connected**: Settings, then Connectors. Name that path in step 0.
 - **Transport**: your mail connector reads mail; do not assume it can forward or send. If it exposes a forward or send action, forward the mail to the company's inbox address (\`inbox_address\` from the worklist). If it does not, do not try to move the file yourself: list each found mail for the user (sender, subject, date, the worklist item it answers) and ask them to forward those mails to \`inbox_address\`, then continue from step 4 when they say it is done. Never paste file contents or base64 into a tool call.
-- **Approval**: there is no approval widget here. After staging, list the staged links in chat (document, target, amount) and ask the user to approve. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Granskning in Bokföring.ai.`,
+- **Approval**: there is no approval widget here. After staging, list the staged links in chat (document, target, amount) and ask the user to approve. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Att godkänna in Bokföring.ai.`,
 
   grok: `## Your harness: Grok
 
 - **Mail**: use the connected mail source to search and read. Search **every** mailbox connected here, not only the first one you find.
 - **Where mail gets connected**: the connectors section of Grok's settings. Name that path in step 0.
 - **Transport**: do not assume your mail connector can forward or send. If it exposes a forward or send action, forward the mail to the company's inbox address (\`inbox_address\` from the worklist). If it does not, list each found mail for the user (sender, subject, date, the worklist item it answers) and ask them to forward those mails to \`inbox_address\`, then continue from step 4 when they say it is done. Never paste file contents or base64 into a tool call.
-- **Approval**: there is no approval widget here. After staging, list the staged links in chat (document, target, amount) and ask the user to approve. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Granskning in Bokföring.ai.`,
+- **Approval**: there is no approval widget here. After staging, list the staged links in chat (document, target, amount) and ask the user to approve. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Att godkänna in Bokföring.ai.`,
 
   local: `## Your harness: a local agent (Claude Code, Cursor or similar)
 
 - **Mail**: use whichever mail MCP server is connected (Gmail, Outlook). Search **every** mailbox reachable, not only the first one you find.
 - **Where mail gets connected**: the client's own MCP server list (for Claude Code, \`claude mcp add\`). Name that in step 0.
 - **Transport**: you have a shell, so move the file directly. Save the attachment to a temporary file, call \`gnubok_create_document_upload({ file_name })\`, PUT the raw bytes to the returned \`upload_url\` with the headers in \`upload_headers\` (\`curl -X PUT -H "Authorization: <upload_headers.Authorization>" --data-binary @file "<upload_url>"\`), then \`gnubok_complete_document_upload\` with the same \`upload_id\` and \`file_name\`. The result carries the new \`document_id\`, so you can skip the wait in step 4. When the mail connector cannot give you the bytes, forward the mail to \`inbox_address\` instead. Delete the temporary files when done.
-- **Approval**: list the staged links in the terminal and ask the user. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Granskning in Bokföring.ai.
+- **Approval**: list the staged links in the terminal and ask the user. On a clear yes, call \`gnubok_approve_pending_operation\` per operation; otherwise point them to Att godkänna in Bokföring.ai.
 
 ${portalSection(LOCAL_PORTAL_BRING_IN)}
 

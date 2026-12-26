@@ -203,10 +203,10 @@ export default async function DashboardPage({
             <Suspense fallback={<HemProgressSkeleton />}>
               <HemProgressSection companyId={companyId} now={now} />
             </Suspense>
-            {/* The whole list (the Inkorg where it is the company's one list, else Hem's own) and what is done. */}
+            {/* The whole list of steps, in Hem's order and words, and what is done. */}
             <HemNowLinks
               links={[
-                { label: tNow('more'), href: isDecisionInboxEnabled(companyId) ? DECISION_INBOX_PATH : '/?vy=allt' },
+                { label: tNow('more'), href: '/?vy=allt' },
                 { label: tNow('done_more'), href: '/?vy=gjort' },
               ]}
             />
@@ -218,7 +218,13 @@ export default async function DashboardPage({
               {noticesSection}
               <HemAllSection companyId={companyId} userId={user.id} now={now} />
             </Suspense>
-            <HemNowLinks links={[{ label: tNow('done_more'), href: '/?vy=gjort' }]} />
+            {/* What is done, and where the Inkorg is the company's list, every thing in it one by one. */}
+            <HemNowLinks
+              links={[
+                { label: tNow('done_more'), href: '/?vy=gjort' },
+                ...(isDecisionInboxEnabled(companyId) ? [{ label: tNow('each_more'), href: DECISION_INBOX_PATH }] : []),
+              ]}
+            />
           </>
         ) : (
           <Suspense fallback={<PanesSkeleton view={listView} />}>

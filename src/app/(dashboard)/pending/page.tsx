@@ -402,8 +402,14 @@ export default function PendingOperationsPage() {
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list || activeTab !== 'pending') return
-    keptListHeight.current = Math.max(keptListHeight.current, list.offsetHeight)
-    list.style.minHeight = `${keptListHeight.current}px`
+    // The rows' own height, read off the last row: clearing the kept height to
+    // measure would let the browser pull the scroll back at once.
+    const last = list.lastElementChild
+    const natural = last ? last.getBoundingClientRect().bottom - list.getBoundingClientRect().top : 0
+    keptListHeight.current = Math.max(keptListHeight.current, natural)
+    // At most one screen of room below the last row: enough that the scroll is
+    // never pulled back under rows in view, never a long empty tail after many approvals.
+    list.style.minHeight = `${Math.min(keptListHeight.current, natural + window.innerHeight)}px`
   })
   useEffect(() => {
     try {

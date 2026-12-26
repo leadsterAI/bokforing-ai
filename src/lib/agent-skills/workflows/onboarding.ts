@@ -108,14 +108,16 @@ Rules baked into that split (same as the web onboarding):
 - **F-skatt** from the registry is a fact, both true and false.
 - **VAT** is a fact ONLY when positively registered. "No VAT registration
   found" is a question, never an assumption (ML 17 kap 24 §).
-- **Moms period** is ALWAYS the user's answer when VAT-registered. Rules of
-  thumb if unsure: under 1 MSEK turnover may report VAT yearly, under 40
-  MSEK quarterly, above monthly.
+- **Moms period is NOT a question**: gnubok_create_company sets each
+  quarter when none is given and flags it (moms_period_defaulted,
+  moms_period_note): say the note in the readback, so the user can change
+  it in the same "ja" (yearly is allowed up to 1 MSEK a year, monthly is a
+  must over 40 MSEK). Pass moms_period only when the user named one.
 - **Accounting method is NOT a question**: it defaults by form (AB =
   faktureringsmetoden, enskild firma = kontantmetoden) and the preview
-  flags the default. Name it in the readback ("faktureringsmetoden,
-  standard för AB, säg till om du vill ha kontantmetoden") so the user can
-  override in the same "ja". Cash requires turnover under 3 MSEK.
+  flags the default. An AB's default is always allowed: do not ask about it.
+  A firm on kontantmetoden is asked, in plain words, whether it sells for
+  under 3 MSEK a year (accounting_method_note).
 - **Enskild firma name**: verksamhetsnamnet is freely choosable; suggest the
   registered name but let the user pick. An AB's registered name is a fact.
 - **Fiscal year**: registry data becomes a confirm question, never an open
@@ -294,8 +296,8 @@ message instead of making them ask.
 
 ## Pitfalls
 
-- A VAT-registered company without a moms period is refused on purpose; do
-  not work around it by claiming the company is not VAT-registered.
+- Never claim a company is not VAT-registered to leave out the moms period:
+  without one, it is set to each quarter and named in the readback.
 - Do not create a company twice on a retry: check \`gnubok_list_companies\`
   if a create call was interrupted.
 - A preflight org-number mismatch means the file is another company's

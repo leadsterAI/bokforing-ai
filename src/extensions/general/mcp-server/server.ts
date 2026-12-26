@@ -8026,8 +8026,9 @@ export const tools: McpTool[] = [
       // (lib/onboarding-journey/reducer.ts): facts from a successful lookup
       // are presented for confirmation, not asked. F-skatt is a fact both
       // ways; VAT is a fact ONLY when positively registered (ML 17 kap 24
-      // paragraf: never silently default vat_registered); moms period and
-      // accounting method are ALWAYS the user's answer.
+      // paragraf: never silently default vat_registered). bokföring.ai: the moms
+      // period and the accounting method are defaulted by gnubok_create_company
+      // and named in its readback, never asked on their own.
       const vatIsFact = lookup.registration.vat === true
       const stillToAsk: string[] = []
       if (!entityType) stillToAsk.push('entity_type (enskild_firma, aktiebolag or ideell_forening)')
@@ -8080,7 +8081,8 @@ export const tools: McpTool[] = [
         entity_type: entityType ?? undefined,
         org_number: normalized,
         f_skatt: lookup.registration.fTax,
-        ...(vatIsFact ? { vat_registered: true, moms_period: DEFAULT_MOMS_PERIOD } : {}),
+        // The moms period stays out: gnubok_create_company sets it and flags it in its readback (moms_period_note).
+        ...(vatIsFact ? { vat_registered: true } : {}),
         ...(lookup.address?.street ? { address_line1: lookup.address.street } : {}),
         ...(lookup.address?.postalCode ? { postal_code: lookup.address.postalCode } : {}),
         ...(lookup.address?.city ? { city: lookup.address.city } : {}),

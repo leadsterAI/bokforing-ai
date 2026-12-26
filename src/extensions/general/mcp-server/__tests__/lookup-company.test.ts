@@ -84,6 +84,8 @@ describe('gnubok_lookup_company', () => {
     const ask = result.still_to_ask as string[]
     // bokföring.ai: the moms period is no question: create_company sets each quarter and its readback names it.
     expect(ask.some((q) => q.startsWith('moms_period'))).toBe(false)
+    // Nor suggested: create_company sets it and names it in its readback (moms_period_defaulted).
+    expect((result.suggested_create_company_input as Record<string, unknown>).moms_period).toBeUndefined()
     // accounting_method defaults by form in create_company (flagged in its
     // preview) and is deliberately not a question here.
     expect(ask.some((q) => q.startsWith('accounting_method'))).toBe(false)

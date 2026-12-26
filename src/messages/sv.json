@@ -3580,6 +3580,8 @@
       "invoice": "Visa fakturan",
       "customer": "Visa kunden",
       "supplier": "Visa leverantören",
+      "customers": "Visa kunderna",
+      "suppliers": "Visa leverantörerna",
       "employee": "Visa den anställda",
       "rules": "Ändra eller stäng av",
       "supplier_invoice": "Visa fakturan"

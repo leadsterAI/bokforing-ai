@@ -3580,6 +3580,8 @@
       "invoice": "Show the invoice",
       "customer": "Show the customer",
       "supplier": "Show the supplier",
+      "customers": "Show the customers",
+      "suppliers": "Show the suppliers",
       "employee": "Show the employee",
       "rules": "Change or turn off",
       "supplier_invoice": "Show the invoice"

@@ -11,13 +11,26 @@
 export interface SellerGroup<T extends { id: string; operation_type: string }> {
   key: string
   ops: T[]
+  /** One kind, each member its own who (new customers): the row says how many and names them. */
+  byKind: boolean
 }
 
-/** The groups of two or more among `ops`, keyed by each member's id. */
+/**
+ * Kinds that add a record and move no money, a new customer or supplier:
+ * several in one run stand as one row whoever each is ("5 nya kunder"), as
+ * an AI that reads in a customer list stages one proposal for each.
+ */
+export const ONE_ROW_PER_KIND: ReadonlySet<string> = new Set(['create_customer', 'create_supplier'])
+
+/**
+ * The groups of two or more among `ops`, keyed by each member's id. `byKind`
+ * says which proposals group by their kind alone (ONE_ROW_PER_KIND).
+ */
 export function sellerGroups<T extends { id: string; operation_type: string }>(
   runs: ReadonlyArray<{ key: string; ops: readonly T[] }>,
   whoOf: (op: T) => string | null,
   groupable: (op: T) => boolean,
+  byKind: (op: T) => boolean = () => false,
 ): Map<string, SellerGroup<T>> {
   const byMember = new Map<string, SellerGroup<T>>()
   for (const run of runs) {
@@ -25,10 +38,11 @@ export function sellerGroups<T extends { id: string; operation_type: string }>(
     for (const op of run.ops) {
       const who = whoOf(op)
       if (!who || !groupable(op)) continue
-      const key = `${run.key}|${op.operation_type}|${who.trim().toLocaleLowerCase('sv-SE')}`
+      const kindOnly = byKind(op)
+      const key = `${run.key}|${op.operation_type}|${kindOnly ? '*' : who.trim().toLocaleLowerCase('sv-SE')}`
       const group = byKey.get(key)
       if (group) group.ops.push(op)
-      else byKey.set(key, { key, ops: [op] })
+      else byKey.set(key, { key, ops: [op], byKind: kindOnly })
     }
     for (const group of byKey.values()) {
       if (group.ops.length < 2) continue

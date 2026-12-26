@@ -27,13 +27,16 @@ import { tools } from '../server'
 const COMPANY = '0d6f2b1e-1111-4222-8333-444455556666'
 const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
 
-function db() {
+function db(waiting: Array<{ transaction_id: string | null; transaction_ids?: unknown }> = []) {
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {}
       chain.select = () => chain
       chain.eq = () => chain
       chain.is = () => chain
+      chain.limit = () => chain
+      // The proposals waiting for the person's yes, with the bank rows they name.
+      if (table === 'pending_operations') chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: waiting, error: null })
       chain.maybeSingle = async () => ({
         data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
         error: null,
@@ -58,9 +61,9 @@ function facts(over: Partial<NextThingFacts> = {}): NextThingFacts {
   }
 }
 
-const run = async (f: NextThingFacts) => {
+const run = async (f: NextThingFacts, waiting: Parameters<typeof db>[0] = []) => {
   vi.mocked(readNextThingFacts).mockResolvedValue(f)
-  return (await getAccountingTask({ kind: 'next' }, COMPANY, db() as never, { userId: USER })) as NextTask
+  return (await getAccountingTask({ kind: 'next' }, COMPANY, db(waiting) as never, { userId: USER })) as NextTask
 }
 
 describe('get_task kind "next"', () => {
@@ -96,6 +99,20 @@ describe('get_task kind "next"', () => {
     expect(task.instructions).not.toContain(PERSON_FIRST_INSTRUCTION)
     expect(task.books).toEqual(['12 rader från banken ska bokföras. Jag förbereder dem, och du säger ja.'])
     expect(task.person).toEqual([])
+  })
+
+  it('says how many rows already wait for a yes, and the AI prepares only the rest', async () => {
+    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 5 } }), [{ transaction_id: 't1' }, { transaction_id: null, transaction_ids: ['t2', 't3'] }])
+    expect(task.job).toMatchObject({ kind: 'book' })
+    expect(task.job?.say).toBe('5 rader från banken ska bokföras. 3 av dem har förslag som väntar på ditt ja, och jag förbereder resten.')
+    expect(task.job?.how.join(' ')).toContain('never stage it again')
+  })
+
+  it('goes on to the next job when every row to book has a proposal waiting for the person', async () => {
+    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 2 }, vatUnfiled: { count: 1, oldestEnd: '2025-03-31' } }), [{ transaction_id: 't1' }, { transaction_id: 't2' }])
+    expect(task.next).toMatchObject({ kind: 'approve', who: 'you' })
+    expect(task.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+    expect(task.books).toContain('2 rader från banken ska bokföras, och alla har förslag som väntar på ditt ja.')
   })
 
   it('counts the AI as connected: a person who has not connected one is never asked to, by their AI', async () => {

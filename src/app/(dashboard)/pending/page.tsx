@@ -75,7 +75,7 @@ import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { ProposalRowsLoading } from '@/components/pending-operations/ProposalRowsLoading'
 import { approvalDone, bookedByRule, isBookByItselfQuestion, type ApprovalDone } from '@/components/pending-operations/approval-done'
 import { plainFactsOf, spokenDate, spokenDateRange } from '@/components/pending-operations/plain-facts'
-import { inGroupOrder, sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
+import { inGroupOrder, ONE_ROW_PER_KIND, sellerGroups, type SellerGroup } from '@/components/pending-operations/seller-groups'
 import { receiptMissingOnRow } from '@/components/pending-operations/receipt-missing'
 import { RECEIPTS_HREF } from '@/lib/next-thing/next-thing'
 import type { GrantOffer } from '@/lib/grants/offer'
@@ -1390,7 +1390,7 @@ export default function PendingOperationsPage() {
       ? sellerGroups(runs, (op) => {
           const plain = plainOf(op)
           return plain.named ? plain.head : null
-        }, groupableOnRow)
+        }, groupableOnRow, (op) => ONE_ROW_PER_KIND.has(op.operation_type))
       : new Map()
   // Where a group's "Godkänn alla 5" stands among plain "Godkänn" rows, every
   // row's buttons take the same width from the list's own room, so the
@@ -1409,8 +1409,18 @@ export default function PendingOperationsPage() {
     })
     return trips ? 'expense_travel' : ops[0].operation_type
   }
-  /** What a group is, in plain words: "2 betalningar · Utrustning, Kontor · 21–22 december". */
-  const groupLine = (ops: readonly PendingOperation[]): string => {
+  /** Who a group of new customers or suppliers adds: "Provkund Ett AB, Provkund Två AB, Provkund Tre AB och 2 till". */
+  const groupNames = (ops: readonly PendingOperation[]): string => {
+    const names = [...new Set(ops.map((op) => plainOf(op).head))]
+    const shown = names.slice(0, 3).join(', ')
+    return names.length > 3 ? t('group_names_more', { names: shown, count: names.length - 3 }) : shown
+  }
+  /** A group's name: the seller ("Uber"), or for new customers how many ("5 nya kunder"). */
+  const groupName = (group: SellerGroup<PendingOperation>): string =>
+    group.byKind ? t('group_new_records', { kind: group.ops[0].operation_type, count: group.ops.length }) : plainOf(group.ops[0]).head
+  /** What a group is, in plain words: "2 betalningar · Utrustning, Kontor · 21–22 december", or who it adds. */
+  const groupLine = (ops: readonly PendingOperation[], byKind = false): string => {
+    if (byKind) return groupNames(ops)
     const plains = ops.map((op) => plainOf(op))
     const whats = [...new Set(plains.map((plain) => plain.what).filter((what): what is string => !!what))]
     const days = ops.map((op) => plainFactsOf(op, proposalTitle(op)).date).filter((date): date is string => !!date)
@@ -1431,6 +1441,18 @@ export default function PendingOperationsPage() {
     for (const op of group.ops) groupApprovingRef.current.delete(op.id)
     const approved = group.ops.filter((_, index) => results[index])
     if (approved.length === 0) return
+    if (approved.length > 1 && group.byKind) {
+      // "Kunderna är tillagda: Provkund Ett AB, Provkund Två AB och 3 till."
+      const suppliers = approvalDone(approved[0].operation_type, null).words === 'supplier'
+      setLastDone({
+        id: group.key,
+        what: groupNames(approved),
+        words: suppliers ? 'suppliers' : 'customers',
+        link: suppliers ? { label: 'suppliers', href: '/suppliers' } : { label: 'customers', href: '/customers' },
+        receiptsLeft: 0,
+      })
+      return
+    }
     if (approved.length > 1) {
       const sum = groupSum(approved)
       const what = [plainOf(approved[0]).head, t('group_count', { count: approved.length, kind: groupCountKind(approved) }), sum !== null ? formatKronor(sum) : null]
@@ -2160,7 +2182,8 @@ export default function PendingOperationsPage() {
                 )}
                 {groupHead && group && (() => {
                   const sum = groupSum(group.ops)
-                  const line = groupLine(group.ops)
+                  const line = groupLine(group.ops, group.byKind)
+                  const head = groupName(group)
                   // Why the group needs a look, said once for all of it: how many of its receipts have not come.
                   const receiptsMissing = group.ops.filter((member) => receiptMissingOnRow(member, rowsWithoutReceipt)).length
                   return (
@@ -2171,7 +2194,7 @@ export default function PendingOperationsPage() {
                       role="button"
                       tabIndex={0}
                       aria-expanded={groupOpen}
-                      aria-label={[plain.head, line, sum !== null ? formatKronor(sum) : null].filter(Boolean).join(', ')}
+                      aria-label={[head, line, sum !== null ? formatKronor(sum) : null].filter(Boolean).join(', ')}
                       onClick={() => toggleGroup(group.key)}
                       onKeyDown={(e) => {
                         if (e.target !== e.currentTarget) return
@@ -2187,7 +2210,7 @@ export default function PendingOperationsPage() {
                       </span>
                       <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2.5">
                         <span className="flex min-w-0 flex-1 basis-[11rem] flex-col gap-0.5" data-ph-mask="">
-                          <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WORDS_CLASS)}>{plain.head}</span>
+                          <span className={cn('text-[13px] font-medium text-strong text-pretty', WRAP_WORDS_CLASS)}>{head}</span>
                           <span className={cn('text-xs text-muted-foreground text-pretty', WRAP_WHOLE_CLASS)}>{line}</span>
                           {receiptsMissing > 0 && (
                             <span className="flex min-w-0 items-start gap-1 text-xs text-attn">
@@ -2220,7 +2243,7 @@ export default function PendingOperationsPage() {
                             disabled={!canWrite || isRejecting}
                             onClick={(e) => {
                               e.stopPropagation()
-                              setRejectGroup({ ops: group.ops, title: `${plain.head}, ${line}` })
+                              setRejectGroup({ ops: group.ops, title: `${head}, ${line}` })
                             }}
                           >
                             {t('reject')}

@@ -19,11 +19,23 @@ function id(value: unknown): string | null {
 }
 
 /** The words of the line: a message key in pending.done (sv, en). */
-export type DoneWords = 'booked' | 'invoice' | 'customer' | 'supplier' | 'supplier_invoice' | 'employee' | 'approved' | 'rule' | 'never'
+export type DoneWords =
+  | 'booked'
+  | 'invoice'
+  | 'customer'
+  | 'supplier'
+  // A group of new customers or suppliers approved in one press.
+  | 'customers'
+  | 'suppliers'
+  | 'supplier_invoice'
+  | 'employee'
+  | 'approved'
+  | 'rule'
+  | 'never'
 
 /** Where the line leads: a message key in pending.done_show, and the address. */
 export interface DoneLink {
-  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'supplier_invoice' | 'employee' | 'rules'
+  label: 'entry' | 'invoice' | 'customer' | 'supplier' | 'customers' | 'suppliers' | 'supplier_invoice' | 'employee' | 'rules'
   href: string
 }
 

@@ -315,6 +315,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       return {}
     },
   )
+  // Bank rows the AI has prepared that wait for the person's yes: the book job says so and prepares only the rest.
+  const waitingRead = waitingBankRows(supabase, companyId).catch((err: unknown) => {
+    log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
+  })
   const role = await memberRole(supabase, companyId, caller.userId)
   const read = await readNextThingFacts(supabase, { companyId, userId: caller.userId, role, now })
   // The call comes from the person's own AI: it is connected.
@@ -330,7 +335,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // bokföring.ai: while the bank stops long ago (a bank_file with a date), the months the account
   // check waits for have no rows yet: it waits for the person's file, never holding the jobs after it.
   const bankBehind = list.some((thing) => thing.kind === 'bank_file' && !!thing.date)
-  const waits = (thing: NextThing) => (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile')
+  // bokföring.ai: every row to book already has a proposal waiting for the person: the book job has nothing left, so the AI goes on.
+  const waitingRows = await waitingRead
+  const allPrepared = (thing: NextThing) => thing.kind === 'book' && waitingRows !== null && thing.count !== null && waitingRows >= thing.count
+  const waits = (thing: NextThing) => (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
@@ -342,7 +350,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile')) : []
+  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing)) : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)
@@ -392,7 +400,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   }
   // The job is the list's: its objective is known, so a skill's or an agent's
   // "Clarify the objective" would only have the AI ask what to do.
-  const here = await hereRead
+  const here: NextJobHere = { ...(await hereRead), ...(waitingRows !== null ? { waitingRows } : {}) }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
     ...base,
@@ -410,6 +418,30 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }
+}
+
+/**
+ * How many bank rows have a proposal waiting for the person's yes (a
+ * categorize, a match, a bulk booking: any pending operation that names its
+ * rows). Null on a failed read: the book job then reads as before.
+ */
+async function waitingBankRows(supabase: SupabaseClient, companyId: string): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('pending_operations')
+    .select('transaction_id:params->>transaction_id, transaction_ids:params->transaction_ids')
+    .eq('company_id', companyId)
+    .eq('status', 'pending')
+    .limit(5000)
+  if (error) {
+    log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, code: error.code })
+    return null
+  }
+  const rows = new Set<string>()
+  for (const op of (data ?? []) as Array<{ transaction_id: string | null; transaction_ids: unknown }>) {
+    if (op.transaction_id) rows.add(op.transaction_id)
+    if (Array.isArray(op.transaction_ids)) for (const id of op.transaction_ids) if (typeof id === 'string') rows.add(id)
+  }
+  return rows.size
 }
 
 /** The AI's jobs that read what is booked: they wait until the books and the bank have come in. */

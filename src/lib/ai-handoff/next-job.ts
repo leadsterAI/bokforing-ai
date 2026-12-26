@@ -19,6 +19,8 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
 export interface NextJobHere {
   /** The bank can be connected here (open banking); else only a file from the bank brings its rows. */
   bank?: boolean
+  /** Bank rows that already have a proposal waiting for the person's yes (the AI prepared them): they are not prepared again. Unknown: none said. */
+  waitingRows?: number
 }
 
 export interface NextJobGuide {
@@ -162,9 +164,17 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Vad som är annorlunda den här månaden: frånvaro, timmar, bonus.', 'Ja till lönerna, och att betala ut dem i banken.'],
   },
   book: {
-    say: (t, counts) => `${bookParts(t, counts) ?? count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')} ska bokföras. Jag förbereder dem, och du säger ja.`,
+    say: (t, counts, here) => {
+      const what = bookParts(t, counts) ?? count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')
+      // bokföring.ai: rows already prepared wait for the person's yes; the AI prepares only the rest.
+      const waiting = Math.min(here?.waitingRows ?? 0, t.count ?? 0)
+      if (waiting <= 0) return `${what} ska bokföras. Jag förbereder dem, och du säger ja.`
+      if (waiting >= (t.count ?? 0)) return `${what} ska bokföras, och alla har förslag som väntar på ditt ja.`
+      return `${what} ska bokföras. ${waiting} av dem har förslag som väntar på ditt ja, och jag förbereder resten.`
+    },
     how: [
       'Oldest first, one proposal per row, as the bookkeep skill says: from the receipt or invoice when there is one, else from how this company booked the same seller before (ledger_context in gnubok_get_agent_briefing).',
+      'A row that already has a proposal waiting (gnubok_list_pending_operations) is prepared: never stage it again. Prepare only the rest, and say how many wait for the person\'s yes.',
       'Rows from the tax account (Skattekonto) are not bank rows: they have their own tool, gnubok_book_skattekonto_rows (through gnubok_stage_tool). A payment in that the bank row already booked is matched to it, never booked twice.',
       'A row you are unsure of, a large amount or a row without a receipt: leave it, and ask the person one plain question about it (what it was for, who was paid).',
       'A salary paid from the bank is never booked as the net pay alone: the tax and the employer\'s fee belong to it. Do as the proposal\'s `hint` says (a salary run), and ask the person in plain words who was paid and the pay before tax.',

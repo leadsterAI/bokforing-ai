@@ -1,6 +1,6 @@
 import { dbError } from '@/lib/errors/db-error'
 import { z } from 'zod'
-import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
+import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, CHECK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
 import { codedError, resolveMcpCompanyContext } from './company-routing'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadSkillCatalog, loadCatalogSkill } from '@/lib/agent-skills/catalog'
@@ -259,6 +259,7 @@ export async function getAccountingTask(args: Record<string, unknown>, companyId
       companyInstruction(companyName, runIn, unattended),
       ...(unattended ? [UNATTENDED_INSTRUCTION] : []),
       ...(kind === 'prepare' ? PREPARE_INSTRUCTIONS : []),
+      ...(kind === 'check' ? CHECK_INSTRUCTIONS : []),
       ...forRun(ACCOUNTING_TASK_INSTRUCTIONS, unattended),
       // "Fungerade det?" needs someone to answer it.
       ...(requestedSkill?.tier === 'community' && !unattended ? [communityClosingInstruction(requestedSkill.slug)] : []),

@@ -21479,7 +21479,7 @@
     "executed_description_unnamed": "Perioden är stängd.",
     "mark_closed_failed": "Kunde inte klarmarkera perioden: {reason}",
     "marked_closed_title": "Perioden klarmarkerad",
-    "marked_closed_description": "{period} är nu markerad som avslutad i tidigare program.",
+    "marked_closed_description": "Bokslutet för {period} är markerat som gjort i ett annat program.",
     "marked_closed_description_unnamed": "Perioden är nu markerad som avslutad i tidigare program.",
     "more_actions": "Fler åtgärder",
     "mark_closed_menu": "Markera året som klart…",

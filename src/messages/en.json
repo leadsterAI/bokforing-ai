@@ -21479,7 +21479,7 @@
     "executed_description_unnamed": "The period is closed.",
     "mark_closed_failed": "Could not mark the period as closed: {reason}",
     "marked_closed_title": "Period marked as closed",
-    "marked_closed_description": "{period} is now marked as closed in a previous system.",
+    "marked_closed_description": "The year-end for {period} is marked as done in another program.",
     "marked_closed_description_unnamed": "The period is now marked as closed in a previous system.",
     "more_actions": "More actions",
     "mark_closed_menu": "Mark the year as done…",

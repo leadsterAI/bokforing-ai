@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fiscalYearShortName } from '@/lib/bookkeeping/suggest-fiscal-period'
 import { useFiscalPeriods } from '@/lib/reference-data/hooks'
 import { closableFiscalPeriods, closedFiscalPeriods, yearEndPeriodToOpen } from '@/lib/reference-data/fiscal-scope'
 import { invalidateReferenceData } from '@/lib/reference-data/invalidate'
@@ -276,7 +277,7 @@ export default function YearEndPage() {
       toast({
         title: t('marked_closed_title'),
         description: selectedOption?.name
-          ? t('marked_closed_description', { period: selectedOption.name })
+          ? t('marked_closed_description', { period: fiscalYearShortName(selectedOption.name) })
           : t('marked_closed_description_unnamed'),
       })
       // Refresh the cached list, then drop back to "no selection": the effect
@@ -353,7 +354,7 @@ export default function YearEndPage() {
         <AttnLine
           action={{ label: t('mark_closed_action'), onClick: () => setConfirmExternalOpen(true) }}
         >
-          {t('mark_closed_question', { period: selectedOption.name })}
+          {t('mark_closed_question', { period: fiscalYearShortName(selectedOption.name) })}
         </AttnLine>
       )}
 

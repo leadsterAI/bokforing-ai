@@ -31,6 +31,22 @@ export const PREPARE_INSTRUCTIONS = [
   'Prepare only: start no payment, filing, send, period lock or year-end in this run. End with what waits for approval and what only the user can do.',
 ] as const
 
+/**
+ * bokföring.ai: what a double check of the books looks for ("dubbelkolla
+ * dem"): Hem's Dubbelkolla bokföringen (kind check) and the first step of the
+ * year-end (lib/bokslut/owner-steps.ts) ask the same. Every tool named exists.
+ */
+export const DOUBLE_CHECK_LOOKS_FOR =
+  'Look for: a seller on an account that does not fit what it sells; VAT that does not fit the seller (a service from abroad without reverse charge, Swedish VAT claimed on rent, insurance, bank fees or salary, more VAT than the receipt shows); a purchase over half the year\'s prisbasbelopp (29 400 kr in 2025, 29 600 kr in 2026) booked as a cost, which may be a machine or computer kept for years; the same seller, amount and day twice; a cost that looks private; money in booked as sales that was the owner\'s own (a loan, the share capital).'
+
+/** How the double check is done (kind check), before the general instructions. */
+export const CHECK_INSTRUCTIONS = [
+  'Double-check what is booked, read only: the oldest year not closed (the one to close next), unless the scope names other dates. gnubok_get_income_statement for those dates, then gnubok_query_journal for each cost and income account.',
+  DOUBLE_CHECK_LOOKS_FOR,
+  'Read the proposals that wait for approval the same way (gnubok_list_pending_operations): a wrong one is withdrawn and staged again, never approved.',
+  'Change nothing booked in this run. Tell the person in one line how many bookings you checked and how many look wrong, then each one in plain words: what it is, what is wrong, and what you would do. A correction is staged only on their yes.',
+] as const
+
 /** Workflow instructions, not accounting rules. Current rules come from load_skill. */
 export const ACCOUNTING_TASK_INSTRUCTIONS = [
   'Call gnubok_get_agent_briefing with company_id. Verify the company and its accounting method. Pass this company_id to every company-scoped tool; MCP resources may use a different default company.',

@@ -9,5 +9,6 @@ export default {
     'lib/signing/seal.ts': 'a signing request\'s status, not an SIE import.',
     'lib/signing/verify.ts': 'a signing request\'s status, not an SIE import.',
     'lib/bookkeeping/accruals/service.ts': 'an accrual schedule\'s status, not an SIE import.',
+    'lib/next-thing/read-facts.ts': 'a bank file import\'s status (bank_file_imports: completed or undone), not an SIE import.',
   },
 }

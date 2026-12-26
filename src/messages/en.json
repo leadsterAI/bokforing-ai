@@ -24868,7 +24868,7 @@
     "release_unsigned_done": "The bank has received no signature, no money is paid. Start a new payment.",
     "action_failed_title": "That did not work",
     "files_heading": "Payment files",
-    "files_body": "Payments uploaded as a file in the online bank (pain.001) are created from Supplier invoices and listed under Payment files.",
+    "files_body": "A payment file that you upload in your online bank is made under Supplier invoices and then listed under Payment files.",
     "files_link": "Open payment files",
     "not_available": "Bank payments are not switched on for this company yet.",
     "requires_subscription": "Bank payments are part of the subscription.",

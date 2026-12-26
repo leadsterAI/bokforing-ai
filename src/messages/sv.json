@@ -1712,6 +1712,36 @@
         "simple": "Årets rapport",
         "definition": "Rapporten om året som ett aktiebolag lämnar till Bolagsverket.",
         "category": "bokföring"
+      },
+      "balance_sheet": {
+        "term": "Balansräkning",
+        "simple": "Vad företaget äger och är skyldigt",
+        "definition": "En lista över vad företaget äger och är skyldigt en viss dag, oftast årets sista.",
+        "category": "bokföring"
+      },
+      "income_statement": {
+        "term": "Resultaträkning",
+        "simple": "Årets vinst eller förlust",
+        "definition": "Vad företaget har tjänat och betalat under året, och vad som blev kvar.",
+        "category": "bokföring"
+      },
+      "ledger": {
+        "term": "Huvudbok",
+        "simple": "Allt bokfört, konto för konto",
+        "definition": "Alla verifikat sorterade per konto, så att du ser varje rörelse på ett konto.",
+        "category": "bokföring"
+      },
+      "depreciation": {
+        "term": "Avskrivning",
+        "simple": "Ett köp fördelat på flera år",
+        "definition": "När något dyrt som används i flera år blir en kostnad lite varje år, i stället för allt på en gång.",
+        "category": "bokföring"
+      },
+      "accrual": {
+        "term": "Periodisering",
+        "simple": "Rätt kostnad i rätt period",
+        "definition": "Att lägga en intäkt eller kostnad i den period den hör till, även om pengarna kom en annan gång.",
+        "category": "bokföring"
       }
     },
     "title": "Hjälp och ordlista",

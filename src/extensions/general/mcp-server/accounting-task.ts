@@ -327,10 +327,14 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // A job that reads the books (a VAT return, an account check, the year-end, the annual report) waits while the books
   // or the bank have not come in at all: a declaration of an empty quarter, or a close of a year with nothing in it, is wrong.
   const booksNotIn = list.some((thing) => thing.kind === 'move_books' || (thing.kind === 'bank_file' && !thing.date))
-  const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !(booksNotIn && READS_THE_BOOKS.has(thing.kind))) ?? null
+  // bokföring.ai: while the bank stops long ago (a bank_file with a date), the months the account
+  // check waits for have no rows yet: it waits for the person's file, never holding the jobs after it.
+  const bankBehind = list.some((thing) => thing.kind === 'bank_file' && !!thing.date)
+  const waits = (thing: NextThing) => (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile')
+  const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task) : []
+  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile')) : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)

@@ -186,6 +186,24 @@ describe('get_task kind "next"', () => {
     expect(task.later[0].scope).toEqual({ fiscal_period_id: '9f0e8d7c-1111-4222-8333-444455556666' })
   })
 
+  // bokföring.ai: the months the account check waits for have no rows while the bank stops long ago.
+  it('leaves the account check out while the bank stops long ago, so it never runs on months with no rows', async () => {
+    vi.mocked(loadAgentBundle).mockResolvedValue({
+      agent: { id: 'kvittojakten', name: 'Kvittojakten' }, workflow: { slug: 'kvittojakten-claude', version: 1, body: '#' },
+      knowledge: [], industry_sections: [], references: [], company: [], connections: [],
+      company_knowledge: { name: 'Exempel AB', org_number: null, facts: [], remembered: [], documents: { total: 0, look_up: [] } },
+    } as unknown as AgentBundle)
+    const task = await run(facts({
+      counts: { verifikat_missing_document: 86, reconciliation_due: 1 },
+      setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-31', bankLive: false },
+      yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' },
+    }))
+    expect(task.next.kind).toBe('bank_file')
+    expect(task.job?.kind).toBe('receipts')
+    expect([task.then?.kind, ...task.later.map((l) => l.kind)]).not.toContain('reconcile')
+    expect(task.then?.kind).toBe('year_end')
+  })
+
   it('runs the year-end on the year that ended, with its period in scope', async () => {
     const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.job).toMatchObject({ kind: 'year_end', task: 'year-end' })

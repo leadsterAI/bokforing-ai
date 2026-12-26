@@ -1712,6 +1712,36 @@
         "simple": "The year's report",
         "definition": "The report on the year that a limited company files with Bolagsverket.",
         "category": "bokföring"
+      },
+      "balance_sheet": {
+        "term": "Balansräkning",
+        "simple": "What the company owns and owes",
+        "definition": "A list of what the company owns and owes on a given day, usually the last of the year.",
+        "category": "bokföring"
+      },
+      "income_statement": {
+        "term": "Resultaträkning",
+        "simple": "The year's profit or loss",
+        "definition": "What the company earned and paid during the year, and what was left.",
+        "category": "bokföring"
+      },
+      "ledger": {
+        "term": "Huvudbok",
+        "simple": "Everything booked, account by account",
+        "definition": "Every voucher sorted by account, so you see each movement on an account.",
+        "category": "bokföring"
+      },
+      "depreciation": {
+        "term": "Avskrivning",
+        "simple": "A purchase spread over years",
+        "definition": "When something expensive that is used for several years becomes a cost a little each year, instead of all at once.",
+        "category": "bokföring"
+      },
+      "accrual": {
+        "term": "Periodisering",
+        "simple": "The right cost in the right period",
+        "definition": "Putting an income or a cost in the period it belongs to, even if the money came at another time.",
+        "category": "bokföring"
       }
     },
     "title": "Help and glossary",

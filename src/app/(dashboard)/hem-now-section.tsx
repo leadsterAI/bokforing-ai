@@ -12,6 +12,7 @@ import { hasEnded, isPastDue } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
+import { missingReceiptWho } from '@/lib/next-thing/receipt-names'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { HemAll } from '@/components/dashboard/HemAll'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
@@ -310,15 +311,18 @@ export async function readOpenBankNames(supabase: SupabaseClient, companyId: str
 }
 
 /**
- * The purchases that miss their receipt, by the name a person reads: the
- * largest of the newest page first (verifikat_without_documents lists newest
- * first), each name once with how many rows carry it. Empty on a failed read.
+ * The purchases that miss their receipt, by who they were from: the largest
+ * of the newest page first (verifikat_without_documents lists newest first),
+ * each name once with how many rows carry it. What has no receipt to find (a
+ * dividend, the tax account) is never named a purchase (missingReceiptWho).
+ * Empty on a failed read.
  */
 export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
   const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
-  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: { description: string | null; gross_amount?: number | null }[] } | null)?.verifikat ?? [])
+  type Row = { description: string | null; gross_amount?: number | null; source_type?: string | null }
+  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: Row[] } | null)?.verifikat ?? [])
   const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
-  return namesInOrder(largestFirst.map((row) => (row.description ? readableBankName(row.description) : '')))
+  return namesInOrder(largestFirst.map((row) => missingReceiptWho(row.description, row.source_type) ?? ''))
 }
 
 /** The customers of the invoices past their due date, the oldest first, by name; empty when they cannot be read. */

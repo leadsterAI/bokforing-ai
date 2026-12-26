@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,7 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { QUIET_LINK_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
+import { ArrowRightIcon, CheckCircleIcon, ChevronDownIcon, ExclamationTriangleIcon } from '@/components/icons'
 import { cn, formatCurrency, formatDate, intlDateLocale } from '@/lib/utils'
 import { BOLAGSSKATT_RATE } from '@/lib/reports/ink2/corporate-tax'
 import { useToast } from '@/components/ui/use-toast'
@@ -411,39 +411,64 @@ export function DispositionsStep({
 
   return (
     <div className="space-y-6">
-      <DepreciationPanel
-        periodId={periodId}
-        onPosted={() => void loadProposals()}
-        onTaxDirtyChange={setTaxDepreciationDirty}
-        onPendingChange={setPendingDepreciation}
-      />
-      {/* The figure the dispositions start from, as one meta line; the
-          instructions live behind the wizard's "?". */}
-      <p className="px-1 text-xs text-muted-foreground">
-        {t('step_result_before')}{' '}
+      {/* bokföring.ai: the bookkeeper's parts of the step, folded as
+          Bokslutschecklista is on step 1. Still first, since the
+          avskrivningar change the result the rest is worked out from, and
+          open by itself while one of them waits for the person. */}
+      <BookkeeperDetails
+        needsYou={depreciationPending || taxDepreciationDirty || unsavedCard === 'adjustments' || unsavedCard === 'deferred_tax' || adjustmentError !== null}
+      >
+        <DepreciationPanel
+          periodId={periodId}
+          onPosted={() => void loadProposals()}
+          onTaxDirtyChange={setTaxDepreciationDirty}
+          onPendingChange={setPendingDepreciation}
+        />
+
+        {proposal.taxAdjustments && (
+          <TaxAdjustmentsCard
+            snapshot={proposal.taxAdjustments}
+            draft={taxAdjustmentDraft}
+            taxProposal={proposal.proposals.find((item) => item.kind === 'bolagsskatt')}
+            taxBasis={proposal.taxBasis}
+            saving={savingAdjustments}
+            error={adjustmentError}
+            onChange={(draft) => setAdjustmentEdit({ before: savedAdjustments, draft })}
+            onSave={() => void handleSaveAdjustments()}
+          />
+        )}
+
+        {/* INK2S 8040/8041: the one upplysning om årsredovisningen the books cannot show. */}
+        {filesIncomeReturn(proposal.entityType) === 'INK2' && <UppdragstagareCard periodId={periodId} />}
+
+        {/* The underskottsregister (IL 40 kap.) next to the 4.14 a it
+            prefills: present only while BOLAGET_COMPANY_IDS opens it. */}
+        {proposal.taxAdjustments?.lossRegister && (
+          <LossCarryforwardRegister periodId={periodId} onSaved={() => void loadProposals()} />
+        )}
+
+        {proposal.deferredTax && (
+          <DeferredTaxCard
+            periodId={periodId}
+            snapshot={proposal.deferredTax}
+            onSaved={(next) => showProposal(next, '')}
+            onUnsavedChange={setDeferredTaxUnsaved}
+          />
+        )}
+      </BookkeeperDetails>
+
+      {/* The figure the dispositions start from, as one meta line in plain
+          words; the instructions live behind the wizard's "?". */}
+      <p className="px-1 text-sm text-muted-foreground">
+        {t(proposal.netResultBefore < 0 ? 'step_loss_before_tax' : 'step_profit_before_tax')}{' '}
         <span className="tabular-nums text-foreground">
-          {formatCurrency(proposal.netResultBefore)}
+          {formatCurrency(Math.abs(proposal.netResultBefore))}
         </span>
       </p>
 
-      {proposal.taxAdjustments && (
-        <TaxAdjustmentsCard
-          snapshot={proposal.taxAdjustments}
-          draft={taxAdjustmentDraft}
-          taxProposal={proposal.proposals.find((item) => item.kind === 'bolagsskatt')}
-          taxBasis={proposal.taxBasis}
-          saving={savingAdjustments}
-          error={adjustmentError}
-          onChange={(draft) => setAdjustmentEdit({ before: savedAdjustments, draft })}
-          onSave={() => void handleSaveAdjustments()}
-        />
-      )}
-
-      {/* INK2S 8040/8041: the one upplysning om årsredovisningen the books cannot show. */}
-      {filesIncomeReturn(proposal.entityType) === 'INK2' && <UppdragstagareCard periodId={periodId} />}
-
       {/* INK2S 4.7: what each share sale sold, asked here so the bolagsskatt
-          booked in this step is the tax on what the declaration files. */}
+          booked in this step is the tax on what the declaration files. Not
+          folded: the tax is only right once it is answered. */}
       {proposal.shareSales && proposal.shareSales.sales.length > 0 && (
         <div className="rounded-lg border p-4 text-sm text-muted-foreground">
           <Ink2ShareSales
@@ -453,21 +478,6 @@ export function DispositionsStep({
             onUnsavedChange={setShareSalesUnsaved}
           />
         </div>
-      )}
-
-      {/* The underskottsregister (IL 40 kap.) next to the 4.14 a it
-          prefills: present only while BOLAGET_COMPANY_IDS opens it. */}
-      {proposal.taxAdjustments?.lossRegister && (
-        <LossCarryforwardRegister periodId={periodId} onSaved={() => void loadProposals()} />
-      )}
-
-      {proposal.deferredTax && (
-        <DeferredTaxCard
-          periodId={periodId}
-          snapshot={proposal.deferredTax}
-          onSaved={(next) => showProposal(next, '')}
-          onUnsavedChange={setDeferredTaxUnsaved}
-        />
       )}
 
       {/* Attention is ochre sentences, not cards (conventions 6 and 12):
@@ -654,6 +664,75 @@ export function DispositionsStep({
         </Button>
       </StepBar>
     </div>
+  )
+}
+
+/** The fold's last state on this device (as Bokslutschecklista's): whoever opened it finds it open after a reload. */
+const DETAILS_FOLD_KEY = 'bf.bokslut_tax_details_open'
+
+function readDetailsFold(): boolean {
+  try {
+    return window.localStorage.getItem(DETAILS_FOLD_KEY) === '1'
+  } catch {
+    // Storage blocked: the parts start folded, one press away.
+    return false
+  }
+}
+
+function keepDetailsFold(open: boolean): void {
+  try {
+    window.localStorage.setItem(DETAILS_FOLD_KEY, open ? '1' : '0')
+  } catch {
+    // Storage blocked: only the next reload starts folded again.
+  }
+}
+
+/**
+ * bokföring.ai: Skatten's bookkeeper parts (avskrivningar, skattemässiga
+ * justeringar, the declaration's questions, the underskottsregister) behind
+ * one press, so the owner sees the result, the tax and the one choice. Kept
+ * mounted while folded: their own state and what they report up (an
+ * avskrivning not booked yet, an edit not saved) stand. Open by itself, with
+ * no way to fold it, while one of them waits for the person.
+ */
+function BookkeeperDetails({ needsYou, children }: { needsYou: boolean; children: ReactNode }) {
+  const t = useTranslations('dispositions_tax_basis')
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    setOpen(readDetailsFold())
+  }, [])
+  const shown = open || needsYou
+  const toggle = () =>
+    setOpen((was) => {
+      keepDetailsFold(!was)
+      return !was
+    })
+  return (
+    <section>
+      <div className="mb-1 flex items-center gap-2 px-1">
+        <h3 className="font-sans text-xs font-medium text-muted-foreground">
+          {needsYou ? (
+            t('details_title')
+          ) : (
+            <button
+              type="button"
+              aria-expanded={shown}
+              aria-controls="bokslut-tax-details"
+              onClick={toggle}
+              className={cn('inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', TAP_AREA_CLASS)}
+            >
+              {t('details_title')}
+              <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', shown && 'rotate-180')} aria-hidden="true" />
+            </button>
+          )}
+        </h3>
+        <div className="h-px flex-1 bg-border/60" />
+      </div>
+      {!shown && <p className="px-1 pt-1 text-[13px] leading-5 text-muted-foreground">{t('details_hint')}</p>}
+      <div id="bokslut-tax-details" hidden={!shown} className="space-y-6 pt-3">
+        {children}
+      </div>
+    </section>
   )
 }
 

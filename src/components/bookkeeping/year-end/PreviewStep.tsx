@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ChevronDownIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { StepBar } from '@/components/ui/step-bar'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatCurrency, formatRowAmount } from '@/lib/utils'
+import { cn, formatCurrency, formatRowAmount } from '@/lib/utils'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
 import type { RevaluationItem, YearEndPreview } from '@/types'
@@ -87,8 +90,9 @@ export function PreviewStep({
           {isProfit && <span className="text-xs text-muted-foreground">{t('preview_profit')}</span>}
           {isLoss && <Badge variant="destructive" className="font-normal">{t('preview_loss')}</Badge>}
         </div>
+        {/* bokföring.ai: where the result goes, in plain words; the account stands in the booking behind Visa bokföringen. */}
         <p className="mt-1 text-xs text-muted-foreground">
-          {t('preview_transferred_to', { account: preview.closingAccount, name: preview.closingAccountName })}
+          {t('preview_moves_to_equity', { kind: isLoss ? 'loss' : 'profit' })}
         </p>
       </div>
 
@@ -169,21 +173,14 @@ export function PreviewStep({
         </section>
       )}
 
-      <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="font-sans text-xs font-medium text-muted-foreground">{t('preview_closing_title')}</h3>
-          <div className="h-px flex-1 bg-border/60" />
-        </div>
-        <p className="px-1 pb-2 text-xs leading-5 text-muted-foreground">
-          {t('preview_closing_hint', { account: preview.closingAccount })}
-        </p>
+      <ClosingVoucher title={t('preview_closing_title')} hint={t('preview_closing_hint', { account: preview.closingAccount })}>
         {/* The bokslutsverifikat itself: Swedish heads in both locales, as on the verifikat page. */}
         <VoucherLinesTable
           lines={voucherLineViews(preview.closingLines)}
           withCurrency
           swedish
         />
-      </section>
+      </ClosingVoucher>
 
       <StepBar
         note={
@@ -205,5 +202,54 @@ export function PreviewStep({
         </Button>
       </StepBar>
     </div>
+  )
+}
+
+/** The fold's last state on this device: whoever opened the booking finds it open after a reload. */
+const CLOSING_FOLD_KEY = 'bf.bokslut_closing_voucher_open'
+
+/**
+ * bokföring.ai: the closing voucher (8999 against the result account, its
+ * name and what it does) one press away, for the bookkeeper who wants it;
+ * the owner reads the result and where it goes above. The booking itself is
+ * unchanged.
+ */
+function ClosingVoucher({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  const t = useTranslations('year_end_wizard')
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    try {
+      setOpen(window.localStorage.getItem(CLOSING_FOLD_KEY) === '1')
+    } catch {
+      // Storage blocked: the booking starts folded, one press away.
+    }
+  }, [])
+  const toggle = () =>
+    setOpen((was) => {
+      try {
+        window.localStorage.setItem(CLOSING_FOLD_KEY, was ? '0' : '1')
+      } catch {
+        // Storage blocked: only the next reload starts folded again.
+      }
+      return !was
+    })
+  return (
+    <section className="px-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="bokslut-closing-voucher"
+        onClick={toggle}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'inline-flex items-center gap-1 text-xs')}
+      >
+        {t(open ? 'preview_hide_booking' : 'preview_show_booking')}
+        <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+      </button>
+      <div id="bokslut-closing-voucher" hidden={!open} className="pt-3">
+        <h3 className="font-sans text-xs font-medium text-muted-foreground">{title}</h3>
+        <p className="pb-2 pt-1 text-xs leading-5 text-muted-foreground">{hint}</p>
+        {children}
+      </div>
+    </section>
   )
 }

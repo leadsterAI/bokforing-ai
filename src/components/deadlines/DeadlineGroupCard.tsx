@@ -92,7 +92,8 @@ export function DeadlineGroupCard({ deadlines, onEdit, onRequestToggle }: Deadli
                 }}
                 disabled={!canWrite}
                 title={lockedTitle}
-                className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS, 'shrink-0')}
+                // Seen at rest, never only on hover, as on a single row.
+                className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'shrink-0')}
               >
                 {t('group_mark_done')}
               </button>

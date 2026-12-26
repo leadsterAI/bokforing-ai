@@ -229,7 +229,8 @@ export function DeadlineRow({ deadline, bookedOn, onEdit, onRequestToggle, onMar
             }}
             disabled={!canWrite}
             title={lockedTitle}
-            className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, TAP_AREA_CLASS)}
+            // Seen at rest, never only on hover: Hem sends a person here to mark a late one done.
+            className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS)}
           >
             {t('group_mark_done')}
           </button>

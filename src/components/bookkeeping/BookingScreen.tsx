@@ -622,8 +622,11 @@ function TransactionBooking({
   // folded a few seconds later (phone, 26 Dec). A row with nothing to suggest opens the form once the
   // answer says so; a press in the kontering meanwhile makes it the person's, as before.
   const readingProposal = proposalReading && !fillClosed && used === null && !pickPending
-  // Shaped by the row's own words, about as long as the line usually is; never shown.
-  const readWait = () => waitLine(readableBankName(transaction.description), transaction.description)
+  // Shaped by the row's own name, about as long as the line and its why usually are; never shown.
+  const readWait = () => {
+    const shape = t('offer_used', { name: readableBankName(transaction.description) })
+    return waitLine(readableBankName(transaction.description), shape)
+  }
 
   const detachEarlierUnderlag = () =>
     attachments.detachEarlier({

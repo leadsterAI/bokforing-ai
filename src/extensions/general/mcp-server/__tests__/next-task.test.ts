@@ -108,6 +108,11 @@ describe('get_task kind "next"', () => {
     expect(task.job?.how.join(' ')).toContain('never stage it again')
   })
 
+  it('says one row in the singular', async () => {
+    const task = await run(facts({ counts: { book_transaction: 1 } }))
+    expect(task.job?.say).toBe('En rad från banken ska bokföras. Jag förbereder den, och du säger ja.')
+  })
+
   it('goes on to the next job when every row to book has a proposal waiting for the person', async () => {
     const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 2 }, vatUnfiled: { count: 1, oldestEnd: '2025-03-31' } }), [{ transaction_id: 't1' }, { transaction_id: 't2' }])
     expect(task.next).toMatchObject({ kind: 'approve', who: 'you' })

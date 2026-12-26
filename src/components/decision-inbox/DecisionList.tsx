@@ -45,6 +45,8 @@ import { useMatchWhat } from './match-words'
 import { rowFace, rowKindWord, sharedAsk, type RowAsk, type RowFace, type RowFaceSources } from './row-face'
 import type { PendingOperation } from '@/types'
 import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
+import { isBookByItselfQuestion } from '@/components/pending-operations/approval-done'
+import { spokenDate } from '@/lib/dates/spoken'
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import { SkatteverketMark } from './SkatteverketMark'
 import { HelpPopover } from '@/components/ui/help-popover'
@@ -333,16 +335,22 @@ export function DecisionList({
   // "Stämmer till och med 30 november". Not "Godkänn 460 kr" beside the 460 the row already shows: the group
   // above it is Godkänn.
   const plainOf = usePlainFacts(useAccountNamesSource())
+  const listLocale = useLocale()
   const plainFace = (row: NextStepRow, face: RowFace): RowFace => {
     // The Inkorg's read holds each proposal whole (useNextStepRows); a source that holds less keeps the row as it is.
     const found = row.subject.kind === 'proposal' ? faceSources.proposals.get(row.subject.operationId) : undefined
     const op = found && typeof (found as Partial<PendingOperation>).title === 'string' ? (found as PendingOperation) : undefined
     if (!op || face.ask?.kind !== 'approve') return face
+    // "Ska Uber bokföras av sig själv …?" is a question: the row says it is answered, not "Godkänn förslaget".
+    if (isBookByItselfQuestion(op)) return { ...face, ask: { kind: 'text', text: tPending('inbox_question_ask') } }
     const plain = plainOf(op)
+    // The day the row's own date column shows is not said again in its text ("2026-12-26 … · 26 december").
+    const sameDay = row.date != null && plain.when !== null && plain.when === spokenDate(row.date.slice(0, 10), listLocale)
+    const line = sameDay ? [plain.what].filter(Boolean).join('') || plain.line : plain.line
     return {
       ...face,
       title: plain.subject ? plain.head : face.title,
-      ask: plain.line ? { kind: 'text', text: plain.line } : face.ask,
+      ask: line ? { kind: 'text', text: line } : face.ask,
     }
   }
   const faces = rows.map((row) => {

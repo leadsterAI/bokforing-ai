@@ -168,8 +168,9 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       const what = bookParts(t, counts) ?? count(t, 'En bankrad eller ett kvitto', 'bankrader och kvitton')
       // bokföring.ai: rows already prepared wait for the person's yes; the AI prepares only the rest.
       const waiting = Math.min(here?.waitingRows ?? 0, t.count ?? 0)
-      if (waiting <= 0) return `${what} ska bokföras. Jag förbereder dem, och du säger ja.`
-      if (waiting >= (t.count ?? 0)) return `${what} ska bokföras, och alla har förslag som väntar på ditt ja.`
+      const one = t.count === 1
+      if (waiting <= 0) return `${what} ska bokföras. Jag förbereder ${one ? 'den' : 'dem'}, och du säger ja.`
+      if (waiting >= (t.count ?? 0)) return one ? `${what} ska bokföras, och den har ett förslag som väntar på ditt ja.` : `${what} ska bokföras, och alla har förslag som väntar på ditt ja.`
       return `${what} ska bokföras. ${waiting} av dem har förslag som väntar på ditt ja, och jag förbereder resten.`
     },
     how: [

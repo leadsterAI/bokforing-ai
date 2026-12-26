@@ -208,13 +208,21 @@ async function startPeriodChecks(
       const live = accounts.filter((a) => !a.superseded_by)
       const unsigned = live.filter((a) => !a.signed_off_through || a.signed_off_through < period.period_end)
       if (live.length === 0) return null
+      const day = spokenDay(period.period_end)
+      // bokföring.ai: one account left is named, with the paper it is checked
+      // against ("1 av 1 konton" read as a riddle).
+      const one = unsigned.length === 1 ? unsigned[0] : null
       return {
         code: 'bilagor_unsigned',
         severity: unsigned.length > 0 ? 'warning' : 'info',
         message:
           unsigned.length > 0
-            ? `${unsigned.length} av ${live.length} konton är inte kontrollerade mot kontoutdrag eller andra papper per ${spokenDay(period.period_end)}.`
-            : `Alla ${live.length} konton är kontrollerade per ${spokenDay(period.period_end)}. Bilagorna kan skrivas ut.`,
+            ? one
+              ? `Saldot på ${one.name} den ${day} är inte kontrollerat mot ${one.kind === 'manual' ? 'ett besked eller en lista' : 'kontoutdraget'}.`
+              : `${unsigned.length} av ${live.length} konton är inte kontrollerade mot kontoutdrag eller andra papper den ${day}.`
+            : live.length === 1
+              ? `Kontot är kontrollerat den ${day}. Bilagorna kan skrivas ut.`
+              : `Alla ${live.length} konton är kontrollerade den ${day}. Bilagorna kan skrivas ut.`,
         href: '/reports/bokslutsbilagor',
       }
     } catch (err) {

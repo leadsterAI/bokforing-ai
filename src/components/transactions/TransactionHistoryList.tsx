@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { DataListEmpty } from '@/components/ui/data-list'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, SortableTh, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TH_CLASS, TD_CLASS, QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, SortableTh, WRAP_WHOLE_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -501,7 +501,7 @@ function BankHistoryRow({
         <span className={ROW_TEXT_CLASS}>
           <span className={ROW_LEAD_CLASS}>
             {/* Who, whole and wrapped, never cut with "…" (Safari pops its own box over a cut text); the bank's own text follows. */}
-            <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{rowName.name}</span>
+            <span lang="sv" className={cn('min-w-0', WRAP_WORDS_CLASS)}>{rowName.name}</span>
             {markerSaysWords ? (
               <span className="hidden @[62rem]:contents">{underlagMarkerFor()}</span>
             ) : (
@@ -531,7 +531,7 @@ function BankHistoryRow({
           )}
           {/* The bank's own text, unchanged, on a line of its own under who. */}
           {rowName.bankText && (
-            <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WHOLE_CLASS)}>{rowName.bankText}</span>
+            <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WORDS_CLASS)}>{rowName.bankText}</span>
           )}
         </span>
         <span className={NARROW_LINE_CLASS}>

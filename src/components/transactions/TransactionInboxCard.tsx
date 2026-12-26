@@ -8,7 +8,7 @@ import ExtractionStatus from '@/components/ui/extraction-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useViewerLock } from '@/components/ui/viewer-lock'
-import { TD_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table'
+import { TD_CLASS, RowSelectCheckbox, WRAP_WHOLE_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table'
 import { invoiceNumberOf } from '@/lib/bookkeeping/invoice-number'
 import { cn, formatDate, formatRowAmount } from '@/lib/utils'
 import { isImportedTransaction } from '@/lib/transactions/origin'
@@ -507,7 +507,7 @@ export default function TransactionInboxCard({
           <span className={ROW_TEXT_CLASS}>
             <span className={ROW_LEAD_CLASS}>
               {/* Who, whole and wrapped, never cut with "…" (Safari pops its own box over a cut text); the bank's own text follows. */}
-              <span lang="sv" className={cn('min-w-0', WRAP_WHOLE_CLASS)}>{rowName.name}</span>
+              <span lang="sv" className={cn('min-w-0', WRAP_WORDS_CLASS)}>{rowName.name}</span>
               {/* In a narrow list the marker is on the line below, with the date:
                   beside the title it left only a few letters of the description. */}
               <span className="hidden @xl:contents">
@@ -564,7 +564,7 @@ export default function TransactionInboxCard({
             )}
             {/* The bank's own text, unchanged, on a line of its own under who. */}
             {rowName.bankText && (
-              <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WHOLE_CLASS)}>{rowName.bankText}</span>
+              <span lang="sv" className={cn(BANK_TEXT_CLASS, WRAP_WORDS_CLASS)}>{rowName.bankText}</span>
             )}
           </span>
           {/* A narrow list has no Datum column: the date and the underlag marker are

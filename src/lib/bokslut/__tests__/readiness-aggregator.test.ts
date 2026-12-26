@@ -611,6 +611,32 @@ describe('bokslutsbilagor reminder', () => {
     expect(listAccountsMock).toHaveBeenCalledWith(expect.anything(), 'company-1', expect.objectContaining({ withStatus: false, windowTo: PERIOD.period_end }))
   })
 
+  it('names the one account left and the paper it is checked against, never "1 av 1 konton"', async () => {
+    vi.mocked(validateYearEndReadiness).mockResolvedValue(baseValidation())
+    const report = (rows: unknown[]) => {
+      listAccountsMock.mockResolvedValue(rows)
+      return buildBokslutReadinessReport(
+        makeSupabase({ period: { data: PERIOD, error: null }, settings: { data: { entity_type: 'aktiebolag' }, error: null } }),
+        'company-1',
+        'user-1',
+        'fp-1',
+      )
+    }
+    const bank = await report([{ account_key: 'bank:1', kind: 'bank', name: 'Företagskonto (SEK)', superseded_by: null, signed_off_through: null }])
+    expect(bank.reminders.find((r) => r.code === 'bilagor_unsigned')?.message.replace(/\u00a0/g, ' ')).toBe(
+      'Saldot på Företagskonto (SEK) den 31 december 2025 är inte kontrollerat mot kontoutdraget.',
+    )
+    const loan = await report([
+      { account_key: 'bank:1', kind: 'bank', name: 'Företagskonto (SEK)', superseded_by: null, signed_off_through: '2025-12-31' },
+      { account_key: 'manual:2393', kind: 'manual', name: 'Lån från ägaren', superseded_by: null, signed_off_through: null },
+    ])
+    expect(loan.reminders.find((r) => r.code === 'bilagor_unsigned')?.message.replace(/\u00a0/g, ' ')).toBe(
+      'Saldot på Lån från ägaren den 31 december 2025 är inte kontrollerat mot ett besked eller en lista.',
+    )
+    const signed = await report([{ account_key: 'bank:1', kind: 'bank', name: 'Företagskonto (SEK)', superseded_by: null, signed_off_through: '2025-12-31' }])
+    expect(signed.reminders.find((r) => r.code === 'bilagor_unsigned')?.message.replace(/\u00a0/g, ' ')).toBe('Kontot är kontrollerat den 31 december 2025. Bilagorna kan skrivas ut.')
+  })
+
   it('says so when every account is signed, and stays silent when the read fails', async () => {
     vi.mocked(validateYearEndReadiness).mockResolvedValue(baseValidation())
     listAccountsMock.mockResolvedValue([{ account_key: 'bank:1', kind: 'bank', superseded_by: null, signed_off_through: '2025-12-31' }])

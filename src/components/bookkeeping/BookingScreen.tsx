@@ -331,6 +331,28 @@ function nextUpAmount(row: ToBookRow): string {
   return toBookIsMoneyIn(row) ? `+${sum}` : sum
 }
 
+/**
+ * The tax rules behind a choice (limits per person, the accounts, what the template covers): behind
+ * one press, Varför?, for a suggestion in use as for a template chosen; never paragraphs before the
+ * button for an 89 kr coffee. Keyed by the choice, so it is closed again for each one.
+ */
+function RulesBehindWhy({ rules }: { rules: readonly string[] }) {
+  const t = useTranslations('booking_screen')
+  return (
+    <details className="group -mt-2 max-w-prose text-xs text-muted-foreground">
+      <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded-sm hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:min-h-10">
+        {t('template_rules_why')}
+        <ChevronRightIcon className="h-3 w-3 transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
+      </summary>
+      <div className="space-y-1 pt-1">
+        {rules.map((rule) => (
+          <p key={rule}>{rule}</p>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 /** The section label used on the screen: 12px/500 in the muted ink. */
 function SectionLabel({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
@@ -842,13 +864,7 @@ function TransactionBooking({
                       {t('offer_undo')}
                     </Button>
                   </div>
-                  {usedRules.length > 0 && (
-                    <div className="-mt-2 max-w-prose space-y-1 text-xs text-muted-foreground">
-                      {usedRules.map((rule) => (
-                        <p key={rule}>{rule}</p>
-                      ))}
-                    </div>
-                  )}
+                  {usedRules.length > 0 && <RulesBehindWhy key={usedShown.proposal.name_sv} rules={usedRules} />}
                 </>
               ) : /* A mall replaced the used suggestion's rows: it is not offered again over that choice. */ used ? null : fillingProposal ? (
                 fillWait(fillingProposal, true)
@@ -902,19 +918,7 @@ function TransactionBooking({
                   </div>
                   {/* The tax rules behind the choice (limits per person, the accounts): behind one press, never
                       paragraphs before the button for an 89 kr coffee. Closed again for each choice. */}
-                  {appliedRules.length > 0 && (
-                    <details key={appliedShown.name_sv} className="group -mt-2 max-w-prose text-xs text-muted-foreground">
-                      <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded-sm hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:min-h-10">
-                        {t('template_rules_why')}
-                        <ChevronRightIcon className="h-3 w-3 transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
-                      </summary>
-                      <div className="space-y-1 pt-1">
-                        {appliedRules.map((rule) => (
-                          <p key={rule}>{rule}</p>
-                        ))}
-                      </div>
-                    </details>
-                  )}
+                  {appliedRules.length > 0 && <RulesBehindWhy key={appliedShown.name_sv} rules={appliedRules} />}
                 </>
               )}
               {!pickPending && (

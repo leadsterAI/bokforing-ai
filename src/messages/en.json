@@ -29634,6 +29634,7 @@
     "pay_button": "See what to pay",
     "overdue_title": "{count, plural, one {An invoice has not been paid.} other {Invoices have not been paid.}}",
     "overdue_body": "The last day to pay has passed. Send the customer a reminder.",
+    "overdue_named": "It is {names}.",
     "overdue_button": "See the invoices",
     "vat_unfiled_title": "{count, plural, one {The VAT for a period that is over is not filed here.} other {The VAT for # periods that are over is not filed here.}}",
     "vat_unfiled_body_ai": "{count, plural, one {If you filed it in another program, your AI marks it. Otherwise it prepares the return, and you file it.} other {If you filed them in another program, your AI marks them. Otherwise it prepares the returns, and you file them.}}",

@@ -7,6 +7,7 @@ import { namedProposals, readAiNow, type AiNow, type NamedRow } from '@/lib/next
 import { booksProgress, type BooksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { getWorklistCounts } from '@/lib/worklist'
+import { listOverdueInvoiceRows } from '@/lib/worklist/categories'
 import { hasEnded } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
@@ -72,7 +73,7 @@ function wordsOf(
   locale: string,
   pin: string,
   named: AiNow['latest'] = [],
-  bank: { names: AiNow['latest']; total: number } | null = null,
+  listed: { names: AiNow['latest']; total: number } | null = null,
   question: string | null = null,
 ): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
@@ -150,7 +151,7 @@ function wordsOf(
       const parts = bookParts(facts, t, locale)
       const title = parts.only ? t(`book_title_${parts.only}`, { count }) : t('book_title_mixed', { count })
       // The bank's rows by name, the oldest first: "Det är Clas Ohlson, Hetzner, Jula med flera."
-      const bankNames = bank ? sayNames(bank.names, bank.total, t, locale) : null
+      const bankNames = listed ? sayNames(listed.names, listed.total, t, locale) : null
       const others = parts.rest.length > 0 ? new Intl.ListFormat(intlDateLocale(locale), { style: 'long', type: 'conjunction' }).format(parts.rest) : null
       const what = bankNames
         ? `${others ? t('book_from_named_mixed', { names: bankNames, rest: others }) : t('book_from_named', { names: bankNames })} `
@@ -172,8 +173,12 @@ function wordsOf(
     }
     case 'pay':
       return { kicker, title: t('pay_title', { count }), body: t('pay_body'), action: open(t('pay_button')), byHand: null }
-    case 'overdue_invoices':
-      return { kicker, title: t('overdue_title', { count }), body: t('overdue_body'), action: open(t('overdue_button')), byHand: null }
+    case 'overdue_invoices': {
+      // Who has not paid, the oldest first: "Det är Nordljus Media AB med flera."
+      const customers = listed ? sayNames(listed.names, listed.total, t, locale) : null
+      const body = customers ? `${t('overdue_named', { names: customers })} ${t('overdue_body')}` : t('overdue_body')
+      return { kicker, title: t('overdue_title', { count }), body, action: open(t('overdue_button')), byHand: null }
+    }
     case 'deadline': {
       // VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts).
       if (next.count && next.count > 0) {
@@ -292,6 +297,19 @@ export async function readMissingReceiptNames(supabase: SupabaseClient, companyI
   return namesInOrder(largestFirst.map((row) => (row.description ? readableBankName(row.description) : '')))
 }
 
+/** The customers of the invoices past their due date, the oldest first, by name; empty when they cannot be read. */
+export async function readOverdueCustomerNames(supabase: SupabaseClient, companyId: string): Promise<{ names: AiNow['latest']; total: number }> {
+  const rows = await listOverdueInvoiceRows(supabase, companyId).catch(() => null) // safe: the names are left out, the step stands without them
+  if (!rows || rows.length === 0) return { names: [], total: 0 }
+  const first = rows.slice(0, 25)
+  const ids = [...new Set(first.map((row) => row.customer_id).filter((id): id is string => !!id))]
+  if (ids.length === 0) return { names: [], total: rows.length }
+  const { data, error } = await supabase.from('customers').select('id, name').eq('company_id', companyId).in('id', ids)
+  if (error) return { names: [], total: rows.length }
+  const nameOf = new Map(((data ?? []) as { id: string; name: string | null }[]).map((customer) => [customer.id, customer.name ?? '']))
+  return { names: namesInOrder(first.map((row) => (row.customer_id ? (nameOf.get(row.customer_id) ?? '') : ''))), total: rows.length }
+}
+
 /** The oldest open question to the company (company_questions), its text only; null when there is none or the read failed. */
 export async function readFirstQuestion(supabase: SupabaseClient, companyId: string): Promise<string | null> {
   const { data, error } = await supabase
@@ -320,9 +338,15 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
   // Read only when the thing is about them: the oldest waiting proposals, or the purchases missing their receipt, for their names.
   const named = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : next.kind === 'receipts' ? await readMissingReceiptNames(supabase, companyId) : []
-  const bank = next.kind === 'book' && (facts.counts.book_transaction ?? 0) > 0 ? await readOpenBankNames(supabase, companyId) : null
+  // The names behind the step, read only for it: the bank's rows to book, or the customers who have not paid.
+  const listed =
+    next.kind === 'book' && (facts.counts.book_transaction ?? 0) > 0
+      ? await readOpenBankNames(supabase, companyId)
+      : next.kind === 'overdue_invoices'
+        ? await readOverdueCustomerNames(supabase, companyId)
+        : null
   const question = next.kind === 'answer' ? await readFirstQuestion(supabase, companyId) : null
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, bank, question)} />
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, listed, question)} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

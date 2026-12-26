@@ -29634,6 +29634,7 @@
     "pay_button": "Se vad som ska betalas",
     "overdue_title": "{count, plural, one {En faktura har inte blivit betald.} other {Fakturor har inte blivit betalda.}}",
     "overdue_body": "Sista dagen att betala har passerat. Skicka en påminnelse till kunden.",
+    "overdue_named": "Det är {names}.",
     "overdue_button": "Se fakturorna",
     "vat_unfiled_title": "{count, plural, one {Momsen för en period som är slut är inte inlämnad här.} other {Momsen för # perioder som är slut är inte inlämnad här.}}",
     "vat_unfiled_body_ai": "{count, plural, one {Har du lämnat in den i ett annat program, markerar din AI det. Annars gör den deklarationen klar, och du lämnar in den.} other {Har du lämnat in dem i ett annat program, markerar din AI det. Annars gör den deklarationerna klara, och du lämnar in dem.}}",

@@ -29,6 +29,10 @@ interface Props {
   /** The total the caller already knows (an underlag's amount); the person can still change it. */
   defaultAmount?: number
   disabled?: boolean
+  /** The button's words where the screen speaks plainly ("Välj vad det är"); by default Använd mall. */
+  label?: string
+  /** The screen's one way forward: drawn as its main button. */
+  primary?: boolean
 }
 
 type Picked = { kind: 'library'; raw: BookingTemplateLibrary } | { kind: 'static'; template: BookingTemplate }
@@ -46,7 +50,7 @@ function parseAmount(raw: string): number {
  * the total field takes focus. A per-line template needs no total: a click
  * puts its lines in the form without amounts, to be typed line by line.
  */
-export default function TemplateApplyButton({ onApply, entityType, defaultAmount, disabled }: Props) {
+export default function TemplateApplyButton({ onApply, entityType, defaultAmount, disabled, label, primary = false }: Props) {
   const t = useTranslations('tx_template_picker')
   const { company } = useCompany()
   const { toast } = useToast()
@@ -121,12 +125,12 @@ export default function TemplateApplyButton({ onApply, entityType, defaultAmount
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={primary ? 'default' : 'outline'}
         disabled={disabled}
         onClick={(e) => (anchor ? close() : open(e.currentTarget))}
       >
         <BookOpenIcon className="h-4 w-4" aria-hidden />
-        {t('use_template')}
+        {label ?? t('use_template')}
       </Button>
       {anchor && (
         <CategoryPopover anchor={anchor} onClose={close}>

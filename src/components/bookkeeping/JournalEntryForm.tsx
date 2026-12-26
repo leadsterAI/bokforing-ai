@@ -250,6 +250,12 @@ interface Props {
    * already says what is booked; the checks, the difference and the button
    * stay in view. Absent: the fields show as always.
    */
+  /**
+   * bokföring.ai: nothing is suggested, so the first question is what the
+   * purchase is, in words: the template picker as the screen's main button
+   * above the fields ("Vad är det här?" / "Välj vad det är"), not beside Lägg till rad.
+   */
+  pickFirst?: { lead: string; label: string }
   detailsFold?: {
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -336,6 +342,7 @@ export default function JournalEntryForm({
   uploadDropSurfaceRef,
   beforeActions,
   detailsFold,
+  pickFirst,
   numberSeed = null,
   dateSeed = null,
 }: Props) {
@@ -2088,6 +2095,18 @@ export default function JournalEntryForm({
     <div className="space-y-4" onKeyDown={handleFormKeyDown}>
       {bare && showReview ? reviewPanel : (
       <>
+      {pickFirst && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-sm text-strong">{pickFirst.lead}</span>
+          <TemplateApplyButton
+            onApply={handleTemplateApply}
+            entityType={company?.entity_type}
+            defaultAmount={templateDefaultAmount}
+            label={pickFirst.label}
+            primary
+          />
+        </div>
+      )}
       {foldDetails(
         <>
       {/* Verifikat metadata: compact bar on top (Fortnox-style). Date, series
@@ -2512,11 +2531,13 @@ export default function JournalEntryForm({
         }}
         toolbar={
           <>
-            <TemplateApplyButton
-              onApply={handleTemplateApply}
-              entityType={company?.entity_type}
-              defaultAmount={templateDefaultAmount}
-            />
+            {!pickFirst && (
+              <TemplateApplyButton
+                onApply={handleTemplateApply}
+                entityType={company?.entity_type}
+                defaultAmount={templateDefaultAmount}
+              />
+            )}
             {derivedTemplateLines.length >= 2 && (
               <Button variant="outline" onClick={() => setShowSaveTemplate(true)}>
                 <BookmarkIcon className="h-4 w-4" />

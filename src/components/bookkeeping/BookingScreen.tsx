@@ -465,6 +465,8 @@ function TransactionBooking({
   const [appliedTemplate, setAppliedTemplate] = useState<{ template: BookingTemplate; formKey: string } | null>(null)
   const formKey = `${transaction.id}-${bankAccount}-${account ?? 'none'}-${used ? used.proposal.template_id : 'own'}`
   const appliedShown = !usedShown && appliedTemplate?.formKey === formKey ? appliedTemplate.template : null
+  // What the fold says is booked: the suggestion in use, or the template the person chose.
+  const foldedAs = usedShown ? bookedAs(usedShown.proposal) : appliedShown ? appliedShown.name_sv : null
   const appliedRules = appliedShown ? templateRules(appliedShown) : []
   const [applying, setApplying] = useState(false)
   const [filling, setFilling] = useState(false)
@@ -872,8 +874,14 @@ function TransactionBooking({
                   beforeActions={(draft) => <BookingChecksLine checks={bookingChecks({ ...draft, bankRow: true }, figures)} />}
                   // A suggestion in use says above what is booked ("Bokförs som …"): the
                   // accounts, debit and credit wait behind Visa bokföringen for the one who wants them.
+                  // Nothing suggested and nothing chosen yet: what the purchase is comes first, in words.
+                  pickFirst={
+                    !used && !appliedShown && !proposal && !fillingProposal && !filling && !fillOnArrival && !applying
+                      ? { lead: t('pick_what_lead'), label: t('pick_what') }
+                      : undefined
+                  }
                   detailsFold={
-                    usedShown
+                    foldedAs
                       ? {
                           open: detailsOpen,
                           onOpenChange: setDetailsOpen,
@@ -883,7 +891,7 @@ function TransactionBooking({
                               <p className="font-medium text-strong">{readableBankName(transaction.description)}</p>
                               <p className="text-muted-foreground">
                                 {[
-                                  bookedAs(usedShown.proposal),
+                                  foldedAs,
                                   spokenDate(transaction.date, locale),
                                   isLedgerCurrency(transaction.currency)
                                     ? formatKronor(Math.abs(transaction.amount))

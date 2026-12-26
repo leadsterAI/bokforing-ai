@@ -387,6 +387,8 @@ describe('salaryPayoutLinkProposal', () => {
       link_args: { account_key: 'bank:ca-1930', pairs: [{ external_ids: ['tx-maja'], journal_entry_ids: ['je-run'] }] },
     })
     expect(String(proposal?.why)).toMatch(/också 37\s512\skr till Maja Bonusson/)
+    // The link names its own tool, so the AI does not have to look for where link_args go.
+    expect(String(proposal?.why)).toContain('gnubok_reconcile_match och link_args')
   })
 
   it('the missing-run hint names the tool that creates the run', () => {

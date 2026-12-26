@@ -558,7 +558,7 @@ export function salaryPayoutLinkProposal(
     id: 'salary_run_payout',
     source: 'ledger_link',
     label: 'Koppla till lönekörningens verifikat',
-    why: `Lönekörningen för ${payout.period} är bokförd (${voucher}, ${payout.entry_date}) och bokför redan ${paid}. Koppla raden; bokförs den igen räknas lönen två gånger.`,
+    why: `Lönekörningen för ${payout.period} är bokförd (${voucher}, ${payout.entry_date}) och bokför redan ${paid}. Koppla raden med gnubok_reconcile_match och link_args; bokförs den igen räknas lönen två gånger.`,
     confidence: 0.95,
     books_without_review: false,
     link_args: {

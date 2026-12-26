@@ -32134,7 +32134,16 @@ export const tools: McpTool[] = [
             results.push({ ...row, status: 'failed', error: err instanceof Error ? err.message : String(err) })
           }
         }
-        return { status: 'batch', results, committed, skipped, failed }
+        // bokföring.ai: one "av sig själv" question at most per batch, from the first committed
+        // bookings that ask (three tried at most, so a long batch never waits on many reads).
+        let asked: Awaited<ReturnType<typeof ruleQuestionAfterApproval>> = {}
+        let tried = 0
+        for (const result of results) {
+          if (result.status !== 'committed' || result.operation_type !== 'categorize_transaction') continue
+          asked = await ruleQuestionAfterApproval(supabase, { companyId, userId, operationId: String(result.operation_id), status: 'committed' })
+          if (asked.rule_question || ++tried >= 3) break
+        }
+        return { status: 'batch', results, committed, skipped, failed, ...asked }
       }
 
       const outcome = await approveOneOperation({

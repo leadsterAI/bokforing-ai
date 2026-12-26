@@ -32,8 +32,10 @@ export const ShellUploadContext = createContext<ShellUpload | null>(null)
 export function HemPhoneUpload() {
   const upload = useContext(ShellUploadContext)
   if (!upload) return null
+  // Where the page itself offers this upload as its step (Kom igång's "Ladda upp ett kvitto", marked
+  // data-upload-in-page), the bar does not say it a second time. Both are drawn on the server, so nothing moves.
   return (
-    <Button variant="outline" size="toolbar" className="md:hidden" onClick={upload.pick} loading={upload.busy}>
+    <Button variant="outline" size="toolbar" className="md:hidden [body:has([data-upload-in-page])_&]:hidden" onClick={upload.pick} loading={upload.busy}>
       {!upload.busy && <ArrowUpTrayIcon aria-hidden="true" className="h-3.5 w-3.5" />}
       {upload.label}
     </Button>

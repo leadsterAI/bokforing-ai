@@ -558,7 +558,8 @@ export default function NewUserChecklist({
                     />
                   ),
                   action: (
-                    <Button size="lg" wrap onClick={goReceipts} loading={shellUpload?.busy}>
+                    // The shell's own upload: Hem's bar on a phone leaves its copy of it out (HemPhoneUpload).
+                    <Button size="lg" wrap onClick={goReceipts} loading={shellUpload?.busy} data-upload-in-page={shellUpload ? '' : undefined}>
                       {shellUpload ? shellUpload.label : t('step_receipts_action')}
                     </Button>
                   ),

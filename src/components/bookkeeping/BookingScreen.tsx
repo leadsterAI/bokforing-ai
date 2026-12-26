@@ -481,7 +481,9 @@ function TransactionBooking({
   // Keyed by the form it was applied in: a new form (another suggestion, Ångra,
   // another bank account) starts from other rows, so the name would be stale.
   const [appliedTemplate, setAppliedTemplate] = useState<{ template: BookingTemplate; formKey: string } | null>(null)
-  const formKey = `${transaction.id}-${bankAccount}-${account ?? 'none'}-${used ? used.proposal.template_id : 'own'}`
+  // Ångra on a chosen template opens the kontering again as it was before the choice (a new form).
+  const [formRound, setFormRound] = useState(0)
+  const formKey = `${transaction.id}-${bankAccount}-${account ?? 'none'}-${used ? used.proposal.template_id : 'own'}-${formRound}`
   const appliedShown = !usedShown && appliedTemplate?.formKey === formKey ? appliedTemplate.template : null
   // What the fold says is booked: the suggestion in use, or the template the person chose.
   const foldedAs = usedShown ? bookedAs(usedShown.proposal) : appliedShown ? appliedShown.name_sv : null
@@ -856,11 +858,24 @@ function TransactionBooking({
               ) : null}
               {appliedShown && (
                 <>
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2 text-sm">
                     <span className="flex min-w-0 items-start gap-2">
                       <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                       <span className="text-foreground/80">{t('template_used', { name: appliedShown.name_sv })}</span>
                     </span>
+                    {/* Ångra beside the choice, as beside a suggestion: a wrong tap in the list is undone in one
+                        press, back to the question (or to the suggestion the choice replaced). It was only
+                        Visa bokföringen › Använd mall. */}
+                    <Button
+                      variant="ghost"
+                      className="shrink-0"
+                      onClick={() => {
+                        setUsedReplaced(null)
+                        setFormRound((n) => n + 1)
+                      }}
+                    >
+                      {t('offer_undo')}
+                    </Button>
                   </div>
                   {/* The tax rules behind the choice (limits per person, the accounts): behind one press, never
                       paragraphs before the button for an 89 kr coffee. Closed again for each choice. */}

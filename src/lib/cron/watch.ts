@@ -144,13 +144,15 @@ function addresses(value: string | undefined): string[] {
 }
 
 /**
- * Who gets the digest: OPS_ALERT_RECIPIENTS (comma separated) when set, else
+ * Who hears of a rare event the team must see (the first annual report filed,
+ * first-filing-notice.ts): OPS_ALERT_RECIPIENTS (comma separated) when set, else
  * the people who already get the team's Peppol digest
  * (PEPPOL_ALERT_RECIPIENTS, lib/invoices/peppol-health.ts), else the
  * operator's own SUPPORT_RECIPIENT_EMAIL. Named people first for the reason
  * given there: on hosted, mail to the support address opens a desk ticket.
  * Never the brand's default support address: a self-hosted install that set
- * none of these would be mailing its job failures to the vendor.
+ * none of these would be mailing the vendor. The job digest does not use this
+ * list: it goes to OPS_ALERT_RECIPIENTS alone (reportProblems).
  */
 export function getOpsAlertRecipients(): string[] {
   for (const name of ['OPS_ALERT_RECIPIENTS', 'PEPPOL_ALERT_RECIPIENTS', 'SUPPORT_RECIPIENT_EMAIL']) {
@@ -451,7 +453,10 @@ async function reportProblems(client: SupabaseClient, log: Logger, now: Date, re
     })
   }
 
-  const recipients = getOpsAlertRecipients()
+  // Mailed only to addresses set for this by name. The support address used to
+  // get it as a fallback, and since every publish makes a few jobs miss a tick,
+  // the owner's inbox filled up day and night (26 Dec 2026).
+  const recipients = addresses(process.env.OPS_ALERT_RECIPIENTS)
   // Without recipients the error log above is the report, and the claim stands.
   if (recipients.length === 0) return
   const lines = jobs.map(digestLine)

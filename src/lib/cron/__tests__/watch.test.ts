@@ -119,6 +119,18 @@ describe('watchCronRuns: a run the platform killed', () => {
     expect(log.error).toHaveBeenCalledWith('scheduled job failing', expect.objectContaining({ alert: true, path: PAYMENTS, statuses: ['timed_out'] }))
   })
 
+  it('mails nobody when OPS_ALERT_RECIPIENTS is not set, whatever the support address is, and still logs it once', async () => {
+    vi.stubEnv('OPS_ALERT_RECIPIENTS', '')
+    vi.stubEnv('PEPPOL_ALERT_RECIPIENTS', 'peppol@example.test')
+    vi.stubEnv('SUPPORT_RECIPIENT_EMAIL', 'support@example.test')
+    rows.push(run('failed', { status: 'failed', http_status: 500, error: 'boom' }))
+
+    expect(await watch()).toMatchObject({ reportedJobs: 1, mailed: false, errors: 0 })
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(rows[0]).toMatchObject({ alerted_at: NOW.toISOString() })
+    expect(log.error).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves a run inside its limit, and one just past it, open', async () => {
     rows.push(
       run('young', { status: 'running', started_at: ago(4 * MINUTE), finished_at: null }),

@@ -93,7 +93,7 @@ import type {
 import type { ReportSourceLine, ReportSourceFetcher } from '@/lib/reports/source-lines'
 import type { VatDeclaration, VatPeriodType } from '@/types'
 import { formatAmountInput } from '@/lib/money'
-import { stockholmYearMonth, todayIsoStockholm } from '@/lib/dates/iso'
+import { hasEnded, stockholmYearMonth, todayIsoStockholm } from '@/lib/dates/iso'
 
 // The full journal entry editor is heavy (BAS catalogue, comboboxes, review
 // dialogs): defer it until the user opens the momsverifikat dialog.
@@ -683,12 +683,14 @@ function VatStepper({
  */
 const VAT_STEP_KEYS = ['check', 'review', 'book', 'file'] as const
 
-function VatStepIntro({ step }: { step: number }) {
+function VatStepIntro({ step, runningUntil }: { step: number; runningUntil?: string | null }) {
   const tVat = useTranslations('vat_view')
   const key = VAT_STEP_KEYS[step - 1]
   if (!key) return null
   return (
     <div className="-mt-1 space-y-0.5 text-[13px] leading-5">
+      {/* bokföring.ai: a period still running (the page opens on it once the last one is filed) says so first. */}
+      {runningUntil && <p className="text-attn">{tVat('period_running', { end: formatDate(runningUntil) })}</p>}
       <p>{tVat(`means_${key}`)}</p>
       <p className="text-muted-foreground">{tVat(`who_${key}`)}</p>
     </div>
@@ -1607,7 +1609,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
             filed={filingRecord !== null}
             booked={bookedDeclaration !== null}
           />
-          <VatStepIntro step={activeStep} />
+          <VatStepIntro step={activeStep} runningUntil={hasEnded(data.period.end, todayIsoStockholm()) ? null : data.period.end} />
 
           {activeStep === 1 && (
             <section className="space-y-3">

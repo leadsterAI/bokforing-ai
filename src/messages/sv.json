@@ -24105,6 +24105,7 @@
     "step_file_booked_by_skv": "bokförd av Skatteverket",
     "step_file_to_skv": "till Skatteverket",
     "steps_aria": "Momsdeklarationens steg",
+    "period_running": "Perioden pågår till {end}. Beloppen är det som är bokfört hittills, och momsen deklareras när perioden är slut.",
     "means_check": "Vi kontrollerar att momsen i bokföringen går ihop.",
     "who_check": "Din AI rättar det som inte stämmer, och du godkänner.",
     "means_review": "Här står vad som ska betalas till Skatteverket, eller fås tillbaka.",

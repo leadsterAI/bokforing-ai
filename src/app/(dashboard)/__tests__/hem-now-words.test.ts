@@ -21,14 +21,18 @@ const state = vi.hoisted(() => ({
   next: null as unknown,
   facts: null as unknown,
   closable: vi.fn(),
-  /** The year's verifikat moved in from the old program (journal_entries, source_type import). */
+  /** The year's verifikat moved in from the old program (imported_entries), and its completed moves (sie_imports). */
   moved: [] as unknown[],
+  imports: [] as unknown[],
 }))
 
-/** Just enough of a client for the one read of the year's moved-in verifikat. */
+/** Just enough of a client for the two reads of what was moved into the year. */
 const supabase = vi.hoisted(() => {
-  const chain = { select: () => chain, not: () => chain, eq: () => chain, limit: async () => ({ data: state.moved, error: null }) }
-  return { from: () => chain }
+  const chainOf = (rows: () => unknown[]) => {
+    const chain = { select: () => chain, not: () => chain, eq: () => chain, in: () => chain, or: () => chain, is: () => chain, limit: async () => ({ data: rows(), error: null }) }
+    return chain
+  }
+  return { from: (table: string) => (table === 'sie_imports' ? chainOf(() => state.imports) : chainOf(() => state.moved)) }
 })
 
 vi.mock('../request-context', () => ({
@@ -83,6 +87,7 @@ async function hem(): Promise<HemNowProps> {
 beforeEach(() => {
   state.closable.mockReset()
   state.moved = [{ id: 'verifikat-1' }]
+  state.imports = []
   state.facts = {
     ai: { connected: true, client: 'claude' },
     canWrite: true,
@@ -132,6 +137,14 @@ describe('the year-end of a year closed in the old program', () => {
     state.closable.mockResolvedValue({ ok: true, yearIds: [YEAR] })
     state.moved = []
     expect((await hem()).title).toBe('Gör bokslutet för 2025.')
+  })
+
+  it('counts a year moved in as balances only (a completed move, no verifikat) as closed in the old program', async () => {
+    state.next = yearEnd('ai')
+    state.closable.mockResolvedValue({ ok: true, yearIds: [YEAR] })
+    state.moved = []
+    state.imports = [{ id: 'sie-import-1' }]
+    expect((await hem()).title).toBe('Markera året 2025 som stängt.')
   })
 
   it('asks nothing of the old program when the next thing is not the year-end', async () => {

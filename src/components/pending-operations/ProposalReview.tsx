@@ -25,6 +25,9 @@ import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { CheckIcon, ChevronRightIcon, DocumentTextIcon } from '@/components/icons'
 import { cn, formatCurrency, formatDateLong } from '@/lib/utils'
+import { postDocumentForm } from '@/lib/documents/direct-upload'
+import { prepareDocumentUpload } from '@/lib/documents/shrink-image'
+import { getErrorMessage } from '@/lib/errors/get-error-message'
 import { spokenDate } from '@/lib/dates/spoken'
 import { operationNumberOf } from '@/lib/pending-operations/operation-number'
 import { foldReason } from '@/lib/pending-operations/reason-fold'
@@ -124,6 +127,9 @@ export function ReviewFinalChip({ op }: { op: PendingOperation }) {
  */
 function useTransactionUnderlag(transactionId: string | null) {
   const [fetched, setFetched] = useState<{ id: string; document: ProposalDocumentRef | null; failed: boolean } | null>(null)
+  // Read again once a receipt is uploaded here: what was read stays shown until the new answer replaces it.
+  const [round, setRound] = useState(0)
+  const reread = useCallback(() => setRound((n) => n + 1), [])
   useEffect(() => {
     if (!transactionId) return
     let cancelled = false
@@ -138,9 +144,90 @@ function useTransactionUnderlag(transactionId: string | null) {
     return () => {
       cancelled = true
     }
-  }, [transactionId])
+  }, [transactionId, round])
   const current = fetched?.id === transactionId ? fetched : null
-  return { loading: transactionId != null && current == null, document: current?.document ?? null, failed: current?.failed ?? false }
+  return { loading: transactionId != null && current == null, document: current?.document ?? null, failed: current?.failed ?? false, reread }
+}
+
+/**
+ * Ladda upp in a missing receipt's place: the file is saved and pinned to the
+ * bank row the proposal books (POST /api/documents, then
+ * /api/transactions/[id]/attach-document, as Bankrader's Matcha mot kvitto
+ * does), so the verifikat takes it when the proposal is approved, and the
+ * slot shows it at once. It said only "under Kvitton", a page away.
+ */
+function ReceiptUploadHere({ transactionId, onAttached }: { transactionId: string; onAttached: () => void }) {
+  const tUpload = useTranslations('document_upload')
+  const tAttach = useTranslations('tx_attach_dialog')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  // Said here, under the button: never a toast for a failure.
+  const [failure, setFailure] = useState<string | null>(null)
+  const upload = async (file: File) => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      const prepared = await prepareDocumentUpload(file)
+      if (!prepared.ok) {
+        setFailure(prepared.message)
+        return
+      }
+      const form = new FormData()
+      form.append('upload_source', 'file_upload')
+      const saved = await postDocumentForm('/api/documents', form, prepared.file)
+      const savedBody = (await saved.json().catch(() => null)) as { data?: { id?: string } } | null
+      const documentId = savedBody?.data?.id
+      if (!saved.ok || !documentId) {
+        setFailure(getErrorMessage(savedBody, { statusCode: saved.status }))
+        return
+      }
+      const pinned = await fetch(`/api/transactions/${transactionId}/attach-document`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_id: documentId }),
+      })
+      if (!pinned.ok) {
+        const pinnedBody: unknown = await pinned.json().catch(() => null)
+        setFailure(`${tAttach('error_toast')}: ${getErrorMessage(pinnedBody, { statusCode: pinned.status })}`)
+        return
+      }
+      // As the attach dialog: lists showing the row's receipt mark follow without a read.
+      window.dispatchEvent(
+        new CustomEvent('Accounted:transaction-document-linked', { detail: { transaction_id: transactionId, document_id: documentId } }),
+      )
+      onAttached()
+    } catch {
+      // Network-level failure: no answer came.
+      setFailure(tUpload('network_error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*,application/pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void upload(file)
+        }}
+      />
+      <Button variant="outline" loading={busy} disabled={busy} onClick={() => inputRef.current?.click()}>
+        {tUpload('upload_button')}
+      </Button>
+      {failure && (
+        <p role="alert" className="max-w-[36ch] text-pretty text-xs text-destructive">
+          {failure}
+        </p>
+      )}
+    </div>
+  )
 }
 
 /** A bank row as the review states it: when (the day as the head says it) and what, one quiet line under it, the amount on the right. */
@@ -271,6 +358,7 @@ export function ReviewUnderlag({
 }) {
   const t = useTranslations('pending')
   const tHem = useTranslations('hem')
+  const tInbox = useTranslations('inbox_workspace')
   const underlag = underlagOf(op)
   const ofRow = useTransactionUnderlag(underlag?.transactionId ?? null)
   const state: UnderlagState = underlag ? underlagState(underlag, ofRow, slot && !ROW_FILE_RARE.has(op.operation_type)) : { kind: 'none' }
@@ -320,15 +408,22 @@ export function ReviewUnderlag({
           <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg bg-muted px-4 py-6 text-center">
             <DocumentTextIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
             <p className="text-[13px] text-strong">{t('review_receipt_missing')}</p>
-            <p className="max-w-[36ch] text-pretty text-xs text-muted-foreground">
-              {t.rich('review_receipt_missing_where', {
-                link: (chunks) => (
-                  <Link href={RECEIPTS_HREF} className="underline underline-offset-[3px] hover:text-foreground">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
+            {underlag?.transactionId ? (
+              <>
+                <p className="max-w-[36ch] text-pretty text-xs text-muted-foreground">{tInbox('purchase_rail_none_no_mail')}</p>
+                <ReceiptUploadHere transactionId={underlag.transactionId} onAttached={ofRow.reread} />
+              </>
+            ) : (
+              <p className="max-w-[36ch] text-pretty text-xs text-muted-foreground">
+                {t.rich('review_receipt_missing_where', {
+                  link: (chunks) => (
+                    <Link href={RECEIPTS_HREF} className="underline underline-offset-[3px] hover:text-foreground">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
           </div>
         </div>
       )}

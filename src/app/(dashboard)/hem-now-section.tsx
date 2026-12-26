@@ -22,6 +22,7 @@ import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
+import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
 import { createLogger } from '@/lib/logger'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
 
@@ -432,9 +433,13 @@ const readClosedInOldProgram = cache(async function readClosedInOldProgram(supab
     const answer = await yearsClosableTogether({ supabase, companyId, userId, log }, periodId)
     if (!answer.ok || !answer.yearIds.includes(periodId)) return false
     // An earlier year joins that answer by its date alone: one with nothing moved in (a first year never used)
-    // was not closed in any old program, so it is not said to be.
-    const moved = await previousSystemEntries(supabase, 'id').eq('company_id', companyId).eq('fiscal_period_id', periodId).limit(1)
-    return !moved.error && (moved.data ?? []).length > 0
+    // was not closed in any old program, so it is not said to be. Moved in is the old program's own verifikat in
+    // the year, or a completed move of it (a balances-only SIE file brings none), as the bokslut page reads it.
+    const [entries, imports] = await Promise.all([
+      previousSystemEntries(supabase, 'id').eq('company_id', companyId).eq('fiscal_period_id', periodId).limit(1),
+      whereMigrationImportInPlace(supabase.from('sie_imports').select('id').eq('company_id', companyId).eq('fiscal_period_id', periodId)).limit(1),
+    ])
+    return (!entries.error && (entries.data ?? []).length > 0) || (!imports.error && (imports.data ?? []).length > 0)
   } catch (err) { // safe: the year-end step reads as before
     log.warn('whether the year was closed in the old program could not be read', { companyId, error: err instanceof Error ? err.message : String(err) })
     return false

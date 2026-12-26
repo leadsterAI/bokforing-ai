@@ -97,7 +97,8 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
             <CheckCircleIcon className="h-7 w-7 text-success" />
           </div>
           <h2 className="text-2xl">{t('done_title')}</h2>
-          <p className="text-muted-foreground">{t('done_body')}</p>
+          {/* With the balances carried over unchanged, one line says both. */}
+          <p className="text-muted-foreground">{t(continuity && discrepancies.length === 0 ? 'done_body_checked' : 'done_body')}</p>
           {offersArsredovisning && mayReopen && (
             <p className="text-[13px] leading-5 text-muted-foreground">
               {t('reopen_note')}{' '}
@@ -117,15 +118,7 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         onDone={onReopened}
       />
 
-      {/* bokföring.ai: what the close checked, in one plain line; the bookkeeper's rows behind Visa bokföringen. */}
-      {continuity && discrepancies.length === 0 && (
-        // A div: the icon draws a div of its own, which a <p> cannot hold.
-        <div className="flex items-start gap-1.5 px-1 text-sm text-muted-foreground">
-          <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-          <span>{t('continuity_plain')}</span>
-        </div>
-      )}
-
+      {/* bokföring.ai: the bookkeeper's rows behind Visa bokföringen; what the close checked is said under the title. */}
       {result.resultAppropriationFailed && (
         <div className="flex items-start gap-3 px-1 py-2 text-destructive">
             <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 text-destructive shrink-0" />

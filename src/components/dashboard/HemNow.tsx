@@ -19,7 +19,16 @@ export interface HemNowProps {
   title: string
   body: string
   action:
-    | { kind: 'copy'; label: string; done: string; failed: string; prompt: string; note: string }
+    | {
+        kind: 'copy'
+        label: string
+        done: string
+        failed: string
+        prompt: string
+        note: string
+        /** The AI's name in the note, opening an empty chat there (lib/onboarding/ai-clients.ts aiChatLink: nothing in the address). */
+        noteLink?: { text: string; href: string }
+      }
     | { kind: 'link'; label: string; href: string }
     | null
   /** For work the AI does: the quiet way to do it by hand. */
@@ -108,7 +117,7 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
         {action?.kind === 'copy' && (
           <>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground" aria-live="polite">
-              {copied === 'failed' ? action.failed : action.note}
+              {copied === 'failed' ? action.failed : <NoteWithLink note={action.note} link={action.noteLink} />}
             </p>
             {/* The copy's fallback, and what is shown to copy by hand when no copy works. */}
             <Textarea
@@ -126,6 +135,26 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
       </section>
 
     </div>
+  )
+}
+
+/** "Klistra in det i Claude.", the AI's name a link to a new chat there, so pasting is one press away. */
+function NoteWithLink({ note, link }: { note: string; link?: { text: string; href: string } }) {
+  const at = link ? note.indexOf(link.text) : -1
+  if (!link || at < 0) return <>{note}</>
+  return (
+    <>
+      {note.slice(0, at)}
+      <a
+        href={link.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-foreground/80 underline decoration-foreground/25 underline-offset-[3px] hover:text-strong hover:decoration-foreground/60"
+      >
+        {link.text}
+      </a>
+      {note.slice(at + link.text.length)}
+    </>
   )
 }
 

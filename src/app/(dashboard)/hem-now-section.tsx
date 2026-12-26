@@ -13,7 +13,7 @@ import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
-import { AI_CLIENTS } from '@/lib/onboarding/ai-clients'
+import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
 
 /**
@@ -82,6 +82,8 @@ function wordsOf(
     done: t('copy_done'),
     failed: t('copy_failed'),
     note: aiName ? t('copy_note', { ai: aiName }) : t('copy_note_any'),
+    // The AI's name opens an empty chat there: the prompt itself never goes into an address.
+    noteLink: aiName && facts.ai.client ? { text: aiName, href: aiChatLink(facts.ai.client) } : undefined,
     prompt: `${prompt} ${pin}`,
   })
   const open = (label: string): HemNowProps['action'] => ({ kind: 'link', label, href: next.href })

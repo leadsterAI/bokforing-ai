@@ -3530,6 +3530,7 @@
     "done_left": "{count, plural, one {# förslag väntar.} other {# förslag väntar.}}",
     "review_receipt_heading": "Kvitto eller faktura",
     "review_receipt_missing": "Kvitto saknas",
+    "review_receipt_missing_where": "Ladda upp kvittot eller fakturan under <link>Kvitton</link> om du har den.",
     "arrived_count": "{count, plural, one {# nytt förslag har kommit.} other {# nya förslag har kommit.}}",
     "arrived_show": "{count, plural, one {Visa det} other {Visa dem}}",
     "group_count": "{kind, select, expense_travel {{count} resor} categorize_transaction {{count} betalningar} create_invoice {{count} fakturor} create_voucher {{count} bokföringar} match_transaction_invoice {{count} betalningar} other {{count} förslag}}",

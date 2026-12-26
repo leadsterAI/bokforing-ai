@@ -3530,6 +3530,7 @@
     "done_left": "{count, plural, one {# proposal waits.} other {# proposals wait.}}",
     "review_receipt_heading": "Receipt or invoice",
     "review_receipt_missing": "Receipt missing",
+    "review_receipt_missing_where": "Upload the receipt or the invoice under <link>Receipts</link> if you have it.",
     "arrived_count": "{count, plural, one {# new proposal has arrived.} other {# new proposals have arrived.}}",
     "arrived_show": "{count, plural, one {Show it} other {Show them}}",
     "group_count": "{kind, select, expense_travel {{count} trips} categorize_transaction {{count} payments} create_invoice {{count} invoices} create_voucher {{count} bookings} match_transaction_invoice {{count} payments} other {{count} proposals}}",

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -13,10 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { CheckCircleIcon, ExclamationTriangleIcon } from '@/components/icons'
+import { CheckCircleIcon, ChevronDownIcon, ExclamationTriangleIcon } from '@/components/icons'
 import Link from 'next/link'
 import type { YearEndResult, ContinuityDiscrepancy } from '@/types'
-import { formatRowAmount } from '@/lib/utils'
+import { cn, formatRowAmount } from '@/lib/utils'
+import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { formatVoucher } from '@/lib/bookkeeping/voucher-series-resolver'
 import { useCompanyOptional } from '@/contexts/CompanyContext'
 import {
@@ -114,6 +115,34 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         onDone={onReopened}
       />
 
+      {/* bokföring.ai: what the close checked, in one plain line; the bookkeeper's rows behind Visa bokföringen. */}
+      {continuity && discrepancies.length === 0 && (
+        <p className="px-1 text-sm text-muted-foreground">
+          <CheckCircleIcon className="mr-1.5 inline h-4 w-4 align-[-3px] text-success" aria-hidden="true" />
+          {t('continuity_plain')}
+        </p>
+      )}
+
+      {result.resultAppropriationFailed && (
+        <div className="flex items-start gap-3 px-1 py-2 text-destructive">
+            <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 text-destructive shrink-0" />
+            <p className="text-sm">
+              <span className="font-medium">
+                {carryLabel ? t('appropriation_failed_accounts', { accounts: carryLabel }) : t('appropriation_failed')}
+              </span>{' '}
+              {closing && closing.priorYearCarry
+                ? t('appropriation_failed_carry', {
+                    account: closing.closing,
+                    name: closing.closingName,
+                    carry: closing.priorYearCarry,
+                  })
+                : t('appropriation_failed_generic')}{' '}
+              {t('appropriation_failed_rerun')}
+            </p>
+        </div>
+      )}
+
+      <BookkeeperRows>
       <section>
         <div className="mb-1 flex items-center gap-2 px-1">
           <h3 className="font-sans text-xs font-medium text-muted-foreground">{t('section_result')}</h3>
@@ -148,32 +177,25 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         </div>
       </section>
 
-      {result.resultAppropriationFailed && (
-        <div className="flex items-start gap-3 px-1 py-2 text-destructive">
-            <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 text-destructive shrink-0" />
-            <p className="text-sm">
-              <span className="font-medium">
-                {carryLabel ? t('appropriation_failed_accounts', { accounts: carryLabel }) : t('appropriation_failed')}
-              </span>{' '}
-              {closing && closing.priorYearCarry
-                ? t('appropriation_failed_carry', {
-                    account: closing.closing,
-                    name: closing.closingName,
-                    carry: closing.priorYearCarry,
-                  })
-                : t('appropriation_failed_generic')}{' '}
-              {t('appropriation_failed_rerun')}
-            </p>
-        </div>
-      )}
 
-      {continuity && (
+      {continuity && discrepancies.length === 0 && (
         <ContinuityPanel
           discrepancies={discrepancies}
           checkedAccounts={continuity.checked_accounts}
         />
       )}
 
+      </BookkeeperRows>
+
+      {/* A deviation is never folded away. */}
+      {continuity && discrepancies.length > 0 && (
+        <ContinuityPanel
+          discrepancies={discrepancies}
+          checkedAccounts={continuity.checked_accounts}
+        />
+      )}
+
+      {/* The year's result in the reports side by side: a mismatch is fixed before filing, so it stays in view. */}
       <StatementReconciliationPanel periodId={result.closingEntry.fiscal_period_id} />
 
       <section className="space-y-4 px-1">
@@ -376,5 +398,47 @@ function ContinuityPanel({ discrepancies, checkedAccounts }: ContinuityPanelProp
         )}
       </div>
     </section>
+  )
+}
+
+/** The fold's last state on this device: whoever opened it finds it open after a reload. */
+const RESULT_FOLD_KEY = 'bf.bokslut_result_booking_open'
+
+/** The close's vouchers, the balance check per class and the report check, one press away (bokföring.ai). */
+function BookkeeperRows({ children }: { children: ReactNode }) {
+  const t = useTranslations('yearEndResult')
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    try {
+      setOpen(window.localStorage.getItem(RESULT_FOLD_KEY) === '1')
+    } catch {
+      // Storage blocked: the rows start folded, one press away.
+    }
+  }, [])
+  const toggle = () =>
+    setOpen((was) => {
+      try {
+        window.localStorage.setItem(RESULT_FOLD_KEY, was ? '0' : '1')
+      } catch {
+        // Storage blocked: only the next reload starts folded again.
+      }
+      return !was
+    })
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="bokslut-result-booking"
+        onClick={toggle}
+        className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'ml-1 inline-flex items-center gap-1 text-xs')}
+      >
+        {t(open ? 'hide_booking' : 'show_booking')}
+        <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+      </button>
+      <div id="bokslut-result-booking" hidden={!open} className="space-y-6 pt-4">
+        {children}
+      </div>
+    </div>
   )
 }

@@ -36,6 +36,7 @@ import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { useDocumentReading } from '@/lib/launch/use-document-reading'
 import { SentenceLines } from '@/components/ui/sentence-lines'
 import { HemProgress } from '@/components/dashboard/HemProgress'
+import { ShellUploadContext } from '@/components/dashboard/HemPhoneUpload'
 
 interface NewUserChecklistProps {
   initialState: InitialSetupState
@@ -286,6 +287,9 @@ export default function NewUserChecklist({
     (!!state.completedAt && !retiring) ||
     (!canRecord && allStepsDone)
   const stepsClosed = useContext(HemStepsClosed)
+  // The receipt step opens the shell's own upload, as the panel's Ladda upp kvitto does (one queue, and Hem
+  // reads itself again when the file is in); the inbox page only where this person has no upload here.
+  const shellUpload = useContext(ShellUploadContext)
   useEffect(() => {
     if (closed) stepsClosed?.()
   }, [closed, stepsClosed])
@@ -341,17 +345,19 @@ export default function NewUserChecklist({
       if (updated) captureSetup('onboarding_setup_step_started', { step: 'books', path: 'fresh' })
     })
   const unfinished = unfinishedBank(bankState)
-  const goBank = async () => {
-    const updated = canRecord ? await persist({ path: state.path ?? 'bank' }, 'bank') : state
-    if (updated) {
-      captureSetup('onboarding_setup_step_started', { step: 'bank', ...(unfinished ? { resumed: unfinished.kind } : {}) })
-      const connectHref = hasBanking && bankOpen ? '/import?mode=psd2' : '/import?mode=bank'
-      router.push(unfinished ? unfinishedBankHref(unfinished, connectHref) : connectHref)
-    }
+  const goBank = () => {
+    // The bank page opens at once: the path is written only when none is chosen yet, beside the move
+    // (waiting for that save left the button grey for seconds, and with a path chosen it saved the same path again).
+    if (canRecord && !state.path) void persist({ path: 'bank' }, 'bank')
+    captureSetup('onboarding_setup_step_started', { step: 'bank', ...(unfinished ? { resumed: unfinished.kind } : {}) })
+    const connectHref = hasBanking && bankOpen ? '/import?mode=psd2' : '/import?mode=bank'
+    router.push(unfinished ? unfinishedBankHref(unfinished, connectHref) : connectHref)
   }
+  // The receipt step opens the shell's own upload (shellUpload, read above the early returns).
   const goReceipts = () => {
     captureSetup('onboarding_setup_step_started', { step: 'receipts' })
-    router.push(inboxPageHref)
+    if (shellUpload) shellUpload.pick()
+    else router.push(inboxPageHref)
   }
   // bokföring.ai: the AI step leads to our own page, where the person picks
   // Claude, ChatGPT or Grok and reads its steps with our address (never
@@ -480,7 +486,7 @@ export default function NewUserChecklist({
                 <SentenceLines text={hasBanking && bankOpen ? t('step_bank_description') : claudeSkipped ? t('now_bank_body_file_self') : t('now_bank_body_file')} />
               ),
               action: (
-                <Button size="lg" wrap disabled={saving !== null} onClick={() => void goBank()}>
+                <Button size="lg" wrap disabled={saving !== null} onClick={goBank}>
                   {unfinished ? tBankState(`action_${unfinished.kind}`) : hasBanking && bankOpen ? t('step_bank_action') : t('step_bank_action_file')}
                 </Button>
               ),
@@ -552,8 +558,8 @@ export default function NewUserChecklist({
                     />
                   ),
                   action: (
-                    <Button size="lg" wrap onClick={goReceipts}>
-                      {t('step_receipts_action')}
+                    <Button size="lg" wrap onClick={goReceipts} loading={shellUpload?.busy}>
+                      {shellUpload ? shellUpload.label : t('step_receipts_action')}
                     </Button>
                   ),
                   second: skipButton('receipts'),

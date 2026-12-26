@@ -1771,10 +1771,13 @@ export default function PendingOperationsPage() {
               {t('review_one_by_one')}
             </Link>
           )}
-          {/* Why the top bar's number is lower than the headline's. */}
-          {bulkEligible.length > 0 && excludedFromBulk > 0 && (
+          {/* Why the top bar's number is lower than the headline's: some are decided one at a
+              time, and some have just come and wait at the foot of the list (heldIds). */}
+          {bulkEligible.length > 0 && (excludedFromBulk > 0 || heldIds.size > 0) && (
             <p className="mt-1 text-[13px] text-muted-foreground">
-              {t('rutin_bulk_split', { together: bulkEligible.length, apart: excludedFromBulk })}
+              {heldIds.size > 0
+                ? t('rutin_bulk_split_held', { together: bulkEligible.length, apart: excludedFromBulk, held: heldIds.size })
+                : t('rutin_bulk_split', { together: bulkEligible.length, apart: excludedFromBulk })}
             </p>
           )}
         </div>

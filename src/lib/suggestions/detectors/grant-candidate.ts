@@ -318,6 +318,38 @@ async function accountName(ctx: DetectorContext, accountNumber: string | null | 
   return (data?.account_name as string | null | undefined)?.trim() || null
 }
 
+/**
+ * Money in booked as a sale: a customer paying. bokföring.ai: never a rule.
+ * A customer's payment is matched to the invoice it pays, and a rule would
+ * book the next one as a new sale with its VAT beside that invoice.
+ */
+const SALE_CATEGORIES: ReadonlySet<string> = new Set(['income_services', 'income_products'])
+export function isCustomerPayment(pattern: Pick<GrantPattern, 'direction' | 'category'>): boolean {
+  return pattern.direction === 'in' && SALE_CATEGORIES.has(pattern.category)
+}
+
+/**
+ * bokföring.ai: one rule question at a time. While the person has one open
+ * (on Att godkänna), the next bank line's question waits for that
+ * counterparty's next booking, so an AI that books a year at once leaves one
+ * question, not a list of them. A failed read asks as before. The question
+ * right after the person's own approval (lib/grants/offer.ts) is asked
+ * whatever stands open: it is about what they just did.
+ */
+export async function ruleQuestionOpen(ctx: DetectorContext): Promise<boolean> {
+  const { count, error } = await ctx.supabase
+    .from('pending_operations')
+    .select('id', { count: 'exact', head: true })
+    .eq('company_id', ctx.companyId)
+    .eq('operation_type', 'create_grant')
+    .eq('status', 'pending')
+  if (error) {
+    ctx.log.warn('open rule questions unavailable; the grant suggestion is asked as before', { companyId: ctx.companyId, code: error.code })
+    return false
+  }
+  return (count ?? 0) > 0
+}
+
 /** The candidate for the bank line just booked, or null (no evidence, unreadable, or the database lacks the function). */
 export async function readGrantCandidate(ctx: DetectorContext, transactionId: string): Promise<GrantCandidate | null> {
   const { data, error } = await ctx.supabase.rpc('company_grant_candidate', {
@@ -334,6 +366,7 @@ export async function readGrantCandidate(ctx: DetectorContext, transactionId: st
   const pattern = GrantPatternSchema.safeParse(row.pattern)
   const maxAmount = Number(row.max_amount_sek)
   if (!pattern.success || !Number.isFinite(maxAmount) || maxAmount <= 0) return null
+  if (isCustomerPayment(pattern.data)) return null
   return {
     accountName: await accountName(ctx, pattern.data.account_number),
     counterpartyKey: row.counterparty_key,
@@ -367,10 +400,12 @@ export const grantCandidateDetector: Detector<Subject> = {
     return candidate ? [{ candidate }] : []
   },
   // The evidence was read in one statement with the subject; what is left to
-  // hold is that it is enough to stand behind a limit.
-  condition: async (_ctx, subject) => {
+  // hold is that it is enough to stand behind a limit, and that no other
+  // rule question stands open (ruleQuestionOpen).
+  condition: async (ctx, subject) => {
     const evidence = 'candidate' in subject ? subject.candidate : subject.supplierCandidate
-    return evidence.bookingCount >= GRANT_SUGGESTION_MIN_BOOKINGS && evidence.maxAmountSek > 0
+    if (!(evidence.bookingCount >= GRANT_SUGGESTION_MIN_BOOKINGS && evidence.maxAmountSek > 0)) return false
+    return !(await ruleQuestionOpen(ctx))
   },
   propose: (subject) => ('candidate' in subject ? grantProposal(subject.candidate) : supplierInvoiceGrantProposal(subject.supplierCandidate)),
 }

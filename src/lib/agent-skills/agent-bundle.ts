@@ -205,7 +205,13 @@ async function loadConnectionStates(supabase: SupabaseClient, companyId: string)
     supabase.from('skatteverket_tokens').select('status').eq('company_id', companyId),
     supabase.from('peppol_access').select('status').eq('company_id', companyId).maybeSingle(),
     // A failed read of what is offered keeps "missing", as before.
-    launchAvailability().catch(() => null),
+    launchAvailability().catch((err: unknown) => {
+      log.warn('what Bokföring.ai offers is unavailable; a connection not offered reads as missing', {
+        companyId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    }),
   ])
   // bokföring.ai: a connection this Bokföring.ai does not offer is never "missing": nobody can connect it.
   const notConnected = (here: boolean | undefined): ConnectionStatus => (here === false ? 'not_here' : 'missing')

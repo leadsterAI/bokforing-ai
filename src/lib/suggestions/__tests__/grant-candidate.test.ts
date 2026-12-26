@@ -167,6 +167,36 @@ describe('grantCandidateDetector', () => {
     })
   })
 
+  it('never asks for a customer\'s payment: money in booked as a sale is matched to its invoice', async () => {
+    for (const category of ['income_services', 'income_products']) {
+      const { ctx } = context({ data: { ...CANDIDATE_ROW, pattern: { ...CANDIDATE_ROW.pattern, direction: 'in', category, line_accounts: ['1930', '2611', '3001'], account_number: '3001' } } })
+      expect(await readGrantCandidate(ctx, TX)).toBeNull()
+    }
+    // Money in that is not a sale (a refund, interest) may still be a rule.
+    const { ctx } = context({ data: { ...CANDIDATE_ROW, pattern: { ...CANDIDATE_ROW.pattern, direction: 'in', category: 'income_other' } } })
+    expect(await readGrantCandidate(ctx, TX)).not.toBeNull()
+  })
+
+  it('asks one rule question at a time: while one stands open, the next waits; a failed read asks as before', async () => {
+    vi.stubEnv('GRANT_SUGGESTIONS', 'true')
+    const open = createTableMockSupabase({
+      'rpc:company_grant_candidate': { data: CANDIDATE_ROW },
+      pending_operations: { data: null, count: 1 },
+      'rpc:stage_company_suggestion': { data: { staged: true, suggestion_id: 's1', pending_operation_id: 'p1' } },
+    })
+    const openCtx = createDetectorContext({ supabase: open.supabase as never, companyId: COMPANY, userId: USER, log: createLogger('test') })
+    expect(await runDetector(grantCandidateDetector, openCtx, categorized)).toEqual([])
+    expect(open.findCall('rpc:stage_company_suggestion', 'rpc')).toBeUndefined()
+
+    const failed = createTableMockSupabase({
+      'rpc:company_grant_candidate': { data: CANDIDATE_ROW },
+      pending_operations: { error: { code: 'XX000', message: 'boom' } },
+      'rpc:stage_company_suggestion': { data: { staged: true, suggestion_id: 's1', pending_operation_id: 'p1' } },
+    })
+    const failedCtx = createDetectorContext({ supabase: failed.supabase as never, companyId: COMPANY, userId: USER, log: createLogger('test') })
+    expect(await runDetector(grantCandidateDetector, failedCtx, categorized)).toHaveLength(1)
+  })
+
   it('stages nothing without a candidate, on an unreadable one, or on a read error', async () => {
     vi.stubEnv('GRANT_SUGGESTIONS', 'true')
     for (const row of [

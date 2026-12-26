@@ -39,6 +39,8 @@ const { default: RulesPage } = await import('../page')
 const { default: RulesList, BelowRules } = await import('@/components/rules/RulesList')
 const { default: BookingBlocks } = await import('@/components/rules/BookingBlocks')
 const { default: HandWrittenRules } = await import('@/components/rules/HandWrittenRules')
+const { default: AutoBookingRules } = await import('@/components/rules/AutoBookingRules')
+const { default: LearnedRulesFold } = await import('@/components/rules/LearnedRulesFold')
 
 /** Every element of a tree that was built but not rendered, in order. */
 function elements(node: ReactNode): ReactElement<{ children?: ReactNode; className?: string; rules?: unknown }>[] {
@@ -282,10 +284,12 @@ describe.each([
     expect(shown.ownRules).toBeUndefined()
   })
 
-  it('keeps the list in the page root, and the blocks under it in what waits for the list', async () => {
+  it('puts what books by itself first, the learned list folded under it, and the blocks in what waits for the list', async () => {
     const all = elements(await RulesPage())
     const root = all.find((el) => el.type === 'div' && el.props.className === 'space-y-8')
-    expect((root?.props.children as ReactElement[]).map((child) => child.type)).toEqual([RulesList, BelowRules])
+    expect((root?.props.children as ReactElement[]).map((child) => child.type)).toEqual([AutoBookingRules, LearnedRulesFold, BelowRules])
+    const fold = all.find((el) => el.type === LearnedRulesFold)
+    expect(elements(fold?.props.children).map((el) => el.type)).toEqual([RulesList])
     const below = all.find((el) => el.type === BelowRules)
     expect(elements(below?.props.children).map((el) => el.type)).toEqual([BookingBlocks])
   })

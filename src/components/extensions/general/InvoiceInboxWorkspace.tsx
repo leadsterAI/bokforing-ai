@@ -3341,6 +3341,22 @@ function ProposedBooking({
 /** The kinds a person can give a document nothing read (the rail's Typ). */
 const CHOOSABLE_KINDS: readonly InboxDocumentKind[] = ['supplier_invoice', 'credit_note', 'receipt']
 
+/** "Clas Ohlson · 1 249 kr · 20 december" where a reading holds who, how much and when; else null. */
+function readSummaryLine(
+  data: {
+    supplier?: { name?: string | null } | null
+    totals?: { total?: number | null } | null
+    invoice?: { invoiceDate?: string | null; currency?: string | null } | null
+  },
+  locale: string,
+): string | null {
+  const who = data.supplier?.name?.trim()
+  const total = data.totals?.total
+  const day = data.invoice?.invoiceDate
+  if (!who || typeof total !== 'number' || !day) return null
+  return [who, formatCurrency(total, data.invoice?.currency || 'SEK'), spokenDate(day, locale)].join(' · ')
+}
+
 function FieldsRail({
   item,
   docMime,
@@ -3504,6 +3520,8 @@ function FieldsRail({
     setFieldsExpanded(false)
   }, [item.id])
   const t = useTranslations('inbox_workspace')
+  const railLocale = useLocale()
+  const readLine = !inFlight && data ? readSummaryLine(data, railLocale) : null
   const tInkorg = useTranslations('inkorg')
   const { dialogProps: markDialogProps, confirm: confirmMark } = useDestructiveConfirm()
   // The company's own invoice read with its customer or a payee as the seller:
@@ -3905,8 +3923,10 @@ function FieldsRail({
           <ProposedBooking itemId={item.id} onLoaded={setProposal} />
         )}
 
-        <details className="group" open={!isLinkedToTransaction}>
-          <summary className="flex items-center gap-1.5 cursor-pointer list-none text-xs text-muted-foreground font-medium hover:text-foreground">
+        {/* A reading that says who, how much and when stands as one plain line on
+            the fold, and the fields fold behind it: open them to check or correct. */}
+        <details className="group" open={!isLinkedToTransaction && !readLine}>
+          <summary className="flex flex-wrap items-center gap-1.5 cursor-pointer list-none text-xs text-muted-foreground font-medium hover:text-foreground">
             <ChevronRightIcon className="h-3 w-3 transition-transform group-open:rotate-90" />
             <span className="flex-1">{t('fields_summary')}</span>
             {/* A count, not a score. "5 av 12" read as a bad extraction even
@@ -3948,6 +3968,9 @@ function FieldsRail({
               >
                 <ArrowsPointingOutIcon className="h-3.5 w-3.5" />
               </span>
+            )}
+            {readLine && (
+              <span data-ph-mask="" className="basis-full pl-[18px] text-[13px] font-normal text-strong group-open:hidden">{readLine}</span>
             )}
           </summary>
           <div className="pt-3">

@@ -614,9 +614,23 @@ export default function PendingOperationsPage() {
       gone = true
     }
   }, [companyId, activeTab, pendingCount])
+  // Bank rows given their receipt here since (Ladda upp in a review, Bankrader's Matcha mot kvitto): the
+  // event they send, so a row's "Kvitto saknas" goes at once, not at the next count (its staged warning too).
+  const [rowsGivenReceipt, setRowsGivenReceipt] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    const onLinked = (event: Event) => {
+      const id = (event as CustomEvent<{ transaction_id?: unknown }>).detail?.transaction_id
+      if (typeof id === 'string') setRowsGivenReceipt((rows) => (rows.has(id) ? rows : new Set([...rows, id])))
+    }
+    window.addEventListener('Accounted:transaction-document-linked', onLinked)
+    return () => window.removeEventListener('Accounted:transaction-document-linked', onLinked)
+  }, [])
   /** A booking that leaves its receipt to come: a bank row Kvitton lists, or a verifikat staged without one. */
-  const receiptStillMissing = (op: PendingOperation): boolean =>
-    receiptMissingOnRow(op, rowsWithoutReceipt) || complianceWarningOf(op)?.kind === 'missing_underlag'
+  const receiptStillMissing = (op: PendingOperation): boolean => {
+    const rowId = op.operation_type === 'categorize_transaction' ? (op.params as { transaction_id?: unknown } | null)?.transaction_id : null
+    if (typeof rowId === 'string' && rowsGivenReceipt.has(rowId)) return false
+    return receiptMissingOnRow(op, rowsWithoutReceipt) || complianceWarningOf(op)?.kind === 'missing_underlag'
+  }
   // What the person approved and rejected, newest last, for this company:
   // the walk's streak reads it (lib/pending-operations/walk-streak.ts). In
   // memory for the tab only (walk-decisions-store.ts), shared by every mount.

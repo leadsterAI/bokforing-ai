@@ -39,6 +39,11 @@ export interface NextJobHere {
    * Absent: not locked yet, or not read.
    */
   annualReportState?: 'ready_for_signature' | 'signed' | 'filed' | null
+  /**
+   * bokföring.ai: how many of the waiting things are the app's own questions (NextThingFacts.appQuestions: "Ska
+   * Uber bokföras av sig själv?", a mailed file's import), not the AI's proposals to book.
+   */
+  appQuestions?: number
   /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
   vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
@@ -162,7 +167,15 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Att skriva under med BankID.'],
   },
   approve: {
-    say: (t) => `${count(t, 'Ett förslag', 'förslag')} väntar på ditt ja. Inget bokförs förrän du säger ja.`,
+    say: (t, counts, here) => {
+      // bokföring.ai: the app's own questions are no bookings: "Inget bokförs förrän du säger ja" is said of proposals only.
+      const asked = Math.min(t.count ?? 0, Math.max(0, here?.appQuestions ?? 0, counts?.suggestion ?? 0))
+      const proposals = (t.count ?? 0) - asked
+      const questions = asked === 1 ? 'en fråga' : `${asked} frågor`
+      if (asked > 0 && proposals === 0) return `${asked === 1 ? 'En fråga' : `${asked} frågor`} från Bokföring.ai väntar på ditt svar.`
+      if (asked > 0) return `${proposals === 1 ? 'Ett förslag' : `${proposals} förslag`} och ${questions} väntar på ditt ja. Inget bokförs förrän du säger ja.`
+      return `${count(t, 'Ett förslag', 'förslag')} väntar på ditt ja. Inget bokförs förrän du säger ja.`
+    },
     how: [
       'List them with gnubok_list_pending_operations (render_ui=true opens the approval view where your client shows it). Say each in plain words: who, what, when and how much was paid.',
       'Approve only the ones the person says yes to, as the approval rules of this connection say. If you cannot approve here, give them app_url.',

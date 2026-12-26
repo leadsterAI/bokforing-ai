@@ -536,6 +536,13 @@ describe('what the AI is told about each thing', () => {
     expect(NEXT_JOB_GUIDES.deadline.say(vat)).toMatch(/^Momsen för 4 perioder som är slut är inte inlämnad här\. Den första slutade 30 september 2025\./)
   })
 
+  it('says the app\'s own questions as questions, never as bookings waiting', () => {
+    expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 3 }), {}, { appQuestions: 3 })).toBe('3 frågor från Bokföring.ai väntar på ditt svar.')
+    expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }), {}, { appQuestions: 1 })).toBe('En fråga från Bokföring.ai väntar på ditt svar.')
+    expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 3 }), {}, { appQuestions: 1 })).toBe('2 förslag och en fråga väntar på ditt ja. Inget bokförs förrän du säger ja.')
+    expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 2 }))).toBe('2 förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
+  })
+
   it('says one and many, and a date as a person says it', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')

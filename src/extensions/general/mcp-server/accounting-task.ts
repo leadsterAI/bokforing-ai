@@ -507,6 +507,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(waitingRows !== null ? { waitingRows } : {}),
     ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
     ...(facts.vatUnfiled?.span ? { vatSpan: facts.vatUnfiled.span } : {}),
+    ...((facts.appQuestions ?? 0) > 0 ? { appQuestions: facts.appQuestions } : {}),
     ...(annualReportState ? { annualReportState } : {}),
     ...(reconcileDue && reconcileDue.account_keys.length > 0
       ? { reconcileDue: { through: reconcileDue.through, accountKeys: reconcileDue.account_keys, ...(reconcileDue.banks !== undefined ? { banks: reconcileDue.banks } : {}) } }

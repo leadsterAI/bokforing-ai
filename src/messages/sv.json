@@ -9368,7 +9368,7 @@
     "reject": "Avvisa förslaget"
   },
   "tx_history": {
-    "search_placeholder": "Sök bland bankraderna…",
+    "search_placeholder": "Sök bland bankraderna",
     "filter_all": "Alla",
     "filter_business": "Företag",
     "filter_private": "Privat",
@@ -14793,7 +14793,7 @@
     "group_signup": "Registrering"
   },
   "transactions": {
-    "search_placeholder": "Sök bland bankraderna…",
+    "search_placeholder": "Sök bland bankraderna",
     "dialog_batch_duplicate_consequence": "{count, plural, one {Skapar ett nytt verifikat.} other {Skapar # nya verifikat, ett per transaktion.}}",
     "bank_file_decimal_mark_placeholder": "Väljs ur filen",
     "bank_file_decimal_mark_undecided": "Beloppet {cell} kan betyda {dot} eller {comma}, och inget annat belopp i filen avgör vilket. Välj decimalavgränsare så läser vi filen rätt.",
@@ -14974,7 +14974,7 @@
     "create_synka": "Synka bank nu",
     "create_synka_desc": "Hämtar nya transaktioner från banken",
     "create_synka_desc_last": "Senast synkad {age}",
-    "source_all_label": "Alla källor",
+    "source_all_label": "Alla konton",
     "source_balance_read_at": "uppdaterat {when}",
     "source_balance_statement": "kontoutdraget {when}",
     "source_bank_label": "Bank",

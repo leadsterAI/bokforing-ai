@@ -9368,7 +9368,7 @@
     "reject": "Reject the suggestion"
   },
   "tx_history": {
-    "search_placeholder": "Search the bank rows…",
+    "search_placeholder": "Search the bank rows",
     "filter_all": "All",
     "filter_business": "Business",
     "filter_private": "Private",
@@ -14793,7 +14793,7 @@
     "group_signup": "Signup access"
   },
   "transactions": {
-    "search_placeholder": "Search the bank rows…",
+    "search_placeholder": "Search the bank rows",
     "dialog_batch_duplicate_consequence": "{count, plural, one {Creates a new voucher.} other {Creates # new vouchers, one per transaction.}}",
     "bank_file_decimal_mark_placeholder": "Read from the file",
     "bank_file_decimal_mark_undecided": "The amount {cell} can mean {dot} or {comma}, and no other amount in the file settles which. Choose the decimal separator so the file is read correctly.",
@@ -14974,7 +14974,7 @@
     "create_synka": "Sync bank now",
     "create_synka_desc": "Fetches new transactions from your bank",
     "create_synka_desc_last": "Last synced {age}",
-    "source_all_label": "All sources",
+    "source_all_label": "All accounts",
     "source_balance_read_at": "updated {when}",
     "source_balance_statement": "statement {when}",
     "source_bank_label": "Bank",

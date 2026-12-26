@@ -52,7 +52,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
       'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
       'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
       'A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN, nothing to fetch): once every event of the file is booked or linked, sign it off with force and a note that says the file\'s closing balance and its date.',
-      'Every other balance account (the step names them in `accounts`) is checked against its paper on the last day and signed off with gnubok_reconcile_signoff (its account_key, external_balance from the paper): the VAT accounts against the year\'s last VAT return, the share capital against the registration, a loan against the lender\'s statement. Ask the person for a paper only they have.',
+      'Every other balance account (the step names them in `accounts`) is checked against its paper on the last day and signed off with gnubok_reconcile_signoff (its account_key, external_balance from the paper): the VAT accounts against the year\'s last VAT return, the share capital against the registration, a loan against the lender\'s statement, an enskild firma\'s own withdrawals and deposits (2013, 2018) against the bank and tax account rows they came from. Ask the person for a paper only they have.',
       'The year\'s VAT returns are filed and the VAT accounts settled (quarterly-vat-review skill, gnubok_vat_close_check).',
     ],
     check: [
@@ -76,6 +76,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
   dispositions: {
     how: [
       'gnubok_propose_dispositioner for the year. A reversal marked required is booked as it is.',
+      'An enskild firma books no tax and no fund: gnubok_propose_dispositioner has nothing for it. Its choices (periodiseringsfond, expansionsfond, räntefördelning) go in the NE-bilaga of the owner\'s own tax return: gnubok_preview_ef_declaration for the year gives each one in kronor and every ruta. Say them in plain words, ask which they want, and say they fill them in on skatteverket.se; nothing is booked.',
       'Each choice (periodiseringsfond, överavskrivningar) is the person\'s: say what it means for this year\'s tax and later years, in kronor, and ask. Never choose for them.',
       'There is no poster for them over MCP: book each chosen one with gnubok_create_voucher, dated the year\'s last day, with the lines the proposal gives. The tax is proposed again after each choice, and booked last, the same way.',
       'A choice the person says no to is not booked, and the proposal\'s bolagsskatt line still assumes it: the tax to book is then taxBasis.taxAsBooked, the tax on the result as it is booked.',

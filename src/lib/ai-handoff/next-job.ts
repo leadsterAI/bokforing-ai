@@ -200,6 +200,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'VAT periods that are over with no return filed here (`count` periods, the oldest ending on `date`): ask the person once, first, whether they were filed in another program or on skatteverket.se. Books that show a period settled (its VAT moved to 2650) most likely were. On their yes, record each period with gnubok_mark_vat_period_filed and the day they say it was filed: nothing is sent to Skatteverket. When they do not know the days, never guess them: give them app_url with ?mark_earlier_filed=1, where one press marks every earlier period as filed. Not filed: one period at a time, oldest first, as for a deadline.',
       'A VAT deadline: follow the quarterly-vat-review skill for the months the deadline is for. Every row of those months is booked first, then gnubok_vat_close_check, then gnubok_get_vat_report.',
+      'An enskild firma\'s tax return (inkomstdeklaration with the NE-bilaga): gnubok_preview_ef_declaration for the closed year gives every ruta and the owner\'s choices (periodiseringsfond, expansionsfond) in kronor. Say them, ask for the choices, and say the person files it on skatteverket.se.',
       'Any other deadline: give the person app_url, and say in plain words what it is.',
     ],
     check: [

@@ -5,6 +5,8 @@ vi.mock('@/lib/agent-skills/agent-bundle', async (original) => ({ ...(await orig
 vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: vi.fn() }))
 vi.mock('@/lib/next-thing/read-progress', () => ({ readProgressFacts: vi.fn() }))
 vi.mock('@/lib/onboarding/close-earlier-year', () => ({ yearsClosableTogether: vi.fn() }))
+vi.mock('@/lib/worklist/categories', async (original) => ({ ...(await original<object>()), listReconciliationDue: vi.fn() }))
+import { listReconciliationDue } from '@/lib/worklist/categories'
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { PROGRESS_STEPS } from '@/lib/next-thing/progress'
@@ -106,6 +108,7 @@ describe('get_task kind "next"', () => {
     vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
     importedRows = 0
     importedFiles = 0
+    vi.mocked(listReconciliationDue).mockResolvedValue({ through: '2026-11-30', account_keys: [] })
   })
 
   it('says how far the year\'s books are, as Hem\'s bar does', async () => {
@@ -477,6 +480,17 @@ describe('what the AI is told about each thing', () => {
     const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((name) => !registry.has(name))).toEqual([])
+  })
+
+  it('names the accounts to check and the day they are signed off through, with how each kind is signed', async () => {
+    vi.mocked(listReconciliationDue).mockResolvedValue({ through: '2026-11-30', account_keys: ['bank:b1', 'skattekonto'] })
+    const task = await run(facts({ counts: { reconciliation_due: 2 } }))
+    expect(task.job).toMatchObject({ kind: 'reconcile' })
+    expect(task.job?.say).toBe('Jag kontrollerar att bokföringen stämmer med banken och skattekontot till och med 30 november 2026, och du säger ja.')
+    expect(task.job?.how[0]).toBe('The accounts to sign off now: bank:b1, skattekonto, each through 2026-11-30 (the last day of last month), so the list moves on.')
+    expect(task.job?.how.join(' ')).toContain('force and a note')
+    // Without the accounts read, the words stay general and never say "båda" of more than two.
+    expect(NEXT_JOB_GUIDES.reconcile.say(thing('reconcile', { count: 3 }))).toBe('Jag kontrollerar att bokföringen stämmer med banken, för 3 konton: de ska visa samma saldo.')
   })
 
   it('says the unfiled VAT periods as one stretch of months, as Hem does', () => {

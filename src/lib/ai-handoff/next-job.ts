@@ -27,6 +27,11 @@ export interface NextJobHere {
    * closed, never a second bokslut here.
    */
   closedElsewhere?: readonly string[]
+  /**
+   * bokföring.ai: the accounts the list's account check is about, and the day each is signed off through
+   * (the last day of last month: lib/worklist/categories.ts listReconciliationDue).
+   */
+  reconcileDue?: { through: string; accountKeys: readonly string[] } | null
   /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
   vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
@@ -294,8 +299,22 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Om momsen redan är inlämnad i ett annat program, och vilken dag.', 'Att skicka in deklarationen, med BankID.'],
   },
   reconcile: {
-    say: (t) => `Jag kontrollerar att bokföringen stämmer med banken, för ${count(t, 'ett konto', 'konton')}: båda ska visa samma saldo.`,
-    how: ['Follow the month-end-close skill: gnubok_get_reconciliation_status, then each account in gnubok_list_reconciliation_items.'],
+    say: (t, _counts, here) => {
+      const due = here?.reconcileDue
+      if (due && due.accountKeys.length > 0) {
+        const banks = due.accountKeys.filter((key) => key.startsWith('bank:')).length
+        const tax = due.accountKeys.includes('skattekonto')
+        const bankWords = banks === 1 ? 'banken' : `${banks} bankkonton`
+        const where = banks > 0 && tax ? `${bankWords} och skattekontot` : tax ? 'skattekontot' : bankWords
+        return `Jag kontrollerar att bokföringen stämmer med ${where} till och med ${spokenDate(due.through)}, och du säger ja.`
+      }
+      return `Jag kontrollerar att bokföringen stämmer med banken, för ${count(t, 'ett konto', 'konton')}: de ska visa samma saldo.`
+    },
+    how: [
+      'Follow the month-end-close skill: gnubok_get_reconciliation_status, then each account in gnubok_list_reconciliation_items.',
+      'Each account is signed off through its day once it agrees: gnubok_get_reconciliation_status with its account_key, link or book what it lists as open, then gnubok_reconcile_signoff through that day, dry_run first.',
+      'A bank read from its file needs no external_balance: the file\'s own balance on that day is held against the books. A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN): once every event through that day is booked or linked, sign it with force and a note that says the file\'s balance on that day.',
+    ],
     check: [
       'Second pass: each account\'s balance in the books equals the bank\'s or the tax account\'s on the same day.',
       'A difference that is left is named with its amount and its reason, never booked away.',

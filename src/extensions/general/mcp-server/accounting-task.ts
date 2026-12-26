@@ -17,6 +17,7 @@ import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_
 import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { previousSystemEntries } from '@/lib/bookkeeping/imported-entries'
 import { whereMigrationImportInPlace } from '@/lib/bookkeeping/sie-import-in-place'
+import { listReconciliationDue } from '@/lib/worklist/categories'
 import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
@@ -452,10 +453,15 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // The year-end's own steps, when it is the AI's job now or the one after it.
   const yearEndThing = [job, ...laterJobs].find((thing) => thing?.kind === 'year_end' && thing.periodId && !isClosedElsewhere(thing)) ?? null
   const yearEnd = yearEndThing?.periodId ? await yearEndSteps(supabase, companyId, caller.userId, yearEndThing.periodId) : null
+  // The account check's own accounts and day, when it is the AI's now or later: what the list counts.
+  const reconcileDue = [job, ...laterJobs].some((thing) => thing?.kind === 'reconcile') ? await reconciliationDueOf(supabase, companyId) : null
   const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
     if (isClosedElsewhere(thing)) return { how: [...CLOSED_ELSEWHERE_GUIDE.how], check: [...CLOSED_ELSEWHERE_GUIDE.check] }
     const how = [...NEXT_JOB_GUIDES[thing.kind].how]
     const check = [...NEXT_JOB_GUIDES[thing.kind].check]
+    if (thing.kind === 'reconcile' && reconcileDue && reconcileDue.account_keys.length > 0) {
+      how.unshift(`The accounts to sign off now: ${reconcileDue.account_keys.join(', ')}, each through ${reconcileDue.through} (the last day of last month), so the list moves on.`)
+    }
     if (thing.task === 'vat' && bankMissingFrom) {
       how.unshift(
         `The bank's rows stop before ${bankMissingFrom}: a VAT period that ends on or after that day may still have rows to come in. Declare the periods that ended before it. For a later one, ask the person once for the bank's file from that day (bank_file in person, when it is there); declare it only when its rows are in or the person says the bank had nothing more in it.`,
@@ -497,6 +503,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(waitingRows !== null ? { waitingRows } : {}),
     ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
     ...(facts.vatUnfiled?.span ? { vatSpan: facts.vatUnfiled.span } : {}),
+    ...(reconcileDue && reconcileDue.account_keys.length > 0 ? { reconcileDue: { through: reconcileDue.through, accountKeys: reconcileDue.account_keys } } : {}),
   }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
@@ -552,6 +559,16 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
       error: err instanceof Error ? err.message : String(err),
     })
     return new Set()
+  }
+}
+
+/** The accounts the list's account check counts and their day (listReconciliationDue); a failed read says nothing more. */
+async function reconciliationDueOf(supabase: SupabaseClient, companyId: string): Promise<{ through: string; account_keys: string[] } | null> {
+  try {
+    return await listReconciliationDue(supabase, companyId)
+  } catch (err) {
+    log.warn('accounts due for a check unavailable for the next thing: the job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
   }
 }
 

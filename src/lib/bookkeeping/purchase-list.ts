@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { fetchEntriesWithAccountLines, fetchEntryLines, type AccountLinesEntry, type EntryLinesQuery } from '@/lib/bookkeeping/entry-lines'
 import { isPurchaseAccount } from '@/lib/bookkeeping/bas-data/purchase-accounts'
+import { isReverseChargeBasisAccount } from '@/lib/bookkeeping/vat-entries'
+import { isBasisOffsetAccount } from '@/lib/vat/moms-box-mapping'
 import { isBasRevenueAccount } from '@/lib/bookkeeping/result-account-ranges'
 import { listAllMissingUnderlagIds } from '@/lib/bookkeeping/missing-underlag'
 import { voucherDisplayAmount } from '@/lib/bookkeeping/voucher-display-amount'
@@ -121,16 +123,28 @@ export function purchaseOf(
   options: { moneyAccounts?: ReadonlySet<string>; accountNames?: ReadonlyMap<string, string>; missingUnderlag?: ReadonlySet<string> } = {},
 ): PurchaseRow | null {
   if (entry.status !== 'posted' || !isPurchaseSource(entry.source_type)) return null
-  const byAccount = new Map<string, number>()
-  let revenue = 0
-  for (const line of entry.lines) {
-    const net = num(line.debit_amount) - num(line.credit_amount)
-    if (isPurchaseAccount(line.account_number)) {
-      byAccount.set(line.account_number, (byAccount.get(line.account_number) ?? 0) + net)
-    } else if (isBasRevenueAccount(line.account_number)) {
-      revenue += net
+  // A reverse charge's basis pair (45xx debited for the VAT return, 4598
+  // credited back) is no purchase of its own: what was bought stands on its
+  // own line ("Programvaror", not "Inköp av tjänster från annat EU-land"). A
+  // purchase booked on the basis account itself, with no offset, keeps it.
+  const tally = (skipBasisPair: boolean) => {
+    const byAccount = new Map<string, number>()
+    let revenue = 0
+    for (const line of entry.lines) {
+      if (skipBasisPair && (isReverseChargeBasisAccount(line.account_number) || isBasisOffsetAccount(line.account_number))) continue
+      const net = num(line.debit_amount) - num(line.credit_amount)
+      if (isPurchaseAccount(line.account_number)) {
+        byAccount.set(line.account_number, (byAccount.get(line.account_number) ?? 0) + net)
+      } else if (isBasRevenueAccount(line.account_number)) {
+        revenue += net
+      }
     }
+    return { byAccount, revenue }
   }
+  const hasBasisPair = entry.lines.some((line) => isBasisOffsetAccount(line.account_number))
+  const withoutPair = hasBasisPair ? tally(true) : null
+  const { byAccount, revenue } =
+    withoutPair && roundOre([...withoutPair.byAccount.values()].reduce((a, b) => a + b, 0)) !== 0 ? withoutPair : tally(false)
   const purchase = roundOre([...byAccount.values()].reduce((a, b) => a + b, 0))
   if (purchase === 0) return null
   if (Math.abs(roundOre(revenue)) >= Math.abs(purchase)) return null

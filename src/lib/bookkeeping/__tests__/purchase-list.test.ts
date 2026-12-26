@@ -37,6 +37,15 @@ describe('isPurchaseAccount', () => {
 })
 
 describe('purchaseOf', () => {
+  it('names a reverse charge purchase by what was bought, not by its basis pair', () => {
+    const lines: Line[] = [['4535', 46, 0], ['4598', 0, 46], ['5420', 46, 0], ['2645', 11.5, 0], ['2614', 0, 11.5], ['1930', 0, 46]]
+    const row = purchaseOf(entry('bank_transaction', lines))
+    expect(row?.account).toBe('5420')
+    expect(row?.otherAccounts).toBe(0)
+    // Booked on the basis account itself, with no offset, the purchase keeps it.
+    expect(purchaseOf(entry('bank_transaction', [['4535', 46, 0], ['2645', 11.5, 0], ['2614', 0, 11.5], ['1930', 0, 46]]))?.account).toBe('4535')
+  })
+
   it('lists a registered leverantörsfaktura at its total', () => {
     const row = purchaseOf(entry('supplier_invoice_registered', [['5410', 800, 0], ['2641', 200, 0], ['2440', 0, 1000]]))
     expect(row).toMatchObject({ kind: 'supplier_invoice', account: '5410', amount: 1000, otherAccounts: 0, missingUnderlag: false })

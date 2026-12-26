@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { AccountChip } from '@/components/ui/account-chip'
 import { EmptyState, LoadError } from '@/components/ui/empty-state'
 import { TableSkeleton } from '@/components/ui/table-skeleton'
-import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WHOLE_CLASS } from '@/components/ui/dry-table-classes'
+import { LIST_BLEED_CLASS, TD_CLASS, TH_CLASS, WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { useFiscalScope } from '@/components/providers/FiscalScopeProvider'
 import { PaymentStateChips } from '@/components/supplier-invoices/PaymentStateLabel'
 import { useSupplierInvoicePaymentFactsRead } from '@/components/supplier-invoices/use-payment-facts'
@@ -233,7 +234,10 @@ export function PurchaseList() {
                       {/* The whole text, wrapped: clamped to one line beside both menus
                           at 985 px it read "Leverantörs…" and "PRESENTKO…". */}
                       <VoucherPeekLink entryId={row.id} className="block min-w-0 text-strong" data-row-link="" data-ph-mask="">
-                        <span lang="sv" className={WRAP_WHOLE_CLASS}>{row.description || t('unnamed')}</span>
+                        {/* A purchase paid from the bank says who was paid ("Circle K Skovde"), as Bankrader does; the verifikat holds the bank's text. */}
+                        <span lang="sv" className={WRAP_WORDS_CLASS}>
+                          {row.description ? (row.kind === 'bank' ? readableBankName(row.description) : row.description) : t('unnamed')}
+                        </span>
                       </VoucherPeekLink>
                       {/* Under a 50rem list the account reads under the description: as
                           a column beside it (up to 16rem) it left the description 87 px

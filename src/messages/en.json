@@ -8985,6 +8985,7 @@
     "linked_to_bank_row": "Linked to the purchase in the bank",
     "proposed_payment": "The payment in the bank: {name}, {amount}, {date}.",
     "link_proposed": "Link to it",
+    "link_pair": "Link",
     "pick_other_payment": "Choose another payment",
     "underlag_unlinked": "The transaction is booked but the document is not linked to the voucher yet. It is linked automatically on the next run.",
     "underlag_unlinked_locked": "The transaction is booked but the document cannot be linked: the voucher sits in a closed or locked period. Unlock the period and it is linked on the next run.",

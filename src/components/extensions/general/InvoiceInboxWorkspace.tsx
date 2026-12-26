@@ -985,10 +985,45 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     openRef.current = { itemId: selectedId, purchaseId: selectedPurchase?.id ?? null }
   }, [selectedId, selectedPurchase])
 
-  const portalPurchases = useMemo(() => purchases.filter((p) => p.portal && !p.receipt_waits), [purchases])
-  const otherPurchases = useMemo(() => purchases.filter((p) => !p.portal && !p.receipt_waits), [purchases])
-  // Their receipt has come in a proposal: they miss none, they wait for a yes (their own group, counted there).
-  const waitingPurchases = useMemo(() => purchases.filter((p) => !!p.receipt_waits), [purchases])
+  // A receipt that has come and was found to be a purchase's on arrival (bank_match_transaction_id): the
+  // purchase misses nothing, the pair waits for one press (Koppla), by purchase id. The first found item wins.
+  const pairedItemByPurchase = useMemo(() => {
+    const byPurchase = new Map<string, InboxItem>()
+    for (const item of items) {
+      const row = item.bank_match_transaction_id
+      if (!row || item.matched_transaction_id || item.created_journal_entry_id || item.created_supplier_invoice_id || byPurchase.has(row)) continue
+      byPurchase.set(row, item)
+    }
+    return byPurchase
+  }, [items])
+  const otherPurchases = useMemo(
+    () => purchases.filter((p) => !p.portal && !p.receipt_waits && !pairedItemByPurchase.has(p.id)),
+    [purchases, pairedItemByPurchase],
+  )
+  // Their receipt has come, in a proposal or found here: they miss none, they wait for a yes (their own group, counted there).
+  const waitingPurchases = useMemo(
+    () => purchases.filter((p) => !!p.receipt_waits || pairedItemByPurchase.has(p.id)),
+    [purchases, pairedItemByPurchase],
+  )
+  const pairedItemIds = useMemo(() => new Set([...pairedItemByPurchase.values()].map((item) => item.id)), [pairedItemByPurchase])
+  // One press says yes to a pair: the receipt is linked to the purchase (the picker's own call), then both lists read again.
+  const linkPair = async (itemId: string, transactionId: string): Promise<void> => {
+    const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${itemId}/match-transaction`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transaction_id: transactionId }),
+    })
+    if (!res.ok) {
+      const failure = await resolveFailure(res)
+      toast({ variant: 'destructive', title: t('match_picker_failed'), description: failure.message })
+      return
+    }
+    await Promise.all([fetchItems(), fetchPurchases(), rereadSelected(itemId)])
+  }
+  const portalPurchases = useMemo(
+    () => purchases.filter((p) => p.portal && !p.receipt_waits && !pairedItemByPurchase.has(p.id)),
+    [purchases, pairedItemByPurchase],
+  )
   const keptMissing = useMemo(() => keptMissingCount(companyId), [companyId])
   useEffect(() => {
     if (purchasesRead) keepMissingCount(companyId, portalPurchases.length + otherPurchases.length)
@@ -1084,6 +1119,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   const filteredItems = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
     return statusFilteredItems.filter((item) => {
+      // A receipt paired with its purchase stands once, in the pair row under Väntar på ditt ja.
+      if (filter === 'todo' && term === '' && pairedItemIds.has(item.id)) return false
       // Search filter: supplier name, email subject/from, placeholder filename
       if (term === '') return true
       const haystack = [
@@ -1097,7 +1134,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         .toLowerCase()
       return haystack.includes(term)
     })
-  }, [statusFilteredItems, searchTerm])
+  }, [statusFilteredItems, searchTerm, filter, pairedItemIds])
 
   // ── Selection ──────────────────────────────────────────────
 
@@ -1830,7 +1867,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               a file (a PDF from the mail) beside it. */}
           {!isUploading && (
             <Button className="hidden pointer-coarse:inline-flex" onClick={() => cameraInputRef.current?.click()}>
-              <PhotoIcon className="h-3.5 w-3.5" />
+              <PhotoIcon className="h-4 w-4" />
               {t('take_photo')}
             </Button>
           )}
@@ -2085,18 +2122,28 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               </div>
               <p className="px-3 pb-2 text-xs text-muted-foreground">{t('waiting_hint')}</p>
               <ul className="border-t-hairline">
-                {waitingFirst.map((p) => (
-                  <PurchaseRow
-                    key={p.id}
-                    purchase={p}
-                    inWaitingGroup
-                    selected={p.id === selectedPurchaseId}
-                    onClick={() => {
-                      setSelectedPurchaseId(p.id)
-                      revealDetails()
-                    }}
-                  />
-                ))}
+                {waitingFirst.map((p) => {
+                  const paired = p.receipt_waits ? null : (pairedItemByPurchase.get(p.id) ?? null)
+                  return (
+                    <PurchaseRow
+                      key={p.id}
+                      purchase={p}
+                      inWaitingGroup
+                      selected={paired ? paired.id === selectedId && !selectedPurchaseId : p.id === selectedPurchaseId}
+                      onClick={() => {
+                        if (paired) {
+                          // The receipt and its payment: open the receipt, where it says which payment it found.
+                          setSelectedPurchaseId(null)
+                          void handleSelect(paired.id)
+                        } else {
+                          setSelectedPurchaseId(p.id)
+                        }
+                        revealDetails()
+                      }}
+                      onLinkPair={paired ? () => linkPair(paired.id, p.id) : undefined}
+                    />
+                  )
+                })}
               </ul>
               {missingFirst.length === 0 && <h2 className="px-3 pb-1 pt-5 text-[13px] font-medium text-strong">{t('receipts_heading')}</h2>}
             </section>
@@ -3202,24 +3249,29 @@ function PurchaseRow({
   selected,
   onClick,
   inWaitingGroup = false,
+  onLinkPair,
 }: {
   purchase: PurchaseWithoutUnderlag
   selected: boolean
   onClick: () => void
   /** Under Väntar på ditt ja: the group's heading says it, the row needs no chip. */
   inWaitingGroup?: boolean
+  /** Its receipt has come and was found here: one press links the two. */
+  onLinkPair?: () => Promise<void>
 }) {
   const t = useTranslations('inbox_workspace')
   const locale = useLocale()
+  const [linking, setLinking] = useState(false)
   return (
-    <li>
+    <li className={cn(onLinkPair && 'flex items-center gap-2 border-b-hairline pr-3')}>
       <button
         type="button"
         onClick={onClick}
         data-row-id={purchase.id}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'w-full text-left px-3 py-2 border-b-hairline transition-colors',
+          'w-full text-left px-3 py-2 transition-colors',
+          onLinkPair ? 'min-w-0 flex-1' : 'border-b-hairline',
           selected ? 'bg-secondary' : 'hover:bg-secondary/60',
         )}
       >
@@ -3249,6 +3301,23 @@ function PurchaseRow({
           )}
         </div>
       </button>
+      {/* The pair's yes, in one press: the receipt that has come is linked to this purchase. */}
+      {onLinkPair && (
+        <Button
+          className="shrink-0"
+          loading={linking}
+          onClick={async () => {
+            setLinking(true)
+            try {
+              await onLinkPair()
+            } finally {
+              setLinking(false)
+            }
+          }}
+        >
+          {t('link_pair')}
+        </Button>
+      )}
     </li>
   )
 }
@@ -3671,6 +3740,12 @@ function FieldsRail({
     setFieldsExpanded(false)
   }, [item.id])
   const [linkingProposed, setLinkingProposed] = useState(false)
+  // Välj en annan betalning: the found payment steps aside for the question and the other ways. Per item.
+  const [chooseOther, setChooseOther] = useState(false)
+  useEffect(() => {
+    setChooseOther(false)
+  }, [item.id])
+  const showsFoundPayment = !!proposedPayment && !!onLinkProposed
   const t = useTranslations('inbox_workspace')
   const railLocale = useLocale()
   const readLine = !inFlight && data ? readSummaryLine(data, railLocale) : null
@@ -4320,8 +4395,11 @@ function FieldsRail({
                 <Link href={newEditorHref({ type: 'self_billed', inboxItemId: item.id })}>{t('register_self_billed')}</Link>
               </Button>
             )}
-            <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
-            {payer === 'company' && proposedPayment && onLinkProposed ? (
+            {/* The payment was found: who paid is answered (the company); the question stands behind Välj en annan betalning. */}
+            {!(showsFoundPayment && !chooseOther) && (
+              <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
+            )}
+            {showsFoundPayment && !chooseOther && proposedPayment && onLinkProposed ? (
               // The payment was found on arrival: say which, one button links it, another way stays a press away.
               <>
                 <p className="text-[13px] text-strong text-pretty" data-ph-mask="">
@@ -4348,7 +4426,7 @@ function FieldsRail({
                 </Button>
                 <button
                   type="button"
-                  onClick={onMatchTransaction}
+                  onClick={() => setChooseOther(true)}
                   className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {t('pick_other_payment')}

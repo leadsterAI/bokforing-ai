@@ -92,6 +92,7 @@ import {
 } from '@/lib/bokslut/assets/asset-api'
 import { CompanySetupSchema, planCompanySetup } from '@/lib/company/onboarding-input'
 import { lookupCompanyForAgent } from '@/lib/register/agent-lookup'
+import { MOVED_IN_NO_SIGNAL_NOTE, hasMovedInBooks } from './moved-in-note'
 import { TICAPIError } from '@/extensions/general/tic/lib/tic-types'
 import { ticBudgetCaps, ticCapFreesOn } from '@/lib/tic-budget/budget'
 import { normalizeOrgNumber } from '@/lib/company-lookup/normalize-org-number'
@@ -15960,12 +15961,16 @@ export const tools: McpTool[] = [
             (proposals[tx.id]?.length ?? 0) === 0,
         )
         .map((tx) => tx.id)
+      // bokföring.ai: books moved in from another program book the counterparty in verifikat without
+      // bank rows here, which no source above reads: the AI looks there before it asks the person.
+      const movedIn = noSignal.length > 0 && (await hasMovedInBooks(supabase, companyId))
 
       return {
         suggestions,
         counterparty_matches: counterpartyResult,
         proposals,
         no_signal_transaction_ids: noSignal,
+        ...(movedIn ? { no_signal_note: MOVED_IN_NO_SIGNAL_NOTE } : {}),
         ...(notRead.length > 0
           ? {
               not_read_transaction_ids: notRead,

@@ -8985,6 +8985,7 @@
     "linked_to_bank_row": "Kopplat till köpet i banken",
     "proposed_payment": "Betalningen i banken: {name}, {amount}, {date}.",
     "link_proposed": "Koppla till den",
+    "link_pair": "Koppla",
     "pick_other_payment": "Välj en annan betalning",
     "underlag_unlinked": "Transaktionen är bokförd men underlaget är inte kopplat till verifikatet ännu. Kopplas automatiskt vid nästa körning.",
     "underlag_unlinked_locked": "Transaktionen är bokförd men underlaget kan inte kopplas: verifikatet ligger i en stängd eller låst period. Lås upp perioden så kopplas det vid nästa körning.",

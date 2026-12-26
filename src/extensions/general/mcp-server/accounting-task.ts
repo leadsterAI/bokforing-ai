@@ -338,7 +338,13 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // bokföring.ai: every row to book already has a proposal waiting for the person: the book job has nothing left, so the AI goes on.
   const waitingRows = await waitingRead
   const allPrepared = (thing: NextThing) => thing.kind === 'book' && waitingRows !== null && thing.count !== null && waitingRows >= thing.count
-  const waits = (thing: NextThing) => (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
+  // bokföring.ai: the first day the bank's rows have not come in for. A VAT return for a period that
+  // ends on or after it would declare a quarter whose rows are still missing: only earlier periods are
+  // declared, and a VAT job with none of those waits for the person's bank file.
+  const bankMissingFrom = list.find((thing) => thing.kind === 'bank_file' && !!thing.date)?.date ?? null
+  const vatAfterBank = (thing: NextThing) => thing.task === 'vat' && !!bankMissingFrom && !!thing.date && thing.date >= bankMissingFrom
+  const waits = (thing: NextThing) =>
+    (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing) || vatAfterBank(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
@@ -350,7 +356,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
   const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
-  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing)) : []
+  const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile') && !allPrepared(thing) && !vatAfterBank(thing)) : []
   const then = laterJobs[0] ?? null
   // The rest after `then`: a job that waits for the person (a statement only they have) never holds the ones after it.
   const later = laterJobs.slice(1)
@@ -375,6 +381,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
     const how = [...NEXT_JOB_GUIDES[thing.kind].how]
     const check = [...NEXT_JOB_GUIDES[thing.kind].check]
+    if (thing.task === 'vat' && bankMissingFrom) {
+      how.unshift(
+        `The bank's rows stop before ${bankMissingFrom}: a VAT period that ends on or after that day still has rows to come in. Declare only the periods that ended before it; for the rest say in one line that they wait for the file from the bank (bank_file in person), and never declare them as they stand.`,
+      )
+    }
     if (thing.kind === 'year_end' && yearEnd) {
       // The step of the year-end to do now first, as the Bokslut page names it; the whole way after.
       const now = yearEnd.now ? yearEnd.steps.find((s) => s.step === yearEnd.now)! : null

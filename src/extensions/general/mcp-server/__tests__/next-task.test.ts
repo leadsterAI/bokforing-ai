@@ -115,6 +115,17 @@ describe('get_task kind "next"', () => {
     expect(task.books).toContain('2 rader från banken ska bokföras, och alla har förslag som väntar på ditt ja.')
   })
 
+  it('declares VAT only for periods the bank\'s rows cover, and waits when none are', async () => {
+    const behind = { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-30' }
+    const some = await run(facts({ setup: behind, vatUnfiled: { count: 7, oldestEnd: '2025-03-31' } }))
+    expect(some.next).toMatchObject({ kind: 'bank_file', date: '2025-12-31' })
+    expect(some.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+    expect(some.job?.how[0]).toContain('Declare only the periods that ended before it')
+    const none = await run(facts({ setup: behind, vatUnfiled: { count: 3, oldestEnd: '2026-03-31' } }))
+    expect(none.job).toBeNull()
+    expect(none.next).toMatchObject({ kind: 'bank_file' })
+  })
+
   it('counts the AI as connected: a person who has not connected one is never asked to, by their AI', async () => {
     const task = await run(facts({ counts: { book_transaction: 1 }, setup: { open: true, booksIn: true, bankIn: true } }))
     expect(task.next.kind).toBe('book')

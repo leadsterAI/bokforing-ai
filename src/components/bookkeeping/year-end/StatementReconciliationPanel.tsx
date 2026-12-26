@@ -12,6 +12,8 @@ import type { StatementReconciliation } from '@/lib/reports/statement-reconcilia
 
 interface StatementReconciliationPanelProps {
   periodId: string
+  /** True while the figures disagree or could not be read: the step keeps the panel in view then. */
+  onAttention?: (needsLook: boolean) => void
 }
 
 type LoadState =
@@ -27,9 +29,13 @@ type LoadState =
  * lib/reports/statement-reconciliation.ts; this panel only lays them out,
  * its own words in the reader's language (statement_reconciliation.*).
  */
-export function StatementReconciliationPanel({ periodId }: StatementReconciliationPanelProps) {
+export function StatementReconciliationPanel({ periodId, onAttention }: StatementReconciliationPanelProps) {
   const t = useTranslations('statement_reconciliation')
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const needsLook = state.kind === 'error' || (state.kind === 'ready' && !state.data.isReconciled)
+  useEffect(() => {
+    onAttention?.(needsLook)
+  }, [onAttention, needsLook])
   // Bumped by "Försök igen" to fetch the same period again.
   const [attempt, setAttempt] = useState(0)
 

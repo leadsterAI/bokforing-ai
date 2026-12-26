@@ -52,6 +52,8 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
   const t = useTranslations('yearEndResult')
   const tSettings = useTranslations('settings_bookkeeping')
   const [acknowledged, setAcknowledged] = useState(false)
+  // The reports disagree on the year's result (or could not be read): the folded rows open by themselves.
+  const [reportsDiffer, setReportsDiffer] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
   const mayReopen = useMayReopenClosedYear()
 
@@ -117,10 +119,11 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
 
       {/* bokföring.ai: what the close checked, in one plain line; the bookkeeper's rows behind Visa bokföringen. */}
       {continuity && discrepancies.length === 0 && (
-        <p className="px-1 text-sm text-muted-foreground">
-          <CheckCircleIcon className="mr-1.5 inline h-4 w-4 align-[-3px] text-success" aria-hidden="true" />
-          {t('continuity_plain')}
-        </p>
+        // A div: the icon draws a div of its own, which a <p> cannot hold.
+        <div className="flex items-start gap-1.5 px-1 text-sm text-muted-foreground">
+          <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          <span>{t('continuity_plain')}</span>
+        </div>
       )}
 
       {result.resultAppropriationFailed && (
@@ -142,7 +145,7 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         </div>
       )}
 
-      <BookkeeperRows>
+      <BookkeeperRows needsLook={reportsDiffer}>
       <section>
         <div className="mb-1 flex items-center gap-2 px-1">
           <h3 className="font-sans text-xs font-medium text-muted-foreground">{t('section_result')}</h3>
@@ -185,6 +188,8 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         />
       )}
 
+      {/* The year's result in the reports side by side: a mismatch (or a failed read) opens the fold by itself. */}
+      <StatementReconciliationPanel periodId={result.closingEntry.fiscal_period_id} onAttention={setReportsDiffer} />
       </BookkeeperRows>
 
       {/* A deviation is never folded away. */}
@@ -194,9 +199,6 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
           checkedAccounts={continuity.checked_accounts}
         />
       )}
-
-      {/* The year's result in the reports side by side: a mismatch is fixed before filing, so it stays in view. */}
-      <StatementReconciliationPanel periodId={result.closingEntry.fiscal_period_id} />
 
       <section className="space-y-4 px-1">
           <label className="flex items-start gap-3 cursor-pointer">
@@ -405,9 +407,10 @@ function ContinuityPanel({ discrepancies, checkedAccounts }: ContinuityPanelProp
 const RESULT_FOLD_KEY = 'bf.bokslut_result_booking_open'
 
 /** The close's vouchers, the balance check per class and the report check, one press away (bokföring.ai). */
-function BookkeeperRows({ children }: { children: ReactNode }) {
+function BookkeeperRows({ needsLook, children }: { needsLook: boolean; children: ReactNode }) {
   const t = useTranslations('yearEndResult')
-  const [open, setOpen] = useState(false)
+  const [stored, setOpen] = useState(false)
+  const open = stored || needsLook
   useEffect(() => {
     try {
       setOpen(window.localStorage.getItem(RESULT_FOLD_KEY) === '1')

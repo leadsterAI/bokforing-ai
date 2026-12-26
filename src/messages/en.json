@@ -19838,7 +19838,7 @@
   },
   "yearEndResult": {
     "done_title": "The closing is done",
-    "done_body": "The year is closed, and the next year is open.",
+    "done_body": "The next year is open.",
     "hide_booking": "Hide the bookkeeping",
     "show_booking": "Show the bookkeeping",
     "continuity_plain": "The next year starts with exactly what this year ended with.",

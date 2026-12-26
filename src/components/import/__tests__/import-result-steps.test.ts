@@ -24,21 +24,21 @@ function bank(over: Partial<IngestResult>, props: Partial<ComponentProps<typeof 
 describe('BankFileResultStep', () => {
   it('names what came in and leads to booking it', () => {
     const html = bank({ imported: 12, duplicates: 3 })
-    expect(html).toContain('12 transaktioner importerade')
+    expect(html).toContain('12 bankrader importerade')
     expect(html).toContain('3 rader fanns redan och hoppades över.')
-    expect(html).toContain('Bokför transaktionerna')
+    expect(html).toContain('Bokför bankraderna')
   })
 
   it('says nothing was new when every row was there already, and never that they were booked', () => {
     const html = bank({ duplicates: 40 })
-    expect(html).toContain('Inga nya transaktioner i filen')
+    expect(html).toContain('Inga nya bankrader i filen')
     expect(html).not.toContain('bokfördes automatiskt')
-    expect(html).not.toContain('Bokför transaktionerna')
+    expect(html).not.toContain('Bokför bankraderna')
   })
 
   it('says when some rows could not be saved although others were', () => {
     const html = bank({ imported: 5, errors: 2, first_error: { message: 'value too long' } as IngestResult['first_error'] })
-    expect(html).toContain('5 transaktioner importerade')
+    expect(html).toContain('5 bankrader importerade')
     expect(html).toContain('2 rader kunde inte sparas.')
     expect(html).toContain('value too long')
   })
@@ -46,7 +46,7 @@ describe('BankFileResultStep', () => {
   it('is a failure when no row could be saved', () => {
     const html = bank({ errors: 5 })
     expect(html).toContain('role="alert"')
-    expect(html).toContain('Inga transaktioner kunde sparas')
+    expect(html).toContain('Inga bankrader kunde sparas')
   })
 
   it('opens the card rows after a card import', () => {

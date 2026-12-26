@@ -166,7 +166,7 @@ An offert is \`document_type: 'quote'\` on \`gnubok_create_invoice\` with a requ
 
 ## Approval discipline
 
-- Every write here stages a pending operation (except \`gnubok_set_quote_status\`). The user approves in Bokföring.ai (Att göra › Att godkänna), or on a clear yes in chat you call \`gnubok_approve_pending_operation({ operation_id })\`. A widget-capable client can open the approval widget with \`gnubok_list_pending_operations({ render_ui: true })\`; this is optional, and ChatGPT, Grok and terminal agents list the staged items in text instead.
+- Every write here stages a pending operation (except \`gnubok_set_quote_status\`). The user approves in Bokföring.ai (Att godkänna (från Hem)), or on a clear yes in chat you call \`gnubok_approve_pending_operation({ operation_id })\`. A widget-capable client can open the approval widget with \`gnubok_list_pending_operations({ render_ui: true })\`; this is optional, and ChatGPT, Grok and terminal agents list the staged items in text instead.
 - Stage the invoice and the send as two separate approvals unless the user said "send it" up front. Never approve without an explicit yes.
 - Never delete an invoice the user did not ask to delete, never edit a sent invoice, never skip or set an invoice number, never invent an amount, a date or a VAT number.
 - Round money to whole öre (two decimals), never with toFixed. Account numbers are strings ('1510', '3001').

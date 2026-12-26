@@ -449,7 +449,7 @@ describe('the refusals still seen as UNKNOWN_ERROR carry a code', () => {
 
     expect(error).toMatchObject({ code: 'INBOX_BOOK_NOTHING_BOOKABLE', retryable: false })
     expect(error.message_sv).toContain('Inga av de 2 valda underlagen kan bokföras: 1 saknar matchad banktransaktion, 0 är redan bokförda, 1 hittades inte.')
-    expect(error.remediation?.tool).toBe('gnubok_match_transaction_to_invoice')
+    expect(error.remediation?.tool).toBe('gnubok_attach_document_to_transaction')
   })
 
   it('the new codes are registered, permanent, and keep the Swedish text the site composes', () => {

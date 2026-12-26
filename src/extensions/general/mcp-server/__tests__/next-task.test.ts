@@ -406,9 +406,9 @@ describe('get_task kind "next"', () => {
     expect(locked.job?.say).toBe('Årsredovisningen är klar. Nu skriver styrelsen under den. Den ska in till Bolagsverket senast 31 mars 2027.')
     reportStatus = 'signed'
     expect((await run(facts(filing as never))).job?.say).toMatch(/^Årsredovisningen är underskriven\. Nu beslutar årsstämman om den/)
-    // Sent in: Bolagsverket's side is the status's to name, so the words say nothing of it.
+    // Sent in, a step left at Bolagsverket: said as such, never "Jag gör den klar".
     reportStatus = 'filed'
-    expect((await run(facts(filing as never))).job?.say).toMatch(/^Bokslutet är klart\. Årsredovisningen ska in till Bolagsverket senast 31 mars 2027\./)
+    expect((await run(facts(filing as never))).job?.say).toBe('Årsredovisningen är inskickad till Bolagsverket, men ett steg återstår där innan den är klar. Jag säger vilket, och vem som gör det.')
     reportStatus = null
     expect((await run(facts(filing as never))).job?.say).toMatch(/^Bokslutet är klart\. Årsredovisningen ska in till Bolagsverket senast 31 mars 2027\. Jag gör den klar/)
   })

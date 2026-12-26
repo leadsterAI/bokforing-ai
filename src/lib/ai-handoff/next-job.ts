@@ -34,11 +34,11 @@ export interface NextJobHere {
   reconcileDue?: { through: string; accountKeys: readonly string[] } | null
   /**
    * bokföring.ai: how far the annual report of the year in scope has come, by its newest version
-   * (annual_report_versions.status): locked and waiting for the board's signatures, or signed. Absent: not
-   * locked yet, sent in (the list keeps it only while Bolagsverket's side needs a step, which the status names),
-   * or not read.
+   * (annual_report_versions.status): locked and waiting for the board's signatures, signed, or sent in (the
+   * list keeps a sent-in one only while Bolagsverket's side needs a step, which the report's status names).
+   * Absent: not locked yet, or not read.
    */
-  annualReportState?: 'ready_for_signature' | 'signed' | null
+  annualReportState?: 'ready_for_signature' | 'signed' | 'filed' | null
   /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
   vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
@@ -255,14 +255,15 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       'Follow the receipt-hunt workflow in this answer: look where you can reach, such as the person\'s e-mail if your client has it.',
       'A row whose `next_step` says no receipt comes (no purchase: money in, a deposit, a bank fee; the tax account, salary) is never asked of the person. Mark those in one proposal, gnubok_mark_no_document_required (through gnubok_stage_tool) with their journal_entry_ids and where the underlag is as `reason` ("Kontoutdraget", "Skattekontot", "Lönekörningen"), so they leave the list. Money in from a customer has its invoice: ask once where the invoices are, and name that place in the reason.',
       'A receipt you cannot find, the person uploads in Bokföring.ai, or says why there is none.',
-      'A receipt the person has lost is never marked as needing none (the tool refuses a missing receipt). They write down what was bought, from whom, on which day, for how much and why the receipt is gone, sign it, and upload it as the receipt (a photo is enough). Without the receipt the moms on it cannot be deducted: rebook that part onto the cost with gnubok_correct_entry, on their yes.',
+      'A receipt the person has lost: first ask them to ask the seller for a copy (a copy keeps the moms deduction). No copy: they write down today\'s date, what was bought, from whom, on which day, for how much, what it was for and why the receipt is gone, sign it, and upload it as the receipt (a photo is enough); link it to the verifikat (gnubok_link_document_to_voucher) before anything else. Never mark a missing receipt as needing none.',
+      'Then, outside the hunt and on their yes: without the receipt the moms on it cannot be deducted, so rebook that part onto the cost with gnubok_correct_entry. A locked or closed year has to be opened again first, and a VAT return already filed for the period is corrected on skatteverket.se.',
       'Once per chat: when you have hunted in this chat already and nothing new has come in, say in one line how many still miss a receipt, and go on to `then`.',
     ],
     check: [
       'Second pass: each receipt you link has the row\'s date, amount and seller (gnubok_receipt_hunt_worklist again).',
       'Say which rows are still without a receipt, so the person sees them at once.',
     ],
-    person: ['Kvitton som bara de har, och varför ett köp saknar kvitto.', 'Ett kvitto som har kommit bort: vad som köptes, av vem, när och för hur mycket, skrivet och underskrivet av dem.'],
+    person: ['Kvitton som bara de har, och varför ett köp saknar kvitto.', 'Ett kvitto som har kommit bort: en kopia från säljaren, eller vad som köptes, av vem, när, för hur mycket och till vad, skrivet och underskrivet av dem.'],
   },
   pay: {
     say: (t) => `${count(t, 'En räkning', 'räkningar')} ska betalas eller godkännas.`,
@@ -356,6 +357,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
       // bokföring.ai: once it is locked, what is left is the person's, said as such (it said "Jag gör den klar" still).
       if (here?.annualReportState === 'ready_for_signature') return `Årsredovisningen är klar. Nu skriver styrelsen under den. ${when}`
       if (here?.annualReportState === 'signed') return `Årsredovisningen är underskriven. Nu beslutar årsstämman om den, och sedan skickas den in till Bolagsverket. ${when}`
+      if (here?.annualReportState === 'filed') return 'Årsredovisningen är inskickad till Bolagsverket, men ett steg återstår där innan den är klar. Jag säger vilket, och vem som gör det.'
       return late
         ? `Bokslutet är klart. Årsredovisningen skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen. Jag gör den klar nu, och du skriver under och skickar in den.`
         : `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`

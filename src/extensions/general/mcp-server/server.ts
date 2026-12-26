@@ -4884,7 +4884,7 @@ function directCallAdvice(requestedToolName: string, target: McpTool, keyScopes:
   }
   const lacks = `This API key lacks the ${required} scope, so ${requestedToolName} is not in your tools/list and a direct call is refused too.`
   return required === 'pending_operations:approve'
-    ? `${lacks} Do not retry: the user approves or rejects pending operations in the web app at /pending (Att göra > Att godkänna). To take back a proposal you staged yourself, use ${WITHDRAW_TOOL_NAME} through gnubok_stage_tool.`
+    ? `${lacks} Do not retry: the user approves or rejects pending operations in the web app at /pending (Att godkänna (från Hem)). To take back a proposal you staged yourself, use ${WITHDRAW_TOOL_NAME} through gnubok_stage_tool.`
     : `${lacks} Do not retry: ask the user to do this in the web app, or to connect again with a key that carries ${required}.`
 }
 
@@ -6584,7 +6584,7 @@ async function approveOneOperation(params: {
       new Error(
         code === 'GRANT_NEEDS_PERSON'
           ? 'A rule for automatic booking (create_grant) is accepted only by an owner or admin in Bokföring.ai, under Att göra (Förslag). No key can approve it: tell the user it is waiting for them there.'
-          : `Operation "${operation.operation_type}" can only be approved by a person in the Bokföring.ai web UI (Att göra › Att godkänna). Ask the user to approve it there.`,
+          : `Operation "${operation.operation_type}" can only be approved by a person in the Bokföring.ai web UI (Att godkänna (från Hem)). Ask the user to approve it there.`,
       ),
       { code },
     )
@@ -9196,7 +9196,7 @@ export const tools: McpTool[] = [
           fact_id: pending.id,
           staged: true,
           ...(staged.operation_id ? { operation_id: staged.operation_id } : {}),
-          message: 'Saved for review: the company approves what agents learn. The fact is given to agents once a person approves it under Att göra › Att godkänna.',
+          message: 'Saved for review: the company approves what agents learn. The fact is given to agents once a person approves it under Att godkänna (från Hem).',
         }
       }
 
@@ -18116,7 +18116,7 @@ export const tools: McpTool[] = [
           'INBOX_BOOK_NOTHING_BOOKABLE',
           `Inga av de ${itemIds.length} valda underlagen kan bokföras: ${notMatched} saknar matchad banktransaktion, ` +
           `${alreadyBooked} är redan bokförda, ${notFound} hittades inte. Matcha underlagen mot en banktransaktion först ` +
-          `(gnubok_match_transaction_to_invoice, eller "Koppla till en betalning" under Kvitton i Bokföring.ai).`,
+          `("Koppla till en betalning" under Kvitton i Bokföring.ai, eller gnubok_attach_document_to_transaction och bokför sedan bankraden).`,
         )
       }
 
@@ -31797,7 +31797,7 @@ export const tools: McpTool[] = [
     outputSchema: paginatedSchema('operations', { type: 'object' }, {
       can_approve: {
         type: 'boolean',
-        description: 'Whether this key can approve or reject (pending_operations:approve). false: the user reviews in Bokföring.ai under Att göra > Att godkänna (/pending).',
+        description: 'Whether this key can approve or reject (pending_operations:approve). false: the user reviews in Bokföring.ai under Att godkänna (från Hem) (/pending).',
       },
     }),
     annotations: ANNOTATIONS_READ_ONLY,
@@ -32424,7 +32424,7 @@ export const tools: McpTool[] = [
       const notYours = () =>
         codedRefusal(
           'FORBIDDEN',
-          `Operation ${operationId} was not staged by this connection, so it cannot withdraw it. Only the user can settle it, in the web app at /pending (Att göra > Att godkänna).`,
+          `Operation ${operationId} was not staged by this connection, so it cannot withdraw it. Only the user can settle it, in the web app at /pending (Att godkänna (från Hem)).`,
         )
       // Ownership is the credential: a caller without one staged nothing here.
       if (actor?.type !== 'api_key' || !actor.id) throw notYours()

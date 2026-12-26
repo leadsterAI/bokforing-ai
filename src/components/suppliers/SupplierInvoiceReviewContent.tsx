@@ -1,12 +1,14 @@
 'use client'
 
 import { formatExchangeRate, sekOfForeign } from '@/lib/bookkeeping/currency-utils'
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { CalendarDaysIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { AccountNumber } from '@/components/ui/account-number'
 import { VoucherLinesTable } from '@/components/bookkeeping/VoucherLinesTable'
+import { ShowBookkeeping } from '@/components/pending-operations/ShowBookkeeping'
 import { BookingBlockNotice } from '@/components/rules/BookingBlockNotice'
 import { voucherLineViews } from '@/lib/bookkeeping/voucher-line-view'
 import { cn, formatAmount, formatCurrency, formatDate } from '@/lib/utils'
@@ -150,6 +152,8 @@ export function SupplierInvoiceReviewContent({
   statedVat,
 }: SupplierInvoiceReviewContentProps) {
   const t = useTranslations('supplier_invoice_editor')
+  // Visa bokföringen over the verifikat: closed each time the review opens (the content mounts with it).
+  const [voucherOpen, setVoucherOpen] = useState(false)
   const locale = useLocale()
   const { itemTotals, subtotal, totalVat, total, figures, roundingItem } = supplierInvoiceEditorAmounts(
     items, currency, reverseCharge, oreRounding, statedVat,
@@ -351,27 +355,32 @@ export function SupplierInvoiceReviewContent({
         <BookingBlockNotice lines={journalLines} counterparty={supplier.name} amountSek={sekOfForeign(total, fxRate)} />
       )}
 
-      {/* Verifikation preview */}
+      {/* Verifikation preview, behind Visa bokföringen as on Bokför and Att godkänna: the rows,
+          the moms and the total above already say what is booked; on a phone the ledger table
+          stood between them and Bekräfta & registrera. */}
       {showsVoucher ? (
-        <div className="rounded-lg p-3 sm:p-4 space-y-2 bg-control shadow-raised">
-          <p className="text-sm font-medium text-muted-foreground">
-            {t('review_voucher_preview_title')}
-            {showingSek && (
-              <span className="ml-1.5 font-normal text-xs">{t('review_voucher_in_sek_suffix')}</span>
-            )}
-          </p>
-          <VoucherLinesTable
-            lines={voucherLineViews(journalLines)}
-            showTotals
-          />
-          {figures.rounding.applies && (
-            <p className="text-xs text-muted-foreground">
-              {t('review_ore_rounding_note', {
-                delta: formatCurrency(figures.rounding.roundingDelta, currency),
-              })}
+        // Kept in the markup while closed: the review states exactly what is booked (review-preview-matches-booking).
+        <ShowBookkeeping open={voucherOpen} onOpenChange={setVoucherOpen} keepMounted>
+          <div className="rounded-lg p-3 sm:p-4 space-y-2 bg-control shadow-raised">
+            <p className="text-sm font-medium text-muted-foreground">
+              {t('review_voucher_preview_title')}
+              {showingSek && (
+                <span className="ml-1.5 font-normal text-xs">{t('review_voucher_in_sek_suffix')}</span>
+              )}
             </p>
-          )}
-        </div>
+            <VoucherLinesTable
+              lines={voucherLineViews(journalLines)}
+              showTotals
+            />
+            {figures.rounding.applies && (
+              <p className="text-xs text-muted-foreground">
+                {t('review_ore_rounding_note', {
+                  delta: formatCurrency(figures.rounding.roundingDelta, currency),
+                })}
+              </p>
+            )}
+          </div>
+        </ShowBookkeeping>
       ) : (
         <p className="text-sm text-muted-foreground">
           {bookingMoment === 'payment' ? t('review_books_at_payment') : t('review_books_on_book_step')}

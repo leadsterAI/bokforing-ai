@@ -135,7 +135,7 @@ export const arsredovisningFile = defineOperation({
         const signer = (preview.certificate_signer as { name?: string } | undefined)?.name ?? 'Den som undertecknar fastställelseintyget'
         return {
           next: {
-            description: `${signer} approves the filing in Bokföring.ai (Att göra › Att godkänna), signed in as themselves; then Bolagsverket mails them and they sign the fastställelseintyg with BankID. Follow with gnubok_get_arsredovisning_status.`,
+            description: `${signer} approves the filing in Bokföring.ai (Att godkänna (från Hem)), signed in as themselves; then Bolagsverket mails them and they sign the fastställelseintyg with BankID. Follow with gnubok_get_arsredovisning_status.`,
             tool: 'gnubok_get_arsredovisning_status',
             args: { fiscal_period_id: input.fiscal_period_id },
           },

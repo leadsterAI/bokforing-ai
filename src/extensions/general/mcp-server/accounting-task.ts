@@ -568,13 +568,11 @@ async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string,
 }
 
 /**
- * The newest annual report version's state for the year, when it is locked or signed; a failed read says
- * nothing more (one read with Hem's, lib/next-thing/annual-standing.ts). A sent-in one says nothing here:
- * the list keeps it only while Bolagsverket's side needs a step, which the report's status names.
+ * The newest annual report version's state for the year, when it is locked or further; a failed read says
+ * nothing more (one read with Hem's, lib/next-thing/annual-standing.ts).
  */
-async function annualReportStateOf(supabase: SupabaseClient, companyId: string, periodId: string): Promise<NextJobHere['annualReportState']> {
-  const state = await readAnnualReportState(supabase, companyId, periodId)
-  return state === 'ready_for_signature' || state === 'signed' ? state : null
+function annualReportStateOf(supabase: SupabaseClient, companyId: string, periodId: string): Promise<NextJobHere['annualReportState']> {
+  return readAnnualReportState(supabase, companyId, periodId)
 }
 
 /** The accounts the list's account check counts and their day (listReconciliationDue); a failed read says nothing more. */

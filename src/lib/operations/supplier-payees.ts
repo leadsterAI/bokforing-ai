@@ -25,7 +25,7 @@ export const supplierPayeesConfirm = defineOperation({
     description:
       'A supplier invoice that states a bankgiro, plusgiro or account the supplier card does not have is held from payment (payment file ' +
       'and bank payment skip it as payee_unconfirmed) until a person approves the account. This stages that approval: a person approves ' +
-      'it in Bokföring.ai (Granskning), never an agent. The approval covers later invoices of the supplier with the same account, and by ' +
+      'it in Bokföring.ai (Att godkänna), never an agent. The approval covers later invoices of the supplier with the same account, and by ' +
       'default puts the account on the supplier card.',
     useWhen:
       'gnubok_list_supplier_invoices shows payee_alert changed on an invoice the user wants paid, and the user has checked the new bank ' +

@@ -8528,8 +8528,8 @@ const DOCUMENT: Record<string, StructuredErrorEntry> = {
       'None of the chosen inbox items can be booked: each lacks a matched bank transaction, is booked already or was not found.',
     remediation: {
       description:
-        'Match each item to the bank transaction that paid it first (gnubok_match_transaction_to_invoice, or "Matcha mot transaktion" in Inkorg), then book it again. An item booked already needs nothing more.',
-      tool: 'gnubok_match_transaction_to_invoice',
+        'Each item needs the bank row that paid it first. In Bokföring.ai: "Koppla till en betalning" under Kvitton, then book it again. Over MCP: pin its document to that bank row (gnubok_attach_document_to_transaction) and book the bank row itself (gnubok_categorize_transaction). An item booked already needs nothing more.',
+      tool: 'gnubok_attach_document_to_transaction',
     },
     retryable: false,
     thrown_message_sv: true,
@@ -18373,7 +18373,7 @@ const BANKID_LINKS: Record<string, StructuredErrorEntry> = {
     retryable: false,
     remediation: {
       description:
-        'Nothing was decided and the proposal stays pending. The person signs in with the account they use for the company and approves it under Att göra › Att godkänna; once their account has a BankID login, the link works for them too.',
+        'Nothing was decided and the proposal stays pending. The person signs in with the account they use for the company and approves it under Att godkänna (från Hem); once their account has a BankID login, the link works for them too.',
     },
   },
   // The BankID belongs to an account that may not approve this company's

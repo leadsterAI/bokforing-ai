@@ -15,12 +15,15 @@ export function ShowBookkeeping({
   open,
   onOpenChange,
   label,
+  keepMounted = false,
 }: {
   children: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
   /** The button's words; "Visa bokföringen" by default. */
   label?: string
+  /** The rows stay in the page while closed, hidden: a review whose markup must hold what is booked. */
+  keepMounted?: boolean
 }) {
   const t = useTranslations('pending')
   return (
@@ -34,7 +37,11 @@ export function ShowBookkeeping({
         {open ? t('plain_hide_bookkeeping') : (label ?? t('plain_show_bookkeeping'))}
         <ChevronRightIcon className={cn('h-3.5 w-3.5 transition-transform duration-150', open && 'rotate-90')} aria-hidden />
       </button>
-      {open && <div className="mt-2">{children}</div>}
+      {(open || keepMounted) && (
+        <div className="mt-2" hidden={!open}>
+          {children}
+        </div>
+      )}
     </div>
   )
 }

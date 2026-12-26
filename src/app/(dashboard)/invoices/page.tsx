@@ -1910,6 +1910,9 @@ export default function InvoicesPage() {
                   ? invoiceDisplayNumber(invoice)
                   : invoice.invoice_number
                 const marking = invoice.invoice_marking?.trim() || null
+                // A draft without a number says "Utkast" in the Nr cell: its status says nothing more,
+                // so it is not said a second time beside it (both stood on every draft row).
+                const statusShown = number == null && invoice.status === 'draft' ? null : status
                 // Doc-type marker only where the view doesn't already imply it.
                 const typeMarker =
                   activeTab === 'all' && !isQuotesList
@@ -2000,7 +2003,7 @@ export default function InvoicesPage() {
                           </Badge>
                         )}
                         {unbookedMark && <Badge variant="warning">{t('badge_unbooked')}</Badge>}
-                        <RowStatus status={status} />
+                        {statusShown && <RowStatus status={statusShown} />}
                       </span>
                       {/* Under a 40rem table the Skattereduktion column gives way: its state reads here, named. */}
                       {rotRutState && (
@@ -2064,7 +2067,7 @@ export default function InvoicesPage() {
                           </Badge>
                         )}
                         {unbookedMark && <Badge variant="warning">{t('badge_unbooked')}</Badge>}
-                        <RowStatus status={status} />
+                        {statusShown && <RowStatus status={statusShown} />}
                       </span>
                     </td>
                   </tr>

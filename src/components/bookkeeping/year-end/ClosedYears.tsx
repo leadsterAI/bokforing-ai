@@ -62,6 +62,10 @@ export function ClosedYears({
                 {spokenYear(period.period_start, period.period_end, locale)}
               </span>
             </div>
+            {/* bokföring.ai: a year closed in the old program had its annual report and declaration made there. */}
+            {period.closed_externally ? (
+              <span className="text-muted-foreground">{t('closed_elsewhere')}</span>
+            ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {documents.map((report) => (
                 <IntentLink
@@ -74,6 +78,7 @@ export function ClosedYears({
                 </IntentLink>
               ))}
             </div>
+            )}
           </li>
         ))}
       </ul>

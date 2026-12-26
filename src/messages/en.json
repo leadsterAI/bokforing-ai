@@ -19894,6 +19894,7 @@
   "yearEndClosedYears": {
     "title": "Closed years",
     "declaration": "Tax return",
+    "closed_elsewhere": "The year-end was done in the previous program",
     "dates": "{start} to {end}"
   },
   "efDeclaration": {

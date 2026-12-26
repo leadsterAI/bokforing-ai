@@ -15,9 +15,15 @@ import { todayIsoStockholm } from '@/lib/dates/iso'
  * the work before it is called done, and what only the person decides.
  * Every tool named here exists (next-job.test.ts). Browser-safe and pure.
  */
+/** What this Bokföring.ai can do for the person, where a sentence depends on it (lib/launch/availability.ts). Unknown: as if it can. */
+export interface NextJobHere {
+  /** The bank can be connected here (open banking); else only a file from the bank brings its rows. */
+  bank?: boolean
+}
+
 export interface NextJobGuide {
   /** What the person hears, in plain Swedish: one or two short sentences. `counts`, the list's own, lets it name the parts. */
-  say: (thing: NextThing, counts?: NextThingFacts['counts']) => string
+  say: (thing: NextThing, counts?: NextThingFacts['counts'], here?: NextJobHere) => string
   /** How the AI does it right, on top of the task's own instructions and skills. */
   how: readonly string[]
   /** The second pass: what the AI checks before it says the job is done. */
@@ -125,16 +131,21 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   },
   bank_file: {
     // `date`: the first day the books' bank is missing (it stops long ago, next-thing.ts bankBehind); none: no row ever.
-    say: (t) =>
-      t.date
-        ? `Här finns banken bara till och med ${spokenDate(dayBefore(t.date))}. Ladda upp kontoutdraget från banken från ${spokenDate(t.date)}, eller koppla banken.`
-        : 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.',
+    // A bank that cannot be connected here is never offered: the file from the internet bank is the way.
+    say: (t, _counts, here) => {
+      const connect = here?.bank !== false
+      return t.date
+        ? `Här finns banken bara till och med ${spokenDate(dayBefore(t.date))}. Ladda upp kontoutdraget från banken från ${spokenDate(t.date)}${connect ? ', eller koppla banken' : ''}.`
+        : connect
+          ? 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.'
+          : 'Inga bankrader har kommit in än. Ladda upp en fil med kontoutdraget från internetbanken.'
+    },
     how: [
-      'Only the person can connect their bank or download a file from it: give them app_url, where they do either.',
+      'Only the person can download a file from their bank (or connect the bank, where Bokföring.ai offers it; `say` names only what it offers): give them app_url, where they upload it.',
       'When the bank stops long ago (`date` is the first day missing), the statements from that day on are what the checks of the accounts and the year wait for: say so in one line, then go on with the jobs that do not need them.',
     ],
     check: [`When the rows are in, ${AGAIN}.`],
-    person: ['Att koppla banken, eller ladda upp en fil från den.'],
+    person: ['Att ladda upp en fil från banken, eller koppla banken där det går.'],
   },
   payroll: {
     say: (t) =>

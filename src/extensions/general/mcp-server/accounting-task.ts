@@ -12,7 +12,8 @@ import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { monthEnd } from '@/lib/next-thing/payroll-due'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION } from '@/lib/ai-handoff/next-job'
+import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, type NextJobHere } from '@/lib/ai-handoff/next-job'
+import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { appUrl } from './file-links'
@@ -278,11 +279,11 @@ async function memberRole(supabase: SupabaseClient, companyId: string, userId: s
   }
 }
 
-function nextItem(thing: NextThing, counts?: NextThingFacts['counts']): NextItem {
+function nextItem(thing: NextThing, counts?: NextThingFacts['counts'], here?: NextJobHere): NextItem {
   return {
     kind: thing.kind,
     who: thing.who,
-    say: NEXT_JOB_GUIDES[thing.kind].say(thing, counts),
+    say: NEXT_JOB_GUIDES[thing.kind].say(thing, counts, here),
     count: thing.count,
     date: thing.date,
     app_url: appUrl(thing.href),
@@ -303,6 +304,17 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const now = new Date()
   // The bar is read beside the list: one does not wait for the other.
   const progressRead = yearProgress(supabase, companyId, now)
+  // What this Bokföring.ai offers, for the sentences that depend on it (connect the bank or not).
+  const hereRead: Promise<NextJobHere> = launchAvailability().then(
+    (available) => ({ bank: available.bank }),
+    (err: unknown) => {
+      log.warn('launch availability unavailable for the next thing: sentences as if the bank can be connected', {
+        companyId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return {}
+    },
+  )
   const role = await memberRole(supabase, companyId, caller.userId)
   const read = await readNextThingFacts(supabase, { companyId, userId: caller.userId, role, now })
   // The call comes from the person's own AI: it is connected.
@@ -368,20 +380,21 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   }
   // The job is the list's: its objective is known, so a skill's or an agent's
   // "Clarify the objective" would only have the AI ask what to do.
+  const here = await hereRead
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
     ...base,
     kind: 'next',
     goal: personFirst ? `First tell the person what only they can do (next). Then: ${jobGoal}` : jobGoal,
     instructions: [companyLine, NEXT_LIST_INSTRUCTION, ...(personFirst ? [PERSON_FIRST_INSTRUCTION] : []), ...(then ? [THEN_INSTRUCTION] : []), ...rest],
-    next: nextItem(first, facts.counts),
-    job: job ? { ...nextItem(job, facts.counts), ...guideFor(job) } : null,
-    then: then ? { ...nextItem(then, facts.counts), scope: scopeOf(then), ...guideFor(then) } : null,
-    later: later.map((thing) => ({ ...nextItem(thing, facts.counts), scope: scopeOf(thing), ...guideFor(thing) })),
-    books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing, facts.counts)),
+    next: nextItem(first, facts.counts, here),
+    job: job ? { ...nextItem(job, facts.counts, here), ...guideFor(job) } : null,
+    then: then ? { ...nextItem(then, facts.counts, here), scope: scopeOf(then), ...guideFor(then) } : null,
+    later: later.map((thing) => ({ ...nextItem(thing, facts.counts, here), scope: scopeOf(thing), ...guideFor(thing) })),
+    books: (list.length > 0 ? list : [first]).map((thing) => NEXT_JOB_GUIDES[thing.kind].say(thing, facts.counts, here)),
     person: list
       .filter((thing) => thing.who === 'you')
-      .map((thing) => ({ ...nextItem(thing, facts.counts), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
+      .map((thing) => ({ ...nextItem(thing, facts.counts, here), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
   }

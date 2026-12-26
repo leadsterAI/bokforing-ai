@@ -265,6 +265,10 @@ describe('what the AI is told about each thing', () => {
   it('says one and many, and a date as a person says it', () => {
     expect(NEXT_JOB_GUIDES.approve.say(thing('approve', { count: 1 }))).toBe('Ett förslag väntar på ditt ja. Inget bokförs förrän du säger ja.')
     expect(NEXT_JOB_GUIDES.receipts.say(thing('receipts', { count: 4 }))).toBe('4 bokförda rader saknar kvitto. Jag letar efter kvittona.')
+    // bokföring.ai: a bank that cannot be connected here is never offered.
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }), undefined, { bank: false })).toBe('Inga bankrader har kommit in än. Ladda upp en fil med kontoutdraget från internetbanken.')
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-29' }), undefined, { bank: false })).toBe('Här finns banken bara till och med 28 januari 2026. Ladda upp kontoutdraget från banken från 29 januari 2026.')
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }), undefined, { bank: true })).toContain('Koppla banken')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
     // The books' bank stops long ago: the sentence names how far it reaches, never "no rows yet".
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-01' }))).toBe('Här finns banken bara till och med 31 december 2025. Ladda upp kontoutdraget från banken från 1 januari 2026, eller koppla banken.')

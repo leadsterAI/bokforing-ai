@@ -10,7 +10,9 @@ import { usePlainFacts } from '@/components/pending-operations/PlainFacts'
 import { useAccountNamesSource } from '@/components/pending-operations/use-account-names'
 import type { PendingOperation } from '@/types'
 import { useAttribution } from '@/lib/attribution/use-attribution'
-import { shortDate } from '@/lib/inkorg/dates'
+import { intlDateLocale } from '@/lib/utils'
+import { todayIsoStockholm } from '@/lib/dates/iso'
+import { ISO_DATE_RE } from '@/lib/invariants/iso-date'
 import type { GjortRow } from '@/lib/worklist/gjort'
 import { useDoorName } from '@/components/inkorg/door-icon'
 import { useToast } from '@/components/ui/use-toast'
@@ -40,6 +42,16 @@ async function loadPage(cursor: string | null): Promise<Loaded> {
 }
 
 const whenOf = (row: GjortRow) => row.at
+
+const STOCKHOLM = 'Europe/Stockholm'
+
+/** "25 december", or "25 december 2025" in another year: a day as Hem says it ("25 dec." read as a shorthand). */
+function dayWords(value: string, locale: string): string {
+  const at = new Date(ISO_DATE_RE.test(value) ? `${value}T12:00:00Z` : value)
+  if (Number.isNaN(at.getTime())) return value
+  const otherYear = todayIsoStockholm(at).slice(0, 4) !== todayIsoStockholm().slice(0, 4)
+  return new Intl.DateTimeFormat(intlDateLocale(locale), { day: 'numeric', month: 'long', ...(otherYear ? { year: 'numeric' as const } : {}), timeZone: STOCKHOLM }).format(at)
+}
 const firstPage = () => loadPage(null)
 
 /** The pages read after the first one, and where Ladda fler stands. */
@@ -73,7 +85,8 @@ export function HemGjort() {
       .catch(() => setLater((current) => ({ rows: current?.rows ?? [], next: cursor, status: 'failed' })))
   }
 
-  const shown = rows.length
+  // What stands on the page: a row taken back with Ångra is no longer counted.
+  const shown = rows.filter((row) => !undone.has(row.key)).length
   return (
     <div className="space-y-4">
       {/* The count is what is listed; while more can be read it is the latest. */}
@@ -115,7 +128,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
 
   const who = row.actor ? format({ actorType: row.actor.type, actorLabel: row.actor.label, userId: row.actor.user_id }, { inline: true }) : null
   // When it came in: its time on the day it was handled, else its date.
-  const arrived = row.arrived_at ? (dayOf(row.arrived_at) === dayOf(row.at) ? timeOf(row.arrived_at) : shortDate(row.arrived_at, locale)) : ''
+  const arrived = row.arrived_at ? (dayOf(row.arrived_at) === dayOf(row.at) ? timeOf(row.arrived_at) : dayWords(row.arrived_at, locale)) : ''
 
   const door = (): string | null => {
     switch (row.door) {
@@ -145,7 +158,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
         return who ? t('gjort_removed_by', { who }) : t('gjort_removed')
       case 'same_file': {
         if (!o.earlier_at || !o.earlier) return t('gjort_same_file')
-        const date = shortDate(o.earlier_at, locale)
+        const date = dayWords(o.earlier_at, locale)
         if (o.earlier === 'booked') return t('gjort_same_file_booked_plain', { date })
         if (o.earlier === 'arkiv') return t('gjort_same_file_arkiv', { date })
         return t('gjort_same_file_inbox', { date })

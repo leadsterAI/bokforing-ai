@@ -44,10 +44,10 @@ interface StepExtras {
   question?: string | null
   /** The year to close had its bokslut in the old program (yearsClosableTogether): it is marked closed here, never closed again. */
   closedElsewhere?: boolean
-  /** The newest annual report of the year to file, once it is locked for signing or signed: the person's step, as the AI says it. */
-  reportState?: 'ready_for_signature' | 'signed' | null
-  /** The accounts the account check counts and their day (listReconciliationDue), as the AI names them. */
-  reconcileDue?: { through: string; account_keys: string[] } | null
+  /** The newest annual report of the year to file, once it is locked, signed or sent: the person's step, as the AI says it. */
+  reportState?: 'ready_for_signature' | 'signed' | 'filed' | null
+  /** The accounts the account check counts and their day (listReconciliationDue), and how many of them are bank accounts. */
+  reconcileDue?: { through: string; account_keys: string[]; banks: number } | null
 }
 
 /** "2025", or "2025/26" for a year that does not follow the calendar. */
@@ -112,11 +112,14 @@ function vatSpanWords(span: NonNullable<NextThingFacts['vatUnfiled']>['span'], c
 /** The accounts due for a check in words: "banken", "2 bankkonton", "skattekontot", "banken och skattekontot". Null for others. */
 function reconcileWhere(due: StepExtras['reconcileDue'], t: T): string | null {
   if (!due || due.account_keys.length === 0) return null
-  const banks = due.account_keys.filter((key) => key.startsWith('bank:')).length
+  // Every money account the books keep is keyed bank:<id>: a till, a card or a Stripe balance too. Only bank
+  // accounts are called that; any other among them makes them "konton".
+  const cash = due.account_keys.filter((key) => key.startsWith('bank:')).length
   const tax = due.account_keys.includes('skattekonto')
-  if (banks + (tax ? 1 : 0) !== due.account_keys.length) return null
-  const bank = banks === 1 ? t('reconcile_where_bank') : banks > 1 ? t('reconcile_where_banks', { count: banks }) : null
-  return bank && tax ? t('reconcile_where_both', { bank }) : (bank ?? t('reconcile_where_tax'))
+  if (cash + (tax ? 1 : 0) !== due.account_keys.length) return null
+  const accounts =
+    cash === 0 ? null : due.banks === cash ? (cash === 1 ? t('reconcile_where_bank') : t('reconcile_where_banks', { count: cash })) : t('reconcile_where_accounts', { count: cash })
+  return accounts && tax ? t('reconcile_where_both', { bank: accounts }) : (accounts ?? t('reconcile_where_tax'))
 }
 
 /** A deadline's title without the full stop a person may have ended their own with ("Betala hyran."): Hem's words add theirs, as the AI's do. */
@@ -295,9 +298,10 @@ function wordsOf(
       // Which accounts and through which day, as the AI says it: "... stämmer med banken och skattekontot till och med 30 november."
       const where = reconcileWhere(reconcileDue, t)
       const title = where && reconcileDue ? t('reconcile_title_due', { where, date: dayLabel(reconcileDue.through, facts.today, locale) }) : t('reconcile_title')
+      // With the accounts named in the title, the line under it names none (it said "banken och skattekontot" for a bank alone).
       return next.who === 'ai'
-        ? { kicker, title, body: t('reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
-        : { kicker, title, body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
+        ? { kicker, title, body: t(where ? 'reconcile_body_ai_named' : 'reconcile_body_ai'), action: copy(t('reconcile_prompt')), byHand }
+        : { kicker, title, body: where ? t('reconcile_body_you_named') : t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
     }
     case 'year_end': {
       const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
@@ -317,12 +321,16 @@ function wordsOf(
       const date = dayLabel(next.date ?? facts.today, facts.today, locale)
       // Its last day passed: said as late, never as a day still ahead.
       const late = !!next.date && isPastDue(next.date, facts.today)
-      // Locked for signing, or signed: what is left is the board's signatures, then the AGM and sending it in.
+      // Locked, signed or sent, the AI's part is done: what is left is said so it holds whichever signature,
+      // meeting or step at Bolagsverket is next; the annual report's page lists it.
       if (reportState === 'ready_for_signature') {
         return { kicker, title: t('annual_report_sign_title', { year }), body: t(late ? 'annual_report_sign_body_late' : 'annual_report_sign_body', { date }), action: open(t('annual_report_open_button')), byHand: null }
       }
       if (reportState === 'signed') {
         return { kicker, title: t('annual_report_send_title', { year }), body: t(late ? 'annual_report_send_body_late' : 'annual_report_send_body', { date }), action: open(t('annual_report_open_button')), byHand: null }
+      }
+      if (reportState === 'filed') {
+        return { kicker, title: t('annual_report_filed_title', { year }), body: t('annual_report_filed_body'), action: open(t('annual_report_open_button')), byHand: null }
       }
       return next.who === 'ai'
         ? { kicker, title: t('annual_report_title', { year }), body: t(late ? 'annual_report_body_ai_late' : 'annual_report_body_ai', { date }), action: copy(t('annual_report_prompt', { year })), byHand }
@@ -478,14 +486,23 @@ const readClosedInOldProgram = cache(async function readClosedInOldProgram(supab
 
 /** The newest annual report of the year to hand in, once locked for signing or signed (annual-standing.ts, as the AI reads it). */
 async function readReportState(supabase: SupabaseClient, companyId: string, periodId: string): Promise<StepExtras['reportState']> {
-  const state = await readAnnualReportState(supabase, companyId, periodId)
-  return state === 'ready_for_signature' || state === 'signed' ? state : null
+  return readAnnualReportState(supabase, companyId, periodId)
 }
 
 /** The accounts the account check counts and their day; a failed read says nothing more (the step reads as before). */
 async function readReconcileDue(supabase: SupabaseClient, companyId: string): Promise<StepExtras['reconcileDue']> {
   try {
-    return await listReconciliationDue(supabase, companyId)
+    const due = await listReconciliationDue(supabase, companyId)
+    const ids = due.account_keys.filter((key) => key.startsWith('bank:')).map((key) => key.slice('bank:'.length))
+    if (ids.length === 0) return { ...due, banks: 0 }
+    // Which of them are bank accounts (BAS 1920-1979), not a till (1910-1919), a card or a payment provider's balance.
+    const { data, error } = await supabase.from('cash_accounts').select('id, kind, ledger_account').eq('company_id', companyId).in('id', ids)
+    if (error) return null
+    const asked = new Set(ids)
+    const banks = ((data ?? []) as { id: string; kind: string | null; ledger_account: string | null }[]).filter(
+      (row) => asked.has(row.id) && row.kind === 'bank' && Number(row.ledger_account) >= 1920 && Number(row.ledger_account) <= 1979,
+    ).length
+    return { ...due, banks }
   } catch (err) { // safe: the step keeps its words without the accounts
     log.warn('accounts due for a check unreadable for Hem', { companyId, error: err instanceof Error ? err.message : String(err) })
     return null

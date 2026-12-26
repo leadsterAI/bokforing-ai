@@ -26,8 +26,9 @@ const state = vi.hoisted(() => ({
   imports: [] as unknown[],
   /** The newest annual report version's status (annual_report_versions). */
   report: null as string | null,
-  /** The accounts the account check counts (listReconciliationDue). */
+  /** The accounts the account check counts (listReconciliationDue), and the money accounts behind bank:<id>. */
   due: null as { through: string; account_keys: string[] } | null,
+  cash: [] as { id: string; kind: string; ledger_account: string }[],
 }))
 
 /** Just enough of a client for the two reads of what was moved into the year. */
@@ -43,6 +44,8 @@ const supabase = vi.hoisted(() => {
       is: () => chain,
       order: () => chain,
       limit: () => Object.assign(Promise.resolve({ data: rows(), error: null }), { maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }) }),
+      // A query awaited without limit() (cash_accounts .in()).
+      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => resolve({ data: rows(), error: null }),
     }
     return chain
   }
@@ -52,7 +55,9 @@ const supabase = vi.hoisted(() => {
         ? chainOf(() => state.imports)
         : table === 'annual_report_versions'
           ? chainOf(() => (state.report ? [{ status: state.report }] : []))
-          : chainOf(() => state.moved),
+          : table === 'cash_accounts'
+            ? chainOf(() => state.cash)
+            : chainOf(() => state.moved),
   }
 })
 
@@ -62,9 +67,38 @@ vi.mock('../request-context', () => ({
   getDashboardSettings: async () => ({ data: { company_name: 'Testbolaget AB' }, error: null }),
 }))
 
-/** The Swedish words with their simple {placeholders} filled in. */
+/** The Swedish words with their {placeholders} filled in, and the plurals ({count, plural, one {…} other {# …}}) chosen. */
 function format(text: string, values: Record<string, unknown> = {}): string {
-  return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all))
+  let out = ''
+  for (let i = 0; i < text.length; ) {
+    const plural = /^\{(\w+), plural, /.exec(text.slice(i))
+    if (!plural) {
+      out += text[i]
+      i++
+      continue
+    }
+    // The arms "one {…}" and "other {…}", each with balanced braces.
+    let j = i + plural[0].length
+    const arms: Record<string, string> = {}
+    while (text[j] !== '}') {
+      const key = /^\s*(\w+)\s*\{/.exec(text.slice(j))
+      if (!key) break
+      j += key[0].length
+      let depth = 1
+      const start = j
+      while (depth > 0) {
+        if (text[j] === '{') depth++
+        if (text[j] === '}') depth--
+        j++
+      }
+      arms[key[1]] = text.slice(start, j - 1)
+      while (text[j] === ' ') j++
+    }
+    const n = Number(values[plural[1]])
+    out += (n === 1 && arms.one !== undefined ? arms.one : (arms.other ?? '')).replace(/#/g, String(n))
+    i = j + 1
+  }
+  return out.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all))
 }
 
 vi.mock('next-intl/server', () => ({
@@ -115,6 +149,10 @@ beforeEach(() => {
   state.imports = []
   state.report = null
   state.due = null
+  state.cash = [
+    { id: '1', kind: 'bank', ledger_account: '1930' },
+    { id: '2', kind: 'bank', ledger_account: '1940' },
+  ]
   state.facts = {
     ai: { connected: true, client: 'claude' },
     canWrite: true,
@@ -237,11 +275,17 @@ describe('the annual report to hand in', () => {
 
   it('is the board\'s to sign once locked, then the person\'s to send in once signed', async () => {
     const sign = await reportTitle('ready_for_signature')
-    expect(sign.title).toBe('Skriv under årsredovisningen för 2025.')
+    expect(sign.title).toBe('Årsredovisningen för 2025 ska skrivas under.')
     expect(sign.action).toMatchObject({ kind: 'link', label: 'Gå till årsredovisningen' })
     const send = await reportTitle('signed')
     expect(send.title).toBe('Skicka in årsredovisningen för 2025.')
-    expect(send.body).toContain('årsstämman')
+    expect(send.body).toContain('Det som är kvar står på sidan för årsredovisningen.')
+  })
+
+  it('is sent but not handed in while Bolagsverket waits for a step (the signature of the fastställelseintyg)', async () => {
+    const filed = await reportTitle('filed')
+    expect(filed.title).toBe('Gör klart inlämningen av årsredovisningen för 2025.')
+    expect(filed.action).toMatchObject({ kind: 'link', label: 'Gå till årsredovisningen' })
   })
 })
 
@@ -258,6 +302,16 @@ describe('the account check', () => {
     )
     expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['bank:1', 'bank:2'] })).toBe('Kontrollera att bokföringen stämmer med 2 bankkonton till och med 30 november.')
     expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['skattekonto'] })).toBe('Kontrollera att bokföringen stämmer med skattekontot till och med 30 november.')
+  })
+
+  it('calls a till, a card or a Stripe balance an account, never a bank account', async () => {
+    state.cash = [
+      { id: '1', kind: 'bank', ledger_account: '1930' },
+      { id: '2', kind: 'bank', ledger_account: '1686' },
+    ]
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['bank:1', 'bank:2', 'skattekonto'] })).toContain('med 2 konton och skattekontot')
+    state.cash = [{ id: '2', kind: 'bank', ledger_account: '1910' }]
+    expect(await reconcileTitle({ through: '2026-11-30', account_keys: ['bank:2'] })).toContain('ett konto')
   })
 
   it('keeps its words for accounts it cannot name, or none', async () => {

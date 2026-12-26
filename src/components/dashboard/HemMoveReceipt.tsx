@@ -158,5 +158,10 @@ function SourceCounts({
   ].filter((item): item is string => item !== null)
   if (items.length === 0) return null
   const said = listOf(items)
-  return <p>{!name ? t('move_in_line', { items: said }) : fromFile ? t('move_in_line_from_file', { items: said }) : t('move_in_line_from', { source: name, items: said })}</p>
+  // One year a file: "Från SIE-filen kom ..." for one, "Från SIE-filerna kom ..." for several.
+  return (
+    <p>
+      {!name ? t('move_in_line', { items: said }) : fromFile ? t('move_in_line_from_file', { files: Math.max(1, source.years), items: said }) : t('move_in_line_from', { source: name, items: said })}
+    </p>
+  )
 }

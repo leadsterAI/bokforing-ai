@@ -165,7 +165,12 @@ describe('Hem for an invoicer', () => {
 })
 
 describe('Hem for a member', () => {
-  it.each(['hem', 'borja', 'gjort'])('answers the %s view before any section has read anything', async (vy) => {
+  it('sends the old step-through (?vy=borja) to the whole list, before reading anything', async () => {
+    await expect(renderHem('borja')).rejects.toThrow('redirect:/?vy=allt')
+    expect(db.tables).toEqual([])
+  })
+
+  it.each(['hem', 'allt', 'gjort'])('answers the %s view before any section has read anything', async (vy) => {
     db.memberships = [{ company_id: 'company-1', role: 'owner' }]
     // Kom igång open, so its section is on the page too.
     db.settings = { onboarding_complete: true, vat_registered: true, moms_period: 'quarterly' }

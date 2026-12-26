@@ -13,7 +13,7 @@ import { RefreshWhenRestored } from '@/components/system/RefreshWhenRestored'
 import { COMPANY_PICKED_COOKIE } from '@/lib/company/context'
 import { isCockpitLandingRole } from '@/lib/company/home-domain'
 import { resolveStartPath } from '@/lib/company/start-page-server'
-import { HEM_HREF } from '@/lib/navigation/hem-address'
+import { HEM_ALL_HREF, HEM_HREF } from '@/lib/navigation/hem-address'
 import { decideHemGate } from '@/lib/onboarding/hem-gate'
 import {
   getDashboardAuthContext,
@@ -59,6 +59,9 @@ export default async function DashboardPage({
 } = {}) {
   const query = (await searchParams) ?? {}
   const vy = parseHemView(query.vy)
+  // The old step-through (?vy=borja) was one more place for the same work, with a count for a headline:
+  // its address, a bookmark or an old link, opens the whole list instead.
+  if (vy === 'borja') redirect(HEM_ALL_HREF)
   // ?vy=allt is the whole list of what waits: the same list Hem's one thing
   // is the first of (HemAllSection), one click from it.
   const listView = vy === 'allt' || vy === 'gjort' ? 'hem' : vy
@@ -206,7 +209,7 @@ export default async function DashboardPage({
             {/* The whole list of steps, in Hem's order and words, and what is done. */}
             <HemNowLinks
               links={[
-                { label: tNow('more'), href: '/?vy=allt' },
+                { label: tNow('more'), href: HEM_ALL_HREF },
                 { label: tNow('done_more'), href: '/?vy=gjort' },
               ]}
             />
@@ -247,7 +250,7 @@ export default async function DashboardPage({
   // The top bar: the view's title (the menu label), Hem as the parent of the
   // views under it, and the slot the view puts its one primary in.
   const title =
-    vy === 'borja' ? tHem('borja_title') : vy === 'gjort' ? tHem('done_title') : vy === 'allt' ? tNow('all_title') : tHem('title')
+    vy === 'gjort' ? tHem('done_title') : vy === 'allt' ? tNow('all_title') : tHem('title')
   // Hem's facts line, what is left after the known payments: its own
   // boundary with no fallback, so the bar never waits for it and shows no
   // placeholder; the line appears when its read lands, or not at all. Its
@@ -255,7 +258,7 @@ export default async function DashboardPage({
   const header = (
     <PageHeader
       title={title}
-      parent={vy === 'borja' || vy === 'allt' || vy === 'gjort' ? { label: tHem('title'), href: HEM_HREF } : undefined}
+      parent={vy === 'allt' || vy === 'gjort' ? { label: tHem('title'), href: HEM_HREF } : undefined}
       help={vy === 'hem' ? <HelpPopover>{tHem('help')}</HelpPopover> : undefined}
       meta={
         vy === 'hem' && !setupOpen ? (

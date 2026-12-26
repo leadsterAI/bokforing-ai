@@ -10,7 +10,7 @@ import { getWorklistCounts } from '@/lib/worklist'
 import { listOverdueInvoiceRows, listReconciliationDue } from '@/lib/worklist/categories'
 import { hasEnded, isPastDue } from '@/lib/dates/iso'
 import { formatKronor, intlDateLocale } from '@/lib/utils'
-import { HEM_HREF } from '@/lib/navigation/hem-address'
+import { HEM_ALL_HREF, HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { missingReceiptWho } from '@/lib/next-thing/receipt-names'
 import { verifikatNextStepKinds } from '@/lib/receipt-hunt/agent-worklist'
@@ -571,7 +571,7 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
 }
 
 /** The whole list's own address, where its "Försök igen" reads again. */
-const ALL_HREF = '/?vy=allt'
+const ALL_HREF = HEM_ALL_HREF
 
 /**
  * Hem's whole list (?vy=allt): every step that waits, in the order Hem and

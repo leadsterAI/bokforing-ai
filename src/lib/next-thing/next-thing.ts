@@ -19,6 +19,7 @@
 import type { AiClient } from '@/lib/onboarding/ai-clients'
 import { isPastDue } from '@/lib/dates/iso'
 import type { WorklistCategory } from '@/lib/worklist/types'
+import { HEM_ALL_HREF } from '@/lib/navigation/hem-address'
 
 /** Who does it: the person in the app, or their AI with the copied prompt. */
 export type NextThingWho = 'you' | 'ai'
@@ -294,7 +295,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
 export function pickNextThing(facts: NextThingFacts): NextThing {
   const first = listNextThings(facts)[0]
   if (first) return first
-  if (facts.incomplete) return thing('not_read', 'you', '/?vy=allt')
+  if (facts.incomplete) return thing('not_read', 'you', HEM_ALL_HREF)
   const deadline = facts.nextDeadline
   return thing('done', 'you', '/deadlines', deadline ? { date: deadline.dueDate, title: deadline.title } : {})
 }

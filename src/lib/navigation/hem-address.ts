@@ -7,6 +7,9 @@
  */
 export const HEM_HREF = '/?vy=hem'
 
+/** Hem's whole list, everything that waits in the order Hem and the person's AI take it. The old step-through's address (?vy=borja) opens it too. */
+export const HEM_ALL_HREF = '/?vy=allt'
+
 /**
  * Where a menu row leads. The menu's tree keeps '/' as Hem's identity (its
  * badge, its place among the favourites, the row that lights); followed as a

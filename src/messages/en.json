@@ -19854,8 +19854,6 @@
     "appropriation_failed_carry": "The closing and the opening balances are done, but account {account} “{name}” still carries the previous year's result into the new period. It must be moved to {carry} before the balance sheet adds up.",
     "appropriation_failed_generic": "The closing and the opening balances are done, but the result account still carries the previous year's result into the new period.",
     "appropriation_failed_rerun": "Run the closing again or contact support: the error is logged.",
-    "confirm_aria": "Confirm the closing",
-    "confirm_text": "I have looked through the year-end.",
     "to_bookkeeping": "To the bookkeeping",
     "generate_reports": "See the reports",
     "create_arsredovisning": "Make the annual report",

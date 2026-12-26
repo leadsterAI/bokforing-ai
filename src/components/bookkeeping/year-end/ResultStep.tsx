@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -51,7 +50,6 @@ const INCOME_RETURN_REPORT: Partial<Record<'INK2' | 'NE' | 'INK3', 'ink2-declara
 export function ResultStep({ result, periodName, onReopened }: ResultStepProps) {
   const t = useTranslations('yearEndResult')
   const tSettings = useTranslations('settings_bookkeeping')
-  const [acknowledged, setAcknowledged] = useState(false)
   // The reports disagree on the year's result (or could not be read): the folded rows open by themselves.
   const [reportsDiffer, setReportsDiffer] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
@@ -85,7 +83,19 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
   const declarationHref = declarationSlug
     ? `/reports/${declarationSlug}?from_date=${closedOn}&to_date=${closedOn}`
     : null
-  const disabledLink = !acknowledged ? 'pointer-events-none opacity-50' : ''
+  // bokföring.ai: one main way on, the year-end document where the form makes one; the rest as quiet links.
+  // No box to tick first: the close checked the balances itself, and the line under the title says so.
+  const arsredovisningHref = `/bookkeeping/year-end/arsredovisning?period=${result.closingEntry.fiscal_period_id}`
+  const forenklatHref = `/bookkeeping/year-end/forenklat-arsbokslut?period=${result.closingEntry.fiscal_period_id}`
+  const declarationLabel = incomeReturn === 'NE' ? t('open_ne') : t('open_ink2')
+  const ways: { href: string; label: string }[] = [
+    ...(offersArsredovisning ? [{ href: arsredovisningHref, label: t('create_arsredovisning') }] : []),
+    ...(offersForenklatArsbokslut ? [{ href: forenklatHref, label: t('create_forenklat') }] : []),
+    ...(declarationHref && incomeReturn ? [{ href: declarationHref, label: declarationLabel }] : []),
+    { href: '/reports', label: t('generate_reports') },
+    { href: '/bookkeeping', label: t('to_bookkeeping') },
+  ]
+  const [mainWay, ...otherWays] = ways
 
   // If the wizard reached ResultStep, executeYearEndClosing already enforced
   // that no per-account diff exceeded ORE_TOLERANCE: but surface a panel
@@ -99,6 +109,18 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
           <h2 className="text-2xl">{t('done_title')}</h2>
           {/* With the balances carried over unchanged, one line says both. */}
           <p className="text-muted-foreground">{t(continuity && discrepancies.length === 0 ? 'done_body_checked' : 'done_body')}</p>
+          <div className="pt-2">
+            <Button asChild size="lg" wrap>
+              <Link href={mainWay.href}>{mainWay.label}</Link>
+            </Button>
+          </div>
+          <p className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {otherWays.map((way) => (
+              <Link key={way.href} href={way.href} className={cn(QUIET_LINK_CLASS, TAP_AREA_CLASS, 'text-sm')}>
+                {way.label}
+              </Link>
+            ))}
+          </p>
           {offersArsredovisning && mayReopen && (
             <p className="text-[13px] leading-5 text-muted-foreground">
               {t('reopen_note')}{' '}
@@ -193,79 +215,6 @@ export function ResultStep({ result, periodName, onReopened }: ResultStepProps) 
         />
       )}
 
-      <section className="space-y-4 px-1">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <Checkbox
-              checked={acknowledged}
-              onCheckedChange={(v) => setAcknowledged(v === true)}
-              className="mt-0.5"
-              aria-label={t('confirm_aria')}
-            />
-            <span className="text-sm leading-relaxed">{t('confirm_text')}</span>
-          </label>
-
-          {/* The primary action is the year-end document for a form that
-              prepares one (årsredovisning or förenklat årsbokslut); every
-              other form's next step is the reports. */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
-            <Button variant="outline" asChild disabled={!acknowledged}>
-              <Link
-                href="/bookkeeping"
-                aria-disabled={!acknowledged}
-                tabIndex={acknowledged ? undefined : -1}
-                className={disabledLink}
-              >
-                {t('to_bookkeeping')}
-              </Link>
-            </Button>
-            <Button variant={offersDocument || declarationHref ? 'outline' : 'default'} asChild disabled={!acknowledged}>
-              <Link
-                href="/reports"
-                aria-disabled={!acknowledged}
-                tabIndex={acknowledged ? undefined : -1}
-                className={disabledLink}
-              >
-                {t('generate_reports')}
-              </Link>
-            </Button>
-            {declarationHref && incomeReturn && (
-              <Button variant={offersDocument ? 'outline' : 'default'} asChild disabled={!acknowledged}>
-                <Link
-                  href={declarationHref}
-                  aria-disabled={!acknowledged}
-                  tabIndex={acknowledged ? undefined : -1}
-                  className={disabledLink}
-                >
-                  {incomeReturn === 'NE' ? t('open_ne') : t('open_ink2')}
-                </Link>
-              </Button>
-            )}
-            {offersArsredovisning && (
-              <Button asChild disabled={!acknowledged}>
-                <Link
-                  href={`/bookkeeping/year-end/arsredovisning?period=${result.closingEntry.fiscal_period_id}`}
-                  aria-disabled={!acknowledged}
-                  tabIndex={acknowledged ? undefined : -1}
-                  className={disabledLink}
-                >
-                  {t('create_arsredovisning')}
-                </Link>
-              </Button>
-            )}
-            {offersForenklatArsbokslut && (
-              <Button asChild disabled={!acknowledged}>
-                <Link
-                  href={`/bookkeeping/year-end/forenklat-arsbokslut?period=${result.closingEntry.fiscal_period_id}`}
-                  aria-disabled={!acknowledged}
-                  tabIndex={acknowledged ? undefined : -1}
-                  className={disabledLink}
-                >
-                  {t('create_forenklat')}
-                </Link>
-              </Button>
-            )}
-          </div>
-      </section>
     </div>
   )
 }

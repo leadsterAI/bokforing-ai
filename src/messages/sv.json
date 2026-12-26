@@ -19854,8 +19854,6 @@
     "appropriation_failed_carry": "Bokslutet och de ingående balanserna är klara, men konto {account} ”{name}” bär fortfarande föregående års resultat in i den nya perioden. Det måste flyttas till {carry} innan balansräkningen stämmer.",
     "appropriation_failed_generic": "Bokslutet och de ingående balanserna är klara, men resultatkontot bär fortfarande föregående års resultat in i den nya perioden.",
     "appropriation_failed_rerun": "Kör om bokslutet eller kontakta support: felet är loggat.",
-    "confirm_aria": "Bekräfta bokslut",
-    "confirm_text": "Jag har tittat igenom bokslutet.",
     "to_bookkeeping": "Till bokföringen",
     "generate_reports": "Se rapporterna",
     "create_arsredovisning": "Gör årsredovisningen",

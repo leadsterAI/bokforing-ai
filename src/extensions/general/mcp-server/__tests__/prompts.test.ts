@@ -2,11 +2,17 @@ import { describe, it, expect } from 'vitest'
 import { prompts, findPrompt } from '../prompts'
 
 describe('mcp prompt registry', () => {
-  it('exposes the five single-action prompts and kvittojakten', () => {
-    expect(prompts).toHaveLength(6)
+  it('exposes gör nästa and dubbelkolla first, then the five single-action prompts and kvittojakten', () => {
+    expect(prompts).toHaveLength(8)
+    // bokföring.ai: the one list Hem shows comes first in the client's prompt menu.
+    expect(prompts.slice(0, 2).map((p) => p.name)).toEqual(['gor_nasta', 'dubbelkolla'])
+    expect(findPrompt('gor_nasta')?.text).toContain('kind "next"')
+    expect(findPrompt('dubbelkolla')?.text).toContain('kind "check"')
     const names = prompts.map((p) => p.name).sort()
     expect(names).toEqual([
       'cash_today',
+      'dubbelkolla',
+      'gor_nasta',
       'kvittojakten',
       'last_month_result',
       'uncategorized_count',

@@ -2,11 +2,29 @@ import type { McpPrompt } from './types'
 
 /**
  * Single-action prompts. Each one is a Swedish slash-shortcut that directs
- * the model to call exactly one Accounted tool and report a short answer.
+ * the model to call exactly one tool and report a short answer.
  * kvittojakten is the exception: its one call loads a skill, which then
- * carries the workflow.
+ * carries the workflow; gor_nasta and dubbelkolla start get_task, whose
+ * answer carries theirs.
  */
 export const prompts: McpPrompt[] = [
+  // bokföring.ai: "Vad ska vi göra nu?" and "gör nästa" are all the person has to
+  // say, again and again: first in the client's prompt menu, as the one list Hem shows.
+  {
+    name: 'gor_nasta',
+    description: 'Vad ska vi göra nu? Gör nästa sak i bokföringen',
+    text:
+      'Vad ska vi göra nu? Anropa gnubok_get_task med kind "next" och gör det jobb du får, steg för steg. ' +
+      'Säg först i en eller två meningar vad som står på tur, och vad som är mitt att göra. ' +
+      'Fråga mig bara det som bara jag kan svara på. När jobbet är klart: anropa gnubok_get_task med kind "next" igen.',
+  },
+  {
+    name: 'dubbelkolla',
+    description: 'Dubbelkolla bokföringen',
+    text:
+      'Dubbelkolla bokföringen i Bokföring.ai: anropa gnubok_get_task med kind "check" och följ det du får tillbaka. ' +
+      'Säg vad som ser fel ut och föreslå hur det rättas, men ändra inget utan att jag godkänner.',
+  },
   {
     name: 'whats_overdue',
     description: 'Visa förfallna kundfakturor',

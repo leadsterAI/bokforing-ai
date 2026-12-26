@@ -575,7 +575,8 @@ export function DispositionsStep({
         && (proposal.completedDispositions ?? []).length === 0 && (
           <Card>
             <CardContent className="text-sm text-muted-foreground">
-              {t('step_none_needed')}
+              {/* bokföring.ai: why there is nothing, in plain words: a loss carries no tax and is saved for a later year's profit. */}
+              {t(proposal.netResultBefore < 0 ? 'step_none_loss' : 'step_none_needed')}
             </CardContent>
           </Card>
         )}
@@ -660,7 +661,8 @@ export function DispositionsStep({
             t('step_posting')
           ) : (
             <>
-              {t('step_post_selected')} <ArrowRightIcon className="h-4 w-4" />
+              {/* Nothing ticked or nothing to book: the button only goes on, and says so. */}
+              {buildPostItems(proposal, ui).length === 0 ? t('step_next_preview') : t('step_post_selected')} <ArrowRightIcon className="h-4 w-4" />
             </>
           )}
         </Button>

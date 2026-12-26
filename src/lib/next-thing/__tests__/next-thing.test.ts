@@ -169,6 +169,13 @@ describe('pickNextThing', () => {
   it("asks for the yes on the app's own questions too, as on the AI's proposals", () => {
     expect(pickNextThing(facts({ counts: { suggestion: 1 } }))).toMatchObject({ kind: 'approve', who: 'you', count: 1, href: '/pending' })
     expect(pickNextThing(facts({ counts: { suggestion: 2, pending_operations: 3 } }))).toMatchObject({ kind: 'approve', count: 5 })
+    // Counted as the page lists them: the worklist's count stops at three.
+    expect(pickNextThing(facts({ counts: { suggestion: 3, pending_operations: 1 }, appQuestions: 5 }))).toMatchObject({ kind: 'approve', count: 6 })
+  })
+
+  it("asks for the bank from the day after the bank file's own last day", () => {
+    const facts31 = facts({ today: '2026-12-26', setup: { open: false, booksIn: true, fresh: false, bankIn: true, bankThrough: '2025-12-31' } })
+    expect(pickNextThing(facts31)).toMatchObject({ kind: 'bank_file', date: '2026-01-01' })
   })
 
   it('never says all is done for a company whose bank has not come in', () => {

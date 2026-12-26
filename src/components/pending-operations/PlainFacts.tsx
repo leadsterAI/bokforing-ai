@@ -58,6 +58,11 @@ const PLAIN_WHAT_TYPES = new Set([
   'generate_agi',
   'ignore_transaction',
   'book_skattekonto_row',
+  // Their type labels are commands or bookkeeper's words ("Markera skickad", "Länka transaktion").
+  'mark_invoice_sent',
+  'send_invoice',
+  'link_transaction_journal_entry',
+  'link_invoice_voucher',
 ])
 
 /**

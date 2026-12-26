@@ -3623,7 +3623,11 @@
       "book_salary_run": "Salary",
       "generate_agi": "Employer declaration",
       "ignore_transaction": "Bank row not to be booked",
-      "book_skattekonto_row": "Tax account"
+      "book_skattekonto_row": "Tax account",
+      "mark_invoice_sent": "Invoice sent",
+      "send_invoice": "Invoice to send",
+      "link_transaction_journal_entry": "Bank row for a booking",
+      "link_invoice_voucher": "Invoice for a booking"
     },
     "checked_account": {
       "bank": "The bank shows",
@@ -28033,7 +28037,8 @@
     "details_hint": "Your AI or an accountant fills these in.",
     "step_already_booked": "Already booked",
     "step_needs_correction": "Needs correcting",
-    "step_none_needed": "No year-end appropriations need to be booked based on the current figures.",
+    "step_none_needed": "There is no tax to book and nothing to save for later years.",
+    "step_none_loss": "The year made a loss, so there is no tax. The loss is kept and set against a later year's profit.",
     "step_posting": "Booking…",
     "step_post_selected": "Book what is chosen",
     "adj_title": "Tax adjustments",

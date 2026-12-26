@@ -3623,7 +3623,11 @@
       "book_salary_run": "Lön",
       "generate_agi": "Arbetsgivardeklaration",
       "ignore_transaction": "Bankrad som inte ska bokföras",
-      "book_skattekonto_row": "Skattekontot"
+      "book_skattekonto_row": "Skattekontot",
+      "mark_invoice_sent": "Skickad faktura",
+      "send_invoice": "Faktura att skicka",
+      "link_transaction_journal_entry": "Bankrad till en bokföring",
+      "link_invoice_voucher": "Faktura till en bokföring"
     },
     "checked_account": {
       "bank": "Banken visar",
@@ -28033,7 +28037,8 @@
     "details_hint": "Din AI eller en redovisningskonsult fyller i det här.",
     "step_already_booked": "Redan bokförd",
     "step_needs_correction": "Behöver rättas",
-    "step_none_needed": "Inga bokslutsdispositioner behöver bokföras utifrån det aktuella underlaget.",
+    "step_none_needed": "Det finns ingen skatt att bokföra och inget att spara till senare år.",
+    "step_none_loss": "Året gick med förlust, så det blir ingen skatt. Förlusten sparas och dras av mot vinsten ett senare år.",
     "step_posting": "Bokför…",
     "step_post_selected": "Bokför det valda",
     "adj_title": "Skattemässiga justeringar",

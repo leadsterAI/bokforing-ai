@@ -1,3 +1,5 @@
+import type { InvoiceExtractionResult } from '@/types'
+import { quickRegisterFacts } from '@/lib/supplier-invoices/quick-register'
 import { getErrorMessage, getResponseErrorMessage, type ErrorLocale } from '@/lib/errors/get-error-message'
 import { notifySessionExpired } from '@/lib/auth/session-timeout-shared'
 import { uploadViaSignedUrl } from '@/lib/documents/direct-upload'
@@ -24,8 +26,17 @@ export interface UploadDuplicate {
  * route answers it (lib/inkorg/underlag-place.ts): the inbox for a new file,
  * wherever the earlier item is for a file the company already had.
  */
+/** What an upload read on arrival (its own text, or the AI): who and how much, and whether one yes registers it. */
+export interface UploadRead {
+  name: string
+  amount: number
+  currency: string
+  /** A supplier invoice read whole (quickRegisterFacts): Kvitton registers it with one yes. */
+  oneYes: boolean
+}
+
 export type UploadOutcome =
-  | { ok: true; itemId: string; place: UnderlagPlace; duplicateOf?: UploadDuplicate }
+  | { ok: true; itemId: string; place: UnderlagPlace; duplicateOf?: UploadDuplicate; read?: UploadRead | null }
   | { ok: false; reason: 'too_large'; size: number }
   /**
    * `limited`: still refused by the inbox's upload limit after waiting it out
@@ -68,9 +79,19 @@ const DUPLICATE_STATES = new Set<UploadDuplicate['state']>(['booked', 'arkiv', '
 /** The upload route's answer, as far as this door reads it. */
 interface UploadAnswerData {
   inbox_item_id?: string
+  extracted_data?: unknown
   skip_reason?: string | null
   duplicate_of?: { received_at?: string | null; state?: string }
   place?: unknown
+}
+
+/** Who and how much the arrival read, when it read both; null when it did not (a photo nothing read). */
+function readOf(extracted: unknown): UploadRead | null {
+  const data = extracted as InvoiceExtractionResult | null | undefined
+  const name = data?.supplier?.name?.trim()
+  const amount = data?.totals?.total
+  if (!data || !name || typeof amount !== 'number' || !(amount > 0)) return null
+  return { name, amount, currency: data.invoice?.currency || 'SEK', oneYes: quickRegisterFacts(data) !== null }
 }
 
 /**
@@ -135,7 +156,8 @@ export async function uploadToInbox(
     const itemId = json.data?.inbox_item_id
     if (!json.data || !itemId) return { ok: false, reason: 'failed', message: getErrorMessage(null, { locale }) }
     const duplicate = duplicateOf(json.data)
-    return { ok: true, itemId, place: placeOf(json.data, itemId, duplicate.duplicateOf), ...duplicate }
+    const read = readOf(json.data.extracted_data)
+    return { ok: true, itemId, place: placeOf(json.data, itemId, duplicate.duplicateOf), ...duplicate, ...(read ? { read } : {}) }
   } catch {
     // fetch rejected before a response existed: the network, not the route.
     reportUploadFailure({ status: 0, size: file.size, type: file.type || 'unknown', reason: 'network' })

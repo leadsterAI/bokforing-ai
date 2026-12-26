@@ -26,8 +26,6 @@ import { HemChecklistSection, HemLeftAfterKnownSection, HemNoticesSection, HemPa
 import { HemFirstThingSection } from './hem-first-thing-section'
 import { HemAiNowSection, HemAllSection, HemNowSection, HemProgressSection } from './hem-now-section'
 import { HemNowLinks } from '@/components/dashboard/HemNow'
-import { isDecisionInboxEnabled } from '@/lib/env/att-gora-list-switch'
-import { DECISION_INBOX_PATH } from '@/lib/worklist/decision-inbox-address'
 import { isHemFirstThingEnabled } from '@/lib/onboarding/first-thing-rollout'
 import { isAttGoraListEnabled } from '@/lib/env/att-gora-list-switch'
 import { PageHeader } from '@/components/ui/page-header'
@@ -221,13 +219,8 @@ export default async function DashboardPage({
               {noticesSection}
               <HemAllSection companyId={companyId} userId={user.id} now={now} />
             </Suspense>
-            {/* What is done, and where the Inkorg is the company's list, every thing in it one by one. */}
-            <HemNowLinks
-              links={[
-                { label: tNow('done_more'), href: '/?vy=gjort' },
-                ...(isDecisionInboxEnabled(companyId) ? [{ label: tNow('each_more'), href: DECISION_INBOX_PATH }] : []),
-              ]}
-            />
+            {/* What is done. Every row opens its own page, so the Inkorg's list of the same things is not offered again here (Sök finds it). */}
+            <HemNowLinks links={[{ label: tNow('done_more'), href: '/?vy=gjort' }]} />
           </>
         ) : (
           <Suspense fallback={<PanesSkeleton view={listView} />}>

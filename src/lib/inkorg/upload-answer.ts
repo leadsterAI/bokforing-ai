@@ -13,8 +13,18 @@ import type { UnderlagPlace } from './underlag-place'
  * first: that is what happened, and the ones already there are counted
  * beside them. A file that did not come in is the caller's own toast.
  */
+/** What the upload read: who and how much, and whether one yes registers it. */
+export interface UploadedRead {
+  name: string
+  amount: number
+  currency: string
+  oneYes: boolean
+}
+
 export interface UploadedFile {
   name: string
+  /** What the arrival read, when it read who and how much. */
+  read?: UploadedRead | null
   /** Where the file is now: the new item, or the earlier one it joined. */
   place: UnderlagPlace
   /** Set when the company already had the file: it joined the earlier item. */
@@ -31,6 +41,8 @@ export type UploadAnswer =
       alreadyHad: number
       /** Where "Visa" opens: the first new file. */
       href: string | null
+      /** One new file, read on arrival: the answer says what it is (who, how much), not its file name. */
+      read: UploadedRead | null
     }
   | {
       kind: 'already_had'
@@ -57,6 +69,7 @@ export function uploadAnswer(files: readonly UploadedFile[]): UploadAnswer | nul
       name: fresh.length === 1 ? fresh[0].name : null,
       alreadyHad: had.length,
       href: fresh[0].place.href,
+      read: fresh.length === 1 ? (fresh[0].read ?? null) : null,
     }
   }
   const first = had[0]

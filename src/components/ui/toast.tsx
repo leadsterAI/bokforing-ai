@@ -21,7 +21,9 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-12 z-[100] flex max-h-screen w-full flex-col p-4 sm:right-4 sm:bottom-auto sm:flex-col md:top-[calc(10px+3rem)] md:right-[var(--agent-dock-w)] md:max-w-[420px]",
+      // bokföring.ai: on a phone the toast stands at the bottom, over the tab bar (--bottom-nav-h), never over
+      // the page's own heading, which it covered at the top (an upload's answer on Hem).
+      "fixed top-12 z-[100] flex max-h-screen w-full flex-col p-4 max-sm:top-auto max-sm:bottom-[var(--bottom-nav-h)] sm:right-4 sm:bottom-auto sm:flex-col md:top-[calc(10px+3rem)] md:right-[var(--agent-dock-w)] md:max-w-[420px]",
       className
     )}
     {...props}
@@ -34,7 +36,7 @@ const toastVariants = cva(
   // for undoable successes first of all: the action is the quiet Ångra.
   // Failures keep the same surface and set the title in the red ink instead
   // of painting the whole toast.
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-pop bg-popover py-2.5 pl-3.5 pr-9 text-[13px] text-popover-foreground shadow-float transition-transform data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 max-sm:data-[state=open]:slide-in-from-top-full max-sm:data-[state=closed]:slide-out-to-top-full sm:data-[state=open]:slide-in-from-right-full sm:data-[state=closed]:slide-out-to-right-full",
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-pop bg-popover py-2.5 pl-3.5 pr-9 text-[13px] text-popover-foreground shadow-float transition-transform data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=closed]:slide-out-to-bottom-full sm:data-[state=open]:slide-in-from-right-full sm:data-[state=closed]:slide-out-to-right-full",
   {
     variants: {
       variant: {

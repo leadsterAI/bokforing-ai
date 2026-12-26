@@ -242,15 +242,15 @@ describe('the VAT returns not filed here', () => {
   }
 
   it('are named by their months, with the year where it is not this one', async () => {
-    expect(await vatTitle({ periodType: 'monthly', start: '2026-01-01', end: '2026-11-30' }, 11)).toBe('Momsen för januari till november är inte inlämnad här.')
-    expect(await vatTitle({ periodType: 'monthly', start: '2026-11-01', end: '2026-11-30' }, 1)).toBe('Momsen för november är inte inlämnad här.')
-    expect(await vatTitle({ periodType: 'monthly', start: '2025-01-01', end: '2025-12-31' }, 12)).toBe('Momsen för januari till december 2025 är inte inlämnad här.')
-    expect(await vatTitle({ periodType: 'monthly', start: '2025-12-01', end: '2026-02-28' }, 3)).toBe('Momsen för december 2025 till februari 2026 är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2026-01-01', end: '2026-11-30' }, 11)).toBe('Lämna in momsen för januari till november.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2026-11-01', end: '2026-11-30' }, 1)).toBe('Lämna in momsen för november.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2025-01-01', end: '2025-12-31' }, 12)).toBe('Lämna in momsen för januari till december 2025.')
+    expect(await vatTitle({ periodType: 'monthly', start: '2025-12-01', end: '2026-02-28' }, 3)).toBe('Lämna in momsen för december 2025 till februari 2026.')
   })
 
   it('names a quarter by its months and a year by itself', async () => {
-    expect(await vatTitle({ periodType: 'quarterly', start: '2026-07-01', end: '2026-09-30' }, 1)).toBe('Momsen för juli till september är inte inlämnad här.')
-    expect(await vatTitle({ periodType: 'yearly', start: '2025-01-01', end: '2025-12-31' }, 1)).toBe('Momsen för 2025 är inte inlämnad här.')
+    expect(await vatTitle({ periodType: 'quarterly', start: '2026-07-01', end: '2026-09-30' }, 1)).toBe('Lämna in momsen för juli till september.')
+    expect(await vatTitle({ periodType: 'yearly', start: '2025-01-01', end: '2025-12-31' }, 1)).toBe('Lämna in momsen för 2025.')
   })
 
   it('counts them where no one span says them', async () => {
@@ -275,7 +275,7 @@ describe('the annual report to hand in', () => {
 
   it('is the board\'s to sign once locked, then the person\'s to send in once signed', async () => {
     const sign = await reportTitle('ready_for_signature')
-    expect(sign.title).toBe('Årsredovisningen för 2025 ska skrivas under.')
+    expect(sign.title).toBe('Se till att årsredovisningen för 2025 blir underskriven.')
     expect(sign.action).toMatchObject({ kind: 'link', label: 'Gå till årsredovisningen' })
     const send = await reportTitle('signed')
     expect(send.title).toBe('Skicka in årsredovisningen för 2025.')

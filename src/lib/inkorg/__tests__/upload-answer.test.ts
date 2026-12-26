@@ -21,7 +21,15 @@ describe('uploadAnswer: the one toast an upload answers with', () => {
       name: 'kvitto.pdf',
       alreadyHad: 0,
       href: '/inkorg?fokus=item-1',
+      read: null,
     })
+  })
+
+  it('one new file read on arrival carries what it read, for the answer to say who and how much', () => {
+    const read = { name: 'Provleverantören i Tibro AB', amount: 800, currency: 'SEK', oneYes: true }
+    expect(uploadAnswer([{ ...fresh('faktura.pdf', 'item-1'), read }])).toMatchObject({ kind: 'uploaded', read })
+    // Several files: the answer counts them, and says none of their readings.
+    expect(uploadAnswer([{ ...fresh('a.pdf', 'item-a'), read }, fresh('b.pdf', 'item-b')])).toMatchObject({ count: 2, read: null })
   })
 
   it('counts several new files and opens the first', () => {
@@ -56,6 +64,7 @@ describe('uploadAnswer: the one toast an upload answers with', () => {
       name: 'b.pdf',
       alreadyHad: 1,
       href: '/inkorg?fokus=item-b',
+      read: null,
     })
   })
 

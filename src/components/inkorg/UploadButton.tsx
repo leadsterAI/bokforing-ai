@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { INBOX_UPLOAD_WITH_MAIL_ACCEPT, isSavedMailFile } from '@/lib/documents/upload-types'
 import { formatMegabytes, INBOX_MAX_UPLOAD_BYTES } from '@/lib/documents/upload-size'
 import { uploadAnswer, type UploadedFile } from '@/lib/inkorg/upload-answer'
-import { formatDateLong } from '@/lib/utils'
+import { formatCurrency, formatDateLong } from '@/lib/utils'
 import { uploadSavedMail, uploadToInbox, type UploadOutcome } from './attach-underlag'
 import { useDocumentReading } from '@/lib/launch/use-document-reading'
 
@@ -107,6 +107,7 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
           landed.push({
             name: file.name,
             place: outcome.place,
+            read: 'read' in outcome ? (outcome.read ?? null) : null,
             ...(outcome.duplicateOf ? { alreadyHad: { receivedAt: outcome.duplicateOf.receivedAt } } : {}),
           })
         }
@@ -127,7 +128,21 @@ export function useInboxUpload(onUploaded: () => Promise<void>) {
             {label}
           </ToastAction>
         ) : undefined
-      if (answer.kind === 'uploaded') {
+      if (answer.kind === 'uploaded' && answer.read) {
+        // Read on arrival: what it is (who, how much), and the next step straight: Registrera for a
+        // supplier invoice read whole (one yes on its page), else Visa. Nothing about filling details in.
+        const read = answer.read
+        toast({
+          title: `${read.name}, ${formatCurrency(read.amount, read.currency)}`,
+          description: [
+            answer.alreadyHad + mailsHad > 0 ? t('uploaded_also_had', { count: answer.alreadyHad + mailsHad }) : null,
+            overCap,
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+          action: open(read.oneYes ? tUpload('quick_register') : t('upload_show'), answer.href),
+        })
+      } else if (answer.kind === 'uploaded') {
         toast({
           title: answer.name ? t('uploaded_named', { name: answer.name }) : t('uploaded', { count: answer.count }),
           description: [

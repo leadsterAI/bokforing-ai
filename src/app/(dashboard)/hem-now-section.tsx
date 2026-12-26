@@ -608,9 +608,18 @@ export async function HemAllSection({ companyId, userId, now }: { companyId: str
       title: words.title,
       // The page where it is done: the step's own button, or for the AI's work the place to do it by hand.
       href: words.action?.kind === 'link' ? words.action.href : next.href,
-      yours: aiTakes && words.action?.kind !== 'copy' ? t('all_yours') : null,
+      yours: aiTakes ? yoursOf(next, words) : null,
     }))
   return <HemAll top={top} rows={rows} />
+
+  /**
+   * Marked Du while the person's AI takes the rest: a step only they can do, and the moms and the annual report,
+   * which the AI makes ready but only the owner hands in (the title says Lämna in; the mark says whose that is).
+   */
+  function yoursOf(next: NextThing, words: HemNowProps): string | null {
+    const handIn = (next.kind === 'deadline' && next.task === 'vat') || next.kind === 'annual_report'
+    return words.action?.kind !== 'copy' || handIn ? t('all_yours') : null
+  }
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

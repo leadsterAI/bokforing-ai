@@ -67,6 +67,11 @@ export interface RowFace {
    */
   counterpart: { name: string; logoUrl: string | null; skatteverket: boolean } | null
   ask: RowAsk | null
+  /**
+   * The day the ask leaves out because the date column says it ("Utrustning"
+   * beside 2026-12-26): said after the ask where that column is hidden (a phone).
+   */
+  askWhen?: string
   /** The amount the opened row heads with, where the row carries none of its own (a question's bank row). */
   figure: NextStepFigure
 }

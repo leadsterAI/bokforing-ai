@@ -104,7 +104,20 @@ const ROW_FRAME_CLASS = 'group flex items-center border-b-hairline transition-co
  * nor a clamp's: a long name (a bank's "Insättning NORDLJUS MEDIA AKTIEBOLAG
  * REF 1234567890123456") wraps whole. Our rule.
  */
-function RowName({ title, ask, quiet, date }: { title: string; ask: string | null; quiet: boolean; date?: { text: string; overdue: boolean } | null }) {
+function RowName({
+  title,
+  ask,
+  askWhen,
+  quiet,
+  date,
+}: {
+  title: string
+  ask: string | null
+  /** The day, after the ask, where the date column is hidden. */
+  askWhen?: string
+  quiet: boolean
+  date?: { text: string; overdue: boolean } | null
+}) {
   return (
     <span data-ph-mask="" className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', quiet ? 'text-muted-foreground' : 'text-strong')}>
       <span className="block @xl:inline">{title}</span>
@@ -112,6 +125,7 @@ function RowName({ title, ask, quiet, date }: { title: string; ask: string | nul
         <span className="block text-xs text-muted-foreground @xl:inline @xl:text-[13px]">
           <span className="hidden @xl:inline">{' · '}</span>
           {ask}
+          {askWhen && <span className="@xl:hidden">{` · ${askWhen}`}</span>}
         </span>
       ) : date ? (
         <span className={cn('date-figures block text-xs @xl:hidden', date.overdue ? 'text-destructive' : 'text-muted-foreground')}>{date.text}</span>
@@ -345,12 +359,13 @@ export function DecisionList({
     if (isBookByItselfQuestion(op)) return { ...face, ask: { kind: 'text', text: tPending('inbox_question_ask') } }
     const plain = plainOf(op)
     // The day the row's own date column shows is not said again in its text ("2026-12-26 … · 26 december").
-    const sameDay = row.date != null && plain.when !== null && plain.when === spokenDate(row.date.slice(0, 10), listLocale)
-    const line = sameDay ? [plain.what].filter(Boolean).join('') || plain.line : plain.line
+    const sameDay = row.date != null && plain.when !== null && plain.what !== null && plain.when === spokenDate(row.date.slice(0, 10), listLocale)
+    const line = sameDay && plain.what ? plain.what : plain.line
     return {
       ...face,
       title: plain.subject ? plain.head : face.title,
       ask: line ? { kind: 'text', text: line } : face.ask,
+      ...(sameDay && plain.when ? { askWhen: plain.when } : {}),
     }
   }
   const faces = rows.map((row) => {
@@ -421,6 +436,7 @@ export function DecisionList({
           <RowName
             title={title}
             ask={ask && ask !== shared ? ask : null}
+            askWhen={face.askWhen}
             quiet={quiet}
             date={row.date ? { text: formatDate(row.date), overdue: Boolean(row.overdue) } : null}
           />

@@ -16,7 +16,7 @@ import { loadCatalogSkill, loadSkillCatalog } from '@/lib/agent-skills/catalog'
 import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bundle'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
-import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
+import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, vatSpanWords, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
 import { getAccountingTask, withBridges, type NextTask } from '../accounting-task'
 import { guideToolReach, isDefaultCatalogTool, tools } from '../server'
 
@@ -477,6 +477,18 @@ describe('what the AI is told about each thing', () => {
     const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((name) => !registry.has(name))).toEqual([])
+  })
+
+  it('says the unfiled VAT periods as one stretch of months, as Hem does', () => {
+    const vat = thing('deadline', { who: 'ai', count: 4, date: '2025-09-30' })
+    const quarters = { periodType: 'quarterly' as const, start: '2025-07-01', end: '2026-06-30' }
+    expect(NEXT_JOB_GUIDES.deadline.say(vat, undefined, { vatSpan: quarters })).toMatch(/^Momsen för juli 2025 till juni 2026 är inte inlämnad här\. Jag frågar dig först om de redan är inlämnade/)
+    expect(vatSpanWords({ periodType: 'monthly', start: '2026-01-01', end: '2026-11-30' }, '2026-12-26')).toBe('januari till november')
+    expect(vatSpanWords({ periodType: 'quarterly', start: '2025-07-01', end: '2025-09-30' }, '2026-12-26')).toBe('juli till september 2025')
+    expect(vatSpanWords({ periodType: 'monthly', start: '2026-11-01', end: '2026-11-30' }, '2026-12-26')).toBe('november')
+    // A yearly period, or no stretch read: the count is said as before.
+    expect(vatSpanWords({ periodType: 'yearly', start: '2025-01-01', end: '2025-12-31' }, '2026-12-26')).toBeNull()
+    expect(NEXT_JOB_GUIDES.deadline.say(vat)).toMatch(/^Momsen för 4 perioder som är slut är inte inlämnad här\. Den första slutade 30 september 2025\./)
   })
 
   it('says one and many, and a date as a person says it', () => {

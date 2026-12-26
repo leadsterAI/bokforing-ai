@@ -27,6 +27,8 @@ export interface NextJobHere {
    * closed, never a second bokslut here.
    */
   closedElsewhere?: readonly string[]
+  /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
+  vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
 
 export interface NextJobGuide {
@@ -50,11 +52,28 @@ export function spokenDate(iso: string | null): string {
 }
 
 /** VAT periods that are over with no return filed here, said to the person: how many, the oldest one's end, who does what. */
-function unfiledVatSay(t: NextThing): string {
+/**
+ * "juli 2025 till juni 2026", "januari till november": unfiled VAT periods as one stretch of months, as Hem
+ * says them (hem-now-section.tsx vatSpanWords): the year where the stretch crosses one or is not this year's.
+ * Null for a yearly period or no stretch: the count is said then.
+ */
+export function vatSpanWords(span: NextJobHere['vatSpan'], today: string): string | null {
+  if (!span || span.periodType === 'yearly') return null
+  const month = (iso: string, withYear: boolean) => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? ''}${withYear ? ` ${iso.slice(0, 4)}` : ''}`
+  const lastYearIsNot = span.end.slice(0, 4) !== today.slice(0, 4)
+  if (span.start.slice(0, 7) === span.end.slice(0, 7)) return month(span.start, lastYearIsNot)
+  if (span.start.slice(0, 4) !== span.end.slice(0, 4)) return `${month(span.start, true)} till ${month(span.end, true)}`
+  return `${month(span.start, false)} till ${month(span.end, lastYearIsNot)}`
+}
+
+function unfiledVatSay(t: NextThing, here?: NextJobHere): string {
   const one = t.count === 1
-  const lead = one
-    ? `Momsen för perioden som slutade ${spokenDate(t.date)} är inte inlämnad här.`
-    : `Momsen för ${t.count} perioder som är slut är inte inlämnad här. Den första slutade ${spokenDate(t.date)}.`
+  const span = vatSpanWords(here?.vatSpan, todayIsoStockholm())
+  const lead = span
+    ? `Momsen för ${span} är inte inlämnad här.`
+    : one
+      ? `Momsen för perioden som slutade ${spokenDate(t.date)} är inte inlämnad här.`
+      : `Momsen för ${t.count} perioder som är slut är inte inlämnad här. Den första slutade ${spokenDate(t.date)}.`
   if (t.who !== 'ai') {
     return one
       ? `${lead} Lämna in den på Moms, eller markera den som inlämnad om det redan är gjort.`
@@ -245,9 +264,9 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Om kunden ska få en påminnelse.'],
   },
   deadline: {
-    say: (t) => {
+    say: (t, _counts, here) => {
       // A count: VAT periods that are over with no return filed here (lib/next-thing/vat-standing.ts), `date` the oldest one's last day.
-      if ((t.count ?? 0) > 0) return unfiledVatSay(t)
+      if ((t.count ?? 0) > 0) return unfiledVatSay(t, here)
       // A day gone by is said as late, never "ska vara inne senast" a past day.
       const late = !!t.date && t.date < todayIsoStockholm()
       if (t.who === 'ai') {

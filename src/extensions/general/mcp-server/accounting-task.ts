@@ -496,6 +496,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     ...(await hereRead),
     ...(waitingRows !== null ? { waitingRows } : {}),
     ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
+    ...(facts.vatUnfiled?.span ? { vatSpan: facts.vatUnfiled.span } : {}),
   }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {

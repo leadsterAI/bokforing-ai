@@ -12,7 +12,7 @@ Bokföring.ai ships an [MCP](https://modelcontextprotocol.io) server that expose
 https://app.bokföring.ai/mcp
 \`\`\`
 
-There are three ways to connect, depending on your client. All three reach the same tools and the same approval model: read tools answer immediately, write tools (categorise, mark paid, create voucher, year-end) **stage a pending operation** that you approve under **To do › To approve** (**/pending**) in the app, or in chat if you ticked **Godkänn** when you connected, before anything is booked.
+There are three ways to connect, depending on your client. All three reach the same tools and the same approval model: read tools answer immediately, write tools (categorise, mark paid, create voucher, year-end) **stage a proposal** that you approve under **Att godkänna** (**/pending**, reached from Hem) in the app, or in chat if you ticked **Godkänn** when you connected, before anything is booked.
 
 ## Path A: claude.ai or Claude Desktop (one click)
 

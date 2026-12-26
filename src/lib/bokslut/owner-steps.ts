@@ -48,7 +48,7 @@ export const OWNER_STEP_ITEMS: Record<OwnerStep, readonly string[]> = {
 export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check: readonly string[] }> = {
   preflight: {
     how: [
-      `First, once (not again if you did it in this chat): double-check the year's bookings, read only, as the person asks ("dubbelkolla dem"). gnubok_get_income_statement for the year, then gnubok_query_journal for each cost and income account. ${DOUBLE_CHECK_LOOKS_FOR} Tell the person in one line how many bookings you checked and how many need their answer, then ask those one at a time; a fix is a correction staged for their yes.`,
+      `First, once (not again if you did it in this chat): double-check the year's bookings, read only, as the person asks ("dubbelkolla dem"). gnubok_get_income_statement for the year, then gnubok_query_journal for each cost and income account. ${DOUBLE_CHECK_LOOKS_FOR} Tell the person in one line how many bookings you checked and how many need their answer, and ask those in your list at the end, numbered; a fix is a correction staged for their yes.`,
       'Every bank row of the year is booked or left out with the person\'s reason (bookkeep skill). Drafts are booked or cancelled; a gap in the voucher numbers is explained in the person\'s own words (gnubok_list_voucher_gaps).',
       'The bank and the tax account agree with the books on the last day of the year, and each account is signed off (reconcile-month skill, gnubok_get_reconciliation_status).',
       'A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN, nothing to fetch): once every event of the file is booked or linked, sign it off with force and a note that says the file\'s closing balance and its date.',
@@ -64,7 +64,7 @@ export const OWNER_STEP_GUIDE: Record<OwnerStep, { how: readonly string[]; check
   },
   accruals: {
     how: [
-      'gnubok_propose_accruals for the year. Then ask the person, one plain question at a time: a cost paid for next year (rent, insurance), work done but not invoiced, a bill that came after the year but belongs to it.',
+      'gnubok_propose_accruals for the year. Then ask the person, in your list at the end, one plain question each: a cost paid for next year (rent, insurance), work done but not invoiced, a bill that came after the year but belongs to it.',
       'gnubok_list_assets, then gnubok_propose_annual_depreciation and gnubok_post_annual_depreciation. Ask whether anything was bought, sold or thrown away that the list does not show.',
       'A company that keeps goods: the person counts them and gives the value on the last day. Without a count, stop that item and say so.',
     ],

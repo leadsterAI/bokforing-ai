@@ -355,7 +355,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'Follow the year-end-close skill step by step for fiscal_period_id in scope. Start with gnubok_year_end_readiness and do what blocks the close first, in its order; run it again after each fix.',
       'Then what the year still needs: accruals (gnubok_propose_accruals), depreciation (gnubok_propose_annual_depreciation), the owner\'s choices (gnubok_propose_dispositioner), the tax last.',
-      'Stop at each choice and ask the person in plain words, one at a time, with what it means in kronor. Never choose for them.',
+      'Each choice is the person\'s: ask all of the year\'s together in your list at the end (what was paid for next year, what the company owns, a fund for the tax), in plain words, each with what it means in kronor, and go on once they have answered. Never choose for them.',
     ],
     check: [
       'Second pass before the close: gnubok_year_end_readiness again shows ready, and nothing in it is unread.',

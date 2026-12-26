@@ -173,12 +173,8 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
   // and api_keys' policy hides it from the person's own client (hem-reads.ts readHemAiConnection).
   const doingFrom = new Date(now.getTime() - DOING_MINUTES * 60_000).toISOString()
   const [keys, proposals, waiting, named, writes] = await Promise.all([
-    createServiceClient()
-      .from('api_keys')
-      .select('last_used_at, company_id')
-      .eq('user_id', userId)
-      .is('revoked_at', null)
-      .or(`company_id.eq.${companyId},company_id.is.null`),
+    // This company's keys and the ones minted before any company (company_id null): kept below, a literal select here.
+    createServiceClient().from('api_keys').select('last_used_at, company_id').eq('user_id', userId).is('revoked_at', null),
     supabase
       .from('pending_operations')
       .select('status, created_at, grant:result_data->grant')
@@ -219,7 +215,9 @@ export async function readAiNow(supabase: SupabaseClient, input: { companyId: st
     })
     return null
   }
-  const keyRows = (keys.data ?? []) as { last_used_at: string | null }[]
+  const keyRows = ((keys.data ?? []) as { last_used_at: string | null; company_id: string | null }[]).filter(
+    (row) => row.company_id === companyId || row.company_id === null,
+  )
   if (keyRows.length === 0) return NOTHING
   const lastCallAt = keyRows.map((row) => row.last_used_at).filter((at): at is string => !!at).sort().at(-1) ?? null
   const working = !!lastCallAt && now.getTime() - Date.parse(lastCallAt) <= WORKING_MINUTES * 60_000

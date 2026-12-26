@@ -33422,7 +33422,7 @@ async function skillNotFoundError(slug: string, supabase: SupabaseClient, compan
     return codedRefusal(
       'NOT_FOUND',
       `Skill "${slug}" is a draft: an AI saved it and no person has added it yet, so it does not load.`,
-      { description: 'Ask the user to add it in Bokföring.ai under Instruktioner (/skills), then load it again.' },
+      { description: 'Ask the user to add it in Bokföring.ai under Arbetssätt (Agenter › Arbetssätt, /skills), then load it again.' },
     )
   }
   const available = (await loadAllSkills(supabase)).map((s) => s.slug)

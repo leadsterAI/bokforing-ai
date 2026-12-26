@@ -422,13 +422,17 @@ export default function InvoiceMatchDialog({
     stopEditing,
   ])
 
+  // Whether the dialog can link to an existing verifikat, as a flag: the callback is a new function on
+  // every render of the page, and the check below ran again for each one (three reads, the confirm held
+  // until the last; 38 s on the preview for one customer payment).
+  const linksToExisting = !!onLinkToExisting
   useEffect(() => {
     // The supplier match runs the same guard (accounted#58), so the panel
     // shows for it too; it books anyway only by the force-bound button.
     if (
       !open ||
       !transactionId ||
-      !(isSupplierInvoice || (isCustomerInvoice && onLinkToExisting)) ||
+      !(isSupplierInvoice || (isCustomerInvoice && linksToExisting)) ||
       targetBlocked
     ) {
       setCandidate(null)
@@ -455,7 +459,7 @@ export default function InvoiceMatchDialog({
     return () => {
       cancelled = true
     }
-  }, [open, transactionId, isCustomerInvoice, isSupplierInvoice, onLinkToExisting, targetBlocked])
+  }, [open, transactionId, isCustomerInvoice, isSupplierInvoice, linksToExisting, targetBlocked])
 
   // Cross-currency settlement whose invoice carries no booked exchange rate.
   // The kursvinst/kursförlust is then UNDEFINED, not zero: the SEK value the

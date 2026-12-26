@@ -112,3 +112,43 @@ describe('the drawer widens for the underlag', () => {
     expect(page).not.toContain('<SlideOverContent aria-describedby={undefined} className="w-[640px]">')
   })
 })
+
+describe('a customer payment matched to its invoice', () => {
+  const match = op({
+    operation_type: 'match_transaction_invoice',
+    risk_level: 'medium',
+    params: { transaction_id: TX, invoice_id: DOC },
+    preview_data: {
+      transaction_date: '2026-12-26',
+      transaction_amount: 4000,
+      transaction_currency: 'SEK',
+      transaction_description: 'BG KUNDBETALNING PROVKUND ÄNG AB',
+      invoice_number: '002',
+      invoice_date: '2026-12-22',
+      invoice_total: 4000,
+      invoice_currency: 'SEK',
+      customer_name: 'Provkund Äng AB',
+      expected_lines: [
+        { account_number: '1930', debit: 4000, credit: 0, description: 'Inbetalning kundfaktura 002' },
+        { account_number: '1510', debit: 0, credit: 4000, description: 'Inbetalning kundfaktura 002' },
+      ],
+    },
+  })
+
+  it('states the bank row and the invoice it pays side by side in the slot, with no room held for a file while the row is read', () => {
+    const html = render(match)
+    const bankRow = html.indexOf('BG KUNDBETALNING PROVKUND ÄNG AB')
+    const invoice = html.indexOf('review_paid_invoice_number {&quot;number&quot;:&quot;002&quot;}')
+    expect(bankRow).toBeGreaterThan(-1)
+    expect(invoice).toBeGreaterThan(bankRow)
+    expect(html).toContain('review_paid_invoice<')
+    // The row is still being read (no effect runs here): no file skeleton stands in the slot.
+    expect(html).not.toContain('review_receipt_heading')
+  })
+
+  it('says the invoice once: no Förslaget table repeats it beside the slot', () => {
+    const html = render(match)
+    expect(html).not.toContain('preview_field.invoice_number')
+    expect(html).not.toContain('review_proposal_heading')
+  })
+})

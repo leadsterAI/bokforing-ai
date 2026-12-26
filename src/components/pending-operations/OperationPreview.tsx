@@ -44,9 +44,9 @@ import { voucherLineViews, type PostingLineLike } from '@/lib/bookkeeping/vouche
 import DocumentViewerPane from '@/components/bookkeeping/DocumentViewerPane'
 import { complianceWarningOf, type ComplianceWarning } from './vocabulary'
 import { formatPreviewNumber } from './preview-facts'
-import { Fact, FactGroupLabel, FactList, FactRows, PreviewBlock, PreviewDensityContext, ReviewTitleContext, useIsTemplate } from './preview-parts'
+import { BesideSlotContext, Fact, FactGroupLabel, FactList, FactRows, PreviewBlock, PreviewDensityContext, ReviewTitleContext, useIsTemplate } from './preview-parts'
 import { VTD_CLASS, VTH_CLASS } from '@/components/ui/dry-table'
-import { proposalFacts, voucherFacts, withoutAccountsInChart } from './review-model'
+import { postedVerifikat, proposalFacts, voucherFacts, withoutAccountsInChart } from './review-model'
 import type { VoucherWarning } from '@/lib/bookkeeping/voucher-plausibility'
 
 // The subset of a PendingOperation the preview actually reads. operation_type
@@ -628,6 +628,24 @@ function MatchInvoiceFacts({ data }: { data: Record<string, unknown> }) {
 }
 
 /**
+ * A matched payment on the review template: what the approval books (the
+ * bank account against the customer's debt), under Visa bokföringen. Beside
+ * the review's own slot the bank row and the invoice stand there, so the
+ * invoice's fields are said once; elsewhere (a byrå's drawer) they lead.
+ */
+function MatchBookkeeping({ data }: { data: Record<string, unknown> }) {
+  const beside = useContext(BesideSlotContext)
+  return (
+    <div className="space-y-3">
+      {!beside && <MatchInvoiceFacts data={data} />}
+      {postedVerifikat(data).map((lines, index) => (
+        <StagedLinesTable key={index} lines={lines as PostingLineLike[]} />
+      ))}
+    </div>
+  )
+}
+
+/**
  * A document attached to a bank row, on the review template: the file and
  * the bank row are the underlag slot's, so the proposal names the two.
  */
@@ -744,10 +762,15 @@ export function StagedLinesTable({
   const title = useContext(ReviewTitleContext)?.toLowerCase() ?? null
   const views = voucherLineViews(lines)
   // A line text the proposal's title already carries (the bank text of a
-  // categorisation) is not repeated on every row.
-  const repeated = title
-    ? views.map((line) => line.description?.trim()).filter((text): text is string => !!text && title.includes(text.toLowerCase()))
-    : []
+  // categorisation) is not repeated on every row, nor, in the review, one
+  // text every row shares ("Inbetalning kundfaktura 002, …" on both sides of
+  // a payment): it names the whole, which the review says above.
+  const texts = views.map((line) => line.description?.trim() ?? '')
+  const shared = template && texts.length > 1 && texts[0] !== '' && texts.every((text) => text === texts[0]) ? [texts[0]] : []
+  const repeated = [
+    ...(title ? texts.filter((text) => text !== '' && title.includes(text.toLowerCase())) : []),
+    ...shared,
+  ]
   return (
     <VoucherLinesTable
       accountNames={accountNames}
@@ -1579,7 +1602,7 @@ export function OperationPreview({
           <AttachDocumentPreview data={op.preview_data} params={op.params ?? {}} detail={detail} />
         )
       case 'match_transaction_invoice':
-        return template ? <MatchInvoiceFacts data={op.preview_data} /> : <MatchTransactionInvoicePreview data={op.preview_data} />
+        return template ? <MatchBookkeeping data={op.preview_data} /> : <MatchTransactionInvoicePreview data={op.preview_data} />
       case 'link_documents_to_vouchers':
         return <LinkDocumentsPreview data={op.preview_data} />
       case 'bulk_send_invoices':

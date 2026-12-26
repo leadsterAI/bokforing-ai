@@ -36,6 +36,12 @@ export const MissingLabelsContext = createContext<ReadonlySet<string>>(new Set()
  */
 export const ReviewTitleContext = createContext<string | null>(null)
 
+/**
+ * The review's own receipt slot stands beside the preview and states the bank
+ * row and what it is matched to: the preview then leaves those out.
+ */
+export const BesideSlotContext = createContext(false)
+
 
 /** A text longer than this reads as a paragraph: it sits under its label, left-aligned, at a readable width. */
 export const STACKED_TEXT = 90

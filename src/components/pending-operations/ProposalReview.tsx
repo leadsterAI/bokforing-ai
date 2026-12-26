@@ -24,7 +24,8 @@ import { LateReveal, Skeleton } from '@/components/ui/skeleton'
 import { PAGE_BOTTOM_BAR_PROPS } from '@/components/ui/fab-clearance'
 import { QUIET_LINK_CLASS } from '@/components/ui/dry-table'
 import { CheckIcon, ChevronRightIcon, DocumentTextIcon } from '@/components/icons'
-import { cn, formatCurrency, formatDate, formatDateLong } from '@/lib/utils'
+import { cn, formatCurrency, formatDateLong } from '@/lib/utils'
+import { spokenDate } from '@/lib/dates/spoken'
 import { operationNumberOf } from '@/lib/pending-operations/operation-number'
 import { foldReason } from '@/lib/pending-operations/reason-fold'
 import { resolveWalkKey, walkKeyLegend, type WalkLegendAction } from '@/lib/pending-operations/review-walk-keys'
@@ -38,12 +39,14 @@ import { OperationPreview, useComplianceWarningText } from './OperationPreview'
 import { ProposalDocument } from './ProposalDocument'
 import { ProposalNumber, proposalNumberLabel } from './ProposalNumber'
 import { bankRowDocumentRef, type ProposalDocumentRef } from './proposal-document'
-import { Fact, FactList, MissingLabelsContext, MissingMark, PreviewDensityContext, ReviewTitleContext, STACKED_TEXT, factLabelText } from './preview-parts'
+import { BesideSlotContext, Fact, FactList, MissingLabelsContext, MissingMark, PreviewDensityContext, ReviewTitleContext, STACKED_TEXT, factLabelText } from './preview-parts'
 import {
   missingFields,
   NEVER_ON_A_RECEIPT,
+  paidInvoiceOf,
   postedVerifikat,
   proposalFacts,
+  ROW_FILE_RARE,
   reviewHistory,
   reviewReason,
   rowsUnderlagState,
@@ -140,15 +143,16 @@ function useTransactionUnderlag(transactionId: string | null) {
   return { loading: transactionId != null && current == null, document: current?.document ?? null, failed: current?.failed ?? false }
 }
 
-/** A bank row as the review states it: when and what, one quiet line under it, the amount on the right. */
+/** A bank row as the review states it: when (the day as the head says it) and what, one quiet line under it, the amount on the right. */
 function BankRowLine({ row, className, children }: { row: ReviewBankRow | null; className?: string; children: ReactNode }) {
+  const locale = useLocale()
   return (
     <div className={cn('flex min-h-11 items-center gap-4 py-2 text-[13px]', className)}>
       <div className="min-w-0 flex-1">
         {row && (
           // data-ph-mask: the bank's text names a counterparty.
           <p className="break-words text-strong" data-ph-mask="">
-            {[row.date ? formatDate(row.date) : null, row.text].filter(Boolean).join(' · ')}
+            {[row.date ? spokenDate(row.date, locale) : null, row.text].filter(Boolean).join(' · ')}
           </p>
         )}
         {children}
@@ -269,14 +273,17 @@ export function ReviewUnderlag({
   const tHem = useTranslations('hem')
   const underlag = underlagOf(op)
   const ofRow = useTransactionUnderlag(underlag?.transactionId ?? null)
-  const state: UnderlagState = underlag ? underlagState(underlag, ofRow, slot) : { kind: 'none' }
+  const state: UnderlagState = underlag ? underlagState(underlag, ofRow, slot && !ROW_FILE_RARE.has(op.operation_type)) : { kind: 'none' }
   const rowIds = underlag?.rowIds ?? NO_ROWS
   const ofRows = useRowsUnderlag(rowIds)
   const rows = rowsUnderlagState(rowIds, ofRows, slot)
   const bankRow = underlag?.bankRow ?? null
+  // A matched payment: the invoice it pays stands under the bank row, the two sides of the match.
+  const paid = paidInvoiceOf(op)
+  const drift = paid?.date != null && bankRow?.date != null && Math.abs(Date.parse(paid.date) - Date.parse(bankRow.date)) > MATCH_DRIFT_MS
   // The receipt or the invoice the proposal rests on, in those words: "underlag" is a bookkeeper's.
   const heading = <h3 className={SLOT_LABEL_CLASS}>{t('review_receipt_heading')}</h3>
-  if (state.kind === 'none' && !bankRow && rows.kind === 'none') {
+  if (state.kind === 'none' && !bankRow && !paid && rows.kind === 'none') {
     if (!slot || NEVER_ON_A_RECEIPT.has(op.operation_type)) return null
     return (
       <section className="min-w-0" aria-label={t('preview_link_document_heading')}>
@@ -325,10 +332,29 @@ export function ReviewUnderlag({
           </div>
         </div>
       )}
-      {bankRow && (
-        <BankRowLine row={bankRow} className="border-y-hairline">
-          <p className="text-xs text-muted-foreground">{t('review_bank_row')}</p>
-        </BankRowLine>
+      {(bankRow || paid) && (
+        <div>
+          {bankRow && (
+            <BankRowLine row={bankRow} className="border-y-hairline">
+              <p className="text-xs text-muted-foreground">{t('review_bank_row')}</p>
+            </BankRowLine>
+          )}
+          {paid && (
+            <BankRowLine
+              row={{
+                date: paid.date,
+                // Who it is to is the review's title.
+                text: paid.number ? t('review_paid_invoice_number', { number: paid.number }) : null,
+                amount: paid.amount,
+                currency: paid.currency,
+              }}
+              className={bankRow ? 'border-b-hairline' : 'border-y-hairline'}
+            >
+              <p className="text-xs text-muted-foreground">{t('review_paid_invoice')}</p>
+            </BankRowLine>
+          )}
+          {drift && <p className="pt-2 text-xs text-muted-foreground">{t('preview_match_date_drift')}</p>}
+        </div>
       )}
       {rows.kind === 'loading' && (
         // As for one row: the heading waits with the skeleton it heads. One
@@ -384,7 +410,9 @@ export function ReviewProposal({
   const preview = (
     <MissingLabelsContext.Provider value={new Set(missing)}>
       <ReviewTitleContext.Provider value={proposalTitle(op)}>
-        <OperationPreview op={op} detail template />
+        <BesideSlotContext.Provider value={besideSlot}>
+          <OperationPreview op={op} detail template />
+        </BesideSlotContext.Provider>
       </ReviewTitleContext.Provider>
     </MissingLabelsContext.Provider>
   )
@@ -1003,7 +1031,10 @@ const SLOT_HISTORY_CLASS = 'order-3 min-w-0 @[700px]:order-none @[700px]:col-sta
 
 // Kinds whose underlag slot shows everything they propose: a receipt on a
 // bank row is the file and the row, with its day and amount, both in the slot.
-const SLOT_SAYS_ALL: ReadonlySet<string> = new Set(['attach_document_to_transaction'])
+const SLOT_SAYS_ALL: ReadonlySet<string> = new Set(['attach_document_to_transaction', 'match_transaction_invoice'])
+
+/** A payment and the invoice it pays more than a month apart: the slot says so under the two. */
+const MATCH_DRIFT_MS = 31 * 24 * 60 * 60 * 1000
 
 /** The words of the key legend, by what the keys do. */
 const LEGEND_LABEL_KEYS: Record<WalkLegendAction, string> = {

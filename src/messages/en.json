@@ -3661,6 +3661,8 @@
     "review_keys_wrong_account": "reject, wrong account",
     "review_keys_reject": "reject",
     "review_bank_row": "Bank row",
+    "review_paid_invoice": "The invoice it pays",
+    "review_paid_invoice_number": "Invoice {number}",
     "review_missing": "Missing",
     "review_missing_named": "Missing: {fields}",
     "review_history_show": "Show history",

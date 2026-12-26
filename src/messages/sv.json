@@ -3661,6 +3661,8 @@
     "review_keys_wrong_account": "avvisa, fel konto",
     "review_keys_reject": "avvisa",
     "review_bank_row": "Bankrad",
+    "review_paid_invoice": "Fakturan den betalar",
+    "review_paid_invoice_number": "Faktura {number}",
     "review_missing": "Saknas",
     "review_missing_named": "Saknas: {fields}",
     "review_history_show": "Visa historik",

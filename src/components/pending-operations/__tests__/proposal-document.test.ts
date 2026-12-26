@@ -208,7 +208,8 @@ describe('ReviewUnderlag: the files on the rows of a samlingsverifikat (crm#1977
     const html = render([id(1), id(2), id(3)], [[id(1), withFile(DOC, 'kvitto.pdf', 'Clas Ohlson')], [id(2), without], [id(3), withFile(DOC_2, null, 'Kjell')]])
     expect(html).toMatch(/<h3[^>]*>preview_link_document_heading<\/h3><ul/)
     expect(html.match(/<li/g)).toHaveLength(2)
-    expect(html).toContain('2026-11-03 · Clas Ohlson')
+    // The day as the review's head says it (the year only when it is not this year's).
+    expect(html).toMatch(/3 november( 2026)? · Clas Ohlson/)
     expect(html).toMatch(new RegExp(`<a href="/api/documents/${DOC}/inline" target="_blank" rel="noopener noreferrer"[^>]*>kvitto.pdf`))
     // A file without a name is still a link that says what it is.
     expect(html).toMatch(new RegExp(`<a href="/api/documents/${DOC_2}/inline"[^>]*>link_preview_file`))

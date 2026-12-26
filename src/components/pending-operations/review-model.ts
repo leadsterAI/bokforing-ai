@@ -713,6 +713,37 @@ const NOT_A_BANK_ROW = new Set(['book_skattekonto_row'])
 const ROW_UNDERLAG_EXPECTED = new Set(['categorize_transaction'])
 
 /**
+ * A customer's payment matched to its invoice: its bank row rarely has a file
+ * of its own, so the full page holds no room for one while the row is read
+ * (the room closed again on almost every such proposal).
+ */
+export const ROW_FILE_RARE: ReadonlySet<string> = new Set(['match_transaction_invoice'])
+
+/** The customer invoice a matched payment pays, as the review states it beside the bank row. */
+export interface ReviewPaidInvoice {
+  number: string | null
+  customer: string | null
+  date: string | null
+  amount: number | null
+  currency: string
+}
+
+export function paidInvoiceOf(op: Pick<PendingOperation, 'operation_type' | 'preview_data'>): ReviewPaidInvoice | null {
+  if (op.operation_type !== 'match_transaction_invoice') return null
+  const data = record(op.preview_data)
+  const number = text(data.invoice_number)
+  const amount = finite(data.invoice_total)
+  if (!number && amount === null) return null
+  return {
+    number,
+    customer: text(data.customer_name),
+    date: text(data.invoice_date),
+    amount,
+    currency: text(data.invoice_currency) ?? text(data.transaction_currency) ?? 'SEK',
+  }
+}
+
+/**
  * Proposals no receipt or invoice ever belongs to: an account checked, the
  * VAT or the year closed, a salary run and its declaration, a new customer or
  * supplier. Their review leaves the receipt's place out instead of saying

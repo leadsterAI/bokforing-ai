@@ -17,9 +17,11 @@ import {
   isAutoExpired,
   missingFields,
   postedVerifikat,
+  paidInvoiceOf,
   proposalFacts,
   reviewHistory,
   reviewReason,
+  ROW_FILE_RARE,
   ROWS_UNDERLAG_UNASKED,
   rowUnderlagResult,
   rowsToRead,
@@ -966,5 +968,16 @@ describe('approvalPreviewOf: what the row\'s Godkänn shows before the click', (
   it('a type without typed fields: no facts, and never a row the preview does not state', () => {
     const preview = approvalPreviewOf(op({ operation_type: 'attach_document_to_transaction', preview_data: { document_file_name: 'kvitto.pdf' } }))
     expect(preview).toEqual({ facts: [], verifikat: [], hiddenVerifikat: 0, truncated: false })
+  })
+})
+
+describe('paidInvoiceOf: the invoice a matched payment pays', () => {
+  it('reads the invoice side of a match, and nothing for other kinds', () => {
+    const match = { operation_type: 'match_transaction_invoice', preview_data: { invoice_number: '002', customer_name: 'Provkund Äng AB', invoice_date: '2026-12-22', invoice_total: 4000, transaction_currency: 'SEK' } }
+    expect(paidInvoiceOf(match as never)).toEqual({ number: '002', customer: 'Provkund Äng AB', date: '2026-12-22', amount: 4000, currency: 'SEK' })
+    expect(paidInvoiceOf({ operation_type: 'match_transaction_invoice', preview_data: {} } as never)).toBeNull()
+    expect(paidInvoiceOf({ operation_type: 'categorize_transaction', preview_data: { invoice_number: '002' } } as never)).toBeNull()
+    expect(ROW_FILE_RARE.has('match_transaction_invoice')).toBe(true)
+    expect(ROW_FILE_RARE.has('categorize_transaction')).toBe(false)
   })
 })

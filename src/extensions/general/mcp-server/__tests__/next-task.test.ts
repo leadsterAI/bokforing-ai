@@ -263,6 +263,9 @@ describe('get_task kind "next"', () => {
     const task = await run(facts({ yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' } }))
     expect(task.year_end?.now).toBeNull()
     expect(task.job?.how[0]).toContain('"Rätt år", "Skatten" and "Titta igenom"')
+    // The close's own words reach the AI too: it is never year_end.now.
+    expect(task.job?.how.join(' ')).toContain('Stage it only once the year\'s own postings')
+    expect(task.job?.check.join(' ')).toContain('shows the year closed and the next one open')
   })
 
   it('never starts the year-end while something of the person\'s comes first: an empty company starts with the old books and the bank', async () => {

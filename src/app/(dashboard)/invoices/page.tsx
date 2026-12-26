@@ -52,6 +52,8 @@ import { cn } from '@/lib/utils'
 import { invoiceDisplayNumber } from '@/lib/invoices/display'
 import { invoiceAgainRows } from '@/lib/invoices/invoice-again'
 import { InvoiceAgain } from '@/components/invoices/InvoiceAgain'
+import { InvoicesFirst } from '@/components/invoices/InvoicesFirst'
+import { useAnyInvoiceSeed } from '@/components/invoices/invoices-seed'
 import { getDisplayTotal } from '@/lib/bookkeeping/invoice-rounding'
 import { invoiceBookingMoment } from '@/lib/bookkeeping/booking-mode'
 import { invoiceAwaitsBooking } from '@/lib/invoices/awaits-booking'
@@ -147,7 +149,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StartCard } from '@/components/dashboard/StartCard'
 import { FiscalYearEmpty, useEmptyYearOffer } from '@/components/common/FiscalYearEmpty'
 import { useCompany, useEmailSending } from '@/contexts/CompanyContext'
 import { useIsInvoicer } from '@/lib/hooks/use-is-invoicer'
@@ -346,6 +347,7 @@ export default function InvoicesPage() {
   // are left out for it instead of being refused on every visit (for #206).
   const isInvoicer = useIsInvoicer()
   const { canWrite } = useCanWrite()
+  const anyInvoiceSeed = useAnyInvoiceSeed()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [invoices, setInvoices] = useState<ListInvoice[]>(() => lastRead?.invoices ?? [])
@@ -447,7 +449,6 @@ export default function InvoicesPage() {
   const tCollections = useTranslations('collections')
   const tReminders = useTranslations('reminders_setup')
   const locale = useLocale()
-  const tStart = useTranslations('start_cards')
   const { uiState, loaded: uiStateLoaded } = useUiState()
   // Fakturadatum is an extra column, off until the person switches it on.
   // The choice is stored on them (ui_state.ci_columns), so it follows them to
@@ -1233,6 +1234,12 @@ export default function InvoicesPage() {
   // the filter can be cleared. The same test as that EmptyState's.
   const noQuotesYet =
     isQuotesList && !isLoading && !loadFailed && !searchTerm && invoices.length === 0 && !registerFacts?.anyRow
+  // No invoice at all yet: the page is one sentence and Skapa faktura, nothing of the list. Known on the
+  // first picture from the server (invoices-seed.tsx), then from the list's own read.
+  const registerEmpty =
+    !isQuotesList &&
+    anyInvoiceSeed !== true &&
+    (isLoading ? anyInvoiceSeed === false : !loadFailed && invoices.length === 0 && !registerFacts?.anyRow)
 
   // The toolbar's views: segments first, the rest behind the Status picker.
   const segmentTabs: readonly ListTab[] = isQuotesList
@@ -1361,7 +1368,7 @@ export default function InvoicesPage() {
             />
           ) : undefined
         }
-        reserveMeta={reskontraShown}
+        reserveMeta={reskontraShown && !registerEmpty}
         metaPending={reskontraPending}
         action={<>
           {isQuotesList ? (
@@ -1375,7 +1382,7 @@ export default function InvoicesPage() {
               <PlusIcon className="h-4 w-4" />
               {t('create_quote')}
             </Button>
-          ) : (
+          ) : registerEmpty ? null : (
             <SplitButton
               key={uiStateLoaded ? 'loaded' : 'initial'}
               persistKey="invoices"
@@ -1389,7 +1396,7 @@ export default function InvoicesPage() {
           Alla last), the remaining status views in the Status picker, then
           the filters; sök and Mer at the right end. The year is the
           sidebar's. A view has one door: segment or picker, never both. */}
-      <div className={cn('flex flex-wrap items-center gap-2', noQuotesYet && 'hidden')}>
+      <div className={cn('flex flex-wrap items-center gap-2', (noQuotesYet || registerEmpty) && 'hidden')}>
         {/* The segments scroll sideways on a phone instead of pushing the page wide. */}
         <div className="max-w-full overflow-x-auto rounded-lg">
           <SegmentedControl<ListTab>
@@ -1614,7 +1621,9 @@ export default function InvoicesPage() {
       {/* With the rows, from the same read, so nothing moves when it comes: the customers invoiced last, one press to the same invoice again. */}
       {!isLoading && !isQuotesList && canWrite && activeTab === 'all' && !searchTerm && <InvoiceAgain rows={againRows} />}
 
-      {isLoading ? (
+      {registerEmpty ? (
+        <InvoicesFirst canWrite={canWrite} />
+      ) : isLoading ? (
         <TableSkeleton
           rows={6}
           className="@container"
@@ -1650,16 +1659,7 @@ export default function InvoicesPage() {
             </Button>
           </div>
         ) : invoices.length === 0 && !isQuotesList && !registerFacts?.anyRow ? (
-          <div className="animate-fade-in">
-            <StartCard
-              card="venice"
-              layout="center"
-              title={tStart('invoices_title')}
-              body={tStart('invoices_body')}
-              primary={{ label: tStart('invoices_primary'), href: '/import?mode=migration' }}
-              secondary={canWrite ? { label: tStart('invoices_secondary'), onClick: openNewInvoice } : undefined}
-            />
-          </div>
+          <InvoicesFirst canWrite={canWrite} />
         ) : invoices.length === 0 && isQuotesList && !registerFacts?.anyRow ? (
           // No quotes at all: the first-time state with the one way to make one.
           <EmptyState

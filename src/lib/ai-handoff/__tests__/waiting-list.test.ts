@@ -62,16 +62,31 @@ describe('waitingLines: the one list a "gör nästa" ends with', () => {
     }
     const lines = said([high, plain, rule])
     expect(lines).toEqual([
-      { say: 'Telia Sverige AB, 3 oktober, 499 kr', operation_ids: [high.id], alone: true },
-      { say: 'Telia Sverige AB, 3 november, 499 kr', operation_ids: [plain.id] },
-      { say: rule.title, operation_ids: ['rule-1'], question: true },
+      { say: 'Telia Sverige AB, 3 oktober, 499 kr', operation_ids: [high.id], kind: 'categorize_transaction', alone: true, final: true },
+      { say: 'Telia Sverige AB, 3 november, 499 kr', operation_ids: [plain.id], kind: 'categorize_transaction' },
+      { say: rule.title, operation_ids: ['rule-1'], kind: 'create_grant', in_app: true, question: true },
     ])
+  })
+
+  it('keeps a proposal with a warning, or one only the person approves, by itself and says why', () => {
+    const warned: WaitingRow = {
+      ...bankRow('Telia Sverige AB', 499, '2025-02-03'),
+      preview_data: { ...(bankRow('Telia Sverige AB', 499, '2025-02-03').preview_data as object), compliance_warning: 'Momsen för januari–mars 2025 är redan deklarerad.' },
+    }
+    const plain = bankRow('Telia Sverige AB', 499, '2025-03-03')
+    const second = bankRow('Telia Sverige AB', 499, '2025-04-03')
+    const supplierPayee: WaitingRow = { ...bankRow('Leverantören AB', 1000, '2025-04-04'), operation_type: 'confirm_supplier_payee', title: 'Bekräfta mottagare: Leverantören AB' }
+    const lines = said([warned, plain, second, supplierPayee])
+    expect(lines[0]).toMatchObject({ operation_ids: [warned.id], alone: true, note: 'Momsen för januari–mars 2025 är redan deklarerad.' })
+    expect(lines[1]).toMatchObject({ operation_ids: [plain.id, second.id] })
+    expect(lines[1].alone).toBeUndefined()
+    expect(lines[2]).toMatchObject({ operation_ids: [supplierPayee.id], alone: true, in_app: true })
   })
 
   it('names new customers by kind, whoever each is', () => {
     const customer = (name: string): WaitingRow => {
       n += 1
-      return { id: `c-${n}`, operation_type: 'create_customer', title: `Ny kund: ${name}`, preview_data: { customer_name: name }, params: { name }, risk_level: 'low', actor_type: 'api_key', created_at: `2026-12-26T09:00:${String(n).padStart(2, '0')}Z` }
+      return { id: `c-${n}`, operation_type: 'create_customer', title: `Ny kund: ${name}`, preview_data: { name }, params: { name }, risk_level: 'low', actor_type: 'api_key', created_at: `2026-12-26T09:00:${String(n).padStart(2, '0')}Z` }
     }
     const lines = said(['Provkund Ett AB', 'Provkund Två AB', 'Provkund Tre AB', 'Provkund Fyra AB', 'Provkund Fem AB'].map(customer))
     expect(lines.map((line) => line.say)).toEqual(['5 nya kunder: Provkund Ett AB, Provkund Två AB, Provkund Tre AB och 2 till'])

@@ -284,17 +284,18 @@ export default function TransactionMatchPicker({
                   onClick={() => void handlePick(c.id)}
                   disabled={!!matchingId}
                   className={cn(
-                    'w-full text-left flex items-center gap-3 py-3 hover:bg-secondary/35 transition-colors px-2 -mx-2 rounded-sm',
+                    'w-full text-left flex items-center gap-3 py-2 pointer-coarse:min-h-11 hover:bg-secondary/35 transition-colors px-2 -mx-2 rounded-sm',
                     matchingId && !isMatching && 'opacity-50',
                   )}
                 >
+                  {/* One line a purchase, who and when (the sum at the right), so twice as many show: it said each
+                      three times, the name, the day, the bank's own text. Why it matches, where it is said, under it. */}
                   <div className="flex-1 min-w-0">
-                    {/* The bank's text and the reasons read in full, wrapped, never cut with "…" (our rule). */}
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      {/* Named as everywhere else ("Espresso House Skovde"); the bank's own text stands under it. */}
+                    <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
                       <span className={cn('min-w-0 text-sm font-medium', WRAP_WORDS_CLASS)} data-ph-mask="">
                         {c.merchant_name ?? c.description ? readableBankName(c.merchant_name ?? c.description ?? '') : tInbox('match_picker_unknown')}
                       </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{spokenDate(c.date, locale)}</span>
                       {showingLatest && !hasSearchText ? null : tier ? (
                         <Badge variant={tier} className="shrink-0 text-xs">
                           {tierLabel}
@@ -303,19 +304,8 @@ export default function TransactionMatchPicker({
                         <span className="shrink-0 text-xs text-muted-foreground">{tierLabel}</span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                      <span className="shrink-0">{spokenDate(c.date, locale)}</span>
-                      {c.reasons.length > 0 && (
-                        <>
-                          <span>·</span>
-                          <span className="min-w-0 break-words">{c.reasons.join(' · ')}</span>
-                        </>
-                      )}
-                    </div>
-                    {c.description && (
-                      <p className={cn('text-xs text-muted-foreground', WRAP_WORDS_CLASS)} data-ph-mask="">
-                        {c.description}
-                      </p>
+                    {c.reasons.length > 0 && !(showingLatest && !hasSearchText) && (
+                      <p className="min-w-0 break-words text-xs text-muted-foreground">{c.reasons.join(' · ')}</p>
                     )}
                   </div>
                   <div className="text-right shrink-0">

@@ -509,9 +509,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       } else {
         how.unshift(
           'What the system checks itself is done. Now work through "Rätt år", "Skatten" and "Titta igenom" in that order, in this run: each step\'s tools say what is left, and a step with nothing left is passed on to the next. Then "Stäng året", on the person\'s yes.',
-          ...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].how),
+          // bokföring.ai: the close's own words too ("Stäng året" is never year_end.now: the system checks nothing in it).
+          ...(['accruals', 'dispositions', 'preview', 'execute'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].how),
         )
-        check.unshift(...(['accruals', 'dispositions', 'preview'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].check))
+        check.unshift(...(['accruals', 'dispositions', 'preview', 'execute'] as const).flatMap((step) => OWNER_STEP_GUIDE[step].check))
       }
       if (ticks.length > 0) {
         how.push(`The checklist ticks are the person's, on the Bokslut page (Bokslutschecklista), and never stop the close. Name the open ones once at the end, in plain words: ${ticks.join('; ')}.`)

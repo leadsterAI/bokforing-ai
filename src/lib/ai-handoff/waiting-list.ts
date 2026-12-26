@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { plainFactsOf, type PlainSubject } from '@/components/pending-operations/plain-facts'
 import { ONE_ROW_PER_KIND } from '@/components/pending-operations/seller-groups'
+import { approvesInReview, complianceWarningOf } from '@/components/pending-operations/vocabulary'
+import { missingFields } from '@/components/pending-operations/review-model'
+import { cannotBeUndone, requiresWebApproval } from '@/lib/pending-operations/risk-tiers'
+import { DAILY_BATCH_TYPES_FILTER } from '@/lib/pending-operations/daily-batches'
 import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
 import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
 import { spokenDate, spokenMonth, spokenPeriod } from '@/lib/dates/spoken'
@@ -18,8 +22,19 @@ export interface WaitingLine {
   say: string
   /** Oldest staged first, as the approval commits them. */
   operation_ids: string[]
-  /** risk_level high: approved by itself, with confirmed, after its own yes. */
+  /** The proposal's kind (operation_type): what a line that is no booking does (send_invoice e-mails the customer). */
+  kind: string
+  /**
+   * Stands by itself, as on Att godkänna: one that cannot be undone, changes a setting, carries a warning or
+   * lacks a field. Said with its `note`, approved by itself (confirmed when it is high risk).
+   */
   alone?: true
+  /** Approving it cannot be taken back ("kan inte ångras"). */
+  final?: true
+  /** What the person must hear before a yes: the proposal's own warning, in its words. */
+  note?: string
+  /** Only the person approves it, in Bokföring.ai (app_url): the AI cannot. */
+  in_app?: true
   /** The app's own question ("Ska Telia bokföras av sig själv?"): a yes is the person's press on Att godkänna. */
   question?: true
 }
@@ -43,6 +58,24 @@ export type WaitingRow = {
   risk_level: string | null
   actor_type: string | null
   created_at: string
+  /** pending: what Att godkänna lists (missingFields reads it). */
+  status?: string
+}
+
+/** The app's own proposals Hem counts on Att godkänna (read-facts appQuestions); its other suggestions have their own rows. */
+const APP_QUESTION_TYPES: ReadonlySet<string> = new Set(['create_grant', 'import_sie'])
+
+/** What the person must hear of a proposal's own warning, in plain words; null when it has none. */
+function warningOf(row: WaitingRow): string | null {
+  const data = row.preview_data && typeof row.preview_data === 'object' ? (row.preview_data as Record<string, unknown>) : null
+  const warning = complianceWarningOf({ operation_type: row.operation_type, preview_data: data })
+  if (warning) {
+    if (warning.kind === 'vat' || warning.kind === 'note') return warning.text
+    if (warning.kind === 'missing_underlag') return 'Kvittot eller underlaget saknas.'
+    if (warning.kind === 'salary_unpaid') return 'Lönen är inte utbetald än.'
+  }
+  const missing = missingFields({ operation_type: row.operation_type, preview_data: row.preview_data, status: row.status ?? 'pending' } as Parameters<typeof missingFields>[0])
+  return missing.length > 0 ? 'Det saknas uppgifter, som syns på Att godkänna.' : null
 }
 
 /** As many as one answer says: Att godkänna holds the rest. */
@@ -184,15 +217,20 @@ function groupLine(rows: readonly WaitingRow[], now: Date): string {
  * first of them, a high-risk one and the app's own questions each by itself. Pure.
  */
 export function waitingLines(rows: readonly WaitingRow[], now: Date = new Date()): WaitingLine[] {
-  const lines: Array<{ rows: WaitingRow[]; alone?: true; question?: true }> = []
-  const byKey = new Map<string, { rows: WaitingRow[] }>()
+  type Line = { rows: WaitingRow[]; alone?: true; question?: true; inApp?: true; note?: string | null }
+  const lines: Line[] = []
+  const byKey = new Map<string, Line>()
   for (const row of rows) {
     if (row.actor_type === 'system' && row.operation_type === 'create_grant') {
-      lines.push({ rows: [row], question: true })
+      lines.push({ rows: [row], question: true, inApp: true })
       continue
     }
-    if (row.risk_level === 'high') {
-      lines.push({ rows: [row], alone: true })
+    const params = row.params && typeof row.params === 'object' ? (row.params as Record<string, unknown>) : null
+    const inApp = requiresWebApproval(row.operation_type, params)
+    const note = warningOf(row)
+    // As Att godkänna's rows: only a plain booking stands among others of its seller.
+    if (inApp || note || row.risk_level === 'high' || approvesInReview({ operation_type: row.operation_type, risk_level: row.risk_level })) {
+      lines.push({ rows: [row], alone: true, ...(inApp ? { inApp: true as const } : {}), note })
       continue
     }
     const who = factsOf(row).who?.trim()
@@ -206,25 +244,36 @@ export function waitingLines(rows: readonly WaitingRow[], now: Date = new Date()
       kept.rows.push(row)
       continue
     }
-    const line = { rows: [row] }
+    const line: Line = { rows: [row] }
     byKey.set(key, line)
     lines.push(line)
   }
-  return lines.map((line) => ({
-    say: line.question ? titleShown(line.rows[0]) : groupLine(line.rows, now),
-    operation_ids: line.rows.map((row) => row.id),
-    ...(line.alone ? { alone: true as const } : {}),
-    ...(line.question ? { question: true as const } : {}),
-  }))
+  return lines.map((line) => {
+    const first = line.rows[0]
+    return {
+      say: line.question ? titleShown(first) : groupLine(line.rows, now),
+      operation_ids: line.rows.map((row) => row.id),
+      kind: first.operation_type,
+      ...(line.alone ? { alone: true as const } : {}),
+      ...(line.alone && cannotBeUndone(first.operation_type, first.risk_level) ? { final: true as const } : {}),
+      ...(line.note ? { note: line.note } : {}),
+      ...(line.inApp ? { in_app: true as const } : {}),
+      ...(line.question ? { question: true as const } : {}),
+    }
+  })
 }
 
 /** What waits for the person's yes in the company, as one list. Null when it could not be read. */
 export async function readWaitingList(supabase: SupabaseClient, companyId: string, now: Date = new Date()): Promise<WaitingList | null> {
+  // As Hem counts Att godkänna: the daily batches have rows of their own, and of the app's own proposals only its
+  // questions are on the list (countPendingOperations + read-facts appQuestions).
   const { data, count, error } = await supabase
     .from('pending_operations')
-    .select('id, operation_type, title, title_i18n, preview_data, params, risk_level, actor_type, created_at', { count: 'exact' })
+    .select('id, operation_type, title, title_i18n, preview_data, params, risk_level, actor_type, created_at, status', { count: 'exact' })
     .eq('company_id', companyId)
     .eq('status', 'pending')
+    .not('operation_type', 'in', DAILY_BATCH_TYPES_FILTER)
+    .or(`actor_type.neq.system,operation_type.in.(${[...APP_QUESTION_TYPES].join(',')})`)
     .order('created_at', { ascending: true })
     .limit(READ_AT_MOST)
   if (error || !data) return null

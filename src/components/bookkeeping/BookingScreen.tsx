@@ -283,7 +283,7 @@ function useBookingWalk(transactionId: string | null, back: string | null, backH
 const rowProposalKey = (transactionId: string) => ['booking-screen:proposal', transactionId] as const
 
 /** An answer that never comes ends the wait for it: the screen then asks what the row is, as for a row with nothing to suggest. */
-const ROW_PROPOSAL_TIMEOUT_MS = 20_000
+const ROW_PROPOSAL_TIMEOUT_MS = 45_000
 
 /**
  * The suggestion Bankrader shows for the row (POST

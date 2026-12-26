@@ -15,6 +15,10 @@ export function readableBankName(raw: string): string {
     .toLowerCase()
     // "BG-BET.VIA INTERNET": the leading giro word and the punctuation the stored names drop.
     .replace(/^(bg|pg)[-\s]+/u, '')
+    // A web address names the seller by its name: "GODADDY.COM" is Godaddy, "APPLE.COM/BILL" Apple
+    // (with the dots merged below it read "Godaddycom").
+    .replace(/(^|\s)www\./gu, '$1')
+    .replace(WEB_ADDRESS, '$1')
     .replace(/(\p{L})\.(\p{L})/gu, '$1$2')
     // "Autogiro TELIA SVERIGE AB", "BG KUNDBETALNING RINGVÄG BYGG AB": how it was paid, not who.
     .replace(/^(autogiro|kundbetalning|leverantörsbetalning)\s+(?=\S)/u, '')
@@ -53,13 +57,20 @@ function cardSeller(text: string): string {
   return /\p{L}/u.test(seller) ? seller : text
 }
 
+// A name with a web ending, and the page after it: "godaddy.com", "apple.com/bill", "zoom.us".
+const WEB_ADDRESS =
+  /([\p{L}\d][\p{L}\d-]*)\.(?:com|se|nu|io|net|org|us|ai|co|app|dev|de|uk|eu|dk|no|fi|fr|nl|es|it|me|tv|shop)(?:\/\S*)?(?=\s|$)/gu
+
 /**
  * A name without the reference the bank wrote after it, when that is a long
  * number: "skatteverket 16 5599900056" (the tax account's OCR) is
- * Skatteverket, "telia 88123456789" Telia. A short number is part of the
- * name ("kanal 5", "lager 157") and stays.
+ * Skatteverket, "telia 88123456789" Telia, or a long code of letters and
+ * digits: "spotify p1a2b3c4" is Spotify. A short number is part of the name
+ * ("kanal 5", "lager 157") and stays.
  */
 function withoutReferenceNumbers(text: string): string {
+  const code = /\s+(?=(?:[\p{L}]*\d){2})(?=(?:\d*\p{L}){2})[\p{L}\d]{8,}$/u.exec(text)
+  if (code && /\p{L}/u.test(text.slice(0, code.index))) return withoutReferenceNumbers(text.slice(0, code.index).trim())
   const tail = /(?:\s+[\d][\d\-/.]*)+$/u.exec(text)
   if (!tail) return text
   const digits = tail[0].replace(/\D/g, '')

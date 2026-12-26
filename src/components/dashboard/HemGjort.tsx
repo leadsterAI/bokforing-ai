@@ -133,7 +133,8 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
     const o = row.outcome
     switch (o.kind) {
       case 'booked':
-        return who ? t('gjort_booked_by', { voucher: o.voucher, who }) : t('gjort_booked', { voucher: o.voucher })
+        // The verifikat's number is behind the row's link: "Bokförd", not "Bokförd A117".
+        return who ? t('gjort_booked_by', { who }) : t('gjort_booked')
       case 'registered':
         return who ? t('gjort_registered_by', { who }) : t('gjort_registered')
       case 'saved':
@@ -143,7 +144,7 @@ function GjortLine({ row, onUndone }: { row: GjortRow; onUndone: () => void }) {
       case 'same_file': {
         if (!o.earlier_at || !o.earlier) return t('gjort_same_file')
         const date = shortDate(o.earlier_at, locale)
-        if (o.earlier === 'booked') return o.voucher ? t('gjort_same_file_booked', { date, voucher: o.voucher }) : t('gjort_same_file_booked_plain', { date })
+        if (o.earlier === 'booked') return t('gjort_same_file_booked_plain', { date })
         if (o.earlier === 'arkiv') return t('gjort_same_file_arkiv', { date })
         return t('gjort_same_file_inbox', { date })
       }

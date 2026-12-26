@@ -55,6 +55,24 @@ describe('readableBankName: a bank text as a name a person reads', () => {
     expect(readableBankName('Kortköp 241220 LAGER 157')).toBe('Lager 157')
   })
 
+  it('names a seller written as a web address by its name, not its address', () => {
+    expect(readableBankName('Kortköp 251226 GODADDY.COM')).toBe('Godaddy')
+    expect(readableBankName('GODADDY.COM 4803505000')).toBe('Godaddy')
+    expect(readableBankName('APPLE.COM/BILL')).toBe('Apple')
+    expect(readableBankName('discovercars.com')).toBe('Discovercars')
+    expect(readableBankName('ZOOM.US 888-799-9666')).toBe('Zoom')
+    expect(readableBankName('WWW.NETFLIX.COM')).toBe('Netflix')
+    // Not an address: the giro words still go.
+    expect(readableBankName('BG-BET.VIA INTERNET 5566-7786 TELIA SVERIGE AB')).toBe('Telia Sverige AB')
+  })
+
+  it('leaves out a long code of letters and digits after the name', () => {
+    expect(readableBankName('SPOTIFY P1A2B3C4')).toBe('Spotify')
+    // A short one is part of the name.
+    expect(readableBankName('Kortköp 241220 OKQ8 KUNGSBACKA')).toBe('OKQ8 Kungsbacka')
+    expect(readableBankName('Kortköp 241220 TV4 PLAY')).toBe('TV4 Play')
+  })
+
   it('never answers with nothing: a text with no name stays as it is', () => {
     expect(readableBankName('Överföring via internet')).toBe('Överföring via internet')
     expect(readableBankName('')).toBe('')

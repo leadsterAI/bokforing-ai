@@ -13,9 +13,12 @@ const log = createLogger('mcp-rule-question')
  * and on a yes sends them there; a no it can answer itself, for good.
  */
 export const RULE_QUESTION_HOW =
-  'Ask the person this now, in one line, with yes or no, and nothing else about it. ' +
+  'Ask the person this once the approvals are done, in one line, with yes or no, and nothing else about it; several (rule_questions) are asked together, one line each. ' +
   'Yes: only they can accept a rule, in Bokföring.ai on Att godkänna, where this question waits for them (give app_url). ' +
   'No: gnubok_reject_pending_operation with this operation_id and reason "Visa aldrig", and it is never asked again.'
+
+/** How many sellers of one batch approval are asked about (one booking each): the approve page asks the rest. */
+export const RULE_QUESTION_SELLERS = 8
 
 export interface RuleQuestion {
   /** "Ska Uber bokföras av sig själv från och med nu, upp till 500 kr?" */

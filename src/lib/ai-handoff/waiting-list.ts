@@ -74,6 +74,12 @@ function factsOf(row: WaitingRow) {
   return plainFactsOf(row as Parameters<typeof plainFactsOf>[0], titleShown(row))
 }
 
+/** Who a proposal is about, as Att godkänna names it, as a key (lower case); null when it names no one. */
+export function proposalWhoKey(row: Pick<WaitingRow, 'operation_type' | 'title' | 'preview_data' | 'params'>): string | null {
+  const who = plainFactsOf(row as Parameters<typeof plainFactsOf>[0], titleShown(row as WaitingRow)).who?.trim()
+  return who ? who.toLocaleLowerCase('sv-SE') : null
+}
+
 function kronorOf(rows: readonly WaitingRow[]): number | null {
   const paid = rows.map((row) => factsOf(row).paid)
   return paid.every((money) => money && isLedgerCurrency(money.currency)) ? paid.reduce((sum, money) => sum + (money?.value ?? 0), 0) : null

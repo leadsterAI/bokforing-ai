@@ -1108,6 +1108,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // Also a document outside the list: opened from the mail log, or the last
   // one, which left it.
   const hasOpenDetail = selected !== null || selectedPurchase !== null
+  // The pane shows a file (a waiting purchase's receipt, or the opened item's own), not a place to add one.
+  const showsFile = selectedPurchase ? !!(selectedPurchase.receipt_waits && selectedPurchase.receipt_document) : selected !== null
   // A purchase whose receipt waits in a proposal shows that receipt where it is opened, read into
   // its own state: never the open item's, which the pane shows again once the purchase closes.
   const waitingReceipt = selectedPurchase?.receipt_waits ? (selectedPurchase.receipt_document ?? null) : null
@@ -2325,7 +2327,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
         <main
           className={cn(
             // Stacked (a phone), the receipt comes first, then what it is linked to and the one button.
-            'order-3 border-t-hairline xl:order-none xl:border-t-0 xl:overflow-hidden bg-muted/10 relative xl:block min-h-[55vh] xl:min-h-0',
+            'order-3 border-t-hairline xl:order-none xl:border-t-0 xl:overflow-hidden bg-muted/10 relative xl:block xl:min-h-0',
+            // A file stacked is a capped picture of its top, the whole file a tap away (FILE_STACKED_CLASS):
+            // it filled the first screen, half of it blank paper, and Registrera was below the fold.
+            showsFile ? FILE_STACKED_CLASS : 'min-h-[55vh]',
             // Stacked (below xl), the list is the page until a row is opened.
             !hasOpenDetail && 'hidden xl:block'
           )}
@@ -2334,6 +2339,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             // The receipt has come in a proposal: the pane shows it; what to do with it (say yes there,
             // never upload it again) stands once, in the rail beside it.
             <DocumentPreview
+              tapToOpen
               docUrl={waitingDoc.url}
               docMime={waitingDoc.mime}
               documentId={selectedPurchase.receipt_document}
@@ -2413,6 +2419,7 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             <LocalUploadPane preview={localPreviews[selected.id]} documentId={selected.isPlaceholder ? null : selected.document_id} />
           ) : selected ? (
             <DocumentPreview
+              tapToOpen
               docUrl={docUrl}
               docMime={docMime}
               documentId={selected.document_id}
@@ -3133,9 +3140,12 @@ export function DocumentPreview({
   isProcessing = false,
   loadState,
   onRetry,
+  tapToOpen = false,
 }: {
   docUrl: string | null
   docMime: string | null
+  /** Stacked (below xl), a tap on the capped picture opens the whole file in its own tab. */
+  tapToOpen?: boolean
   /** The document's id, for the reading of a received e-invoice's XML. */
   documentId?: string | null
   isProcessing?: boolean
@@ -3208,11 +3218,15 @@ export function DocumentPreview({
     </div>
   )
   return (
-    <div className="h-full w-full p-4 flex items-start justify-center overflow-hidden">
+    <div className="h-full w-full p-4 max-xl:p-3 flex items-start justify-center overflow-hidden">
+      {tapToOpen && (
+        // Stacked, the picture is a glimpse: the whole file opens full size, in its own tab.
+        <a href={docUrl} target="_blank" rel="noopener noreferrer" aria-label={t('open_in_new_tab')} className="absolute inset-0 z-10 xl:hidden" />
+      )}
       {kind === 'image' ? (
         // Image: frame hugs the image, capped at the parent's visible box.
         <div className="max-h-full max-w-3xl overflow-hidden flex">
-          {preview('', 'block max-h-[calc(100vh-9rem)] max-w-full w-auto h-auto object-contain')}
+          {preview('', 'block max-h-[calc(100vh-9rem)] max-xl:max-h-[calc(34vh-1.5rem)] max-w-full w-auto h-auto object-contain')}
         </div>
       ) : documentId && (docMime === 'application/xml' || docMime === 'text/xml') ? (
         // A received e-invoice with no PDF: its XML drawn as the invoice, as in
@@ -3618,6 +3632,13 @@ function readSummaryLine(
   if (!who || typeof total !== 'number' || !day) return null
   return [who, formatCurrency(total, data.invoice?.currency || 'SEK'), spokenDate(day, locale)].join(' · ')
 }
+
+/**
+ * A file in the stacked pane (below xl): a third of the screen, enough for an invoice's or a
+ * receipt's head (a PDF is drawn as wide as the pane, from its top), so what it is and its one
+ * button stand in the first screen beneath it, at 390x664 too.
+ */
+const FILE_STACKED_CLASS = 'h-[34vh]'
 
 /**
  * The one-yes card, and Skapa leverantörsfaktura only should the card not stand (its Ändra först opens

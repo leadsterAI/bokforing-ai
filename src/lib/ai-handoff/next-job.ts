@@ -179,7 +179,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'Say them as `waiting.lines` in this answer says them, one line each (the same seller booked the same way is one line). gnubok_list_pending_operations gives each in full (render_ui=true opens the approval view where your client shows it): who, what, when and how much was paid.',
       'Approve only the ones the person says yes to, as the approval rules of this connection say: a yes to all is each line\'s operation_ids in one call (operation_ids, at most 50 a call), a line marked `alone` by itself with confirmed. If you cannot approve here, give them app_url.',
-      'An approval\'s answer may carry `rule_question` (the same seller booked the same way twice): once the approvals are done, ask each in one line, as its `how` says. Never ask one again after an answer.',
+      'An approval\'s answer may carry `rule_question`, and several in `rule_questions` (each seller booked the same way twice): once the approvals are done, ask them together, one line each, as each `how` says. Never ask one again after an answer.',
       'The app\'s own questions on the list (create_grant, "Ska Telia bokföras av sig själv från och med nu?"): ask each in one line with yes or no. A yes is the person\'s own press on Att godkänna (app_url): only a person accepts a rule. A no you answer with gnubok_reject_pending_operation and reason "Visa aldrig", and it is never asked again.',
     ],
     check: [`After the approvals, ${AGAIN}: what was approved is gone from the list.`],

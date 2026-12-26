@@ -903,7 +903,8 @@ import {
   rotRutAppUrl,
   rotRutDownloadNote,
 } from './file-links'
-import { ruleQuestionAfterApproval } from './rule-question'
+import { RULE_QUESTION_SELLERS, ruleQuestionAfterApproval, type RuleQuestion } from './rule-question'
+import { proposalWhoKey } from '@/lib/ai-handoff/waiting-list'
 import { resolveInvoicePdfSource, type InvoicePdfDelivery } from '@/lib/invoices/invoice-pdf-source'
 import { renderStoredInvoicePdf } from '@/lib/invoices/stored-invoice-pdf'
 import { documentUploadLimits } from './document-upload-limits'
@@ -32198,16 +32199,32 @@ export const tools: McpTool[] = [
             results.push({ ...row, status: 'failed', error: err instanceof Error ? err.message : String(err) })
           }
         }
-        // bokföring.ai: one "av sig själv" question at most per batch, from the first committed
-        // bookings that ask (three tried at most, so a long batch never waits on many reads).
-        let asked: Awaited<ReturnType<typeof ruleQuestionAfterApproval>> = {}
-        let tried = 0
+        // bokföring.ai: every "av sig själv" question the batch's bookings raise, each seller once, so the
+        // AI asks them together in the one list a "gör nästa" ends with (lead, 26 Dec: "one list to say
+        // yes to"). One booking per seller is read, RULE_QUESTION_SELLERS sellers at most, so a long
+        // batch never waits on many reads; the rest are asked by the approve page as before.
+        const ruleQuestions: RuleQuestion[] = []
+        const sellersRead = new Set<string>()
         for (const result of results) {
           if (result.status !== 'committed' || result.operation_type !== 'categorize_transaction') continue
-          asked = await ruleQuestionAfterApproval(supabase, { companyId, userId, operationId: String(result.operation_id), status: 'committed' })
-          if (asked.rule_question || ++tried >= 3) break
+          const operation = byId.get(String(result.operation_id))
+          const seller = operation ? proposalWhoKey(operation) : null
+          if (!seller || sellersRead.has(seller)) continue
+          if (sellersRead.size >= RULE_QUESTION_SELLERS) break
+          sellersRead.add(seller)
+          const asked = await ruleQuestionAfterApproval(supabase, { companyId, userId, operationId: String(result.operation_id), status: 'committed' })
+          const question = asked.rule_question
+          if (question && !ruleQuestions.some((q) => q.operation_id === question.operation_id)) ruleQuestions.push(question)
         }
-        return { status: 'batch', results, committed, skipped, failed, ...asked }
+        return {
+          status: 'batch',
+          results,
+          committed,
+          skipped,
+          failed,
+          ...(ruleQuestions.length > 0 ? { rule_question: ruleQuestions[0] } : {}),
+          ...(ruleQuestions.length > 1 ? { rule_questions: ruleQuestions } : {}),
+        }
       }
 
       const outcome = await approveOneOperation({

@@ -16,6 +16,10 @@ const commitSpy = vi.fn()
 vi.mock('@/lib/pending-operations/commit', () => ({
   commitPendingOperation: (...args: unknown[]) => commitSpy(...args),
 }))
+const offerSpy = vi.fn()
+vi.mock('@/lib/grants/offer', () => ({
+  grantOfferAfterApproval: (...args: unknown[]) => offerSpy(...args),
+}))
 
 import { tools } from '../server'
 
@@ -49,6 +53,7 @@ const run = (supabase: unknown, args: Record<string, unknown>) =>
 beforeEach(() => {
   vi.clearAllMocks()
   commitSpy.mockResolvedValue({ status: 'committed', data: {}, operation_status: 'committed' })
+  offerSpy.mockResolvedValue({ ask: false })
 })
 
 describe('gnubok_approve_pending_operation: operation_ids', () => {
@@ -84,6 +89,25 @@ describe('gnubok_approve_pending_operation: operation_ids', () => {
       expect.objectContaining({ operation_id: ID.settled, status: 'skipped', reason: 'not_pending', operation_status: 'committed' }),
       expect.objectContaining({ operation_id: ID.elsewhere, status: 'failed', error_code: 'NOT_FOUND' }),
     ])
+  })
+
+  it('asks every seller\'s "av sig själv" question the bookings raise, each seller once, for the one list at the end', async () => {
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    const telia = (id: string) => operation(id, { title: 'Kategorisera: Telia Sverige AB -499 SEK', created_at: `2026-12-26T10:00:0${id[0]}Z` })
+    enqueue({
+      data: [telia(ID.low), telia(ID.medium), operation(ID.settled, { status: 'pending', title: 'Kategorisera: Kortköp HETZNER ONLINE GMBH -312 SEK', created_at: '2026-12-26T10:00:09Z' })],
+      error: null,
+    })
+    const question = (who: string, id: string) => ({ ask: true, operation_id: id, question: `Ska ${who} bokföras av sig själv från och med nu, upp till 600 kr?`, reason: 'r', counterparty: who, booking: 'b', limit_sek: 600, times: 2 })
+    offerSpy.mockImplementation(async (_supabase: unknown, { operationId }: { operationId: string }) =>
+      operationId === ID.settled ? question('Hetzner Online GmbH', 'grant-hetzner') : question('Telia Sverige AB', 'grant-telia'),
+    )
+    const result = await run(supabase, { operation_ids: [ID.low, ID.medium, ID.settled] })
+    expect(result).toMatchObject({ status: 'batch', committed: 3 })
+    // One booking read per seller: the second Telia row asks nothing more.
+    expect(offerSpy).toHaveBeenCalledTimes(2)
+    expect((result.rule_question as { operation_id: string }).operation_id).toBe('grant-telia')
+    expect((result.rule_questions as Array<{ operation_id: string }>).map((q) => q.operation_id)).toEqual(['grant-telia', 'grant-hetzner'])
   })
 
   it('reports a commit that fails and goes on with the rest', async () => {

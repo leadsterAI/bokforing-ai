@@ -25,11 +25,17 @@ const SUPPLIER_TEXT = /^(?:(?:utbetalning|kontantbetalning)\s+)?(?:leverantörsf
 /** A bank row's verifikat text: who was paid, then " · " and what it was. */
 const WHO_THEN_WHAT = /^(.+?):?\s+·\s/u
 
-/** `kind`: the errand already read on the verifikat's lines; without it the words alone decide. */
+/**
+ * `kind`: the errand read on the verifikat's lines (verifikatNextStepKinds).
+ * Both must say a receipt is to be found: the lines catch a transfer or a
+ * share issue whatever it is called, the words a loan payment or a salary
+ * whose interest or cost line looks like a purchase.
+ */
 export function missingReceiptWho(description: string | null | undefined, sourceType?: string | null, kind?: NextStepKind): string | null {
   const text = description?.trim()
   if (!text) return null
-  if (!RECEIPT_ERRANDS.has(kind ?? nextStepKind(text, [], undefined, sourceType))) return null
+  if (!RECEIPT_ERRANDS.has(nextStepKind(text, [], undefined, sourceType))) return null
+  if (kind && !RECEIPT_ERRANDS.has(kind)) return null
   const who = SUPPLIER_TEXT.exec(text)?.[1] ?? WHO_THEN_WHAT.exec(text)?.[1] ?? text.replace(/:\s*$/u, '')
   const name = readableBankName(who.trim()).trim()
   // A name has letters: ":" or "123456" names nobody.

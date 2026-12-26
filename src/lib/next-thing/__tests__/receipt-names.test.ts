@@ -31,9 +31,11 @@ describe('missingReceiptWho', () => {
     expect(missingReceiptWho('Självfaktura 12, Skogsägare Nilsson (ankomstnr 4)', 'supplier_invoice_registered')).toBe('Skogsägare Nilsson')
   })
 
-  it('takes the errand read on the lines over the words', () => {
+  it('names a purchase only when both the lines and the words say it is one', () => {
     expect(missingReceiptWho('Överföring till sparkonto', 'bank_transaction', 'own_transfer')).toBeNull()
     expect(missingReceiptWho('Nyemission', 'manual', 'no_purchase')).toBeNull()
+    // A loan payment's interest books as a cost, so its lines read like a purchase: its words do not.
+    expect(missingReceiptWho('Lånebetalning amortering 5000,00 ränta 850,00', 'bank_transaction', 'mail')).toBeNull()
     expect(missingReceiptWho('Clas Ohlson', 'bank_transaction', 'mail')).toBe('Clas Ohlson')
   })
 

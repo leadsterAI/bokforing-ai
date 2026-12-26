@@ -249,7 +249,7 @@ export default async function DashboardPage({
   const header = (
     <PageHeader
       title={title}
-      parent={vy === 'borja' || vy === 'allt' ? { label: tHem('title'), href: HEM_HREF } : undefined}
+      parent={vy === 'borja' || vy === 'allt' || vy === 'gjort' ? { label: tHem('title'), href: HEM_HREF } : undefined}
       help={vy === 'hem' ? <HelpPopover>{tHem('help')}</HelpPopover> : undefined}
       meta={
         vy === 'hem' && !setupOpen ? (

@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { proposalReviewHref } from '@/lib/worklist/decision-inbox-address'
 import { useTranslations, useLocale } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FLOATING_BULK_BAR_CLASS } from '@/components/ui/floating-bulk-bar'
@@ -934,6 +935,29 @@ export default function TransactionsPage() {
     skvUnmatchedCountRef.current = skvUnmatched.length
     if (previous !== null && previous !== skvUnmatched.length) refreshWorklistBadges()
   }, [skvUnmatched.length])
+
+  // The rows a waiting proposal would book (your AI's, on Att godkänna):
+  // their button opens that proposal, so nobody books the row by hand beside
+  // it. Read again when the unbooked rows change; until the answer is in, a
+  // row keeps its own button.
+  const [waitingByRow, setWaitingByRow] = useState<Record<string, string>>({})
+  const unbookedCount = uncategorizedTransactions.length
+  useEffect(() => {
+    if (!companyId) return
+    let gone = false
+    fetch('/api/pending-operations/by-row')
+      .then(async (res) => {
+        if (!res.ok) return
+        const body = (await res.json()) as { data?: Record<string, string> }
+        if (!gone && body.data) setWaitingByRow(body.data)
+      })
+      .catch(() => {
+        // Safe to drop: a failed read leaves every row its own button, as before the answer.
+      })
+    return () => {
+      gone = true
+    }
+  }, [companyId, unbookedCount])
 
   const bankToSkvHints = useMemo(
     () => findBankSkvCounterparts({
@@ -5238,6 +5262,8 @@ export default function TransactionsPage() {
                         categoryLabel={categoryLabelFor(item.data)}
                         accountLogo={accountLogoFor(item.data)}
                         proposal={proposalFor(item.data)}
+                        waitingProposalId={waitingByRow[item.data.id] ?? null}
+                        onOpenWaitingProposal={(id) => router.push(proposalReviewHref(id))}
                         onBookProposal={bookProposal}
                         onOpenBookingScreen={bookingScreen ? openRowOnBookingScreen : undefined}
                         salaryRunPeriod={salaryPayoutFor(item.data)?.period ?? null}

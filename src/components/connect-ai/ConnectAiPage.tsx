@@ -71,7 +71,7 @@ function AddressCopy({ address }: { address: string }) {
  * the one sentence that is enough (the MCP answer tells the AI the next job),
  * and then "gör nästa", again and again.
  */
-function FirstWords({ name }: { name: string }) {
+function FirstWords({ name, menu = false }: { name: string; /** The AI shows our MCP prompts in its own menu (Claude's + › Bokföring.ai). */ menu?: boolean }) {
   const t = useTranslations('connect_ai')
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const sentence = t('first_prompt')
@@ -91,6 +91,8 @@ function FirstWords({ name }: { name: string }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t('first_note')}</p>
+      {/* Claude lists the same words in its own menu, + › Bokföring.ai (our MCP server's prompts). */}
+      {menu && <p className="text-xs text-muted-foreground">{t('first_menu', { name })}</p>}
       <p role="status" className="text-xs text-destructive">
         {state === 'failed' ? t('first_copy_failed') : ''}
       </p>
@@ -232,7 +234,7 @@ export function ConnectAiPage({ origin, connected, otherConnected = false }: { o
               {client.id === 'claude' && <p className="text-xs text-muted-foreground">{t('claude_address_note')}</p>}
             </div>
 
-            <FirstWords name={client.name} />
+            <FirstWords name={client.name} menu={client.id === 'claude'} />
 
             <div className="space-y-0.5 text-xs text-muted-foreground">
               {client.id === 'claude' && <p>{t('claude_warnings')}</p>}

@@ -31841,6 +31841,7 @@
     "first_copied": "Kopierad",
     "first_copy_failed": "Det gick inte att kopiera. Skriv meningen själv.",
     "first_note": "Bokföring.ai säger vad som ska göras, och din AI gör det. Sedan räcker det att skriva: gör nästa.",
+    "first_menu": "Du hittar den också i {name}s meny, under + › Bokföring.ai.",
     "other_ways": "Andra AI:er, kodverktyg och API-nycklar",
     "done_hint": "När du har loggat in står {name} som ansluten här och på Hem."
   }

@@ -1,5 +1,6 @@
 import type { NextThing, NextThingFacts, NextThingKind } from '@/lib/next-thing/next-thing'
 import type { ProgressStepKind } from '@/lib/next-thing/progress'
+import { todayIsoStockholm } from '@/lib/dates/iso'
 
 /**
  * bokföring.ai: what the person's own AI is told about each thing on the one
@@ -236,10 +237,16 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Val som flyttar skatt mellan åren, till exempel periodiseringsfond.', 'Ja till att stänga året.'],
   },
   annual_report: {
-    say: (t) => `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`,
+    // Past its day: said as late (Bolagsverket charges a late fee), never "ska in senast" a day gone by.
+    say: (t) =>
+      t.date && t.date < todayIsoStockholm()
+        ? `Bokslutet är klart. Årsredovisningen skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen. Jag gör den klar nu, och du skriver under och skickar in den.`
+        : `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`,
     how: [
       'For fiscal_period_id in scope: gnubok_get_arsredovisning_status first, then do its next step, in its order. Ask the person once, first, whether it was already filed with Bolagsverket some other way; if so, say where they mark it done (the deadline) and stop.',
+      'Its questions (blockers of the scope and the notes) are the bookkeeper\'s words: ask them in one plain message, with the answer the books suggest, so one yes answers them all. "Jag utgår från att bolaget är ett vanligt litet aktiebolag: det avvecklas inte, aktierna handlas inte på börsen, det äger inga andra bolag och ägs inte av något, det har inga lån som ska betalas om mer än fem år, inte pantsatt något för ett lån och inte gått i borgen för någon. Stämmer det?" (an aktiekapital under 500 000 kr is no publikt bolag; no shares in other companies on 13xx is no moderföretag; check 23xx for long loans). On their yes, stage the answers with the tools the status names; K2 is the small company\'s rules. A no on one: ask only about that one.',
       'Write what the report needs in plain words with the person (gnubok_update_arsredovisning_narrative), then gnubok_validate_arsredovisning and gnubok_preview_arsredovisning, and show them the preview.',
+      'When the status\'s next step is the person\'s (`by: "person"`: the signatures, the årsstämma, sending it to Bolagsverket), say in plain words what they do and where (app_url), as "Nu skriver styrelsen under årsredovisningen, på papper eller med e-signatur. Fyll i i Bokföring.ai när det är gjort.", then go on to your next job. It stays theirs until it is done.',
     ],
     check: [
       'gnubok_validate_arsredovisning shows nothing that stops it, and the result and the balance sheet in the preview are the closed year\'s own.',

@@ -212,6 +212,14 @@ describe("the row's button", () => {
     expect(buttonSays(booksOnClick).words).toEqual([])
   })
 
+  it('opens a proposal that waits for the row on Att godkänna, whatever else the row could do', () => {
+    const waiting = bankRow({ amount: 500, potential_invoice: invoice }, { waitingProposalId: 'op-1', onOpenWaitingProposal: noop })
+    expect(cells(waiting).at(-1)).toMatch(/>open_waiting_proposal</)
+    expect(buttonSays(waiting).words).toEqual([])
+    // Without the page's way to open it, the row keeps its own button.
+    expect(buttonSays(bankRow({}, { waitingProposalId: 'op-1' })).words).toEqual([['review', normal.short], ['review_and_book', normal.whole]])
+  })
+
   it("keeps a viewer's reason for the locked button over the label", () => {
     canWrite.value = false
     expect(buttonSays(bankRow({ potential_supplier_invoice: supplierInvoice })).title).toBe('viewer_disabled_tooltip')

@@ -141,6 +141,14 @@ interface TransactionInboxCardProps {
   accountLogo?: string | null
   /** The top rule or keyword suggestion, shown in the Kategori cell; Bokför uses it. */
   proposal?: RowProposal | null
+  /**
+   * A proposal that would book this row and waits on Att godkänna (your AI's,
+   * GET /api/pending-operations/by-row): the row's button opens it there, so
+   * the row is never booked by hand beside it.
+   */
+  waitingProposalId?: string | null
+  /** Opens a waiting proposal on Att godkänna (the page's router). */
+  onOpenWaitingProposal?: (proposalId: string) => void
   /** Book the row with its proposal (opens the review with the template set). */
   onBookProposal?: (transaction: TransactionWithInvoice) => void
   /** With the booking screen switched on: Bokför on a row without a proposal opens the row there instead of the picker. */
@@ -197,6 +205,8 @@ export default function TransactionInboxCard({
   categoryLabel = null,
   accountLogo = null,
   proposal = null,
+  waitingProposalId = null,
+  onOpenWaitingProposal,
   onBookProposal,
   onOpenBookingScreen,
   salaryRunPeriod = null,
@@ -318,8 +328,10 @@ export default function TransactionInboxCard({
   // booked yet); otherwise the user opens the template picker, or the
   // booking screen where it is switched on.
   // Rendered as the row-level quiet pill AND as the drawer's leading pill.
+  const waitingHref = waitingProposalId && isUnbooked && onOpenWaitingProposal ? waitingProposalId : null
   const runPrimary = (anchor?: HTMLElement) => {
-    if (matchLabel) onOpenMatchDialog(transaction)
+    if (waitingHref && onOpenWaitingProposal) onOpenWaitingProposal(waitingHref)
+    else if (matchLabel) onOpenMatchDialog(transaction)
     else if (salaryRunLabel && onOpenMatchVoucher) onOpenMatchVoucher(transaction)
     else if (salaryToBookLabel && salaryRunToBook && onOpenSalaryRun) onOpenSalaryRun(salaryRunToBook)
     else if (proposal && onBookProposal) onBookProposal(transaction)
@@ -329,15 +341,22 @@ export default function TransactionInboxCard({
   // A bare "Bokför" only where the click books; a click that opens the
   // review or the booking screen says so, so nobody fears it.
   const namedLabel = matchLabel ?? salaryRunLabel ?? salaryToBookLabel
-  const primaryLabel = namedLabel ?? (proposal?.direct ? t('book') : t('review_and_book'))
+  const primaryLabel = waitingHref
+    ? t('open_waiting_proposal')
+    : namedLabel ?? (proposal?.direct ? t('book') : t('review_and_book'))
   // What the row's button says while the list is too narrow for the whole
   // label; the Kategori cell, the drawer and the click say the rest. The hover
   // does not: the label names people and invoices, and a session replay
   // records a title unmasked.
   // Repaying a person's utlägg books a new verifikat, so it is not "Matcha".
   const repaysExpense = hasExpensePayoutMatch && !hasInvoiceMatch && !hasSupplierInvoiceMatch && !hasRotRutPayoutMatch
-  const shortLabel =
-    !repaysExpense && (matchLabel || salaryRunLabel) ? t('match') : namedLabel || !proposal?.direct ? t('review') : null
+  const shortLabel = waitingHref
+    ? null
+    : !repaysExpense && (matchLabel || salaryRunLabel)
+      ? t('match')
+      : namedLabel || !proposal?.direct
+        ? t('review')
+        : null
   const labelClass = BUTTON_LABEL_CLASS[matchLabel && !hasInvoiceMatch ? 'long' : 'normal']
 
   // Manual invoice-match affordance. Hidden once an auto-detected match is
@@ -610,7 +629,7 @@ export default function TransactionInboxCard({
                 the row is hovered; a match (Matcha faktura 1043) needs a look,
                 so it keeps the raised button. */}
             <Button
-              variant={matchLabel ? 'outline' : 'row-primary'}
+              variant={matchLabel && !waitingHref ? 'outline' : 'row-primary'}
               onClick={(e) => {
                 e.stopPropagation()
                 runPrimary(e.currentTarget)

@@ -31841,6 +31841,7 @@
     "first_copied": "Copied",
     "first_copy_failed": "Copying did not work. Write the sentence yourself.",
     "first_note": "Bokföring.ai says what needs doing, and your AI does it. After that it is enough to write: do the next one.",
+    "first_menu": "You also find it in {name}’s menu, under + › Bokföring.ai.",
     "other_ways": "Other AIs, code tools and API keys",
     "done_hint": "Once you have signed in, {name} shows as connected here and on Hem."
   }

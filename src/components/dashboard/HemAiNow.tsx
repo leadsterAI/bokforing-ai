@@ -83,8 +83,9 @@ export function HemAiNow({ initial, namedAbove = [] }: { initial: AiNow; /** The
     // When Hem's step above names what waits for a yes ("Godkänn det som är förberett åt dig. Det är …"),
     // this line says how many it prepared: a second list of names, the newest beside the oldest, is one too many.
     if (latest.length === 0 || namedAbove.length > 0) return null
-    // Work of an earlier day that is all approved is history: Det som är gjort names it, the line only counts it.
-    if (now.day !== today && now.prepared > 0 && now.approved === now.prepared) return null
+    // Work of an earlier day with nothing of it still waiting (approved, turned down or booked by a rule) is
+    // history: Det som är gjort names it, the line only counts it.
+    if (now.day !== today && now.prepared > 0 && now.waiting === 0) return null
     const only = latest[0]
     if (now.prepared === 1 && latest.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
     // The proposals no shown name stands for: two from Clas Ohlson are one name, never "och 1 till".

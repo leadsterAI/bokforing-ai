@@ -184,8 +184,8 @@ function wordsOf(
       // Only the app's own questions wait ("Ska Hetzner bokföras av sig själv?"): asked as questions, as the AI says them.
       const questions = Math.max(0, facts.appQuestions ?? 0, facts.counts.suggestion ?? 0)
       if ((facts.counts.pending_operations ?? 0) === 0 && questions > 0) {
-        const asked = names ? `${t('approve_questions_named', { names, count: questions })} ${t('approve_questions_body', { count: questions })}` : t('approve_questions_body', { count: questions })
-        return { kicker, title: t('approve_questions_title', { count: questions }), body: asked, action: open(t('approve_button', { count })), byHand: null }
+        // No names: the ones read for what waits belong to proposals, never to the app's questions.
+        return { kicker, title: t('approve_questions_title', { count: questions }), body: t('approve_questions_body', { count: questions }), action: open(t('approve_button', { count })), byHand: null }
       }
       const body = names ? `${t('approve_named', { names })} ${t('approve_body', { count })}` : t('approve_body', { count })
       return { kicker, title: t('approve_title', { count }), body, action: open(t('approve_button', { count })), byHand: null }

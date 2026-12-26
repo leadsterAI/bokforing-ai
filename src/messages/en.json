@@ -8982,6 +8982,7 @@
     "review_and_book": "Review and book",
     "book_manually": "Book manually",
     "book_on_bank_row": "Book on the bank row",
+    "linked_to_bank_row": "Linked to the purchase in the bank",
     "underlag_unlinked": "The transaction is booked but the document is not linked to the voucher yet. It is linked automatically on the next run.",
     "underlag_unlinked_locked": "The transaction is booked but the document cannot be linked: the voucher sits in a closed or locked period. Unlock the period and it is linked on the next run.",
     "underlag_unknown": "The transaction is booked but whether the document is linked to the voucher could not be read. Reload the page.",

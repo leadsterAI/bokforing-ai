@@ -53,6 +53,28 @@ function run(proposals: Record<string, BookingProposal[]>) {
   ) as Promise<{ proposals: Record<string, unknown[]>; no_signal_transaction_ids: string[] }>
 }
 
+describe('gnubok_suggest_categories: the match Bokföring.ai already suggests', () => {
+  it('leads a customer\'s payment of an open invoice with the match, never as a row with no signal', async () => {
+    proposeMock.mockResolvedValue({ proposals: {}, assistant_reads: {}, direct_booking: { enabled: true } })
+    const paying = makeTransaction({ id: 'tx-paid', amount: 12500, description: 'Zqxw Fjall 001', original_description: 'Zqxw Fjall 001', merchant_name: null, potential_invoice_id: 'inv-1' } as never)
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({ data: [paying], error: null }) // transactions
+    enqueue({ data: [], error: null }) // mapping rules
+    enqueue({ data: [], error: null }) // categorized history
+    enqueue({ data: { entity_type: 'aktiebolag' }, error: null }) // companies
+    enqueue({ data: [{ id: 'inv-1', invoice_number: '001', remaining_amount: 12500, status: 'sent', party: { name: 'Fjällgården AB' } }], error: null }) // invoices
+    const out = (await suggest.execute({ transaction_ids: ['tx-paid'] }, 'company-1', 'user-1', supabase as never)) as {
+      proposals: Record<string, Array<Record<string, unknown>>>
+      no_signal_transaction_ids: string[]
+    }
+    const [first] = out.proposals['tx-paid']
+    expect(first.id).toBe('match_customer_invoice')
+    expect(first.match_args).toEqual({ transaction_id: 'tx-paid', invoice_id: 'inv-1' })
+    expect(first.label).toBe('Betalning av faktura 001 från Fjällgården AB')
+    expect(out.no_signal_transaction_ids).not.toContain('tx-paid')
+  })
+})
+
 describe('gnubok_suggest_categories: more than 20 rows', () => {
   it('names the rows past the 20 it reads, never drops them in silence', async () => {
     proposeMock.mockResolvedValue({ proposals: {}, assistant_reads: {}, direct_booking: { enabled: true } })

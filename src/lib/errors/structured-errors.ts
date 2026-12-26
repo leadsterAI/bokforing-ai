@@ -3785,7 +3785,8 @@ const INVOICE: Record<string, StructuredErrorEntry> = {
     message_sv: 'Företagets namn eller adress saknas. De måste stå på fakturan när den är över 4 000 kr inklusive moms eller när köparen i ett annat EU-land redovisar momsen, och varje faktura måste visa vem säljaren är (ML 17 kap. 24, 26-28 §§). Fyll i dem under Inställningar → Företagsuppgifter innan du skickar fakturan.',
     message_en: 'The company name or address is missing. They must be on the invoice when it is over 4,000 kr including VAT or when the buyer in another EU country accounts for the VAT, and every invoice must show who the seller is (ML 17 kap. 24 and 26-28 §§). Fill them in under Inställningar → Företagsuppgifter (Settings → Company details) before issuing the invoice.',
     remediation: {
-      description: 'Fyll i företagets namn och adress (gatuadress, postnummer och ort) under Inställningar → Företagsuppgifter.',
+      description: 'Fyll i företagets namn och adress (gatuadress, postnummer och ort) under Inställningar → Företagsuppgifter. En AI frågar användaren efter adressen och stagar den med gnubok_update_company_settings (address_line1, postal_code, city); användaren godkänner, sedan skickas fakturan.',
+      tool: 'gnubok_update_company_settings',
     },
   },
   INVOICE_SEND_BUYER_ADDRESS_MISSING: {

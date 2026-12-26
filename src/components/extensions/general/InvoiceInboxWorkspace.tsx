@@ -4084,6 +4084,14 @@ function FieldsRail({
           </>
         ) : isLinkedToTransaction && item.matched_transaction_id ? (
           <>
+            {/* What it is linked to first, then the one thing left to do: book it. */}
+            <Link
+              href={`/transactions?highlight=${item.matched_transaction_id}`}
+              className="flex min-h-9 items-center gap-1.5 text-[13px] text-strong hover:underline underline-offset-[3px]"
+            >
+              <LinkIcon className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+              {t('linked_to_bank_row')}
+            </Link>
             {/* The transaction is booked but this item's underlag is not on
                 its verifikat (#1548): say so, link the verifikat, and keep
                 "Avbryt matchning" as the way out. No booking bridge: the
@@ -4122,7 +4130,7 @@ function FieldsRail({
                 review step (convention 14). */}
             {showBookingBridge && (proposal?.lines.length || !bookingScreen || !item.matched_transaction_id ? (
               <Button
-                variant="outline"
+                variant={onAskAssistant ? 'outline' : 'default'}
                 className="w-full"
                 onClick={() => setEditOpen(true)}
               >
@@ -4134,7 +4142,7 @@ function FieldsRail({
               // row's text as Bankrader does, holds this underlag and checks it
               // against the kontering, and comes back here (walk 61, where the
               // dialog opened with one 249,00 row and no moms).
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant={onAskAssistant ? 'outline' : 'default'} className="w-full">
                 <Link href={bookingScreenHref({ kind: 'transaction', transactionId: item.matched_transaction_id, account: null }, '/inkorg')}>
                   {t('book_on_bank_row')}
                 </Link>
@@ -4257,18 +4265,21 @@ function FieldsRail({
         )}
         {isLinkedToTransaction &&
           (item.matched_transaction_id ? (
-            <Link
-              href={`/transactions?highlight=${item.matched_transaction_id}`}
-              className="w-full"
-            >
-              <Badge
-                variant="secondary"
-                className="w-full justify-center text-xs hover:bg-secondary/60"
+            // Said at the top of the linked actions where those stand; booked or registered items say what they are above.
+            (isProcessed && item.created_supplier_invoice_id) || (isBookedDirectly && bookedEntryId) ? (
+              <Link
+                href={`/transactions?highlight=${item.matched_transaction_id}`}
+                className="w-full"
               >
-                <LinkIcon className="h-2.5 w-2.5 mr-1" />
-                Kopplad till transaktion
-              </Badge>
-            </Link>
+                <Badge
+                  variant="secondary"
+                  className="w-full justify-center text-xs hover:bg-secondary/60"
+                >
+                  <LinkIcon className="h-2.5 w-2.5 mr-1" />
+                  {t('linked_to_bank_row')}
+                </Badge>
+              </Link>
+            ) : null
           ) : (
             <Badge variant="secondary" className="w-full justify-center text-xs">
               <LinkIcon className="h-2.5 w-2.5 mr-1" />

@@ -143,3 +143,41 @@ export async function loadSuggestedMatches(
   }
   return out
 }
+
+/**
+ * bokföring.ai: the match Bokföring.ai already suggests for a row, as the
+ * first proposal in gnubok_suggest_categories (it carried none, and called
+ * a customer's exact payment of an open invoice a row with no signal). Never
+ * a booking of its own: the tool and the arguments that settle it.
+ */
+export function readyMatchProposal(transactionId: string, match: SuggestedMatch): Record<string, unknown> {
+  if (match.kind === 'customer_invoice') {
+    const what = `faktura ${match.invoice_number ?? ''}`.trim()
+    return {
+      id: 'match_customer_invoice',
+      source: 'suggested_match',
+      label: `Betalning av ${what}${match.customer_name ? ` från ${match.customer_name}` : ''}`,
+      why: `Raden betalar kundfakturan ${match.invoice_number ?? ''}${match.customer_name ? ` (${match.customer_name})` : ''}: Bokföring.ai:s eget förslag, samma som Att göra visar. Matcha den med gnubok_match_transaction_to_invoice. Bokför den aldrig som ny försäljning: fakturan är redan bokförd.`.replace(/\s+/g, ' '),
+      match_args: { transaction_id: transactionId, invoice_id: match.invoice_id },
+      books_without_review: false,
+    }
+  }
+  if (match.kind === 'supplier_invoice') {
+    return {
+      id: 'match_supplier_invoice',
+      source: 'suggested_match',
+      label: `Betalning av leverantörsfakturan ${match.invoice_number ?? ''}${match.supplier_name ? ` till ${match.supplier_name}` : ''}`.replace(/\s+/g, ' '),
+      why: 'Raden betalar en leverantörsfaktura som redan är bokförd: Bokföring.ai:s eget förslag. Betalar den fakturan exakt: gnubok_match_ready_supplier_payments (genom gnubok_stage_tool), annars gnubok_match_batch_allocate. Bokför den aldrig som en ny kostnad.',
+      match_args: { transaction_id: transactionId, supplier_invoice_id: match.supplier_invoice_id },
+      books_without_review: false,
+    }
+  }
+  return {
+    id: 'link_journal_entry',
+    source: 'suggested_match',
+    label: `Redan bokförd${match.voucher ? ` i verifikat ${match.voucher}` : ''}`,
+    why: `Händelsen ser ut att redan vara bokförd${match.voucher ? ` i verifikat ${match.voucher}` : ''}: koppla raden till den med gnubok_link_transaction_to_journal_entry (genom gnubok_stage_tool) i stället för att bokföra den igen.`,
+    link_args: { transaction_id: transactionId, journal_entry_id: match.journal_entry_id },
+    books_without_review: false,
+  }
+}

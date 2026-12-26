@@ -572,7 +572,7 @@ import {
 import { describeAliasConflicts, describeArgHint, normalizeReportArgAliases, unknownArgNote } from './report-arg-aliases'
 import { decodeLiteralUnicodeEscapes, decodeToolArgs } from './unicode-escape-guard'
 import { findSupplierCandidates, type SupplierRow } from './supplier-candidates'
-import { loadSuggestedMatches, SUGGESTION_POINTER_COLUMNS, type SuggestionPointerRow } from './match-suggestions'
+import { loadSuggestedMatches, readyMatchProposal, SUGGESTION_POINTER_COLUMNS, type SuggestedMatch, type SuggestionPointerRow } from './match-suggestions'
 import { creditNoteHandoff } from './inbox-credit-note'
 import { resolveInboxKind } from '@/lib/documents/inbox-kind'
 import { bookingStateOfItem, type InboxItemBookingRow } from '@/lib/documents/inbox-item-claim'
@@ -15905,6 +15905,21 @@ export const tools: McpTool[] = [
         })
         const stripeProposal = stripeDailySalesProposal(example)
         for (const tx of stripeSales) proposals[tx.id] = [stripeProposal, ...(proposals[tx.id] ?? [])]
+      }
+
+      // bokföring.ai: the match Bokföring.ai already suggests for a row (the one Att göra shows and
+      // gnubok_list_uncategorized_transactions carries as suggested_match) leads its proposals: a
+      // customer's payment of an open invoice is matched, never booked as a new sale, and never called a
+      // row with no signal. A failed read only leaves it out.
+      const readyMatches = await loadSuggestedMatches(supabase, companyId, transactions as unknown as SuggestionPointerRow[]).catch(
+        (error: unknown) => {
+          log.warn('gnubok_suggest_categories suggested matches read failed', { error: error instanceof Error ? error.message : String(error) })
+          return new Map<string, SuggestedMatch>()
+        },
+      )
+      for (const tx of transactions as Transaction[]) {
+        const match = readyMatches.get(tx.id)
+        if (match) proposals[tx.id] = [readyMatchProposal(tx.id, match), ...(proposals[tx.id] ?? [])]
       }
 
       // A payout from Stripe on the bank (sales less Stripe's fees) leads

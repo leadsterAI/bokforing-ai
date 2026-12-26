@@ -48,6 +48,12 @@ import { daysBetweenIso, isPastDue, todayIsoStockholm } from '@/lib/dates/iso'
 import type { OperationContext, OperationOutcome } from '@/lib/operations/types'
 import type { Deadline } from '@/types'
 import { filterOpenDeadlines } from './open'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('deadlines/completion')
+
+/** bokföring.ai: the moms deadlines, whose tick with a filed day records a filing (lib/vat/filing-record-store.ts). */
+const MOMS_DEADLINE_TYPES: ReadonlySet<string> = new Set(['moms_monthly', 'moms_quarterly', 'moms_yearly'])
 
 type Ctx = Pick<OperationContext, 'supabase' | 'companyId'>
 type Failure = { ok: false; code: string; details?: Record<string, unknown>; error?: unknown }
@@ -237,6 +243,19 @@ export async function setDeadlineCompletion(
   }
   // Deleted between the read and the write.
   if (!updated) return notFound(input.deadlineId)
+  // bokföring.ai: a moms period ticked with the day it was filed is a filing first recorded now
+  // (deadlines.filing_recorded_at, set once; lib/vat/filed-period-changes.ts counts from it).
+  // A failed stamp costs only that rule, never the tick.
+  const ticked = updated as Deadline & { tax_deadline_type?: string | null }
+  if (target && input.doneOn && MOMS_DEADLINE_TYPES.has(String(ticked.tax_deadline_type ?? ''))) {
+    const { error: stampError } = await supabase
+      .from('deadlines')
+      .update({ filing_recorded_at: now })
+      .eq('id', existing.id)
+      .eq('company_id', companyId)
+      .is('filing_recorded_at', null)
+    if (stampError) log.warn('moms tick: first record not stamped', { companyId, deadlineId: existing.id, error: stampError.message })
+  }
   return { ok: true, data: { deadline: updated as Deadline, changed: true } }
 }
 

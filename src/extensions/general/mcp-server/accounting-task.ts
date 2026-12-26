@@ -332,7 +332,15 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const bankBehind = list.some((thing) => thing.kind === 'bank_file' && !!thing.date)
   const waits = (thing: NextThing) => (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile')
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
-  const job = ownJob && !(ownJob.kind === 'year_end' && first.who === 'you') ? ownJob : null
+  // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
+  // with only that of the person's before it, the year-end goes on (else it never could while the
+  // next year's file waits, and "gör nästa" stopped with no job).
+  const personBefore = ownJob ? list.slice(0, list.indexOf(ownJob)).filter((thing) => thing.who === 'you') : []
+  const yearEndHeld =
+    ownJob?.kind === 'year_end' &&
+    first.who === 'you' &&
+    !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
+  const job = ownJob && !yearEndHeld ? ownJob : null
   // The job after it: what a job that ends with the person's part (receipts only they have) leaves the AI.
   const laterJobs = job ? list.slice(list.indexOf(job) + 1).filter((thing) => thing.who === 'ai' && thing.task && !(bankBehind && thing.kind === 'reconcile')) : []
   const then = laterJobs[0] ?? null

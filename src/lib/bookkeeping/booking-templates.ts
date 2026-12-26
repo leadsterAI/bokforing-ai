@@ -2723,8 +2723,8 @@ export function transferFitsDirection(t: Pick<BookingTemplate, 'direction' | 'de
   return direction === 'expense' ? !isCashLedger(t.debit_account) : !isCashLedger(t.credit_account)
 }
 
-/** The enskild firma's own withdrawals and deposits: matched on the bank's text before the noise strip. */
-const EF_OWN_MONEY_TEMPLATES: ReadonlySet<string> = new Set(['private_withdrawal_ef', 'private_deposit_ef'])
+/** The enskild firma's own withdrawal: its 'uttag' counts only as the bank text's first word. */
+const EF_WITHDRAWAL_TEMPLATE = 'private_withdrawal_ef'
 
 /**
  * Multi-signal matching against a transaction.
@@ -2746,11 +2746,11 @@ export function findMatchingTemplates(
   const searchText = stripBankNoise(rawSearchText)
   const paddedWords = paddedWordsOf(searchText)
   const inText = (kw: string) => keywordMatches(searchText, paddedWords, kw.toLowerCase())
-  // bokföring.ai: an enskild firma's own money moves under the bank's own words
-  // ("Uttag Karin Testsson", "Insättning Karin Testsson"), which the noise strip
-  // takes out ('insättning'): its two private templates read the bank's text as written.
-  const rawPadded = paddedWordsOf(rawSearchText)
-  const inRawText = (kw: string) => keywordMatches(rawSearchText, rawPadded, kw.toLowerCase())
+  // bokföring.ai: an enskild firma's owner takes money out under the bank's own
+  // word "Uttag" first ("Uttag Karin Testsson", "Uttag till 9000 12 34567"). Only
+  // a text that begins with it counts: "Kontantuttag" is cash, and the noise
+  // strip keeps every "Insättning …" (a customer's as much as the owner's) out.
+  const startsWithUttag = /^uttag\s/u.test(rawSearchText.trim())
 
   for (const t of BOOKING_TEMPLATES) {
     // Filter entity applicability
@@ -2794,9 +2794,8 @@ export function findMatchingTemplates(
     const keywordCount = t.keywords.length + (t.dated_keywords?.keywords.length ?? 0)
     if (keywords.length > 0) {
       let matchedKeywords = 0
-      const matches = EF_OWN_MONEY_TEMPLATES.has(t.id) ? inRawText : inText
       for (const kw of keywords) {
-        if (matches(kw)) {
+        if (t.id === EF_WITHDRAWAL_TEMPLATE && kw === 'uttag' ? startsWithUttag : inText(kw)) {
           matchedKeywords++
         }
       }

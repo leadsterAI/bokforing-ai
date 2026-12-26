@@ -202,6 +202,21 @@ describe('get_task kind "next"', () => {
     expect(task.job?.kind).toBe('receipts')
     expect([task.then?.kind, ...task.later.map((l) => l.kind)]).not.toContain('reconcile')
     expect(task.then?.kind).toBe('year_end')
+
+    // With the receipts done, the year-end is the job: the bank file asked for begins after the year.
+    const closing = await run(facts({
+      counts: { reconciliation_due: 1 },
+      setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2025-12-31', bankLive: false },
+      yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' },
+    }))
+    expect(closing.next.kind).toBe('bank_file')
+    expect(closing.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    // A bank that stops inside the year still holds the year-end.
+    const inside = await run(facts({
+      setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2025-09-30', bankLive: false },
+      yearToClose: { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2025-01-01', end: '2025-12-31' },
+    }))
+    expect(inside.job).toBeNull()
   })
 
   it('runs the year-end on the year that ended, with its period in scope', async () => {

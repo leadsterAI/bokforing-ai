@@ -1157,6 +1157,10 @@ async function markEarlierVatPeriodsFiledOnce(
     }
   }
 
+  // bokföring.ai: each period marked here is a filing first recorded now (stampFirstRecord).
+  const stampAt = new Date().toISOString()
+  for (const row of written) await stampFirstRecord(supabase, companyId, row.id, stampAt)
+
   const marked = written.flatMap((row) => {
     const record = toRecord(row, settings)
     return record ? [record] : []

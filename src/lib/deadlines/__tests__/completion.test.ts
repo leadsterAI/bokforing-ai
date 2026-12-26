@@ -59,6 +59,22 @@ describe('setDeadlineCompletion', () => {
     expect(back.findCall('deadlines', 'update')).toEqual([{ is_completed: false, completed_at: null }])
   })
 
+  // bokföring.ai: a moms period ticked with its filed day is a filing first recorded now.
+  it('stamps a moms period ticked with its filed day as first recorded, only where none is stamped', async () => {
+    const moms = { tax_deadline_type: 'moms_quarterly', tax_period: '2025-Q4' } as Partial<Deadline>
+    const done = setup()
+    done.enqueueMany([{ data: deadline(moms) }, { data: deadline({ ...moms, is_completed: true }) }, { data: null }])
+    await setDeadlineCompletion(done.ctx, { deadlineId: DEADLINE_ID, isCompleted: true, doneOn: '2026-11-12' }, { dryRun: false, tickRule: null })
+    const updates = done.findCalls('deadlines', 'update')
+    expect(updates).toContainEqual([{ filing_recorded_at: '2026-11-13T10:00:00.000Z' }])
+
+    // Any other deadline, and a moms tick without its day, stamp nothing.
+    const other = setup()
+    other.enqueueMany([{ data: deadline() }, { data: deadline({ is_completed: true }) }])
+    await setDeadlineCompletion(other.ctx, { deadlineId: DEADLINE_ID, isCompleted: true, doneOn: '2026-11-12' }, { dryRun: false, tickRule: null })
+    expect(other.findCalls('deadlines', 'update').flat()).not.toContainEqual(expect.objectContaining({ filing_recorded_at: expect.anything() }))
+  })
+
   it('ticks an open deadline off and stamps completed_at', async () => {
     const { ctx, enqueueMany, findCall, findCalls } = setup()
     enqueueMany([

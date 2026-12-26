@@ -2870,7 +2870,7 @@ export function localUploadPreview(file: File): LocalUploadPreview | null {
 
 /**
  * bokföring.ai: the pane of an upload drawn from the person's own file. A PDF
- * where the browser shows none in an <object> (Safari, every iPhone and iPad
+ * where the browser shows none in an object element (Safari, every iPhone and iPad
  * browser, Chrome on Android: drawsPdfInPage) is drawn by the page from the
  * file itself, never from its blob: address, which the page's connect-src
  * refuses to read back (as the invoice previews, PdfCanvasPreview).

@@ -30,6 +30,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requeueHiddenRoutedItems, routeStaleQueueItems } from './route-from-arkiv'
 import { retryProviderUnavailableReadings, type ProviderRetrySummary } from './provider-retry'
+import { rereadByOwnText, type OwnTextRereadSummary } from './own-text-reread'
 import { createLogger } from '@/lib/logger'
 import { emptyResult } from '@/lib/documents/inbox-extraction/extract-invoice-fields'
 
@@ -57,6 +58,8 @@ export interface InboxSweepSummary {
   requeued?: number
   /** Readings the AI provider could not take, read again (./provider-retry.ts). */
   reread?: ProviderRetrySummary
+  /** PDFs read before the current own-text reader, read again by it (./own-text-reread.ts). */
+  ownTextReread?: OwnTextRereadSummary
 }
 
 /** Run one sweep pass. Never throws. */
@@ -76,9 +79,11 @@ export async function runInboxSweep(supabase: SupabaseClient): Promise<InboxSwee
   } catch (err) {
     log.error('stale queue routing failed', { error: err instanceof Error ? err.message : String(err) })
   }
+  // A PDF's own text reads in milliseconds, no provider call: before the provider retries.
+  const ownTextReread = await rereadByOwnText(supabase)
   // Last: its readings can take minutes, the steps above take milliseconds.
   const reread = await retryProviderUnavailableReadings(supabase)
-  return { ...summary, routed, requeued, reread }
+  return { ...summary, routed, requeued, reread, ownTextReread }
 }
 
 async function flipStaleProcessing(supabase: SupabaseClient): Promise<InboxSweepSummary> {

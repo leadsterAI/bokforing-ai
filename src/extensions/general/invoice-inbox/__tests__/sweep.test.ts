@@ -9,13 +9,18 @@ vi.mock('../lib/route-from-arkiv', () => ({
 vi.mock('../lib/provider-retry', () => ({
   retryProviderUnavailableReadings: vi.fn(),
 }))
+vi.mock('../lib/own-text-reread', () => ({
+  rereadByOwnText: vi.fn(),
+}))
 
 import { runInboxSweep, PROCESSING_STUCK_MS } from '../lib/sweep'
 import { emptyResult } from '@/lib/documents/inbox-extraction/extract-invoice-fields'
 import { requeueHiddenRoutedItems, routeStaleQueueItems } from '../lib/route-from-arkiv'
 import { retryProviderUnavailableReadings } from '../lib/provider-retry'
+import { rereadByOwnText } from '../lib/own-text-reread'
 
 const NO_REREAD = { attempted: 0, read: 0, unavailable: 0 }
+const NO_OWN_TEXT = { read: 0, nothingFound: 0, refused: 0 }
 
 /**
  * The staged-upload crash recovery: only rows that are (a) still
@@ -94,6 +99,7 @@ beforeEach(() => {
   vi.mocked(routeStaleQueueItems).mockResolvedValue(0)
   vi.mocked(requeueHiddenRoutedItems).mockResolvedValue(0)
   vi.mocked(retryProviderUnavailableReadings).mockResolvedValue(NO_REREAD)
+  vi.mocked(rereadByOwnText).mockResolvedValue(NO_OWN_TEXT)
 })
 
 describe('runInboxSweep', () => {
@@ -102,7 +108,7 @@ describe('runInboxSweep', () => {
 
     const summary = await runInboxSweep(supabase)
 
-    expect(summary).toEqual({ flipped: 2, routed: 0, requeued: 0, reread: NO_REREAD })
+    expect(summary).toEqual({ flipped: 2, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
     // The stale scan targets processing rows older than the threshold.
     expect(captured.selectFilters).toEqual([
       { method: 'eq', args: ['status', 'processing'] },
@@ -129,7 +135,7 @@ describe('runInboxSweep', () => {
 
     const summary = await runInboxSweep(supabase)
 
-    expect(summary).toEqual({ flipped: 1, routed: 0, requeued: 0, reread: NO_REREAD })
+    expect(summary).toEqual({ flipped: 1, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
     // A reading that died is reported as an error, naming the item: it was an info line nobody read.
     expect(log.error).toHaveBeenCalledTimes(1)
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('readings died'), { flipped: 1, items: ['i1'] })
@@ -140,7 +146,7 @@ describe('runInboxSweep', () => {
 
     const summary = await runInboxSweep(supabase)
 
-    expect(summary).toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD })
+    expect(summary).toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
     expect(captured.updatePayload).toBeUndefined()
     expect(log.error).not.toHaveBeenCalled()
   })
@@ -148,13 +154,13 @@ describe('runInboxSweep', () => {
   it('never throws: a failed select reports zero flips', async () => {
     const { supabase } = makeSupabase({ staleIds: [], selectError: { message: 'boom' } })
 
-    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD })
+    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
   })
 
   it('never throws: a failed update reports zero flips', async () => {
     const { supabase } = makeSupabase({ staleIds: ['i1'], updateError: { message: 'boom' } })
 
-    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD })
+    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
   })
 
   it('brings routed rows back to Underlag and routes stale ones on every pass', async () => {
@@ -162,7 +168,7 @@ describe('runInboxSweep', () => {
     vi.mocked(requeueHiddenRoutedItems).mockResolvedValue(3)
     vi.mocked(routeStaleQueueItems).mockResolvedValue(1)
 
-    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 1, requeued: 3, reread: NO_REREAD })
+    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 1, requeued: 3, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
     expect(requeueHiddenRoutedItems).toHaveBeenCalledWith(supabase)
     expect(routeStaleQueueItems).toHaveBeenCalledWith(supabase)
   })
@@ -176,8 +182,12 @@ describe('runInboxSweep', () => {
       routed: 0,
       requeued: 0,
       reread: { attempted: 2, read: 1, unavailable: 1 },
+      ownTextReread: NO_OWN_TEXT,
     })
     expect(retryProviderUnavailableReadings).toHaveBeenCalledWith(supabase)
+    // The PDFs read before the own-text reader are read again on every pass too, before the provider retries.
+    expect(rereadByOwnText).toHaveBeenCalledWith(supabase)
+    expect(vi.mocked(rereadByOwnText).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(retryProviderUnavailableReadings).mock.invocationCallOrder[0])
     const retryOrder = vi.mocked(retryProviderUnavailableReadings).mock.invocationCallOrder[0]
     expect(retryOrder).toBeGreaterThan(vi.mocked(routeStaleQueueItems).mock.invocationCallOrder[0])
   })
@@ -186,7 +196,7 @@ describe('runInboxSweep', () => {
     const { supabase } = makeSupabase({ staleIds: [] })
     vi.mocked(routeStaleQueueItems).mockRejectedValue(new Error('boom'))
 
-    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD })
+    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 0, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
     expect(retryProviderUnavailableReadings).toHaveBeenCalledWith(supabase)
   })
 
@@ -195,6 +205,6 @@ describe('runInboxSweep', () => {
     vi.mocked(requeueHiddenRoutedItems).mockRejectedValue(new Error('boom'))
     vi.mocked(routeStaleQueueItems).mockResolvedValue(2)
 
-    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 2, requeued: 0, reread: NO_REREAD })
+    await expect(runInboxSweep(supabase)).resolves.toEqual({ flipped: 0, routed: 2, requeued: 0, reread: NO_REREAD, ownTextReread: NO_OWN_TEXT })
   })
 })

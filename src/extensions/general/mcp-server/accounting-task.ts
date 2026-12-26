@@ -23,6 +23,7 @@ import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { appUrl } from './file-links'
+import { readWaitingList, type WaitingList } from '@/lib/ai-handoff/waiting-list'
 import { buildBokslutChecklist } from '@/lib/bokslut/checklist'
 import { readLiveMembership } from '@/lib/company/company-access'
 import { createLogger } from '@/lib/logger'
@@ -233,6 +234,11 @@ export type NextTask = (TaskBase | AgentTask) & {
   }
   /** The year-end, step by step as the Bokslut page shows it, when the job is the year-end. */
   year_end?: { period: { id: string; start: string; end: string }; now: OwnerStep | null; steps: OwnerStepState[] }
+  /**
+   * What waits for the person's yes, as the one list a run ends with: the same seller booked the same way as one
+   * line, as Att godkänna shows it, with the ids one approval takes. Absent when nothing waits or it could not be read.
+   */
+  waiting?: WaitingList & { app_url: string }
 }
 
 export type AccountingTask = TaskBase | AgentTask | AnalysisTask | NextTask
@@ -346,6 +352,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const now = new Date()
   // The bar is read beside the list: one does not wait for the other.
   const progressRead = yearProgress(supabase, companyId, now)
+  // What waits for the person's yes, as the list the run ends with (NEXT_LIST_INSTRUCTION), read beside it too.
+  const waitingListRead = readWaitingList(supabase, companyId, now).catch((err: unknown) => {
+    log.warn('waiting list unavailable for the next thing: the AI lists the proposals itself', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return null
+  })
   // What this Bokföring.ai offers, for the sentences that depend on it (connect the bank or not).
   const hereRead: Promise<NextJobHere> = launchAvailability().then(
     (available) => ({ bank: available.bank }),
@@ -530,6 +541,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       .map((thing) => ({ ...nextItem(thing, facts.counts, here), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: bridged(NEXT_JOB_GUIDES[thing.kind].how) })),
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
+    ...(await waitingListRead.then((waiting) => (waiting && waiting.count > 0 ? { waiting: { ...waiting, app_url: appUrl('/pending') } } : {}))),
   }
 }
 

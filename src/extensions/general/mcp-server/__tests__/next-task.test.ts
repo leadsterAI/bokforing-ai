@@ -206,6 +206,19 @@ describe('get_task kind "next"', () => {
     expect(task.books.join(' ')).not.toContain('Koppla din AI')
   })
 
+  it('ends with one list of what waits for the person\'s yes, with the ids one approval takes', async () => {
+    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 2 } }), [
+      { operation_type: 'categorize_transaction', params: { transaction_id: 't1' } },
+      { operation_type: 'categorize_transaction', params: { transaction_id: 't2' } },
+    ])
+    expect(task.waiting?.count).toBe(2)
+    expect(task.waiting?.lines.flatMap((line) => line.operation_ids)).toEqual(['op-0', 'op-1'])
+    expect(task.waiting?.app_url).toMatch(/\/pending$/)
+    expect(task.instructions[1]).toContain('`waiting.lines` of that last answer')
+    const none = await run(facts({ counts: { book_transaction: 2 } }))
+    expect(none.waiting).toBeUndefined()
+  })
+
   it('says the person\'s thing first, then gives the AI its own job', async () => {
     const task = await run(facts({ counts: { pending_operations: 3, book_transaction: 2 } }))
     expect(task.next).toMatchObject({ kind: 'approve', who: 'you', count: 3 })

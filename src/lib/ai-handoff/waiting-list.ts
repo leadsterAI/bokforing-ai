@@ -1,0 +1,174 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { plainFactsOf } from '@/components/pending-operations/plain-facts'
+import { ONE_ROW_PER_KIND } from '@/components/pending-operations/seller-groups'
+import { categorizeTitleShown } from '@/lib/pending-operations/categorize-title'
+import { isLedgerCurrency } from '@/lib/bookkeeping/currency-utils'
+import { spokenDate } from '@/lib/dates/spoken'
+import { formatKronor } from '@/lib/utils'
+
+/**
+ * bokföring.ai: what waits for the person's yes, as the one list a "gör nästa" ends with (lead, 26 Dec:
+ * "end with one list to say yes to, not one job per message"). The same seller booked the same way is one
+ * line, as Att godkänna shows it ("Telia, 12 betalningar, 4 788 kr"), with the ids one approval call
+ * takes. A proposal that cannot be undone stands alone (its own yes, confirmed), and the app's own
+ * question whether a seller is booked by itself is the person's press: the AI never approves it.
+ */
+export interface WaitingLine {
+  /** The line as the person reads it, in plain Swedish. */
+  say: string
+  /** Oldest staged first, as the approval commits them. */
+  operation_ids: string[]
+  /** risk_level high: approved by itself, with confirmed, after its own yes. */
+  alone?: true
+  /** The app's own question ("Ska Telia bokföras av sig själv?"): a yes is the person's press on Att godkänna. */
+  question?: true
+}
+
+export interface WaitingList {
+  /** Every proposal and question that waits, read or not. */
+  count: number
+  lines: WaitingLine[]
+  /** Waiting ones past the rows read (READ_AT_MOST): on Att godkänna, not in `lines`. */
+  more: number
+}
+
+export type WaitingRow = {
+  id: string
+  operation_type: string
+  title: string | null
+  preview_data: unknown
+  params: unknown
+  risk_level: string | null
+  actor_type: string | null
+  created_at: string
+}
+
+/** As many as one answer says: Att godkänna holds the rest. */
+export const READ_AT_MOST = 300
+
+/** What a group's count counts, as Att godkänna says it (messages pending.group_count, sv; a test keeps them equal). */
+export const GROUP_COUNT_WORDS: Readonly<Record<string, string>> = {
+  expense_travel: 'resor',
+  categorize_transaction: 'betalningar',
+  create_invoice: 'fakturor',
+  create_voucher: 'bokföringar',
+  match_transaction_invoice: 'betalningar',
+}
+const OTHER_COUNT_WORD = 'förslag'
+
+/** A new customer or supplier, one or several: "Ny kund", "3 nya kunder". */
+const RECORD_WORDS: Readonly<Record<string, { one: string; many: string }>> = {
+  create_customer: { one: 'Ny kund', many: 'nya kunder' },
+  create_supplier: { one: 'Ny leverantör', many: 'nya leverantörer' },
+}
+
+const NAMES_SHOWN = 3
+
+function titleShown(row: WaitingRow): string {
+  const title = (row.title ?? '').trim()
+  // As the approve page shows it (useProposalTitle): a categorisation's without its raw amount.
+  return row.operation_type === 'categorize_transaction' ? categorizeTitleShown(title) : title
+}
+
+function factsOf(row: WaitingRow) {
+  return plainFactsOf(row as Parameters<typeof plainFactsOf>[0], titleShown(row))
+}
+
+function kronorOf(rows: readonly WaitingRow[]): number | null {
+  const paid = rows.map((row) => factsOf(row).paid)
+  return paid.every((money) => money && isLedgerCurrency(money.currency)) ? paid.reduce((sum, money) => sum + (money?.value ?? 0), 0) : null
+}
+
+function countWord(rows: readonly WaitingRow[]): string {
+  const trips = rows.every((row) => {
+    const what = factsOf(row).what
+    return what.kind === 'category' && what.category === 'expense_travel'
+  })
+  return trips ? GROUP_COUNT_WORDS.expense_travel : (GROUP_COUNT_WORDS[rows[0].operation_type] ?? OTHER_COUNT_WORD)
+}
+
+/** "Provkund Ett AB, Provkund Två AB, Provkund Tre AB och 2 till". */
+function namesOf(names: readonly string[]): string {
+  const shown = names.slice(0, NAMES_SHOWN)
+  const rest = names.length - shown.length
+  if (rest > 0) return `${shown.join(', ')} och ${rest} till`
+  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} och ${shown[shown.length - 1]}` : (shown[0] ?? '')
+}
+
+/** One proposal as a line: who, the day and what was paid ("Telia, 3 december, 499 kr"); else its title. */
+function oneLine(row: WaitingRow, now: Date): string {
+  const facts = factsOf(row)
+  const who = facts.who?.trim()
+  if (!who) return titleShown(row) || row.operation_type
+  const record = RECORD_WORDS[row.operation_type]
+  if (record) return `${record.one}: ${who}`
+  const parts = [who, facts.date ? spokenDate(facts.date, 'sv', now) : null, facts.paid && isLedgerCurrency(facts.paid.currency) ? formatKronor(facts.paid.value) : null]
+  return parts.filter(Boolean).join(', ')
+}
+
+/** Several of one kind for one who, as Att godkänna's one row says them ("Telia, 12 betalningar, 4 788 kr"). */
+function groupLine(rows: readonly WaitingRow[], now: Date): string {
+  if (rows.length === 1) return oneLine(rows[0], now)
+  const record = RECORD_WORDS[rows[0].operation_type]
+  if (record) {
+    const names = [...new Set(rows.map((row) => factsOf(row).who?.trim()).filter((who): who is string => !!who))]
+    return `${rows.length} ${record.many}: ${namesOf(names)}`
+  }
+  const who = factsOf(rows[0]).who!.trim()
+  const sum = kronorOf(rows)
+  return [who, `${rows.length} ${countWord(rows)}`, sum !== null ? formatKronor(sum) : null].filter(Boolean).join(', ')
+}
+
+/**
+ * The waiting rows (oldest first) as the list to say yes to: one line per kind and who, in the place of the
+ * first of them, a high-risk one and the app's own questions each by itself. Pure.
+ */
+export function waitingLines(rows: readonly WaitingRow[], now: Date = new Date()): WaitingLine[] {
+  const lines: Array<{ rows: WaitingRow[]; alone?: true; question?: true }> = []
+  const byKey = new Map<string, { rows: WaitingRow[] }>()
+  for (const row of rows) {
+    if (row.actor_type === 'system' && row.operation_type === 'create_grant') {
+      lines.push({ rows: [row], question: true })
+      continue
+    }
+    if (row.risk_level === 'high') {
+      lines.push({ rows: [row], alone: true })
+      continue
+    }
+    const who = factsOf(row).who?.trim()
+    if (!who) {
+      lines.push({ rows: [row] })
+      continue
+    }
+    const key = `${row.operation_type}|${ONE_ROW_PER_KIND.has(row.operation_type) ? '*' : who.toLocaleLowerCase('sv-SE')}`
+    const kept = byKey.get(key)
+    if (kept) {
+      kept.rows.push(row)
+      continue
+    }
+    const line = { rows: [row] }
+    byKey.set(key, line)
+    lines.push(line)
+  }
+  return lines.map((line) => ({
+    say: line.question ? titleShown(line.rows[0]) : groupLine(line.rows, now),
+    operation_ids: line.rows.map((row) => row.id),
+    ...(line.alone ? { alone: true as const } : {}),
+    ...(line.question ? { question: true as const } : {}),
+  }))
+}
+
+/** What waits for the person's yes in the company, as one list. Null when it could not be read. */
+export async function readWaitingList(supabase: SupabaseClient, companyId: string, now: Date = new Date()): Promise<WaitingList | null> {
+  const { data, count, error } = await supabase
+    .from('pending_operations')
+    .select('id, operation_type, title, preview_data, params, risk_level, actor_type, created_at', { count: 'exact' })
+    .eq('company_id', companyId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(READ_AT_MOST)
+  if (error || !data) return null
+  const rows = data as WaitingRow[]
+  const total = count ?? rows.length
+  return { count: total, lines: waitingLines(rows, now), more: Math.max(0, total - rows.length) }
+}

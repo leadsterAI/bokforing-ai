@@ -29893,7 +29893,7 @@
     "progress_line_vat": "{done} av {total, plural, one {# momsdeklaration står som inlämnad här.} other {# momsdeklarationer står som inlämnade här.}} Nästa senast {date}.",
     "progress_line_vat_none": "Momsen deklareras när varje period är slut.",
     "progress_line_vat_count": "{done} av {total, plural, one {# momsdeklaration står som inlämnad här.} other {# momsdeklarationer står som inlämnade här.}}",
-    "progress_line_matched": "{left, plural, one {Ett konto ska kontrolleras mot banken.} other {# konton ska kontrolleras mot banken.}}",
+    "progress_line_matched": "{left, plural, one {Saldot på ett konto ska kontrolleras.} other {Saldot på # konton ska kontrolleras.}}",
     "progress_line_matched_wait": "Allt är klart så här långt. Kontrollen mot banken görs när året är slut, {date}.",
     "progress_line_matched_year": "Nu ska bokföringen jämföras med banken, till och med {date}.",
     "progress_line_year_end": "Året är slut och allt stämmer. Nu görs bokslutet.",

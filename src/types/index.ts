@@ -5756,6 +5756,10 @@ export interface InvoiceExtractionResult {
   // extraction: fields were read from `analyzed` of `total` pages (the first
   // pages plus the last, where totals usually sit).
   pages?: { total: number; analyzed: number }
+  // Set by the document's own-text reader (lib/documents/read/own-text-reading.ts,
+  // never the model): the reader's version that read it, found something or not.
+  // An upload without it (read before) is read again by the inbox sweep.
+  ownTextVersion?: number
 }
 
 export interface ExtractedInvoiceLineItem {

@@ -156,6 +156,10 @@ export function SupplierInvoiceAttestPanel({
 
   /** Who is still needed under the policy, with the limit that is missing when that is what is left. */
   function waitingStatus(): string {
+    // The one it waits for is the person looking (in their own name, no limit short): say so, not their own address.
+    if (state.remaining.length === 1 && state.viewer.may_approve && !state.acts_for && state.steps !== 2 && !coveringAmount) {
+      return t('status_waiting_you')
+    }
     if (state.policy.mode === 'all') return t('status_waiting_all', { names: remainingNames })
     if (state.steps === 2 && state.approved.length === 0) {
       return coveringAmount

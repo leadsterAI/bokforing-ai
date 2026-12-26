@@ -490,7 +490,7 @@ describe('POST /api/import/documents/attach', () => {
       // Both verifikat, with their dates: the years are what tell them apart.
       expect(body.error.message).toBe(
         'Filen är redan underlag på verifikation A12 (2023-03-14) och kopplas därför inte till A47 (2024-03-14). ' +
-          'Hör filen till båda, öppna A47 och lägg till filen med Lägg till underlag.',
+          'Hör filen till båda, öppna A47 och lägg till filen med Ladda upp fil.',
       )
       // What the wizard shows on the file's row, and an English reader gets the named sentence too.
       expect(getErrorMessage(body)).toBe(body.error.message)

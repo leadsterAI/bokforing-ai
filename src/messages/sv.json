@@ -8373,7 +8373,7 @@
   "tx_attach_dialog": {
     "title": "Matcha mot kvitto eller faktura",
     "description": "Koppla ett kvitto eller en faktura till transaktionen: välj från inkorgen eller ladda upp en ny fil.",
-    "pick_existing": "Välj befintligt underlag",
+    "pick_existing": "Välj en uppladdad fil",
     "selected_remove": "Ta bort valt underlag",
     "already_attached_hint": "Transaktionen har redan ett underlag. Kopplar du ett nytt ersätts det befintliga.",
     "confirm": "Koppla underlag",
@@ -12326,7 +12326,7 @@
   "journal_attachments": {
     "loading": "Laddar underlag…",
     "title": "Underlag",
-    "add": "Lägg till underlag",
+    "add": "Ladda upp fil",
     "empty": "Inga underlag bifogade.",
     "via_supplier_invoice": "Via leverantörsfaktura",
     "download": "Ladda ner",
@@ -12344,7 +12344,7 @@
     "detach_failed": "Underlaget kunde inte kopplas bort.",
     "replace_uploading": "Ersätter…",
     "replace_failed": "Kunde inte ladda upp ny version.",
-    "choose_from_inbox": "Välj befintligt underlag",
+    "choose_from_inbox": "Välj en uppladdad fil",
     "picker_title": "Välj bland kvittona",
     "picker_search_placeholder": "Sök leverantör eller filnamn…",
     "picker_results": "{count} st",
@@ -26436,7 +26436,7 @@
     "substitute_failed_title": "Ersättaren kunde inte sparas"
   },
   "supplier_invoice_attest": {
-    "kicker": "Attest",
+    "kicker": "Godkännande",
     "someone": "någon",
     "reject": "Neka",
     "reject_failed": "Fakturan kunde inte nekas",
@@ -26446,6 +26446,7 @@
     "status_attested": "Attesterad {date}",
     "status_waiting_all": "Väntar på attest från alla: {names}",
     "status_waiting_any": "Väntar på attest från en av: {names}",
+    "status_waiting_you": "Väntar på att du godkänner den.",
     "status_waiting_covering": "Väntar på attest från någon med attestgräns på minst {amount}: {names}",
     "status_two_step_none": "Två attestanter krävs. Väntar på två av: {names}",
     "status_two_step_none_covering": "Två attestanter krävs, varav en med attestgräns på minst {amount}. Väntar på två av: {names}",

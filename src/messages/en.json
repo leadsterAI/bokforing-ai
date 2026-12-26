@@ -8373,7 +8373,7 @@
   "tx_attach_dialog": {
     "title": "Match to a receipt or invoice",
     "description": "Attach a receipt or invoice to the transaction: pick from the inbox or upload a new file.",
-    "pick_existing": "Choose existing document",
+    "pick_existing": "Choose an uploaded file",
     "selected_remove": "Remove selected document",
     "already_attached_hint": "This transaction already has a document. Attaching a new one replaces it.",
     "confirm": "Attach document",
@@ -12326,7 +12326,7 @@
   "journal_attachments": {
     "loading": "Loading documents…",
     "title": "Documents",
-    "add": "Add document",
+    "add": "Upload a file",
     "empty": "No documents attached.",
     "via_supplier_invoice": "Via supplier invoice",
     "download": "Download",
@@ -12344,7 +12344,7 @@
     "detach_failed": "Could not detach the document.",
     "replace_uploading": "Replacing…",
     "replace_failed": "Could not upload new version.",
-    "choose_from_inbox": "Choose an existing document",
+    "choose_from_inbox": "Choose an uploaded file",
     "picker_title": "Choose among the receipts",
     "picker_search_placeholder": "Search supplier or file name…",
     "picker_results": "{count}",
@@ -26436,7 +26436,7 @@
     "substitute_failed_title": "The substitute could not be saved"
   },
   "supplier_invoice_attest": {
-    "kicker": "Attest",
+    "kicker": "Approval",
     "someone": "someone",
     "reject": "Reject",
     "reject_failed": "The invoice could not be rejected",
@@ -26446,6 +26446,7 @@
     "status_attested": "Attested {date}",
     "status_waiting_all": "Waiting for attest from everyone: {names}",
     "status_waiting_any": "Waiting for attest from one of: {names}",
+    "status_waiting_you": "Waits for you to approve it.",
     "status_waiting_covering": "Waiting for attest from someone with an attest limit of at least {amount}: {names}",
     "status_two_step_none": "Two attesters are required. Waiting for two of: {names}",
     "status_two_step_none_covering": "Two attesters are required, one of them with an attest limit of at least {amount}. Waiting for two of: {names}",

@@ -664,11 +664,11 @@ describe('underlagHeldElsewhereMessages', () => {
 
     expect(messages.message_sv).toBe(
       'Filen är redan underlag på verifikation A12 (2023-03-14) och kopplas därför inte till A47 (2024-03-14). ' +
-        'Hör filen till båda, öppna A47 och lägg till filen med Lägg till underlag.',
+        'Hör filen till båda, öppna A47 och lägg till filen med Ladda upp fil.',
     )
     expect(messages.message_en).toBe(
       'The file is already underlag on verifikat A12 (2023-03-14), so it was not attached to A47 (2024-03-14). ' +
-        'If it belongs to both, open A47 and add the file with Add document.',
+        'If it belongs to both, open A47 and add the file with Upload a file.',
     )
   })
 

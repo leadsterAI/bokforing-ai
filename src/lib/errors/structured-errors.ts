@@ -8069,9 +8069,9 @@ const DOCUMENT: Record<string, StructuredErrorEntry> = {
   UNDERLAG_ALREADY_ELSEWHERE: {
     httpStatus: 409,
     message_sv:
-      'Filen är redan underlag på en annan verifikation och kopplas därför inte till den här verifikationen. Hör filen till båda, öppna verifikationen och lägg till filen med Lägg till underlag.',
+      'Filen är redan underlag på en annan verifikation och kopplas därför inte till den här verifikationen. Hör filen till båda, öppna verifikationen och lägg till filen med Ladda upp fil.',
     message_en:
-      'The file is already underlag on another verifikat, so it was not attached to this verifikat. If it belongs to both, open the verifikat and add the file with Add document.',
+      'The file is already underlag on another verifikat, so it was not attached to this verifikat. If it belongs to both, open the verifikat and add the file with Upload a file.',
     thrown_message_sv: true,
   },
   // Documents, transaction underlag and the invoice inbox as operations

@@ -468,10 +468,10 @@ export function underlagHeldElsewhereMessages(
     message_sv:
       `Filen är redan underlag på ${holder ? `verifikation ${holder}` : 'en annan verifikation'} ` +
       `och kopplas därför inte till ${here ?? 'den här verifikationen'}. ` +
-      `Hör filen till båda, öppna ${here ? targetLabel : 'verifikationen'} och lägg till filen med Lägg till underlag.`,
+      `Hör filen till båda, öppna ${here ? targetLabel : 'verifikationen'} och lägg till filen med Ladda upp fil.`,
     message_en:
       `The file is already underlag on ${holder ? `verifikat ${holder}` : 'another verifikat'}, ` +
       `so it was not attached to ${here ?? 'this verifikat'}. ` +
-      `If it belongs to both, open ${here ? targetLabel : 'the verifikat'} and add the file with Add document.`,
+      `If it belongs to both, open ${here ? targetLabel : 'the verifikat'} and add the file with Upload a file.`,
   }
 }

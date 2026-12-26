@@ -47,11 +47,11 @@ export interface YearToFile {
  * The newest year closed by its year-end here (not one closed in the books it
  * came from) whose annual report is still to hand in: the company's form files
  * one, its deadline is open (not marked done, nor as not applying), and no
- * filing of it is with Bolagsverket. A year with no deadline row at all (a
- * first year closed here after its last day had passed: the deadline
- * generator never makes past rows) is named with the legal last day, seven
- * months after the year's end (ÅRL 8 kap. 3 §), so "gör nästa" goes on to it
- * after the close; a row marked done or not applying keeps it off. Null when
+ * filing of it is with Bolagsverket. An aktiebolag's year with no deadline
+ * row at all (a first year closed here after its last day had passed: the
+ * deadline generator never makes past rows) is named with the legal last day,
+ * seven months after the year's end (ÅRL 8 kap. 3 §), so "gör nästa" goes on
+ * to it after the close; a row marked done or not applying keeps it off. Null when
  * there is none; undefined when a read failed (never read as "nothing to file").
  */
 export async function readYearToFile(
@@ -91,7 +91,10 @@ export async function readYearToFile(
     supabase.from('arsredovisning_submissions').select('status, handling_typ').eq('company_id', companyId).eq('fiscal_period_id', id),
   ])
   if (deadlines.error || anyDeadline.error || submissions.error) return undefined
-  const due = ((deadlines.data ?? [])[0]?.due_date as string | undefined) ?? (anyDeadline.count === 0 ? legalAnnualReportDue(end) : undefined)
+  // The fallback is an aktiebolag's (ÅRL 8 kap. 3 §, the year's own seven months): an ekonomisk
+  // förening or a BRF has some years with no row on purpose (deadline-config.ts), and keeps none.
+  const fallback = entityType === 'aktiebolag' && anyDeadline.count === 0 ? legalAnnualReportDue(end) : undefined
+  const due = ((deadlines.data ?? [])[0]?.due_date as string | undefined) ?? fallback
   if (!due) return null
   const handedIn = ((submissions.data ?? []) as { status: string; handling_typ: string }[]).some(
     (row) => (ARSREDOVISNING_HANDLING_TYPES as readonly string[]).includes(row.handling_typ) && HANDED_IN.has(row.status),

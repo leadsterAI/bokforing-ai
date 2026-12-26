@@ -1,5 +1,6 @@
 import { dbError } from '@/lib/errors/db-error'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { settledTransactionIds } from '@/lib/pending-operations/claimed-rows'
 import { z } from 'zod'
 import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, CHECK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
 import { codedError, resolveMcpCompanyContext } from './company-routing'
@@ -337,13 +338,24 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   // check waits for have no rows yet: it waits for the person's file, never holding the jobs after it.
   const bankBehind = list.some((thing) => thing.kind === 'bank_file' && !!thing.date)
   // bokföring.ai: every row to book already has a proposal waiting for the person: the book job has nothing left, so the AI goes on.
-  const waitingRows = await waitingRead
-  const allPrepared = (thing: NextThing) => thing.kind === 'book' && waitingRows !== null && thing.count !== null && waitingRows >= thing.count
+  const waitingRead2 = await waitingRead
+  // Only bank rows have proposals counted here: a tax account event or a document to book is still the AI's.
+  const bankRowsToBook = Math.max(0, facts.counts.book_transaction ?? 0)
+  const otherToBook = Math.max(0, facts.counts.book_skattekonto ?? 0) + Math.max(0, facts.counts.inbox_document ?? 0)
+  const waitingRows = waitingRead2 === null ? null : Math.min(waitingRead2, bankRowsToBook)
+  const allPrepared = (thing: NextThing) => thing.kind === 'book' && waitingRows !== null && bankRowsToBook > 0 && waitingRows >= bankRowsToBook && otherToBook === 0
   // bokföring.ai: the first day the bank's rows have not come in for. A VAT return for a period that
   // ends on or after it would declare a quarter whose rows are still missing: only earlier periods are
   // declared, and a VAT job with none of those waits for the person's bank file.
-  const bankMissingFrom = list.find((thing) => thing.kind === 'bank_file' && !!thing.date)?.date ?? null
-  const vatAfterBank = (thing: NextThing) => thing.task === 'vat' && !!bankMissingFrom && !!thing.date && thing.date >= bankMissingFrom
+  // The VAT job is told this day whenever it is known (from the bank's newest row; a bank that sends its
+  // rows by itself has none). It is held only while the person is asked for the bank's file (bank_file on
+  // the list), so it never waits without a word; and only the unfiled periods are held, the one kind
+  // whose date is a period's end (a VAT deadline carries its due day).
+  const through = facts.setup.bankThrough ?? null
+  const bankMissingFrom = through && facts.setup.bankLive !== true ? dayAfterIso(through) : null
+  const askedFrom = list.find((thing) => thing.kind === 'bank_file' && !!thing.date)?.date ?? null
+  const vatAfterBank = (thing: NextThing) =>
+    thing.task === 'vat' && thing.count !== null && !!askedFrom && !!thing.date && thing.date >= askedFrom
   const waits = (thing: NextThing) =>
     (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing) || vatAfterBank(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
@@ -384,7 +396,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
     const check = [...NEXT_JOB_GUIDES[thing.kind].check]
     if (thing.task === 'vat' && bankMissingFrom) {
       how.unshift(
-        `The bank's rows stop before ${bankMissingFrom}: a VAT period that ends on or after that day still has rows to come in. Declare only the periods that ended before it; for the rest say in one line that they wait for the file from the bank (bank_file in person), and never declare them as they stand.`,
+        `The bank's rows stop before ${bankMissingFrom}: a VAT period that ends on or after that day may still have rows to come in. Declare the periods that ended before it. For a later one, ask the person once for the bank's file from that day (bank_file in person, when it is there); declare it only when its rows are in or the person says the bank had nothing more in it.`,
       )
     }
     if (thing.kind === 'year_end' && yearEnd) {
@@ -432,6 +444,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   }
 }
 
+/** The day after an ISO day: the first day the bank's rows have not come in for. */
+function dayAfterIso(iso: string): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+}
+
 /**
  * How many bank rows have a proposal waiting for the person's yes (a
  * categorize, a match, a bulk booking: any pending operation that names its
@@ -439,12 +456,12 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
  */
 async function waitingBankRows(supabase: SupabaseClient, companyId: string): Promise<number | null> {
   // Every waiting proposal, paged: a year booked at once leaves hundreds.
-  let ops: Array<{ params: unknown }>
+  let ops: Array<{ operation_type: string; params: unknown }>
   try {
-    ops = await fetchAllRows<{ params: unknown }>(({ from, to }) =>
+    ops = await fetchAllRows<{ operation_type: string; params: unknown }>(({ from, to }) =>
       supabase
         .from('pending_operations')
-        .select('id, params')
+        .select('id, operation_type, params')
         .eq('company_id', companyId)
         .eq('status', 'pending')
         .order('id', { ascending: true })
@@ -454,12 +471,12 @@ async function waitingBankRows(supabase: SupabaseClient, companyId: string): Pro
     log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
     return null
   }
+  // The rows each operation would take off the list to book, read as the
+  // list itself reads them (claimed-rows.ts): a categorize's row, a bulk
+  // booking's tx_ids, the pairs of ready supplier payments, a match's row.
+  // A receipt attached to a booked row names no row to book.
   const rows = new Set<string>()
-  for (const op of ops) {
-    const params = (op.params ?? {}) as { transaction_id?: unknown; transaction_ids?: unknown }
-    if (typeof params.transaction_id === 'string') rows.add(params.transaction_id)
-    if (Array.isArray(params.transaction_ids)) for (const id of params.transaction_ids) if (typeof id === 'string') rows.add(id)
-  }
+  for (const op of ops) for (const id of settledTransactionIds(op.operation_type, (op.params ?? null) as Record<string, unknown> | null)) rows.add(id)
   return rows.size
 }
 

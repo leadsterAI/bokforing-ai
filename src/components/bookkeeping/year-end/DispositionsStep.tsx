@@ -99,6 +99,8 @@ export function DispositionsStep({
   const [deferredTaxUnsaved, setDeferredTaxUnsaved] = useState(false)
   const [taxDepreciationDirty, setTaxDepreciationDirty] = useState(false)
   const [pendingDepreciation, setPendingDepreciation] = useState(0)
+  // The avskrivningar could not be read: their panel shows the error with a retry, never folded away.
+  const [depreciationUnread, setDepreciationUnread] = useState(false)
   // A viewer may still walk on to look; only a person who can book is held.
   const depreciationPending = canWrite && pendingDepreciation >= 0.005
   // Said in the step bar beside the held button, where the person looks.
@@ -335,6 +337,8 @@ export function DispositionsStep({
     ? t(correctionRequired.reversibleVoucher ? 'reverse_booked_first' : 'correct_booked_first', { kind: correctionRequired.kind })
     : undefined
   const unsavedHint = unsavedCard ? t('unsaved_first', { card: unsavedCard }) : undefined
+  // Nothing ticked or nothing to book: the step's button only goes on.
+  const nothingToBook = buildPostItems(proposal, ui).length === 0
 
   // By capability, never by form name. Depreciation applies to every form
   // (skattemässig hanteras separat). A form that files an NE return replaces
@@ -416,13 +420,21 @@ export function DispositionsStep({
           avskrivningar change the result the rest is worked out from, and
           open by itself while one of them waits for the person. */}
       <BookkeeperDetails
-        needsYou={depreciationPending || taxDepreciationDirty || unsavedCard === 'adjustments' || unsavedCard === 'deferred_tax' || adjustmentError !== null}
+        needsYou={
+          depreciationPending ||
+          depreciationUnread ||
+          taxDepreciationDirty ||
+          unsavedCard === 'adjustments' ||
+          deferredTaxUnsaved ||
+          adjustmentError !== null
+        }
       >
         <DepreciationPanel
           periodId={periodId}
           onPosted={() => void loadProposals()}
           onTaxDirtyChange={setTaxDepreciationDirty}
           onPendingChange={setPendingDepreciation}
+          onLoadFailedChange={setDepreciationUnread}
         />
 
         {proposal.taxAdjustments && (
@@ -648,7 +660,8 @@ export function DispositionsStep({
         </Button>
         <Button
           onClick={handleCommit}
-          disabled={!canWrite || hasCorrectionRequired || taxDepreciationDirty || depreciationPending || unsavedCard !== null || previewStale}
+          // A viewer may walk on when there is nothing to book; only booking is held from them.
+          disabled={(!canWrite && !nothingToBook) || hasCorrectionRequired || taxDepreciationDirty || depreciationPending || unsavedCard !== null || previewStale}
           loading={posting}
           title={
             lockedTitle ??
@@ -662,7 +675,7 @@ export function DispositionsStep({
           ) : (
             <>
               {/* Nothing ticked or nothing to book: the button only goes on, and says so. */}
-              {buildPostItems(proposal, ui).length === 0 ? t('step_next_preview') : t('step_post_selected')} <ArrowRightIcon className="h-4 w-4" />
+              {nothingToBook ? t('step_next_preview') : t('step_post_selected')} <ArrowRightIcon className="h-4 w-4" />
             </>
           )}
         </Button>
@@ -705,6 +718,12 @@ function BookkeeperDetails({ needsYou, children }: { needsYou: boolean; children
   useEffect(() => {
     setOpen(readDetailsFold())
   }, [])
+  // Opened by what waited, it stays open once that is done (the avskrivningar just booked stay in view).
+  useEffect(() => {
+    if (!needsYou) return
+    setOpen(true)
+    keepDetailsFold(true)
+  }, [needsYou])
   const shown = open || needsYou
   const toggle = () =>
     setOpen((was) => {

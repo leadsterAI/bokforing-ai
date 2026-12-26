@@ -159,7 +159,7 @@ const GIFT_WORDS: readonly string[] = [
 const FOOD_SALE_KEYWORDS: readonly string[] = ['livsmedel', 'mat', 'food']
 
 /** The bank's own price for its business package, as banks write it on the statement ("Avgift Företagspaket", "Paketavgift"). */
-const BANK_PACKAGE_WORDS: readonly string[] = ['företagspaket', 'paketavgift', 'bankpaket']
+const BANK_PACKAGE_WORDS: readonly string[] = ['företagspaket', 'bankpaket']
 
 export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
   // --- PREMISES (4) ---
@@ -1808,7 +1808,7 @@ export const BOOKING_TEMPLATES: readonly BookingTemplate[] = [
     mcc_codes: [5045, 5065, 5200, 5251, 5261, 5072, 5712, 5021, 5732],
     // bokföring.ai: the electronics and IT shops a card statement names
     // ("Kortköp DUSTIN AB", "KJELL & COMPANY") were no proposal at all.
-    keywords: ['tangentbord', 'mus', 'headset', 'adapter', 'monitor', 'skärm', 'dator', 'laptop', 'macbook', 'möbler', 'stol', 'skrivbord', 'ikea', 'verktyg', 'maskin', 'biltema', 'jula', 'bauhaus', 'mobil', 'telefon', 'iphone', 'dustin', 'kjell & company', 'kjell&company', 'elgiganten', 'netonnet', 'webhallen', 'mediamarkt', 'media markt', 'komplett'],
+    keywords: ['tangentbord', 'mus', 'headset', 'adapter', 'monitor', 'skärm', 'dator', 'laptop', 'macbook', 'möbler', 'stol', 'skrivbord', 'ikea', 'verktyg', 'maskin', 'biltema', 'jula', 'bauhaus', 'mobil', 'telefon', 'iphone', 'dustin ab', 'dustin.se', 'dustinhome', 'kjell & company', 'kjell&company', 'elgiganten', 'netonnet', 'webhallen', 'mediamarkt', 'media markt', '=komplett'],
     risk_level: 'LOW',
     requires_review: false,
     impact_score: 7,

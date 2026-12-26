@@ -56,7 +56,9 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
   const companyContext = useCompanyOptional()
   // The support button's switch goes with the button: none while nothing is behind it here.
   const supportClosed = useSupportClosed()
-  const supportButton = !assistantChatEnabled && companyContext?.supportAssistant === true && !supportClosed
+  // The assistant's own button only where it is built: with the chat on and no assistant yet the corner is the support's.
+  const assistantButton = assistantChatEnabled && companyContext?.assistantButton !== false
+  const supportButton = !assistantButton && companyContext?.supportAssistant === true && !supportClosed
   const { toast } = useToast()
   const activeLocale = useLocale() as Locale
   const tCommon = useTranslations('common')
@@ -386,7 +388,7 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
         {/* The floating button in the corner, shown or hidden for this
             person: the built-in assistant's, or the support's where the
             company has no chat. No row where the corner has neither. */}
-        {(assistantChatEnabled || supportButton) && <FabVisibilityRow support={supportButton} />}
+        {(assistantButton || supportButton) && <FabVisibilityRow support={supportButton} />}
 
         {/* Install as app: renders nothing when already running installed */}
         <InstallAppSection />

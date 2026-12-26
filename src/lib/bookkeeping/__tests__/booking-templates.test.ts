@@ -1382,14 +1382,16 @@ describe('reverse-charge software lands in the box of the supplier location', ()
 
 describe('the bank package fee', () => {
   it('reads "Avgift Företagspaket" as a bank fee without moms, never postage', () => {
-    for (const description of ['Avgift Företagspaket', 'Paketavgift', 'Månadsavgift bankpaket']) {
+    for (const description of ['Avgift Företagspaket', 'Månadsavgift bankpaket']) {
       const matches = findMatchingTemplates(makeTransaction({ amount: -125, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
       expect(matches[0]?.template.id).toBe('bank_fees')
       expect(matches.map((m) => m.template.id)).not.toContain('office_postage')
     }
-    // A parcel is still postage.
-    const parcel = findMatchingTemplates(makeTransaction({ amount: -89, description: 'PostNord paket', merchant_name: null, mcc_code: null }), 'aktiebolag')
-    expect(parcel[0]?.template.id).toBe('office_postage')
+    // A parcel is still postage, a carrier's parcel fee too.
+    for (const description of ['PostNord paket', 'DHL paketavgift']) {
+      const parcel = findMatchingTemplates(makeTransaction({ amount: -89, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
+      expect(parcel[0]?.template.id).toBe('office_postage')
+    }
   })
 })
 
@@ -1399,7 +1401,9 @@ describe('the electronics and IT shops on a card statement', () => {
       const matches = findMatchingTemplates(makeTransaction({ amount: -1899, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
       expect(matches[0]?.template.id).toBe('equipment_small')
     }
-    const salary = findMatchingTemplates(makeTransaction({ amount: -21400, description: 'Lön Kjell Andersson', merchant_name: null, mcc_code: null }), 'aktiebolag')
-    expect(salary.map((m) => m.template.id)).not.toContain('equipment_small')
+    for (const description of ['Lön Kjell Andersson', 'Lön Dustin Berg', 'Komplettering moms']) {
+      const other = findMatchingTemplates(makeTransaction({ amount: -21400, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
+      expect(other.map((m) => m.template.id)).not.toContain('equipment_small')
+    }
   })
 })

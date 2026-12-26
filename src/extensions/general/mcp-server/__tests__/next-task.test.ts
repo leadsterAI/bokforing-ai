@@ -27,7 +27,7 @@ import { tools } from '../server'
 const COMPANY = '0d6f2b1e-1111-4222-8333-444455556666'
 const USER = 'a1b2c3d4-1111-4222-8333-444455556666'
 
-function db(waiting: Array<{ transaction_id: string | null; transaction_ids?: unknown }> = []) {
+function db(waiting: Array<{ operation_type: string; params: Record<string, unknown> }> = []) {
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {}
@@ -40,7 +40,7 @@ function db(waiting: Array<{ transaction_id: string | null; transaction_ids?: un
       // The proposals waiting for the person's yes, with the bank rows they name in their params.
       if (table === 'pending_operations')
         chain.then = (resolve: (value: unknown) => unknown) =>
-          resolve({ data: waiting.map((op, i) => ({ id: `op-${i}`, params: { transaction_id: op.transaction_id ?? undefined, transaction_ids: op.transaction_ids } })), error: null })
+          resolve({ data: waiting.map((op, i) => ({ id: `op-${i}`, ...op })), error: null })
       chain.maybeSingle = async () => ({
         data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
         error: null,
@@ -106,7 +106,12 @@ describe('get_task kind "next"', () => {
   })
 
   it('says how many rows already wait for a yes, and the AI prepares only the rest', async () => {
-    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 5 } }), [{ transaction_id: 't1' }, { transaction_id: null, transaction_ids: ['t2', 't3'] }])
+    const task = await run(facts({ counts: { pending_operations: 3, book_transaction: 5 } }), [
+      { operation_type: 'categorize_transaction', params: { transaction_id: 't1' } },
+      { operation_type: 'bulk_book_transactions', params: { tx_ids: ['t2', 't3'] } },
+      // A receipt attached to a booked row names no row to book.
+      { operation_type: 'attach_document_to_transaction', params: { transaction_id: 'booked-1' } },
+    ])
     expect(task.job).toMatchObject({ kind: 'book' })
     expect(task.job?.say).toBe('5 rader från banken ska bokföras. 3 av dem har förslag som väntar på ditt ja, och jag förbereder resten.')
     expect(task.job?.how.join(' ')).toContain('never stage it again')
@@ -118,7 +123,14 @@ describe('get_task kind "next"', () => {
   })
 
   it('goes on to the next job when every row to book has a proposal waiting for the person', async () => {
-    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 2 }, vatUnfiled: { count: 1, oldestEnd: '2025-03-31' } }), [{ transaction_id: 't1' }, { transaction_id: 't2' }])
+    const both = [
+      { operation_type: 'categorize_transaction', params: { transaction_id: 't1' } },
+      { operation_type: 'categorize_transaction', params: { transaction_id: 't2' } },
+    ]
+    // A tax account event still to book keeps the job the AI's.
+    const withEvent = await run(facts({ counts: { pending_operations: 2, book_transaction: 2, book_skattekonto: 1 }, vatUnfiled: { count: 1, oldestEnd: '2025-03-31' } }), both)
+    expect(withEvent.job).toMatchObject({ kind: 'book' })
+    const task = await run(facts({ counts: { pending_operations: 2, book_transaction: 2 }, vatUnfiled: { count: 1, oldestEnd: '2025-03-31' } }), both)
     expect(task.next).toMatchObject({ kind: 'approve', who: 'you' })
     expect(task.job).toMatchObject({ kind: 'deadline', task: 'vat' })
     expect(task.books).toContain('2 rader från banken ska bokföras, och alla har förslag som väntar på ditt ja.')
@@ -129,10 +141,14 @@ describe('get_task kind "next"', () => {
     const some = await run(facts({ setup: behind, vatUnfiled: { count: 7, oldestEnd: '2025-03-31' } }))
     expect(some.next).toMatchObject({ kind: 'bank_file', date: '2025-12-31' })
     expect(some.job).toMatchObject({ kind: 'deadline', task: 'vat' })
-    expect(some.job?.how[0]).toContain('Declare only the periods that ended before it')
+    expect(some.job?.how[0]).toContain('Declare the periods that ended before it')
     const none = await run(facts({ setup: behind, vatUnfiled: { count: 3, oldestEnd: '2026-03-31' } }))
     expect(none.job).toBeNull()
     expect(none.next).toMatchObject({ kind: 'bank_file' })
+    // A bank a few days behind asks for no file: the VAT job goes on, told the bank's last day.
+    const recent = await run(facts({ setup: { open: false, booksIn: true, bankIn: true, bankThrough: '2026-12-20' }, vatUnfiled: { count: 1, oldestEnd: '2026-12-31' } }))
+    expect(recent.job).toMatchObject({ kind: 'deadline', task: 'vat' })
+    expect(recent.job?.how[0]).toContain('stop before 2026-12-21')
   })
 
   it('counts the AI as connected: a person who has not connected one is never asked to, by their AI', async () => {

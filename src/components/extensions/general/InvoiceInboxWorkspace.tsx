@@ -53,6 +53,7 @@ import {
   TrashIcon,
 } from '@/components/icons'
 import Link from 'next/link'
+import { proposalReviewHref } from '@/lib/worklist/decision-inbox-address'
 import { cn, formatCurrency, formatDate, formatDateLong, formatDateTime } from '@/lib/utils'
 import { QUIET_LINK_CLASS, CHECKBOX_REVEAL_CLASS, ROW_CHECKBOX_HIT_AREA_CLASS } from '@/components/ui/dry-table'
 import { useBulkSelection } from '@/lib/hooks/use-bulk-selection'
@@ -2163,7 +2164,19 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             !hasOpenDetail && 'hidden xl:block'
           )}
         >
-          {selectedPurchase ? (
+          {selectedPurchase?.receipt_waits ? (
+            // The receipt has come in a proposal: the one thing to do is to say yes to it there,
+            // never to upload the same receipt again beside it.
+            <div className="h-full flex items-center justify-center p-8">
+              <div className="text-center max-w-sm w-full">
+                <DocumentMagnifyingGlassIcon className="h-5 w-5 mx-auto mb-3 text-muted-foreground opacity-60" />
+                <p className="text-sm text-pretty">{t('purchase_receipt_waits')}</p>
+                <Button className="mt-4" asChild>
+                  <Link href={proposalReviewHref(selectedPurchase.receipt_waits)}>{t('purchase_receipt_waits_open')}</Link>
+                </Button>
+              </div>
+            </div>
+          ) : selectedPurchase ? (
             // There is no file to show, so the pane says why and then offers
             // the one thing that resolves it. Telling somebody a document is
             // missing without a place to put it is half an answer.
@@ -3066,6 +3079,8 @@ export interface PurchaseWithoutUnderlag {
   currency: string | null
   amount_sek: number | null
   portal: { vendor: string; url: string; note: string | null } | null
+  /** A waiting proposal brings this purchase's receipt (lib/receipt-hunt/receipt-waits.ts): it has come and waits for a yes. */
+  receipt_waits?: string | null
 }
 
 function PurchaseRow({
@@ -3102,9 +3117,13 @@ function PurchaseRow({
         </div>
         <div className="flex items-baseline justify-between gap-2 mt-0.5">
           <span className="text-xs text-muted-foreground">{spokenDate(purchase.date, locale)}</span>
-          {/* A chip only when the row deviates: here, when we can actually
-              tell the user where to go, in words that say it ("Hämta hos Telia"). */}
-          {purchase.portal && (
+          {/* A chip only when the row deviates: the receipt has come and waits for a
+              yes, or we can tell the user where to go ("Hämta hos Telia"). */}
+          {purchase.receipt_waits ? (
+            <Badge variant="outline" className="text-xs font-normal">
+              {t('purchase_receipt_waits_chip')}
+            </Badge>
+          ) : purchase.portal && (
             <Badge data-ph-mask="" variant="outline" className="text-xs font-normal">
               {t('portal_chip', { vendor: purchase.portal.vendor })}
             </Badge>
@@ -3128,7 +3147,8 @@ function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
             ? readableBankName(purchase.merchant_name || purchase.description || '')
             : t('purchase_unknown')}
         </h3>
-        <p className="text-xs text-muted-foreground mt-0.5">{t('purchase_kind')}</p>
+        {/* Not "Kvittot har inte kommit" when it has come in a proposal: the pane beside says where it waits. */}
+        <p className="text-xs text-muted-foreground mt-0.5">{t(purchase.receipt_waits ? 'purchase_receipt_waits_chip' : 'purchase_kind')}</p>
       </div>
 
       <dl className="space-y-1.5 text-xs">
@@ -3150,7 +3170,7 @@ function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
         )}
       </dl>
 
-      {purchase.portal ? (
+      {purchase.receipt_waits ? null : purchase.portal ? (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
             {purchase.portal.note ??

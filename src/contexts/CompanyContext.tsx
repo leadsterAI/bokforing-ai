@@ -80,6 +80,13 @@ interface CompanyContextValue {
    */
   assistantChatEnabled?: boolean
   /**
+   * The built assistant's floating button holds the corner: the chat is on
+   * and the assistant is built (the dashboard layout's AgentTrigger rule).
+   * Otherwise the corner is the support's. Absent: read as the chat's own
+   * switch, as before.
+   */
+  assistantButton?: boolean
+  /**
    * The last day a company that keeps the built-in chat has it
    * (ASSISTANT_CHAT_UNTIL, YYYY-MM-DD), as the layout read it; null or absent
    * when no day is set. The chat's own notice names it.

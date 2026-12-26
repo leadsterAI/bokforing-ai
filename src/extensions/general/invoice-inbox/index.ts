@@ -109,6 +109,7 @@ import { resolveSettlementAccount } from '@/lib/bookkeeping/settlement-account'
 import type { Transaction, EntityType } from '@/types'
 import { createLogger } from '@/lib/logger'
 import { fetchPurchasesWithoutUnderlag } from '@/lib/receipt-hunt/purchases-without-underlag'
+import { readReceiptWaits } from '@/lib/receipt-hunt/receipt-waits'
 import { vendorLogoUrls } from '@/lib/vendor-logos/read'
 import { sessionFailureResponse } from '@/lib/operations/session'
 import { matchInboxItemTransaction } from '@/lib/documents/inbox-match'
@@ -2187,9 +2188,14 @@ export const invoiceInboxExtension: Extension = {
       path: '/purchases',
       handler: async (_request: Request, ctx: ExtensionContext) => {
         try {
-          const [purchases, companyPortals] = await Promise.all([
+          const [purchases, companyPortals, receiptWaits] = await Promise.all([
             fetchPurchasesWithoutUnderlag(ctx.supabase, ctx.companyId),
             readCompanyPortals(ctx.supabase, ctx.companyId),
+            readReceiptWaits(ctx.supabase, ctx.companyId).catch((err: unknown) => {
+              // The list still answers: a row whose receipt waits reads as missing it until this read works again.
+              ctx.log.warn('receipt waits lookup failed', { error: err instanceof Error ? err.message : String(err) })
+              return new Map<string, string>()
+            }),
           ])
           const logos = await vendorLogoUrls(
             purchases.map((p) => ({ key: p.id, name: p.merchant_name || p.description, texts: [p.description] })),
@@ -2214,6 +2220,8 @@ export const invoiceInboxExtension: Extension = {
                   amount_sek: p.amount_sek,
                   portal,
                   logo_url: logos.get(p.id) ?? null,
+                  // The waiting proposal that brings this row's receipt: the page says it has come.
+                  receipt_waits: receiptWaits.get(p.id) ?? null,
                 }
               }),
             },

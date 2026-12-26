@@ -772,6 +772,8 @@ export default async function DashboardLayout({
     // The assistant reads the whole company: never offered to the invoicer.
     assistantAvailable: assistantAvailable && !isInvoicer,
     assistantChatEnabled: companyChatOn,
+    // Which floating button holds the corner (below): Ditt konto's switch follows it.
+    assistantButton: companyChatOn && Boolean(agentProfileIdentity?.verified_at),
     assistantChatUntil: assistantChatUntil(),
     trialEndsAt: entitlements.trialEndsAt,
     entitlementState: entitlements.entitlementState,

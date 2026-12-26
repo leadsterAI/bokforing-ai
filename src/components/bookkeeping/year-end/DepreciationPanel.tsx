@@ -110,9 +110,11 @@ interface DepreciationPanelProps {
    * are, since they change the result the dispositions and the tax start from.
    */
   onPendingChange?: (pendingAmount: number) => void
+  /** True while nothing could be loaded (the load failed): the step shows the panel then, never folded over the error. */
+  onLoadFailedChange?: (failed: boolean) => void
 }
 
-export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPendingChange }: DepreciationPanelProps) {
+export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPendingChange, onLoadFailedChange }: DepreciationPanelProps) {
   const { toast } = useToast()
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [tax, setTax] = useState<TaxView | null>(null)
@@ -159,6 +161,11 @@ export function DepreciationPanel({ periodId, onPosted, onTaxDirtyChange, onPend
     onPendingChange?.(pendingAmount)
   }, [onPendingChange, pendingAmount])
   useEffect(() => () => onPendingChange?.(0), [onPendingChange])
+  const loadFailed = !loading && !!error && !proposal
+  useEffect(() => {
+    onLoadFailedChange?.(loadFailed)
+  }, [onLoadFailedChange, loadFailed])
+  useEffect(() => () => onLoadFailedChange?.(false), [onLoadFailedChange])
 
   const handlePost = useCallback(async () => {
     if (taxDirty) {

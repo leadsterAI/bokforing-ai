@@ -4,6 +4,9 @@ import { formatCounterpartyKey, formatCounterpartyName } from '../counterparty-t
 describe('formatCounterpartyName', () => {
   it('capitalizes words and upper-cases company suffixes', () => {
     expect(formatCounterpartyName('telia sverige ab')).toBe('Telia Sverige AB')
+    expect(formatCounterpartyName('serverhall europa gmbh')).toBe('Serverhall Europa GmbH')
+    // Only where it ends the name: inside one it is a word.
+    expect(formatCounterpartyName('ag bygg ab')).toBe('Ag Bygg AB')
   })
 
   it('keeps joining words lower case inside the name', () => {

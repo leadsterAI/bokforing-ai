@@ -8,6 +8,22 @@
 /** Swedish company suffixes that should be uppercased */
 const UPPER_SUFFIXES = new Set(['ab', 'hb', 'kb', 'ek', 'ef', 'uf'])
 
+/** Company forms from abroad, written their own way when they end a name: "Serverhall Europa GmbH", not "Gmbh". */
+const FOREIGN_FORMS: ReadonlyMap<string, string> = new Map([
+  ['gmbh', 'GmbH'],
+  ['ag', 'AG'],
+  ['ug', 'UG'],
+  ['llc', 'LLC'],
+  ['plc', 'PLC'],
+  ['aps', 'ApS'],
+  ['asa', 'ASA'],
+  ['bv', 'BV'],
+  ['nv', 'NV'],
+  ['oü', 'OÜ'],
+  ['sarl', 'SARL'],
+  ['srl', 'SRL'],
+])
+
 /**
  * Short Swedish and English joining words that stay lower case inside a
  * name: "skärm och tillbehör" reads "Skärm och Tillbehör", never
@@ -114,14 +130,16 @@ export function formatCounterpartyName(name: string): string {
  * written back (a rename starts from it), so saving it unchanged keeps the key.
  */
 export function formatCounterpartyKey(name: string): string {
-  return name
-    .split(' ')
+  const words = name.split(' ')
+  return words
     .map((w, i) =>
       UPPER_SUFFIXES.has(w)
         ? w.toUpperCase()
-        : i > 0 && NAME_SMALL_WORDS.has(w)
-          ? w
-          : w.charAt(0).toUpperCase() + w.slice(1),
+        : i > 0 && i === words.length - 1 && FOREIGN_FORMS.has(w)
+          ? (FOREIGN_FORMS.get(w) as string)
+          : i > 0 && NAME_SMALL_WORDS.has(w)
+            ? w
+            : w.charAt(0).toUpperCase() + w.slice(1),
     )
     .join(' ')
 }

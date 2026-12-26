@@ -33,6 +33,11 @@ describe('readableBankName: a bank text as a name a person reads', () => {
     expect(readableBankName('Kortköp 241220 JULA GÖTEBORG')).toBe('Jula Göteborg')
   })
 
+  it('writes a company form from abroad its own way', () => {
+    expect(readableBankName('Kortköp 261226 SERVERHALL EUROPA GMBH')).toBe('Serverhall Europa GmbH')
+    expect(readableBankName('Kortköp 261226 NORDISK DESIGN APS')).toBe('Nordisk Design ApS')
+  })
+
   it("keeps a name the bank wrote in mixed case as it stands", () => {
     expect(readableBankName('Serverhall Europa GmbH')).toBe('Serverhall Europa GmbH')
     expect(readableBankName('Svea Material AB')).toBe('Svea Material AB')

@@ -1361,6 +1361,10 @@ export default function PendingOperationsPage() {
           return plain.named ? plain.head : null
         }, groupableOnRow)
       : new Map()
+  // Where a group's "Godkänn alla 5" stands among plain "Godkänn" rows, every
+  // row's buttons take the same width from the list's own room, so the
+  // amounts beside them stand in one column.
+  const actionsClass = cn('flex shrink-0 items-center gap-2', groupOf.size > 0 && '@[34rem]:min-w-[12.25rem] @[34rem]:justify-end')
   /** A group's sum in kronor, where every member names one in kronor. */
   const groupSum = (ops: readonly PendingOperation[]): number | null => {
     const paid = ops.map((op) => plainFactsOf(op, proposalTitle(op)).paid)
@@ -1902,7 +1906,7 @@ export default function PendingOperationsPage() {
             />
           )
         ) : (
-          <div ref={listRef} className="stagger-enter">
+          <div ref={listRef} className="stagger-enter @container">
             {filteredOperations.map((op) => {
               const period = periodStatusOf(op)
               const periodLocked = period != null && period.status !== 'open'
@@ -2130,7 +2134,7 @@ export default function PendingOperationsPage() {
                             {formatKronor(sum)}
                           </span>
                         )}
-                        <span className="flex shrink-0 items-center gap-2">
+                        <span className={actionsClass}>
                           <Button
                             title={lockedTitle}
                             disabled={!canWrite || bulk.committing}
@@ -2245,7 +2249,7 @@ export default function PendingOperationsPage() {
                         {!isRun && <ReviewFinalChip op={op} />}
                       </span>
                     )}
-                    <span className="flex shrink-0 items-center gap-2">
+                    <span className={actionsClass}>
                       <Button
                         title={approveLockedReason}
                         disabled={approveDisabled}

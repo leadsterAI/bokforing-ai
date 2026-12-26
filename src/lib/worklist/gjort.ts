@@ -10,6 +10,7 @@ import { INBOX_ITEM_SORTED_PLACE, isSortedTask, linkedBySorter } from '@/lib/int
 import { intakeSourceForInboxItem, intakeSourceFromInboxSource, isIntakeSourceId, type IntakeSourceId } from '@/lib/intake/sources'
 import { UUID_RE } from '@/lib/invariants/uuid'
 import { readableName } from '@/lib/inkorg/names'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { entryIdsNamedIn } from '@/lib/suggestion-log/operation'
 
 /**
@@ -56,7 +57,7 @@ import { entryIdsNamedIn } from '@/lib/suggestion-log/operation'
 export const GJORT_PAGE = 30
 
 /** The columns a verifikat is read with wherever a row names one. */
-const ENTRY_COLUMNS = 'id, voucher_series, voucher_number, status, committed_actor_type, committed_actor_label, commit_method, committed_by, user_id'
+const ENTRY_COLUMNS = 'id, voucher_series, voucher_number, status, committed_actor_type, committed_actor_label, commit_method, committed_by, user_id, description'
 
 /** An inbox item that may be handled, with every record that can hold it. */
 const HANDLED_ITEM_SELECT = `id, user_id, created_at, updated_at, status, source, channel_context, kind_hint, email_subject, extracted_data, document_id, created_journal_entry_id, created_supplier_invoice_id, matched_transaction_id, routed_to_arkiv_at, routed_doc_type, created_entry:journal_entries!created_journal_entry_id(${ENTRY_COLUMNS}), created_si:supplier_invoices!created_supplier_invoice_id(id, registration_entry:journal_entries!registration_journal_entry_id(${ENTRY_COLUMNS})), matched_tx:transactions!matched_transaction_id(journal_entry_id, booked:journal_entries!journal_entry_id(${ENTRY_COLUMNS})), document_hold:document_attachments(file_name, upload_source, doc_type, journal_entry_id, entry:journal_entries!document_attachments_journal_entry_id_fkey(${ENTRY_COLUMNS}))`
@@ -286,6 +287,8 @@ interface EntryRow {
   commit_method: string | null
   committed_by: string | null
   user_id: string | null
+  /** The verifikat's own text: names a receipt nothing read once it is booked. */
+  description?: string | null
 }
 
 /** A verifikat that still books what it booked: posted and not reversed or cancelled. */
@@ -313,10 +316,12 @@ interface ItemFields {
 }
 
 /** The supplier as read, else the mail's subject, else the file's name; set as a person reads it. */
-function itemName(item: Pick<ItemFields, 'email_subject' | 'extracted_data'>, fileName: string | null): string | null {
+function itemName(item: Pick<ItemFields, 'email_subject' | 'extracted_data'>, fileName: string | null, bookedAs: string | null = null): string | null {
   const supplier = (item.extracted_data?.supplier as { name?: unknown } | undefined)?.name
   const read = typeof supplier === 'string' && supplier.trim() ? supplier.trim() : null
-  return readableName(read ?? (item.email_subject?.trim() || null)) ?? (fileName?.trim() || null)
+  // A receipt nothing read is named by what it was booked as ("Espresso House Skövde") before its file's name.
+  const booked = bookedAs?.trim() ? readableBankName(bookedAs.trim()) || null : null
+  return readableName(read ?? (item.email_subject?.trim() || null)) ?? booked ?? (fileName?.trim() || null)
 }
 
 /** The Inkorg's kind label key for an item ("doc_kind_receipt"). */
@@ -440,7 +445,7 @@ export function underlagRow(item: HandledItemRow, viewerId: string): GjortRow | 
     key: `underlag:${item.id}`,
     kind: 'underlag',
     at: item.updated_at,
-    name: itemName(item, fileName),
+    name: itemName(item, fileName, entry?.description ?? null),
     doc_kind: itemKindKey(item),
     door: itemDoor(item, doc?.upload_source ?? null, fileName),
     arrived_at: item.created_at,

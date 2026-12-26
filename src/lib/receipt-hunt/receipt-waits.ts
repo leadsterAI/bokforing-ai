@@ -12,18 +12,24 @@ import { isUuid } from '@/lib/invariants/uuid'
 export const RECEIPT_BRINGING_TYPES: readonly string[] = ['attach_document_to_transaction', 'categorize_transaction']
 
 /** The bank row and the receipt a waiting proposal brings to it, or null when it brings none. */
-export function receiptBroughtTo(op: { operation_type: string; params: unknown }): string | null {
+export function receiptBroughtTo(op: { operation_type: string; params: unknown }): { transactionId: string; documentId: string } | null {
   if (!RECEIPT_BRINGING_TYPES.includes(op.operation_type)) return null
   const params = op.params != null && typeof op.params === 'object' ? (op.params as Record<string, unknown>) : {}
-  return isUuid(params.transaction_id) && isUuid(params.document_id) ? params.transaction_id : null
+  return isUuid(params.transaction_id) && isUuid(params.document_id) ? { transactionId: params.transaction_id, documentId: params.document_id } : null
+}
+
+/** A waiting receipt: the proposal that brings it and the file. */
+export interface ReceiptWait {
+  operationId: string
+  documentId: string
 }
 
 /** For each bank row, the oldest waiting proposal that brings its receipt, from proposals read oldest first. */
-export function receiptWaitsByRow(ops: ReadonlyArray<{ id: string; operation_type: string; params: unknown }>): Map<string, string> {
-  const byRow = new Map<string, string>()
+export function receiptWaitsByRow(ops: ReadonlyArray<{ id: string; operation_type: string; params: unknown }>): Map<string, ReceiptWait> {
+  const byRow = new Map<string, ReceiptWait>()
   for (const op of ops) {
-    const row = receiptBroughtTo(op)
-    if (row && !byRow.has(row)) byRow.set(row, op.id)
+    const brought = receiptBroughtTo(op)
+    if (brought && !byRow.has(brought.transactionId)) byRow.set(brought.transactionId, { operationId: op.id, documentId: brought.documentId })
   }
   return byRow
 }
@@ -34,7 +40,7 @@ export function receiptWaitsByRow(ops: ReadonlyArray<{ id: string; operation_typ
  * takes them; a row behind them reads as missing its receipt until they are
  * decided.
  */
-export async function readReceiptWaits(supabase: SupabaseClient, companyId: string): Promise<Map<string, string>> {
+export async function readReceiptWaits(supabase: SupabaseClient, companyId: string): Promise<Map<string, ReceiptWait>> {
   const { data, error } = await supabase
     .from('pending_operations')
     .select('id, operation_type, params')

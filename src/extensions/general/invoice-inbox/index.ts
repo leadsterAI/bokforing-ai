@@ -109,7 +109,7 @@ import { resolveSettlementAccount } from '@/lib/bookkeeping/settlement-account'
 import type { Transaction, EntityType } from '@/types'
 import { createLogger } from '@/lib/logger'
 import { fetchPurchasesWithoutUnderlag } from '@/lib/receipt-hunt/purchases-without-underlag'
-import { readReceiptWaits } from '@/lib/receipt-hunt/receipt-waits'
+import { readReceiptWaits, type ReceiptWait } from '@/lib/receipt-hunt/receipt-waits'
 import { vendorLogoUrls } from '@/lib/vendor-logos/read'
 import { sessionFailureResponse } from '@/lib/operations/session'
 import { matchInboxItemTransaction } from '@/lib/documents/inbox-match'
@@ -2194,7 +2194,7 @@ export const invoiceInboxExtension: Extension = {
             readReceiptWaits(ctx.supabase, ctx.companyId).catch((err: unknown) => {
               // The list still answers: a row whose receipt waits reads as missing it until this read works again.
               ctx.log.warn('receipt waits lookup failed', { error: err instanceof Error ? err.message : String(err) })
-              return new Map<string, string>()
+              return new Map<string, ReceiptWait>()
             }),
           ])
           const logos = await vendorLogoUrls(
@@ -2220,8 +2220,9 @@ export const invoiceInboxExtension: Extension = {
                   amount_sek: p.amount_sek,
                   portal,
                   logo_url: logos.get(p.id) ?? null,
-                  // The waiting proposal that brings this row's receipt: the page says it has come.
-                  receipt_waits: receiptWaits.get(p.id) ?? null,
+                  // The waiting proposal that brings this row's receipt, and the file: the page shows it has come.
+                  receipt_waits: receiptWaits.get(p.id)?.operationId ?? null,
+                  receipt_document: receiptWaits.get(p.id)?.documentId ?? null,
                 }
               }),
             },

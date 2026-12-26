@@ -1004,6 +1004,8 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   // Also a document outside the list: opened from the mail log, or the last
   // one, which left it.
   const hasOpenDetail = selected !== null || selectedPurchase !== null
+  // A purchase whose receipt waits in a proposal shows that receipt where it is opened.
+  const waitingReceipt = selectedPurchase?.receipt_waits ? (selectedPurchase.receipt_document ?? null) : null
 
   // The default view puts what misses a receipt first (no search: a search narrows the receipts).
   const missingFirst = filter === 'todo' && searchTerm.trim() === '' ? [...portalPurchases, ...otherPurchases] : []
@@ -1094,6 +1096,11 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
       setDocState('error')
     }
   }, [])
+
+  // Opening a purchase whose receipt waits reads that file for the pane (an item opened after it reads its own).
+  useEffect(() => {
+    if (waitingReceipt) void loadDocument(waitingReceipt)
+  }, [waitingReceipt, loadDocument])
 
   /**
    * Resolves to whether the document was read and is still the selected one.
@@ -2164,18 +2171,17 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
             !hasOpenDetail && 'hidden xl:block'
           )}
         >
-          {selectedPurchase?.receipt_waits ? (
-            // The receipt has come in a proposal: the one thing to do is to say yes to it there,
-            // never to upload the same receipt again beside it.
-            <div className="h-full flex items-center justify-center p-8">
-              <div className="text-center max-w-sm w-full">
-                <DocumentMagnifyingGlassIcon className="h-5 w-5 mx-auto mb-3 text-muted-foreground opacity-60" />
-                <p className="text-sm text-pretty">{t('purchase_receipt_waits')}</p>
-                <Button className="mt-4" asChild>
-                  <Link href={proposalReviewHref(selectedPurchase.receipt_waits)}>{t('purchase_receipt_waits_open')}</Link>
-                </Button>
-              </div>
-            </div>
+          {selectedPurchase?.receipt_waits && selectedPurchase.receipt_document ? (
+            // The receipt has come in a proposal: the pane shows it; what to do with it (say yes there,
+            // never upload it again) stands once, in the rail beside it.
+            <DocumentPreview
+              docUrl={docUrl}
+              docMime={docMime}
+              documentId={selectedPurchase.receipt_document}
+              isProcessing={false}
+              loadState={docState}
+              onRetry={() => { void loadDocument(selectedPurchase.receipt_document ?? null) }}
+            />
           ) : selectedPurchase ? (
             // There is no file to show, so the pane says why and then offers
             // the one thing that resolves it. Telling somebody a document is
@@ -3081,6 +3087,8 @@ export interface PurchaseWithoutUnderlag {
   portal: { vendor: string; url: string; note: string | null } | null
   /** A waiting proposal brings this purchase's receipt (lib/receipt-hunt/receipt-waits.ts): it has come and waits for a yes. */
   receipt_waits?: string | null
+  /** That receipt's file, shown where the purchase is opened. */
+  receipt_document?: string | null
 }
 
 function PurchaseRow({
@@ -3147,8 +3155,14 @@ function PurchaseRail({ purchase }: { purchase: PurchaseWithoutUnderlag }) {
             ? readableBankName(purchase.merchant_name || purchase.description || '')
             : t('purchase_unknown')}
         </h3>
-        {/* Not "Kvittot har inte kommit" when it has come in a proposal: the pane beside says where it waits. */}
-        <p className="text-xs text-muted-foreground mt-0.5">{t(purchase.receipt_waits ? 'purchase_receipt_waits_chip' : 'purchase_kind')}</p>
+        {/* One state, said once: the receipt has come and waits for a yes, with the one button
+            right under it (the receipt itself is beside or below). Not "Kvittot har inte kommit". */}
+        <p className="text-xs text-muted-foreground mt-0.5 text-pretty">{t(purchase.receipt_waits ? 'purchase_receipt_waits' : 'purchase_kind')}</p>
+        {purchase.receipt_waits && (
+          <Button className="mt-3" asChild>
+            <Link href={proposalReviewHref(purchase.receipt_waits)}>{t('purchase_receipt_waits_open')}</Link>
+          </Button>
+        )}
       </div>
 
       <dl className="space-y-1.5 text-xs">

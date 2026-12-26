@@ -37,12 +37,16 @@ export function HemAll({ top, rows }: { top: HemAllTop | null; rows: HemAllRowIt
               href={row.href}
               className="group flex min-h-12 items-center gap-3 py-3 text-base leading-snug text-strong text-pretty"
             >
-              <span className="min-w-0 flex-1 group-hover:underline group-hover:decoration-foreground/40 group-hover:underline-offset-[3px]">
-                {row.title}
+              <span className="min-w-0 flex-1">
+                <span className="group-hover:underline group-hover:decoration-foreground/40 group-hover:underline-offset-[3px]">{row.title}</span>
+                {/* Right after its words, not out at the edge: on a wide screen it stood far from what it marks. */}
+                {row.yours && ' '}
+                {row.yours && (
+                  <span className="ml-1 inline-block whitespace-nowrap rounded-full border-hairline px-2 align-[1px] text-sm leading-6 text-muted-foreground">
+                    {row.yours}
+                  </span>
+                )}
               </span>
-              {row.yours && (
-                <span className="shrink-0 rounded-full border-hairline px-2 py-0.5 text-sm text-muted-foreground">{row.yours}</span>
-              )}
               <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
           </li>

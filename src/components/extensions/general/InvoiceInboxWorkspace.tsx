@@ -3620,9 +3620,8 @@ function readSummaryLine(
 }
 
 /**
- * The one-yes card where it can stand, else Skapa leverantörsfaktura: the card shows only once the
- * account is known (the supplier's own or its last invoice's), so the button stands meanwhile and stays
- * when none is.
+ * The one-yes card, and Skapa leverantörsfaktura only should the card not stand (its Ändra först opens
+ * the same form).
  */
 function QuickRegisterGate(props: {
   inboxItemId: string

@@ -7,8 +7,9 @@
  * button. The supplier is added by the same press when it is not one yet,
  * with the bankgiro or plusgiro the invoice gives and the account as its own,
  * so its next invoice is met at once. The account is the supplier's own, else
- * the one its last invoice was booked on; when neither is known the card is
- * not shown and Skapa leverantörsfaktura's form asks for it, as before.
+ * the one its last invoice was booked on, else what its bank payments were
+ * booked on; when none is known the card asks what it is (Välj vad det är,
+ * the templates by name) before the yes.
  *
  * It replaced six presses and an account search (Skapa leverantörsfaktura,
  * Skapa & välj, Skapa leverantör, the account, Granska & registrera, Bekräfta
@@ -29,6 +30,9 @@ import { validateBankgiroNumber } from '@/lib/bankgiro/luhn'
 import { buildSupplierInvoicePayload, supplierInvoiceCreateUrl } from '@/lib/supplier-invoices/form-payload'
 import type { QuickRegisterFacts } from '@/lib/supplier-invoices/quick-register'
 import { historyExpenseAccount } from '@/lib/supplier-invoices/history-expense-account'
+import { isBasCostAccount } from '@/lib/bookkeeping/result-account-ranges'
+import TemplateApplyButton from '@/components/bookkeeping/TemplateApplyButton'
+import { useCompanyOptional } from '@/contexts/CompanyContext'
 
 type AccountRead = { state: 'reading' } | { state: 'known'; account: string } | { state: 'unknown' }
 
@@ -73,13 +77,18 @@ export function QuickRegisterCard({
   onRegistered: () => void
   /** Ändra först: the full form, Skapa leverantörsfaktura. */
   onEdit: () => void
-  /** Whether the card stands (an account is known): the rail shows the form's button while it does not. */
+  /** Whether the card stands: the rail shows the form's button while it does not. */
   onShown?: (shown: boolean) => void
 }) {
   const t = useTranslations('inbox_workspace')
   const locale = useLocale()
   const { accounts } = useAccounts()
+  const tBooking = useTranslations('booking_screen')
+  const company = useCompanyOptional()?.company
   const [read, setRead] = useState<AccountRead>({ state: 'reading' })
+  // A seller with no account known yet: the person says what it is (Välj vad det är), once; the
+  // account goes onto the supplier too, so its next invoice is one yes.
+  const [picked, setPicked] = useState<{ account: string; name: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -95,15 +104,18 @@ export function QuickRegisterCard({
     return () => controller.abort()
   }, [supplierId, facts.sellerName])
 
-  // Stands while its account is read (most sellers have one), the line's account in its place:
-  // without one, the form's account search is the way, as before, and the rail shows its button.
-  const shown = read.state !== 'unknown'
+  // Stands from the start, the line's account in its place while it is read; with none known the
+  // person picks what it is, here, before the yes (the form stays a press away, Ändra först).
   useEffect(() => {
-    onShown?.(shown)
-  }, [shown, onShown])
-  if (read.state === 'unknown') return null
-  const account = read.state === 'known' ? read.account : null
-  const accountName = account ? (accounts.find((a) => a.account_number === account)?.account_name ?? account) : null
+    onShown?.(true)
+  }, [onShown])
+  const account = read.state === 'known' ? read.account : picked?.account ?? null
+  const accountName = account
+    ? read.state !== 'known' && picked
+      ? picked.name
+      : (accounts.find((a) => a.account_number === account)?.account_name ?? account)
+    : null
+  const asksWhat = read.state === 'unknown' && !picked
 
   const register = async () => {
     if (!account) return
@@ -185,7 +197,32 @@ export function QuickRegisterCard({
   return (
     <div className="space-y-2">
       {/* Until the account is read, the line stands in its shape (the seller's name holds the account's place). */}
-      {accountName ? (
+      {asksWhat ? (
+        <>
+          <p className="text-[13px] text-strong text-pretty" data-ph-mask="">
+            {t('quick_register_line_pick', {
+              seller: facts.sellerName,
+              total: formatKronor(facts.total),
+              vat: formatKronor(facts.vat),
+              due: spokenDate(facts.dueDate, locale),
+            })}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-[13px] text-strong">{tBooking('pick_what_lead')}</span>
+            <TemplateApplyButton
+              onApply={(lines, description) => {
+                // The cost row of what was picked: the account the invoice books on.
+                const cost = lines.find((line) => line.account_number && isBasCostAccount(line.account_number))
+                if (cost) setPicked({ account: cost.account_number, name: description })
+              }}
+              entityType={company?.entity_type}
+              defaultAmount={facts.total}
+              label={tBooking('pick_what')}
+              primary
+            />
+          </div>
+        </>
+      ) : accountName ? (
         <p className="text-[13px] text-strong text-pretty" data-ph-mask="">
           {t('quick_register_line', {
             seller: facts.sellerName,
@@ -213,9 +250,11 @@ export function QuickRegisterCard({
           {t('quick_register_new_supplier', { seller: facts.sellerName })}
         </p>
       )}
-      <Button variant="default" className="w-full" loading={busy} disabled={busy || !account} onClick={() => void register()}>
-        {t('quick_register')}
-      </Button>
+      {!asksWhat && (
+        <Button variant="default" className="w-full" loading={busy} disabled={busy || !account} onClick={() => void register()}>
+          {t('quick_register')}
+        </Button>
+      )}
       {failure && (
         <p role="alert" className="text-xs text-destructive text-pretty">
           {failure}

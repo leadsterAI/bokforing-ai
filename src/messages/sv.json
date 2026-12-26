@@ -29589,6 +29589,8 @@
     "prompt_pin_id": "Företagets company_id är {companyId}: skicka det på varje anrop till Bokföring.ai.",
     "ai_does_it": "Din AI gör det åt dig. Du godkänner sedan.",
     "payment_problem_title": "{count, plural, one {En betalning gick inte som den skulle.} other {Betalningar gick inte som de skulle.}}",
+    "payment_failed_title": "{count, plural, one {En betalning gick inte fram.} other {Betalningar gick inte fram.}}",
+    "payment_twice_title": "{count, plural, one {En betalning drogs två gånger.} other {Betalningar drogs två gånger.}}",
     "payment_problem_body": "Pengarna kom inte fram, eller drogs två gånger. Titta på det först.",
     "payment_problem_button": "Se betalningarna",
     "sign_title": "{count, plural, one {En sak väntar på din underskrift.} other {Det finns saker som väntar på din underskrift.}}",

@@ -108,8 +108,14 @@ function wordsOf(
   const kicker = t('kicker')
 
   switch (next.kind) {
-    case 'payment_problem':
-      return { kicker, title: t('payment_problem_title', { count }), body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
+    case 'payment_problem': {
+      // Which went wrong, when it is one kind: the money did not arrive, or it left twice.
+      const failed = facts.counts.payment_failed ?? 0
+      const twice = facts.counts.payment_paid_twice ?? 0
+      const title =
+        failed > 0 && twice === 0 ? t('payment_failed_title', { count: failed }) : twice > 0 && failed === 0 ? t('payment_twice_title', { count: twice }) : t('payment_problem_title', { count })
+      return { kicker, title, body: t('payment_problem_body'), action: open(t('payment_problem_button')), byHand: null }
+    }
     case 'sign':
       return { kicker, title: signTitle(facts, count, t), body: t('sign_body'), action: open(t('sign_button')), byHand: null }
     case 'approve': {

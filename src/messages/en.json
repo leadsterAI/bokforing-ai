@@ -29589,6 +29589,8 @@
     "prompt_pin_id": "The company's company_id is {companyId}: send it on every call to Bokföring.ai.",
     "ai_does_it": "Your AI does it for you. You approve it afterwards.",
     "payment_problem_title": "{count, plural, one {A payment did not go as it should.} other {Payments did not go as they should.}}",
+    "payment_failed_title": "{count, plural, one {A payment did not go through.} other {Payments did not go through.}}",
+    "payment_twice_title": "{count, plural, one {A payment left the account twice.} other {Payments left the account twice.}}",
     "payment_problem_body": "The money did not arrive, or was taken twice. Look at this first.",
     "payment_problem_button": "See the payments",
     "sign_title": "{count, plural, one {One thing waits for your signature.} other {Some things wait for your signature.}}",

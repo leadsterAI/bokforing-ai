@@ -285,7 +285,8 @@ describe('a registration of an already-booked supplier invoice', () => {
   it('leaves an ordinary inbox conversion as it was', () => {
     const inbox = { inbox_item_id: 'item-1', supplier_id: 's-1' }
     expect(rowConsentSentence({ operation_type: 'create_supplier_invoice_from_inbox', status: 'pending', risk_level: 'medium', params: inbox }, tSv)).toBe('')
-    expect(singleActionWarning('create_supplier_invoice_from_inbox', inbox, tSv)).toBe('')
+    // The review's footer says what approving does; the row still approves in one press (no row consent above).
+    expect(singleActionWarning('create_supplier_invoice_from_inbox', inbox, tSv)).toBe(svWarning('create_supplier_invoice_from_inbox'))
     expect(operationLabel('create_supplier_invoice_from_inbox', t, inbox)).toBe('t:type_create_supplier_invoice_from_inbox')
   })
 

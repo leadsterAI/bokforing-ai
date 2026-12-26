@@ -2538,6 +2538,8 @@
     "warning_settle_rot_rut_payout": "Genom att klicka godkänn så bokförs Skatteverkets ROT/RUT-utbetalning: ett verifikat med banktransaktionens datum och belopp minskar fordran på Skatteverket för varje begäran, banktransaktionen kopplas till verifikatet och varje begäran markeras som helt eller delvis utbetald. Verifikatet kan inte ändras i efterhand, bara rättas med storno.",
     "warning_create_transaction": "Genom att klicka godkänn så skapar du en transaktion.",
     "warning_create_customer": "När du godkänner läggs kunden till.",
+    "warning_create_supplier_invoice_from_inbox": "När du godkänner bokförs fakturan och läggs bland leverantörsfakturorna, där du betalar den.",
+    "warning_create_supplier": "När du godkänner läggs leverantören till.",
     "warning_update_supplier": "Genom att klicka godkänn så ändras leverantörens uppgifter. Ändrade bankuppgifter gäller för nästa betalning till leverantören.",
     "warning_archive_customers": "Genom att klicka godkänn så arkiveras kunderna: de försvinner från kundlistan men finns kvar med sina fakturor och sin historik. Inget bokförs och inga fakturor flyttas. Varje kund kan återställas.",
     "warning_archive_supplier": "Genom att klicka godkänn så arkiveras leverantören: den försvinner från det aktiva leverantörsregistret men finns kvar med sina fakturor och sin historik. Inget bokförs och inga fakturor flyttas. Leverantören kan återställas.",

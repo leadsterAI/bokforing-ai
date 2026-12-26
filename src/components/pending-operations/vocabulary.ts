@@ -110,6 +110,8 @@ export const SINGLE_ACTION_WARNING_KEYS: Readonly<Record<string, string>> = {
   // Low/medium risk: light verifikation work
   create_transaction: 'warning_create_transaction',
   create_customer: 'warning_create_customer',
+  create_supplier: 'warning_create_supplier',
+  create_supplier_invoice_from_inbox: 'warning_create_supplier_invoice_from_inbox',
   update_supplier: 'warning_update_supplier',
   archive_supplier: 'warning_archive_supplier',
   archive_customers: 'warning_archive_customers',

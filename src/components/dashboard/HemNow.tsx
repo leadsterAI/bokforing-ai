@@ -36,7 +36,7 @@ export interface HemNowProps {
 }
 
 /** Copies through the clipboard API, else through a selected field (older Safari, http). */
-async function copyText(text: string, field: HTMLTextAreaElement | null): Promise<boolean> {
+export async function copyText(text: string, field: HTMLTextAreaElement | null): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -53,6 +53,38 @@ async function copyText(text: string, field: HTMLTextAreaElement | null): Promis
     field.hidden = true
     return ok
   }
+}
+
+export type HemCopyAction = Extract<HemNowProps['action'], { kind: 'copy' }>
+
+/** The button that copies the prompt: both words in one cell, the one not shown kept invisible, so it keeps its width when it says Kopierat and nothing beside it moves. */
+export function CopyButton({
+  action,
+  copied,
+  onCopy,
+  size,
+  variant,
+}: {
+  action: HemCopyAction
+  copied: boolean
+  onCopy: () => void
+  size?: 'lg' | 'default'
+  variant?: 'default' | 'outline'
+}) {
+  return (
+    <Button size={size} variant={variant} wrap onClick={onCopy}>
+      <span className="grid">
+        <span className={cn('col-start-1 row-start-1 inline-flex items-center gap-1.5', copied && 'invisible')}>
+          <ClipboardDocumentIcon className="size-4 shrink-0" aria-hidden />
+          {action.label}
+        </span>
+        <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5', !copied && 'invisible')}>
+          <CheckIcon className="size-4 shrink-0" aria-hidden />
+          {action.done}
+        </span>
+      </span>
+    </Button>
+  )
 }
 
 export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
@@ -78,25 +110,14 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
         {(action || byHand) && (
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             {action?.kind === 'copy' && (
-              <Button
+              <CopyButton
+                action={action}
+                copied={copied === 'yes'}
                 size="lg"
-                wrap
-                onClick={async () => {
+                onCopy={async () => {
                   setCopied((await copyText(action.prompt, field.current)) ? 'yes' : 'failed')
                 }}
-              >
-                {/* Both words in one cell, the one not shown kept invisible: the button keeps its width when it says Kopierat, so nothing beside it moves. */}
-                <span className="grid">
-                  <span className={cn('col-start-1 row-start-1 inline-flex items-center gap-1.5', copied === 'yes' && 'invisible')}>
-                    <ClipboardDocumentIcon className="size-4 shrink-0" aria-hidden />
-                    {action.label}
-                  </span>
-                  <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5', copied !== 'yes' && 'invisible')}>
-                    <CheckIcon className="size-4 shrink-0" aria-hidden />
-                    {action.done}
-                  </span>
-                </span>
-              </Button>
+              />
             )}
             {action?.kind === 'link' && (
               <Button asChild size="lg" wrap>
@@ -139,7 +160,7 @@ export function HemNow({ kicker, title, body, action, byHand }: HemNowProps) {
 }
 
 /** "Klistra in det i Claude.", the AI's name a link to a new chat there, so pasting is one press away. */
-function NoteWithLink({ note, link }: { note: string; link?: { text: string; href: string } }) {
+export function NoteWithLink({ note, link }: { note: string; link?: { text: string; href: string } }) {
   const at = link ? note.indexOf(link.text) : -1
   if (!link || at < 0) return <>{note}</>
   return (

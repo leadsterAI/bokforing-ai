@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import DashboardContent from '@/components/dashboard/DashboardContent'
-import { ChecklistSkeleton, HemNowSkeleton, HemProgressSkeleton, PanesSkeleton } from '@/components/dashboard/HemSkeletons'
+import { ChecklistSkeleton, HemAllSkeleton, HemNowSkeleton, HemProgressSkeleton, PanesSkeleton } from '@/components/dashboard/HemSkeletons'
 import { HemDone } from '@/components/dashboard/HemDone'
 import { HemGjortLazy } from '@/components/dashboard/HemGjortLazy'
 import { HemPhoneUpload } from '@/components/dashboard/HemPhoneUpload'
@@ -24,7 +24,7 @@ import {
 } from './request-context'
 import { HemChecklistSection, HemLeftAfterKnownSection, HemNoticesSection, HemPanesSection } from './hem-sections'
 import { HemFirstThingSection } from './hem-first-thing-section'
-import { HemAiNowSection, HemNowSection, HemProgressSection } from './hem-now-section'
+import { HemAiNowSection, HemAllSection, HemNowSection, HemProgressSection } from './hem-now-section'
 import { HemNowLinks } from '@/components/dashboard/HemNow'
 import { isDecisionInboxEnabled } from '@/lib/env/att-gora-list-switch'
 import { DECISION_INBOX_PATH } from '@/lib/worklist/decision-inbox-address'
@@ -59,8 +59,8 @@ export default async function DashboardPage({
 } = {}) {
   const query = (await searchParams) ?? {}
   const vy = parseHemView(query.vy)
-  // ?vy=allt is the whole list of what waits, as Hem once showed it: the
-  // same list, one click from the one thing Hem now says (HemNowSection).
+  // ?vy=allt is the whole list of what waits: the same list Hem's one thing
+  // is the first of (HemAllSection), one click from it.
   const listView = vy === 'allt' || vy === 'gjort' ? 'hem' : vy
   const initialStep = (Array.isArray(query.steg) ? query.steg[0] : query.steg) ?? null
   // The bare address is the app's front door (a bookmark, a typed address, the
@@ -211,10 +211,18 @@ export default async function DashboardPage({
               ]}
             />
           </>
+        ) : vy === 'allt' && !setupOpen ? (
+          // The whole list: every step that waits, in the order Hem and the AI take them, each with its own button.
+          <>
+            <Suspense fallback={<HemAllSkeleton />}>
+              {noticesSection}
+              <HemAllSection companyId={companyId} userId={user.id} now={now} />
+            </Suspense>
+            <HemNowLinks links={[{ label: tNow('done_more'), href: '/?vy=gjort' }]} />
+          </>
         ) : (
           <Suspense fallback={<PanesSkeleton view={listView} />}>
             {/* bokföring.ai: while a Kom igång step is left, Hem is only the steps. */}
-            {vy === 'allt' && !setupOpen ? noticesSection : null}
             <HemPanesSection
               view={listView}
               initialStep={initialStep}

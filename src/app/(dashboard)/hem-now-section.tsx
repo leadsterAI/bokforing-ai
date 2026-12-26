@@ -13,7 +13,8 @@ import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
-import { pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
+import { HemAll } from '@/components/dashboard/HemAll'
+import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
@@ -350,7 +351,26 @@ export async function readFirstQuestion(supabase: SupabaseClient, companyId: str
   return text || null
 }
 
-export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
+/** The names behind the steps, each read only when one of the steps is about them, all at once. */
+async function readStepNames(supabase: SupabaseClient, companyId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
+  const [waiting, missing, bank, overdue, question] = await Promise.all([
+    // The oldest waiting proposals, and the purchases missing their receipt.
+    kinds.has('approve') ? readWaitingNames(supabase, companyId) : [],
+    kinds.has('receipts') ? readMissingReceiptNames(supabase, companyId) : [],
+    // The bank's rows to book, and the customers who have not paid.
+    kinds.has('book') && (facts.counts.book_transaction ?? 0) > 0 ? readOpenBankNames(supabase, companyId) : null,
+    kinds.has('overdue_invoices') ? readOverdueCustomerNames(supabase, companyId) : null,
+    kinds.has('answer') ? readFirstQuestion(supabase, companyId) : null,
+  ])
+  return (next: NextThing): [AiNow['latest'], { names: AiNow['latest']; total: number } | null, string | null] => [
+    next.kind === 'approve' ? waiting : next.kind === 'receipts' ? missing : [],
+    next.kind === 'book' ? bank : next.kind === 'overdue_invoices' ? overdue : null,
+    next.kind === 'answer' ? question : null,
+  ]
+}
+
+/** What Hem's words for the next things are read from: the facts, the words, the company's pin for the prompts. */
+async function readHemWords(companyId: string, userId: string, now: Date) {
   const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
     getDashboardAuthContext(),
     getDashboardCompanyRole(),
@@ -359,20 +379,30 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
     getLocale(),
   ])
   const facts = await readNextThingFacts(supabase, { companyId, userId, role, now, worklist: hemWorklist(companyId) })
-  const next = pickNextThing(facts)
   const company = (settings as { company_name?: string | null } | null)?.company_name?.trim() || null
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
-  // Read only when the thing is about them: the oldest waiting proposals, or the purchases missing their receipt, for their names.
-  const named = next.kind === 'approve' ? await readWaitingNames(supabase, companyId) : next.kind === 'receipts' ? await readMissingReceiptNames(supabase, companyId) : []
-  // The names behind the step, read only for it: the bank's rows to book, or the customers who have not paid.
-  const listed =
-    next.kind === 'book' && (facts.counts.book_transaction ?? 0) > 0
-      ? await readOpenBankNames(supabase, companyId)
-      : next.kind === 'overdue_invoices'
-        ? await readOverdueCustomerNames(supabase, companyId)
-        : null
-  const question = next.kind === 'answer' ? await readFirstQuestion(supabase, companyId) : null
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, named, listed, question)} />
+  return { supabase, facts, t, locale, pin }
+}
+
+export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
+  const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
+  const next = pickNextThing(facts)
+  const namesOf = await readStepNames(supabase, companyId, facts, new Set([next.kind]))
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, ...namesOf(next))} />
+}
+
+/**
+ * Hem's whole list (?vy=allt): every step that waits, in the order Hem and
+ * the AI take them (listNextThings), each in Hem's own words with its own
+ * button. Nothing waits: Hem's own words for that, never an empty page.
+ */
+export async function HemAllSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
+  const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
+  const things = listNextThings(facts)
+  if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin)} />
+  const namesOf = await readStepNames(supabase, companyId, facts, new Set(things.map((next) => next.kind)))
+  const items = things.map((next, index) => ({ key: `${next.kind}-${index}`, ...wordsOf(next, facts, t, locale, pin, ...namesOf(next)) }))
+  return <HemAll items={items} />
 }
 
 const NEXT_WORD: Record<ProgressStepKind, string> = {

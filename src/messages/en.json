@@ -2538,6 +2538,8 @@
     "warning_settle_rot_rut_payout": "By clicking approve, Skatteverket's ROT/RUT payout is booked: one voucher with the bank transaction's date and amount reduces the receivable from Skatteverket for each request, the bank transaction is linked to the voucher, and each request is marked as fully or partly paid out. The voucher cannot be changed afterwards, only corrected with a reversal.",
     "warning_create_transaction": "By clicking approve, you create a transaction.",
     "warning_create_customer": "When you approve, the customer is added.",
+    "warning_create_supplier_invoice_from_inbox": "When you approve, the invoice is booked and added to the supplier invoices, where you pay it.",
+    "warning_create_supplier": "When you approve, the supplier is added.",
     "warning_update_supplier": "By clicking approve, the supplier's details change. Changed bank details apply from the next payment to the supplier.",
     "warning_archive_customers": "By clicking approve, the customers are archived: they leave the customer list but stay with their invoices and history. Nothing is booked and no invoices move. Each customer can be restored.",
     "warning_archive_supplier": "By clicking approve, the supplier is archived: it leaves the active supplier register but stays with its invoices and history. Nothing is booked and no invoices move. The supplier can be restored.",

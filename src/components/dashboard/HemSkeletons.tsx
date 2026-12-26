@@ -97,3 +97,19 @@ export function HemProgressSkeleton() {
     </div>
   )
 }
+
+/** Suspense fallback for Hem's whole list (HemAll), in its shape: a few steps, each a sentence, a line and a button. */
+export function HemAllSkeleton() {
+  return (
+    <div className="animate-late max-w-[38rem] pt-4 md:pt-6" aria-busy="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="border-b-hairline py-5 first:pt-0 last:border-b-0">
+          {i === 0 && <Skeleton className="mb-2.5 h-3.5 w-8" />}
+          <Skeleton className="h-5 w-72 max-w-full" />
+          <Skeleton className="mt-2.5 h-4 w-96 max-w-full" />
+          <Skeleton className="mt-4 h-7 w-44 max-w-full rounded-md" />
+        </div>
+      ))}
+    </div>
+  )
+}

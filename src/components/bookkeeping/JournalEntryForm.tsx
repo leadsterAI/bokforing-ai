@@ -264,7 +264,8 @@ interface Props {
   detailsFold?: {
     open: boolean
     onOpenChange: (open: boolean) => void
-    /** What is booked in plain words, for the confirm step to say above the accounts it folds away. */
+    /** What is booked in plain words, for the confirm step to say above the accounts it folds away.
+     *  Without it the confirm step shows the accounts, as without the fold. */
     summary?: React.ReactNode
   }
   /** bokföring.ai: the next number read for this form by its page (on the
@@ -2089,8 +2090,9 @@ export default function JournalEntryForm({
   // The confirm step where the screen folds the bookkeeping: what is booked in
   // plain words, the accounts behind the same Visa bokföringen.
   const [reviewDetailsOpen, setReviewDetailsOpen] = useState(false)
+  // Only with a summary: rows keyed by hand have no plain words for what is booked, so their accounts stay in view.
   const foldReview = (content: React.ReactNode) =>
-    detailsFold ? (
+    detailsFold?.summary ? (
       <div className="space-y-3">
         {detailsFold.summary}
         <ShowBookkeeping open={reviewDetailsOpen} onOpenChange={setReviewDetailsOpen}>

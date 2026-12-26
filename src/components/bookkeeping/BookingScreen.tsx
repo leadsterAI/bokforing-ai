@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useViewerLock } from '@/components/ui/viewer-lock'
 import { QUIET_LINK_CLASS, TAP_AREA_CLASS } from '@/components/ui/dry-table'
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog'
-import useSWR, { useSWRConfig } from 'swr'
+import useSWR, { preload } from 'swr'
 import { BuildingLibraryIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, InboxIcon, LightBulbIcon } from '@/components/icons'
 import JournalEntryForm from '@/components/bookkeeping/JournalEntryForm'
 import { useVoucherRun } from '@/components/bookkeeping/use-voucher-run'
@@ -283,7 +283,7 @@ function useBookingWalk(transactionId: string | null, back: string | null, backH
 const rowProposalKey = (transactionId: string) => ['booking-screen:proposal', transactionId] as const
 
 /** An answer that never comes ends the wait for it: the screen then asks what the row is, as for a row with nothing to suggest. */
-const ROW_PROPOSAL_TIMEOUT_MS = 15_000
+const ROW_PROPOSAL_TIMEOUT_MS = 20_000
 
 /**
  * The suggestion Bankrader shows for the row (POST
@@ -303,8 +303,24 @@ async function fetchRowProposal(transactionId: string): Promise<BookingProposal 
 
 /** The row's suggestion, and whether it is still on its way (a failed or timed-out read is not). */
 function useRowProposal(transactionId: string, enabled: boolean): { proposal: BookingProposal | null; reading: boolean } {
-  const { data, error } = useSWR(enabled ? rowProposalKey(transactionId) : null, () => fetchRowProposal(transactionId))
+  // One more try after a failure, then the screen asks: retried without end, a read slower than the
+  // timeout was sent again every few seconds for as long as the screen stood.
+  const { data, error } = useSWR(enabled ? rowProposalKey(transactionId) : null, () => fetchRowProposal(transactionId), {
+    errorRetryCount: 1,
+  })
   return { proposal: data ?? null, reading: enabled && data === undefined && !error }
+}
+
+/**
+ * The next row's suggestion read ahead, after a booking (which can teach it), while its page loads. A
+ * preload, not a write into the cache: the next screen takes this read as its own, its failure included,
+ * so a failed read ahead ends that screen's wait (a cache write that failed left it waiting for good, and
+ * a write could overwrite the screen's own answer).
+ */
+function readRowProposalAhead(transactionId: string) {
+  void preload(rowProposalKey(transactionId), () => fetchRowProposal(transactionId)).catch(() => {
+    // Safe to ignore here: the next screen takes this same read and its failure ends that screen's wait.
+  })
 }
 
 /** The next row's sum as its line says it: in kronor without a minus, a plus for money in, as the bank row pickers say it. */
@@ -450,7 +466,6 @@ function TransactionBooking({
   // review does): by itself when the screen opens (suggestionToFill), or on
   // Använd when it was not filled. The person still checks it and books.
   const { proposal, reading: proposalReading } = useRowProposal(transaction.id, account === null)
-  const { mutate } = useSWRConfig()
   const whyFor = useProposalWhy()
   const [used, setUsed] = useState<{ proposal: BookingProposal; lines: ProposalLine[]; filled: boolean } | null>(null)
   // "Använd mall" replaced the rows the used suggestion filled: the line
@@ -540,10 +555,11 @@ function TransactionBooking({
   // as, in its shape (its name and why are known); never a "Fyller i…" line
   // (our rule). The words for a screen reader.
   const fillingProposal = filling ? (pendingProposal ?? proposal) : null
-  // `why`: a fill nobody pressed for, whose line keeps the why under the name.
-  const waitLine = (name: string, why: string | null) => (
-    <div role="status" className="flex items-center gap-2 text-sm" data-ph-mask="">
-      <span className="sr-only">{t('offer_applying')}</span>
+  // `why`: a fill nobody pressed for, whose line keeps the why under the name. `said`: the fill's words
+  // for a screen reader; the read of the suggestion is a place held, said nothing of.
+  const waitLine = (name: string, why: string | null, said = true) => (
+    <div role={said ? 'status' : undefined} aria-hidden={said ? undefined : true} className="flex items-center gap-2 text-sm" data-ph-mask="">
+      {said && <span className="sr-only">{t('offer_applying')}</span>}
       <span aria-hidden="true" className="flex min-w-0 items-start gap-2">
         <span className="mt-0.5 h-4 w-4 shrink-0" />
         <span className="flex min-w-0 flex-col">
@@ -629,10 +645,22 @@ function TransactionBooking({
   // on a phone (Beskrivning, Serie, the rows), between it and Granska och bokför. An account picked
   // beside the row in Bankrader keeps its rows in view.
   const asksWhat = !used && !appliedShown && !proposal && !fillingProposal && !filling && !fillOnArrival && !applying && !readingProposal
+  // The bookkeeping behind Visa bokföringen: from the read of the suggestion, through its fill, to the line it
+  // becomes (or the question, or a choice), so the screen keeps one shape; the whole form stood open for the
+  // fill's round trip. Once the person opened it, it stays a fold, open: swapping the fold for the bare form
+  // when a late suggestion lands remounted every field under their fingers.
+  const folded =
+    foldedAs !== null ||
+    readingProposal ||
+    fillOnArrival !== null ||
+    fillingProposal !== null ||
+    (applying && pendingProposal !== null) ||
+    (asksWhat && account === null) ||
+    detailsOpen
   // Shaped by the row's own name, about as long as the line and its why usually are; never shown.
   const readWait = () => {
     const shape = t('offer_used', { name: readableBankName(transaction.description) })
-    return waitLine(readableBankName(transaction.description), shape)
+    return waitLine(readableBankName(transaction.description), shape, false)
   }
 
   const detachEarlierUnderlag = () =>
@@ -658,12 +686,7 @@ function TransactionBooking({
     setBookedRow({ id: transaction.id, nextOpens: nextUp !== null })
     // The next row's suggestion is read now, after this booking (which can teach it: the same seller is
     // then "Bokförd så en gång tidigare"), while its page loads: it opens in its final shape.
-    if (nextUp?.kind === 'bank' && nextUp.transactionId) {
-      const nextId = nextUp.transactionId
-      void mutate(rowProposalKey(nextId), fetchRowProposal(nextId), { revalidate: false }).catch(() => {
-        // Safe to ignore: only a read ahead; the next row's screen reads its suggestion itself.
-      })
-    }
+    if (nextUp?.kind === 'bank' && nextUp.transactionId) readRowProposalAhead(nextUp.transactionId)
     const { failed } = await attachments.link(journalEntryId, transaction.id)
     if (failed.length > 0) {
       toast({
@@ -952,12 +975,13 @@ function TransactionBooking({
                   // Nothing suggested and nothing chosen yet: what the purchase is comes first, in words.
                   pickFirst={asksWhat ? { lead: t('pick_what_lead'), label: t('pick_what') } : undefined}
                   detailsFold={
-                    foldedAs || readingProposal || (asksWhat && account === null)
+                    folded
                       ? {
                           open: detailsOpen,
                           onOpenChange: setDetailsOpen,
                           // The confirm step says what is booked, as Att godkänna's row does: who, as what, when, how much.
-                          summary: (
+                          // Rows keyed by hand have no "as what": their confirm shows the accounts (no summary).
+                          summary: foldedAs ? (
                             <div className="space-y-0.5 text-sm" data-ph-mask="">
                               <p className="font-medium text-strong">{readableBankName(transaction.description)}</p>
                               <p className="text-muted-foreground">
@@ -967,12 +991,10 @@ function TransactionBooking({
                                   isLedgerCurrency(transaction.currency)
                                     ? formatKronor(Math.abs(transaction.amount))
                                     : formatCurrency(Math.abs(transaction.amount), transaction.currency),
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
+                                ].join(' · ')}
                               </p>
                             </div>
-                          ),
+                          ) : undefined,
                         }
                       : undefined
                   }

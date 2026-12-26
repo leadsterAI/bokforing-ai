@@ -34,10 +34,11 @@ export interface NextJobHere {
   reconcileDue?: { through: string; accountKeys: readonly string[] } | null
   /**
    * bokföring.ai: how far the annual report of the year in scope has come, by its newest version
-   * (annual_report_versions.status): locked and waiting for the board's signatures, signed, or sent in.
-   * Absent: not locked yet, or not read.
+   * (annual_report_versions.status): locked and waiting for the board's signatures, or signed. Absent: not
+   * locked yet, sent in (the list keeps it only while Bolagsverket's side needs a step, which the status names),
+   * or not read.
    */
-  annualReportState?: 'ready_for_signature' | 'signed' | 'filed' | null
+  annualReportState?: 'ready_for_signature' | 'signed' | null
   /** bokföring.ai: the unfiled VAT periods as one stretch, as Hem says it (NextThingFacts.vatUnfiled.span). */
   vatSpan?: { periodType: 'monthly' | 'quarterly' | 'yearly'; start: string; end: string } | null
 }
@@ -319,7 +320,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'Follow the month-end-close skill: gnubok_get_reconciliation_status, then each account in gnubok_list_reconciliation_items.',
       'Each account is signed off through its day once it agrees: gnubok_get_reconciliation_status with its account_key, link or book what it lists as open, then gnubok_reconcile_signoff through that day, dry_run first.',
-      'A bank read from its file needs no external_balance: the file\'s own balance on that day is held against the books. A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN): once every event through that day is booked or linked, sign it with force and a note that says the file\'s balance on that day.',
+      'A bank read from its file needs no external_balance when the file reaches that day: the dry run\'s bank_balance holds the file\'s own balance against the books. When it has none (a warning NO_BANK_BALANCE: the file stops before that day), ask the person for the statement\'s balance on that day and pass it as external_balance, or ask for the file. A tax account read from Skatteverket\'s file has no balance of theirs here (OUTSIDE_UNKNOWN): once every event through that day is booked or linked, sign it with force and a note that says the file\'s balance on that day.',
     ],
     check: [
       'Second pass: each account\'s balance in the books equals the bank\'s or the tax account\'s on the same day.',
@@ -352,9 +353,8 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
         ? `Den skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen.`
         : `Den ska in till Bolagsverket senast ${spokenDate(t.date)}.`
       // bokföring.ai: once it is locked, what is left is the person's, said as such (it said "Jag gör den klar" still).
-      if (here?.annualReportState === 'ready_for_signature') return `Årsredovisningen är klar. Nu skriver styrelsen under den, på papper eller med e-signatur, och du fyller i det i Bokföring.ai. ${when}`
-      if (here?.annualReportState === 'signed') return `Årsredovisningen är underskriven. Nu beslutar årsstämman om den, och sedan skickar du in den till Bolagsverket. ${when}`
-      if (here?.annualReportState === 'filed') return 'Årsredovisningen är inskickad till Bolagsverket. Jag säger till när den är registrerad.'
+      if (here?.annualReportState === 'ready_for_signature') return `Årsredovisningen är klar. Nu skriver styrelsen under den. ${when}`
+      if (here?.annualReportState === 'signed') return `Årsredovisningen är underskriven. Nu beslutar årsstämman om den, och sedan skickas den in till Bolagsverket. ${when}`
       return late
         ? `Bokslutet är klart. Årsredovisningen skulle ha varit hos Bolagsverket ${spokenDate(t.date)}, så den är sen. Jag gör den klar nu, och du skriver under och skickar in den.`
         : `Bokslutet är klart. Årsredovisningen ska in till Bolagsverket senast ${spokenDate(t.date)}. Jag gör den klar, och du skriver under och skickar in den.`

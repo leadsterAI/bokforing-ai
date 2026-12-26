@@ -9,7 +9,7 @@ import { formatCurrency } from '@/lib/utils'
 import { bookedBalanceOnDay, isKeptInForeignCurrency, type BankBalanceCheck, type BankBalanceCheckRefusal } from './bank-balance-check'
 import { parseAccountKey, type ReconciliationSignoff, type ReconciliationStatus } from './schemas'
 import { getAccountStatus } from './service'
-import { getLatestSignoff, getSignoffById, insertSignoff, stampReopen } from './signoff-store'
+import { clearReopen, getLatestSignoff, getSignoffById, insertSignoff, stampReopen } from './signoff-store'
 
 const log = createLogger('reconciliation/signoff')
 
@@ -449,8 +449,11 @@ export async function signOffAccount(
   const latest = await getLatestSignoff(supabase, companyId, accountKey)
   // bokföring.ai: the same day signed again after the books changed on or before it (the year's tax, booked
   // on its last day after the account was signed at 0): the new sign-off replaces that one, which is opened
-  // again and kept as history. A day signed at the balance the books still show stays refused.
+  // again and kept as history. A day signed at the balance the books still show stays refused. Only for an
+  // account kept by hand (manual:<BAS>): only there is ledger_balance the booked balance on the day (a bank's
+  // is the window's movement or the day's balance by how it was signed, a tax account's the fetch day's).
   const replaces =
+    status.kind === 'manual' &&
     latest !== null &&
     latest.through_date === throughDate &&
     latest.ledger_balance !== null &&
@@ -478,11 +481,9 @@ export async function signOffAccount(
   }
   if (options.dryRun) return { dry_run: true, would_sign: preview }
 
+  const replacedReason = 'Bokföringen ändrades efter signeringen, och kontot signerades igen samma dag.'
   if (replaces) {
-    const reopened = await stampReopen(supabase, companyId, latest.id, {
-      reopened_by: userId,
-      reason: 'Bokföringen ändrades efter signeringen, och kontot signerades igen samma dag.',
-    })
+    const reopened = await stampReopen(supabase, companyId, latest.id, { reopened_by: userId, reason: replacedReason })
     if (!reopened) throw new ReconciliationSignoffError('Kontot signerades precis av någon annan. Ladda om.', 'SIGNOFF_RACE')
   }
 
@@ -498,6 +499,17 @@ export async function signOffAccount(
       signed_by: userId,
     })
   } catch (err) {
+    // bokföring.ai: a same-day re-sign that could not be written gives the account its earlier sign-off back.
+    if (replaces) {
+      await clearReopen(supabase, companyId, latest.id).catch((restoreError: unknown) =>
+        log.error('the replaced sign-off stays reopened after a failed re-sign', {
+          companyId,
+          accountKey,
+          signoffId: latest.id,
+          error: restoreError instanceof Error ? restoreError.message : String(restoreError),
+        }),
+      )
+    }
     // The partial unique index turns a concurrent identical sign-off into a
     // constraint error; surface it as a race rather than a 500.
     const message = err instanceof Error ? err.message : String(err)
@@ -507,6 +519,17 @@ export async function signOffAccount(
     throw err
   }
 
+  if (replaces) {
+    // The replaced one is reopened as any reopen is: the event log and webhooks hear it.
+    try {
+      await eventBus.emit({
+        type: 'reconciliation.reopened',
+        payload: { accountKey, signoffId: latest.id, throughDate: latest.through_date, reason: replacedReason, userId, companyId },
+      })
+    } catch (err) {
+      log.warn('reconciliation.reopened emit failed', { companyId, accountKey, error: err instanceof Error ? err.message : String(err) })
+    }
+  }
   try {
     await eventBus.emit({
       type: 'reconciliation.signed_off',

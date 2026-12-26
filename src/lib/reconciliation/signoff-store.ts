@@ -170,6 +170,19 @@ export async function insertSignoff(
   return mapSignoffRow(data as SignoffRow)
 }
 
+/**
+ * bokföring.ai: take a reopen stamp back, when the sign-off that was to replace the reopened one
+ * (a same-day re-sign, signoff.ts) could not be written: the account keeps the sign-off it had.
+ */
+export async function clearReopen(supabase: SupabaseClient, companyId: string, signoffId: string): Promise<void> {
+  const { error } = await supabase
+    .from('account_reconciliations')
+    .update({ reopened_at: null, reopened_by: null, reopen_reason: null })
+    .eq('company_id', companyId)
+    .eq('id', signoffId)
+  if (error) throw new Error(`Kunde inte återställa signeringen: ${error.message}`)
+}
+
 /** Stamp a sign-off as reopened; the guarded `.is('reopened_at', null)` makes it race-safe. */
 export async function stampReopen(
   supabase: SupabaseClient,

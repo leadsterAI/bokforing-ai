@@ -6,6 +6,7 @@ const latestMock = vi.fn()
 const byIdMock = vi.fn()
 const insertMock = vi.fn()
 const stampMock = vi.fn()
+const clearReopenMock = vi.fn()
 const emitMock = vi.fn()
 const bookedOnDayMock = vi.fn()
 const foreignCurrencyMock = vi.fn()
@@ -18,6 +19,7 @@ vi.mock('../signoff-store', () => ({
   getSignoffById: (...args: unknown[]) => byIdMock(...args),
   insertSignoff: (...args: unknown[]) => insertMock(...args),
   stampReopen: (...args: unknown[]) => stampMock(...args),
+  clearReopen: (...args: unknown[]) => clearReopenMock(...args),
 }))
 vi.mock('@/lib/events/bus', () => ({ eventBus: { emit: (...args: unknown[]) => emitMock(...args) } }))
 vi.mock('../bank-balance-check', () => ({
@@ -350,6 +352,24 @@ describe('signOffAccount', () => {
     await signOffAccount(supabase as never, COMPANY, USER, 'manual:2512', { through_date: '2026-07-31', external_balance: -103564 }, { today: TODAY })
     expect(stampMock).toHaveBeenCalledWith(expect.anything(), COMPANY, SIGNOFF_ID, expect.objectContaining({ reopened_by: USER }))
     expect(stampMock.mock.invocationCallOrder[0]).toBeLessThan(insertMock.mock.invocationCallOrder[0])
+    // The reopen is heard as any reopen is.
+    expect(emitMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'reconciliation.reopened', payload: expect.objectContaining({ signoffId: SIGNOFF_ID }) }))
+    // A re-sign that cannot be written gives the account its earlier sign-off back.
+    insertMock.mockRejectedValueOnce(new Error('Kunde inte spara signeringen: down'))
+    stampMock.mockResolvedValue(row({ reopened_at: '2026-08-31T10:00:00Z' }))
+    await expect(
+      signOffAccount(supabase as never, COMPANY, USER, 'manual:2512', { through_date: '2026-07-31', external_balance: -103564 }, { today: TODAY }),
+    ).rejects.toThrow()
+    expect(clearReopenMock).toHaveBeenCalledWith(expect.anything(), COMPANY, SIGNOFF_ID)
+  })
+
+  it('never signs a bank or tax account day again: only a hand-kept account\'s ledger_balance is that day\'s booked balance', async () => {
+    const { supabase } = createQueuedMockSupabase()
+    latestMock.mockResolvedValue(row({ through_date: '2026-07-31', ledger_balance: 1403203.56 }))
+    statusMock.mockResolvedValue(status({ ledger_balance: 168037.2 }))
+    await expect(
+      signOffAccount(supabase as never, COMPANY, USER, 'skattekonto', { through_date: '2026-07-31' }, { today: TODAY }),
+    ).rejects.toMatchObject({ code: 'ALREADY_SIGNED_OFF' })
   })
 
   it('refuses a date at or before the latest active sign-off', async () => {

@@ -1610,7 +1610,7 @@ export default function VatDeclarationView({ pageTitle }: { pageTitle?: string }
             filed={filingRecord !== null}
             booked={bookedDeclaration !== null}
           />
-          <VatStepIntro step={activeStep} runningUntil={hasEnded(data.period.end, todayIsoStockholm()) ? null : data.period.end} />
+          <VatStepIntro step={activeStep} runningUntil={!hasEnded(data.period.end, todayIsoStockholm()) && data.period.start <= todayIsoStockholm() ? data.period.end : null} />
 
           {activeStep === 1 && (
             <section className="space-y-3">

@@ -3024,7 +3024,7 @@
     "recon_preview_pairs_more": "{count, plural, one {# more link is not shown here} other {# more links are not shown here}}",
     "recon_preview_settled_heading": "Vouchers linked against each other",
     "recon_preview_settled_heading_account": "Vouchers linked against each other on account {account}",
-    "warning_missing_underlag": "Receipt missing: if you got a receipt or an invoice, it should be saved here.",
+    "warning_missing_underlag": "Receipt missing: upload the receipt or the invoice under Receipts if you have it.",
     "bulk_warning_note": "{count, plural, one {One of the proposals has a warning: read it in the list before you approve.} other {# of the proposals have a warning: read them in the list before you approve.}}",
     "preview_link_voucher_heading": "Voucher",
     "preview_link_document_heading": "Document",

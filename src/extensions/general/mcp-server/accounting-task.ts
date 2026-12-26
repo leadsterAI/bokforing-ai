@@ -59,7 +59,7 @@ export const AGENT_INSTRUCTIONS = [
   'Swedish rules come only from `knowledge` (already included) and `references` (load one with load_skill when a case needs it). Never answer a Swedish tax or accounting rule from memory; if the knowledge does not settle it, say so and ask.',
   '`company_knowledge` is what Bokföring.ai knows about this company (registers, ledger, its documents, what it told earlier agents): use it instead of asking the user again. When two facts disagree (for example the VAT method Skatteverket registered and the accounting method in the settings), say so before acting. `remembered` is newest first: where two remembered facts disagree, the newer `saved_at` holds unless `facts` say otherwise. For anything else in its documents, use `company_knowledge.documents.look_up`.',
   '`company` lists this company\'s industry and structure knowledge: load an entry with load_skill before deciding anything it covers.',
-  'A connection with status `missing` cannot be used: tell the user where to connect it (`settings_href`). Status `in_ai` means your own tools (for example Gmail or a browser); use them only if you have them.',
+  'A connection with status `missing` cannot be used: tell the user where to connect it (`settings_href`). Status `not_here` means Bokföring.ai does not offer it yet: work the way without it (a file from the bank, filing on skatteverket.se) and never send the user to it. Status `in_ai` means your own tools (for example Gmail or a browser); use them only if you have them.',
 ] as const
 
 /** How an analysis is run: built now, and read only. */

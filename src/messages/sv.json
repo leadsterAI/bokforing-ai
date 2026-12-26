@@ -22910,6 +22910,7 @@
     "share_returned": "Bokföring.ai skickade tillbaka den: {note}",
     "share_published_link": "Visa på bokföring.ai",
     "status_ai_missing": "Väntar på din AI",
+    "status_usable": "Redo",
     "status_needs": "Behöver {conn}",
     "run_agent": "Starta i {client}",
     "knowledge_add": "Lägg till kunskap",

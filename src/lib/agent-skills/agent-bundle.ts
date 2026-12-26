@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { launchAvailability } from '@/lib/launch/availability'
 import type { AiClient } from '@/lib/onboarding/ai-clients'
 import { AGENTS, AREAS, OWN_AGENT_KNOWLEDGE, CONNECTION_SETTINGS, isCheckable, type AgentConnection, type Area, type CheckableConnection } from './agents'
 import { areasOf } from './areas'
@@ -16,7 +17,12 @@ import { createLogger } from '@/lib/logger'
 
 const log = createLogger('agent-skills.bundle')
 
-export type ConnectionStatus = 'connected' | 'missing' | 'in_ai' | 'unknown'
+/**
+ * `not_here` (bokföring.ai): this Bokföring.ai does not offer the connection
+ * yet (lib/launch/availability.ts), so it is never asked for: the agent works
+ * the way without it (a file from the bank, filing on skatteverket.se).
+ */
+export type ConnectionStatus = 'connected' | 'missing' | 'in_ai' | 'unknown' | 'not_here'
 
 export interface AgentConnectionState {
   kind: AgentConnection
@@ -194,15 +200,23 @@ function stripFrontmatter(body: string): string {
 
 /** A failed read says "unknown", never "missing": the page must not tell a connected user to connect. */
 async function loadConnectionStates(supabase: SupabaseClient, companyId: string): Promise<Record<CheckableConnection, ConnectionStatus>> {
-  const [bank, skv, peppol] = await Promise.all([
+  const [bank, skv, peppol, offered] = await Promise.all([
     supabase.from('bank_connections').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active'),
     supabase.from('skatteverket_tokens').select('status').eq('company_id', companyId),
     supabase.from('peppol_access').select('status').eq('company_id', companyId).maybeSingle(),
+    // A failed read of what is offered keeps "missing", as before.
+    launchAvailability().catch(() => null),
   ])
+  // bokföring.ai: a connection this Bokföring.ai does not offer is never "missing": nobody can connect it.
+  const notConnected = (here: boolean | undefined): ConnectionStatus => (here === false ? 'not_here' : 'missing')
   return {
-    bank: bank.error ? 'unknown' : (bank.count ?? 0) > 0 ? 'connected' : 'missing',
-    skatteverket: skv.error ? 'unknown' : (skv.data ?? []).some((row) => (row.status ?? 'active') === 'active') ? 'connected' : 'missing',
-    peppol: peppol.error ? 'unknown' : peppol.data?.status === 'enabled' ? 'connected' : 'missing',
+    bank: bank.error ? 'unknown' : (bank.count ?? 0) > 0 ? 'connected' : notConnected(offered?.bank),
+    skatteverket: skv.error
+      ? 'unknown'
+      : (skv.data ?? []).some((row) => (row.status ?? 'active') === 'active')
+        ? 'connected'
+        : notConnected(offered?.skatteverket),
+    peppol: peppol.error ? 'unknown' : peppol.data?.status === 'enabled' ? 'connected' : notConnected(offered?.peppol),
   }
 }
 

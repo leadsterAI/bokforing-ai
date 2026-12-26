@@ -22910,6 +22910,7 @@
     "share_returned": "Bokföring.ai sent it back: {note}",
     "share_published_link": "View on bokföring.ai",
     "status_ai_missing": "Waiting for your AI",
+    "status_usable": "Ready",
     "status_needs": "Needs {conn}",
     "run_agent": "Start in {client}",
     "knowledge_add": "Add knowledge",

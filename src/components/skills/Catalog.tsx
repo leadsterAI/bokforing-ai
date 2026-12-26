@@ -413,7 +413,7 @@ function CatalogList({ kind, items }: { kind: ItemKind; items: Item[] }) {
               <td className={cn(TD_CLASS, 'py-1.5 align-middle')}>
                 {item.status
                   ? <span className={styles.status} data-presence={item.status.presence}>{item.status.text}</span>
-                  : <span className="text-muted-foreground">{t('open_hint')}</span>}
+                  : <span className="text-muted-foreground">{kind === 'workflow' ? t('status_usable') : t('open_hint')}</span>}
               </td>
             </tr>
           ))}

@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueuedMockSupabase } from '@/tests/helpers'
 
 vi.mock('@/lib/arkiv/map', () => ({ buildArkivMap: vi.fn() }))
+// bokföring.ai: what this Bokföring.ai offers; every connection, unless a test says otherwise.
+const offered = vi.hoisted(() => ({ value: { bank: true, skatteverket: true, peppol: true } as Record<string, boolean> }))
+vi.mock('@/lib/launch/availability', () => ({ launchAvailability: async () => offered.value }))
 import { buildArkivMap } from '@/lib/arkiv/map'
 import { effectiveKnowledge, loadAgentBundle, loadAgentsOverview } from '../agent-bundle'
 
@@ -21,6 +24,27 @@ const atom = (id: string, extra: Record<string, unknown> = {}) => ({
 beforeEach(() => { reset(); vi.mocked(buildArkivMap).mockReset() })
 
 describe('loadAgentsOverview', () => {
+  it('never asks for a connection this Bokföring.ai does not offer: it is not_here, with no settings link', async () => {
+    offered.value = { bank: false, skatteverket: false, peppol: true }
+    enqueue({ data: { vertical_atoms: [], modifier_atoms: [] } })
+    enqueue({ data: [] }) // company_agent_knowledge
+    enqueue({ data: [atom('horizontal/swedish-vat')] })
+    enqueue({ count: 0 }) // bank_connections
+    enqueue({ data: [] }) // skatteverket_tokens
+    enqueue({ data: null }) // peppol_access
+    enqueue({ data: [] }) // company_facts
+    enqueue({ count: 0 }) // agreements
+    enqueue({ count: 0 }) // agent_memory
+    enqueue({ count: 0 }) // document_attachments
+    try {
+      const overview = await loadAgentsOverview(supabase as never, 'company-a')
+      expect(overview.agents.find((a) => a.id === 'quarterly-vat-review')!.connections).toEqual([{ kind: 'skatteverket', status: 'not_here' }])
+      expect(overview.agents.find((a) => a.id === 'bookkeep')!.connections.find((c) => c.kind === 'bank')).toEqual({ kind: 'bank', status: 'not_here' })
+    } finally {
+      offered.value = { bank: true, skatteverket: true, peppol: true }
+    }
+  })
+
   it('attaches knowledge, company atoms and connection states to every agent', async () => {
     enqueue({ data: { vertical_atoms: ['vertical/konsult-it'], modifier_atoms: [] } })
     enqueue({ data: [] }) // company_agent_knowledge

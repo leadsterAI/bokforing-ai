@@ -807,9 +807,11 @@ import { isManagedPaymentsRow, readWithManagedPayments } from '@/lib/transaction
 import { PAID_TWICE_PROPOSAL } from '@/lib/worklist/paid-twice'
 import {
   isStripeSaleRow,
+  isStripePayoutOnBank,
   latestStripeSalesVoucher,
   stripeDailySalesProposal,
   stripeManagedPaymentsProposal,
+  stripePayoutOnBankProposal,
 } from './stripe-sales'
 import { precedentLinesProposal, withPrecedentLines } from './precedent-lines'
 import { booksRevenue, businessAccount, categorizeArgsFor, OWN_TRANSFER_HINT_SV, reverseChargeBoxDispute, reverseChargeBoxNumber, statedVatOf, templateBehind, whyTextSv } from '@/lib/bookkeeping/proposal'
@@ -15603,6 +15605,10 @@ export const tools: McpTool[] = [
       const ids = args.transaction_ids as string[]
       if (!ids || ids.length === 0) throw badArgument('transaction_ids', 'transaction_ids is required (non-empty array)')
       const limitedIds = ids.slice(0, 20)
+      // bokföring.ai: rows past the 20 are named in the answer, never dropped
+      // in silence: an AI that sent a month at once otherwise read the rows
+      // left out as rows with nothing to propose.
+      const notRead = [...new Set(ids.slice(20))].filter((id) => !limitedIds.includes(id))
 
       // Fetch transactions
       const { data: transactions, error: txError } = await supabase
@@ -15891,6 +15897,12 @@ export const tools: McpTool[] = [
         for (const tx of stripeSales) proposals[tx.id] = [stripeProposal, ...(proposals[tx.id] ?? [])]
       }
 
+      // A payout from Stripe on the bank (sales less Stripe's fees) leads
+      // with how it is booked, from Stripe's report (./stripe-sales.ts).
+      for (const tx of (transactions as Transaction[]).filter(isStripePayoutOnBank)) {
+        proposals[tx.id] = [stripePayoutOnBankProposal(), ...(proposals[tx.id] ?? [])]
+      }
+
       // A row of a sale Stripe made as the seller (Managed Payments) has one
       // proposal only: ask the user. Stripe has handled the end customer's
       // moms, and no booking of such a row is decided in Accounted, so no
@@ -15929,6 +15941,12 @@ export const tools: McpTool[] = [
         counterparty_matches: counterpartyResult,
         proposals,
         no_signal_transaction_ids: noSignal,
+        ...(notRead.length > 0
+          ? {
+              not_read_transaction_ids: notRead,
+              note: `Only the first 20 rows are read per call: ask again for the ${notRead.length} in not_read_transaction_ids.`,
+            }
+          : {}),
       }
     },
   },

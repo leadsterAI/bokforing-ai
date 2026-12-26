@@ -26,6 +26,22 @@ describe('missingReceiptWho', () => {
     expect(missingReceiptWho(null, 'bank_transaction')).toBeNull()
   })
 
+  it('names the supplier under kontantmetoden and of a självfaktura', () => {
+    expect(missingReceiptWho('Kontantbetalning leverantörsfaktura 7802, Kontorsgrossisten Väst AB (ankomstnr 11)', 'supplier_invoice_cash_payment')).toBe('Kontorsgrossisten Väst AB')
+    expect(missingReceiptWho('Självfaktura 12, Skogsägare Nilsson (ankomstnr 4)', 'supplier_invoice_registered')).toBe('Skogsägare Nilsson')
+  })
+
+  it('takes the errand read on the lines over the words', () => {
+    expect(missingReceiptWho('Överföring till sparkonto', 'bank_transaction', 'own_transfer')).toBeNull()
+    expect(missingReceiptWho('Nyemission', 'manual', 'no_purchase')).toBeNull()
+    expect(missingReceiptWho('Clas Ohlson', 'bank_transaction', 'mail')).toBe('Clas Ohlson')
+  })
+
+  it('names nobody when no letter is left', () => {
+    expect(missingReceiptWho(': · Hyra', 'bank_transaction')).toBeNull()
+    expect(missingReceiptWho('123456 · Hyra', 'bank_transaction')).toBeNull()
+  })
+
   it('drops a bare trailing colon', () => {
     expect(missingReceiptWho('Clas Ohlson:', 'bank_transaction')).toBe('Clas Ohlson')
   })

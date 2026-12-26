@@ -115,3 +115,33 @@ export function stripeDailySalesProposal(example: StripeSalesVoucher | null): Re
     ...(example ? { example_voucher: example } : {}),
   }
 }
+
+/**
+ * bokföring.ai: a payout from Stripe on the bank. Stripe pays out the card
+ * payments of a period less its fees, so the bank row is neither one sale nor
+ * a fee: an AI that got no proposal for it booked the whole amount as a sale
+ * with 25 % moms, or stopped. The row now says how it is booked, and from
+ * what, never an account of its own beyond the fee's, never a rate.
+ */
+export const STRIPE_PAYOUT_PROPOSAL_ID = 'stripe_payout_on_bank'
+
+/** The hint on that proposal (MCP, Swedish like `why`). */
+export const STRIPE_PAYOUT_HINT =
+  'En utbetalning från Stripe: kortbetalningar från kunder under en period, minus Stripes avgifter. Finns ett Stripe-saldo bland kontona (gnubok_list_cash_accounts), är raden en överföring därifrån: bokför den mot Stripe-saldots konto. Annars bokförs raden delad med gnubok_bulk_book_transactions: försäljningen med sin moms och Stripes avgift som en momsfri betaltjänst (6570). Beloppen står i Stripes rapport för utbetalningen (i Stripe: Saldon, Utbetalningar): be användaren om den, och avgör momsen med horizontal/swedish-vat. Anta aldrig att hela beloppet är försäljning med 25 % moms.'
+
+/** A payout from Stripe that came in on a bank account: money in, the bank's text names Stripe, not a row of the Stripe feed. */
+export function isStripePayoutOnBank(tx: Pick<Transaction, 'import_source' | 'amount' | 'description' | 'merchant_name'>): boolean {
+  return tx.import_source !== STRIPE_IMPORT_SOURCE && Number(tx.amount) > 0 && /\bstripe\b/i.test(`${tx.description ?? ''} ${tx.merchant_name ?? ''}`)
+}
+
+/** The proposal a Stripe payout on the bank leads with: how it is booked, never a booking of its own. */
+export function stripePayoutOnBankProposal(): Record<string, unknown> {
+  return {
+    id: STRIPE_PAYOUT_PROPOSAL_ID,
+    source: 'stripe_payout',
+    label: 'Utbetalning från Stripe: bokförs från Stripes rapport',
+    why: 'Bankens text nämner Stripe och pengarna kommer in: en utbetalning av kortbetalningar, minus Stripes avgifter.',
+    hint: STRIPE_PAYOUT_HINT,
+    books_without_review: false,
+  }
+}

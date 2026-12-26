@@ -13,6 +13,7 @@ import { formatKronor, intlDateLocale } from '@/lib/utils'
 import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { missingReceiptWho } from '@/lib/next-thing/receipt-names'
+import { verifikatNextStepKinds } from '@/lib/receipt-hunt/agent-worklist'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { HemAll } from '@/components/dashboard/HemAll'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
@@ -90,6 +91,8 @@ function wordsOf(
   named: AiNow['latest'] = [],
   listed: { names: AiNow['latest']; total: number } | null = null,
   question: string | null = null,
+  /** Where "Försök igen" reads again: Hem, or the whole list it stands on. */
+  retryHref: string = HEM_HREF,
 ): HemNowProps {
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
@@ -250,7 +253,7 @@ function wordsOf(
     }
     case 'not_read':
       // One press reads Hem again; what waits is kept meanwhile.
-      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: HEM_HREF }, byHand: null }
+      return { kicker, title: t('not_read_title'), body: t('not_read_body'), action: { kind: 'link', label: t('not_read_button'), href: retryHref }, byHand: null }
     case 'done': {
       const said = next.title && next.date ? t('done_body_deadline', { title: next.title, date: dayLabel(next.date, facts.today, locale) }) : t('done_body')
       // With an AI at hand, the quiet time is for a second look at what is booked.
@@ -333,10 +336,12 @@ export async function readOpenBankNames(supabase: SupabaseClient, companyId: str
  */
 export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
   const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
-  type Row = { description: string | null; gross_amount?: number | null; source_type?: string | null }
+  type Row = { journal_entry_id: string; description: string | null; gross_amount?: number | null; source_type?: string | null }
   const rows = error ? [] : ((data as { ok?: boolean; verifikat?: Row[] } | null)?.verifikat ?? [])
+  // Each one's errand read on its lines, as the AI's list reads it: a transfer or a share issue buys nothing.
+  const kinds = await verifikatNextStepKinds(supabase, companyId, rows).catch(() => null) // safe: the words alone decide then
   const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
-  return namesInOrder(largestFirst.map((row) => missingReceiptWho(row.description, row.source_type) ?? ''))
+  return namesInOrder(largestFirst.map((row) => missingReceiptWho(row.description, row.source_type, kinds?.get(row.journal_entry_id)) ?? ''))
 }
 
 /** The customers of the invoices past their due date, the oldest first, by name; empty when they cannot be read. */
@@ -409,6 +414,9 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
   return <HemNow {...wordsOf(next, facts, t, locale, pin, ...namesOf(next))} />
 }
 
+/** The whole list's own address, where its "Försök igen" reads again. */
+const ALL_HREF = '/?vy=allt'
+
 /**
  * Hem's whole list (?vy=allt): every step that waits, in the order Hem and
  * the AI take them (listNextThings), each in Hem's own words with its own
@@ -417,9 +425,14 @@ export async function HemNowSection({ companyId, userId, now }: { companyId: str
 export async function HemAllSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
   const things = listNextThings(facts)
-  if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin)} />
+  if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin, [], null, null, ALL_HREF)} />
   const namesOf = await readStepNames(supabase, companyId, facts, new Set(things.map((next) => next.kind)))
   const items = things.map((next, index) => ({ key: `${next.kind}-${index}`, ...wordsOf(next, facts, t, locale, pin, ...namesOf(next)) }))
+  // A count that could not be read is said at the foot, never left out as if nothing waited there.
+  if (facts.incomplete) {
+    const unread: NextThing = { kind: 'not_read', who: 'you', href: ALL_HREF, count: null, task: null, date: null, title: null, periodId: null, byHand: null }
+    items.push({ key: 'not_read', ...wordsOf(unread, facts, t, locale, pin, [], null, null, ALL_HREF) })
+  }
   return <HemAll items={items} />
 }
 

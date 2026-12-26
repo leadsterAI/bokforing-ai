@@ -29,7 +29,7 @@ export const NEXT_THING_ORDER = [
   'payment_problem',
   /** Payments, documents or a declaration that wait for the person's signature, changed bank details. */
   'sign',
-  /** Work already prepared (by the AI, a rule, the app): one yes each books it. */
+  /** Work already prepared (by the AI, a rule, the app, and the app's own questions): one yes each books it. */
   'approve',
   /** A question only the person can answer. */
   'answer',
@@ -194,7 +194,8 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
     out.push(thing('sign', 'you', href, { count: toSign }))
   }
 
-  const proposals = n(facts, 'pending_operations')
+  // The app's own questions ("Ska Uber bokföras av sig själv?") wait on the same page as the AI's proposals.
+  const proposals = n(facts, 'pending_operations', 'suggestion')
   if (proposals > 0) out.push(thing('approve', 'you', '/pending', { count: proposals }))
 
   if (facts.openQuestions > 0) out.push(thing('answer', 'you', '/questions', { count: facts.openQuestions }))
@@ -241,9 +242,9 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
 
   const toPay = n(facts, ...PAY_PAGES.map(([category]) => category))
   if (toPay > 0) {
-    // One kind waiting opens its own page; several open the invoices to pay.
+    // The page of the first kind that waits, in PAY_PAGES' order: the invoices to pay list neither an utlägg nor the tax account.
     const waiting = PAY_PAGES.filter(([category]) => n(facts, category) > 0)
-    out.push(thing('pay', 'you', waiting.length === 1 ? waiting[0][1] : '/supplier-invoices?tab=to_pay', { count: toPay }))
+    out.push(thing('pay', 'you', waiting[0][1], { count: toPay }))
   }
 
   const overdue = n(facts, 'overdue_invoice')

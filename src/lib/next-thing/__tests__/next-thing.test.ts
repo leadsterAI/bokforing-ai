@@ -161,7 +161,14 @@ describe('pickNextThing', () => {
     expect(pickNextThing(facts({ counts: { supplier_invoice_approval: 2 } }))).toMatchObject({ kind: 'pay', href: '/supplier-invoices?tab=registered' })
     expect(pickNextThing(facts({ counts: { expense_payout: 1 } }))).toMatchObject({ kind: 'pay', href: '/expenses' })
     expect(pickNextThing(facts({ counts: { skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', href: '/skattekonto' })
-    expect(pickNextThing(facts({ counts: { expense_payout: 1, skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', count: 2, href: '/supplier-invoices?tab=to_pay' })
+    expect(pickNextThing(facts({ counts: { attested_to_pay: 1, skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', count: 2, href: '/supplier-invoices?tab=to_pay' })
+    // The invoices to pay list neither an utlägg nor the tax account: the first kind's own page.
+    expect(pickNextThing(facts({ counts: { expense_payout: 1, skattekonto_payment_due: 1 } }))).toMatchObject({ kind: 'pay', count: 2, href: '/expenses' })
+  })
+
+  it("asks for the yes on the app's own questions too, as on the AI's proposals", () => {
+    expect(pickNextThing(facts({ counts: { suggestion: 1 } }))).toMatchObject({ kind: 'approve', who: 'you', count: 1, href: '/pending' })
+    expect(pickNextThing(facts({ counts: { suggestion: 2, pending_operations: 3 } }))).toMatchObject({ kind: 'approve', count: 5 })
   })
 
   it('never says all is done for a company whose bank has not come in', () => {

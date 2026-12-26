@@ -27,6 +27,8 @@ vi.mock('@/lib/transactions/salary-run-payouts', async (importActual) => ({
 
 import { tools } from '../server'
 import {
+  STRIPE_PAYOUT_PROPOSAL_ID,
+  STRIPE_PAYOUT_HINT,
   STRIPE_DAILY_SALES_PROPOSAL_ID,
   STRIPE_MANAGED_PAYMENTS_HINT,
   STRIPE_MANAGED_PAYMENTS_PROPOSAL_ID,
@@ -80,6 +82,26 @@ function run(rows: ReturnType<typeof makeTransaction>[], stripeRead?: { data?: u
   ) as Promise<Out>
   return { out, mock }
 }
+
+describe('gnubok_suggest_categories: a payout from Stripe on the bank', () => {
+  it('leads with how the payout is booked, from Stripe\'s report, never a booking of its own', async () => {
+    const payout = makeTransaction({ id: 'tx-payout', amount: 28950, description: 'STRIPE PAYMENTS EUROPE LTD', original_description: null, merchant_name: null })
+    const result = await run([payout]).out
+    const [first] = result.proposals['tx-payout']
+    expect(first.id).toBe(STRIPE_PAYOUT_PROPOSAL_ID)
+    expect(first.hint).toBe(STRIPE_PAYOUT_HINT)
+    expect(first.hint).toContain('Anta aldrig att hela beloppet är försäljning med 25 % moms')
+    expect(first).not.toHaveProperty('categorize_args')
+    expect(result.no_signal_transaction_ids).not.toContain('tx-payout')
+  })
+
+  it('leaves money out to Stripe and the Stripe feed\'s own rows alone', async () => {
+    const fee = makeTransaction({ id: 'tx-out', amount: -125, description: 'STRIPE PAYMENTS EUROPE LTD', original_description: null, merchant_name: null })
+    const result = await run([fee, stripeSale], { data: [] }).out
+    expect((result.proposals['tx-out'] ?? []).map((p) => p.id)).not.toContain(STRIPE_PAYOUT_PROPOSAL_ID)
+    expect(result.proposals['tx-stripe-sale'].map((p) => p.id)).not.toContain(STRIPE_PAYOUT_PROPOSAL_ID)
+  })
+})
 
 describe('gnubok_suggest_categories: Stripe sales', () => {
   it('leads a Stripe sale with how Stripe sales are booked and the verifikat that booked the latest one', async () => {

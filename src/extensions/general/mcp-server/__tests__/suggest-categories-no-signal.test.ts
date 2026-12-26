@@ -53,6 +53,30 @@ function run(proposals: Record<string, BookingProposal[]>) {
   ) as Promise<{ proposals: Record<string, unknown[]>; no_signal_transaction_ids: string[] }>
 }
 
+describe('gnubok_suggest_categories: more than 20 rows', () => {
+  it('names the rows past the 20 it reads, never drops them in silence', async () => {
+    proposeMock.mockResolvedValue({ proposals: {}, assistant_reads: {}, direct_booking: { enabled: true } })
+    const { supabase, enqueue } = createQueuedMockSupabase()
+    enqueue({ data: [catalogRow, emptyRow, clearingRow], error: null }) // transactions
+    enqueue({ data: [], error: null }) // mapping rules
+    enqueue({ data: [], error: null }) // categorized history
+    enqueue({ data: { entity_type: 'aktiebolag' }, error: null }) // companies
+    const ids = ['tx-catalog', 'tx-empty', 'tx-clearing', ...Array.from({ length: 19 }, (_, i) => `tx-more-${i}`)]
+    const out = (await suggest.execute({ transaction_ids: ids }, 'company-1', 'user-1', supabase as never)) as {
+      not_read_transaction_ids?: string[]
+      note?: string
+    }
+    expect(out.not_read_transaction_ids).toEqual(['tx-more-17', 'tx-more-18'])
+    expect(out.note).toContain('ask again for the 2')
+  })
+
+  it('says nothing more when every row is read', async () => {
+    const out = (await run({})) as { not_read_transaction_ids?: string[]; note?: string }
+    expect(out.not_read_transaction_ids).toBeUndefined()
+    expect(out.note).toBeUndefined()
+  })
+})
+
 describe('gnubok_suggest_categories: no_signal_transaction_ids', () => {
   it('never lists a row that carries a catalog proposal (crm#1552)', async () => {
     const catalog = proposalFromTemplate(getTemplateById('it_saas_eu')!, 'catalog', 0.16)

@@ -135,17 +135,12 @@ export async function HemNoticesSection({
  * Notice categories Hem leaves out of its notice slot. The Skatteverket
  * reconnect has its own places (the Konton row and the Skattekonto page); a
  * line about it over every visit to Att göra was noise (feedback
- * 2026-09-09). The bank switch and the expiring consent are Att göra rows
- * (the switch rows and the Bevaka consent row in AttGoraSection), fed by the
- * same computations as the notices (switchStateFor, expiringBankConnectionsFrom),
- * so the row shows in every case the notice would and saying it twice on one
- * page is clutter (convention 6).
+ * 2026-09-09). bokföring.ai: the bank switch and the expiring consent are
+ * said here again: they were Att göra rows (AttGoraSection), and the notice
+ * line now stands only over Hem's one thing and its whole list
+ * (HemNowSection, HemAllSection), which draw no such rows.
  */
-const HEM_NOTICE_SLOT_SKIPS: ReadonlySet<Notice['category']> = new Set([
-  'skv_disconnected',
-  'bank_switch_needed',
-  'bank_connection_expiring',
-])
+const HEM_NOTICE_SLOT_SKIPS: ReadonlySet<Notice['category']> = new Set(['skv_disconnected'])
 
 const log = createLogger('hem')
 

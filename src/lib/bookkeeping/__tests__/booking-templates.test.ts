@@ -1379,3 +1379,27 @@ describe('reverse-charge software lands in the box of the supplier location', ()
     expect(listed).toEqual([])
   })
 })
+
+describe('the bank package fee', () => {
+  it('reads "Avgift Företagspaket" as a bank fee without moms, never postage', () => {
+    for (const description of ['Avgift Företagspaket', 'Paketavgift', 'Månadsavgift bankpaket']) {
+      const matches = findMatchingTemplates(makeTransaction({ amount: -125, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
+      expect(matches[0]?.template.id).toBe('bank_fees')
+      expect(matches.map((m) => m.template.id)).not.toContain('office_postage')
+    }
+    // A parcel is still postage.
+    const parcel = findMatchingTemplates(makeTransaction({ amount: -89, description: 'PostNord paket', merchant_name: null, mcc_code: null }), 'aktiebolag')
+    expect(parcel[0]?.template.id).toBe('office_postage')
+  })
+})
+
+describe('the electronics and IT shops on a card statement', () => {
+  it('proposes a förbrukningsinventarie for them, and not for a person named Kjell', () => {
+    for (const description of ['Kortköp 250107 DUSTIN AB', 'Kortköp 250826 KJELL & COMPANY', 'Kortköp ELGIGANTEN NACKA', 'Kortköp WEBHALLEN']) {
+      const matches = findMatchingTemplates(makeTransaction({ amount: -1899, description, merchant_name: null, mcc_code: null }), 'aktiebolag')
+      expect(matches[0]?.template.id).toBe('equipment_small')
+    }
+    const salary = findMatchingTemplates(makeTransaction({ amount: -21400, description: 'Lön Kjell Andersson', merchant_name: null, mcc_code: null }), 'aktiebolag')
+    expect(salary.map((m) => m.template.id)).not.toContain('equipment_small')
+  })
+})

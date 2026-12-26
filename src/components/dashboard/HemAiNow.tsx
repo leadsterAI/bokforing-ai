@@ -108,7 +108,7 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
   } else if (now.lastCallAt) {
     lines.push(t('ai_visited', { when: when(now.lastCallAt) }))
   } else {
-    lines.push(t('ai_not_yet'))
+    lines.push(t('ai_not_yet'), t('ai_not_yet_say'))
   }
 
   return (

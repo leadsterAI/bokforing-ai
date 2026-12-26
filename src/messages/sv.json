@@ -29728,6 +29728,7 @@
     "ai_visited": "Din AI var här {when}.",
     "ai_visited_since": "Den var här igen {when}.",
     "ai_not_yet": "Din AI är kopplad men har inte gjort något här än.",
+    "ai_not_yet_say": "Skriv till den: Vad ska vi göra nu i Bokföring.ai?",
     "ai_when_today": "i dag, senast kl. {time}",
     "ai_when_yesterday": "i går, senast kl. {time}",
     "ai_when_date": "den {date}",

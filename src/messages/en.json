@@ -29728,6 +29728,7 @@
     "ai_visited": "Your AI was here {when}.",
     "ai_visited_since": "It was here again {when}.",
     "ai_not_yet": "Your AI is connected but has not done anything here yet.",
+    "ai_not_yet_say": "Write to it: What shall we do now in Bokföring.ai?",
     "ai_when_today": "today, last at {time}",
     "ai_when_yesterday": "yesterday, last at {time}",
     "ai_when_date": "on {date}",

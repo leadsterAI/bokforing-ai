@@ -3094,10 +3094,10 @@ function PurchaseRow({
         <div className="flex items-baseline justify-between gap-2 mt-0.5">
           <span className="text-xs text-muted-foreground">{spokenDate(purchase.date, locale)}</span>
           {/* A chip only when the row deviates: here, when we can actually
-              tell the user where to go. */}
+              tell the user where to go, in words that say it ("Hämta hos Telia"). */}
           {purchase.portal && (
             <Badge data-ph-mask="" variant="outline" className="text-xs font-normal">
-              {purchase.portal.vendor}
+              {t('portal_chip', { vendor: purchase.portal.vendor })}
             </Badge>
           )}
         </div>

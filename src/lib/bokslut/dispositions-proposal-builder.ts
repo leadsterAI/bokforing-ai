@@ -915,7 +915,7 @@ function bookedTaxMismatchWarning(bookedTax: number, basis: BolagsskattBasis): s
   const basisText = basis.pending.length === 0
     ? `bokföringen som den ser ut nu ger ${kr(basis.taxWithProposals)}`
     : `skatten blir ${kr(basis.taxWithProposals)} om det som föreslås här bokförs: ${dispositionList(basis.pending)}`
-      + (skippable ? `. Utan dem blir skatten ${kr(basis.taxAsBooked)}` : '')
+      + (skippable ? `. Utan det blir skatten ${kr(basis.taxAsBooked)}` : '')
   return `Bokförd skatt är ${kr(bookedTax)}, men ${basisText}. `
     + 'Rätta den bokförda skatten, så bokförs rätt skatt här på det du väljer.'
 }

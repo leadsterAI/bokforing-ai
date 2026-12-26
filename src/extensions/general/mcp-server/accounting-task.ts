@@ -1,4 +1,5 @@
 import { dbError } from '@/lib/errors/db-error'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
 import { ACCOUNTING_TASKS, ACCOUNTING_TASK_INSTRUCTIONS, CHECK_INSTRUCTIONS, MAX_HANDOFF_RECORDS, PREPARE_INSTRUCTIONS, type AccountingTaskKind } from '@/lib/ai-handoff/tasks'
 import { codedError, resolveMcpCompanyContext } from './company-routing'
@@ -437,20 +438,27 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
  * rows). Null on a failed read: the book job then reads as before.
  */
 async function waitingBankRows(supabase: SupabaseClient, companyId: string): Promise<number | null> {
-  const { data, error } = await supabase
-    .from('pending_operations')
-    .select('transaction_id:params->>transaction_id, transaction_ids:params->transaction_ids')
-    .eq('company_id', companyId)
-    .eq('status', 'pending')
-    .limit(5000)
-  if (error) {
-    log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, code: error.code })
+  // Every waiting proposal, paged: a year booked at once leaves hundreds.
+  let ops: Array<{ params: unknown }>
+  try {
+    ops = await fetchAllRows<{ params: unknown }>(({ from, to }) =>
+      supabase
+        .from('pending_operations')
+        .select('id, params')
+        .eq('company_id', companyId)
+        .eq('status', 'pending')
+        .order('id', { ascending: true })
+        .range(from, to),
+    )
+  } catch (err) {
+    log.warn('waiting proposals unavailable for the next thing: the book job reads as before', { companyId, error: err instanceof Error ? err.message : String(err) })
     return null
   }
   const rows = new Set<string>()
-  for (const op of (data ?? []) as Array<{ transaction_id: string | null; transaction_ids: unknown }>) {
-    if (op.transaction_id) rows.add(op.transaction_id)
-    if (Array.isArray(op.transaction_ids)) for (const id of op.transaction_ids) if (typeof id === 'string') rows.add(id)
+  for (const op of ops) {
+    const params = (op.params ?? {}) as { transaction_id?: unknown; transaction_ids?: unknown }
+    if (typeof params.transaction_id === 'string') rows.add(params.transaction_id)
+    if (Array.isArray(params.transaction_ids)) for (const id of params.transaction_ids) if (typeof id === 'string') rows.add(id)
   }
   return rows.size
 }

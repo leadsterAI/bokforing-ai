@@ -3834,7 +3834,7 @@
     "form_create": "Create"
   },
   "underlag_hover_preview": {
-    "failed": "The document could not be shown right now.",
+    "failed": "The file could not be shown right now.",
     "unsupported": "This file type cannot be shown here."
   },
   "supplier_invoices": {
@@ -7999,15 +7999,15 @@
     "edit_lines_help": "For more accounts or split VAT, in the posting form.",
     "consequence_book": "Creates a new voucher.",
     "consequence_pick_account": "Choose an account to post.",
-    "vat_doc_wins": "Booked with the underlag's VAT {amount}.",
+    "vat_doc_wins": "Booked with the receipt's VAT {amount}.",
     "vat_rate_wins": "Booked with the rate's VAT {amount}.",
-    "vat_template_rate_differs": "The underlag states {doc}% VAT, the template books {template}%.",
+    "vat_template_rate_differs": "The receipt says {doc}% VAT, but the choice books {template}%.",
     "changed_from": "Changed from {label}. Check the account and VAT below.",
     "changed_undo": "Undo",
     "vat_use_proposal": "Use the proposal's {amount}",
-    "vat_use_doc_amount": "Use the underlag's {amount}",
+    "vat_use_doc_amount": "Use the receipt's {amount}",
     "rec_why_recent": "Template used lately",
-    "rec_why_assistant_doc": "The assistant's read of the underlag",
+    "rec_why_assistant_doc": "The assistant's read of the receipt",
     "rec_why_assistant_row": "The assistant's read of the row",
     "ai_looking": "The assistant is looking at the row…",
     "ai_none": "The assistant finds nothing that fits.",
@@ -8040,7 +8040,7 @@
     "rec_why_clearing_balance": "Card money from the till not yet received, up to {date}; the sale is booked in the daily takings, so the money goes against {account}, not to revenue again",
     "rec_why_clearing_payout": "Payout from {provider} {date}, exact to the öre; the orders book the sales on {account}, so the payout clears {account}, with the fees {fees} and their VAT {vat} on lines of their own",
     "rec_why_clearing_payout_no_vat": "Payout from {provider} {date}, exact to the öre; the orders book the sales on {account}, so the payout clears {account}, with the fees {fees} on a line of their own",
-    "ai_reading": "The assistant is reading the underlag…",
+    "ai_reading": "The assistant is reading the receipt",
     "ai_agrees": "The assistant agrees.",
     "ai_instead": "The assistant suggests instead",
     "ai_use": "Use",
@@ -8124,7 +8124,7 @@
     "row_gone": "This is no longer waiting for you.",
     "open_in_incoming": "Open in the Inbox",
     "elsewhere_unread": "Automatic reading of documents is not available here yet.",
-    "elsewhere_fill_in": "You fill in and book the document under Documents\u00a0›\u00a0Inbox.",
+    "elsewhere_fill_in": "You fill in and book the receipt under Receipts.",
     "elsewhere_answer": "You answer and book it under Documents\u00a0›\u00a0Inbox.",
     "book": "Book",
     "supplier_invoice": "Supplier invoice",
@@ -8146,7 +8146,7 @@
     "q_book": "How is the payment booked?",
     "ev_book_missing": "No underlag yet. Add the receipt, or book without it and add it later.",
     "ev_book_found": "The receipt has already come in and is attached when you book.",
-    "ev_book_attached": "The underlag is on the payment.",
+    "ev_book_attached": "The receipt is on the payment.",
     "q_match": "Does the payment belong to {what}?",
     "ev_match_voucher": "The verifikat already books the payment. Link the row to it, with no new booking.",
     "ev_match_invoice": "The amount matches the invoice. Linking books the payment.",
@@ -8208,7 +8208,7 @@
     "moved_here": "To book, To approve and Questions are now here in the Inbox, sorted by what to do next.",
     "moved_here_no_questions": "To book and To approve are now here in the Inbox, sorted by what to do next.",
     "moved_here_close": "Got it",
-    "ask_expected": "The document is on its way"
+    "ask_expected": "The receipt is on its way"
   },
   "att_gora_list": {
     "to_inbox": "Treat as underlag",
@@ -8252,7 +8252,7 @@
     "lead_betala": "The one due first is at the top.",
     "lead_koppla": "Two halves of the same deal that found each other.",
     "lead_bokfor": "Has everything it needs to be booked.",
-    "lead_hitta": "Purchases in the bank with no underlag.",
+    "lead_hitta": "Purchases in the bank with no receipt.",
     "hitta_mail_line": "The missing receipts are often in your mail. Connect Gmail and we fetch them from there and suggest which purchase each belongs to.",
     "hitta_mail_connect": "Connect Gmail",
     "hitta_mail_other": "Other ways",
@@ -8388,7 +8388,7 @@
   },
   "tx_booking_underlag": {
     "file_fallback": "Document",
-    "pin_failed_title": "The document could not be linked to the transaction",
+    "pin_failed_title": "The receipt could not be linked to the bank row",
     "pin_failed_description": "It is linked to the journal entry when you post, but is not kept if you close first."
   },
   "document_viewer": {
@@ -8415,17 +8415,17 @@
     "confirm": "Attach document",
     "attaching": "Attaching…",
     "success_toast": "Document attached",
-    "error_toast": "Could not attach the document",
+    "error_toast": "Could not attach the receipt",
     "cancel": "Cancel"
   },
   "tx_detach": {
     "menu_item": "Remove document",
-    "confirm_title": "Remove the document?",
-    "confirm_body": "The document will be unlinked from {description}, {amount}. The file is not deleted and can be attached again.",
+    "confirm_title": "Remove the receipt from the bank row?",
+    "confirm_body": "The receipt will be unlinked from {description}, {amount}. The file is not deleted and can be attached again.",
     "confirm_label": "Remove document",
     "cancel_label": "Cancel",
-    "toast_done": "Document removed",
-    "toast_failed": "Could not remove the document"
+    "toast_done": "The receipt is removed from the bank row",
+    "toast_failed": "Could not remove the receipt"
   },
   "tx_underlag": {
     "attached_label": "Receipt",
@@ -8863,8 +8863,8 @@
     "book_direct_default_description": "Booked from the inbox",
     "search_placeholder": "Search receipts",
     "expense_consequence": "Creates a new voucher.",
-    "book_direct_consequence": "Creates a verifikat with the document attached.",
-    "book_direct_consequence_bank": "Creates a verifikat with the document attached and books the bank transaction.",
+    "book_direct_consequence": "Books the purchase with the receipt attached.",
+    "book_direct_consequence_bank": "Books the purchase with the receipt attached, and the bank row with it.",
     "book_direct_no_bank_row": "No bank transaction linked",
     "book_direct_bank_row_selected": "A bank transaction is selected",
     "book_direct_bank_pick": "Choose bank transaction",
@@ -8996,7 +8996,7 @@
     "purchases_load_failed": "Could not load the purchases, so we do not know whether any of them is missing its document.",
     "document_loading": "Fetching the document…",
     "open_in_new_tab": "Open in new tab",
-    "document_load_failed": "The document is still stored but could not be shown right now.",
+    "document_load_failed": "The file is still there but could not be shown right now.",
     "email_body_label": "Email content",
     "email_body_empty": "The email had no text.",
     "doc_kind_label": "Type",

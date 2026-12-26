@@ -35,8 +35,12 @@ function db(waiting: Array<{ transaction_id: string | null; transaction_ids?: un
       chain.eq = () => chain
       chain.is = () => chain
       chain.limit = () => chain
-      // The proposals waiting for the person's yes, with the bank rows they name.
-      if (table === 'pending_operations') chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: waiting, error: null })
+      chain.order = () => chain
+      chain.range = () => chain
+      // The proposals waiting for the person's yes, with the bank rows they name in their params.
+      if (table === 'pending_operations')
+        chain.then = (resolve: (value: unknown) => unknown) =>
+          resolve({ data: waiting.map((op, i) => ({ id: `op-${i}`, params: { transaction_id: op.transaction_id ?? undefined, transaction_ids: op.transaction_ids } })), error: null })
       chain.maybeSingle = async () => ({
         data: table === 'companies' ? { name: 'Exempel AB' } : table === 'company_members' ? { role: 'owner' } : null,
         error: null,

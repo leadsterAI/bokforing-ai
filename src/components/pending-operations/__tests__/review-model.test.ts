@@ -1003,6 +1003,7 @@ describe('reasonRestatesMatch: a match whose two sides agree says its short reas
 
   it('one sentence naming the invoice, beside the same sum within a month: said once, by the sides', () => {
     expect(reasonRestatesMatch(match(), 'Provkund Äng betalade faktura 002 på 4 000 kr.')).toBe(true)
+    expect(reasonRestatesMatch(match(), 'Betalning av faktura 002, 4 000,00 kr.')).toBe(true)
   })
 
   it('keeps a reason that says more, or one beside sides that differ', () => {
@@ -1010,6 +1011,10 @@ describe('reasonRestatesMatch: a match whose two sides agree says its short reas
     expect(reasonRestatesMatch(match({ transaction_amount: 3500 }), 'Delbetalning av faktura 002.')).toBe(false)
     expect(reasonRestatesMatch(match({ transaction_date: '2027-03-01' }), 'Provkund Äng betalade faktura 002 sent.')).toBe(false)
     expect(reasonRestatesMatch(match(), 'Samma belopp och kund som fakturan.')).toBe(false)
+    // One sentence, the number named, but a fact the two sides do not show.
+    expect(reasonRestatesMatch(match(), 'Beloppet stämmer med faktura 002, men betalningen kom från Provkund Holding AB och inte från kunden.')).toBe(false)
+    expect(reasonRestatesMatch(match(), 'Provkund Äng betalade faktura 002 men inte påminnelseavgiften.')).toBe(false)
+    expect(reasonRestatesMatch(match(), 'Provkund Äng betalade faktura 002 på 4 000 kr, 16 dagar sent.')).toBe(false)
     expect(reasonRestatesMatch({ ...(match() as object), operation_type: 'categorize_transaction' } as never, 'Faktura 002.')).toBe(false)
   })
 })

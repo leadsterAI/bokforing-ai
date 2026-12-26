@@ -23,9 +23,16 @@ export function withTextFacts(result: InvoiceExtractionResult, facts: ReceiptTex
     ...result,
     // What it is, so the bank row that paid it can be proposed on arrival (bank-match facts need a kind).
     documentKind: facts.kind,
-    supplier: { ...result.supplier, name: facts.supplierName, orgNumber: facts.orgNumber },
-    invoice: { ...result.invoice, invoiceDate: facts.date, currency: facts.currency },
-    totals: { ...result.totals, total: facts.total },
+    supplier: { ...result.supplier, name: facts.supplierName, orgNumber: facts.orgNumber, bankgiro: facts.bankgiro, plusgiro: facts.plusgiro },
+    invoice: {
+      ...result.invoice,
+      invoiceNumber: facts.invoiceNumber,
+      invoiceDate: facts.date,
+      dueDate: facts.dueDate,
+      paymentReference: facts.paymentReference,
+      currency: facts.currency,
+    },
+    totals: { ...result.totals, total: facts.total, vatAmount: facts.vatAmount },
   }
 }
 

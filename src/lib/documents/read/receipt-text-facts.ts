@@ -22,6 +22,15 @@ export interface ReceiptTextFacts {
   /** What is paid, in `currency`. */
   total: number | null
   currency: string
+  /** The moms the document states, summed over its moms lines; null when it states none. */
+  vatAmount: number | null
+  /** An invoice's own number, its last day to pay (yyyy-mm-dd), and the OCR to pay it with (digits). */
+  invoiceNumber: string | null
+  dueDate: string | null
+  paymentReference: string | null
+  /** Where an invoice is paid, as written (5050-1055, 12345-6). */
+  bankgiro: string | null
+  plusgiro: string | null
 }
 
 // The words a total stands after, best first: what is to be paid beats a sum.
@@ -38,6 +47,18 @@ const NOT_A_TOTAL = /\b(?:moms|vat|netto|exkl|exklusive|varav|delsumma|subtotal|
 const HEADER_WORDS = /^(?:kvitto|faktura|invoice|receipt|kassakvitto|orderbekräftelse|sida|page|datum|date|tack)\b/i
 
 const DATE_LABEL = /\b(?:fakturadatum|köpdatum|datum|date|invoice date)\b/i
+// The last day to pay: never the invoice's own day.
+const DUE_LABEL = /\b(?:förfallodatum|förfallodag|förfaller|betalas senast|sista betalningsdag|due date|payment due)\b/i
+const INVOICE_NUMBER_LABEL = /\b(?:fakturanummer|fakturanr|faktura nr|invoice number|invoice no)\b\.?\s*:?\s*/i
+const OCR_LABEL = /\b(?:ocr-nummer|ocr-nr|ocr)\b\.?\s*:?\s*/i
+const BANKGIRO = /\b(?:bankgiro|bg)\b\.?\s*:?\s*(\d{3,4}-\d{4})\b/i
+const PLUSGIRO = /\b(?:plusgiro|pg)\b\.?\s*:?\s*(\d{1,7}-\d)\b/i
+// A moms line states the moms itself: never the base it is counted on, nor a total that includes it.
+const VAT_LINE = /\b(?:moms|vat|momsbelopp|mervärdesskatt)\b/i
+const NOT_THE_VAT = /\b(?:inkl|inklusive|exkl|exklusive|momspliktig|underlag|bas|att betala|netto|registreringsnummer|reg\.?\s*nr)\b/i
+// The line that sums the moms, which wins over the lines per rate it sums.
+const VAT_TOTAL_LINE = /\b(?:summa|total|totalt)\s+(?:moms|vat)\b|\bmomsbelopp\b/i
+const RATE = /\d+(?:[,.]\d+)?\s*%/
 
 // An invoice names itself and what is to be paid by when; a receipt names itself or the card it was paid with.
 const INVOICE_WORDS = /\b(?:faktura|fakturanummer|förfallodatum|förfaller|invoice|due date|ocr)\b/i
@@ -127,10 +148,57 @@ export function receiptTextFacts(text: string): ReceiptTextFacts {
     if (total !== null) break
   }
 
-  // The day: on a line that names it first, else the first real day in the text.
+  // The day to pay: on the line that names it, or the one under it.
+  let dueDate: string | null = null
+  for (let i = 0; i < lines.length && dueDate === null; i++) {
+    if (DUE_LABEL.test(lines[i])) dueDate = dateIn(lines[i]) ?? (i + 1 < lines.length ? dateIn(lines[i + 1]) : null)
+  }
+
+  // The day: on a line that names it first, else the first real day in the text, never the day to pay.
   let date: string | null = null
-  for (const line of lines) if (date === null && DATE_LABEL.test(line)) date = dateIn(line)
-  for (const line of lines) if (date === null) date = dateIn(line)
+  for (const line of lines) if (date === null && DATE_LABEL.test(line) && !DUE_LABEL.test(line)) date = dateIn(line)
+  for (const line of lines) if (date === null && !DUE_LABEL.test(line)) date = dateIn(line)
+
+  // An invoice's number and its OCR: the token right after the label (or on the line under it).
+  const afterLabel = (label: RegExp, token: RegExp): string | null => {
+    for (let i = 0; i < lines.length; i++) {
+      const m = label.exec(lines[i])
+      if (!m) continue
+      const rest = lines[i].slice(m.index + m[0].length).trim()
+      const found = token.exec(rest) ?? (rest === '' && i + 1 < lines.length ? token.exec(lines[i + 1]) : null)
+      if (found) return found[0]
+    }
+    return null
+  }
+  // A number has a digit in it; never a word ("Fakturanummer: se nedan").
+  const invoiceNumber = afterLabel(INVOICE_NUMBER_LABEL, /^(?=[A-Za-z0-9\-\/]*\d)[A-Za-z0-9][A-Za-z0-9\-\/]{0,29}(?![^\s])/)
+  const ocrRaw = afterLabel(OCR_LABEL, /^\d[\d ]{0,30}\d(?!\S)|^\d(?!\S)/)
+  const paymentReference = ocrRaw ? ocrRaw.replace(/\s/g, '') : null
+  const giro = (pattern: RegExp) => {
+    for (const line of lines) {
+      const m = pattern.exec(line)
+      if (m) return m[1]
+    }
+    return null
+  }
+
+  // The moms: the line that sums it, else its lines per rate summed (12 % and 25 % on one receipt),
+  // else one plain moms line; several plain lines that differ are not sure, so none.
+  const vatLines = lines
+    .filter((line) => VAT_LINE.test(line) && !NOT_THE_VAT.test(line))
+    .map((line) => ({ line, amounts: amountsIn(line) }))
+    .filter((v) => v.amounts.length > 0)
+  const lastOf = (v: { amounts: number[] }) => v.amounts[v.amounts.length - 1]
+  const summed = vatLines.find((v) => VAT_TOTAL_LINE.test(v.line))
+  const perRate = vatLines.filter((v) => RATE.test(v.line))
+  const plain = [...new Set(vatLines.map(lastOf))]
+  const vatAmount = summed
+    ? lastOf(summed)
+    : perRate.length > 0
+      ? Math.round(perRate.reduce((sum, v) => sum + lastOf(v), 0) * 100) / 100
+      : plain.length === 1
+        ? plain[0]
+        : null
 
   // The seller's number, where the text names it as one.
   let orgNumber: string | null = null
@@ -149,5 +217,18 @@ export function receiptTextFacts(text: string): ReceiptTextFacts {
   const supplierName = sellerAmong(overOrg) ?? sellerAmong(lines.slice(0, 6))
 
   const kind = INVOICE_WORDS.test(text) ? 'supplier_invoice' : RECEIPT_WORDS.test(text) ? 'receipt' : null
-  return { kind, supplierName, orgNumber, date, total, currency: currencyOf(text) }
+  return {
+    kind,
+    supplierName,
+    orgNumber,
+    date,
+    total,
+    currency: currencyOf(text),
+    vatAmount,
+    invoiceNumber,
+    dueDate,
+    paymentReference,
+    bankgiro: giro(BANKGIRO),
+    plusgiro: giro(PLUSGIRO),
+  }
 }

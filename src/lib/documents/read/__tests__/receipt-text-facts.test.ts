@@ -38,6 +38,12 @@ describe('receiptTextFacts: who, when and how much from a document’s own text'
       date: '2026-12-25',
       total: 89,
       currency: 'SEK',
+      vatAmount: 9.54,
+      invoiceNumber: null,
+      dueDate: null,
+      paymentReference: null,
+      bankgiro: null,
+      plusgiro: null,
     })
   })
 
@@ -49,6 +55,12 @@ describe('receiptTextFacts: who, when and how much from a document’s own text'
       date: '2026-12-18',
       total: 8000,
       currency: 'SEK',
+      vatAmount: 1600,
+      invoiceNumber: 'F-2026-1250',
+      dueDate: '2027-01-17',
+      paymentReference: null,
+      bankgiro: null,
+      plusgiro: null,
     })
   })
 
@@ -64,6 +76,42 @@ describe('receiptTextFacts: who, when and how much from a document’s own text'
     expect(receiptTextFacts('Bauhaus\nTOTALT SEK 1 526,00').total).toBe(1526)
     expect(receiptTextFacts('Bauhaus\nTotalt 1.526,00').total).toBe(1526)
     expect(receiptTextFacts('Bauhaus\nTotal 1526.00').total).toBe(1526)
+  })
+
+  it('reads what pays an invoice: its OCR as digits, the giro numbers as written, the summed moms once', () => {
+    const facts = receiptTextFacts(
+      [
+        'Faktura',
+        'Provleverantören i Tibro AB',
+        'Fakturanr: 7781',
+        'Fakturadatum 2026-12-20',
+        'Förfaller 2027-01-19',
+        'OCR 7781 0012 34',
+        'Bankgiro 123-4567',
+        'Plusgiro 12345-6',
+        'Virke 4 000,00',
+        'Moms 25 % 1 000,00',
+        'Summa moms 1 000,00',
+        'Att betala 5 000,00',
+      ].join('\n'),
+    )
+    expect(facts.invoiceNumber).toBe('7781')
+    expect(facts.date).toBe('2026-12-20')
+    expect(facts.dueDate).toBe('2027-01-19')
+    expect(facts.paymentReference).toBe('7781001234')
+    expect(facts.bankgiro).toBe('123-4567')
+    expect(facts.plusgiro).toBe('12345-6')
+    expect(facts.vatAmount).toBe(1000)
+    expect(facts.total).toBe(5000)
+  })
+
+  it('sums the moms per rate, and leaves plain moms lines that differ unread', () => {
+    expect(receiptTextFacts('Kafé\nMoms 12% 9,54\nMoms 25% 5,00\nTotalt 120,00').vatAmount).toBe(14.54)
+    expect(receiptTextFacts('Kafé\nMoms 9,54\nMoms 5,00\nTotalt 120,00').vatAmount).toBeNull()
+    // The base and the total that includes it are never the moms.
+    expect(receiptTextFacts('Kafé\nSumma exkl. moms 96,00\nTotalt inkl. moms 120,00').vatAmount).toBeNull()
+    // A number label with no number beside it is not a number.
+    expect(receiptTextFacts('Faktura\nFakturanummer: se nedan').invoiceNumber).toBeNull()
   })
 
   it('leaves out what it is not sure of, never guesses', () => {

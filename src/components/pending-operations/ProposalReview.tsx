@@ -7,7 +7,7 @@
 // on the full page (/pending/[id]); only their arrangement differs. Nothing
 // here approves or rejects: the page that owns the queue passes its handlers.
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -152,58 +152,97 @@ function useTransactionUnderlag(transactionId: string | null) {
 }
 
 /**
+ * An upload to a bank row from the review, kept beside the slot rather than in it: the review moves on
+ * (or the drawer is drawn again) while a phone's photo still uploads, and the slot that comes back to
+ * that row finds it running, or what failed, instead of an idle Ladda upp that would pin a second file.
+ */
+type RowUpload = { busy: boolean; failure: string | null; done: boolean }
+const IDLE_UPLOAD: RowUpload = { busy: false, failure: null, done: false }
+const rowUploads = new Map<string, RowUpload>()
+const UPLOAD_DONE_HOLD_MS = 15_000
+const rowUploadListeners = new Set<() => void>()
+function setRowUpload(transactionId: string, state: RowUpload) {
+  rowUploads.set(transactionId, state)
+  rowUploadListeners.forEach((listener) => listener())
+}
+function useRowUpload(transactionId: string): RowUpload {
+  return useSyncExternalStore(
+    (listener) => {
+      rowUploadListeners.add(listener)
+      return () => {
+        rowUploadListeners.delete(listener)
+      }
+    },
+    () => rowUploads.get(transactionId) ?? IDLE_UPLOAD,
+    () => IDLE_UPLOAD,
+  )
+}
+
+/** Save the file and pin it to the bank row (POST /api/documents, then /api/transactions/[id]/attach-document). */
+async function uploadReceiptToRow(
+  transactionId: string,
+  file: File,
+  words: { pinFailed: string; network: string },
+): Promise<boolean> {
+  setRowUpload(transactionId, { busy: true, failure: null, done: false })
+  const failed = (failure: string) => {
+    setRowUpload(transactionId, { busy: false, failure, done: false })
+    return false
+  }
+  try {
+    const prepared = await prepareDocumentUpload(file)
+    if (!prepared.ok) return failed(prepared.message)
+    const form = new FormData()
+    form.append('upload_source', 'file_upload')
+    const saved = await postDocumentForm('/api/documents', form, prepared.file)
+    const savedBody = (await saved.json().catch(() => null)) as { data?: { id?: string } } | null
+    const documentId = savedBody?.data?.id
+    if (!saved.ok || !documentId) return failed(getErrorMessage(savedBody, { statusCode: saved.status }))
+    const pinned = await fetch(`/api/transactions/${transactionId}/attach-document`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_id: documentId }),
+    })
+    if (!pinned.ok) {
+      const pinnedBody: unknown = await pinned.json().catch(() => null)
+      return failed(`${words.pinFailed}: ${getErrorMessage(pinnedBody, { statusCode: pinned.status })}`)
+    }
+    // As the attach dialog: lists showing the row's receipt mark follow without a read.
+    window.dispatchEvent(
+      new CustomEvent('Accounted:transaction-document-linked', { detail: { transaction_id: transactionId, document_id: documentId } }),
+    )
+    // Done: the button stays off while the slot reads the file back, so a second press cannot pin another;
+    // should the slot still read no file by then, it can be tried again.
+    setRowUpload(transactionId, { busy: false, failure: null, done: true })
+    setTimeout(() => {
+      if (rowUploads.get(transactionId)?.done) setRowUpload(transactionId, IDLE_UPLOAD)
+    }, UPLOAD_DONE_HOLD_MS)
+    return true
+  } catch {
+    // Network-level failure: no answer came.
+    return failed(words.network)
+  }
+}
+
+/**
  * Ladda upp in a missing receipt's place: the file is saved and pinned to the
- * bank row the proposal books (POST /api/documents, then
- * /api/transactions/[id]/attach-document, as Bankrader's Matcha mot kvitto
- * does), so the verifikat takes it when the proposal is approved, and the
- * slot shows it at once. It said only "under Kvitton", a page away.
+ * bank row the proposal books, as Bankrader's Matcha mot kvitto does, so the
+ * verifikat takes it when the proposal is approved (or at once, approved
+ * meanwhile: the pin follows a booked row onto its verifikat), and the slot
+ * shows it. It said only "under Kvitton", a page away.
  */
 function ReceiptUploadHere({ transactionId, onAttached }: { transactionId: string; onAttached: () => void }) {
   const tUpload = useTranslations('document_upload')
   const tAttach = useTranslations('tx_attach_dialog')
+  const { canWrite, lockedTitle } = useViewerLock()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  // Said here, under the button: never a toast for a failure.
-  const [failure, setFailure] = useState<string | null>(null)
-  const upload = async (file: File) => {
-    setBusy(true)
-    setFailure(null)
-    try {
-      const prepared = await prepareDocumentUpload(file)
-      if (!prepared.ok) {
-        setFailure(prepared.message)
-        return
-      }
-      const form = new FormData()
-      form.append('upload_source', 'file_upload')
-      const saved = await postDocumentForm('/api/documents', form, prepared.file)
-      const savedBody = (await saved.json().catch(() => null)) as { data?: { id?: string } } | null
-      const documentId = savedBody?.data?.id
-      if (!saved.ok || !documentId) {
-        setFailure(getErrorMessage(savedBody, { statusCode: saved.status }))
-        return
-      }
-      const pinned = await fetch(`/api/transactions/${transactionId}/attach-document`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ document_id: documentId }),
-      })
-      if (!pinned.ok) {
-        const pinnedBody: unknown = await pinned.json().catch(() => null)
-        setFailure(`${tAttach('error_toast')}: ${getErrorMessage(pinnedBody, { statusCode: pinned.status })}`)
-        return
-      }
-      // As the attach dialog: lists showing the row's receipt mark follow without a read.
-      window.dispatchEvent(
-        new CustomEvent('Accounted:transaction-document-linked', { detail: { transaction_id: transactionId, document_id: documentId } }),
-      )
-      onAttached()
-    } catch {
-      // Network-level failure: no answer came.
-      setFailure(tUpload('network_error'))
-    } finally {
-      setBusy(false)
-    }
+  const upload = useRowUpload(transactionId)
+  const start = (file: File) => {
+    void uploadReceiptToRow(transactionId, file, { pinFailed: tAttach('error_toast'), network: tUpload('network_error') }).then(
+      (ok) => {
+        if (ok) onAttached()
+      },
+    )
   }
   return (
     <div className="flex flex-col items-center gap-2">
@@ -217,15 +256,22 @@ function ReceiptUploadHere({ transactionId, onAttached }: { transactionId: strin
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (file) void upload(file)
+          if (file) start(file)
         }}
       />
-      <Button variant="outline" loading={busy} disabled={busy} onClick={() => inputRef.current?.click()}>
+      <Button
+        variant="outline"
+        loading={upload.busy}
+        disabled={upload.busy || upload.done || !canWrite}
+        title={!canWrite ? lockedTitle : undefined}
+        onClick={() => inputRef.current?.click()}
+      >
         {tUpload('upload_button')}
       </Button>
-      {failure && (
+      {/* Said here, under the button: never a toast for a failure. */}
+      {upload.failure && (
         <p role="alert" className="max-w-[36ch] text-pretty text-xs text-destructive">
-          {failure}
+          {upload.failure}
         </p>
       )}
     </div>
@@ -495,8 +541,8 @@ export function ReviewProposal({
   const [openFor, setOpenFor] = useState<string | null>(bookkeepingOpen ? op.id : null)
   const open = bookkeepingOpen || openFor === op.id
   const { reason: staged, note } = reviewReason(op)
-  // A match whose two sides agree says all its one-sentence reason does: said once, by the sides.
-  const reason = staged && reasonRestatesMatch(op, staged) ? null : staged
+  // A match whose two sides agree, shown beside it, says all its one-sentence reason does: said once, by the sides.
+  const reason = staged && besideSlot && reasonRestatesMatch(op, staged) ? null : staged
   // The reason's first sentence stands; its rest goes with the bookkeeping.
   const foldsInto = books || builtAtApproval
   const { first: whyFirst, rest: whyRest } = reason && foldsInto ? foldReason(reason, STACKED_TEXT) : { first: '', rest: '' }

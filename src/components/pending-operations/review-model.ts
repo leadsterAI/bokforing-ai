@@ -746,13 +746,21 @@ export function paidInvoiceOf(op: Pick<PendingOperation, 'operation_type' | 'pre
 /** Within this the payment and the invoice it pays read as one affair; further apart the review says so (ProposalReview). */
 export const MATCH_DRIFT_MS = 31 * 24 * 60 * 60 * 1000
 
+// The words a reason restating a match is made of besides the facts the two sides show.
+const MATCH_RESTATING_WORDS = new Set([
+  'betalade', 'betalat', 'betalning', 'betalningen', 'av', 'faktura', 'fakturan', 'nr', 'på', 'kr', 'sek', 'för', 'med',
+  'matchar', 'stämmer', 'beloppet', 'belopp', 'samma', 'och',
+])
+
+const wordsOf = (text: string | null | undefined): string[] => (text ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+
 /**
  * A matched payment whose bank row and invoice agree (the same sum, within a
- * month) shows all that a one-sentence reason naming the invoice says
+ * month) shows all that a one-sentence reason made only of their facts says
  * ("Nordljus Media betalade faktura 002 på 4 000 kr."): the review does not
- * say it a second time over the two. A reason of more sentences, or one
- * beside sides that differ (a part payment, a late one), explains something
- * and stays.
+ * say it a second time over the two. A reason with any word beyond them (who
+ * else paid, what is left unpaid, how late), of more sentences, or beside
+ * sides that differ (a part payment, a late one), explains something and stays.
  */
 export function reasonRestatesMatch(
   op: Pick<PendingOperation, 'operation_type' | 'preview_data' | 'params' | 'status'>,
@@ -766,7 +774,14 @@ export function reasonRestatesMatch(
   const whole = reason.trim()
   // One sentence: no terminator followed by more text.
   if (/[.!?]\s+\S/.test(whole)) return false
-  return whole.length <= 120 && whole.includes(paid.number)
+  if (whole.length > 120 || !whole.includes(paid.number)) return false
+  const amountWords = [
+    String(paid.amount),
+    new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(paid.amount),
+    new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(paid.amount),
+  ].flatMap(wordsOf)
+  const shown = new Set([...MATCH_RESTATING_WORDS, ...wordsOf(paid.number), ...wordsOf(paid.customer), ...wordsOf(bankRow.text), ...amountWords])
+  return wordsOf(whole).every((word) => shown.has(word))
 }
 
 /**

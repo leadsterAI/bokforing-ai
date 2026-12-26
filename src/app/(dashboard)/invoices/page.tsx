@@ -1912,7 +1912,8 @@ export default function InvoicesPage() {
                 const marking = invoice.invoice_marking?.trim() || null
                 // A draft without a number says "Utkast" in the Nr cell: its status says nothing more,
                 // so it is not said a second time beside it (both stood on every draft row).
-                const statusShown = number == null && invoice.status === 'draft' ? null : status
+                // Only a plain draft: a draft credit note keeps its Kredit chip.
+                const statusShown = number == null && invoiceRowStatus(invoice, today).kind === 'draft' ? null : status
                 // Doc-type marker only where the view doesn't already imply it.
                 const typeMarker =
                   activeTab === 'all' && !isQuotesList

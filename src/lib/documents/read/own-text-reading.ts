@@ -21,6 +21,8 @@ const OWN_TEXT_MIN_CHARS = 20
 export function withTextFacts(result: InvoiceExtractionResult, facts: ReceiptTextFacts): InvoiceExtractionResult {
   return {
     ...result,
+    // What it is, so the bank row that paid it can be proposed on arrival (bank-match facts need a kind).
+    documentKind: facts.kind,
     supplier: { ...result.supplier, name: facts.supplierName, orgNumber: facts.orgNumber },
     invoice: { ...result.invoice, invoiceDate: facts.date, currency: facts.currency },
     totals: { ...result.totals, total: facts.total },

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ARSREDOVISNING_HANDLING_TYPES } from '@/lib/bokslut/arsredovisning/bolagsverket-submissions'
-import { isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
+import { byEntityType, isEntityType, preparesArsredovisning } from '@/lib/company/entity-type'
 import { filterOpenDeadlines } from '@/lib/deadlines/open'
 
 /**
@@ -93,7 +93,14 @@ export async function readYearToFile(
   if (deadlines.error || anyDeadline.error || submissions.error) return undefined
   // The fallback is an aktiebolag's (ÅRL 8 kap. 3 §, the year's own seven months): an ekonomisk
   // förening or a BRF has some years with no row on purpose (deadline-config.ts), and keeps none.
-  const fallback = entityType === 'aktiebolag' && anyDeadline.count === 0 ? legalAnnualReportDue(end) : undefined
+  const legalDayStandsIn = byEntityType(entityType, {
+    aktiebolag: true,
+    enskild_firma: false,
+    ideell_forening: false,
+    ekonomisk_forening: false,
+    bostadsrattsforening: false,
+  })
+  const fallback = legalDayStandsIn && anyDeadline.count === 0 ? legalAnnualReportDue(end) : undefined
   const due = ((deadlines.data ?? [])[0]?.due_date as string | undefined) ?? fallback
   if (!due) return null
   const handedIn = ((submissions.data ?? []) as { status: string; handling_typ: string }[]).some(

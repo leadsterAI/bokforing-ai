@@ -4,6 +4,8 @@ vi.mock('@/lib/agent-skills/catalog', () => ({ loadSkillCatalog: vi.fn(), loadCa
 vi.mock('@/lib/agent-skills/agent-bundle', async (original) => ({ ...(await original<object>()), loadAgentBundle: vi.fn() }))
 vi.mock('@/lib/next-thing/read-facts', () => ({ readNextThingFacts: vi.fn() }))
 vi.mock('@/lib/next-thing/read-progress', () => ({ readProgressFacts: vi.fn() }))
+vi.mock('@/lib/onboarding/close-earlier-year', () => ({ yearsClosableTogether: vi.fn() }))
+import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
 import { PROGRESS_STEPS } from '@/lib/next-thing/progress'
 import svMessages from '@/messages/sv.json'
@@ -14,7 +16,7 @@ import { loadCatalogSkill, loadSkillCatalog } from '@/lib/agent-skills/catalog'
 import { loadAgentBundle, type AgentBundle } from '@/lib/agent-skills/agent-bundle'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { NEXT_THING_ORDER, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
+import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, spokenDate } from '@/lib/ai-handoff/next-job'
 import { getAccountingTask, type NextTask } from '../accounting-task'
 import { tools } from '../server'
 
@@ -84,6 +86,7 @@ describe('get_task kind "next"', () => {
     vi.clearAllMocks()
     vi.mocked(loadSkillCatalog).mockResolvedValue([])
     vi.mocked(readProgressFacts).mockResolvedValue(null)
+    vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
   })
 
   it('says how far the year\'s books are, as Hem\'s bar does', async () => {
@@ -290,6 +293,28 @@ describe('get_task kind "next"', () => {
     expect(task.next.say).toContain('31 december 2025')
   })
 
+  it('marks a year the old program closed as closed here too, on the person\'s yes: never a second bokslut, and the bank file never holds it', async () => {
+    const year = { periodId: '9f0e8d7c-1111-4222-8333-444455556666', start: '2024-09-01', end: '2025-08-31' }
+    vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [year.periodId] })
+    // The old books are moved in, the bank file is not: marking the old year needs nothing from the bank.
+    const task = await run(facts({ setup: { open: true, booksIn: true, bankIn: false }, yearToClose: year }))
+    expect(task.next.kind).toBe('bank_file')
+    expect(task.job).toMatchObject({ kind: 'year_end' })
+    expect(task.job?.say).toBe('Året som slutade 31 augusti 2025 stängdes redan i det gamla programmet. Jag markerar det som stängt här också, och du säger ja.')
+    expect(task.job?.how.join(' ')).toContain('gnubok_close_fiscal_period_external')
+    expect(task.job?.how.join(' ')).toContain('no year-end run')
+    expect(task.scope).toEqual({ fiscal_period_id: year.periodId })
+    expect(task.skills).not.toContain('year-end-close')
+    expect(task.year_end).toBeUndefined()
+    expect(buildBokslutChecklist).not.toHaveBeenCalled()
+    // A year kept here, or the latest one without proof, is closed by its own bokslut as before.
+    vi.mocked(yearsClosableTogether).mockResolvedValue({ ok: true, yearIds: [] })
+    const own = await run(facts({ yearToClose: year }))
+    expect(own.job).toMatchObject({ kind: 'year_end', task: 'year-end' })
+    expect(own.job?.say).toContain('är inte stängt än')
+    expect(own.skills).toContain('year-end-close')
+  })
+
   it('hands the annual report of the closed year to its own skill, with that year in scope', async () => {
     vi.mocked(loadCatalogSkill).mockResolvedValue({ slug: 'arsredovisning', name: 'Årsredovisning', tier: 'workflow', body: '', active: true } as never)
     const task = await run(facts({ yearToFile: { periodId: '7a6b5c4d-1111-4222-8333-444455556666', due: '2026-07-31' } } as never))
@@ -352,7 +377,7 @@ describe('what the AI is told about each thing', () => {
 
   it('names only tools that exist', () => {
     const registry = new Set(tools.map((t) => t.name))
-    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION + THEN_INSTRUCTION
+    const text = JSON.stringify(Object.values(NEXT_JOB_GUIDES).map((g) => [g.how, g.check])) + JSON.stringify(OWNER_STEP_GUIDE) + JSON.stringify(CLOSED_ELSEWHERE_GUIDE) + NEXT_LIST_INSTRUCTION + PERSON_FIRST_INSTRUCTION + THEN_INSTRUCTION
     const named = [...new Set(text.match(/gnubok_[a-z_]+/g))]
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((name) => !registry.has(name))).toEqual([])

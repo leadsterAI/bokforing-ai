@@ -12,6 +12,8 @@
  */
 
 export interface ReceiptTextFacts {
+  /** What the text says it is: an invoice to pay, or a receipt for a purchase made. Null when it says neither. */
+  kind: 'supplier_invoice' | 'receipt' | null
   supplierName: string | null
   /** The seller's organisationsnummer as written (556677-8899). */
   orgNumber: string | null
@@ -36,6 +38,10 @@ const NOT_A_TOTAL = /\b(?:moms|vat|netto|exkl|exklusive|varav|delsumma|subtotal|
 const HEADER_WORDS = /^(?:kvitto|faktura|invoice|receipt|kassakvitto|orderbekräftelse|sida|page|datum|date|tack)\b/i
 
 const DATE_LABEL = /\b(?:fakturadatum|köpdatum|datum|date|invoice date)\b/i
+
+// An invoice names itself and what is to be paid by when; a receipt names itself or the card it was paid with.
+const INVOICE_WORDS = /\b(?:faktura|fakturanummer|förfallodatum|förfaller|invoice|due date|ocr)\b/i
+const RECEIPT_WORDS = /\b(?:kvitto|kassakvitto|receipt|kortbetalning|mastercard|amex|maestro)\b|\bkort\s*:/i
 
 /** An amount as a Swedish document writes it: "1 526,00", "1526.00", "89,00", "1.526,00". */
 const AMOUNT = /(?<![\d,.])-?\d{1,3}(?:[  .]\d{3})*[,.]\d{2}(?![\d])|(?<![\d,.])-?\d+[,.]\d{2}(?![\d])/g
@@ -142,5 +148,6 @@ export function receiptTextFacts(text: string): ReceiptTextFacts {
   const overOrg = orgLine > 0 ? lines.slice(Math.max(0, orgLine - 4), orgLine).reverse() : []
   const supplierName = sellerAmong(overOrg) ?? sellerAmong(lines.slice(0, 6))
 
-  return { supplierName, orgNumber, date, total, currency: currencyOf(text) }
+  const kind = INVOICE_WORDS.test(text) ? 'supplier_invoice' : RECEIPT_WORDS.test(text) ? 'receipt' : null
+  return { kind, supplierName, orgNumber, date, total, currency: currencyOf(text) }
 }

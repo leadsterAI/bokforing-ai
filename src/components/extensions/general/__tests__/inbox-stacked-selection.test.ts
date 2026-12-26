@@ -168,7 +168,7 @@ describe('inbox workspace, stacked below xl', () => {
     // closed it.
     expect(WORKSPACE).toContain('if (openRef.current.itemId === tempId && storedId) {')
     expect(WORKSPACE).toContain('if (openRef.current.itemId === id) await handleSelect(id)')
-    expect(WORKSPACE.match(/rereadSelected\((targetId|selected\.id)\)/g)).toHaveLength(8)
+    expect(WORKSPACE.match(/rereadSelected\((targetId|selected\.id)\)/g)).toHaveLength(9)
     // Left: the reading that landed for the document that is open.
     expect(WORKSPACE.match(/handleSelect\(selected\.id\)/g)).toHaveLength(1)
     // The supplier invoice form for one document closed the form opened for

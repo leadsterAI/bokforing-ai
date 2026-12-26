@@ -251,6 +251,8 @@ interface InboxItem {
   // samlingsverifikat only one of N items can carry the stamp; this field is
   // what lets the rest read as booked. Absent on client-side placeholders.
   matched_transaction_journal_entry_id?: string | null
+  // The bank row that paid it, found on arrival (lib/documents/bank-match): a proposal, never a link.
+  bank_match_transaction_id?: string | null
   // Whether THIS item's underlag reached that verifikat (#1548). The
   // transaction being booked is a fact about the transaction, not about the
   // item's document: one whose link failed ('unlinked', transient: the daily
@@ -2395,6 +2397,27 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
               onRegisterCredit={() => setCreateSupplierInvoiceAs('credit')}
               onRegisterExpense={(payer) => setRegisterExpensePayer(payer)}
               onMatchTransaction={() => setMatchPickerOpen(true)}
+              proposedPayment={
+                selected.bank_match_transaction_id && !selected.matched_transaction_id
+                  ? (purchases.find((p) => p.id === selected.bank_match_transaction_id) ?? null)
+                  : null
+              }
+              onLinkProposed={async () => {
+                const targetId = selected.id
+                const transactionId = selected.bank_match_transaction_id
+                if (!transactionId) return
+                const res = await fetch(`/api/extensions/ext/invoice-inbox/items/${targetId}/match-transaction`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ transaction_id: transactionId }),
+                })
+                if (!res.ok) {
+                  const failure = await resolveFailure(res)
+                  toast({ variant: 'destructive', title: t('match_picker_failed'), description: failure.message })
+                  return
+                }
+                await Promise.all([fetchItems(), fetchPurchases(), rereadSelected(targetId)])
+              }}
               onUnmatchTransaction={async () => {
                 const targetId = selected.id
                 const res = await fetch(
@@ -3489,6 +3512,8 @@ function FieldsRail({
   onRegisterCredit,
   onRegisterExpense,
   onMatchTransaction,
+  proposedPayment = null,
+  onLinkProposed,
   onUnmatchTransaction,
   onAskAssistant,
   isDeleting,
@@ -3514,6 +3539,10 @@ function FieldsRail({
   onRegisterCredit: () => void
   onRegisterExpense: (payer: ExpensePayer) => void
   onMatchTransaction: () => void
+  /** The bank row found on arrival, as the missing-receipt list names it; null when none was found or it is not listed. */
+  proposedPayment?: PurchaseWithoutUnderlag | null
+  /** Links the item to that row (the picker's own call), then reads again. */
+  onLinkProposed?: () => Promise<void>
   onUnmatchTransaction: () => Promise<void>
   onAskAssistant?: (transactionId: string) => void
   isDeleting: boolean
@@ -3641,6 +3670,7 @@ function FieldsRail({
   useEffect(() => {
     setFieldsExpanded(false)
   }, [item.id])
+  const [linkingProposed, setLinkingProposed] = useState(false)
   const t = useTranslations('inbox_workspace')
   const railLocale = useLocale()
   const readLine = !inFlight && data ? readSummaryLine(data, railLocale) : null
@@ -4291,7 +4321,40 @@ function FieldsRail({
               </Button>
             )}
             <PayerChoiceSelect value={payer} onChange={setPayer} accountingMethod={accountingMethod} disabled={inFlight} />
-            {payer === 'company' ? (
+            {payer === 'company' && proposedPayment && onLinkProposed ? (
+              // The payment was found on arrival: say which, one button links it, another way stays a press away.
+              <>
+                <p className="text-[13px] text-strong text-pretty" data-ph-mask="">
+                  {t('proposed_payment', {
+                    name: readableBankName(proposedPayment.merchant_name || proposedPayment.description || ''),
+                    amount: formatCurrency(Math.abs(proposedPayment.amount), proposedPayment.currency ?? undefined),
+                    date: spokenDate(proposedPayment.date, railLocale),
+                  })}
+                </p>
+                <Button
+                  variant="default"
+                  className="w-full"
+                  loading={linkingProposed}
+                  onClick={async () => {
+                    setLinkingProposed(true)
+                    try {
+                      await onLinkProposed()
+                    } finally {
+                      setLinkingProposed(false)
+                    }
+                  }}
+                >
+                  {t('link_proposed')}
+                </Button>
+                <button
+                  type="button"
+                  onClick={onMatchTransaction}
+                  className="w-full text-xs text-muted-foreground hover:text-foreground hover:underline pt-1 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  {t('pick_other_payment')}
+                </button>
+              </>
+            ) : payer === 'company' ? (
               <Button variant="default" className="w-full" onClick={onMatchTransaction}>
                 {t('match_picker_title')}
               </Button>

@@ -39,6 +39,7 @@ describe('readByOwnText: an unread upload reads who, when and how much from its 
     expect(read.invoice.invoiceDate).toBe('2026-12-18')
     expect(read.totals.total).toBe(1500)
     expect(read.invoice.currency).toBe('SEK')
+    expect(read.documentKind).toBe('supplier_invoice')
   })
 
   it('leaves a photo, a long PDF and a broken file empty', async () => {

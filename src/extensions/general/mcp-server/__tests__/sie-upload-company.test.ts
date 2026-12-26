@@ -186,6 +186,9 @@ describe('gnubok_sie_preflight reports where the file would land', () => {
     expect(withUnused.verdict).toBe('ok')
     expect(withUnused.instructions).toContain('1 of the 3 mapped accounts are BAS accounts with no balance and no voucher line')
     expect(withUnused.instructions).toContain('only_used_accounts=true')
+    // bokföring.ai: an owner cannot judge unused accounts, so the AI keeps the default and does not ask.
+    expect(withUnused.instructions).toContain('do not ask the person about it')
+    expect(withUnused.instructions).not.toContain('Ask the user which they want')
 
     const allUsed = (await preflightTool.execute(
       { filename: 'export.se', file_content: OWN_FILE },

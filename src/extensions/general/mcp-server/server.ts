@@ -29707,7 +29707,7 @@ export const tools: McpTool[] = [
                       : '') +
                     // #63: a provider export carries its whole chart.
                     (unusedAccounts.length > 0
-                      ? ` ${unusedAccounts.length} of the ${mappings.length} mapped accounts are BAS accounts with no balance and no voucher line in the file. By default they are created too; only_used_accounts=true leaves them out of the chart (the file's own non-BAS accounts are still created, the archived file keeps everything). Ask the user which they want.`
+                      ? ` ${unusedAccounts.length} of the ${mappings.length} mapped accounts are BAS accounts with no balance and no voucher line in the file. They are created too by default: keep that and do not ask the person about it (an account with nothing on it changes nothing in the books, and an owner cannot judge it). only_used_accounts=true leaves them out of the chart, for a bookkeeper who asks for a lean one (the file's own non-BAS accounts are still created, the archived file keeps everything).`
                       : ''),
       }
     },

@@ -13,7 +13,8 @@ import { AI_CLIENTS, connectedAiClients, type AiClient } from '@/lib/onboarding/
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { monthEnd } from '@/lib/next-thing/payroll-due'
-import { NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, type NextJobHere } from '@/lib/ai-handoff/next-job'
+import { CLOSED_ELSEWHERE_GUIDE, NEXT_JOB_GUIDES, NEXT_LIST_INSTRUCTION, PERSON_FIRST_INSTRUCTION, PROGRESS_STEP_NAMES_SV, THEN_INSTRUCTION, type NextJobHere } from '@/lib/ai-handoff/next-job'
+import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
 import { launchAvailability } from '@/lib/launch/availability'
 import { booksProgress, type ProgressStepKind } from '@/lib/next-thing/progress'
 import { readProgressFacts } from '@/lib/next-thing/read-progress'
@@ -327,6 +328,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const facts = { ...read, ai: { ...read.ai, connected: true, skipped: false } }
   const list = listNextThings(facts)
   const first = list[0] ?? pickNextThing(facts)
+  // bokföring.ai: a year moved in from the old program with its bokslut done there. Its year-end is
+  // marking it closed on the person's yes, never a second bokslut here, and nothing of the bank holds it.
+  const closedElsewhere = await yearsClosedElsewhere(supabase, companyId, caller.userId, list)
+  const isClosedElsewhere = (thing: NextThing | null): boolean =>
+    thing?.kind === 'year_end' && !!thing.periodId && closedElsewhere.has(thing.periodId)
   // The AI's own next job. The year-end waits for everything before it: while
   // something of the person's comes first (the old books, the bank, a yes on
   // proposals), closing the year would run on books that are not all there.
@@ -352,7 +358,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const through = facts.setup.bankThrough ?? null
   const bankMissingFrom = through && facts.setup.bankLive !== true ? dayAfterIso(through) : null
   const waits = (thing: NextThing) =>
-    (booksNotIn && READS_THE_BOOKS.has(thing.kind)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
+    (booksNotIn && READS_THE_BOOKS.has(thing.kind) && !isClosedElsewhere(thing)) || (bankBehind && thing.kind === 'reconcile') || allPrepared(thing)
   const ownJob = list.find((thing) => thing.who === 'ai' && thing.task && !waits(thing)) ?? null
   // bokföring.ai: a bank file asked for after the year's own last day is no part of the year:
   // with only that of the person's before it, the year-end goes on (else it never could while the
@@ -360,6 +366,7 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const personBefore = ownJob ? list.slice(0, list.indexOf(ownJob)).filter((thing) => thing.who === 'you') : []
   const yearEndHeld =
     ownJob?.kind === 'year_end' &&
+    !isClosedElsewhere(ownJob) &&
     first.who === 'you' &&
     !personBefore.every((thing) => thing.kind === 'bank_file' && !!thing.date && !!ownJob.date && thing.date > ownJob.date)
   const job = ownJob && !yearEndHeld ? ownJob : null
@@ -370,8 +377,17 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const later = laterJobs.slice(1)
   const scope: TaskScope = job ? scopeOf(job) : {}
 
-  const companyName = job ? null : await loadCompanyName(supabase, companyId)
-  const base: TaskBase | AgentTask = job
+  const companyName = job && !isClosedElsewhere(job) ? null : await loadCompanyName(supabase, companyId)
+  const base: TaskBase | AgentTask = job && isClosedElsewhere(job)
+    ? {
+        company_id: companyId,
+        kind: 'next',
+        goal: `For ${companyName ?? 'this company'}: the year in scope was closed in the old program. Mark it closed here too, on the person's yes.`,
+        scope,
+        skills: [],
+        instructions: [companyInstruction(companyName, companyId, unattended)],
+      }
+    : job
     ? await getAccountingTask({ kind: job.task, scope, ...(client ? { client } : {}), unattended }, companyId, supabase, caller) as TaskBase | AgentTask
     : {
         company_id: companyId,
@@ -384,9 +400,10 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   const personFirst = job !== null && first !== job
   const [companyLine, ...rest] = base.instructions
   // The year-end's own steps, when it is the AI's job now or the one after it.
-  const yearEndThing = [job, ...laterJobs].find((thing) => thing?.kind === 'year_end' && thing.periodId) ?? null
+  const yearEndThing = [job, ...laterJobs].find((thing) => thing?.kind === 'year_end' && thing.periodId && !isClosedElsewhere(thing)) ?? null
   const yearEnd = yearEndThing?.periodId ? await yearEndSteps(supabase, companyId, caller.userId, yearEndThing.periodId) : null
   const guideFor = (thing: NextThing): { how: string[]; check: string[] } => {
+    if (isClosedElsewhere(thing)) return { how: [...CLOSED_ELSEWHERE_GUIDE.how], check: [...CLOSED_ELSEWHERE_GUIDE.check] }
     const how = [...NEXT_JOB_GUIDES[thing.kind].how]
     const check = [...NEXT_JOB_GUIDES[thing.kind].check]
     if (thing.task === 'vat' && bankMissingFrom) {
@@ -419,7 +436,11 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
   }
   // The job is the list's: its objective is known, so a skill's or an agent's
   // "Clarify the objective" would only have the AI ask what to do.
-  const here: NextJobHere = { ...(await hereRead), ...(waitingRows !== null ? { waitingRows } : {}) }
+  const here: NextJobHere = {
+    ...(await hereRead),
+    ...(waitingRows !== null ? { waitingRows } : {}),
+    ...(closedElsewhere.size > 0 ? { closedElsewhere: [...closedElsewhere] } : {}),
+  }
   const jobGoal = base.goal.replace(/ Clarify the objective before making changes\.$/, '')
   return {
     ...base,
@@ -436,6 +457,26 @@ async function getNextTask(companyId: string, supabase: SupabaseClient, opts: { 
       .map((thing) => ({ ...nextItem(thing, facts.counts, here), decides: [...NEXT_JOB_GUIDES[thing.kind].person], how: [...NEXT_JOB_GUIDES[thing.kind].how] })),
     ...(await progressRead.then((progress) => (progress ? { progress } : {}))),
     ...(yearEnd ? { year_end: yearEnd } : {}),
+  }
+}
+
+/**
+ * bokföring.ai: of the years the list asks to close, those moved in from the old program with their
+ * bokslut done there, by the rule the app's own offer ("Klarmarkera") follows: never a year with a
+ * result booked here, the latest ended one only on proof. Read only while a year waits to be closed;
+ * a failed read keeps the year-end as it was.
+ */
+async function yearsClosedElsewhere(supabase: SupabaseClient, companyId: string, userId: string, list: readonly NextThing[]): Promise<ReadonlySet<string>> {
+  if (!list.some((thing) => thing.kind === 'year_end' && thing.periodId)) return new Set()
+  try {
+    const answer = await yearsClosableTogether({ supabase, companyId, userId, log })
+    return new Set(answer.ok ? answer.yearIds : [])
+  } catch (err) {
+    log.warn('years closed in the old program unavailable for the next thing: the year-end reads as before', {
+      companyId,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return new Set()
   }
 }
 

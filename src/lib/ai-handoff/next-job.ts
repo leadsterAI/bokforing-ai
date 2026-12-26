@@ -21,6 +21,12 @@ export interface NextJobHere {
   bank?: boolean
   /** Bank rows that already have a proposal waiting for the person's yes (the AI prepared them): they are not prepared again. Unknown: none said. */
   waitingRows?: number
+  /**
+   * bokföring.ai: the years moved in from the old program whose bokslut was done there (the app's own
+   * rule, lib/onboarding/close-earlier-year.ts yearsClosableTogether): their year-end is marking them
+   * closed, never a second bokslut here.
+   */
+  closedElsewhere?: readonly string[]
 }
 
 export interface NextJobGuide {
@@ -90,6 +96,19 @@ const AGAIN = 'call gnubok_get_task with kind "next" again'
 
 /** bokföring.ai: an account with nothing since its last row ends the bank job by its balance (Hem's bank_quiet, read-facts.ts bankThrough). */
 const QUIET_ACCOUNT = 'Har inget hänt på kontot sedan dess? Säg hur mycket som finns på kontot i banken i dag, så jämför jag med bokföringen.'
+
+/**
+ * bokföring.ai: the year-end job for a year moved in from the old program whose bokslut was done there
+ * (NextJobHere.closedElsewhere): it is marked closed, on the person's yes, instead of closed a second time.
+ */
+export const CLOSED_ELSEWHERE_GUIDE: Pick<NextJobGuide, 'how' | 'check'> = {
+  how: [
+    'This year was moved in from the old program, and its bokslut was done there: its result is already carried into the next year. It is not closed again here: no year-end run, no tax and no choices for it.',
+    'Stage gnubok_close_fiscal_period_external for fiscal_period_id in scope, through gnubok_stage_tool. Tell the person in one line what their yes does: the year is marked as closed in the old program and locked, and nothing in it is booked. Then call gnubok_get_task with kind "next" again.',
+    'Refused for bank rows of that year that are not booked here: each belongs to a booking the old program made, so match it to that verifikat (gnubok_reconcile_match, dry_run first), never book it again; then stage it again.',
+  ],
+  check: ['gnubok_list_fiscal_periods shows the year closed, and marked as closed in the old program (closed_externally).'],
+}
 
 export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   payment_problem: {
@@ -258,7 +277,10 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     person: ['Ja till rättelser, och skillnader som bara de kan förklara.'],
   },
   year_end: {
-    say: (t) => `Året som slutade ${spokenDate(t.date)} är inte stängt än. Jag dubbelkollar årets bokföringar och gör bokslutet steg för steg, och du säger ja till varje steg.`,
+    say: (t, _counts, here) =>
+      t.periodId && here?.closedElsewhere?.includes(t.periodId)
+        ? `Året som slutade ${spokenDate(t.date)} stängdes redan i det gamla programmet. Jag markerar det som stängt här också, och du säger ja.`
+        : `Året som slutade ${spokenDate(t.date)} är inte stängt än. Jag dubbelkollar årets bokföringar och gör bokslutet steg för steg, och du säger ja till varje steg.`,
     how: [
       'Follow the year-end-close skill step by step for fiscal_period_id in scope. Start with gnubok_year_end_readiness and do what blocks the close first, in its order; run it again after each fix.',
       'Then what the year still needs: accruals (gnubok_propose_accruals), depreciation (gnubok_propose_annual_depreciation), the owner\'s choices (gnubok_propose_dispositioner), the tax last.',

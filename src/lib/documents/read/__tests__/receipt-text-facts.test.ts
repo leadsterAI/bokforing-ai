@@ -32,6 +32,7 @@ Att betala 8 000,00 kr`
 describe('receiptTextFacts: who, when and how much from a document’s own text', () => {
   it('reads a shop receipt: the seller over its org number, the day, the total, never the moms or the net', () => {
     expect(receiptTextFacts(RECEIPT)).toEqual({
+      kind: 'receipt',
       supplierName: 'Espresso House Sweden AB',
       orgNumber: '556621-1210',
       date: '2026-12-25',
@@ -42,6 +43,7 @@ describe('receiptTextFacts: who, when and how much from a document’s own text'
 
   it('reads an invoice: what is to be paid beats a line total, the invoice day beats the due day', () => {
     expect(receiptTextFacts(INVOICE)).toEqual({
+      kind: 'supplier_invoice',
       supplierName: 'Kontorsmästarna i Borås AB',
       orgNumber: '559012-3456',
       date: '2026-12-18',

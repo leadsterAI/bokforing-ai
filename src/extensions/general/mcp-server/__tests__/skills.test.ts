@@ -579,7 +579,7 @@ describe('gnubok_load_skill tool', () => {
       .execute({ slug: `own/${id}` }, 'company-1', 'user-1', makeSupabaseWithEmptyAtomRegistry([], {}, null, [draft]) as never, { type: 'api_key' })
       .then(() => null, (e: unknown) => e)
     const { error } = toToolError(err)
-    expect(error).toMatchObject({ code: 'NOT_FOUND', remediation: { description: expect.stringContaining('Instruktioner (/skills)') } })
+    expect(error).toMatchObject({ code: 'NOT_FOUND', remediation: { description: expect.stringContaining('Arbetssätt (Agenter › Arbetssätt, /skills)') } })
     expect(error.message_en).toContain('is a draft')
   })
 

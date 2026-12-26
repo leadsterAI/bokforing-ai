@@ -2929,9 +2929,9 @@ const INVOICE: Record<string, StructuredErrorEntry> = {
   EXPENSE_BANK_PAYMENT_ATTEST_POLICY: {
     httpStatus: 403,
     message_sv:
-      'Företaget attesterar leverantörsfakturor innan de betalas, men inte utlägg. Därför går en betalning av utlägg inte att göra här. Slå på attest av utlägg under Inställningar > Attest, eller betala i internetbanken och bokför utbetalningen under Utlägg.',
+      'Företaget attesterar leverantörsfakturor innan de betalas, men inte utlägg. Därför går en betalning av utlägg inte att göra här. Slå på godkännande av utlägg under Inställningar > Godkännande, eller betala i internetbanken och bokför utbetalningen under Utlägg.',
     message_en:
-      'The company attests supplier invoices before they are paid, but not expense claims. So a payment of expense claims cannot be made here. Turn on attest of expense claims under Settings > Attest, or pay in the online bank and record the payout under Expenses.',
+      'The company attests supplier invoices before they are paid, but not expense claims. So a payment of expense claims cannot be made here. Turn on approval of expense claims under Settings > Approval, or pay in the online bank and record the payout under Expenses.',
     remediation: {
       description:
         "Ny betalning's rule (MANUAL_PAYMENT_ATTEST_POLICY): a company with faktureringsmetoden and its attest policy on gets no bank payment of claims nobody attests. With the policy's expense_claims switch on, attested claims are paid. A policy that cannot be read refuses too.",

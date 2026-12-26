@@ -67,7 +67,7 @@ function how(data: AttestBatchEmailData): string {
     : 'De betalas inte förrän de är attesterade. Knappen öppnar en sida med underlagen, där du godkänner alla på en gång eller nekar en enskild. Du behöver inte logga in.'
 }
 const FOOTER =
-  'Länken är personlig och gäller i sju dagar. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Attest.'
+  'Länken är personlig och gäller i sju dagar. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Godkännande.'
 
 /**
  * Plain and short, like the single invoice's attest mail it replaces: the

@@ -53,8 +53,8 @@ function body(data: AttestNoticeEmailData): string {
       : `Fakturorna nedan till ${data.companyName} har passerat förfallodagen och är fortfarande inte attesterade, så de betalas inte. Påminn attestanten, så kan de betalas när attesten är klar.`
   }
   return one
-    ? `Med attestreglerna som gäller i ${data.companyName} kan ingen attestera fakturan nedan, till exempel för att den enda attestanten registrerade den själv. Den betalas inte förrän någon kan attestera den. Lägg till en attestant, eller slå på Den som registrerar får också attestera, under Inställningar, Attest.`
-    : `Med attestreglerna som gäller i ${data.companyName} kan ingen attestera fakturorna nedan, till exempel för att den enda attestanten registrerade dem själv. De betalas inte förrän någon kan attestera dem. Lägg till en attestant, eller slå på Den som registrerar får också attestera, under Inställningar, Attest.`
+    ? `Med attestreglerna som gäller i ${data.companyName} kan ingen attestera fakturan nedan, till exempel för att den enda attestanten registrerade den själv. Den betalas inte förrän någon kan attestera den. Lägg till en attestant, eller slå på Den som registrerar får också attestera, under Inställningar, Godkännande.`
+    : `Med attestreglerna som gäller i ${data.companyName} kan ingen attestera fakturorna nedan, till exempel för att den enda attestanten registrerade dem själv. De betalas inte förrän någon kan attestera dem. Lägg till en attestant, eller slå på Den som registrerar får också attestera, under Inställningar, Godkännande.`
 }
 
 function footer(data: AttestNoticeEmailData, appName: string): string {

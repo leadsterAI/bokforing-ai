@@ -82,7 +82,7 @@ export function generateAttestRequestEmailHtml(data: AttestRequestEmailData): st
         Länken går till: <a href="${approve}" style="color: #666;">${approve}</a>
       </p>
       <p style="margin: 0; font-size: 13px; color: #999;">
-        Länken är personlig, gäller i sju dagar och kan användas en gång. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Attest.
+        Länken är personlig, gäller i sju dagar och kan användas en gång. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Godkännande.
       </p>
     </div>
   </div>
@@ -101,6 +101,6 @@ export function generateAttestRequestEmailText(data: AttestRequestEmailData): st
     `Godkänn: ${data.approveUrl}`,
     `Neka: ${data.rejectUrl}`,
     '',
-    'Länken är personlig, gäller i sju dagar och kan användas en gång. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Attest.',
+    'Länken är personlig, gäller i sju dagar och kan användas en gång. Om du inte väntade dig det här mejlet kan du bortse från det. Du kan stänga av mejlen under Inställningar, Godkännande.',
   ].join('\n')
 }

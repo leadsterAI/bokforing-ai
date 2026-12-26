@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,8 @@ import { POSSIBLE_MATCH_CONFIDENCE, STRONG_MATCH_CONFIDENCE } from '@/lib/docume
 import { useLaunchAvailability } from '@/lib/launch/use-launch-availability'
 import { isUnreadUnderlag } from '@/lib/launch/unread-underlag'
 import { WRAP_WORDS_CLASS } from '@/components/ui/dry-table-classes'
+import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
+import { spokenDate } from '@/lib/dates/spoken'
 
 // TransactionMatchPicker
 //
@@ -76,6 +78,7 @@ export default function TransactionMatchPicker({
 }: Props) {
   const tCommon = useTranslations('common')
   const tInbox = useTranslations('inbox_workspace')
+  const locale = useLocale()
   const [search, setSearch] = useState('')
   const [matchingId, setMatchingId] = useState<string | null>(null)
   // A pick that failed says so above the list it was made in (a failed
@@ -288,8 +291,9 @@ export default function TransactionMatchPicker({
                   <div className="flex-1 min-w-0">
                     {/* The bank's text and the reasons read in full, wrapped, never cut with "…" (our rule). */}
                     <div className="flex items-baseline gap-2 min-w-0">
-                      <span className={cn('min-w-0 text-sm font-medium', WRAP_WORDS_CLASS)}>
-                        {c.merchant_name ?? c.description ?? tInbox('match_picker_unknown')}
+                      {/* Named as everywhere else ("Espresso House Skovde"); the bank's own text stands under it. */}
+                      <span className={cn('min-w-0 text-sm font-medium', WRAP_WORDS_CLASS)} data-ph-mask="">
+                        {c.merchant_name ?? c.description ? readableBankName(c.merchant_name ?? c.description ?? '') : tInbox('match_picker_unknown')}
                       </span>
                       {showingLatest && !hasSearchText ? null : tier ? (
                         <Badge variant={tier} className="shrink-0 text-xs">
@@ -299,8 +303,8 @@ export default function TransactionMatchPicker({
                         <span className="shrink-0 text-xs text-muted-foreground">{tierLabel}</span>
                       )}
                     </div>
-                    <div className="flex items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
-                      <span className="shrink-0">{formatDate(c.date)}</span>
+                    <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+                      <span className="shrink-0">{spokenDate(c.date, locale)}</span>
                       {c.reasons.length > 0 && (
                         <>
                           <span>·</span>
@@ -308,14 +312,21 @@ export default function TransactionMatchPicker({
                         </>
                       )}
                     </div>
+                    {c.description && (
+                      <p className={cn('text-xs text-muted-foreground', WRAP_WORDS_CLASS)} data-ph-mask="">
+                        {c.description}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right shrink-0">
+                    {/* A purchase is what was paid, with no minus; money in keeps its plus. */}
                     <p className="text-sm font-medium tabular-nums">
-                      {formatCurrency(c.amount, c.currency)}
+                      {c.amount > 0 ? '+' : ''}
+                      {formatCurrency(Math.abs(c.amount), c.currency)}
                     </p>
                     {c.amountSek != null && (
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        ≈ {formatCurrency(c.amountSek, 'SEK')}
+                        ≈ {formatCurrency(Math.abs(c.amountSek), 'SEK')}
                       </p>
                     )}
                   </div>

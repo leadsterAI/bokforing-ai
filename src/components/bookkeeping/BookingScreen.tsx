@@ -622,6 +622,11 @@ function TransactionBooking({
   // folded a few seconds later (phone, 26 Dec). A row with nothing to suggest opens the form once the
   // answer says so; a press in the kontering meanwhile makes it the person's, as before.
   const readingProposal = proposalReading && !fillClosed && used === null && !pickPending
+  // Nothing suggested and nothing chosen yet: the screen asks what the purchase is (Välj vad det är), with
+  // the bookkeeping behind Visa bokföringen as once it is chosen; the whole form stood under the question
+  // on a phone (Beskrivning, Serie, the rows), between it and Granska och bokför. An account picked
+  // beside the row in Bankrader keeps its rows in view.
+  const asksWhat = !used && !appliedShown && !proposal && !fillingProposal && !filling && !fillOnArrival && !applying && !readingProposal
   // Shaped by the row's own name, about as long as the line and its why usually are; never shown.
   const readWait = () => {
     const shape = t('offer_used', { name: readableBankName(transaction.description) })
@@ -928,13 +933,9 @@ function TransactionBooking({
                   // A suggestion in use says above what is booked ("Bokförs som …"): the
                   // accounts, debit and credit wait behind Visa bokföringen for the one who wants them.
                   // Nothing suggested and nothing chosen yet: what the purchase is comes first, in words.
-                  pickFirst={
-                    !used && !appliedShown && !proposal && !fillingProposal && !filling && !fillOnArrival && !applying && !readingProposal
-                      ? { lead: t('pick_what_lead'), label: t('pick_what') }
-                      : undefined
-                  }
+                  pickFirst={asksWhat ? { lead: t('pick_what_lead'), label: t('pick_what') } : undefined}
                   detailsFold={
-                    foldedAs || readingProposal
+                    foldedAs || readingProposal || (asksWhat && account === null)
                       ? {
                           open: detailsOpen,
                           onOpenChange: setDetailsOpen,

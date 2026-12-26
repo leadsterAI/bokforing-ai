@@ -1,0 +1,47 @@
+/**
+ * An upload nothing else reads (no AI on this installation, or a company
+ * without it) still says who, when and how much where it is a PDF with a text
+ * layer: those words fill the seller, the day and the total
+ * (receipt-text-facts.ts), so the item reads as what it is and the bank row
+ * that paid it can be proposed on arrival by its amount. A photo or a scan has
+ * no text to read: its fields wait for a person, as before. Server only.
+ */
+import type { InvoiceExtractionResult } from '@/types'
+import { emptyResult } from '@/lib/documents/inbox-extraction/extract-invoice-fields'
+import { readPdfTextLayer } from './pdf'
+import { receiptTextFacts, type ReceiptTextFacts } from './receipt-text-facts'
+
+/** Longer than this is a report or a contract, not a receipt: its text is not read here. */
+const OWN_TEXT_MAX_PAGES = 10
+
+/** Under this much text there is nothing to read (a scan with a stamp). */
+const OWN_TEXT_MIN_CHARS = 20
+
+/** The facts on the extraction's own fields; a field the text did not give stays empty. */
+export function withTextFacts(result: InvoiceExtractionResult, facts: ReceiptTextFacts): InvoiceExtractionResult {
+  return {
+    ...result,
+    supplier: { ...result.supplier, name: facts.supplierName, orgNumber: facts.orgNumber },
+    invoice: { ...result.invoice, invoiceDate: facts.date, currency: facts.currency },
+    totals: { ...result.totals, total: facts.total },
+  }
+}
+
+/** The extraction an unread upload gets: its own text's facts for a text PDF, else the empty skeleton. */
+export async function readByOwnText(file: { buffer: ArrayBuffer | Uint8Array; type: string }, pageCount: number | null): Promise<InvoiceExtractionResult> {
+  const empty = emptyResult()
+  if (file.type !== 'application/pdf' || (pageCount !== null && pageCount > OWN_TEXT_MAX_PAGES)) return empty
+  try {
+    const read = await readPdfTextLayer(Buffer.from(file.buffer instanceof Uint8Array ? file.buffer : new Uint8Array(file.buffer)))
+    const text = read.pages
+      .filter((page) => page.hasTextLayer)
+      .map((page) => page.text)
+      .join('\n')
+    if (text.replace(/\s/g, '').length < OWN_TEXT_MIN_CHARS) return empty
+    return withTextFacts(empty, receiptTextFacts(text))
+  } catch (err) {
+    // Not readable as text (a broken or locked PDF): the fields wait for a person, as without this read.
+    console.warn('[documents] own text reading failed:', err instanceof Error ? err.message : String(err))
+    return empty
+  }
+}

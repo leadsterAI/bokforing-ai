@@ -355,6 +355,8 @@ export default async function DashboardLayout({
           capabilities: [],
           assistantAvailable,
           assistantChatEnabled: assistantChatOn,
+          // No company here: the shell draws no floating button.
+          cornerButton: null,
           trialEndsAt: null,
           entitlementState: 'none' as const,
           trialExpiredAt: null,
@@ -546,6 +548,8 @@ export default async function DashboardLayout({
       capabilities: [],
       assistantAvailable,
       assistantChatEnabled: assistantChatOn,
+      // No company here: the shell draws no floating button.
+      cornerButton: null,
       trialEndsAt: null,
       entitlementState: 'none' as const,
       trialExpiredAt: null,
@@ -772,8 +776,8 @@ export default async function DashboardLayout({
     // The assistant reads the whole company: never offered to the invoicer.
     assistantAvailable: assistantAvailable && !isInvoicer,
     assistantChatEnabled: companyChatOn,
-    // Which floating button holds the corner (below): Ditt konto's switch follows it.
-    assistantButton: companyChatOn && Boolean(agentProfileIdentity?.verified_at),
+    // Which floating button holds the corner (drawn below): Ditt konto's switch follows it.
+    cornerButton: companyChatOn && agentProfileIdentity?.verified_at ? ('assistant' as const) : !isSandbox ? ('support' as const) : null,
     assistantChatUntil: assistantChatUntil(),
     trialEndsAt: entitlements.trialEndsAt,
     entitlementState: entitlements.entitlementState,

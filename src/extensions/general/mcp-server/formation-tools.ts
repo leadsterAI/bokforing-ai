@@ -12,7 +12,7 @@
  * the tool is company-independent and needs no membership.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { lookupCompanyByOrgNumber } from '@/extensions/general/tic/lib/lookup'
+import { lookupCompanyForAgent } from '@/lib/register/agent-lookup'
 import { TICAPIError } from '@/extensions/general/tic/lib/tic-types'
 import type { CompanyLookupResult } from '@/lib/company-lookup/types'
 import { todayIsoStockholm } from '@/lib/dates/iso'
@@ -209,7 +209,7 @@ async function registeredCompany(
   let lookup: CompanyLookupResult | null = null
   let registry: 'found' | 'not_found' | 'unavailable' = 'not_found'
   try {
-    lookup = await lookupCompanyByOrgNumber(orgNumber, { purpose: 'mcp_lookup', subject })
+    lookup = await lookupCompanyForAgent(orgNumber, { purpose: 'mcp_lookup', subject })
     registry = lookup ? 'found' : 'not_found'
   } catch (error) {
     if (!(error instanceof TICAPIError)) throw error

@@ -56,9 +56,11 @@ export function AccountSettingsContent({ initial = null }: { initial?: AccountSe
   const companyContext = useCompanyOptional()
   // The support button's switch goes with the button: none while nothing is behind it here.
   const supportClosed = useSupportClosed()
-  // The assistant's own button only where it is built: with the chat on and no assistant yet the corner is the support's.
-  const assistantButton = assistantChatEnabled && companyContext?.assistantButton !== false
-  const supportButton = !assistantButton && companyContext?.supportAssistant === true && !supportClosed
+  // The switch follows the button that holds the corner (the layout's cornerButton): the assistant's only where it is
+  // built, the support's for every other company outside the sandbox, none in a shell without a company.
+  const corner = companyContext?.cornerButton
+  const assistantButton = corner !== undefined ? corner === 'assistant' : assistantChatEnabled
+  const supportButton = corner !== undefined ? corner === 'support' : !assistantChatEnabled && companyContext?.supportAssistant === true && !supportClosed
   const { toast } = useToast()
   const activeLocale = useLocale() as Locale
   const tCommon = useTranslations('common')

@@ -91,7 +91,7 @@ import {
   resolveCreateAccounts,
 } from '@/lib/bokslut/assets/asset-api'
 import { CompanySetupSchema, planCompanySetup } from '@/lib/company/onboarding-input'
-import { lookupCompanyByOrgNumber } from '@/extensions/general/tic/lib/lookup'
+import { lookupCompanyForAgent } from '@/lib/register/agent-lookup'
 import { TICAPIError } from '@/extensions/general/tic/lib/tic-types'
 import { ticBudgetCaps, ticCapFreesOn } from '@/lib/tic-budget/budget'
 import { normalizeOrgNumber } from '@/lib/company-lookup/normalize-org-number'
@@ -7949,7 +7949,7 @@ export const tools: McpTool[] = [
         // Charged to the mcp_lookup share of the monthly registry budget and
         // to this key's daily cap (TIC_MCP_LOOKUP_DAILY_PER_KEY); either one
         // spent lands in the 'unavailable' branch below.
-        lookup = await lookupCompanyByOrgNumber(normalized, {
+        lookup = await lookupCompanyForAgent(normalized, {
           purpose: 'mcp_lookup',
           subject: actor?.id ?? userId,
         })

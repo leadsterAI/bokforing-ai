@@ -7,6 +7,7 @@ import type { WorklistCounts } from '@/lib/worklist/types'
 import type { ProgressFacts } from './progress'
 import { readVatStanding } from './vat-standing'
 import { readYearToFile } from './annual-standing'
+import { readReceiptsWaitingEntries } from './receipts-waiting'
 
 const VAT_TYPES = ['moms_monthly', 'moms_quarterly', 'moms_yearly']
 /** The filings after the year-end: the annual report and the income tax return, of every form. */
@@ -73,7 +74,7 @@ export async function readProgressFacts(
 
   // Once the year has ended, the bank check is of its last day: the accounts not signed off through it.
   const yearEnded = hasEnded(end, today)
-  const [worklist, booked, bankRows, vat, annual, vatStanding, matchDue, signoffs] = await Promise.all([
+  const [worklist, booked, bankRows, vat, annual, vatStanding, matchDue, signoffs, receiptsWaiting] = await Promise.all([
     input.worklist ?? getWorklistCounts(supabase, companyId),
     supabase
       .from('journal_entries')
@@ -121,6 +122,8 @@ export async function readProgressFacts(
     // Asked as on the 15th of the month after the year: due through the end of the month before, the year's last day.
     yearEnded ? listReconciliationDue(supabase, companyId, new Date(`${addDays(end, 15)}T12:00:00Z`)).catch(() => null) : null, // safe: an unread check is never drawn as done
     supabase.from('account_reconciliations').select('id', { count: 'exact', head: true }).eq('company_id', companyId).is('reopened_at', null),
+    // Receipts that have come in a waiting proposal are not missing (Kvitton counts them under Väntar på ditt ja).
+    readReceiptsWaitingEntries(supabase, companyId),
   ])
   if (booked.error || bankRows.error || vat?.error || annual?.error) return null
   // The bank check of an ended year, or the sign-offs, unread: no bar rather than a made-up count.
@@ -134,7 +137,7 @@ export async function readProgressFacts(
     year: { periodId: period.id, start, end, closed: period.is_closed === true },
     booked: booked.count ?? 0,
     toBook: (bankRows.count ?? 0) + (counts.book_skattekonto ?? 0) + (counts.inbox_document ?? 0),
-    receiptsMissing: counts.verifikat_missing_document ?? 0,
+    receiptsMissing: Math.max(0, (counts.verifikat_missing_document ?? 0) - receiptsWaiting.size),
     vat: settings.data?.vat_registered
       ? {
           // Counted from the year's periods where they can be read, else from its deadline rows.

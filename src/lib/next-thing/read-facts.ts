@@ -17,6 +17,7 @@ import { DEADLINE_SOON_DAYS, type NextThingFacts } from './next-thing'
 import { readPayrollDue } from './payroll-due'
 import { readVatStanding } from './vat-standing'
 import { readYearToFile } from './annual-standing'
+import { readReceiptsWaitingEntries } from './receipts-waiting'
 
 const log = createLogger('next-thing')
 
@@ -29,6 +30,23 @@ const ANNUAL_REPORT_DEADLINES = new Set(['arsredovisning', 'arsredovisning_ekono
 /** The later of two days (YYYY-MM-DD); either may be missing. */
 function laterDay(a: string | null, b: string | null): string | null {
   return a && b ? (a > b ? a : b) : (a ?? b)
+}
+
+/**
+ * The newest day a bank account in use was checked against the bank's own
+ * balance with nothing left unexplained; null when none or unread. A sign-off
+ * forced past a difference, or one without the statement's balance, proves
+ * nothing about rows that never came in.
+ */
+function provenSignedThrough(
+  signoffs: { data: unknown; error: unknown },
+  accounts: { data: unknown; error: unknown },
+): string | null {
+  if (signoffs.error || accounts.error) return null
+  const inUse = new Set(((accounts.data ?? []) as { id: string }[]).map((account) => `bank:${account.id}`))
+  const rows = (signoffs.data ?? []) as { account_key: string; through_date: string; external_balance: number | null; unexplained_difference: number | null }[]
+  const proven = rows.find((row) => inUse.has(row.account_key) && row.external_balance !== null && Number(row.unexplained_difference ?? 0) === 0)
+  return proven?.through_date ?? null
 }
 
 /** The oldest open deadline past its day that is not VAT (the books count VAT themselves); null when none or unread. */
@@ -96,34 +114,39 @@ export async function readNextThingFacts(
   const setupOpen =
     !settings.error && !!settings.data && !settings.data.initial_setup_completed_at && !settings.data.initial_setup_dismissed_at
   // Whether the books and the bank have come in: a failed read counts as in, so a running company is never sent back to the start.
-  const [own, imports, rows, newestRow, signedThrough, live, appQuestions] = await Promise.all([
+  const [own, imports, rows, newestRow, signoffs, enabledAccounts, live, appQuestions, receiptsWaiting] = await Promise.all([
     hasOwnEntry(supabase, companyId).catch(() => true), // safe: answers "booked", the direction that asks nothing of the person
     whereMigrationImportInPlace(supabase.from('sie_imports').select('id', { count: 'exact', head: true }).eq('company_id', companyId)),
     supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     // How far the books' bank reaches, and whether a bank sends its rows by itself. A bank file's own date_to is
     // no help: it is its newest row's day, and ahead of the books only when its last rows never came in.
     supabase.from('transactions').select('date').eq('company_id', companyId).order('date', { ascending: false }).limit(1).maybeSingle(),
-    // A bank account signed off against the bank through a day (Stäm av), and not opened again: nothing is
-    // missing before it, also on an account where nothing happened (no file can say that).
+    // A bank account checked against the bank's own balance through a day (Stäm av), and not opened again: nothing
+    // is missing before it, also on an account where nothing happened (no file can say that). Only a check that
+    // proves it counts (provenSignedThrough): the balance from the statement given, no difference left, an account
+    // still in use.
     supabase
       .from('account_reconciliations')
-      .select('through_date')
+      .select('account_key, through_date, external_balance, unexplained_difference')
       .eq('company_id', companyId)
       .like('account_key', 'bank:%')
       .is('reopened_at', null)
       .order('through_date', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .limit(20),
+    supabase.from('cash_accounts').select('id').eq('company_id', companyId).eq('enabled', true),
     supabase.from('bank_connections').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active'),
-    // The app's own rule questions on Att godkänna ("Ska Uber bokföras av sig själv?", staged by the app), as many as the
-    // page lists: the worklist's suggestion count stops at three.
+    // What the app itself puts on Att godkänna for the person's yes, as many as the page lists (the worklist leaves the
+    // app's own out, and its suggestion count stops at three): the rule questions ("Ska Uber bokföras av sig själv?")
+    // and a mailed SIE file's import. Not the app's proposals for an inbox document, which the book step counts.
     supabase
       .from('pending_operations')
       .select('id', { count: 'exact', head: true })
       .eq('company_id', companyId)
       .eq('status', 'pending')
       .eq('actor_type', 'system')
-      .eq('operation_type', 'create_grant'),
+      .in('operation_type', ['create_grant', 'import_sie']),
+    // Receipts that have come in a waiting proposal: not missing (Kvitton counts them under Väntar på ditt ja).
+    readReceiptsWaitingEntries(supabase, companyId),
   ])
   const booksIn = own || !!imports.error || (imports.count ?? 0) > 0
   const bankIn = !!rows.error || (rows.count ?? 0) > 0
@@ -172,6 +195,7 @@ export async function readNextThingFacts(
     incomplete: worklist.incomplete === true || !!deadline.error || !!year.error || payroll === undefined || yearToFile === undefined,
     openQuestions,
     appQuestions: appQuestions.error ? undefined : (appQuestions.count ?? 0),
+    receiptsWaiting: receiptsWaiting.size,
     ai: {
       connected: ai ? ai.connected : true,
       client: ai ? pickConnectedAiClient(ai.clients) : null,
@@ -183,7 +207,9 @@ export async function readNextThingFacts(
       bankIn,
       fresh: settings.data?.initial_setup_path === 'fresh',
       // A failed read says nothing is behind (null), or that a bank is connected: never asks for a statement from a guess.
-      bankThrough: newestRow.error ? null : laterDay((newestRow.data as { date?: string } | null)?.date ?? null, signedThrough.error ? null : ((signedThrough.data as { through_date?: string } | null)?.through_date ?? null)),
+      bankThrough: newestRow.error
+        ? null
+        : laterDay((newestRow.data as { date?: string } | null)?.date ?? null, provenSignedThrough(signoffs, enabledAccounts)),
       bankLive: !!live.error || (live.count ?? 0) > 0,
     },
     nextDeadline:

@@ -174,6 +174,12 @@ describe('pickNextThing', () => {
     expect(pickNextThing(facts({ counts: { suggestion: 3 }, appQuestions: 1 }))).toMatchObject({ kind: 'approve', count: 3 })
   })
 
+  it('leaves the receipts that wait in a proposal out of the receipts step', () => {
+    expect(pickNextThing(facts({ counts: { verifikat_missing_document: 3 }, receiptsWaiting: 1 }))).toMatchObject({ kind: 'receipts', count: 2 })
+    // Every missing receipt has come in a proposal: the yes is the approve step's, nothing is missing.
+    expect(listNextThings(facts({ counts: { verifikat_missing_document: 2, pending_operations: 2 }, receiptsWaiting: 2 })).map((next) => next.kind)).toEqual(['approve'])
+  })
+
   it('never says all is done for a company whose bank has not come in', () => {
     const fresh = facts({ setup: { open: false, booksIn: false, fresh: true, bankIn: false } })
     expect(pickNextThing(fresh).kind).toBe('bank_file')

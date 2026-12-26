@@ -4,6 +4,7 @@ import { INBOX_UPLOAD_TYPES } from '@/lib/documents/upload-types'
 import { extractInvoiceFields, emptyResult, fetchOwnCompanyIdentity } from '@/lib/documents/inbox-extraction/extract-invoice-fields'
 import type { ExtractionEmailContext } from '@/lib/documents/inbox-extraction/email-date-context'
 import { mirrorExtractionToDocument } from '@/lib/documents/inbox-extraction/mirror-extraction'
+import { readByOwnText } from '@/lib/documents/read/own-text-reading'
 import type { ExtractionFailure } from '@/lib/documents/inbox-extraction/extraction-failure'
 import { dbError } from '@/lib/errors/db-error'
 import { keepStoredPersonChoices } from '@/lib/documents/person-corrections'
@@ -786,8 +787,9 @@ async function processArchivedDocumentInner(
   // fields via /items/:id/extracted-data before converting to a supplier
   // invoice. extracted_data is never null in the DB; an empty skeleton
   // keeps downstream readers (UI, MCP) happy.
+  // Nothing reads it here: a text PDF still says who, when and how much in its own words (own-text-reading.ts).
   const extraction = skipExtraction
-    ? { data: emptyResult(), rawText: null, model: null, skipped: null, failure: null }
+    ? { data: skipReason === 'too_many_pages' ? emptyResult() : await readByOwnText(file, pageCount), rawText: null, model: null, skipped: null, failure: null }
     : await extractInvoiceFields({
         buffer: Buffer.from(slicedBuffer ?? file.buffer),
         mimeType: file.type,

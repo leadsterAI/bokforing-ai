@@ -80,12 +80,13 @@ interface CompanyContextValue {
    */
   assistantChatEnabled?: boolean
   /**
-   * The built assistant's floating button holds the corner: the chat is on
-   * and the assistant is built (the dashboard layout's AgentTrigger rule).
-   * Otherwise the corner is the support's. Absent: read as the chat's own
-   * switch, as before.
+   * Which floating button holds the corner, as the dashboard layout draws it:
+   * the built assistant's (the chat on and the assistant built: AgentTrigger),
+   * the support's (SupportDock, every other company outside the sandbox), or
+   * none (the sandbox, a shell without a company). Ditt konto's switch follows
+   * it. Absent: read from the chat's own switch, as before.
    */
-  assistantButton?: boolean
+  cornerButton?: 'assistant' | 'support' | null
   /**
    * The last day a company that keeps the built-in chat has it
    * (ASSISTANT_CHAT_UNTIL, YYYY-MM-DD), as the layout read it; null or absent

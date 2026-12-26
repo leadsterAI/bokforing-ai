@@ -2911,7 +2911,8 @@ function InboxRow({
                 </Badge>
               ) : (
                 <>
-                  {item.extraction_skipped && (
+                  {/* Not read: nothing read it and its own text gave nothing either (own-text-reading.ts). */}
+                  {item.extraction_skipped && !hasAnyExtractedField(item.extracted_data) && (
                     <Badge variant="outline" className="font-normal">{t('not_read_chip')}</Badge>
                   )}
                 </>
@@ -3976,7 +3977,7 @@ function FieldsRail({
           Deliberately reason-agnostic: skip covers sandbox, BYO-extraction
           and unsliceable PDFs, not just page count anymore. */}
       {/* Once it is linked to its bank row the hint's way is taken: booking is what stands below. */}
-      {(item.extraction_skipped || savingUnread) && !isResolved && !isLinkedToTransaction && (
+      {(item.extraction_skipped || savingUnread) && !isResolved && !isLinkedToTransaction && !hasAnyExtractedField(data) && (
         <div className="border-b-hairline bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
           {readingClosed ? tLaunchDetail('document_reading') : t('skipped_hint')}
         </div>

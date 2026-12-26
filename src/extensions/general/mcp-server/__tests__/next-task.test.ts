@@ -366,11 +366,11 @@ describe('what the AI is told about each thing', () => {
     expect(NEXT_JOB_GUIDES.deadline.say(thing('deadline', { count: null, date: '2020-02-12', title: 'Arbetsgivardeklaration januari' }))).toBe('Arbetsgivardeklaration januari skulle ha varit klar 12 februari 2020, så den är sen.')
     // bokföring.ai: a bank that cannot be connected here is never offered.
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }), undefined, { bank: false })).toBe('Inga bankrader har kommit in än. Ladda upp en fil med kontoutdraget från internetbanken.')
-    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-29' }), undefined, { bank: false })).toBe('Här finns banken bara till och med 28 januari 2026. Ladda upp kontoutdraget från banken från 29 januari 2026.')
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-29' }), undefined, { bank: false })).toBe('Här finns banken bara till och med 28 januari 2026. Ladda upp kontoutdraget från banken från 29 januari 2026. Har inget hänt på kontot sedan dess? Säg hur mycket som finns på kontot i banken i dag, så jämför jag med bokföringen.')
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }), undefined, { bank: true })).toContain('Koppla banken')
     expect(spokenDate('2027-02-12')).toBe('12 februari 2027')
     // The books' bank stops long ago: the sentence names how far it reaches, never "no rows yet".
-    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-01' }))).toBe('Här finns banken bara till och med 31 december 2025. Ladda upp kontoutdraget från banken från 1 januari 2026, eller koppla banken.')
+    expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: '2026-01-01' }))).toBe('Här finns banken bara till och med 31 december 2025. Ladda upp kontoutdraget från banken från 1 januari 2026, eller koppla banken. Har inget hänt på kontot sedan dess? Säg hur mycket som finns på kontot i banken i dag, så jämför jag med bokföringen.')
     expect(NEXT_JOB_GUIDES.bank_file.say(thing('bank_file', { date: null }))).toBe('Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.')
     // What is to book is named by where it came from, as Hem names it: tax account rows are not bank rows.
     expect(NEXT_JOB_GUIDES.book.say(thing('book', { count: 6 }), { book_skattekonto: 6 })).toBe('6 händelser på skattekontot ska bokföras. Jag förbereder dem, och du säger ja.')

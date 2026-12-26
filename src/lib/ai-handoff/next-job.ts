@@ -88,6 +88,9 @@ const count = (thing: NextThing, one: string, many: string): string =>
 
 const AGAIN = 'call gnubok_get_task with kind "next" again'
 
+/** bokföring.ai: an account with nothing since its last row ends the bank job by its balance (Hem's bank_quiet, read-facts.ts bankThrough). */
+const QUIET_ACCOUNT = 'Har inget hänt på kontot sedan dess? Säg hur mycket som finns på kontot i banken i dag, så jämför jag med bokföringen.'
+
 export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
   payment_problem: {
     say: (t) => `${count(t, 'En betalning', 'betalningar')} gick inte igenom, eller drogs två gånger. Titta på det i Betalningar.`,
@@ -138,7 +141,7 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     say: (t, _counts, here) => {
       const connect = here?.bank !== false
       return t.date
-        ? `Här finns banken bara till och med ${spokenDate(dayBefore(t.date))}. Ladda upp kontoutdraget från banken från ${spokenDate(t.date)}${connect ? ', eller koppla banken' : ''}.`
+        ? `Här finns banken bara till och med ${spokenDate(dayBefore(t.date))}. Ladda upp kontoutdraget från banken från ${spokenDate(t.date)}${connect ? ', eller koppla banken' : ''}. ${QUIET_ACCOUNT}`
         : connect
           ? 'Inga bankrader har kommit in än. Koppla banken, eller ladda upp en fil från banken.'
           : 'Inga bankrader har kommit in än. Ladda upp en fil med kontoutdraget från internetbanken.'
@@ -146,9 +149,10 @@ export const NEXT_JOB_GUIDES: Record<NextThingKind, NextJobGuide> = {
     how: [
       'Only the person can download a file from their bank (or connect the bank, where Bokföring.ai offers it; `say` names only what it offers): give them app_url, where they upload it.',
       'When the bank stops long ago (`date` is the first day missing), the statements from that day on are what the checks of the accounts and the year wait for: say so in one line, then go on with the jobs that do not need them.',
+      'Nothing happened on the account since (a quiet account, no file can show it): ask how much the bank shows on it today, then gnubok_reconcile_signoff with account_key "bank:<cash_account_id>" (from gnubok_list_cash_accounts), through_date today, external_balance their figure and a reason in their words; dry_run first shows any difference against the books. No difference: stage it, and their yes counts the bank as in through today, so this job goes away. A difference means rows are missing: then the file is the way, never force.',
     ],
     check: [`When the rows are in, ${AGAIN}.`],
-    person: ['Att ladda upp en fil från banken, eller koppla banken där det går.'],
+    person: ['Att ladda upp en fil från banken, eller koppla banken där det går.', 'Hur mycket som finns på kontot i banken i dag, när inget har hänt sedan dess.'],
   },
   payroll: {
     say: (t) =>

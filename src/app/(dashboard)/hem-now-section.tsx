@@ -14,6 +14,7 @@ import { HEM_HREF } from '@/lib/navigation/hem-address'
 import { readableBankName } from '@/lib/bookkeeping/readable-bank-name'
 import { missingReceiptWho } from '@/lib/next-thing/receipt-names'
 import { verifikatNextStepKinds } from '@/lib/receipt-hunt/agent-worklist'
+import { readReceiptsWaitingEntries } from '@/lib/next-thing/receipts-waiting'
 import { HemNow, type HemNowProps } from '@/components/dashboard/HemNow'
 import { HemAll } from '@/components/dashboard/HemAll'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
@@ -277,8 +278,8 @@ const hemWorklist = cache(async (companyId: string) => {
   return getWorklistCounts(supabase, companyId)
 })
 
-/** The oldest proposals that wait for a yes, by who they concern, as Att godkänna lists them first. Empty on a failed read. */
-export async function readWaitingNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
+/** The oldest proposals that wait for a yes, by who they concern, as Att godkänna lists them first. Empty on a failed read. Once per request. */
+export const readWaitingNames = cache(async function readWaitingNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
   const { data, error } = await supabase
     .from('pending_operations')
     .select('operation_type, preview_data, params, title, created_at')
@@ -287,7 +288,7 @@ export async function readWaitingNames(supabase: SupabaseClient, companyId: stri
     .order('created_at', { ascending: true })
     .limit(12)
   return error ? [] : namedProposals((data ?? []) as NamedRow[])
-}
+})
 
 /** Names in order, each once with how many carry it, at most three shown; empty names are skipped. */
 function namesInOrder(raw: readonly string[]): AiNow['latest'] {
@@ -339,7 +340,9 @@ export async function readOpenBankNames(supabase: SupabaseClient, companyId: str
 export async function readMissingReceiptNames(supabase: SupabaseClient, companyId: string): Promise<AiNow['latest']> {
   const { data, error } = await supabase.rpc('verifikat_without_documents', { p_company_id: companyId, p_limit: 25, p_offset: 0 })
   type Row = { journal_entry_id: string; description: string | null; gross_amount?: number | null; source_type?: string | null }
-  const rows = error ? [] : ((data as { ok?: boolean; verifikat?: Row[] } | null)?.verifikat ?? [])
+  // A receipt that has come in a waiting proposal is not missing (Kvitton says Väntar på ditt ja).
+  const waiting = await readReceiptsWaitingEntries(supabase, companyId)
+  const rows = (error ? [] : ((data as { ok?: boolean; verifikat?: Row[] } | null)?.verifikat ?? [])).filter((row) => !waiting.has(row.journal_entry_id))
   // Each one's errand read on its lines, as the AI's list reads it: a transfer or a share issue buys nothing.
   const kinds = await verifikatNextStepKinds(supabase, companyId, rows).catch(() => null) // safe: the words alone decide then
   const largestFirst = [...rows].sort((a, b) => Math.abs(Number(b.gross_amount) || 0) - Math.abs(Number(a.gross_amount) || 0))
@@ -394,8 +397,8 @@ async function readStepNames(supabase: SupabaseClient, companyId: string, facts:
   ]
 }
 
-/** What Hem's words for the next things are read from: the facts, the words, the company's pin for the prompts. */
-async function readHemWords(companyId: string, userId: string, now: Date) {
+/** What Hem's words for the next things are read from: the facts, the words, the company's pin for the prompts. Once per request. */
+const readHemWords = cache(async (companyId: string, userId: string, now: Date) => {
   const [{ supabase }, role, { data: settings }, t, locale] = await Promise.all([
     getDashboardAuthContext(),
     getDashboardCompanyRole(),
@@ -407,7 +410,7 @@ async function readHemWords(companyId: string, userId: string, now: Date) {
   const company = (settings as { company_name?: string | null } | null)?.company_name?.trim() || null
   const pin = company ? t('prompt_pin', { company, companyId }) : t('prompt_pin_id', { companyId })
   return { supabase, facts, t, locale, pin }
-}
+})
 
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
@@ -517,7 +520,11 @@ export async function HemProgressSection({ companyId, now }: { companyId: string
 
 /** Hem's live line of what the person's own AI is doing (lib/next-thing/ai-now.ts), streamed on its own. */
 export async function HemAiNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
-  const { supabase } = await getDashboardAuthContext()
+  const [{ supabase }, words] = await Promise.all([getDashboardAuthContext(), readHemWords(companyId, userId, now)])
   const data = await readAiNow(supabase, { companyId, userId, now })
-  return data ? <HemAiNow initial={data} /> : null
+  if (!data) return null
+  // The names Hem's step above says, when it is the yes on what waits: the line never says them twice.
+  const next = pickNextThing(words.facts)
+  const namedAbove = next.kind === 'approve' ? (await readWaitingNames(supabase, companyId)).map((name) => name.who) : []
+  return <HemAiNow initial={data} namedAbove={namedAbove} />
 }

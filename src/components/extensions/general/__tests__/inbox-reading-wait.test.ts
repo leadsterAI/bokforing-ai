@@ -68,7 +68,7 @@ describe('the rail while a document is read', () => {
   it('lets an upload nothing will read wait in the shape it is stored in', () => {
     expect(rail).toContain('const showsKindChoice = choosesKind || (savingUnread && !isResolved)')
     expect(rail).toContain('disabled={choosingKind || inFlight}')
-    expect(rail).toContain('{(item.extraction_skipped || savingUnread) && !isResolved && !isLinkedToTransaction && (')
+    expect(rail).toContain('{(item.extraction_skipped || savingUnread) && !isResolved && !isLinkedToTransaction && !hasAnyExtractedField(data) && (')
     expect(rail).toContain('<div inert={savingUnread || undefined}>')
   })
 

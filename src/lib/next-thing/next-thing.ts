@@ -91,12 +91,15 @@ export interface NextThingFacts {
   /** Open questions put to the company. */
   openQuestions: number
   /**
-   * The app's own rule questions waiting on Att godkänna ("Ska Uber bokföras
-   * av sig själv?", staged by the app), as many as the page lists. The
-   * worklist's 'suggestion' count holds them too, with the app's other offers,
-   * but stops at three: the larger of the two counts. Absent: not read.
+   * What the app itself waits on Att godkänna for (staged by the app: the rule
+   * questions, "Ska Uber bokföras av sig själv?", and a mailed SIE file's
+   * import), as many as the page lists. The worklist's 'suggestion' count holds
+   * the rule questions too, with the app's other offers, but stops at three:
+   * the larger of the two counts. Absent: not read.
    */
   appQuestions?: number
+  /** Booked purchases whose receipt has come and waits in a proposal: not missing (Kvitton says Väntar på ditt ja). Absent: none left out. */
+  receiptsWaiting?: number
   ai: {
     /** Any agent is connected for this person. */
     connected: boolean
@@ -208,7 +211,7 @@ export function listNextThings(facts: NextThingFacts): NextThing[] {
   if (facts.openQuestions > 0) out.push(thing('answer', 'you', '/questions', { count: facts.openQuestions }))
 
   const toBook = n(facts, 'book_transaction', 'book_skattekonto', 'inbox_document')
-  const receipts = n(facts, 'verifikat_missing_document')
+  const receipts = Math.max(0, n(facts, 'verifikat_missing_document') - Math.max(0, facts.receiptsWaiting ?? 0))
   // Connecting the AI comes first: the rest of the work is the AI's.
   if (!facts.ai.connected && !facts.ai.skipped && facts.canWrite) {
     // byHand: where the work the AI would do can be done without one.

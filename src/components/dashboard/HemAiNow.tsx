@@ -21,7 +21,7 @@ const workKey = (now: AiNow) => `${now.prepared}|${now.approved}|${now.rejected}
  * has added work (or the person approved some elsewhere) it reads Hem again,
  * so the one thing and the bar follow the AI. Nothing for a person with no AI.
  */
-export function HemAiNow({ initial }: { initial: AiNow }) {
+export function HemAiNow({ initial, namedAbove = [] }: { initial: AiNow; /** The names Hem's step above already says (its yes on what waits). */ namedAbove?: readonly string[] }) {
   const [now, setNow] = useState(initial)
   const router = useRouter()
   const t = useTranslations('hem_now')
@@ -80,9 +80,10 @@ export function HemAiNow({ initial }: { initial: AiNow }) {
   // Who the newest of them concern, as the approve page names them: "Clas Ohlson, Hetzner och 4 till".
   const latest = now.latest ?? []
   const names = (() => {
-    // While its proposals wait for a yes, Hem's step above names them ("Godkänn det som är förberett åt dig. Det är …"):
+    // When Hem's step above already names every one of them ("Godkänn det som är förberett åt dig. Det är …"),
     // this line says how many, never the same names twice.
-    if (latest.length === 0 || now.waiting > 0) return null
+    const above = new Set(namedAbove.map((who) => who.toLocaleLowerCase('sv')))
+    if (latest.length === 0 || latest.every((one) => above.has(one.who.toLocaleLowerCase('sv')))) return null
     const only = latest[0]
     if (now.prepared === 1 && latest.length === 1 && only.paid !== null) return `${only.who}, ${formatKronor(only.paid)}`
     // The proposals no shown name stands for: two from Clas Ohlson are one name, never "och 1 till".

@@ -187,6 +187,7 @@ export function SupplierInvoiceAttestPanel({
         : t('status_not_required')
 
   const sourceLabel = (source: SupplierInvoiceAttestState['attestations'][number]['source']) => t(`source_${source}`)
+  const trailSaysIt = state.satisfied && state.attestations.length === 1 && state.attestations[0].decision === 'approved'
   // Attestera stays the page header's one primary action (it asks the same
   // service); Neka lives here, beside who is left, while attest is pending.
   // The service says who may: an attester the policy names, a viewer too.
@@ -221,7 +222,12 @@ export function SupplierInvoiceAttestPanel({
             ))}
           </ul>
         ) : null}
-        {state.blocked ? <AttnLine>{t('blocked')}</AttnLine> : status && state.stage !== 'pre' ? <p data-ph-mask="">{status}</p> : null}
+        {/* Approved by one, once: the trail's one row says who and when, so the status line beside it does not. */}
+        {state.blocked ? (
+          <AttnLine>{t('blocked')}</AttnLine>
+        ) : status && state.stage !== 'pre' && !trailSaysIt ? (
+          <p data-ph-mask="">{status}</p>
+        ) : null}
         {!state.satisfied && actsForName && state.viewer.may_approve ? (
           <p className="text-xs text-muted-foreground" data-ph-mask="">{t('acts_for', { name: actsForName })}</p>
         ) : null}

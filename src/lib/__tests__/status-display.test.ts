@@ -57,8 +57,8 @@ describe('the shared rules', () => {
     expect(salaryRunStatusDisplay('booked')?.chip).toBeNull()
   })
 
-  it('calls an approved supplier invoice attesterad', () => {
-    expect(catalog('sv').supplier_invoices.status_approved).toBe('Attesterad')
+  it('calls an approved supplier invoice godkänd, in plain words', () => {
+    expect(catalog('sv').supplier_invoices.status_approved).toBe('Godkänd')
   })
 })
 

@@ -201,7 +201,7 @@ export default async function DashboardPage({
             </Suspense>
             {/* How far the year's books are: its own boundary, so it fills in by itself. */}
             <Suspense fallback={<HemProgressSkeleton />}>
-              <HemProgressSection companyId={companyId} now={now} />
+              <HemProgressSection companyId={companyId} userId={user.id} now={now} />
             </Suspense>
             {/* The whole list of steps, in Hem's order and words, and what is done. */}
             <HemNowLinks

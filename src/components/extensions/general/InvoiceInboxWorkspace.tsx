@@ -3797,6 +3797,8 @@ function FieldsRail({
     setChooseOther(false)
   }, [item.id])
   const showsFoundPayment = !!proposedPayment && !!onLinkProposed
+  // A copy of a receipt already here (receiptCopies): taking it away is all there is to do with it.
+  const isCopy = !!copyOf && !isResolved
   const t = useTranslations('inbox_workspace')
   const railLocale = useLocale()
   const readLine = !inFlight && data ? readSummaryLine(data, railLocale) : null
@@ -3905,7 +3907,7 @@ function FieldsRail({
       {/* The same receipt twice: said first, with the way to take the copy away. */}
       {copyOf && !isResolved && (
         <div className="px-4 pb-3 max-xl:order-first">
-          <AttnLine action={{ label: t('duplicate_remove'), onClick: onDelete }}>
+          <AttnLine>
             {t('duplicate_line', {
               name: pickSupplierName(copyOf) ?? '',
               amount: formatCurrency(pickAmount(copyOf) ?? 0, pickCurrency(copyOf)),
@@ -3998,7 +4000,7 @@ function FieldsRail({
           paid. Read-only context above the editable fields; absent for
           extractions from before the fields existed. */}
       {awaitsReading && !resolvedKind && <ReadingKindWait receipt={expectedKind === 'receipt'} />}
-      {showsKindChoice && (
+      {showsKindChoice && !isCopy && (
         // Nothing read the document (no AI provider here), so the person says
         // what it is: a credit note printed with plus amounts and typed as
         // printed would otherwise register as a cost (walk 65).
@@ -4024,7 +4026,7 @@ function FieldsRail({
           </div>
         </div>
       )}
-      {((resolvedKind && !choosesKind) ||
+      {!isCopy && ((resolvedKind && !choosesKind) ||
         data?.payment?.method ||
         data?.pages ||
         (data?.totals?.total == null &&
@@ -4422,6 +4424,12 @@ function FieldsRail({
               {isUnmatchingTx ? 'Avbryter…' : 'Avbryt matchning'}
             </button>
           </>
+        ) : isCopy ? (
+          // A copy of a receipt that is already here: the one thing to do is to take it away.
+          <Button variant="default" className="w-full" onClick={onDelete} loading={isDeleting}>
+            {!isDeleting && <TrashIcon className="h-4 w-4" />}
+            {t('duplicate_remove')}
+          </Button>
         ) : resolvedKind === 'credit_note' ? (
           <>
             {/* A supplier's credit note credits the invoice it references
@@ -4526,6 +4534,7 @@ function FieldsRail({
             )}
           </>
         )}
+        {!isCopy && (
         <Button
           variant="ghost"
           className="w-full"
@@ -4545,6 +4554,7 @@ function FieldsRail({
           {!isDeleting && <TrashIcon className="h-3.5 w-3.5" />}
           Ta bort
         </Button>
+        )}
         {isProcessed && (
           <Badge variant="secondary" className="w-full justify-center text-xs">
             <CheckIcon className="h-2.5 w-2.5 mr-1" />

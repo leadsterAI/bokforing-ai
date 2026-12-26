@@ -20,6 +20,8 @@ import { HemAll } from '@/components/dashboard/HemAll'
 import { listNextThings, pickNextThing, type NextThing, type NextThingFacts, type NextThingKind } from '@/lib/next-thing/next-thing'
 import { readNextThingFacts } from '@/lib/next-thing/read-facts'
 import { AI_CLIENTS, aiChatLink } from '@/lib/onboarding/ai-clients'
+import { yearsClosableTogether } from '@/lib/onboarding/close-earlier-year'
+import { createLogger } from '@/lib/logger'
 import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings } from './request-context'
 
 /**
@@ -29,6 +31,17 @@ import { getDashboardAuthContext, getDashboardCompanyRole, getDashboardSettings 
  */
 
 type T = Awaited<ReturnType<typeof getTranslations>>
+
+const log = createLogger('hem-now')
+
+/** What a step says beside the facts: the names behind it, the first question, a year closed in the old program. */
+interface StepExtras {
+  named?: AiNow['latest']
+  listed?: { names: AiNow['latest']; total: number } | null
+  question?: string | null
+  /** The year to close had its bokslut in the old program (yearsClosableTogether): it is marked closed here, never closed again. */
+  closedElsewhere?: boolean
+}
 
 /** "2025", or "2025/26" for a year that does not follow the calendar. */
 function yearLabel(start: string, end: string): string {
@@ -89,12 +102,11 @@ function wordsOf(
   t: T,
   locale: string,
   pin: string,
-  named: AiNow['latest'] = [],
-  listed: { names: AiNow['latest']; total: number } | null = null,
-  question: string | null = null,
+  extras: StepExtras = {},
   /** Where "Försök igen" reads again: Hem, or the whole list it stands on. */
   retryHref: string = HEM_HREF,
 ): HemNowProps {
+  const { named = [], listed = null, question = null, closedElsewhere = false } = extras
   const byHand = next.who === 'ai' ? { label: t('by_hand'), href: next.href } : null
   const aiName = AI_CLIENTS.find((client) => client.id === facts.ai.client)?.name ?? null
   const copy = (prompt: string): HemNowProps['action'] => ({
@@ -243,6 +255,12 @@ function wordsOf(
         : { kicker, title: t('reconcile_title'), body: t('reconcile_body_you', { count }), action: open(t('reconcile_button')), byHand: letAi }
     case 'year_end': {
       const year = facts.yearToClose ? yearLabel(facts.yearToClose.start, facts.yearToClose.end) : ''
+      // A year moved in whose bokslut was done in the old program is marked closed, as the AI's answer says it.
+      if (closedElsewhere) {
+        return next.who === 'ai'
+          ? { kicker, title: t('year_end_closed_title', { year }), body: t('year_end_closed_body_ai'), action: copy(t('year_end_closed_prompt', { year })), byHand }
+          : { kicker, title: t('year_end_closed_title', { year }), body: t('year_end_closed_body_you'), action: open(t('year_end_closed_button')), byHand: letAi }
+      }
       return next.who === 'ai'
         ? { kicker, title: t('year_end_title', { year }), body: t('year_end_body_ai'), action: copy(t('year_end_prompt', { year })), byHand }
         : { kicker, title: t('year_end_title', { year }), body: t('year_end_body_you'), action: open(t('year_end_button')), byHand: letAi }
@@ -383,8 +401,23 @@ export async function readFirstQuestion(supabase: SupabaseClient, companyId: str
 }
 
 /** The names behind the steps, each read only when one of the steps is about them, all at once. */
-async function readStepNames(supabase: SupabaseClient, companyId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
-  const [waiting, missing, bank, overdue, question] = await Promise.all([
+/**
+ * Whether the year had its bokslut in the old program: the same answer the AI's 'next' reads
+ * (lib/onboarding/close-earlier-year.ts). A read that fails says no, and the year-end reads as before.
+ */
+async function readClosedInOldProgram(supabase: SupabaseClient, companyId: string, userId: string, periodId: string): Promise<boolean> {
+  try {
+    const answer = await yearsClosableTogether({ supabase, companyId, userId, log }, periodId)
+    return answer.ok && answer.yearIds.includes(periodId)
+  } catch (err) { // safe: the year-end step reads as before
+    log.warn('whether the year was closed in the old program could not be read', { companyId, error: err instanceof Error ? err.message : String(err) })
+    return false
+  }
+}
+
+async function readStepNames(supabase: SupabaseClient, companyId: string, userId: string, facts: NextThingFacts, kinds: ReadonlySet<NextThingKind>) {
+  const yearId = facts.yearToClose?.periodId ?? null
+  const [waiting, missing, bank, overdue, question, closedElsewhere] = await Promise.all([
     // The oldest waiting proposals, and the purchases missing their receipt.
     kinds.has('approve') ? readWaitingNames(supabase, companyId) : [],
     kinds.has('receipts') ? readMissingReceiptNames(supabase, companyId) : [],
@@ -392,12 +425,15 @@ async function readStepNames(supabase: SupabaseClient, companyId: string, facts:
     kinds.has('book') && (facts.counts.book_transaction ?? 0) > 0 ? readOpenBankNames(supabase, companyId) : null,
     kinds.has('overdue_invoices') ? readOverdueCustomerNames(supabase, companyId) : null,
     kinds.has('answer') ? readFirstQuestion(supabase, companyId) : null,
+    // A year to close that was closed in the old program already.
+    kinds.has('year_end') && yearId ? readClosedInOldProgram(supabase, companyId, userId, yearId) : false,
   ])
-  return (next: NextThing): [AiNow['latest'], { names: AiNow['latest']; total: number } | null, string | null] => [
-    next.kind === 'approve' ? waiting : next.kind === 'receipts' ? missing : [],
-    next.kind === 'book' ? bank : next.kind === 'overdue_invoices' ? overdue : null,
-    next.kind === 'answer' ? question : null,
-  ]
+  return (next: NextThing): StepExtras => ({
+    named: next.kind === 'approve' ? waiting : next.kind === 'receipts' ? missing : [],
+    listed: next.kind === 'book' ? bank : next.kind === 'overdue_invoices' ? overdue : null,
+    question: next.kind === 'answer' ? question : null,
+    closedElsewhere: next.kind === 'year_end' && next.periodId === yearId && closedElsewhere,
+  })
 }
 
 /** What Hem's words for the next things are read from: the facts, the words, the company's pin for the prompts. Once per request. */
@@ -418,8 +454,8 @@ const readHemWords = cache(async (companyId: string, userId: string, now: Date) 
 export async function HemNowSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
   const next = pickNextThing(facts)
-  const namesOf = await readStepNames(supabase, companyId, facts, new Set([next.kind]))
-  return <HemNow {...wordsOf(next, facts, t, locale, pin, ...namesOf(next))} />
+  const namesOf = await readStepNames(supabase, companyId, userId, facts, new Set([next.kind]))
+  return <HemNow {...wordsOf(next, facts, t, locale, pin, namesOf(next))} />
 }
 
 /** The whole list's own address, where its "Försök igen" reads again. */
@@ -433,13 +469,13 @@ const ALL_HREF = '/?vy=allt'
 export async function HemAllSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const { supabase, facts, t, locale, pin } = await readHemWords(companyId, userId, now)
   const things = listNextThings(facts)
-  if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin, [], null, null, ALL_HREF)} />
-  const namesOf = await readStepNames(supabase, companyId, facts, new Set(things.map((next) => next.kind)))
-  const items = things.map((next, index) => ({ key: `${next.kind}-${index}`, ...wordsOf(next, facts, t, locale, pin, ...namesOf(next)) }))
+  if (things.length === 0) return <HemNow {...wordsOf(pickNextThing(facts), facts, t, locale, pin, {}, ALL_HREF)} />
+  const namesOf = await readStepNames(supabase, companyId, userId, facts, new Set(things.map((next) => next.kind)))
+  const items = things.map((next, index) => ({ key: `${next.kind}-${index}`, ...wordsOf(next, facts, t, locale, pin, namesOf(next)) }))
   // A count that could not be read is said at the foot, never left out as if nothing waited there.
   if (facts.incomplete) {
     const unread: NextThing = { kind: 'not_read', who: 'you', href: ALL_HREF, count: null, task: null, date: null, title: null, periodId: null, byHand: null }
-    items.push({ key: 'not_read', ...wordsOf(unread, facts, t, locale, pin, [], null, null, ALL_HREF) })
+    items.push({ key: 'not_read', ...wordsOf(unread, facts, t, locale, pin, {}, ALL_HREF) })
   }
   return <HemAll items={items} />
 }
@@ -453,7 +489,7 @@ const NEXT_WORD: Record<ProgressStepKind, string> = {
   annual_report: 'progress_next_annual_report',
 }
 
-function progressWords(progress: BooksProgress, t: T, locale: string, today: string): HemProgressProps {
+function progressWords(progress: BooksProgress, t: T, locale: string, today: string, closedElsewhere = false): HemProgressProps {
   const year = yearLabel(progress.year.start, progress.year.end)
   const num = (value: number) => new Intl.NumberFormat(intlDateLocale(locale)).format(value)
   const index = progress.steps.findIndex((step) => step.kind === progress.current)
@@ -491,7 +527,7 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
             : t('progress_line_matched_wait', { date: day(progress.year.end) })
         break
       case 'year_end':
-        line = ended ? t('progress_line_year_end') : t('progress_line_year_end_wait', { date: day(progress.year.end) })
+        line = closedElsewhere ? t('progress_line_year_end_closed') : ended ? t('progress_line_year_end') : t('progress_line_year_end_wait', { date: day(progress.year.end) })
         break
       case 'annual_report':
         line = current.date
@@ -514,11 +550,15 @@ function progressWords(progress: BooksProgress, t: T, locale: string, today: str
 }
 
 /** Hem's bar of how far the year's books are (lib/next-thing/progress.ts), streamed on its own. */
-export async function HemProgressSection({ companyId, now }: { companyId: string; now: Date }) {
+export async function HemProgressSection({ companyId, userId, now }: { companyId: string; userId: string; now: Date }) {
   const [{ supabase }, t, locale] = await Promise.all([getDashboardAuthContext(), getTranslations('hem_now'), getLocale()])
   const facts = await readProgressFacts(supabase, { companyId, now, worklist: hemWorklist(companyId) })
   if (!facts) return null
-  return <HemProgress {...progressWords(booksProgress(facts), t, locale, facts.today)} />
+  const progress = booksProgress(facts)
+  // The bokslut step of a year closed in the old program says so, as Hem's step does.
+  const closedElsewhere =
+    progress.current === 'year_end' && hasEnded(progress.year.end, facts.today) ? await readClosedInOldProgram(supabase, companyId, userId, progress.year.periodId) : false
+  return <HemProgress {...progressWords(progress, t, locale, facts.today, closedElsewhere)} />
 }
 
 /** Hem's live line of what the person's own AI is doing (lib/next-thing/ai-now.ts), streamed on its own. */

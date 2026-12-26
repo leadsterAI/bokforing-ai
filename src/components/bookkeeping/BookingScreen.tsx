@@ -811,12 +811,20 @@ function TransactionBooking({
                       <span className="text-foreground/80">{t('template_used', { name: appliedShown.name_sv })}</span>
                     </span>
                   </div>
+                  {/* The tax rules behind the choice (limits per person, the accounts): behind one press, never
+                      paragraphs before the button for an 89 kr coffee. Closed again for each choice. */}
                   {appliedRules.length > 0 && (
-                    <div className="-mt-2 max-w-prose space-y-1 text-xs text-muted-foreground">
-                      {appliedRules.map((rule) => (
-                        <p key={rule}>{rule}</p>
-                      ))}
-                    </div>
+                    <details key={appliedShown.name_sv} className="group -mt-2 max-w-prose text-xs text-muted-foreground">
+                      <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded-sm hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 pointer-coarse:min-h-10">
+                        {t('template_rules_why')}
+                        <ChevronRightIcon className="h-3 w-3 transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
+                      </summary>
+                      <div className="space-y-1 pt-1">
+                        {appliedRules.map((rule) => (
+                          <p key={rule}>{rule}</p>
+                        ))}
+                      </div>
+                    </details>
                   )}
                 </>
               )}
